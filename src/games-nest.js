@@ -1,0 +1,255 @@
+/* Nest & Incubator Mini-Games:
+   1. Egg Sort (Match & sort eggs by element)
+   2. Nest Defense (Protect eggs from pests)
+   3. Egg Decorator (Paint & customize egg shells)
+   4. Egg Warming Tap (Rapid tap-to-warm challenge) */
+
+const NEST_GAMES_INFO = {
+  eggsort: { title: 'Egg Sorting', icon: '🧺', tag: 'Nest Sorting', desc: 'Tap the matching basket for each falling egg!', g1: '#ffb347', g2: '#8fe07a' },
+  nestdefense: { title: 'Nest Defense', icon: '🪺', tag: 'Protect Eggs', desc: 'Tap greedy squirrels and crows before they touch the nest!', g1: '#ff5a4a', g2: '#ffd44d' },
+  eggpaint: { title: 'Egg Decorator', icon: '🎨', tag: 'Paint & Decorate', desc: 'Decorate the egg shell with colors and sparkles for bonus stats!', g1: '#b69cff', g2: '#ff9ec7' },
+  eggtap: { title: 'Egg Tap Warm', icon: '🔥', tag: 'Incubator Tap', desc: 'Tap rapidly to warm the nest before time runs out!', g1: '#ff8a3a', g2: '#ffd166' },
+};
+
+if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, NEST_GAMES_INFO);
+
+/* ---------------- 1. EGG SORT ---------------- */
+function openEggSortGame() {
+  const shell = gameOverlayShell('eggsort');
+  const { board } = shell;
+  board.innerHTML = `<div class="eggsort-wrap" style="text-align:center;padding:12px">
+      <div class="eggsort-egg" style="font-size:64px;margin:12px 0" data-egg-icon>🥚</div>
+      <div class="tiny muted" style="margin-bottom:14px">Sort the egg into the right basket!</div>
+      <div class="row" style="gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-gold" data-basket="ember">🔥 Ember</button>
+        <button class="btn btn-primary" data-basket="tide">💧 Tide</button>
+        <button class="btn btn-soft" data-basket="bloom">🌿 Bloom</button>
+      </div>
+    </div>${gameMiniSprite()}`;
+
+  const iconEl = board.querySelector('[data-egg-icon]');
+  const types = ['ember', 'tide', 'bloom'];
+  const emojis = { ember: '🥚🔥', tide: '🥚💧', bloom: '🥚🌿' };
+  let current = pick(types);
+  let score = 0;
+  let running = true;
+  let startedAt = performance.now();
+  const DURATION = 20000;
+
+  function nextEgg() {
+    current = pick(types);
+    iconEl.textContent = emojis[current];
+  }
+  nextEgg();
+
+  board.querySelectorAll('[data-basket]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!running) return;
+      if (btn.dataset.basket === current) {
+        score += 1;
+        Sfx.coin();
+        burstOn(btn, ['✨', '🥚'], 4);
+      } else {
+        Sfx.error();
+      }
+      shell.scoreEl.textContent = score;
+      nextEgg();
+    });
+  });
+
+  let raf = 0;
+  function loop(now) {
+    if (!running) return;
+    const left = Math.max(0, DURATION - (now - startedAt));
+    shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
+    shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
+
+    if (left <= 0) {
+      running = false;
+      showGameResult(shell, {
+        kind: 'eggsort', score, coins: Math.min(70, 10 + score * 3), xp: 15 + score * 2,
+        blurb: score >= 15 ? 'Master Egg Sorter!' : 'Good sorting in the Nest!',
+      });
+      return;
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  raf = requestAnimationFrame((t) => { startedAt = t; loop(t); });
+  shell.addCleanup(() => { running = false; cancelAnimationFrame(raf); });
+}
+
+/* ---------------- 2. NEST DEFENSE ---------------- */
+function openNestDefenseGame() {
+  const shell = gameOverlayShell('nestdefense');
+  const { board } = shell;
+  board.innerHTML = `<div class="nestdef-field" style="position:relative;height:240px;background:rgba(255,255,255,.05);border-radius:12px;overflow:hidden">
+      <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:48px">🪺</div>
+    </div>${gameMiniSprite()}`;
+
+  const field = board.querySelector('.nestdef-field');
+  const pests = ['🐿️', '🐦', '🦝', '🐀'];
+  let score = 0;
+  let running = true;
+  let items = [];
+  let lastSpawn = 0;
+  let startedAt = performance.now();
+  const DURATION = 20000;
+
+  function spawnPest() {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.textContent = pick(pests);
+    el.style.cssText = `position:absolute;top:-10%;left:${rand(15, 85)}%;font-size:32px;background:none;border:none;cursor:pointer`;
+    const item = { el, y: -10, speed: rand(22, 35), dead: false };
+
+    el.addEventListener('pointerdown', (ev) => {
+      ev.stopPropagation();
+      if (!running || item.dead) return;
+      item.dead = true;
+      score += 1;
+      Sfx.pop();
+      burstOn(el, ['💥', '✨'], 5);
+      el.remove();
+      shell.scoreEl.textContent = score;
+    });
+    field.appendChild(el);
+    items.push(item);
+  }
+
+  let raf = 0;
+  let last = performance.now();
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+
+    if (now - lastSpawn > 500) {
+      spawnPest();
+      lastSpawn = now;
+    }
+
+    items.forEach((item) => {
+      if (item.dead) return;
+      item.y += item.speed * dt;
+      item.el.style.top = `${item.y}%`;
+      if (item.y > 80) {
+        item.dead = true;
+        item.el.remove();
+        Sfx.error();
+      }
+    });
+    items = items.filter((i) => !i.dead);
+
+    const left = Math.max(0, DURATION - (now - startedAt));
+    shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
+    shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
+
+    if (left <= 0) {
+      running = false;
+      showGameResult(shell, {
+        kind: 'nestdefense', score, coins: Math.min(75, 12 + score * 3), xp: 18 + score * 2,
+        blurb: score >= 15 ? 'Nest Hero!' : 'The eggs are safe!',
+      });
+      return;
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  raf = requestAnimationFrame((t) => { startedAt = t; last = t; loop(t); });
+  shell.addCleanup(() => { running = false; cancelAnimationFrame(raf); items.forEach((i) => i.el.remove()); });
+}
+
+/* ---------------- 3. EGG DECORATOR ---------------- */
+function openEggPaintGame() {
+  const shell = gameOverlayShell('eggpaint');
+  const { board } = shell;
+  board.innerHTML = `<div class="eggpaint-wrap" style="text-align:center;padding:12px">
+      <div class="eggpaint-canvas" style="font-size:72px;margin:12px 0;transition:transform .2s" data-egg-canvas>🥚</div>
+      <div class="tiny muted" style="margin-bottom:12px">Tap colors to paint patterns on the shell!</div>
+      <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-gold" data-color="✨ Gold">✨ Gold</button>
+        <button class="btn btn-primary" data-color="🌈 Rainbow">🌈 Rainbow</button>
+        <button class="btn btn-soft" data-color="🌟 Cosmic">🌟 Cosmic</button>
+      </div>
+    </div>${gameMiniSprite()}`;
+
+  const canvas = board.querySelector('[data-egg-canvas]');
+  let score = 0;
+  const eggArt = ['🥚', '🎨', '✨', '🌈', '🌟', '🪺'];
+
+  board.querySelectorAll('[data-color]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      score += 1;
+      shell.scoreEl.textContent = score;
+      canvas.textContent = pick(eggArt);
+      canvas.style.transform = 'scale(1.25)';
+      setTimeout(() => canvas.style.transform = 'scale(1)', 180);
+      Sfx.coin();
+      burstOn(canvas, ['🎨', '✨', '💖'], 6);
+
+      if (score >= 8) {
+        showGameResult(shell, {
+          kind: 'eggpaint', score, coins: 55, xp: 35,
+          blurb: 'Masterpiece Egg Decoration! +15% Mutation Boost!',
+        });
+      }
+    });
+  });
+}
+
+/* ---------------- 4. EGG WARMING TAP ---------------- */
+function openEggTapGame() {
+  const shell = gameOverlayShell('eggtap');
+  const { board } = shell;
+  board.innerHTML = `<div class="eggtap-wrap" style="text-align:center;padding:16px">
+      <div style="font-size:64px;margin:12px 0;cursor:pointer" data-tap-egg>🔥🥚</div>
+      <div class="tiny muted" style="margin-bottom:10px">Tap rapidly to heat the nest!</div>
+      <div class="arcade-bar"><i data-heat-bar style="width:0%"></i></div>
+    </div>${gameMiniSprite()}`;
+
+  const eggBtn = board.querySelector('[data-tap-egg]');
+  const bar = board.querySelector('[data-heat-bar]');
+  let taps = 0;
+  let running = true;
+  let startedAt = performance.now();
+  const DURATION = 15000;
+
+  eggBtn.addEventListener('click', () => {
+    if (!running) return;
+    taps += 1;
+    shell.scoreEl.textContent = taps;
+    bar.style.width = `${Math.min(100, (taps / 25) * 100)}%`;
+    Sfx.pop();
+    burstOn(eggBtn, ['🔥', '✨'], 3);
+  });
+
+  let raf = 0;
+  function loop(now) {
+    if (!running) return;
+    const left = Math.max(0, DURATION - (now - startedAt));
+    shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
+    shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
+
+    if (left <= 0) {
+      running = false;
+      showGameResult(shell, {
+        kind: 'eggtap', score: taps, coins: Math.min(80, 10 + taps * 3), xp: 20 + taps * 2,
+        blurb: taps >= 25 ? 'Superheated Nest!' : 'Warm & cozy nest!',
+      });
+      return;
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  raf = requestAnimationFrame((t) => { startedAt = t; loop(t); });
+  shell.addCleanup(() => { running = false; cancelAnimationFrame(raf); });
+}
+
+if (typeof openGame !== 'undefined') {
+  const prevOpenGame = window.openGame;
+  window.openGame = function (kind) {
+    if (kind === 'eggsort') openEggSortGame();
+    else if (kind === 'nestdefense') openNestDefenseGame();
+    else if (kind === 'eggpaint') openEggPaintGame();
+    else if (kind === 'eggtap') openEggTapGame();
+    else if (typeof prevOpenGame === 'function') prevOpenGame(kind);
+  };
+}
