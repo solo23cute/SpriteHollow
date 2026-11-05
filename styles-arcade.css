@@ -1,0 +1,161 @@
+/* ---------- arcade meta & reward track ---------- */
+.arcade-hub {
+  position: relative;
+  overflow: hidden;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 209, 102, .28);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 209, 102, .14), transparent 44%),
+    linear-gradient(135deg, rgba(139, 123, 255, .15), rgba(255, 255, 255, .035));
+}
+.arcade-hub::after {
+  content: "🪙";
+  position: absolute;
+  right: 12px;
+  top: 7px;
+  font-size: 44px;
+  opacity: .08;
+  transform: rotate(16deg);
+  pointer-events: none;
+}
+.arcade-kicker {
+  color: var(--gold);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.arcade-hub h3 { margin: 3px 0 4px; font-size: 16px; }
+.arcade-hub p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+.arcade-progress-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 10px 0 5px; font-size: 9px; color: var(--muted); }
+.arcade-progress-row b { color: var(--text); }
+.arcade-bar { height: 9px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .06); }
+.arcade-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffd166, #ff9f43); transition: width .35s; }
+.arcade-claim { margin-top: 8px; }
+.arcade-month {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255, 255, 255, .09);
+}
+.arcade-month-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.arcade-month-head b { font-size: 12px; }
+.arcade-month-head span { color: var(--muted); font-size: 8px; }
+.arcade-gift-list { display: grid; gap: 7px; margin-top: 8px; }
+.arcade-gift {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  background: rgba(255, 255, 255, .035);
+}
+.arcade-gift.ready { border-color: rgba(255, 209, 102, .45); background: rgba(255, 209, 102, .075); }
+.arcade-gift.claimed { opacity: .58; }
+.arcade-gift-icon { width: 28px; height: 28px; display: grid; place-items: center; flex: none; border-radius: 9px; background: rgba(255, 255, 255, .06); font-size: 16px; }
+.arcade-gift-main { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.arcade-gift-main b { font-size: 10px; }
+.arcade-gift-main span { font-size: 8px; color: var(--muted); line-height: 1.4; }
+.arcade-gift .btn { flex: none; padding: 6px 9px; font-size: 8.5px; }
+.arcade-gift .arcade-mini-progress { height: 4px; margin-top: 4px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .08); }
+.arcade-gift .arcade-mini-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8b7bff, #ffd166); }
+.arcade-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 99px;
+  padding: 3px 7px;
+  border: 1px solid rgba(255, 209, 102, .35);
+  background: rgba(255, 209, 102, .1);
+  color: #ffe9ac;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.game-card.arcade-card { border-color: rgba(255, 209, 102, .19); background: linear-gradient(135deg, rgba(255, 209, 102, .055), rgba(255, 255, 255, .025)); }
+.game-card.arcade-card .game-icon { box-shadow: 0 0 22px color-mix(in srgb, var(--g1) 22%, transparent); }
+.game-group-label { display: flex; align-items: center; gap: 7px; margin: 14px 2px 7px; }
+.game-group-label b { font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
+.game-group-label span { color: var(--muted); font-size: 8px; }
+.arcade-new { position: absolute; }
+
+/* ---------- rune slide ---------- */
+.rune-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; }
+.rune-meta { width: min(300px, 86vw); display: flex; justify-content: space-between; color: var(--muted); font-size: 9px; font-weight: 800; }
+.rune-goal { width: min(300px, 86vw); display: flex; align-items: center; justify-content: center; gap: 3px; padding: 5px 8px; border-radius: 10px; background: rgba(139, 123, 255, .1); border: 1px solid rgba(139, 123, 255, .24); color: #fff; font-size: 15px; line-height: 1; }
+.rune-goal-label { margin-right: 3px; color: var(--muted); font-size: 7px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.rune-goal i { color: var(--muted); font-size: 9px; font-style: normal; }
+.rune-board { width: min(300px, 86vw); display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 9px; border-radius: 18px; background: rgba(0, 0, 0, .22); border: 1px solid rgba(255, 255, 255, .09); box-shadow: inset 0 0 24px rgba(0, 0, 0, .24); }
+.rune-tile { aspect-ratio: 1; display: grid; place-items: center; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .13); background: linear-gradient(145deg, rgba(139, 123, 255, .38), rgba(56, 189, 248, .16)); color: #fff; font-size: 24px; box-shadow: 0 4px 9px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .15); }
+.rune-tile:active { transform: scale(.94); }
+.rune-tile.rune-correct { border-color: rgba(126, 231, 135, .6); background: linear-gradient(145deg, rgba(126, 231, 135, .3), rgba(56, 189, 248, .14)); box-shadow: 0 0 0 1px rgba(126, 231, 135, .2), 0 0 14px rgba(126, 231, 135, .16); }
+.rune-tile.rune-blank { background: rgba(255, 255, 255, .025); border-style: dashed; border-color: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .15); font-size: 12px; box-shadow: none; }
+.rune-tile.rune-nudge { animation: runeNudge .26s ease; }
+@keyframes runeNudge { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.rune-hint { text-align: center; max-width: 290px; line-height: 1.5; }
+
+/* ---------- zombie siege ---------- */
+.zombie-field { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 8px 10px 10px; }
+.zombie-hud { display: flex; align-items: center; justify-content: space-between; padding: 1px 3px 5px; }
+.zombie-hearts { font-size: 15px; letter-spacing: 1px; }
+.zombie-lanes { position: relative; flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; border-radius: 15px; overflow: hidden; background: linear-gradient(180deg, rgba(8, 20, 10, .9), rgba(25, 46, 21, .58)); border: 1px solid rgba(126, 231, 135, .14); }
+.zombie-lane { position: relative; overflow: hidden; border-left: 1px dashed rgba(126, 231, 135, .1); border-right: 1px dashed rgba(126, 231, 135, .1); }
+.zombie-lane::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: 12%; height: 1px; background: rgba(255, 209, 102, .3); box-shadow: 0 0 10px rgba(255, 209, 102, .25); }
+.zombie-moon { position: absolute; top: 8px; right: 9px; font-size: 17px; opacity: .6; }
+.zombie-gate { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); font-size: 25px; filter: drop-shadow(0 0 9px rgba(255, 190, 90, .7)); z-index: 2; }
+.zombie { position: absolute; left: 50%; transform: translateX(-50%); width: 42px; height: 46px; margin-left: -21px; border: 0; background: transparent; font-size: 29px; line-height: 1; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); cursor: pointer; z-index: 3; touch-action: manipulation; }
+.zombie.zap { animation: zombieZap .22s ease forwards; }
+@keyframes zombieZap { to { transform: translateX(-50%) scale(1.7) rotate(18deg); opacity: 0; } }
+.zombie-hit { position: absolute; left: 50%; top: 48%; transform: translate(-50%, -50%); font-size: 44px; animation: zombieHit .38s ease forwards; pointer-events: none; }
+@keyframes zombieHit { to { opacity: 0; transform: translate(-50%, -50%) scale(1.45); } }
+.zombie-tip { text-align: center; padding-top: 7px; }
+
+/* ---------- hollow duel ---------- */
+.duel-stage { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 14px 16px 16px; }
+.duel-combatants { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.duel-fighter { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 40%; min-width: 0; }
+.duel-label { font-size: 9px; font-weight: 900; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duel-art { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 18px; background: radial-gradient(circle at 50% 40%, rgba(139, 123, 255, .22), rgba(255, 255, 255, .035)); border: 1px solid rgba(255, 255, 255, .09); font-size: 44px; }
+.duel-art svg { width: 100%; height: 100%; }
+.duel-brute { background: radial-gradient(circle at 50% 40%, rgba(201, 69, 92, .3), rgba(255, 255, 255, .03)); filter: drop-shadow(0 0 14px rgba(201, 69, 92, .25)); }
+.duel-vs { color: var(--gold); font-size: 11px; font-weight: 900; letter-spacing: .1em; }
+.duel-hearts { font-size: 13px; letter-spacing: 1px; }
+/* Scoped to the arcade fight: the guardian duel reuses .duel-bar as a
+   label + track wrapper, and must not inherit this 7px height. */
+.duel-stage .duel-bar { display: block; width: 100%; height: 7px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .1); }
+.duel-stage .duel-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #c9455c, #ff9a5a); transition: width .3s; }
+.duel-meter { position: relative; height: 35px; margin: 3px 0; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(0, 0, 0, .22); overflow: hidden; }
+.duel-zone { position: absolute; left: 36%; width: 28%; top: 0; bottom: 0; background: rgba(126, 231, 135, .18); border-left: 1px dashed rgba(126, 231, 135, .7); border-right: 1px dashed rgba(126, 231, 135, .7); }
+.duel-zone::after { content: ""; position: absolute; left: 42%; width: 16%; top: 0; bottom: 0; background: rgba(255, 209, 102, .24); }
+.duel-marker { position: absolute; top: 3px; bottom: 3px; width: 7px; margin-left: -3px; border-radius: 6px; background: #fff; box-shadow: 0 0 12px rgba(255, 255, 255, .9); }
+.duel-status { min-height: 15px; text-align: center; color: var(--muted); font-size: 10px; font-weight: 800; }
+.duel-status.good { color: #9affc4; }
+.duel-status.bad { color: #ff9b9b; }
+.duel-status.guard { color: #8be9ff; }
+.duel-actions { display: grid; grid-template-columns: 1.25fr 1fr; gap: 7px; }
+.duel-actions .btn { padding: 12px 10px; font-size: 12px; }
+.duel-actions .guarding { box-shadow: 0 0 0 2px rgba(139, 233, 255, .3), 0 0 24px rgba(139, 233, 255, .35); color: #d8fbff; }
+@media (max-width: 360px) {
+  .rune-board { width: 82vw; }
+  .rune-goal { width: 82vw; }
+  .duel-stage { padding-left: 10px; padding-right: 10px; }
+  .duel-art { width: 64px; height: 64px; }
+  .zombie { font-size: 25px; }
+}
+
+/* ---------- sprite sparring picker ---------- */
+.duel-picker { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 9px; padding: 12px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+.duel-picker-head h3 { margin: 3px 0 4px; font-size: 16px; }
+.duel-picker-head p { margin: 0; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+.duel-picker-list { display: flex; flex-direction: column; gap: 6px; }
+.duel-pick { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .045); color: var(--text); text-align: left; }
+.duel-pick:active { transform: scale(.99); }
+.duel-pick-art { width: 46px; height: 46px; flex: 0 0 46px; }
+.duel-pick-art svg { width: 100%; height: 100%; }
+.duel-pick-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.duel-pick-copy b { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duel-pick-copy span { font-size: 9.5px; color: var(--muted); }
+.duel-pick .go { color: var(--muted); font-size: 16px; line-height: 1; }
+.duel-rival { background: radial-gradient(circle at 50% 40%, rgba(255, 138, 92, .26), rgba(255, 255, 255, .035)); filter: drop-shadow(0 0 14px rgba(255, 138, 92, .2)); }

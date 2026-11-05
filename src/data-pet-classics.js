@@ -1,0 +1,144 @@
+/* Virtual Pet Classics Wave: 8 iconic virtual-pet and mobile runner animal sprites.
+   Loaded after base data so all global maps exist. */
+
+const PET_CLASSICS_SPECIES = {
+  talkingcat: {
+    name: 'Talking Tom & Angela', primary: '#b0b8c0', light: '#f0f4f8', deep: '#505860', accent: '#ff80ab',
+    trait: 'Chatty — echoes back everything you say in a funny voice.',
+    blurb: 'A glamorous gray cat with big green eyes who loves talking, bathtub suds, and singing duets.',
+    greeting: 'Say something! I can repeat it right back in my high-pitched voice!',
+    likes: 'Star Pop',
+  },
+  poublob: {
+    name: 'Pou Blob', primary: '#a67c52', light: '#f4ece1', deep: '#543b22', accent: '#40c4ff',
+    trait: 'Cozy — loves eating candy, taking baths, and wearing tiny hats.',
+    blurb: 'A cute triangular brown friend who loves snacks, playing match games, and cozy naps.',
+    greeting: 'Bloop! Feed me a pancake or let’s play a mini-game!',
+    likes: 'Honeycomb Cake',
+  },
+  omnomfrog: {
+    name: 'Om Nom Candy Monster', primary: '#76ff03', light: '#f1ffe8', deep: '#33b000', accent: '#ff3d00',
+    trait: 'Sweet Tooth — catches falling candy stars with a giant gulp.',
+    blurb: 'A green candy-obsessed creature with a huge mouth, cute antennae, and an endless appetite for sweets.',
+    greeting: 'Nom nom nom! Is that candy in your pocket?',
+    likes: 'Star Pop',
+  },
+  tamagotchi: {
+    name: 'Pixel Tamagotchi', primary: '#ff4081', light: '#ffe4ec', deep: '#880e4f', accent: '#00e676',
+    trait: 'Digital — lives on a keychain screen andbeeps with joy.',
+    blurb: 'A retro egg-shaped digital pet with pixel eyes who beeps whenever it wants a snack or play time.',
+    greeting: 'Beep boop! Clean my pixel room and give me a heart!',
+    likes: 'Star Cookie',
+  },
+  ovipetdragon: {
+    name: 'OviPets Dragon', primary: '#7c4dff', light: '#ede7f6', deep: '#311b92', accent: '#ffd700',
+    trait: 'Genetic — carries dozens of rare mutation genes and rainbow eggs.',
+    blurb: 'A magical genetic dragon with iridescent wings who hatches from multi-patterned egg clutches.',
+    greeting: 'My scales reflect a hundred genetic combinations! Let’s hatch a new breed.',
+    likes: 'Ember Steak',
+  },
+  gingerfox: {
+    name: 'Talking Ginger', primary: '#ff9100', light: '#fff3e0', deep: '#e65100', accent: '#00b0ff',
+    trait: 'Playful — loves toilet paper rolls, bubbles, and bedtime stories.',
+    blurb: 'A fluffy orange kitten-fox with boundless energy who loves brushing teeth and popping bubbles.',
+    greeting: 'Unroll the toilet paper! Let’s make a giant paper fort!',
+    likes: 'Honey Drop',
+  },
+  subwaysurfer: {
+    name: 'Subway Surfer Runner', primary: '#2979ff', light: '#e3f2fd', deep: '#0d47a1', accent: '#ffea00',
+    trait: 'Dashing — surfs train tracks and dodges obstacles at full sprint.',
+    blurb: 'A hoodie-wearing runner with a hoverboard who dashes through subway tracks collecting gold coins.',
+    greeting: 'Keep moving! Grinders, guard dogs, and trains can’t stop us!',
+    likes: 'Trail Mix',
+  },
+  booalien: {
+    name: 'My Boo Alien', primary: '#d500f9', light: '#fbe9e7', deep: '#4a148c', accent: '#00e5ff',
+    trait: 'Cute — round alien pet that loves dress-up and mini-games.',
+    blurb: 'A squishy violet alien companion with big sparkling eyes who loves outfits and trampoline jumping.',
+    greeting: 'Boo! Pick out a funny hat for me today!',
+    likes: 'Moon Cake',
+  },
+};
+
+const PET_CLASSICS_GENES = {
+  talkingcat: { name: 'Voice Echo', icon: '🎤', desc: 'Chats pay +5 bonus coins and bond builds +20%.', effect: { chatCoins: 5, petBond: 1.2 } },
+  poublob: { name: 'Blob Feast', icon: '🥞', desc: 'Snacks pay +30% XP and bath/care builds +25% bond.', effect: { xp: 1.3, petBond: 1.25 } },
+  omnomfrog: { name: 'Candy Catch', icon: '🍬', desc: 'Candy and food games pay +6 bonus coins.', effect: { gameCoins: 6 } },
+  tamagotchi: { name: 'Pixel Beep', icon: '👾', desc: 'Check-ins pay +5 bonus coins and gifts arrive 20% sooner.', effect: { checkinCoins: 5, giftSpeed: 1.2 } },
+  ovipetdragon: { name: 'Genetic Clutch', icon: '🥚', desc: 'Hatching and breeding pay +8 bonus coins.', effect: { gameCoins: 8, xp: 1.2 } },
+  gingerfox: { name: 'Bubble Pop', icon: '🫧', desc: 'Day games pay +4 coins and chats pay +2 coins.', effect: { dayCoins: 4, chatCoins: 2 } },
+  subwaysurfer: { name: 'Subway Dash', icon: '🛹', desc: 'Runner games pay +8 bonus coins and gifts arrive 25% faster.', effect: { gameCoins: 8, giftSpeed: 1.25 } },
+  booalien: { name: 'Boo Dressup', icon: '🔮', desc: 'All games pay +4 coins and bond builds +20%.', effect: { gameCoins: 4, petBond: 1.2 } },
+};
+
+const PET_CLASSICS_TITANS = {
+  talkingcat: 'Sovereign of the Talking Stage',
+  poublob: 'Emperor of the Cozy Blob Kingdom',
+  omnomfrog: 'Supreme Lord of Sweet Candies',
+  tamagotchi: 'Arch-Master of the Pixel Keychain',
+  ovipetdragon: 'Grand Genetic Dragon Sovereign',
+  gingerfox: 'High Chieftain of Playful Mischief',
+  subwaysurfer: 'Legendary Subway Surfer MVP',
+  booalien: 'Cosmic Monarch of the Boo Galaxy',
+};
+
+const PET_CLASSICS_PRICES = {
+  talkingcat: 140,
+  poublob: 125,
+  omnomfrog: 135,
+  tamagotchi: 130,
+  ovipetdragon: 150,
+  gingerfox: 130,
+  subwaysurfer: 140,
+  booalien: 125,
+};
+
+const PET_CLASSICS_HYBRIDS = {
+  'talkingcat+night': 'Moon Opera',
+  'poublob+sugar': 'Pancake Blob',
+  'omnomfrog+tide': 'Sugar Frog',
+  'tamagotchi+neon': 'Digital Pixel',
+  'ovipetdragon+ember': 'Inferno Dragon',
+  'gingerfox+grove': 'Forest Kit',
+  'subwaysurfer+neon': 'Hoverboard Surfer',
+  'booalien+dream': 'Starlit Boo',
+};
+
+const PET_CLASSICS_HABITATS = {
+  talkingcat: ['night', 'sugar'],
+  poublob: ['sugar', 'grove'],
+  omnomfrog: ['tide', 'grove'],
+  tamagotchi: ['neon', 'dream'],
+  ovipetdragon: ['ember', 'crystal'],
+  gingerfox: ['grove', 'aurora'],
+  subwaysurfer: ['neon', 'savanna'],
+  booalien: ['dream', 'night'],
+};
+
+if (typeof ELEMENTS !== 'undefined') Object.assign(ELEMENTS, PET_CLASSICS_SPECIES);
+if (typeof GENE_POWERS !== 'undefined') Object.assign(GENE_POWERS, PET_CLASSICS_GENES);
+if (typeof TITAN_NAMES !== 'undefined') Object.assign(TITAN_NAMES, PET_CLASSICS_TITANS);
+if (typeof HYBRID_NAMES !== 'undefined') Object.assign(HYBRID_NAMES, PET_CLASSICS_HYBRIDS);
+if (typeof TYPE_EGG_BASE_PRICE !== 'undefined') Object.assign(TYPE_EGG_BASE_PRICE, PET_CLASSICS_PRICES);
+if (typeof TYPE_EGG_PRICE !== 'undefined') {
+  Object.keys(PET_CLASSICS_PRICES).forEach((key) => {
+    TYPE_EGG_PRICE[key] = typeof discountedEggPrice === 'function' ? discountedEggPrice(PET_CLASSICS_PRICES[key]) : PET_CLASSICS_PRICES[key];
+  });
+}
+if (typeof ELEMENT_KEYS !== 'undefined') ELEMENT_KEYS.push(...Object.keys(PET_CLASSICS_SPECIES));
+
+/* Every virtual-pet mini-game, grouped in the Activities hub. Keep this list in
+   one place so the menu, the tag rows, and the classic list stay in sync. */
+const PET_GAME_KEYS = [
+  'surfer', 'candydrop', 'talkecho', 'genehatch',
+  'flappypet', 'petpairs', 'petclean', 'petslice',
+  'eggsort', 'nestdefense', 'eggpaint', 'eggtap',
+  'petfetch', 'petgroom', 'petdance',
+];
+if (typeof SCENES !== 'undefined') {
+  Object.entries(PET_CLASSICS_HABITATS).forEach(([key, scenes]) => {
+    scenes.forEach((scene) => {
+      if (SCENES[scene] && !SCENES[scene].species.includes(key)) SCENES[scene].species.push(key);
+    });
+  });
+}
