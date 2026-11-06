@@ -210,7 +210,7 @@ if [ "$RUN_SMOKE" = 1 ]; then
         passed=1
         break
       fi
-      if grep -qE 'Cannot reach the WebView|TimeoutError|timed out' "$SMOKE_LOG"; then
+      if grep -qE 'Cannot reach the WebView|TimeoutError|timed out|ConnectionError|socket closed|ConnectionReset' "$SMOKE_LOG"; then
         echo "    devtools channel stalled (attempt $attempt); restarting the app"
         adb_dev shell am force-stop com.spritehollow.game >/dev/null 2>&1 || true
         adb_dev shell am start -n com.spritehollow.game/.MainActivity >/dev/null
