@@ -139,6 +139,7 @@ function playScreen(root) {
     <div class="game-cards">${arcadeKeys.map(cardFor).join('')}</div>
     <div class="game-group-label"><b>Hollow classics</b><span>${classicKeys.length} games</span></div>
     <div class="game-cards">${classicKeys.map(cardFor).join('')}</div>
+    ${typeof achievementsPanelHTML === 'function' ? achievementsPanelHTML() : ''}
     <div class="section-title"><h2>Play smart</h2></div>
     <div class="card" style="padding:13px;font-size:11.5px;line-height:1.65;color:var(--muted)">
       <div class="row" style="gap:8px;margin-bottom:6px"><b style="color:var(--text)">Rewards scale with score — and rarity.</b></div>

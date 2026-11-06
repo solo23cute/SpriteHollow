@@ -1,6 +1,8 @@
-/* Daily first-play bonuses and achievements for the newest game types.
-   Older games pay through the shared finishGame path; these three get the
-   same base payout plus a once-a-day bonus and their own milestone shelf. */
+/* Daily first-play bonuses and achievements for every mini-game.
+
+   The three newest games keep their hand-written score milestones; every other
+   game gets a play-based shelf that works whatever its score scale is, so no
+   game is left without a reason to come back the next day. */
 
 const WAVE_GAME_DAILY_BONUS = 1200;
 
@@ -21,6 +23,32 @@ const WAVE_GAME_ACHIEVEMENTS = {
     { id: 'cliff-5', plays: 5, label: 'Miner’s Habit', icon: '⛏️', coins: 900, desc: 'Play Coin Cliff five times.' },
   ],
 };
+
+const WAVE_GENERATED_SHELVES = {};
+
+/* Play-count tiers for everything without a hand-written shelf. */
+function waveGeneratedShelf(kind, title) {
+  if (!WAVE_GENERATED_SHELVES[kind]) {
+    WAVE_GENERATED_SHELVES[kind] = [
+      { id: `${kind}-3`, plays: 3, label: 'Warming Up', icon: '🎮', coins: 400, desc: `Play ${title} three times.` },
+      { id: `${kind}-10`, plays: 10, label: 'Regular', icon: '🎟️', coins: 900, desc: `Play ${title} ten times.` },
+      { id: `${kind}-25`, plays: 25, label: 'Devoted', icon: '🏅', coins: 1800, desc: `Play ${title} twenty-five times.` },
+    ];
+  }
+  return WAVE_GENERATED_SHELVES[kind];
+}
+
+function waveGameShelf(kind) {
+  if (!kind) return null;
+  if (WAVE_GAME_ACHIEVEMENTS[kind]) return WAVE_GAME_ACHIEVEMENTS[kind];
+  if (typeof GAME_INFO === 'undefined' || !GAME_INFO[kind]) return null;
+  const title = GAME_INFO[kind].title || 'this game';
+  return waveGeneratedShelf(kind, title);
+}
+
+function waveGameTitle(kind) {
+  return (typeof GAME_INFO !== 'undefined' && GAME_INFO[kind] && GAME_INFO[kind].title) || 'Mini game';
+}
 
 function waveGameRecord(kind) {
   if (!state.waveGames || typeof state.waveGames !== 'object') state.waveGames = {};
@@ -50,13 +78,14 @@ function waveAchievementsFor(kind) {
 }
 
 function waveRecordResult(kind, score) {
-  if (!WAVE_GAME_ACHIEVEMENTS[kind]) return null;
+  const shelf = waveGameShelf(kind);
+  if (!shelf) return null;
   const rec = waveGameRecord(kind);
   rec.plays += 1;
   rec.best = Math.max(rec.best, Number(score) || 0);
   const earned = waveAchievementsFor(kind);
   const unlocked = [];
-  WAVE_GAME_ACHIEVEMENTS[kind].forEach((a) => {
+  shelf.forEach((a) => {
     const met = a.plays ? rec.plays >= a.plays : rec.best >= a.at;
     if (!met || earned.includes(a.id)) return;
     earned.push(a.id);
@@ -74,13 +103,20 @@ function waveRecordResult(kind, score) {
   return { dailyBonus, unlocked, best: rec.best, plays: rec.plays };
 }
 
+function waveNextTier(kind) {
+  const shelf = waveGameShelf(kind);
+  if (!shelf) return null;
+  const earned = waveAchievementsFor(kind);
+  return shelf.find((a) => !earned.includes(a.id)) || null;
+}
+
 function waveRewardChips(kind, score) {
-  if (!WAVE_GAME_ACHIEVEMENTS[kind]) return '';
+  const shelf = waveGameShelf(kind);
+  if (!shelf) return '';
   const daily = waveGameDaily(kind);
   const rec = waveGameRecord(kind);
   const best = Math.max(rec.best, Number(score) || 0);
-  const earned = waveAchievementsFor(kind);
-  const next = WAVE_GAME_ACHIEVEMENTS[kind].find((a) => !earned.includes(a.id) && (a.plays ? true : best < a.at));
+  const next = waveNextTier(kind);
   const nextChip = next
     ? `<span class="chip">${next.icon} ${next.label} · ${next.plays ? `${rec.plays + 1}/${next.plays} plays` : `${best}/${next.at}`}</span>`
     : '<span class="chip">🏅 Every milestone earned</span>';
@@ -88,7 +124,8 @@ function waveRewardChips(kind, score) {
 }
 
 function waveGameCardInfo(kind) {
-  if (!WAVE_GAME_ACHIEVEMENTS[kind]) return '';
+  const shelf = waveGameShelf(kind);
+  if (!shelf) return '';
   const daily = waveGameDaily(kind);
   const rec = state.waveGames && state.waveGames[kind];
   const bits = [];
@@ -97,12 +134,55 @@ function waveGameCardInfo(kind) {
   return bits.join(' · ');
 }
 
+/* The Activities achievement panel: every earned milestone and the next one. */
+function achievementsPanelHTML() {
+  if (typeof GAME_INFO === 'undefined') return '';
+  const rows = Object.keys(GAME_INFO)
+    .filter((kind) => GAME_INFO[kind] && waveGameShelf(kind))
+    .map((kind) => {
+      const shelf = waveGameShelf(kind);
+      const earned = waveAchievementsFor(kind);
+      const rec = (state.waveGames && state.waveGames[kind]) || { plays: 0, best: 0 };
+      const got = shelf.filter((a) => earned.includes(a.id));
+      return {
+        kind,
+        title: waveGameTitle(kind),
+        icon: (GAME_INFO[kind] && GAME_INFO[kind].icon) || '🎮',
+        got,
+        total: shelf.length,
+        next: shelf.find((a) => !earned.includes(a.id)) || null,
+        plays: Number(rec.plays) || 0,
+        best: Number(rec.best) || 0,
+      };
+    });
+  const earnedTotal = rows.reduce((n, r) => n + r.got.length, 0);
+  const slotTotal = rows.reduce((n, r) => n + r.total, 0);
+  const played = rows.filter((r) => r.plays > 0).sort((a, b) => b.got.length - a.got.length || b.plays - a.plays);
+  const untouched = rows.filter((r) => !r.plays).sort((a, b) => a.title.localeCompare(b.title));
+  const rowHTML = (r) => {
+    const earnedText = r.got.length ? r.got.map((a) => `${a.icon} ${a.label}`).join(' · ') : 'No milestones yet';
+    const nextText = r.next
+      ? `Next: ${r.next.icon} ${r.next.label} · ${r.next.plays ? `${r.plays}/${r.next.plays} plays` : `best ${r.best}/${r.next.at}`}`
+      : 'Every milestone earned';
+    return `<div class="ach-row">
+      <span class="ach-icon">${r.icon}</span>
+      <span class="ach-row-main"><b>${esc(r.title)}${r.plays ? ` <span class="ach-plays">${r.plays} played</span>` : ''}</b><span>${earnedText}</span><span>${nextText}</span></span>
+      <span class="chip">${r.got.length}/${r.total}</span>
+    </div>`;
+  };
+  const body = played.map(rowHTML).join('') + untouched.map(rowHTML).join('');
+  return `<details class="ach-fold" data-achievements>
+    <summary><span>🏅 Achievements</span><span class="chip">${earnedTotal}/${slotTotal}</span><span class="ach-chev">▾</span></summary>
+    <div class="ach-list">${body}</div>
+  </details>`;
+}
+
 /* Award the bonus and milestones at collect time, alongside the normal payout. */
 if (typeof Actions !== 'undefined' && typeof Actions.finishGame === 'function') {
   const baseFinishGame = Actions.finishGame.bind(Actions);
   Actions.finishGame = function (opts = {}) {
     const result = baseFinishGame(opts);
-    if (!WAVE_GAME_ACHIEVEMENTS[opts.game]) return result;
+    if (!waveGameShelf(opts.game)) return result;
     const extra = waveRecordResult(opts.game, opts.score);
     if (extra && extra.unlocked.length && typeof toast === 'function') {
       extra.unlocked.forEach((a, i) => {

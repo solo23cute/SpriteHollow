@@ -3084,3 +3084,39 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   white-space: nowrap;
 }
 .hs-stat b { font-size: 11.5px; font-weight: 800; }
+
+/* Activities achievement panel. */
+.ach-fold {
+  margin: 4px 0 16px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: linear-gradient(150deg, rgba(139, 123, 255, .08), rgba(255, 209, 102, .04));
+}
+.ach-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 0;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+.ach-fold > summary::-webkit-details-marker { display: none; }
+.ach-fold[open] > summary { border-bottom: 1px solid var(--line); }
+.ach-chev { margin-left: auto; opacity: .7; transition: transform .18s ease; }
+.ach-fold[open] .ach-chev { transform: rotate(180deg); }
+.ach-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.ach-row:first-of-type { border-top: 0; }
+.ach-icon { font-size: 19px; flex: none; }
+.ach-row-main { flex: 1; min-width: 0; }
+.ach-row-main b { display: block; font-size: 12px; }
+.ach-row-main span { display: block; font-size: 10.5px; color: var(--muted); overflow-wrap: anywhere; }
+.ach-plays { font-weight: 600; opacity: .7; }
