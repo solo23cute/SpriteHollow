@@ -27,6 +27,7 @@ const ICONS = {
   sound: '<path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4Z" stroke-linejoin="round"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.4 8.4 0 0 1 0 12" stroke-linecap="round"/>',
   lock: '<rect x="4.5" y="10" width="15" height="10" rx="3"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/>',
   trash: '<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 13h9l1-13M10 11v5M14 11v5" stroke-linecap="round" stroke-linejoin="round"/>',
+  pencil: '<path d="M4 20h4.2L20 8.2 15.8 4 4 15.8V20Z" stroke-linejoin="round"/><path d="m14.2 5.6 4.2 4.2" stroke-linecap="round"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.3" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.3" fill="currentColor" stroke="none"/>',
 };
 

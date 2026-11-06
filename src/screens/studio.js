@@ -75,7 +75,8 @@ function openStudioSheet(opts = {}) {
     </div>
 
     <div class="section-title"><h2>Custom clothes</h2><span>unlimited · saved on this device</span></div>
-    <div class="card custom-maker">
+    <div class="card custom-maker cloth-maker">
+      <div class="cloth-edit-note" data-cloth-edit-note hidden></div>
       <div class="cloth-preview" data-cloth-preview></div>
       <div class="custom-maker-grid">
         <input id="cloth-name" maxlength="24" placeholder="Outfit name" aria-label="Outfit name">
@@ -204,6 +205,9 @@ function openStudioSheet(opts = {}) {
     body,
     onMount: (root, close) => {
       const getTarget = () => (targetId ? findSprite(targetId) : activeSprite());
+      /* The id of the wardrobe outfit loaded into the maker, or null while it is
+         making a new one. */
+      let editingClothId = null;
       const ownsGear = (k) => !ACCESSORIES[k].price || state.wardrobe.includes(k);
       let pendingFont = state.theme.font || 'rounded';
       let pendingCustom = { ...(state.theme.custom || {}) };
@@ -406,6 +410,7 @@ function openStudioSheet(opts = {}) {
                   <span class="custom-swatch" style="background:linear-gradient(135deg, ${cloth.primary}, ${cloth.secondary})">${CUSTOM_CLOTH_STYLES[cloth.style].icon}</span>
                   <span class="custom-item-copy"><b>${esc(cloth.name)}</b><span>${CUSTOM_CLOTH_STYLES[cloth.style].name}${cloth.pattern && cloth.pattern !== 'plain' ? ` · ${CUSTOM_CLOTH_PATTERNS[cloth.pattern]} · ${(CUSTOM_CLOTH_SIZES[cloth.stitch] || CUSTOM_CLOTH_SIZES.medium).name}` : ''}</span></span>
                 </button>
+                <button class="icon-btn custom-edit" data-edit-cloth="${cloth.id}" aria-label="Restyle ${esc(cloth.name)}">${icon('pencil')}</button>
                 <button class="icon-btn custom-delete" data-delete-cloth="${cloth.id}" aria-label="Delete ${esc(cloth.name)}">${icon('trash')}</button>
               </div>`).join('') : '<p class="tiny muted custom-empty">No custom clothes yet. Name an outfit above and add it to the unlimited wardrobe.</p>'}`;
           clothWrap.querySelectorAll('[data-wear-cloth]').forEach((btn) => {
@@ -424,6 +429,19 @@ function openStudioSheet(opts = {}) {
             paint();
             Sfx.click();
           });
+          clothWrap.querySelectorAll('[data-edit-cloth]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const cloth = (state.customClothes || []).find((item) => item.id === btn.dataset.editCloth);
+              if (!cloth) return;
+              editingClothId = cloth.id;
+              applyClothFields(cloth);
+              syncClothEditor();
+              paintClothPreview();
+              root.querySelector('[data-cloth-preview]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              Sfx.click();
+            });
+          });
           clothWrap.querySelectorAll('[data-delete-cloth]').forEach((btn) => {
             btn.addEventListener('click', async (e) => {
               e.stopPropagation();
@@ -432,6 +450,7 @@ function openStudioSheet(opts = {}) {
               const yes = await confirmModal('Delete these clothes?', `“${cloth.name}” will be removed from every sprite wearing it.`, 'Delete clothes', { danger: true });
               if (!yes) return;
               Actions.deleteCustomClothes(cloth.id);
+              if (editingClothId === cloth.id) resetClothEditor();
               paint();
             });
           });
@@ -1027,6 +1046,43 @@ function openStudioSheet(opts = {}) {
             <i class="tiny muted">Preview only — press Add clothes to keep it</i>
           </span>`;
       };
+      const CLOTH_FIELDS = {
+        name: '#cloth-name', style: '#cloth-style', pattern: '#cloth-pattern',
+        stitch: '#cloth-stitch', primary: '#cloth-primary', secondary: '#cloth-secondary',
+      };
+      function applyClothFields(cloth) {
+        if (!cloth) return;
+        Object.entries(CLOTH_FIELDS).forEach(([key, sel]) => {
+          const el = root.querySelector(sel);
+          if (el && cloth[key] != null) el.value = cloth[key];
+        });
+      }
+      /* Restyling reuses the same id, so the note stays visible across repaints
+         and every sprite already wearing the outfit inherits the change. */
+      function syncClothEditor() {
+        const editing = editingClothId ? (state.customClothes || []).find((cloth) => cloth.id === editingClothId) : null;
+        if (!editing) editingClothId = null;
+        const note = root.querySelector('[data-cloth-edit-note]');
+        if (note) {
+          note.hidden = !editing;
+          note.innerHTML = editing
+            ? `<span class="cloth-edit-copy">${icon('pencil')} Restyling <b>${esc(editing.name)}</b></span><button class="btn btn-sm btn-ghost" type="button" data-cancel-cloth>Cancel</button>`
+            : '';
+          const cancel = note.querySelector('[data-cancel-cloth]');
+          if (cancel) cancel.onclick = () => resetClothEditor();
+        }
+        const addBtn = root.querySelector('[data-add-cloth]');
+        if (addBtn) addBtn.innerHTML = editing ? `${icon('pencil')} Save changes` : `${icon('plus')} Add clothes`;
+        root.querySelector('.cloth-maker')?.classList.toggle('is-editing', !!editing);
+      }
+      function resetClothEditor() {
+        editingClothId = null;
+        const nameEl = root.querySelector('#cloth-name');
+        if (nameEl) nameEl.value = '';
+        syncClothEditor();
+        paintClothPreview();
+        Sfx.click();
+      }
       ['#cloth-name', '#cloth-style', '#cloth-pattern', '#cloth-stitch', '#cloth-primary', '#cloth-secondary'].forEach((sel) => {
         const el = root.querySelector(sel);
         if (!el) return;
@@ -1034,6 +1090,7 @@ function openStudioSheet(opts = {}) {
         el.addEventListener('change', paintClothPreview);
       });
       paintClothPreview();
+      syncClothEditor();
       root.querySelector('[data-add-cloth]').addEventListener('click', () => {
         const nameEl = root.querySelector('#cloth-name');
         const name = nameEl.value.trim();
@@ -1042,14 +1099,29 @@ function openStudioSheet(opts = {}) {
           nameEl.focus();
           return;
         }
-        const result = Actions.addCustomClothes({
+        const payload = {
           name,
           style: root.querySelector('#cloth-style').value,
           pattern: root.querySelector('#cloth-pattern')?.value || 'plain',
           stitch: root.querySelector('#cloth-stitch')?.value || 'medium',
           primary: root.querySelector('#cloth-primary').value,
           secondary: root.querySelector('#cloth-secondary').value,
-        });
+        };
+        if (editingClothId) {
+          const updated = Actions.updateCustomClothes(editingClothId, payload);
+          if (!updated.ok) {
+            toast(updated.reason === 'name' ? 'Give the outfit a name first.' : 'That outfit is gone — it can be added as a new one.', '🧵');
+            return;
+          }
+          editingClothId = null;
+          nameEl.value = '';
+          syncClothEditor();
+          paintClothPreview();
+          paint();
+          toast(`${updated.cloth.name} restyled — every sprite wearing it changed too.`, '🧵');
+          return;
+        }
+        const result = Actions.addCustomClothes(payload);
         if (!result.ok) return;
         const target = getTarget();
         if (target) Actions.wearCustomClothes(target.id, result.cloth.id);

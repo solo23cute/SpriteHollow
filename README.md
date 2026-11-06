@@ -1,6 +1,6 @@
 ## Release builds
 
-- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.42` / `versionCode 170` as of the newest entry below).
+- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.43` / `versionCode 171` as of the newest entry below).
 - **Per-version archives stay local.** `SpriteHollow-v<version>-release.apk` files are matched by `.gitignore` (`SpriteHollow-v*-release.apk`) and are never pushed, so each release does not add roughly 850 KB of superseded binaries to history. The `v4.5.1`, `v4.7.1` and `v4.9.8` archives predate that rule and are still tracked; delete them deliberately if you want one policy everywhere.
 - **Root-level QA screenshots are ignored too** (`/*.png` in `.gitignore`). Captures taken while testing sit at the repo root and stay local; shipped art lives under `assets/` and `src/`.
 - **Build steps:** bump `APP_VERSION` in `src/util.js`, `versionCode`/`versionName` in `android/AndroidManifest.xml`, and the `--version-code`/`--version-name` values in `android/build.sh`; bump `?v=` on every edited asset; then run `android/build.sh` with the release keystore, verify the signature, copy the result to `SpriteHollow-release.apk`, and add a changelog entry above with the version metadata. With a device attached the build also installs the APK and runs `android/smoke-test.py` at phone (411×866) and short-laptop (1366×768) sizes, aborting before it reports an APK if any screen fails; `SKIP_SMOKE=1` builds without a device, and `SMOKE_SIZES="…"` overrides the sizes.
@@ -18,6 +18,9 @@
 `android/smoke-test.py` automates that list against the running app: it navigates the WebView over its devtools socket, reads the same boxes, saves one screenshot per screen and exits non-zero on a clip. `python android/smoke-test.py` checks every screen at phone size; `--width 800 --height 1280 --screens home,nest,studio` checks tablet metrics, and `--shots` changes the screenshot prefix.
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
+
+## 4.9.43 Restyle a saved outfit in place
+- **Edit instead of rebuild**: every outfit in the wardrobe gains a pencil button that loads it back into the clothes maker with its name, style, pattern, stitch and colours filled in. The card switches to a "Restyling" note with **Save changes** and **Cancel**, and saving keeps the outfit's id so every sprite already wearing it updates at once.
 
 ## 4.9.42 Live outfit preview in Studio
 - **See it before you add it**: the custom clothes maker now draws the outfit on the chosen sprite as you change style, pattern, stitch size or either colour, and labels it with the style, pattern and stitch so it is clear what will be saved. Nothing is stored until **Add clothes** is pressed.

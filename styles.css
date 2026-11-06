@@ -1968,6 +1968,12 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .cloth-preview-copy b { font-size: 12px; font-weight: 850; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cloth-preview-copy span { font-size: 10.5px; font-weight: 750; opacity: .85; }
 .cloth-preview-copy i { font-style: normal; }
+.cloth-maker.is-editing { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.cloth-edit-note { display: flex; align-items: center; gap: 8px; padding: 7px 9px; margin-bottom: 8px; border-radius: 11px; font-size: 11px; font-weight: 800; background: color-mix(in srgb, var(--accent) 16%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.cloth-edit-note[hidden] { display: none; }
+.cloth-edit-copy { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.cloth-edit-copy svg { width: 13px; height: 13px; flex: none; }
+.cloth-edit-note .btn { margin-left: auto; }
 .custom-maker-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 7px; }
 .custom-scene-fields { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 42px minmax(0, .8fr); }
 .custom-maker input,

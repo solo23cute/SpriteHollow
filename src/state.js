@@ -2636,6 +2636,20 @@ const Actions = {
     return { ok: true, cloth };
   },
 
+  /* Restyling keeps the id, so every sprite already wearing the outfit picks
+     the change up without being re-dressed. */
+  updateCustomClothes(id, data = {}) {
+    const index = (state.customClothes || []).findIndex((cloth) => cloth.id === id);
+    if (index < 0) return { ok: false, reason: 'missing' };
+    const name = String(data.name ?? '').trim();
+    if (!name) return { ok: false, reason: 'name' };
+    const before = state.customClothes[index];
+    const cloth = normalizeCustomCloth({ ...before, ...data, id: before.id, createdAt: before.createdAt });
+    state.customClothes[index] = cloth;
+    commit('customClothes', { id: cloth.id, updated: true });
+    return { ok: true, cloth };
+  },
+
   wearCustomClothes(spriteId, id) {
     const s = findSprite(spriteId);
     if (!s) return { ok: false, reason: 'missing' };
