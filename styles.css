@@ -2368,7 +2368,56 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 
 /* ---------- incubators & egg decorator ---------- */
+.nest-hub {
+  margin: 10px 0; padding: 14px; border-radius: 18px;
+  border: 1px solid rgba(255, 180, 70, .28);
+  background: linear-gradient(135deg, rgba(255, 180, 70, .08), rgba(124, 77, 255, .05));
+}
+.nest-hub-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.nest-hub-head h3 { margin: 2px 0 0; font-size: 15px; letter-spacing: -.01em; }
+.nest-hub-sub { margin: 6px 0 10px; line-height: 1.5; }
 .incubator-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.nest-activity-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 14px 2px 7px; }
+.nest-activity-head b { font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+.nest-activity-head span { font-size: 9px; color: var(--muted); }
+.nest-activities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.nest-activity {
+  display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .04);
+  color: var(--text); font: inherit; text-align: left; min-width: 0;
+}
+.nest-activity:active { transform: scale(.985); }
+.nest-activity .na-icon {
+  flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px;
+  font-size: 16px; background: color-mix(in srgb, var(--tint, var(--accent)) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--accent)) 36%, transparent);
+}
+.nest-activity .na-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.nest-activity b { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nest-activity .na-copy span { font-size: 8.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.incubator-chip {
+  display: flex; align-items: center; gap: 8px; text-align: left;
+}
+.incubator-chip .ic-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.incubator-chip .ic-body b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- new Nest mini-games ---------- */
+.eggm-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 10px; }
+.eggm-card {
+  aspect-ratio: 1; display: grid; place-items: center; border-radius: 12px; font-size: 26px;
+  border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .06);
+  color: var(--muted); transition: background .15s, border-color .15s, transform .12s;
+}
+.eggm-card:active { transform: scale(.96); }
+.eggm-card.open { background: rgba(139, 233, 255, .16); border-color: #8be9ff; color: var(--text); }
+.eggm-card.matched { background: rgba(94, 224, 160, .16); border-color: #5ee0a0; color: var(--text); }
+.shine-field { position: relative; min-height: 62vmin; border-radius: 14px; background: rgba(255, 255, 255, .05); overflow: hidden; }
+.shine-spark {
+  position: absolute; width: 44px; height: 44px; display: grid; place-items: center;
+  font-size: 28px; border: 0; background: transparent; cursor: pointer;
+  animation: shine-pop .18s ease-out;
+}
+@keyframes shine-pop { from { transform: scale(.6); opacity: 0; } }
 .incubator-chip {
   display: grid; gap: 1px; justify-items: start; text-align: left; padding: 9px 10px; border-radius: 13px;
   border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--text); font: inherit;

@@ -2354,6 +2354,8 @@ const Actions = {
     ensureGift();
     Sfx.coin();
     commit('checkin', { streak, reward, window: win.id });
+    /* The claim just made drops its own pending alarm; the care reminder stays. */
+    if (typeof Notifier !== 'undefined' && typeof Notifier.refreshCheckins === 'function') Notifier.refreshCheckins();
     return {
       ok: true, reward, bonusCoins, streak, window: win, firstToday,
       snackKey, foodKey, holidayFood, holiday: holiday?.key || null, milestones, slots: c.slots.slice(), weekSlots: c.weekSlots,

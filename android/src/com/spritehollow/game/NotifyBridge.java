@@ -25,6 +25,8 @@ public class NotifyBridge {
     private static final int NOTICE_ID = 4108;
     private static final int CHECKIN_BASE = 4200;
     private static final int CHECKIN_COUNT = 4;
+    private static final int TEST_ALARM_ID = 4300;
+    private static final int TEST_NOTICE_ID = 4301;
     private static final int REQUEST_ID = 4109;
     private static final String PERMISSION = "android.permission.POST_NOTIFICATIONS";
 
@@ -143,6 +145,22 @@ public class NotifyBridge {
                     nm.cancel(CHECKIN_BASE + i);
                 }
             }
+        });
+    }
+
+    /* A one-minute test with its own ids, so it cannot replace a real alarm. */
+    @JavascriptInterface
+    public void testIn(final int minutes) {
+        final long when = System.currentTimeMillis() + Math.max(1, minutes) * 60000L;
+        activity.runOnUiThread(() -> {
+            AlarmManager am = (AlarmManager) activity.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            Intent intent = new Intent(activity, ReminderReceiver.class);
+            intent.putExtra("title", "Sprite Hollow test");
+            intent.putExtra("body", "Reminders are working. This is the one-minute test.");
+            intent.putExtra("id", TEST_NOTICE_ID);
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when,
+                    PendingIntent.getBroadcast(activity, TEST_ALARM_ID, intent, pendingFlags()));
         });
     }
 

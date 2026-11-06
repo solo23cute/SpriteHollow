@@ -103,6 +103,20 @@ const Notifier = {
     return !!s;
   },
 
+  /* A one-off alarm with its own ids, so a test never replaces the real one. */
+  testIn(minutes = 1) {
+    const n = this.native();
+    if (!n || typeof n.testIn !== 'function') return false;
+    try { n.testIn(minutes); return true; } catch { return false; }
+  },
+
+  /* Claiming a window drops its pending alarm without touching the care one. */
+  refreshCheckins() {
+    const n = this.native();
+    if (!n || typeof n.scheduleCheckins !== 'function') return;
+    try { n.scheduleCheckins(JSON.stringify(this.checkinPlan())); } catch { /* ignore */ }
+  },
+
   clear() {
     const n = this.native();
     if (!n || typeof n.cancel !== 'function') return;

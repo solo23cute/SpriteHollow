@@ -36,19 +36,15 @@ function nestScreen(root) {
       <span class="chip">${icon('coin')} <span data-nest-coins>${state.coins}</span></span>
     </div>
     <button class="btn btn-soft btn-block nest-vault-btn" data-open-vault style="margin:8px 0 4px">🔐 Secret Vault · combinations, hybrids & possible children</button>
-    <div class="card" style="padding:14px;margin:10px 0;border-color:rgba(255,180,70,.3);background:linear-gradient(135deg,rgba(255,180,70,.08),rgba(124,77,255,.05))">
-      <div class="between" style="align-items:flex-start">
-        <div><div class="eyebrow">🪔 Incubator Nursery & Nest Activities</div><h3 style="margin:2px 0 4px">Accelerate Hatching & Play Nest Games</h3></div>
+    <div class="nest-hub">
+      <div class="nest-hub-head">
+        <div><div class="eyebrow">🪔 Incubator nursery</div><h3>Warm eggs, hatch faster</h3></div>
+        <span class="chip" data-incubator-chip>🪔 Warm Lamp</span>
       </div>
-      <p class="tiny muted" style="margin-bottom:8px">Pick an incubator to warm eggs faster with better mutation odds — the Ember Warmer is the hottest. Or play Nest Sorting, Nest Defense, Egg Decorator, and Egg Tap Warm!</p>
+      <p class="tiny muted nest-hub-sub">One warmer applies to every egg in the Nest — more warmth, better mutation odds.</p>
       <div class="incubator-row" data-incubators></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:9px">
-        <button class="btn btn-soft btn-sm" data-egg-decorate>🎨 Shell Decorator</button>
-        <button class="btn btn-gold btn-sm" onclick="openGame('eggsort')">🧺 Egg Sort</button>
-        <button class="btn btn-primary btn-sm" onclick="openGame('nestdefense')">🪺 Nest Defense</button>
-        <button class="btn btn-soft btn-sm" onclick="openGame('eggpaint')">🎨 Egg Decorator</button>
-        <button class="btn btn-gold btn-sm" onclick="openGame('eggtap')">🔥 Egg Tap Warm</button>
-      </div>
+      <div class="nest-activity-head"><b>Nest activities</b><span data-nest-activity-count></span></div>
+      <div class="nest-activities" data-nest-activities></div>
     </div>
     <div class="section-title" style="margin-top:14px"><h2>Tier eggs</h2><span>all ${RARITY_TIER_ORDER.length} tiers</span></div>
     <p class="tiny muted" style="margin:0 2px 8px">Every rank of the ladder, Common → Eternal. A tier egg hatches a random type raised to exactly that rank.</p>
@@ -79,7 +75,29 @@ function nestScreen(root) {
   const typeFilter = { q: '', rarity: 'all', pin: null };
   const typeSearch = root.querySelector('[data-type-search]');
   root.querySelector('[data-open-vault]').addEventListener('click', () => openSecretVault());
-  root.querySelector('[data-egg-decorate]')?.addEventListener('click', () => openEggDecorator());
+  /* Each activity is one tidy tile instead of a wrapping row of buttons, and
+     the old duplicate Shell Decorator entry is gone. */
+  const NEST_ACTIVITIES = [
+    { key: 'eggsort', icon: '🧺', name: 'Egg Sort', tag: 'Match the baskets', tint: '#ffb347' },
+    { key: 'nestdefense', icon: '🪺', name: 'Nest Defense', tag: 'Guard the eggs', tint: '#ff5a4a' },
+    { key: 'eggtap', icon: '🔥', name: 'Warm the Nest', tag: 'Rapid taps', tint: '#ff8a3a' },
+    { key: 'eggpaint', icon: '🎨', name: 'Egg Decorator', tag: 'Paint a game shell', tint: '#b69cff' },
+    { key: 'eggmatch', icon: '🧩', name: 'Egg Memory', tag: 'Match the pairs', tint: '#8be9ff' },
+    { key: 'shellshine', icon: '✨', name: 'Shell Shine', tag: 'Catch the sparkle', tint: '#ffd166' },
+    { key: 'decorate', icon: '🖌️', name: 'Shell Painting', tag: 'Keep a new look', tint: '#8fe07a' },
+  ];
+  const activityBox = root.querySelector('[data-nest-activities]');
+  activityBox.innerHTML = NEST_ACTIVITIES.map((a) => `<button class="nest-activity" data-nest-activity="${a.key}" style="--tint:${a.tint}" title="${a.tag}">
+      <span class="na-icon">${a.icon}</span>
+      <span class="na-copy"><b>${a.name}</b><span>${a.tag}</span></span>
+    </button>`).join('');
+  activityBox.querySelectorAll('[data-nest-activity]').forEach((b) => {
+    b.addEventListener('click', () => {
+      Sfx.click();
+      if (b.dataset.nestActivity === 'decorate') openEggDecorator();
+      else App.startGame(b.dataset.nestActivity);
+    });
+  });
   typeSearch.addEventListener('input', () => {
     typeFilter.q = typeSearch.value;
     typeFilter.pin = null;
@@ -207,14 +225,22 @@ function nestScreen(root) {
     const box = root.querySelector('[data-incubators]');
     if (!box || typeof INCUBATOR_TYPES === 'undefined') return;
     const st = getIncubatorState();
+    const heating = INCUBATOR_TYPES[st.active] || INCUBATOR_TYPES.warm;
+    const chip = root.querySelector('[data-incubator-chip]');
+    if (chip) chip.textContent = `${heating.icon} ${heating.name} · ${heating.speedMult}x`;
+    const count = root.querySelector('[data-nest-activity-count]');
+    if (count) {
+      const warming = eggs().length;
+      count.textContent = `${NEST_ACTIVITIES.length} activities · ${warming} egg${warming === 1 ? '' : 's'} warming`;
+    }
     box.innerHTML = INCUBATOR_KEYS.map((key) => {
       const inc = INCUBATOR_TYPES[key];
       const unlocked = !!st[key];
       const active = st.active === key;
+      const mut = Math.round(inc.mutBonus * 100);
       return `<button class="incubator-chip ${unlocked ? 'on' : ''} ${active ? 'active' : ''}" data-incubator="${key}">
         <span class="ic-icon">${inc.icon}</span>
-        <b>${inc.name}</b>
-        <span class="ic-meta">${unlocked ? (active ? 'heating now' : `${inc.speedMult}x warmth`) : `${inc.cost} 🪙`}</span>
+        <span class="ic-body"><b>${inc.name}</b><span class="ic-meta">${unlocked ? (active ? `heating now · ${inc.speedMult}x` : `${inc.speedMult}x · +${mut}% mut`) : `${inc.cost} 🪙`}</span></span>
       </button>`;
     }).join('');
     box.querySelectorAll('[data-incubator]').forEach((btn) => btn.addEventListener('click', () => {

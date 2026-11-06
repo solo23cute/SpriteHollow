@@ -9,6 +9,8 @@ const NEST_GAMES_INFO = {
   nestdefense: { title: 'Nest Defense', icon: '🪺', tag: 'Protect Eggs', desc: 'Tap greedy squirrels and crows before they touch the nest!', g1: '#ff5a4a', g2: '#ffd44d' },
   eggpaint: { title: 'Egg Decorator', icon: '🎨', tag: 'Paint & Decorate', desc: 'Decorate the egg shell with colors and sparkles for bonus stats!', g1: '#b69cff', g2: '#ff9ec7' },
   eggtap: { title: 'Egg Tap Warm', icon: '🔥', tag: 'Incubator Tap', desc: 'Tap rapidly to warm the nest before time runs out!', g1: '#ff8a3a', g2: '#ffd166' },
+  eggmatch: { title: 'Egg Memory', icon: '🧩', tag: 'Nest Memory', desc: 'Flip egg cards and match every pair before time runs out!', g1: '#8be9ff', g2: '#b69cff' },
+  shellshine: { title: 'Shell Shine', icon: '✨', tag: 'Nest Reflex', desc: 'Tap sparkling shells before they fade away!', g1: '#ffd166', g2: '#8fe07a' },
 };
 
 if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, NEST_GAMES_INFO);
@@ -243,6 +245,154 @@ function openEggTapGame() {
   shell.addCleanup(() => { running = false; cancelAnimationFrame(raf); });
 }
 
+/* ---------------- 5. EGG MEMORY ---------------- */
+function openEggMatchGame() {
+  const shell = gameOverlayShell('eggmatch');
+  const { board } = shell;
+  const faces = ['🥚', '🔥', '💧', '🌿', '✨', '🌙'];
+  const deck = [...faces, ...faces].sort(() => Math.random() - 0.5);
+  board.innerHTML = `<div class="eggm-wrap" style="padding:10px 12px">
+      <div class="tiny muted" style="text-align:center">Flip two shells and match all ${faces.length} pairs.</div>
+      <div class="eggm-grid">${deck.map((face, i) => `<button class="eggm-card" data-card="${i}" data-face="${face}" aria-label="Shell ${i + 1}"><span>?</span></button>`).join('')}</div>
+    </div>${gameMiniSprite()}`;
+
+  const cards = [...board.querySelectorAll('[data-card]')];
+  let open = [];
+  let pairs = 0;
+  let lock = false;
+  let running = true;
+
+  const reveal = (card) => {
+    card.classList.add('open');
+    card.querySelector('span').textContent = card.dataset.face;
+  };
+  const hide = (card) => {
+    card.classList.remove('open');
+    card.querySelector('span').textContent = '?';
+  };
+
+  let startedAt = performance.now();
+  const DURATION = 60000;
+  let raf = 0;
+
+  function finish(won) {
+    if (!running) return;
+    running = false;
+    cancelAnimationFrame(raf);
+    showGameResult(shell, {
+      kind: 'eggmatch', score: pairs, coins: Math.min(80, 12 + pairs * 11), xp: 18 + pairs * 6,
+      blurb: won ? 'Every shell remembers you!' : `Matched ${pairs} of ${faces.length} pairs.`,
+    });
+  }
+
+  cards.forEach((card) => {
+    card.addEventListener('click', () => {
+      if (!running || lock || card.classList.contains('open') || card.classList.contains('matched')) return;
+      reveal(card);
+      Sfx.click();
+      open.push(card);
+      if (open.length < 2) return;
+      if (open[0].dataset.face === open[1].dataset.face) {
+        open.forEach((c) => { c.classList.add('matched'); c.disabled = true; });
+        pairs += 1;
+        shell.scoreEl.textContent = pairs;
+        Sfx.coin();
+        burstOn(open[1], ['✨', '🥚'], 5);
+        open = [];
+        if (pairs === faces.length) finish(true);
+        return;
+      }
+      lock = true;
+      const [a, b] = open;
+      open = [];
+      Sfx.error();
+      setTimeout(() => {
+        if (!running) return;
+        hide(a);
+        hide(b);
+        lock = false;
+      }, 620);
+    });
+  });
+
+  function loop(now) {
+    if (!running) return;
+    const left = Math.max(0, DURATION - (now - startedAt));
+    shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
+    shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
+    if (left <= 0) {
+      finish(false);
+      return;
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  raf = requestAnimationFrame((t) => { startedAt = t; loop(t); });
+  shell.addCleanup(() => { running = false; cancelAnimationFrame(raf); });
+}
+
+/* ---------------- 6. SHELL SHINE ---------------- */
+function openShellShineGame() {
+  const shell = gameOverlayShell('shellshine');
+  const { board } = shell;
+  board.innerHTML = `<div class="shine-field"></div>${gameMiniSprite()}`;
+  const field = board.querySelector('.shine-field');
+  let score = 0;
+  let running = true;
+  let startedAt = performance.now();
+  const DURATION = 15000;
+
+  function spawn() {
+    if (!running) return;
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'shine-spark';
+    el.textContent = pick(['✨', '🌟', '💎']);
+    el.style.top = `${rand(6, 82)}%`;
+    el.style.left = `${rand(4, 84)}%`;
+    let alive = true;
+    el.addEventListener('pointerdown', (ev) => {
+      ev.stopPropagation();
+      if (!alive || !running) return;
+      alive = false;
+      score += 1;
+      shell.scoreEl.textContent = score;
+      Sfx.coin();
+      burstOn(el, ['✨', '💫'], 4);
+      el.remove();
+    });
+    field.appendChild(el);
+    setTimeout(() => {
+      if (!alive) return;
+      alive = false;
+      el.remove();
+    }, 1200);
+  }
+
+  const spawner = setInterval(spawn, 700);
+  spawn();
+  let raf = 0;
+  function loop(now) {
+    if (!running) return;
+    const left = Math.max(0, DURATION - (now - startedAt));
+    shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
+    shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
+    if (left <= 0) {
+      running = false;
+      clearInterval(spawner);
+      cancelAnimationFrame(raf);
+      field.querySelectorAll('.shine-spark').forEach((el) => el.remove());
+      showGameResult(shell, {
+        kind: 'shellshine', score, coins: Math.min(80, 10 + score * 4), xp: 16 + score * 3,
+        blurb: score >= 10 ? 'Every shell gleams!' : 'A good shine in the Nest.',
+      });
+      return;
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  raf = requestAnimationFrame((t) => { startedAt = t; loop(t); });
+  shell.addCleanup(() => { running = false; clearInterval(spawner); cancelAnimationFrame(raf); });
+}
+
 if (typeof openGame !== 'undefined') {
   const prevOpenGame = window.openGame;
   window.openGame = function (kind) {
@@ -250,6 +400,8 @@ if (typeof openGame !== 'undefined') {
     else if (kind === 'nestdefense') openNestDefenseGame();
     else if (kind === 'eggpaint') openEggPaintGame();
     else if (kind === 'eggtap') openEggTapGame();
+    else if (kind === 'eggmatch') openEggMatchGame();
+    else if (kind === 'shellshine') openShellShineGame();
     else if (typeof prevOpenGame === 'function') prevOpenGame(kind);
   };
 }

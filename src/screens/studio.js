@@ -162,6 +162,7 @@ function openStudioSheet(opts = {}) {
       <p class="tiny muted" data-reminder-note style="margin-top:6px"></p>
       <div class="reminder-preview" data-reminder-preview></div>
       <button class="btn btn-soft btn-block" data-reminder-preview-btn style="margin-top:8px">🔔 Preview reminder</button>
+      <button class="btn btn-ghost btn-block" data-reminder-test style="margin-top:6px">⏱️ Test in 1 minute</button>
       <div class="toggle-row"><div><h4>Motion</h4><p>Idle bouncing, particles and pops.</p></div><button class="switch" data-toggle="motion" aria-label="Toggle motion"></button></div>
       <div class="toggle-row"><div><h4>Haptics</h4><p>Gentle vibration on touch, where supported.</p></div><button class="switch" data-toggle="haptics" aria-label="Toggle haptics"></button></div>
     </div>
@@ -1067,6 +1068,14 @@ function openStudioSheet(opts = {}) {
       });
       paintReminderDelay();
       paintReminderPreview();
+      root.querySelector('[data-reminder-test]')?.addEventListener('click', () => {
+        if (typeof Notifier === 'undefined' || !Notifier.testIn(1)) {
+          toast('System notifications only work in the installed app.', '🔔');
+          return;
+        }
+        Sfx.click();
+        toast('Test notification in 1 minute. Leave the app or lock the phone to see it.', '⏱️');
+      });
       root.querySelector('[data-reminder-preview-btn]').addEventListener('click', () => {
         const s = typeof Notifier !== 'undefined' ? Notifier.summary() : null;
         const plan = typeof Notifier !== 'undefined' && Notifier.checkinPlan ? Notifier.checkinPlan() : [];
