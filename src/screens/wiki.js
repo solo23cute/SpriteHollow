@@ -242,14 +242,15 @@ const WIKI_GUIDES = [
     title: 'Make it yours',
     summary: 'Body types, head shapes, ears, eyes, five-colour dyes, clothes, fonts and UI colours.',
     body: () => {
-      const breeds = typeof BREED_KEYS !== 'undefined' ? BREED_KEYS.length : 14;
+      const breeds = typeof BREED_KEYS !== 'undefined' ? BREED_KEYS.length : 20;
+      const breedNames = BREED_KEYS.slice(0, -1).map((k) => BREEDS[k].name).join(', ') + ' and ' + BREEDS[BREED_KEYS[BREED_KEYS.length - 1]].name;
       const heads = typeof HEAD_SHAPE_KEYS !== 'undefined' ? HEAD_SHAPE_KEYS.length : 6;
       const earStyles = typeof EAR_STYLE_KEYS !== 'undefined' ? EAR_STYLE_KEYS.length : 7;
       const eyeStyles = typeof EYE_STYLE_KEYS !== 'undefined' ? EYE_STYLE_KEYS.length : 6;
       const clothStyles = typeof CUSTOM_CLOTH_STYLE_KEYS !== 'undefined' ? CUSTOM_CLOTH_STYLE_KEYS.length : 14;
       return `<p class="wiki-lede">Studio is the personaliser. It paints a single sprite, or the whole app, and every option is free and saved on this device. Open it from the Hollow's paint button, or from <b>Wiki → Make it yours</b>.</p>
         <h3>Body types</h3>
-        <p><b>${breeds} breeds</b> set the base silhouette and a small passive perk: Puff, Sprig, Flit, Horn, Blob, Wisp, Bun, Fin, Shell, Star, Orb, Lanky, Chonk, and Tuft. Breed also decides the built-in ears, feet, and extra markings.</p>
+        <p><b>${breeds} breeds</b> set the base silhouette and a small passive perk: ${breedNames}. Breed also decides the built-in ears, feet, and extra markings.</p>
         <h3>Head shape, ears and eyes</h3>
         <p>Head shape reshapes the body outline without moving the face: <b>Breed, Round, Wide, Tall, Pointed, Blocky</b> (${heads} options). Ears add a second set on top of the breed's own: <b>Breed, Pointy, Tall, Round, Floppy, Fin, Antennae</b> (${earStyles}). Eyes swap the neutral and happy expressions: <b>Classic, Sparkle, Sleepy, Wide, Star, Heart</b> (${eyeStyles}).</p>
         <h3>Five-colour dye</h3>

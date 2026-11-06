@@ -210,7 +210,7 @@ const TOUR_STEPS = [
     title: 'Make the Hollow yours',
     text: 'Studio is where you paint a sprite and restyle the whole app. Pick any grown sprite, choose a body type, then shape its head, add a set of ears, and swap its eyes. Dye it with five colour fields or a preset, dress it in a named outfit, and finish with an accessory and pattern. Lower down, the personaliser changes the UI font and your own accent, second accent, backdrop, and panel colours.',
     points: [
-      'Body: 14 breed silhouettes, 6 head shapes, 7 ear styles, and 6 eye styles — all free and all saved per sprite.',
+      `Body: ${BREED_KEYS.length} breed silhouettes, ${HEAD_SHAPE_KEYS.length} head shapes, ${EAR_STYLE_KEYS.length} ear styles, and ${EYE_STYLE_KEYS.length} eye styles — all free and all saved per sprite.`,
       'Custom dye: set body, light, deep, accent, and belly separately, or tap a preset to fill all five from one hue. “Use natural colours” returns to the element palette.',
       'Clothes: the wardrobe makes unlimited named outfits in 14 styles, each with a main and trim colour. Wear, swap, edit, or delete any time.',
       `Personaliser: 6 font stacks and custom UI colours. They follow every screen, the loading screen, and bath bubbles.`,

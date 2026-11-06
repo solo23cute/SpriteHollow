@@ -1119,60 +1119,84 @@ const ELEMENT_KEYS = Object.keys(ELEMENTS);
 
 const BREEDS = {
   puff: {
-    name: 'Puff', kicker: 'Cuddle breed', perk: 'Bond grows 25% faster', bondMod: 1.25,
+    name: 'Puff', kicker: 'Cuddle breed', icon: '●', perk: 'Bond grows 25% faster', bondMod: 1.25,
     desc: 'Round, soft, and built for holding.',
   },
   sprig: {
-    name: 'Sprig', kicker: 'Leaf breed', perk: 'Earns 15% more XP', xpMod: 1.15,
+    name: 'Sprig', kicker: 'Leaf breed', icon: '🌱', perk: 'Earns 15% more XP', xpMod: 1.15,
     desc: 'Tall ears, leafy habits, excellent listener.',
   },
   flit: {
-    name: 'Flit', kicker: 'Wing breed', perk: 'Joy fades 30% slower', joyMod: 0.7,
+    name: 'Flit', kicker: 'Wing breed', icon: '🪽', perk: 'Joy fades 30% slower', joyMod: 0.7,
     desc: 'Tiny wings, big opinions about weather.',
   },
   horn: {
-    name: 'Horn', kicker: 'Horn breed', perk: 'Hunger fades 25% slower', hungerMod: 0.75,
+    name: 'Horn', kicker: 'Horn breed', icon: '🌙', perk: 'Hunger fades 25% slower', hungerMod: 0.75,
     desc: 'A stubborn little tank with a gentle streak.',
   },
   blob: {
-    name: 'Blob', kicker: 'Goo breed', perk: 'Stays clean 40% longer', cleanMod: 0.6,
+    name: 'Blob', kicker: 'Goo breed', icon: '🫧', perk: 'Stays clean 40% longer', cleanMod: 0.6,
     desc: 'Wobbly, squishy, and weirdly good at hugs.',
   },
   wisp: {
-    name: 'Wisp', kicker: 'Dream breed', perk: 'Energy fades 35% slower', energyMod: 0.65,
+    name: 'Wisp', kicker: 'Dream breed', icon: '✨', perk: 'Energy fades 35% slower', energyMod: 0.65,
     desc: 'Floats a thumb above the ground. Nobody knows why.',
   },
   bun: {
-    name: 'Bun', kicker: 'Cloud breed', perk: 'Joy fades 20% slower', joyMod: 0.8,
+    name: 'Bun', kicker: 'Cloud breed', icon: '🐰', perk: 'Joy fades 20% slower', joyMod: 0.8,
     desc: 'Tall ears, soft hops, and a talent for finding the sunniest spot.',
   },
   fin: {
-    name: 'Fin', kicker: 'Reef breed', perk: 'Hunger fades 20% slower', hungerMod: 0.8,
+    name: 'Fin', kicker: 'Reef breed', icon: '🐟', perk: 'Hunger fades 20% slower', hungerMod: 0.8,
     desc: 'A sleek little swimmer with a tail that never stops wagging.',
   },
   shell: {
-    name: 'Shell', kicker: 'Stone breed', perk: 'Stays clean 30% longer', cleanMod: 0.7,
+    name: 'Shell', kicker: 'Stone breed', icon: '🐚', perk: 'Stays clean 30% longer', cleanMod: 0.7,
     desc: 'A sturdy spiral shell with a very soft centre.',
   },
   star: {
-    name: 'Star', kicker: 'Spark breed', perk: 'Earns 12% more XP', xpMod: 1.12,
+    name: 'Star', kicker: 'Spark breed', icon: '⭐', perk: 'Earns 12% more XP', xpMod: 1.12,
     desc: 'A bright little constellation with a pointy grin.',
   },
   orb: {
-    name: 'Orb', kicker: 'Pebble breed', perk: 'Bond grows 20% faster', bondMod: 1.2,
+    name: 'Orb', kicker: 'Pebble breed', icon: '⚪', perk: 'Bond grows 20% faster', bondMod: 1.2,
     desc: 'Almost a perfect circle, with a very serious face.',
   },
   lanky: {
-    name: 'Lanky', kicker: 'Reed breed', perk: 'Energy fades 25% slower', energyMod: 0.75,
+    name: 'Lanky', kicker: 'Reed breed', icon: '🌾', perk: 'Energy fades 25% slower', energyMod: 0.75,
     desc: 'Tall, narrow, and always slightly leaning somewhere.',
   },
   chonk: {
-    name: 'Chonk', kicker: 'Pudding breed', perk: 'Stays clean 25% longer', cleanMod: 0.75,
+    name: 'Chonk', kicker: 'Pudding breed', icon: '🍮', perk: 'Stays clean 25% longer', cleanMod: 0.75,
     desc: 'Wide at the middle and proud of every gram of it.',
   },
   tuft: {
-    name: 'Tuft', kicker: 'Thistle breed', perk: 'Joy fades 25% slower', joyMod: 0.75,
+    name: 'Tuft', kicker: 'Thistle breed', icon: '🪶', perk: 'Joy fades 25% slower', joyMod: 0.75,
     desc: 'A soft body with three unruly tufts on top.',
+  },
+  wedge: {
+    name: 'Wedge', kicker: 'Peak breed', icon: '⛰️', perk: 'Hunger fades 30% slower', hungerMod: 0.7,
+    desc: 'A tall peak with a summit for a head and weather of its own.',
+  },
+  pear: {
+    name: 'Pear', kicker: 'Orchard breed', icon: '🍐', perk: 'Bond grows 18% faster', bondMod: 1.18,
+    desc: 'Narrow at the shoulders, generous at the hips, sweet all over.',
+  },
+  pill: {
+    name: 'Pill', kicker: 'Capsule breed', icon: '💊', perk: 'Energy fades 28% slower', energyMod: 0.72,
+    desc: 'A neat rounded column that never seems to run out of charge.',
+  },
+  bean: {
+    name: 'Bean', kicker: 'Seed breed', icon: '🫘', perk: 'Joy fades 28% slower', joyMod: 0.72,
+    desc: 'A curled little seed that hums when it is content.',
+  },
+  diamond: {
+    name: 'Diamond', kicker: 'Facet breed', icon: '💎', perk: 'Stays clean 26% longer', cleanMod: 0.74,
+    desc: 'Cut corners, sharp shoulders, and a very polished attitude.',
+  },
+  drop: {
+    name: 'Drop', kicker: 'Dew breed', icon: '💧', perk: 'Earns 9% more XP', xpMod: 1.09,
+    desc: 'A teardrop that decided gravity was optional.',
   },
 };
 const BREED_KEYS = Object.keys(BREEDS);
@@ -1922,6 +1946,16 @@ const HABITS = {
   fin: { name: 'Tidebound', icon: '🐟', desc: 'Hunger fades 15% slower.', effect: { hungerDecay: 0.85 } },
   shell: { name: 'Tuck', icon: '🐚', desc: 'Clean fades 20% slower.', effect: { cleanDecay: 0.8 } },
   star: { name: 'Starglow', icon: '⭐', desc: '+10% XP from all care.', effect: { xp: 1.1 } },
+  orb: { name: 'Pebble', icon: '⚪', desc: 'Pets build +40% more bond.', effect: { petBond: 1.4 } },
+  lanky: { name: 'Reed', icon: '🌾', desc: 'Energy fades 20% slower.', effect: { energyDecay: 0.8 } },
+  chonk: { name: 'Pudding', icon: '🍮', desc: 'Clean fades 20% slower.', effect: { cleanDecay: 0.8 } },
+  tuft: { name: 'Thistle', icon: '🪶', desc: 'Joy fades 15% slower.', effect: { joyDecay: 0.85 } },
+  bean: { name: 'Seedling', icon: '🫘', desc: 'Joy fades 15% slower.', effect: { joyDecay: 0.85 } },
+  diamond: { name: 'Facet', icon: '💎', desc: 'Clean fades 20% slower.', effect: { cleanDecay: 0.8 } },
+  drop: { name: 'Dewfall', icon: '💧', desc: 'Pets build +40% more bond.', effect: { petBond: 1.4 } },
+  wedge: { name: 'Peak', icon: '⛰️', desc: '+10% XP from all care.', effect: { xp: 1.1 } },
+  pear: { name: 'Orchard', icon: '🍐', desc: 'Hunger fades 15% slower.', effect: { hungerDecay: 0.85 } },
+  pill: { name: 'Capsule', icon: '💊', desc: 'Energy fades 20% slower.', effect: { energyDecay: 0.8 } },
 };
 
 /* Special breeding combos: pair-specific fusions with their own signature power. */

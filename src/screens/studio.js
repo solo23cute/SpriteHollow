@@ -32,11 +32,11 @@ function openStudioSheet(opts = {}) {
     <div class="card custom-maker">
       <div class="dye-presets" data-dye-presets></div>
       <div class="custom-maker-row dye-fields">
-        <label class="color-field">Body <input type="color" data-dye="body"></label>
-        <label class="color-field">Light <input type="color" data-dye="light"></label>
-        <label class="color-field">Deep <input type="color" data-dye="deep"></label>
-        <label class="color-field">Accent <input type="color" data-dye="accent"></label>
-        <label class="color-field">Belly <input type="color" data-dye="belly"></label>
+        <label class="color-field"><input type="color" data-dye="body"><span class="cf-meta"><b>Body</b><i data-dye-hex="body"></i></span></label>
+        <label class="color-field"><input type="color" data-dye="light"><span class="cf-meta"><b>Light</b><i data-dye-hex="light"></i></span></label>
+        <label class="color-field"><input type="color" data-dye="deep"><span class="cf-meta"><b>Deep</b><i data-dye-hex="deep"></i></span></label>
+        <label class="color-field"><input type="color" data-dye="accent"><span class="cf-meta"><b>Accent</b><i data-dye-hex="accent"></i></span></label>
+        <label class="color-field"><input type="color" data-dye="belly"><span class="cf-meta"><b>Belly</b><i data-dye-hex="belly"></i></span></label>
       </div>
       <button class="btn btn-ghost btn-sm btn-block" type="button" data-dye-natural style="margin-top:8px">Use natural colours</button>
     </div>
@@ -76,10 +76,10 @@ function openStudioSheet(opts = {}) {
     <div class="card custom-maker personaliser-card">
       <div class="font-picker" data-fonts></div>
       <div class="custom-maker-row dye-fields" style="margin-top:9px">
-        <label class="color-field">Accent <input type="color" data-ui-color="accent"></label>
-        <label class="color-field">Second <input type="color" data-ui-color="accent2"></label>
-        <label class="color-field">Backdrop <input type="color" data-ui-color="bg"></label>
-        <label class="color-field">Panel <input type="color" data-ui-color="bg2"></label>
+        <label class="color-field"><input type="color" data-ui-color="accent"><span class="cf-meta"><b>Accent</b><i data-ui-hex="accent"></i></span></label>
+        <label class="color-field"><input type="color" data-ui-color="accent2"><span class="cf-meta"><b>Second</b><i data-ui-hex="accent2"></i></span></label>
+        <label class="color-field"><input type="color" data-ui-color="bg"><span class="cf-meta"><b>Backdrop</b><i data-ui-hex="bg"></i></span></label>
+        <label class="color-field"><input type="color" data-ui-color="bg2"><span class="cf-meta"><b>Panel</b><i data-ui-hex="bg2"></i></span></label>
       </div>
       <div class="ui-preview" data-ui-preview aria-live="polite"></div>
       <div class="dye-presets" data-ui-presets style="margin-top:9px"></div>
@@ -202,8 +202,11 @@ function openStudioSheet(opts = {}) {
         const ui = THEMES[state.theme.ui] || THEMES.prism;
         root.querySelectorAll('[data-ui-color]').forEach((input) => {
           const key = input.dataset.uiColor;
+          const hexOut = root.querySelector(`[data-ui-hex="${key}"]`);
+          const syncHex = () => { if (hexOut) hexOut.textContent = String(input.value).toUpperCase(); };
           input.value = pendingCustom[key] || ui[key];
-          const stage = () => { pendingCustom[key] = input.value; paintPreview(); };
+          syncHex();
+          const stage = () => { pendingCustom[key] = input.value; syncHex(); paintPreview(); };
           input.oninput = stage;
           input.onchange = stage;
         });
@@ -402,7 +405,7 @@ function openStudioSheet(opts = {}) {
 
         root.querySelector('[data-bodies]').innerHTML = BREED_KEYS.map((k) => `
           <button class="style-opt ${t.breed === k ? 'on' : ''}" data-breed="${k}">
-            <span class="sw acc">${({ puff: '●', sprig: '🌱', flit: '🪽', horn: '🌙', blob: '🫧', wisp: '✨', bun: '🐰', fin: '🐟', shell: '🐚', star: '⭐' })[k]}</span>${BREEDS[k].name}
+            <span class="sw acc">${BREEDS[k].icon || '●'}</span>${BREEDS[k].name}
           </button>`).join('');
         root.querySelectorAll('[data-breed]').forEach((b) => {
           b.addEventListener('click', () => { Actions.customize(t.id, { breed: b.dataset.breed }); paint(); Sfx.pop(); });
@@ -465,7 +468,11 @@ function openStudioSheet(opts = {}) {
 
         const dyePalette = resolvePalette(t);
         root.querySelectorAll('[data-dye]').forEach((input) => {
-          input.value = dyePalette[input.dataset.dye] || '#8b7bff';
+          const key = input.dataset.dye;
+          const hexOut = root.querySelector(`[data-dye-hex="${key}"]`);
+          const syncHex = () => { if (hexOut) hexOut.textContent = String(input.value).toUpperCase(); };
+          input.value = dyePalette[key] || '#8b7bff';
+          syncHex();
           input.onchange = () => {
             const custom = {};
             root.querySelectorAll('[data-dye]').forEach((field) => { custom[field.dataset.dye] = field.value; });
