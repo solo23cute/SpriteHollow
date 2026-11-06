@@ -410,6 +410,7 @@ function openStudioSheet(opts = {}) {
                   <span class="custom-swatch" style="background:linear-gradient(135deg, ${cloth.primary}, ${cloth.secondary})">${CUSTOM_CLOTH_STYLES[cloth.style].icon}</span>
                   <span class="custom-item-copy"><b>${esc(cloth.name)}</b><span>${CUSTOM_CLOTH_STYLES[cloth.style].name}${cloth.pattern && cloth.pattern !== 'plain' ? ` · ${CUSTOM_CLOTH_PATTERNS[cloth.pattern]} · ${(CUSTOM_CLOTH_SIZES[cloth.stitch] || CUSTOM_CLOTH_SIZES.medium).name}` : ''}</span></span>
                 </button>
+                <button class="icon-btn custom-copy" data-copy-cloth="${cloth.id}" aria-label="Copy ${esc(cloth.name)}">${icon('copy')}</button>
                 <button class="icon-btn custom-edit" data-edit-cloth="${cloth.id}" aria-label="Restyle ${esc(cloth.name)}">${icon('pencil')}</button>
                 <button class="icon-btn custom-delete" data-delete-cloth="${cloth.id}" aria-label="Delete ${esc(cloth.name)}">${icon('trash')}</button>
               </div>`).join('') : '<p class="tiny muted custom-empty">No custom clothes yet. Name an outfit above and add it to the unlimited wardrobe.</p>'}`;
@@ -428,6 +429,23 @@ function openStudioSheet(opts = {}) {
             Actions.wearCustomClothes(target.id, null);
             paint();
             Sfx.click();
+          });
+          /* Copying saves the duplicate straight away and opens it for
+             restyling, so a variation starts from the finished design. */
+          clothWrap.querySelectorAll('[data-copy-cloth]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const made = Actions.duplicateCustomClothes(btn.dataset.copyCloth);
+              if (!made.ok) return;
+              editingClothId = made.cloth.id;
+              applyClothFields(made.cloth);
+              syncClothEditor();
+              paintClothPreview();
+              paint();
+              root.querySelector('[data-cloth-preview]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              toast(`${made.cloth.name} copied — adjust it, then press Save changes.`, '🧵');
+              Sfx.pop();
+            });
           });
           clothWrap.querySelectorAll('[data-edit-cloth]').forEach((btn) => {
             btn.addEventListener('click', (e) => {

@@ -1995,6 +1995,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 .custom-item-copy { display: grid; gap: 1px; min-width: 0; }
 .custom-item-copy b { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .custom-item-copy span { color: var(--muted); font-size: 8.5px; }
+.custom-copy, .custom-edit { flex: none; width: 34px; border-left: 1px solid var(--line); border-radius: 0; color: var(--muted); }
 .custom-delete { flex: none; width: 34px; border-left: 1px solid var(--line); border-radius: 0; color: var(--muted); }
 .custom-wear-none { padding: 7px 10px; border-radius: 10px; border: 1px dashed var(--line); background: transparent; color: var(--muted); font-size: 9px; font-weight: 800; text-align: left; }
 .custom-wear-none.on { border-color: var(--accent); color: var(--text); }

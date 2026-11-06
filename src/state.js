@@ -2636,6 +2636,26 @@ const Actions = {
     return { ok: true, cloth };
   },
 
+  /* A copy is a full outfit of its own, named "<name> copy" (or "copy 2",
+     "copy 3"…) so two variations of one design never share a name. */
+  duplicateCustomClothes(id) {
+    const source = (state.customClothes || []).find((cloth) => cloth.id === id);
+    if (!source) return { ok: false, reason: 'missing' };
+    const taken = new Set((state.customClothes || []).map((cloth) => cloth.name.toLowerCase()));
+    /* Trim the source rather than the suffix, so a 24-character name still
+       produces distinct copies instead of two identical "…copy" rows. */
+    const named = (n) => {
+      const suffix = n === 1 ? ' copy' : ` copy ${n}`;
+      return `${source.name.slice(0, Math.max(1, 24 - suffix.length))}${suffix}`.trim();
+    };
+    let name = named(1);
+    for (let n = 2; taken.has(name.toLowerCase()) && n < 100; n++) name = named(n);
+    const cloth = normalizeCustomCloth({ ...source, id: uid('cloth'), name, createdAt: Date.now() });
+    state.customClothes.unshift(cloth);
+    commit('customClothes', { id: cloth.id, duplicated: id });
+    return { ok: true, cloth };
+  },
+
   /* Restyling keeps the id, so every sprite already wearing the outfit picks
      the change up without being re-dressed. */
   updateCustomClothes(id, data = {}) {
