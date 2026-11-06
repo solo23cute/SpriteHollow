@@ -11,7 +11,10 @@ function openStudioSheet(opts = {}) {
 
   const body = `
     <div data-preview-wrap></div>
-    <div class="style-picker" data-sprite-picker style="margin-top:10px"></div>
+    <div class="studio-sprite-search">
+      <input class="type-search" type="search" data-studio-search placeholder="Find a sprite by name or type…" aria-label="Find a sprite" autocomplete="off">
+    </div>
+    <div class="style-picker" data-sprite-picker style="margin-top:6px"></div>
 
     <div class="section-title"><h2>Body</h2><span>breed shape</span></div>
     <div class="style-picker" data-bodies></div>
@@ -46,6 +49,16 @@ function openStudioSheet(opts = {}) {
 
     <div class="section-title"><h2>Accessory</h2></div>
     <div class="style-picker" data-accessories></div>
+
+    <div class="section-title"><h2>Egg decorator</h2><span data-egg-note>paint a waiting shell</span></div>
+    <div class="card egg-decor-card">
+      <div class="egg-decor-art" data-egg-preview></div>
+      <div class="style-picker" data-egg-choices style="margin-top:8px"></div>
+      <div class="tiny muted studio-mini-title">Shell pattern</div>
+      <div class="style-picker" data-egg-patterns></div>
+      <div class="tiny muted studio-mini-title">Shell colour</div>
+      <div class="decor-palettes" data-egg-palettes></div>
+    </div>
 
     <div class="section-title"><h2>Custom clothes</h2><span>unlimited · saved on this device</span></div>
     <div class="card custom-maker">
@@ -428,6 +441,90 @@ function openStudioSheet(opts = {}) {
           });
         }
       };
+      const spriteQuery = { text: '' };
+      const eggState = { id: null };
+
+      const paintSpritePicker = () => {
+        const input = root.querySelector('[data-studio-search]');
+        if (input && !input.dataset.bound) {
+          input.dataset.bound = '1';
+          input.value = spriteQuery.text;
+          input.addEventListener('input', () => {
+            spriteQuery.text = input.value;
+            paintSpritePicker();
+          });
+        }
+        const box = root.querySelector('[data-sprite-picker]');
+        if (!box) return;
+        const target = getTarget();
+        const q = spriteQuery.text.trim().toLowerCase();
+        const list = grownSprites().filter((s) => !q
+          || `${displayName(s)} ${typeName(s)} ${s.breed} ${s.element}`.toLowerCase().includes(q));
+        box.innerHTML = list.length
+          ? list.map((s) => `
+          <button class="style-opt ${s.id === (target && target.id) ? 'on' : ''}" data-target="${s.id}">
+            <span class="sw" style="background:${resolvePalette(s).body}"></span>${esc(displayName(s))}
+          </button>`).join('')
+          : `<p class="tiny muted" style="padding:8px 2px;margin:0">No sprite matches “${esc(spriteQuery.text.trim())}”.</p>`;
+        box.querySelectorAll('[data-target]').forEach((b) => {
+          b.addEventListener('click', () => { targetId = b.dataset.target; paint(); });
+        });
+      };
+
+      const waitingEggs = () => state.sprites.filter((s) => s.stage === 'egg');
+
+      const paintEggDecor = () => {
+        const art = root.querySelector('[data-egg-preview]');
+        const choices = root.querySelector('[data-egg-choices]');
+        const pats = root.querySelector('[data-egg-patterns]');
+        const pals = root.querySelector('[data-egg-palettes]');
+        const note = root.querySelector('[data-egg-note]');
+        if (!art) return;
+        const list = waitingEggs();
+        if (!list.length) {
+          if (note) note.textContent = 'no waiting eggs';
+          art.innerHTML = '<p class="tiny muted" style="margin:0">No waiting eggs. Buy or merge one in the Nest and it appears here.</p>';
+          choices.innerHTML = '';
+          pats.innerHTML = '';
+          pals.innerHTML = '';
+          return;
+        }
+        if (!list.some((e) => e.id === eggState.id)) eggState.id = list[0].id;
+        const egg = list.find((e) => e.id === eggState.id) || list[0];
+        const pattern = egg.pattern || 'spots';
+        const palette = egg.palette || 'native';
+        if (note) note.textContent = '40 coins per repaint';
+        art.innerHTML = `${eggSVG({ ...egg, pattern, palette }, { progress: egg.hatch || 20 })}
+          <div class="tiny muted" style="text-align:center;margin-top:4px">${esc(displayName(egg))} · ${Math.round(egg.hatch || 0)}% · ${esc(PATTERNS[pattern].name)} · ${esc(PALETTES[palette]?.name || 'Native')}</div>`;
+        choices.innerHTML = list.map((e) => `
+          <button class="style-opt ${e.id === egg.id ? 'on' : ''}" data-egg-choice="${e.id}">
+            <span class="sw" style="background:${resolvePalette(e).body}"></span>${esc(displayName(e))}
+          </button>`).join('');
+        pats.innerHTML = PATTERN_KEYS.map((k) => `
+          <button class="style-opt ${pattern === k ? 'on' : ''}" data-egg-pattern="${k}">
+            <span class="sw acc">${PATTERNS[k].icon}</span>${PATTERNS[k].name}
+          </button>`).join('');
+        pals.innerHTML = PALETTE_KEYS.map((k) => `
+          <button class="decor-swatch ${palette === k ? 'on' : ''}" data-egg-palette="${k}"
+            title="${esc(PALETTES[k]?.name || k)}" style="--sw:${resolvePalette({ ...egg, palette: k }).body}"></button>`).join('');
+
+        const repaint = (patchIn) => {
+          const res = Actions.decorateEgg(egg.id, patchIn);
+          if (!res.ok && res.reason === 'coins') toast('Decorating a shell costs 40 coins.', '🪙');
+          if (res.ok && !res.unchanged) Sfx.coin();
+          paint();
+        };
+        choices.querySelectorAll('[data-egg-choice]').forEach((b) => {
+          b.addEventListener('click', () => { eggState.id = b.dataset.eggChoice; paint(); Sfx.click(); });
+        });
+        pats.querySelectorAll('[data-egg-pattern]').forEach((b) => {
+          b.addEventListener('click', () => repaint({ pattern: b.dataset.eggPattern, palette }));
+        });
+        pals.querySelectorAll('[data-egg-palette]').forEach((b) => {
+          b.addEventListener('click', () => repaint({ pattern, palette: b.dataset.eggPalette }));
+        });
+      };
+
       const paint = () => {
         paintCustomSections();
         root.querySelectorAll('[data-climate]').forEach((b) => b.classList.toggle('on', b.dataset.climate === (state.world?.climate || 'temperate')));
@@ -466,6 +563,7 @@ function openStudioSheet(opts = {}) {
         const t = chosenTarget;
         paintPreview();
         const wrap = root.querySelector('[data-preview-wrap]');
+        paintEggDecor();
         if (!t) {
           wrap.innerHTML = `<div class="card empty-state" style="padding:18px">Hatch a sprite to customize their look.</div>`;
           root.querySelector('[data-bodies]').innerHTML = '';
@@ -485,14 +583,7 @@ function openStudioSheet(opts = {}) {
           </div>
         </div>`;
 
-        const sprites = grownSprites();
-        root.querySelector('[data-sprite-picker]').innerHTML = sprites.map((s) => `
-          <button class="style-opt ${s.id === t.id ? 'on' : ''}" data-target="${s.id}">
-            <span class="sw" style="background:${resolvePalette(s).body}"></span>${esc(displayName(s))}
-          </button>`).join('');
-        root.querySelectorAll('[data-target]').forEach((b) => {
-          b.addEventListener('click', () => { targetId = b.dataset.target; paint(); });
-        });
+        paintSpritePicker();
 
         root.querySelector('[data-bodies]').innerHTML = BREED_KEYS.map((k) => `
           <button class="style-opt ${t.breed === k ? 'on' : ''}" data-breed="${k}">

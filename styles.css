@@ -2453,6 +2453,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Wardrobe pickers wrap into the full width; the sprite strip stays one row. */
 .sheet:has([data-preview-wrap]) .style-picker:not([data-sprite-picker]) { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
 .sheet:has([data-preview-wrap]) [data-sprite-picker] { flex-wrap: nowrap; }
+.studio-sprite-search { margin: 10px 0 0; }
+.studio-sprite-search .type-search { width: 100%; }
+.studio-mini-title { margin: 10px 2px 6px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 10px; }
+.egg-decor-card { margin-top: 4px; }
+.egg-decor-art { width: 132px; margin: 4px auto 0; }
+.decor-palettes { display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 2px; }
 .vault-combo-box {
   max-height: 300px;
   max-height: min(36dvh, 300px);

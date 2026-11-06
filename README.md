@@ -1,6 +1,6 @@
 ## Release builds
 
-- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.14` / `versionCode 143` as of the newest entry below).
+- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.15` / `versionCode 144` as of the newest entry below).
 - **Per-version archives stay local.** `SpriteHollow-v<version>-release.apk` files are matched by `.gitignore` (`SpriteHollow-v*-release.apk`) and are never pushed, so each release does not add roughly 850 KB of superseded binaries to history. The `v4.5.1`, `v4.7.1` and `v4.9.8` archives predate that rule and are still tracked; delete them deliberately if you want one policy everywhere.
 - **Root-level QA screenshots are ignored too** (`/*.png` in `.gitignore`). Captures taken while testing sit at the repo root and stay local; shipped art lives under `assets/` and `src/`.
 - **Build steps:** bump `APP_VERSION` in `src/util.js`, `versionCode`/`versionName` in `android/AndroidManifest.xml`, and the `--version-code`/`--version-name` values in `android/build.sh`; bump `?v=` on every edited asset; then run `android/build.sh` with the release keystore, verify the signature, copy the result to `SpriteHollow-release.apk`, and add a changelog entry above with the version metadata. With a device attached the build also installs the APK and runs `android/smoke-test.py` at phone (411×866) and short-laptop (1366×768) sizes, aborting before it reports an APK if any screen fails; `SKIP_SMOKE=1` builds without a device, and `SMOKE_SIZES="…"` overrides the sizes.
@@ -16,6 +16,11 @@
 - Judge fit by numbers (`document.documentElement.scrollWidth` vs `clientWidth`, element `x`/`width`), not by a crop of a wide screenshot.
 
 `android/smoke-test.py` automates that list against the running app: it navigates the WebView over its devtools socket, reads the same boxes, saves one screenshot per screen and exits non-zero on a clip. `python android/smoke-test.py` checks every screen at phone size; `--width 800 --height 1280 --screens home,nest,studio` checks tablet metrics, and `--shots` changes the screenshot prefix.
+
+## 4.9.15 Studio search and egg decorator
+- A **search box** above the Studio sprite strip filters the collection by name, type, breed or species, so a big roster no longer means scrolling the strip.
+- The Studio gains an **Egg decorator** section: pick a waiting egg, preview its shell, and choose a new pattern or shell colour right there (40 coins per repaint, same as the Nest decorator).
+- `versionName 4.9.15` / `versionCode 144`; `styles.css?v=4.9.29`, `studio.js?v=4.9.15`, `util.js?v=4.9.15`.
 
 ## 4.9.14 Full-screen studio, more looks
 - The wrapped pickers stop the wardrobe from hiding behind a side-scroller, while the sprite strip stays a single horizontal row so the first sections are still on screen.
