@@ -2633,8 +2633,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* The column is wide enough to carry a bigger stage and a roomier dock, so
      Home doesn't read as a phone layout stretched thin on a desktop. */
   #screen { padding-left: 22px; padding-right: 22px; }
-  .stage-wrap { min-height: 360px; }
-  .stage { min-height: 280px; border-radius: 30px; --sprite-scale: 1.5; }
+  /* The stage is the flexible part of Home, so it grows to fill a tall desktop
+     window and gives height back on a short one instead of forcing a scroll. */
+  .stage-wrap { flex: 1 1 220px; min-height: 220px; }
+  .stage { min-height: 200px; border-radius: 30px; --sprite-scale: 1.5; }
   .care-dock { max-height: none; padding: 12px; gap: 8px; margin: 10px 0 16px; border-radius: 24px; }
   .dock-row { gap: 8px; }
   .care-btn { min-height: 60px; font-size: 10.5px; gap: 6px; padding: 9px 6px 8px; border-radius: 16px; }
