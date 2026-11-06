@@ -6,6 +6,15 @@
 - **Build steps:** bump `APP_VERSION` in `src/util.js`, `versionCode`/`versionName` in `android/AndroidManifest.xml`, and the `--version-code`/`--version-name` values in `android/build.sh`; bump `?v=` on every edited asset; then run `android/build.sh` with the release keystore, verify the signature, copy the result to `SpriteHollow-release.apk`, and add a changelog entry above with the version metadata.
 - **Emulator checks need host headroom.** The `Medium_Phone_API_37.0` AVD wants roughly 2 GB free; on a 4 GB machine with little free memory `adb install` and `screencap` hang instead of failing and the launcher throws ANR dialogs. Start it detached with `emulator -avd Medium_Phone_API_37.0 -no-snapshot-load -no-boot-anim -gpu swiftshader_indirect -memory 2048`, use `MSYS_NO_PATHCONV=1` for `/sdcard` paths in Git Bash, and drive the WebView through its devtools socket (`adb forward tcp:9223 localabstract:webview_devtools_remote_<pid>`) when taps are too slow.
 
+**Emulator smoke test** — run after each release build, phone-width AVD:
+- **Home** — dock buttons and the stage fit without scrolling; the tab bar stays centred.
+- **Nest** — egg cards and the incubator row start at the 16px padding and none is cut at the side.
+- **Roster** — two columns, first card flush with the screen padding.
+- **Foods** — rows span the full content width; the filter strip is the only sideways scroller.
+- **Studio** — the sheet fills the phone width, pickers wrap, sections scroll inside the sheet.
+- **Collection** — two columns with the sprite art centred in each card.
+- Judge fit by numbers (`document.documentElement.scrollWidth` vs `clientWidth`, element `x`/`width`), not by a crop of a wide screenshot.
+
 ## 4.9.12 Clean packaging, wide-screen scaling
 - `android/build.sh` now **repacks the APK zip** instead of appending `classes.dex` to aapt2's archive, which removes the duplicate-name warning and the ~150 `header mismatch` lines every build printed, and makes a repeated build safe.
 - **Nest**, **Roster** and **Foods** follow the same wide-screen scale: eggs at a 120px minimum with 96px art and a four-up incubator row, roster cards three across with 54px art and a four-up tab strip, food rows with 48px emoji tiles and 14px names, and every non-Studio sheet widened to 560px with 22px headings.
