@@ -2638,3 +2638,40 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .app { width: min(calc(100vw - 48px), 720px); }
   .portal { width: min(calc(100vw - 48px), 720px); }
 }
+
+/* ---------- mini-game sprite animation layer ----------
+   Every mini-game renders into .game-board: the player's sprite is the shared
+   .game-pet-mini, and each game builds its pieces from emoji/DOM nodes. These
+   rules give all of them a slow idle life. Sprite art animates on transform
+   (it is never positioned with one), while absolutely positioned pieces only
+   animate filter/box-shadow, so their top/left placement and any
+   translate(-50%,-50%) centring stay untouched. */
+@keyframes mg-sprite-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+@keyframes mg-piece-glint { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)) brightness(1); } 45% { filter: drop-shadow(0 0 6px rgba(255, 255, 255, .5)) brightness(1.2); } }
+@keyframes mg-pad-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); } 50% { box-shadow: 0 0 15px 1px rgba(255, 255, 255, .2); } }
+
+.game-pet-mini svg, .duel-art svg, .duel-pick-art svg, .game-result svg { transform-origin: 50% 72%; animation: mg-sprite-breathe 3.2s ease-in-out infinite; }
+
+/* Falling and moving pieces keep their own entry/spawn animation, then settle
+   into the glint. */
+.falling { animation: popin .2s, mg-piece-glint 2.6s ease-in-out infinite; }
+.falling-candy { animation: mg-piece-glint 2.6s ease-in-out infinite; }
+.beat-note, .zombie, .tower-block, .nestdef-egg, .gal-ship, .cookie-runner, .dr-ball,
+.sausage-runner, .surfer-runner, .surfer-obs, .surfer-coin, .duel-fighter, .flappy-bird,
+.slice-field button { animation: mg-piece-glint 3.1s ease-in-out infinite; }
+
+/* Tappable pads and cards breathe a touch quicker so the board reads as alive. */
+.pair-card, .rune-tile, .nectar-pad, .maze-pad, .mt-tile, .tower-mover {
+  animation: mg-piece-glint 2.4s ease-in-out infinite, mg-pad-glow 2.4s ease-in-out infinite;
+}
+.pair-card:nth-child(2n), .rune-tile:nth-child(3n), .nectar-pad:nth-child(2n),
+.maze-pad:nth-child(2n), .mt-tile:nth-child(3n) { animation-delay: -1.2s, -1.2s; }
+.walk-token { animation: walk-token-in .18s ease-out, mg-piece-glint 3.1s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .game-pet-mini svg, .duel-art svg, .duel-pick-art svg, .game-result svg, .walk-token,
+  .falling, .falling-candy, .beat-note, .zombie, .tower-block, .nestdef-egg, .gal-ship,
+  .cookie-runner, .dr-ball, .sausage-runner, .surfer-runner, .surfer-obs, .surfer-coin,
+  .duel-fighter, .flappy-bird, .slice-field button, .pair-card, .rune-tile, .nectar-pad,
+  .maze-pad, .mt-tile, .tower-mover { animation: none; }
+}
