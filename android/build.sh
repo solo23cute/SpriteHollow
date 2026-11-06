@@ -58,11 +58,19 @@ echo "==> Dexing"
 )
 
 echo "==> Packaging classes.dex"
-python - "$HERE/build/app-unsigned.apk" "$HERE/build/dex/classes.dex" <<'PY'
-import shutil, sys, zipfile
-src, dex = sys.argv[1], sys.argv[2]
-with zipfile.ZipFile(src, 'a', zipfile.ZIP_DEFLATED) as z:
-    z.write(dex, 'classes.dex')
+# Repack into a fresh archive instead of appending to aapt2's zip: appending
+# leaves duplicate-name and header-mismatch warnings behind, and repeating a
+# build could add classes.dex twice.
+python - "$HERE/build/app-unsigned.apk" "$HERE/build/dex/classes.dex" "$HERE/build/packaged.apk" <<'PY'
+import os, sys, zipfile
+src, dex, out = sys.argv[1], sys.argv[2], sys.argv[3]
+with zipfile.ZipFile(src) as zin, zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zout:
+    for info in zin.infolist():
+        if info.filename == 'classes.dex':
+            continue
+        zout.writestr(info, zin.read(info.filename))
+    zout.write(dex, 'classes.dex')
+os.replace(out, src)
 PY
 
 echo "==> Aligning"
