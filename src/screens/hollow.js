@@ -212,7 +212,7 @@ function hollowScreen(root) {
         <button class="icon-btn" data-open-detail aria-label="Sprite details">${icon('chevron')}</button>
       </div>
       <div class="hollow-quick">
-        <button class="chip" type="button" data-world title="Season and climate">${seasonOf().icon} ${esc(seasonLabel(seasonOf(), state.world?.climate))} · ${esc(CLIMATES[state.world?.climate]?.name || 'Temperate')}</button>
+        <button class="chip" type="button" data-world title="Change the season and weather">${seasonOf().icon} ${esc(seasonLabel(seasonOf(), state.world?.climate))} · ${esc(CLIMATES[state.world?.climate]?.name || 'Temperate')}</button>
         <button class="chip weather-chip" type="button" data-weather title="Change the Hollow weather">${currentWeather().icon} ${currentWeather().name} · change</button>
         <button class="chip habitat-chip" type="button" data-habitat title="${esc(hab0.scene.habitat)} habitat — ${hab0.scene.name}">${hab0.scene.emoji} ${esc(hab0.scene.habitat)} · +${hab0.percent}% XP</button>
         <button class="chip" type="button" data-warm title="Warm clothes" hidden></button>
@@ -265,7 +265,7 @@ function hollowScreen(root) {
       </div>
     </div>`;
 
-  root.querySelector('[data-world]')?.addEventListener('click', () => { Sfx.click(); openStudioSheet(); });
+  root.querySelector('[data-world]')?.addEventListener('click', () => { Sfx.click(); openWeatherSheet(); });
   root.querySelector('[data-weather]')?.addEventListener('click', () => { Sfx.click(); openWeatherSheet(); });
   root.querySelector('[data-habitat]')?.addEventListener('click', () => { Sfx.click(); openStudioSheet(); });
   root.querySelector('[data-warm]')?.addEventListener('click', () => { Sfx.click(); openStudioSheet(); });
@@ -485,7 +485,7 @@ function hollowScreen(root) {
     const worldChip = root.querySelector('[data-world]');
     if (worldChip) {
       worldChip.textContent = `${season.icon} ${seasonLabel(season, climate)} · ${CLIMATES[climate]?.name || 'Temperate'}`;
-      worldChip.title = `Season and climate. ${CLIMATES[climate]?.blurb || ''}`;
+      worldChip.title = `Change the season and weather. ${CLIMATES[climate]?.blurb || ''}`;
     }
     const weatherChip = root.querySelector('[data-weather]');
     if (weatherChip) {

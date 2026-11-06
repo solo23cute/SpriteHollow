@@ -12,7 +12,9 @@
 - Custom **Panel** and **Backdrop** picks are now capped at a dark luminance when applied (0.04 relative for the panel, 0.02 for the backdrop), mixed toward the app base so the chosen hue survives but a near-white pick can no longer wash out the frame.
 - The Studio's Backdrop and Panel readouts now show the **effective** colour the app draws — `#0A2837 · capped` in the accent tint when a pick was too bright — while the swatch still holds the colour you chose.
 - The Studio's Dark and Light sample cards paint with those same clamped colours, so the preview can no longer promise a backdrop or panel the app would tone down.
-- Not a release: `versionName`/`versionCode` are unchanged; `styles.css?v=4.9.14`, `studio.js?v=4.9.6`, `ui.js?v=4.8.1`.
+- The Studio now warns under the samples when the chosen accent is too close to the backdrop and panel colours: the Ghost and Chip pills only tint the card at 18%/22%, so those pairs melt them into it. The check composites the pill fill and flags either pill that drops under 1.2:1 against the card (or whose label falls under 4.5:1). Tapping the strip lifts the failing accent toward white until the pills separate again — preview only, nothing reaches the app until Apply.
+- The Home screen's season chip (**🍂 Autumn · Temperate**) now opens the **Hollow sky** picker instead of dropping you into the whole Studio, so the season is one tap away: Auto, Spring, Summer, Autumn or Winter, with the weather row right underneath.
+- Not a release: `versionName`/`versionCode` are unchanged; `styles.css?v=4.9.16`, `studio.js?v=4.9.8`, `screens/hollow.js?v=4.8.1`, `ui.js?v=4.8.1`.
 
 ## 4.9.9 Mini-game sprite animations
 

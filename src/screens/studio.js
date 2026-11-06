@@ -82,6 +82,7 @@ function openStudioSheet(opts = {}) {
         <label class="color-field"><input type="color" data-ui-color="bg2"><span class="cf-meta"><b>Panel</b><i data-ui-hex="bg2"></i></span></label>
       </div>
       <div class="ui-preview" data-ui-preview aria-live="polite"></div>
+      <button type="button" class="tiny uip-warn" data-ui-warn hidden></button>
       <div class="dye-presets" data-ui-presets style="margin-top:9px"></div>
       <div class="row personaliser-actions" style="gap:7px;margin-top:8px">
         <button class="btn btn-primary btn-sm" type="button" data-ui-apply style="flex:1">Apply to the app</button>
@@ -181,6 +182,31 @@ function openStudioSheet(opts = {}) {
         for (let t = 0.08; t <= 1 && contrastOf(out, on) < 4.5; t += 0.08) out = mix(hex, away, t);
         return out;
       };
+      // The Ghost and Chip pills are an 18%/22% tint of the accent over the sample
+      // surface, so a pick close to the card colour melts them into it.
+      const surfaceOf = (bgHex, panelHex) => mix(mix('#16122e', panelHex, 0.26), mix('#0a0817', bgHex, 0.22), 0.5);
+      const fadedPills = (accentHex, accent2Hex, surface) => {
+        const ghostFill = mix(surface, accentHex, 0.18);
+        const chipFill = mix(surface, accent2Hex, 0.22);
+        const faded = [];
+        if (contrastOf(ghostFill, surface) < 1.2 || contrastOf('#ffffff', ghostFill) < 4.5) faded.push('Ghost');
+        if (contrastOf(chipFill, surface) < 1.2 || contrastOf('#ffffff', chipFill) < 4.5) faded.push('Chip');
+        return faded;
+      };
+      const themeSurface = () => {
+        const t = THEMES[state.theme.ui] || THEMES.prism;
+        return surfaceOf(themeDarken(pendingCustom.bg || t.bg, 0.02), themeDarken(pendingCustom.bg2 || t.bg2, 0.04));
+      };
+      // Walk the accent toward white until its pill separates from the card again.
+      const liftAccent = (hex, surface) => {
+        if (!fadedPills(hex, hex, surface).length) return hex;
+        let out = hex;
+        for (let t = 0.1; t <= 1; t += 0.1) {
+          out = mix(hex, '#ffffff', t);
+          if (!fadedPills(out, out, surface).length) break;
+        }
+        return out;
+      };
       const paintPreview = () => {
         const wrap = root.querySelector('[data-ui-preview]');
         if (!wrap) return;
@@ -191,6 +217,7 @@ function openStudioSheet(opts = {}) {
         // backdrop and panel the app will paint.
         const bg = themeDarken(pendingCustom.bg || ui.bg, 0.02);
         const panel = themeDarken(pendingCustom.bg2 || ui.bg2, 0.04);
+        const faded = fadedPills(accent, accent2, surfaceOf(bg, panel));
         const font = UI_FONTS[pendingFont] || UI_FONTS.rounded;
         const sample = getTarget();
         const onAccent = lumOf(mix(accent, accent2, 0.5)) > 0.42 ? '#0d0a18' : '#ffffff';
@@ -208,6 +235,13 @@ function openStudioSheet(opts = {}) {
             <span class="uip-col"><span class="uip-label">Dark sample</span>${card('is-dark')}</span>
             <span class="uip-col"><span class="uip-label">Light sample</span>${card('is-light')}</span>
           </span>`;
+        const warn = root.querySelector('[data-ui-warn]');
+        if (warn) {
+          warn.hidden = !faded.length;
+          warn.textContent = faded.length
+            ? `${faded.join(' and ')} ${faded.length === 1 ? 'blurs' : 'blur'} into the sample — the accent is too close to the backdrop and panel colours to show a pill. Tap to brighten it.`
+            : '';
+        }
         const status = root.querySelector('[data-ui-status]');
         if (status) status.textContent = pendingDirty()
           ? 'Preview only — press Apply to use these colours and font everywhere.'
@@ -250,6 +284,20 @@ function openStudioSheet(opts = {}) {
           input.oninput = stage;
           input.onchange = stage;
         });
+        const warnBtn = root.querySelector('[data-ui-warn]');
+        if (warnBtn) {
+          warnBtn.onclick = () => {
+            const t = THEMES[state.theme.ui] || THEMES.prism;
+            const surface = themeSurface();
+            pendingCustom = {
+              ...pendingCustom,
+              accent: liftAccent(pendingCustom.accent || t.accent, surface),
+              accent2: liftAccent(pendingCustom.accent2 || t.accent2, surface),
+            };
+            renderPersonaliser();
+            Sfx.pop();
+          };
+        }
         const presetWrap = root.querySelector('[data-ui-presets]');
         presetWrap.innerHTML = UI_PRESET_COLOURS.map((hex) => `<button class="sh-tint-dot" type="button" style="background:${hex}" data-ui-preset="${hex}" aria-label="Use ${hex} as the accent"></button>`).join('');
         presetWrap.querySelectorAll('[data-ui-preset]').forEach((b) => {
