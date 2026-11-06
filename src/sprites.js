@@ -2486,7 +2486,13 @@ function clothPatternMarkup(outfit, clipId) {
   const torso = ['hoodie', 'vest', 'dress', 'armor', 'overalls', 'kimono', 'cape'];
   if (pattern === 'plain' || !torso.includes(outfit.style)) return '';
   const s = outfit.secondary;
-  const wrap = (inner) => `<g clip-path="url(#${clipId})" opacity=".45" class="cloth-pattern">${inner}</g>`;
+  const stitch = (typeof CUSTOM_CLOTH_SIZES !== 'undefined' && CUSTOM_CLOTH_SIZES[outfit.stitch]) || { scale: 1, ink: 0.3 };
+  const stain = Number(stitch.scale) || 1;
+  const ink = Number(stitch.ink) || 0.3;
+  /* Stitches keep a consistent density rather than a fixed size, so a fine
+     pattern still reads on a small sprite. The opacity lives in a CSS variable
+     so the drift animation can breathe around it instead of overriding it. */
+  const wrap = (inner) => `<g clip-path="url(#${clipId})" class="cloth-pattern" style="--cloth-ink:${ink}"><g transform="translate(60 88) scale(${stain}) translate(-60 -88)">${inner}</g></g>`;
   if (pattern === 'stripes') {
     return wrap(`<g fill="${s}"><rect x="18" y="72" width="84" height="3.4" transform="rotate(-5 60 73)"/><rect x="18" y="84" width="84" height="3.4" transform="rotate(-5 60 85)"/><rect x="18" y="96" width="84" height="3.4" transform="rotate(-5 60 97)"/></g>`);
   }

@@ -37,6 +37,16 @@ const CUSTOM_CLOTH_PATTERNS = {
 };
 const CUSTOM_CLOTH_PATTERN_KEYS = Object.keys(CUSTOM_CLOTH_PATTERNS);
 
+/* Stitch size sets how densely a pattern is drawn. The motif is scaled about the
+   chest, so a fine stitch stays legible on a small sprite instead of swallowing
+   the whole garment. `ink` is the pattern's resting opacity. */
+const CUSTOM_CLOTH_SIZES = {
+  fine: { name: 'Fine', scale: 0.66, ink: 0.24 },
+  medium: { name: 'Medium', scale: 1, ink: 0.3 },
+  bold: { name: 'Bold', scale: 1.34, ink: 0.36 },
+};
+const CUSTOM_CLOTH_SIZE_KEYS = Object.keys(CUSTOM_CLOTH_SIZES);
+
 function safeHexColor(value, fallback) {
   const text = String(value || '').trim();
   return /^#[0-9a-f]{6}$/i.test(text) ? text : fallback;
@@ -52,6 +62,7 @@ function normalizeCustomCloth(raw) {
     primary: safeHexColor(s.primary, '#8b7bff'),
     secondary: safeHexColor(s.secondary, '#ffd166'),
     pattern: CUSTOM_CLOTH_PATTERNS[s.pattern] ? s.pattern : 'plain',
+    stitch: CUSTOM_CLOTH_SIZES[s.stitch] ? s.stitch : 'medium',
     createdAt: Number(s.createdAt) || Date.now(),
   };
 }

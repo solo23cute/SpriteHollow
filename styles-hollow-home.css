@@ -582,14 +582,16 @@ html, body, #app, .shell, .screen { max-width: 100%; }
 .cloth-hoodie, .cloth-vest, .cloth-overalls, .cloth-armor { transform-origin: 50% 45%; animation: cloth-breathe 4.2s ease-in-out infinite; }
 .cloth-hat, .cloth-crown { transform-origin: 50% 100%; animation: cloth-perch 5s ease-in-out infinite; }
 .cloth-boots { transform-origin: 50% 90%; animation: cloth-step 3s ease-in-out infinite; }
-.cloth-pattern { animation: cloth-pattern-drift 7s ease-in-out infinite; }
+/* Stitch opacity comes from the garment's stitch size, so the drift has to
+   animate around that value instead of replacing it with a fixed number. */
+.cloth-pattern { --cloth-ink: .3; opacity: var(--cloth-ink); animation: cloth-pattern-drift 7s ease-in-out infinite; }
 @keyframes cloth-billow { 0%, 100% { rotate: -1.6deg; scale: 1 1; } 50% { rotate: 1.6deg; scale: 1.02 .99; } }
 @keyframes cloth-sway { 0%, 100% { rotate: -1.2deg; } 50% { rotate: 1.2deg; } }
 @keyframes cloth-flutter { 0%, 100% { rotate: -1.8deg; translate: 0 0; } 50% { rotate: 2.2deg; translate: .4px -.4px; } }
 @keyframes cloth-breathe { 0%, 100% { scale: 1 1; } 50% { scale: 1.012 .988; } }
 @keyframes cloth-perch { 0%, 100% { rotate: -1deg; } 50% { rotate: 1deg; } }
 @keyframes cloth-step { 0%, 100% { translate: 0 0; } 50% { translate: 0 -.6px; } }
-@keyframes cloth-pattern-drift { 0%, 100% { opacity: .52; } 50% { opacity: .68; } }
+@keyframes cloth-pattern-drift { 0%, 100% { opacity: calc(var(--cloth-ink, .3) * .84); } 50% { opacity: var(--cloth-ink, .3); } }
 
 @media (prefers-reduced-motion: reduce) {
   .cloth, .cloth-pattern { animation: none !important; }

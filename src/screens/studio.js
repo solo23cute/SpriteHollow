@@ -82,7 +82,10 @@ function openStudioSheet(opts = {}) {
           ${CUSTOM_CLOTH_STYLE_KEYS.map((key) => `<option value="${key}">${CUSTOM_CLOTH_STYLES[key].icon} ${CUSTOM_CLOTH_STYLES[key].name}</option>`).join('')}
         </select>
         <select id="cloth-pattern" aria-label="Outfit pattern">
-          ${CUSTOM_CLOTH_PATTERN_KEYS.map((key) => `<option value="${key}">${CUSTOM_CLOTH_PATTERNS[key]} stitch</option>`).join('')}
+          ${CUSTOM_CLOTH_PATTERN_KEYS.map((key) => `<option value="${key}">${CUSTOM_CLOTH_PATTERNS[key]}</option>`).join('')}
+        </select>
+        <select id="cloth-stitch" aria-label="Stitch size">
+          ${CUSTOM_CLOTH_SIZE_KEYS.map((key) => `<option value="${key}"${key === 'medium' ? ' selected' : ''}>${CUSTOM_CLOTH_SIZES[key].name} stitch</option>`).join('')}
         </select>
       </div>
       <div class="custom-maker-row">
@@ -400,7 +403,7 @@ function openStudioSheet(opts = {}) {
               <div class="custom-item ${t?.outfit === cloth.id ? 'on' : ''}">
                 <button class="custom-item-main" data-wear-cloth="${cloth.id}">
                   <span class="custom-swatch" style="background:linear-gradient(135deg, ${cloth.primary}, ${cloth.secondary})">${CUSTOM_CLOTH_STYLES[cloth.style].icon}</span>
-                  <span class="custom-item-copy"><b>${esc(cloth.name)}</b><span>${CUSTOM_CLOTH_STYLES[cloth.style].name}${cloth.pattern && cloth.pattern !== 'plain' ? ` · ${CUSTOM_CLOTH_PATTERNS[cloth.pattern]}` : ''}</span></span>
+                  <span class="custom-item-copy"><b>${esc(cloth.name)}</b><span>${CUSTOM_CLOTH_STYLES[cloth.style].name}${cloth.pattern && cloth.pattern !== 'plain' ? ` · ${CUSTOM_CLOTH_PATTERNS[cloth.pattern]} · ${(CUSTOM_CLOTH_SIZES[cloth.stitch] || CUSTOM_CLOTH_SIZES.medium).name}` : ''}</span></span>
                 </button>
                 <button class="icon-btn custom-delete" data-delete-cloth="${cloth.id}" aria-label="Delete ${esc(cloth.name)}">${icon('trash')}</button>
               </div>`).join('') : '<p class="tiny muted custom-empty">No custom clothes yet. Name an outfit above and add it to the unlimited wardrobe.</p>'}`;
@@ -1007,6 +1010,7 @@ function openStudioSheet(opts = {}) {
           name,
           style: root.querySelector('#cloth-style').value,
           pattern: root.querySelector('#cloth-pattern')?.value || 'plain',
+          stitch: root.querySelector('#cloth-stitch')?.value || 'medium',
           primary: root.querySelector('#cloth-primary').value,
           secondary: root.querySelector('#cloth-secondary').value,
         });
