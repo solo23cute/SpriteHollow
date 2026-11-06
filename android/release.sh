@@ -53,10 +53,9 @@ if [ "$ALLOW_DIRTY" != 1 ] && [ -n "$(git status --porcelain)" ]; then
 fi
 
 CHANGED_LIST="$(mktemp)"
-SMOKE_LOG="$(mktemp)"
 FILES="src/util.js android/AndroidManifest.xml android/build.sh index.html README.md"
 restore_files() { git checkout -- $FILES 2>/dev/null || true; }
-trap 'rm -f "$CHANGED_LIST" "$SMOKE_LOG"' EXIT
+trap 'rm -f "$CHANGED_LIST"' EXIT
 
 echo "==> Bumping $PREV_VERSION/$PREV_CODE to $VERSION/$NEXT_CODE"
 python - "$VERSION" "$NEXT_CODE" <<'PY'
@@ -195,22 +194,29 @@ if [ "$RUN_SMOKE" = 1 ]; then
     adb_dev forward tcp:9223 "localabstract:$sock" >/dev/null
   }
 
+  # Screenshots and logs are kept per version so a release can be reviewed
+  # later; the directory is ignored by git to keep the repository small.
+  SHOT_DIR="$ROOT/qa/releases/$VERSION"
+  mkdir -p "$SHOT_DIR"
+
   # A just-installed app needs a while to bring its WebView up, and the devtools
   # channel occasionally drops mid-run. Only transport errors are retried; an
   # assertion failure fails the gate immediately.
   for size in ${SMOKE_SIZES:-411x866 914x363}; do
     echo "    $size"
+    SIZE_LOG="$SHOT_DIR/smoke-$size.log"
     passed=0
     for attempt in 1 2 3; do
       for _ in $(seq 1 20); do
         forward_webview && break
         sleep 2
       done
-      if python android/smoke-test.py --width "${size%x*}" --height "${size#*x}" --no-shots >"$SMOKE_LOG" 2>&1; then
+      if python android/smoke-test.py --width "${size%x*}" --height "${size#*x}" \
+        --shots "$SHOT_DIR/s" >"$SIZE_LOG" 2>&1; then
         passed=1
         break
       fi
-      if grep -qE 'Cannot reach the WebView|TimeoutError|timed out|ConnectionError|socket closed|ConnectionReset' "$SMOKE_LOG"; then
+      if grep -qE 'Cannot reach the WebView|TimeoutError|timed out|ConnectionError|socket closed|ConnectionReset' "$SIZE_LOG"; then
         echo "    devtools channel stalled (attempt $attempt); restarting the app"
         adb_dev shell am force-stop com.spritehollow.game >/dev/null 2>&1 || true
         adb_dev shell am start -n com.spritehollow.game/.MainActivity >/dev/null
@@ -220,12 +226,15 @@ if [ "$RUN_SMOKE" = 1 ]; then
       fi
     done
     if [ "$passed" != 1 ]; then
-      cat "$SMOKE_LOG"
+      cat "$SIZE_LOG"
       echo "Smoke test failed at $size; nothing was committed or tagged." >&2
       exit 1
     fi
-    grep -E 'OVERALL' "$SMOKE_LOG" || true
+    grep -E 'OVERALL' "$SIZE_LOG" || true
   done
+
+  echo "==> Screenshot sheet"
+  python android/shot-sheet.py "$SHOT_DIR" "$VERSION"
 else
   echo "==> Smoke gate skipped (--no-smoke)"
 fi
@@ -252,3 +261,6 @@ fi
 
 echo
 echo "Released $VERSION ($TAG, versionCode $NEXT_CODE)"
+if [ "$RUN_SMOKE" = 1 ]; then
+  echo "Screenshots: qa/releases/$VERSION/index.html"
+fi

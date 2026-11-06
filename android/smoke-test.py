@@ -333,6 +333,11 @@ def main():
                     help='do not fail on console errors')
     args = ap.parse_args()
 
+    if not args.no_shots:
+        shot_dir = os.path.dirname(args.shots)
+        if shot_dir:
+            os.makedirs(shot_dir, exist_ok=True)
+
     wanted = ORDER if args.screens == 'all' else [s.strip() for s in args.screens.split(',') if s.strip()]
     unknown = [s for s in wanted if s not in ORDER]
     if unknown:

@@ -16,3 +16,6 @@ __pycache__/
 
 # local probe logs
 boot-check.txt
+
+# Release-gate screenshots and per-size logs, kept on disk per version.
+qa/releases/
