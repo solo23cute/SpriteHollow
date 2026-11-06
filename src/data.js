@@ -1158,6 +1158,22 @@ const BREEDS = {
     name: 'Star', kicker: 'Spark breed', perk: 'Earns 12% more XP', xpMod: 1.12,
     desc: 'A bright little constellation with a pointy grin.',
   },
+  orb: {
+    name: 'Orb', kicker: 'Pebble breed', perk: 'Bond grows 20% faster', bondMod: 1.2,
+    desc: 'Almost a perfect circle, with a very serious face.',
+  },
+  lanky: {
+    name: 'Lanky', kicker: 'Reed breed', perk: 'Energy fades 25% slower', energyMod: 0.75,
+    desc: 'Tall, narrow, and always slightly leaning somewhere.',
+  },
+  chonk: {
+    name: 'Chonk', kicker: 'Pudding breed', perk: 'Stays clean 25% longer', cleanMod: 0.75,
+    desc: 'Wide at the middle and proud of every gram of it.',
+  },
+  tuft: {
+    name: 'Tuft', kicker: 'Thistle breed', perk: 'Joy fades 25% slower', joyMod: 0.75,
+    desc: 'A soft body with three unruly tufts on top.',
+  },
 };
 const BREED_KEYS = Object.keys(BREEDS);
 
@@ -2359,6 +2375,38 @@ function typeEggRarity(key) {
   if (ELEMENTS[key]?.masterTier) return 'master';
   if (typeof isExoticSpecies === 'function' && isExoticSpecies(key)) return 'exotic';
   return baseTypeEggRarity(key);
+}
+/* Apex type eggs: the same species egg, sold at Celestial, Divine, or Eternal
+   rank instead of its base band. The premium is what buys the trail-only ranks. */
+const TYPE_EGG_APEX_PREMIUM = { celestial: 8000, divine: 11000, eternal: 15000 };
+function typeEggApexPrice(key, rank) {
+  const premium = TYPE_EGG_APEX_PREMIUM[rank];
+  const base = TYPE_EGG_PRICE[key] || TYPE_EGG_BASE_PRICE[key] || 90;
+  return premium ? base + premium : base;
+}
+function typeEggRarityBoost(key, rank) {
+  if (!TYPE_EGG_APEX_PREMIUM[rank]) return 0;
+  const target = RARITY_TIER_ORDER.indexOf(rank);
+  const base = RARITY_TIER_ORDER.indexOf(typeEggRarity(key));
+  return Math.max(0, target - Math.max(0, base));
+}
+/* Apex bundles: several random apex type eggs at one price. The bundle price
+   follows the roster's average apex price, so the discount is the same or
+   better than buying any five (or ten) named eggs separately. */
+const TYPE_EGG_BULK_DEALS = [
+  { size: 5, off: 0.12 },
+  { size: 10, off: 0.2 },
+];
+function typeEggAverageApexPrice(rank) {
+  const roster = typeof TYPE_EGG_SPECIES !== 'undefined' ? TYPE_EGG_SPECIES : [];
+  if (!roster.length) return typeEggApexPrice('ember', rank);
+  const total = roster.reduce((sum, key) => sum + typeEggApexPrice(key, rank), 0);
+  return total / roster.length;
+}
+function typeEggBulkPrice(rank, size) {
+  const deal = TYPE_EGG_BULK_DEALS.find((d) => d.size === size);
+  if (!deal || !TYPE_EGG_APEX_PREMIUM[rank]) return 0;
+  return Math.round((typeEggAverageApexPrice(rank) * size * (1 - deal.off)) / 5) * 5;
 }
 const RARITY_COIN_BONUS = {
   common: 1500,

@@ -1,5 +1,7 @@
 /* Studio: customize the whole game and every sprite's look. */
 
+const DYE_PRESETS = ['#ffb3d1', '#ff9f68', '#ffd166', '#a8d982', '#8fe0c0', '#5ad6ff', '#8be9ff', '#b69cff', '#ff7ac8', '#e8e6f0', '#c9a227', '#1d1734'];
+
 function openStudioSheet(opts = {}) {
   let targetId = opts.spriteId || state.activeId || grownSprites()[0]?.id || null;
   let unsub = null;
@@ -16,6 +18,28 @@ function openStudioSheet(opts = {}) {
 
     <div class="section-title"><h2>Pattern</h2></div>
     <div class="style-picker" data-patterns></div>
+
+    <div class="section-title"><h2>Head shape</h2><span>silhouette</span></div>
+    <div class="style-picker" data-heads></div>
+
+    <div class="section-title"><h2>Ears</h2><span>an extra set, on top of the breed</span></div>
+    <div class="style-picker" data-ears></div>
+
+    <div class="section-title"><h2>Eyes</h2></div>
+    <div class="style-picker" data-eyes></div>
+
+    <div class="section-title"><h2>Custom dye</h2><span>all five colours</span></div>
+    <div class="card custom-maker">
+      <div class="dye-presets" data-dye-presets></div>
+      <div class="custom-maker-row dye-fields">
+        <label class="color-field">Body <input type="color" data-dye="body"></label>
+        <label class="color-field">Light <input type="color" data-dye="light"></label>
+        <label class="color-field">Deep <input type="color" data-dye="deep"></label>
+        <label class="color-field">Accent <input type="color" data-dye="accent"></label>
+        <label class="color-field">Belly <input type="color" data-dye="belly"></label>
+      </div>
+      <button class="btn btn-ghost btn-sm btn-block" type="button" data-dye-natural style="margin-top:8px">Use natural colours</button>
+    </div>
 
     <div class="section-title"><h2>Accessory</h2></div>
     <div class="style-picker" data-accessories></div>
@@ -47,6 +71,25 @@ function openStudioSheet(opts = {}) {
 
     <div class="section-title"><h2>UI theme</h2><span>colours & glow</span></div>
     <div class="theme-grid" data-themes></div>
+
+    <div class="section-title"><h2>Personaliser</h2><span>fonts &amp; your own UI colours</span></div>
+    <div class="card custom-maker personaliser-card">
+      <div class="font-picker" data-fonts></div>
+      <div class="custom-maker-row dye-fields" style="margin-top:9px">
+        <label class="color-field">Accent <input type="color" data-ui-color="accent"></label>
+        <label class="color-field">Second <input type="color" data-ui-color="accent2"></label>
+        <label class="color-field">Backdrop <input type="color" data-ui-color="bg"></label>
+        <label class="color-field">Panel <input type="color" data-ui-color="bg2"></label>
+      </div>
+      <div class="ui-preview" data-ui-preview aria-live="polite"></div>
+      <div class="dye-presets" data-ui-presets style="margin-top:9px"></div>
+      <div class="row personaliser-actions" style="gap:7px;margin-top:8px">
+        <button class="btn btn-primary btn-sm" type="button" data-ui-apply style="flex:1">Apply to the app</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-ui-reset style="flex:0 0 auto">Reset</button>
+      </div>
+      <p class="tiny muted" data-ui-status style="margin:8px 2px 0;line-height:1.5">Both samples are live. Nothing changes in the app until you press Apply.</p>
+      <button class="btn btn-ghost btn-sm btn-block" type="button" data-ui-compact title="Also turns on automatically on short screens" aria-pressed="false" style="margin-top:7px">Compact layout: off</button>
+    </div>
 
     <div class="section-title"><h2>Core habitats</h2><span>starter &amp; gift scenes</span></div>
     <div class="scene-grid" data-scenes></div>
@@ -116,6 +159,105 @@ function openStudioSheet(opts = {}) {
     onMount: (root, close) => {
       const getTarget = () => (targetId ? findSprite(targetId) : activeSprite());
       const ownsGear = (k) => !ACCESSORIES[k].price || state.wardrobe.includes(k);
+      let pendingFont = state.theme.font || 'rounded';
+      let pendingCustom = { ...(state.theme.custom || {}) };
+      const pendingDirty = () => pendingFont !== (state.theme.font || 'rounded')
+        || JSON.stringify(pendingCustom) !== JSON.stringify(state.theme.custom || {});
+      const paintPreview = () => {
+        const wrap = root.querySelector('[data-ui-preview]');
+        if (!wrap) return;
+        const ui = THEMES[state.theme.ui] || THEMES.prism;
+        const accent = pendingCustom.accent || ui.accent;
+        const accent2 = pendingCustom.accent2 || ui.accent2;
+        const bg = pendingCustom.bg || ui.bg;
+        const panel = pendingCustom.bg2 || ui.bg2;
+        const font = UI_FONTS[pendingFont] || UI_FONTS.rounded;
+        const sample = getTarget();
+        const style = `font-family:${font.stack.replace(/"/g, '&quot;')};--uip-accent:${accent};--uip-accent2:${accent2};--uip-bg:${bg};--uip-panel:${panel}`;
+        const art = sample ? spriteSVG(sample, { expr: 'happy' }) : '<b style="font-size:22px">🎨</b>';
+        const card = (mode) => `<span class="uip-card ${mode}" style="${style}">
+            <span class="uip-art">${art}</span>
+            <span class="uip-body">
+              <b>${esc(state.hollowName || 'Your Hollow')}</b>
+              <span class="uip-line">Cards, captions and buttons will read like this.</span>
+              <span class="uip-actions"><span class="uip-btn primary">Primary</span><span class="uip-btn ghost">Ghost</span><span class="uip-chip">Chip</span></span>
+            </span>
+          </span>`;
+        wrap.innerHTML = `<span class="uip-pair">
+            <span class="uip-col"><span class="uip-label">Dark sample</span>${card('is-dark')}</span>
+            <span class="uip-col"><span class="uip-label">Light sample</span>${card('is-light')}</span>
+          </span>`;
+        const status = root.querySelector('[data-ui-status]');
+        if (status) status.textContent = pendingDirty()
+          ? 'Preview only — press Apply to use these colours and font everywhere.'
+          : `Live: ${UI_FONTS[pendingFont]?.name || 'Rounded'} · ${Object.keys(pendingCustom).length ? 'custom colours' : 'theme colours'}.`;
+      };
+      const renderPersonaliser = () => {
+        const fontWrap = root.querySelector('[data-fonts]');
+        if (!fontWrap) return;
+        fontWrap.innerHTML = Object.entries(UI_FONTS).map(([key, font]) => `<button class="style-opt ${pendingFont === key ? 'on' : ''}" data-font="${key}" style="font-family:${font.stack.replace(/"/g, '&quot;')}">${font.name}</button>`).join('');
+        fontWrap.querySelectorAll('[data-font]').forEach((b) => {
+          b.addEventListener('click', () => { pendingFont = b.dataset.font; renderPersonaliser(); Sfx.click(); });
+        });
+        const ui = THEMES[state.theme.ui] || THEMES.prism;
+        root.querySelectorAll('[data-ui-color]').forEach((input) => {
+          const key = input.dataset.uiColor;
+          input.value = pendingCustom[key] || ui[key];
+          const stage = () => { pendingCustom[key] = input.value; paintPreview(); };
+          input.oninput = stage;
+          input.onchange = stage;
+        });
+        const presetWrap = root.querySelector('[data-ui-presets]');
+        presetWrap.innerHTML = UI_PRESET_COLOURS.map((hex) => `<button class="sh-tint-dot" type="button" style="background:${hex}" data-ui-preset="${hex}" aria-label="Use ${hex} as the accent"></button>`).join('');
+        presetWrap.querySelectorAll('[data-ui-preset]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const hex = b.dataset.uiPreset;
+            pendingCustom = { ...pendingCustom, accent: hex, accent2: hex };
+            renderPersonaliser();
+            Sfx.pop();
+          });
+        });
+        root.querySelector('[data-ui-apply]').onclick = () => {
+          Actions.setTheme({ font: pendingFont, custom: Object.keys(pendingCustom).length ? pendingCustom : null });
+          applyTheme();
+          renderPersonaliser();
+          paint();
+          Sfx.win();
+          toast('Personaliser applied to the whole app.', '🎨');
+        };
+        root.querySelector('[data-ui-reset]').onclick = () => {
+          pendingFont = 'rounded';
+          pendingCustom = {};
+          Actions.setTheme({ font: 'rounded', custom: null });
+          applyTheme();
+          renderPersonaliser();
+          paint();
+          Sfx.pop();
+        };
+        const compactBtn = root.querySelector('[data-ui-compact]');
+        if (compactBtn) {
+          const shortMQ = window.matchMedia('(max-height: 640px)');
+          const syncCompact = () => {
+            const manual = state.theme.compact === true;
+            const auto = shortMQ.matches && !manual;
+            root.querySelector('.personaliser-card')?.classList.toggle('is-compact', manual);
+            compactBtn.setAttribute('aria-pressed', String(manual || auto));
+            compactBtn.textContent = auto ? 'Compact layout: auto' : (manual ? 'Compact layout: on' : 'Compact layout: off');
+          };
+          syncCompact();
+          if (!compactBtn.dataset.autoBound) {
+            shortMQ.addEventListener?.('change', syncCompact);
+            window.addEventListener('resize', syncCompact);
+            compactBtn.dataset.autoBound = '1';
+          }
+          compactBtn.onclick = () => {
+            Actions.setTheme({ compact: state.theme.compact !== true });
+            syncCompact();
+            Sfx.click();
+          };
+        }
+        paintPreview();
+      };
       const paintCustomSections = () => {
         const t = getTarget();
         const clothWrap = root.querySelector('[data-custom-clothes]');
@@ -228,6 +370,7 @@ function openStudioSheet(opts = {}) {
             ${chosenTarget ? `<p class="tiny ${targetHabitat.match ? 'habitat-match' : 'muted'}">${targetHabitat.match ? `${esc(displayName(chosenTarget))} is thriving here.` : `${esc(displayName(chosenTarget))} gets the visitor bonus here.`}</p>` : ''}`;
         }
         const t = chosenTarget;
+        paintPreview();
         const wrap = root.querySelector('[data-preview-wrap]');
         if (!t) {
           wrap.innerHTML = `<div class="card empty-state" style="padding:18px">Hatch a sprite to customize their look.</div>`;
@@ -302,6 +445,46 @@ function openStudioSheet(opts = {}) {
           });
         });
 
+        root.querySelector('[data-heads]').innerHTML = HEAD_SHAPE_KEYS.map((k) => `
+          <button class="style-opt ${(t.head || 'breed') === k ? 'on' : ''}" data-head="${k}">${HEAD_SHAPES[k].name}</button>`).join('');
+        root.querySelectorAll('[data-head]').forEach((b) => {
+          b.addEventListener('click', () => { Actions.customize(t.id, { head: b.dataset.head }); paint(); Sfx.pop(); });
+        });
+
+        root.querySelector('[data-ears]').innerHTML = EAR_STYLE_KEYS.map((k) => `
+          <button class="style-opt ${(t.ears || 'breed') === k ? 'on' : ''}" data-ear-style="${k}"><span class="sw acc">${EAR_STYLES[k].icon}</span>${EAR_STYLES[k].name}</button>`).join('');
+        root.querySelectorAll('[data-ear-style]').forEach((b) => {
+          b.addEventListener('click', () => { Actions.customize(t.id, { ears: b.dataset.earStyle }); paint(); Sfx.pop(); });
+        });
+
+        root.querySelector('[data-eyes]').innerHTML = EYE_STYLE_KEYS.map((k) => `
+          <button class="style-opt ${(t.eyes || 'classic') === k ? 'on' : ''}" data-eye-style="${k}"><span class="sw acc">${EYE_STYLES[k].icon}</span>${EYE_STYLES[k].name}</button>`).join('');
+        root.querySelectorAll('[data-eye-style]').forEach((b) => {
+          b.addEventListener('click', () => { Actions.customize(t.id, { eyes: b.dataset.eyeStyle }); paint(); Sfx.pop(); });
+        });
+
+        const dyePalette = resolvePalette(t);
+        root.querySelectorAll('[data-dye]').forEach((input) => {
+          input.value = dyePalette[input.dataset.dye] || '#8b7bff';
+          input.onchange = () => {
+            const custom = {};
+            root.querySelectorAll('[data-dye]').forEach((field) => { custom[field.dataset.dye] = field.value; });
+            Actions.customize(t.id, { palette: 'custom', custom });
+            paint();
+            Sfx.pop();
+          };
+        });
+        root.querySelector('[data-dye-presets]').innerHTML = DYE_PRESETS.map((hex) => `<button class="sh-tint-dot" type="button" style="background:linear-gradient(135deg,${hex},${mix(hex, '#ffffff', 0.5)})" data-dye-preset="${hex}" aria-label="Dye this sprite ${hex}"></button>`).join('');
+        root.querySelectorAll('[data-dye-preset]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const hex = b.dataset.dyePreset;
+            Actions.customize(t.id, { palette: 'custom', custom: { body: hex, light: mix(hex, '#ffffff', 0.62), deep: mix(hex, '#000000', 0.42), accent: mix(hex, '#ffd166', 0.5), belly: mix(hex, '#ffffff', 0.8) } });
+            paint();
+            Sfx.pop();
+          });
+        });
+        root.querySelector('[data-dye-natural]').onclick = () => { Actions.customize(t.id, { palette: 'native' }); paint(); Sfx.pop(); };
+
         root.querySelectorAll('[data-toggle]').forEach((b) => {
           const on = state.theme[b.dataset.toggle] !== false;
           b.classList.toggle('on', on);
@@ -314,6 +497,7 @@ function openStudioSheet(opts = {}) {
         <button class="theme-swatch ${state.theme.ui === k ? 'on' : ''}" data-theme="${k}" style="background:linear-gradient(135deg, ${THEMES[k].swatch[0]}, ${THEMES[k].swatch[1]})" aria-label="${THEMES[k].name} theme">
           <span>${THEMES[k].name}</span>
         </button>`).join('');
+      renderPersonaliser();
 
       const sceneLocked = (scene, k) => !(scene.unlocked || state.unlockedScenes.includes(k));
       const coreSceneButton = (k) => {
@@ -351,9 +535,11 @@ function openStudioSheet(opts = {}) {
       });
       root.querySelectorAll('[data-theme]').forEach((b) => {
         b.addEventListener('click', () => {
+          pendingCustom = {};
           Actions.setTheme({ ui: b.dataset.theme });
           applyTheme();
           paint();
+          renderPersonaliser();
           Sfx.click();
         });
       });

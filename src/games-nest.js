@@ -82,8 +82,8 @@ function openEggSortGame() {
 function openNestDefenseGame() {
   const shell = gameOverlayShell('nestdefense');
   const { board } = shell;
-  board.innerHTML = `<div class="nestdef-field" style="position:relative;height:240px;background:rgba(255,255,255,.05);border-radius:12px;overflow:hidden">
-      <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:48px">🪺</div>
+  board.innerHTML = `<div class="nestdef-field" style="background:rgba(255,255,255,.05)">
+      <div class="nestdef-egg" style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%)">🪺</div>
     </div>${gameMiniSprite()}`;
 
   const field = board.querySelector('.nestdef-field');

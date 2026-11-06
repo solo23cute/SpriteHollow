@@ -144,6 +144,77 @@ async function applySaveCode(parsed) {
   return true;
 }
 
+function openCloudSetup() {
+  const statusLine = { text: '' };
+  const { close } = openSheet({
+    title: '☁️ Cloud Sync setup',
+    sub: 'Paste your Firebase web config — no file editing needed',
+    body: `
+      <div class="card" style="padding:12px">
+        <p class="tiny muted" style="margin:0 0 8px;line-height:1.5">Create a free Firebase project, enable <b>Google</b> under Authentication → Sign-in method, add this site under Authentication → Settings → Authorised domains, then paste the web app config below. Firebase web keys are public; your saves are protected by Firestore rules (see src/firebase-config.js).</p>
+        <textarea data-cloud-config-input aria-label="Firebase web config" spellcheck="false" placeholder='{
+  "apiKey": "…",
+  "authDomain": "your-project.firebaseapp.com",
+  "projectId": "your-project",
+  "appId": "…"
+}' style="width:100%;min-height:168px;padding:12px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.5;outline:none;resize:vertical"></textarea>
+        <p class="tiny muted" data-cloud-config-status style="margin:8px 2px 0;line-height:1.5"></p>
+      </div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn btn-primary btn-sm" data-cloud-config-test>Save &amp; test sign-in</button>
+        <button class="btn btn-soft btn-sm" data-cloud-config-save>Save only</button>
+        <button class="btn btn-ghost btn-sm" data-cloud-config-remove>Forget</button>
+      </div>
+      <p class="tiny muted" style="margin:8px 2px 0;line-height:1.5">Google blocks sign-in inside the Android app's embedded browser — use Chrome there, or keep using save codes. The test opens a Google window on this device.</p>`,
+    onMount: (root) => {
+      const input = root.querySelector('[data-cloud-config-input]');
+      const status = root.querySelector('[data-cloud-config-status]');
+      const testBtn = root.querySelector('[data-cloud-config-test]');
+      const saveBtn = root.querySelector('[data-cloud-config-save]');
+      const removeBtn = root.querySelector('[data-cloud-config-remove]');
+      input.value = cloudConfigText();
+      const backToSave = () => setTimeout(() => {
+        close();
+        setTimeout(() => {
+          document.dispatchEvent(new CustomEvent('cloud-config-changed'));
+          if (!document.querySelector('.sheet')) openSaveBackup();
+        }, 140);
+      }, 420);
+      const persist = () => {
+        const parsed = parseCloudConfigText(input.value);
+        if (parsed.error) { status.textContent = parsed.error; return false; }
+        try { saveCloudConfig(parsed.config); return true; }
+        catch (err) { status.textContent = err.message; return false; }
+      };
+      saveBtn.addEventListener('click', () => {
+        if (!persist()) return;
+        status.textContent = 'Saved on this device. Closing…';
+        backToSave();
+      });
+      testBtn.addEventListener('click', async () => {
+        if (!persist()) return;
+        testBtn.disabled = true;
+        status.textContent = 'Opening Google sign-in…';
+        try {
+          const user = await signInCloudUser();
+          if (!user) { status.textContent = 'Finish signing in in the Google window, then reopen this screen.'; testBtn.disabled = false; return; }
+          status.textContent = `Signed in as ${user.email || user.displayName || 'your Google account'}. Closing…`;
+          backToSave();
+        } catch (err) {
+          status.textContent = err.message || 'Cloud sign-in failed.';
+          testBtn.disabled = false;
+        }
+      });
+      removeBtn.addEventListener('click', () => {
+        removeCloudConfig();
+        input.value = '';
+        status.textContent = 'Cloud config removed from this device.';
+      });
+    }
+  });
+  return { close };
+}
+
 function openSaveBackup() {
   const counts = saveSpriteCounts(state);
   const field = 'width:100%;min-height:96px;padding:10px 12px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);font-size:11px;line-height:1.5;word-break:break-all;resize:vertical;outline:none';
@@ -177,6 +248,8 @@ function openSaveBackup() {
         <button class="btn btn-primary btn-sm" data-cloud-signin>Sign in with Google</button>
         <button class="btn btn-soft btn-sm" data-cloud-upload disabled>Sync to Cloud</button>
         <button class="btn btn-soft btn-sm" data-cloud-restore disabled>Restore from Cloud</button>
+        <button class="btn btn-soft btn-sm" data-cloud-setup>Cloud setup</button>
+        <button class="btn btn-ghost btn-sm" data-cloud-signout hidden>Sign out</button>
       </div>
       <p class="tiny muted" data-cloud-note style="margin:8px 2px 0;line-height:1.5">Sign in with Google to sync your Hollow to the cloud and restore it across devices or uninstalls.</p>`,
     onMount: (root) => {
@@ -244,24 +317,67 @@ function openSaveBackup() {
       const signinBtn = root.querySelector('[data-cloud-signin]');
       const uploadBtn = root.querySelector('[data-cloud-upload]');
       const cloudRestoreBtn = root.querySelector('[data-cloud-restore]');
+      const signoutBtn = root.querySelector('[data-cloud-signout]');
       const cloudNote = root.querySelector('[data-cloud-note]');
+
+      const renderCloudState = (user) => {
+        const signedIn = !!user;
+        cloudStatus.textContent = signedIn
+          ? (user.email || 'signed in')
+          : (cloudConfigured() ? 'not signed in' : 'not set up');
+        signinBtn.textContent = signedIn ? 'Signed in' : 'Sign in with Google';
+        signinBtn.disabled = signedIn;
+        uploadBtn.disabled = !signedIn;
+        cloudRestoreBtn.disabled = !signedIn;
+        signoutBtn.hidden = !signedIn;
+      };
+
+      renderCloudState(getCloudUser());
+      document.addEventListener('cloud-config-changed', () => {
+        if (!root.isConnected) return;
+        renderCloudState(getCloudUser());
+        cloudNote.textContent = cloudConfigured()
+          ? 'Cloud config saved on this device. Sign in with Google to sync your Hollow.'
+          : 'Cloud Sync is not set up yet. Press Cloud setup to paste your Firebase web config on this device — save codes work right now.';
+      });
+      if (!cloudConfigured()) {
+        cloudNote.textContent = 'Cloud Sync is not set up yet. Press Cloud setup to paste your Firebase web config on this device — save codes work right now.';
+        cloudStatus.textContent = 'not set up';
+      } else {
+        initCloudSync()
+          .then(() => renderCloudState(getCloudUser()))
+          .catch((err) => { cloudNote.textContent = err.message || 'Cloud Sync could not start.'; });
+        onCloudAuthChange(renderCloudState);
+      }
 
       signinBtn.addEventListener('click', async () => {
         try {
           signinBtn.disabled = true;
           cloudStatus.textContent = 'signing in...';
           const user = await signInCloudUser();
-          cloudStatus.textContent = user.email || 'signed in';
-          signinBtn.textContent = 'Signed In';
-          uploadBtn.disabled = false;
-          cloudRestoreBtn.disabled = false;
+          if (!user) {
+            cloudStatus.textContent = 'finishing sign-in...';
+            cloudNote.textContent = 'Finish signing in with Google, then return to this screen.';
+            return;
+          }
+          renderCloudState(user);
+          cloudNote.textContent = `Signed in as ${user.email || user.displayName || 'your Google account'}. Sync or restore whenever you like.`;
           toast('Signed in to Cloud Sync.', '☁️');
         } catch (err) {
-          cloudStatus.textContent = 'sign in failed';
+          cloudStatus.textContent = cloudConfigured() ? 'not signed in' : 'not set up';
           cloudNote.textContent = err.message || 'Cloud sign-in failed.';
-          toast('Cloud sign-in failed.', '⚠️');
+          toast(err.message || 'Cloud sign-in failed.', '⚠️');
           signinBtn.disabled = false;
         }
+      });
+
+      root.querySelector('[data-cloud-setup]')?.addEventListener('click', () => openCloudSetup());
+
+      signoutBtn.addEventListener('click', async () => {
+        await signOutCloudUser();
+        renderCloudState(null);
+        cloudNote.textContent = 'Signed out. Your Hollow is still saved on this device.';
+        toast('Signed out of Cloud Sync.', '☁️');
       });
 
       uploadBtn.addEventListener('click', async () => {

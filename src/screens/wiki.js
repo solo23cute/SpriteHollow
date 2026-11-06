@@ -237,6 +237,34 @@ const VIDEO_GAME_LEGEND_GROUPS = ['fnaf', 'mario', 'spore', 'zelda', 'videogame'
 
 const WIKI_GUIDES = [
   {
+    id: 'makeityours',
+    icon: '🎨',
+    title: 'Make it yours',
+    summary: 'Body types, head shapes, ears, eyes, five-colour dyes, clothes, fonts and UI colours.',
+    body: () => {
+      const breeds = typeof BREED_KEYS !== 'undefined' ? BREED_KEYS.length : 14;
+      const heads = typeof HEAD_SHAPE_KEYS !== 'undefined' ? HEAD_SHAPE_KEYS.length : 6;
+      const earStyles = typeof EAR_STYLE_KEYS !== 'undefined' ? EAR_STYLE_KEYS.length : 7;
+      const eyeStyles = typeof EYE_STYLE_KEYS !== 'undefined' ? EYE_STYLE_KEYS.length : 6;
+      const clothStyles = typeof CUSTOM_CLOTH_STYLE_KEYS !== 'undefined' ? CUSTOM_CLOTH_STYLE_KEYS.length : 14;
+      return `<p class="wiki-lede">Studio is the personaliser. It paints a single sprite, or the whole app, and every option is free and saved on this device. Open it from the Hollow's paint button, or from <b>Wiki → Make it yours</b>.</p>
+        <h3>Body types</h3>
+        <p><b>${breeds} breeds</b> set the base silhouette and a small passive perk: Puff, Sprig, Flit, Horn, Blob, Wisp, Bun, Fin, Shell, Star, Orb, Lanky, Chonk, and Tuft. Breed also decides the built-in ears, feet, and extra markings.</p>
+        <h3>Head shape, ears and eyes</h3>
+        <p>Head shape reshapes the body outline without moving the face: <b>Breed, Round, Wide, Tall, Pointed, Blocky</b> (${heads} options). Ears add a second set on top of the breed's own: <b>Breed, Pointy, Tall, Round, Floppy, Fin, Antennae</b> (${earStyles}). Eyes swap the neutral and happy expressions: <b>Classic, Sparkle, Sleepy, Wide, Star, Heart</b> (${eyeStyles}).</p>
+        <h3>Five-colour dye</h3>
+        <p>Every sprite has five live colours — <b>body, light, deep, accent, belly</b>. Pick each one with the colour fields, or tap a dye preset to fill all five from one hue. Choosing a dye switches the palette to <b>Custom</b>; <b>Use natural colours</b> returns to the element or finish palette. Custom colours survive reloads and follow the sprite into homes, hangouts, the loading screen, and every list.</p>
+        <h3>Clothes</h3>
+        <p>Studio's wardrobe makes unlimited named outfits in <b>${clothStyles} styles</b>: cape, scarf, hoodie, vest, dress, armour, hat, boots, crown, bow tie, glasses, overalls, kimono, and backpack. Each outfit takes a main and a trim colour, can be worn by any grown sprite, and can be edited or deleted later.</p>
+        <h3>Homes and rooms</h3>
+        <p>Room decor is placed per house. Each shared house can be tinted with the colour wheel or one of eight swatches, and the <b>Stage</b> slider sets how strongly that colour reads on its hangout and one-on-one visits. Decor pieces can be moved Left, Centre, or Right, or hidden.</p>
+        <h3>The app itself</h3>
+        <p>The personaliser also restyles the UI: six font stacks (Rounded, Clean, Storybook, Terminal, Soft, Loud and so on) and your own <b>accent, second accent, backdrop, and panel</b> colours. Those colours feed buttons, cards, the loading screen, bath bubbles, and the Hollow glow, and they persist with the theme.</p>
+        <div class="wiki-hybrid-list"><button class="wiki-link" data-wiki-action="studio"><b>🎨 Open Studio</b><span>Paint a sprite, dye it, dress it, and restyle the app.</span></button></div>
+        <p class="wiki-footnote">Everything here is cosmetic. Custom colours and clothes never change XP, bond, rarity, or merge results.</p>`;
+    },
+  },
+  {
     id: 'hollowexotics',
     icon: '✦',
     title: 'Hollow exotics',
@@ -396,7 +424,7 @@ const WIKI_GUIDES = [
           return `<div><span class="te-dot" style="background:${TYPE_EGG_RARITIES[key].color}"></span><b>${TYPE_EGG_RARITIES[key].name}</b><span>${band}</span></div>`;
         }).join('')}
       </div>
-      <p class="tiny muted">The ladder has <b>${RARITY_TIER_ORDER.length} tiers</b>. The final three — <b>Celestial</b>, <b>Divine</b>, and <b>Eternal</b> — never appear as type eggs. Their tier eggs in the Nest hatch any type at that rank, and Trail Upgrades still push an owned sprite upward.</p>
+      <p class="tiny muted">The ladder has <b>${RARITY_TIER_ORDER.length} tiers</b>. The final three — <b>Celestial</b>, <b>Divine</b>, and <b>Eternal</b> — are sold as type eggs in the Nest at an apex premium, their tier eggs hatch any type at that rank, and Trail Upgrades still push an owned sprite upward.</p>
       <h3>Gene powers</h3>
       <p>Every species has one gene power. It is always active while that sprite lives in the Hollow, stacking with its breed habit, finish, combo, and evolution. A Fire sprite might add game coins; a Mother Earth adds slower need decay and a bigger XP gain.</p>
       <h3>Type eggs</h3>
@@ -924,6 +952,9 @@ function openWikiGuide(id) {
       });
       sheet.querySelectorAll('[data-wiki-action="bonds"]').forEach((btn) => {
         btn.addEventListener('click', () => { close(); setTimeout(() => openBondCodex(), 160); });
+      });
+      sheet.querySelectorAll('[data-wiki-action="studio"]').forEach((btn) => {
+        btn.addEventListener('click', () => { close(); setTimeout(() => openStudioSheet(), 160); });
       });
       sheet.querySelectorAll('[data-world-evo-open]').forEach((btn) => {
         btn.addEventListener('click', () => { close(); setTimeout(() => openWorldEvolutionAtlas(), 160); });

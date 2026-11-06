@@ -171,6 +171,7 @@ function homeCareAction(spriteId, kind, repaint) {
     else toast(`${displayName(s)} flops over in their window for a belly rub.`, '🤲');
   } else if (kind === 'bath') {
     Actions.bathe(spriteId);
+    soapBubbles(document.querySelector('.home-pane'), 12);
     toast(`${displayName(s)} is squeaky clean again.`, '🛁');
   } else if (kind === 'nap') {
     if (s.asleep) {

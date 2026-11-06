@@ -13,6 +13,12 @@ Object.keys(TYPE_HYBRID_INDEX).forEach((key) => {
 function hybridsFor(key) {
   return TYPE_HYBRID_INDEX[key] || [];
 }
+/* Nest type eggs skip Vault keepers, so only those species have apex eggs. */
+function hasApexTypeEgg(key) {
+  return typeof TYPE_EGG_SPECIES !== 'undefined'
+    && typeof TYPE_EGG_APEX_PREMIUM !== 'undefined'
+    && TYPE_EGG_SPECIES.includes(key);
+}
 
 function codexScreen(root) {
   let query = '';
@@ -57,6 +63,11 @@ function codexScreen(root) {
         <span class="tf-copy"><b>World Evolution Atlas</b><span>${ELEMENT_KEYS.length.toLocaleString()} types × ${EVOLUTION_FORM_KEYS.length} forms · ${BIOME_KEYS.length} biomes · Vault free</span></span>
         <span class="tf-arrow">›</span>
       </button>
+      <button class="type-feature" data-open-studio>
+        <span class="tf-icon">🎨</span>
+        <span class="tf-copy"><b>Studio &amp; personaliser</b><span>${BREED_KEYS.length} body types · head shapes, ears, eyes, dyes, ${CUSTOM_CLOTH_STYLE_KEYS.length} clothing styles · fonts &amp; UI colours</span></span>
+        <span class="tf-arrow">›</span>
+      </button>
     </div>
     <div class="card" style="padding:11px;margin-top:10px">
       <div class="between"><b style="font-size:12px">Collection waves</b><span class="chip">${collectionWaves().length} live</span></div>
@@ -65,9 +76,9 @@ function codexScreen(root) {
     </div>
     <div class="type-tools" style="margin-top:2px">
       <input class="type-search" type="search" data-codex-search placeholder="Search types…" aria-label="Search sprite types" autocomplete="off">
-      <div class="type-rarities">
+      <div class="type-rarities type-rarities-wrap">
         <button class="chip type-rarity on" data-codex-rarity="all">All</button>
-        ${RARITY_TIER_ORDER.filter((key) => !RARITY_APEX_KEYS.includes(key)).map((key) => `<button class="chip type-rarity" data-codex-rarity="${key}"><span class="te-dot" style="background:${TYPE_EGG_RARITIES[key].color}"></span>${TYPE_EGG_RARITIES[key].name}</button>`).join('')}
+        ${RARITY_TIER_ORDER.map((key) => `<button class="chip type-rarity${RARITY_APEX_KEYS.includes(key) ? ' apex' : ''}" data-codex-rarity="${key}"><span class="te-dot" style="background:${TYPE_EGG_RARITIES[key].color}"></span>${TYPE_EGG_RARITIES[key].name}</button>`).join('')}
       </div>
       <div class="type-rarities" style="margin-top:6px">
         <button class="chip on" data-codex-category="all">All species</button>
@@ -86,9 +97,9 @@ function codexScreen(root) {
     <p class="tiny muted" style="text-align:center;margin:6px 4px 0">About 15% of eggs carry a finish. The rest hatch in their natural colors.</p>
     <div class="section-title" style="margin-top:16px"><h2>Apex trail ranks</h2><span>above Master · earned on trails</span></div>
     <div class="finish-strip" data-apex-strip></div>
-    <p class="tiny muted" style="text-align:center;margin:6px 4px 0">Celestial, Divine, and Eternal are not egg tiers. A finished trail can push a Master sprite into them.</p>
+    <p class="tiny muted" style="text-align:center;margin:6px 4px 0">Celestial, Divine, and Eternal sit above the base bands. Every type sold in the Nest has an egg at each of these ranks — tap an apex rarity chip above to price a species there, or push a Master sprite up on trails.</p>
     <div class="card" style="padding:12px;margin-top:14px;font-size:11px;line-height:1.6;color:var(--muted)">
-      Every type can be bought as its own egg in the Nest. Base tiers follow egg price; Secret, Exotic, and Master outrank them, and the three apex trail ranks sit above Master. The gene power is always active while that sprite is in your Hollow.
+      Every type can be bought as its own egg in the Nest, including at Celestial, Divine, and Eternal rank. Base tiers follow egg price; Secret, Exotic, and Master outrank them, and the three apex ranks sit above Master for an extra premium. The gene power is always active while that sprite is in your Hollow.
     </div>`;
 
   const grid = root.querySelector('[data-codex-grid]');
@@ -102,6 +113,7 @@ function codexScreen(root) {
   root.querySelector('[data-open-genders]').addEventListener('click', () => openGenderCodex());
   root.querySelector('[data-open-bonds]').addEventListener('click', () => openBondCodex());
   root.querySelector('[data-open-evolution]').addEventListener('click', () => openWorldEvolutionAtlas());
+  root.querySelector('[data-open-studio]').addEventListener('click', () => openStudioSheet());
 
   function matches(key) {
     const q = query.trim().toLowerCase();
@@ -116,15 +128,18 @@ function codexScreen(root) {
     const prismaticOk = category !== 'prismatic' || !!el.alwaysShiny;
     return categoryOk && prismaticOk
       && (!q || `${el.name} ${key} ${family} ${catalog} ${el.catalogType || ''} ${el.alwaysShiny ? 'prismatic always shiny multiverse' : ''} celestial divine eternal apex bond codex evolution`.toLowerCase().includes(q))
-      && (rarity === 'all' || typeEggRarity(key) === rarity);
+      && (rarity === 'all'
+        || (RARITY_APEX_KEYS.includes(rarity) ? hasApexTypeEgg(key) : typeEggRarity(key) === rarity));
   }
 
   function cardHTML(key) {
     const el = ELEMENTS[key];
     const exotic = isExoticSpecies(key);
-    const tier = TYPE_EGG_RARITIES[typeEggRarity(key)];
+    /* Under an apex filter the card prices that rank's egg instead of the base egg. */
+    const apexRank = RARITY_APEX_KEYS.includes(rarity) ? rarity : null;
+    const tier = TYPE_EGG_RARITIES[apexRank || typeEggRarity(key)];
     const power = GENE_POWERS[key];
-    const price = TYPE_EGG_PRICE[key];
+    const price = apexRank ? typeEggApexPrice(key, apexRank) : TYPE_EGG_PRICE[key];
     const hybrids = hybridsFor(key);
     const vaultSecret = isSecretSpecies(key);
     const secretVariant = el.variantFamily === 'secret';
@@ -140,7 +155,7 @@ function codexScreen(root) {
       <span class="tc-art">${spriteSVG(sample, { expr: 'happy' })}</span>
       <span class="tc-top"><b>${el.name}</b><i class="te-dot" style="background:${tier.color}"></i></span>
       <span class="tc-power">${badge}${power.icon} ${power.name}</span>
-      <span class="tc-meta">${vaulted ? `${tier.name} · Vault only` : `${tier.name} · ${price || '—'} 🪙`} · ${hybrids.length} hybrid${hybrids.length === 1 ? '' : 's'}</span>
+      <span class="tc-meta">${vaulted ? `${tier.name} · Vault only` : apexRank ? `${tier.name} egg · ${price.toLocaleString()} 🪙` : `${tier.name} · ${price || '—'} 🪙`} · ${hybrids.length} hybrid${hybrids.length === 1 ? '' : 's'}</span>
     </button>`;
   }
 
@@ -280,6 +295,7 @@ function openTypeDetail(key) {
         <div class="row" style="flex-wrap:wrap;justify-content:center;gap:4px">
           <span class="chip">${tier.name}</span>
           <span class="chip">${vaulted ? 'Vault only' : `${price || '—'} 🪙 egg`}</span>
+          ${vaulted ? '' : RARITY_APEX_KEYS.map((rank) => `<button class="chip apex-jump" data-apex-jump="${rank}" style="border-color:${TYPE_EGG_RARITIES[rank].color}66" title="Open this egg in the Nest">${TYPE_EGG_RARITIES[rank].name} egg · ${typeEggApexPrice(key, rank).toLocaleString()} 🪙 ›</button>`).join('')}
           <span class="chip">Titan · ${TITAN_NAMES[key]}</span>
           ${baseRoster ? '<span class="chip">◻️ Base roster</span>' : ''}
           ${master ? `<span class="chip chip-exotic">🕹️ ${vaulted ? 'Master secret' : 'Master tier'}</span>` : secretVariant ? '<span class="chip chip-exotic">🔐 Secret variant</span>' : vaultSecret ? '<span class="chip chip-exotic">🔐 Secret Vault</span>' : el.alwaysShiny ? '<span class="chip chip-exotic">🌈 Prismatic · always shiny</span>' : exotic ? '<span class="chip chip-exotic">✦ Exotic guardian</span>' : ''}
@@ -313,6 +329,11 @@ function openTypeDetail(key) {
         close();
         setTimeout(() => openSecretVault(), 30);
       });
+      sheet.querySelectorAll('[data-apex-jump]').forEach((btn) => btn.addEventListener('click', () => {
+        const rank = btn.dataset.apexJump;
+        close();
+        openApexTypeEgg(key, rank);
+      }));
       sheet.querySelector('[data-codex-wiki]').addEventListener('click', () => {
         close();
         App.go('wiki');

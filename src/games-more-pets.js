@@ -17,8 +17,8 @@ if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, MORE_PET_GAMES_IN
 function openFlappyPetGame() {
   const shell = gameOverlayShell('flappypet');
   const { board } = shell;
-  board.innerHTML = `<div class="flappy-stage" style="position:relative;height:240px;background:linear-gradient(180deg,#87ceeb,#e0f6ff);border-radius:12px;overflow:hidden">
-      <div class="flappy-bird" style="position:absolute;left:20%;top:40%;font-size:32px;transition:top .08s">🐥</div>
+  board.innerHTML = `<div class="flappy-stage" style="background:linear-gradient(180deg,#87ceeb,#e0f6ff)">
+      <div class="flappy-bird" style="position:absolute;left:20%;top:40%;transition:top .08s">🐥</div>
       <div class="tiny muted" style="position:absolute;bottom:8px;left:12px">Tap anywhere to flap!</div>
     </div>${gameMiniSprite()}`;
 
@@ -121,8 +121,8 @@ function openPetPairsGame() {
   const icons = ['🐱', '🐸', '👾', '🐉', '🦊', '🛹'];
   const deck = [...icons, ...icons].sort(() => Math.random() - 0.5);
 
-  board.innerHTML = `<div class="pairs-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px">
-      ${deck.map((item, idx) => `<button class="btn btn-ghost pair-card" data-idx="${idx}" data-val="${item}" style="font-size:28px;height:54px">❓</button>`).join('')}
+  board.innerHTML = `<div class="pairs-grid">
+      ${deck.map((item, idx) => `<button class="btn btn-ghost pair-card" data-idx="${idx}" data-val="${item}">❓</button>`).join('')}
     </div>${gameMiniSprite()}`;
 
   let first = null;
@@ -216,7 +216,7 @@ function openPetCleanGame() {
 function openSnackSliceGame() {
   const shell = gameOverlayShell('petslice');
   const { board } = shell;
-  board.innerHTML = `<div class="slice-field" style="position:relative;height:240px;background:rgba(255,255,255,.05);border-radius:12px;overflow:hidden">
+  board.innerHTML = `<div class="slice-field" style="background:rgba(255,255,255,.05)">
       <div class="tiny muted" style="position:absolute;top:8px;left:12px">Slice falling snacks!</div>
     </div>${gameMiniSprite()}`;
 

@@ -1,3 +1,309 @@
+## 4.9.8 Config-change listener
+
+- The Save screen now actually subscribes to `cloud-config-changed` and repaints its Cloud row in place, so saving or forgetting a pasted config closes onto one refreshed Save sheet instead of a stale one.
+- `versionName 4.9.8` / `versionCode 137`; `save-code.js?v=4.9.8`, `cloud-sync.js?v=4.9.8`, `util.js?v=4.9.8`.
+
+## 4.9.7 Cloud setup refresh, applied
+
+- 4.9.6 bumped the version but its patch aborted before editing the cloud files, so the APK still stacked a second Save sheet. 4.9.7 actually dispatches `cloud-config-changed` from `saveCloudConfig`/`removeCloudConfig`, and the open Save screen updates its Cloud status in place; the setup sheet closes onto it and only opens Save itself when no sheet is left.
+- `versionName 4.9.7` / `versionCode 136`; `cloud-sync.js?v=4.9.7`, `save-code.js?v=4.9.7`, `util.js?v=4.9.7`.
+
+## 4.9.6 Cloud setup refresh
+
+- Saving or forgetting a device config now dispatches `cloud-config-changed`; the open Save screen updates its Cloud status in place instead of opening a second Save sheet over the old one. The setup sheet closes onto the refreshed screen (and only opens Save itself when no sheet remains).
+- `versionName 4.9.6` / `versionCode 135`; `cloud-sync.js?v=4.9.6`, `save-code.js?v=4.9.6`, `util.js?v=4.9.6`.
+
+## 4.9.5 In-app Cloud setup
+
+- New **Cloud setup** screen (Save backup → ☁️ Cloud Sync → Cloud setup) with a textarea for the Firebase web config. It accepts the full `const firebaseConfig = { … }` block or plain JSON, validates apiKey/authDomain/projectId/appId, saves to `localStorage` (`sprite-hollow.cloud-config.v1`), and can **Save & test sign-in**, **Save only**, or **Forget** the device config.
+- `cloudConfig()` now prefers the device config, then `src/firebase-config.js`; saving or forgetting resets the Firebase app so the next attempt uses the new project. The Save screen shows **not set up** with a pointer to Cloud setup.
+- `versionName 4.9.5` / `versionCode 134`; `cloud-sync.js?v=4.9.5`, `save-code.js?v=4.9.5`, `util.js?v=4.9.5`.
+
+## 4.9.4 Cloud Sync actually works
+
+- Cloud Sync was a stub: `index.html` loaded `src/cloud-sync.js` but no Firebase SDK and no config, and the APK had no `INTERNET` permission, so sign-in could only fail. The Save screen now detects a missing config and says so, loads the Firebase 10.12.5 compat SDK on demand, initialises Auth with local persistence, restores redirect sign-ins, maps Firebase error codes to plain advice, and offers Sign out.
+- Add your Firebase web config in the new **`src/firebase-config.js`** (steps and Firestore rules are in the file). Until then save codes remain the working transfer path.
+- The APK now requests `INTERNET` and `ACCESS_NETWORK_STATE`; Google still blocks OAuth inside Android WebView, so the game tells you to open it in Chrome instead of failing silently.
+- `versionName 4.9.4` / `versionCode 133`; `firebase-config.js?v=4.9.4`, `cloud-sync.js?v=4.9.4`, `save-code.js?v=4.9.4`, `util.js?v=4.9.4`.
+
+## 4.9.3 Wider tablet frame
+
+- The game frame and the portal (sheets/modals) now widen together: up to 660px on tablets 520px+ wide and 720px tall, and up to 720px on screens 900px+ wide. Both use the same width so sheets stay aligned with the app, and phones/landscape phones keep the 460px/100vw frame.
+- The preview pair can now reach its 560px cap, so tablet cards use the large tier (68px art, 14px title, 11px copy) with room to spare.
+- `versionName 4.9.3` / `versionCode 132`; `styles.css?v=4.9.3`, `util.js?v=4.9.3`.
+
+## 4.9.2 Tablet tier + live auto label
+
+- The large-card tier now starts at a 380px pair (the tablet/460px app produces a 405px pair), so tablets get the 68px art, 14px title and 11px copy; 430px phones stay on the compact two-column sizing.
+- The compact button also listens to `window.resize`, so the **auto** label and `aria-pressed` update when a phone is rotated or a window resized while Studio is open, not only when the sheet opens.
+- `versionName 4.9.2` / `versionCode 131`; `styles.css?v=4.9.2`, `studio.js?v=4.9.2`, `util.js?v=4.9.2`.
+
+## 4.9.1 CSS applied + auto label
+
+- 4.9.0 shipped the JS auto-label but its CSS patch aborted on a CRLF assertion, so the app was built with the old 148px/303px/360px thresholds. 4.9.1 applies the intended rules: `minmax(168px, 1fr)` pair capped at 560px, stacking container query at 344px, viewport fallback and compact art overrides at 410px, and the large-phone/tablet tier at container `min-width: 440px` (68px art, 14px title, 11px copy, 10px buttons).
+- `versionName 4.9.1` / `versionCode 130`; `styles.css?v=4.9.1`, `studio.js?v=4.9.1`, `util.js?v=4.9.1`.
+
+## 4.9.0 Narrow stacking, tablet scale
+
+- The preview pair keeps two cards only when each card can be at least 168px wide; below a 344px pair (a 410px viewport with the sheet inset) it stacks to one full-width card in the horizontal layout, so sample copy is no longer squeezed on small phones. The media fallback and compact art overrides move to the same 410px breakpoint.
+- Large phones and tablets get a wider pair (up to 560px) plus a `min-width: 440px` container tier that enlarges the art (68px), title (14px), sample copy (11px), buttons (10px) and chip.
+- The Compact layout button now shows **Compact layout: auto** with `aria-pressed="true"` when a short screen is forcing compact mode and no manual preference is set; it listens to the height media query, and a manual press switches to on/off.
+- `versionName 4.9.0` / `versionCode 129`; `styles.css?v=4.9.0`, `studio.js?v=4.9.0`, `util.js?v=4.9.0`.
+
+## 4.8.10 Compact toggle state sync
+
+- The Personaliser markup is built once per sheet definition, so template interpolation left the compact class and button label stale when Studio reopened. The toggle now syncs `is-compact`, `aria-pressed` and its label from `state.theme.compact` every time the section renders, and the click handler only patches state and calls that sync.
+- `versionName 4.8.10` / `versionCode 128`; `studio.js?v=4.8.10`, `util.js?v=4.8.10`.
+
+## 4.8.9 Manual compact toggle
+
+- The personaliser gains a **Compact layout** button (on/off) that applies the compact styling on any screen, not just short ones, and stores the choice as `state.theme.compact` so it survives reopening Studio and reloading. It toggles the `is-compact` class live without re-rendering the section, and updates its own `aria-pressed`/label.
+- Automatic compact on screens under 640px tall still applies on top, so the button reads on where the layout is already compact; its tooltip explains that.
+- `versionName 4.8.9` / `versionCode 127`; `studio.js?v=4.8.9`, `styles.css?v=4.8.9`, `util.js?v=4.8.9`.
+
+## 4.8.8 Compact personaliser
+
+- On short screens (`max-height: 640px`) the personaliser card switches to a compact layout: smaller font chips, tighter colour/ preset spacing, a 40px art tile, and the sample's descriptive line and chip hidden, so the preview, presets and Apply row need far less vertical space. Below 360px wide in compact mode the art becomes a 46px square beside the text.
+- Compact mode is automatic and CSS-only; the desktop/tablet layout is unchanged above 640px height.
+- `versionName 4.8.8` / `versionCode 126`; `studio.js?v=4.8.8`, `styles.css?v=4.8.8`, `util.js?v=4.8.8`.
+
+## 4.8.7 Responsive preview pair
+
+- The pair is now fluid: `repeat(auto-fit, minmax(148px, 1fr))` keeps two cards on phone sheets and caps the pair at 480px and centres it on wide sheets. When the pair column is 303px or narrower (container query, with a 360px viewport media fallback for older WebViews) it switches to a single full-width card in a horizontal layout with a fixed 62px art tile, so nothing is squeezed at 320px or in split-screen.
+- Long Hollow names and copy wrap with `overflow-wrap: anywhere`; cards carry `min-width: 0` so grid children can shrink.
+- `versionName 4.8.7` / `versionCode 125`; `styles.css?v=4.8.7`, `util.js?v=4.8.7`.
+
+## 4.8.6 Side-by-side samples
+
+- The preview now shows **both sample surfaces at once** — a dark card using your chosen panel/backdrop and a light ivory card — in a two-column pair, each labelled, sharing the same pending font, accent, sprite and buttons. The light/dark toggle and its saved `previewMode` are gone from the UI.
+- Pair layout stacks the art, title, copy and buttons vertically inside two narrow columns so both fit a phone sheet without scrolling the preview.
+- `versionName 4.8.6` / `versionCode 124`; `studio.js?v=4.8.6`, `styles.css?v=4.8.6`, `util.js?v=4.8.6`.
+
+## 4.8.5 Remembered sample mode
+
+- The light/dark preview choice is stored as `state.theme.previewMode` through `Actions.setTheme`, so Studio reopens on the last sample surface instead of always dark. The value is read safely (anything but `light` falls back to dark) and is saved with the rest of the theme.
+- `versionName 4.8.5` / `versionCode 123`; `studio.js?v=4.8.5`, `util.js?v=4.8.5`.
+
+## 4.8.4 Light & dark preview samples
+
+- The personaliser preview gains a **Dark sample / Light sample** segmented toggle. Dark keeps the chosen panel/backdrop with white copy; Light renders an ivory card with dark copy so pale palettes and accents can be judged before applying. The choice is preview-only and never touches the theme.
+- `versionName 4.8.4` / `versionCode 122`; `studio.js?v=4.8.4`, `styles.css?v=4.8.4`, `util.js?v=4.8.4`.
+
+## 4.8.3 Live personaliser preview
+
+- The Personaliser now renders a **preview card** — sample sprite, heading, line of copy, primary/ghost buttons and a chip — using the pending font and colours. Colour fields and font chips update it live through `input`, but nothing touches the app until **Apply to the app**. Reset restores the theme and preview together; switching UI theme clears the pending colours.
+- Preview colours are scoped to the card (`--uip-accent`, `--uip-panel`, `--uip-bg`), so it can show a palette the app is not using yet.
+- `versionName 4.8.3` / `versionCode 121`, `studio.js?v=4.8.3`, `styles.css?v=4.8.3`, `util.js?v=4.8.3`.
+
+## 4.8.2 Wiki guide opens Studio
+
+- The **Make it yours** guide's Open Studio button now has its click handler; the previous patch missed the anchor because the source uses CRLF line endings.
+- `versionName 4.8.2` / `versionCode 120`, `wiki.js?v=4.8.2`, `util.js?v=4.8.2`.
+
+## 4.8.1 Make-it-yours guide links to Studio
+
+- The new Wiki guide's **Open Studio** button now actually opens Studio (the click handler was missing from the 4.8.0 packaging pass).
+- `versionName 4.8.1` / `versionCode 119`, `wiki.js?v=4.8.1`, `util.js?v=4.8.1`.
+
+## 4.8.0 Customise everything
+
+- **More body types:** four new breeds — Orb, Lanky, Chonk, Tuft — each with its own silhouette, markings and passive perk, for 14 breeds in Studio.
+- **Head, ears and eyes:** per-sprite `head` (Breed, Round, Wide, Tall, Pointed, Blocky), `ears` (Breed, Pointy, Tall, Round, Floppy, Fin, Antennae) and `eyes` (Classic, Sparkle, Sleepy, Wide, Star, Heart). Head shape reshapes the body path around the face; ears draw behind the body; eye styles apply to idle and happy.
+- **Five-colour custom dye:** body, light, deep, accent and belly, set separately or from 12 presets. Validation lives in `Actions.customize`, which now accepts `palette: 'custom'` and merges safe hexes into `sprite.custom`.
+- **More clothes:** crown, bow tie, glasses, overalls, kimono and backpack join the wardrobe (14 styles, unlimited named outfits).
+- **More free decor:** paper lantern, book stack, floor cushion, tiny aquarium, flower garland and wall clock.
+- **Personaliser:** six UI font stacks and custom accent / second accent / backdrop / panel colours in `state.theme.font` + `state.theme.custom`, applied through `setThemeVars` (`--font`, `--display`, colour vars). The loading screen now draws its background, border, glow, stars and progress bar from those colours.
+- **Wash bubbles:** `soapBubbles()` spawns real rising bubbles on the bath modal, home cards and one-on-one visits.
+- **Docs & tour:** new Wiki guide **Make it yours**, a Codex **Studio & personaliser** tile, a line in the Biome Atlas, and a rewritten STUDIO tour step covering every option.
+- `versionName 4.8.0` / `versionCode 118`; busters bumped for styles.css, util, data, sprites, state, ui, data-home-extras, studio, loading, wiki, codex, biomes, tour, senthome, homes and hollow.
+
+## 4.7.29 Old splits get swept too
+
+- Loading a save now keeps `houseTints` / `houseTintStrengths` entries only for house ids that still exist in `houses`, so keys left behind by splits from earlier versions are dropped on the next load and written clean.
+- Together with the split-time pruning in 4.7.28 the two maps can no longer drift from the house list, in either direction.
+- `versionName 4.7.29` / `versionCode 117`, `state.js?v=88`, `util.js?v=4.7.29`.
+
+## 4.7.28 Split houses forget their looks
+
+- `Actions.leaveHouse` now deletes that house's entries from `state.houseTints` and `state.houseTintStrengths` when the departure drops it below two members, instead of leaving dead keys behind every time a house is split. A house that survives with two or more members keeps its tint and strength.
+- The pruning runs inside the existing delete branch, so a single split writes one save and the colour/strength maps stay in step with `state.houses`.
+- `versionName 4.7.28` / `versionCode 116`, `state.js?v=87`, `util.js?v=4.7.28`.
+
+## 4.7.27 Per-house tint strength
+
+- The in-place decor panel gains a **Stage** slider (0–100, step 5) under the tint swatches. It sets how strongly that house's colour reads on its hangout stage and one-on-one visit — the wash fades from invisible at 0 to full `color` blend at 100, default 72.
+- Stored per house in `state.houseTintStrengths` (validated 0–100 on load and in `Actions.setHouseTintStrength`), emitted as `--house-tint-strength` from `houseTintVars` and consumed by `.house-tint-wash { opacity: var(--house-tint-strength, .72) }`. The room strip on the card is untouched.
+- The readout follows the thumb on `input`; the save commits on `change`. The slider is disabled (and dimmed) until the house has a colour, and clearing the tint keeps the chosen strength for next time.
+- `versionName 4.7.27` / `versionCode 115`, `state.js?v=86`, `senthome.js?v=80`, `styles-hollow-home.css?v=93`, `util.js?v=4.7.27`.
+
+## 4.7.26 Readable stage tints
+
+- Hangout and one-on-one stages now read the tint with `mix-blend-mode: color` at `0.72` opacity instead of the room strip's soft-light, so the pair's colour is obvious while the scene keeps its shading. A slight inner vignette (top highlight, bottom shade) stops the stage going flat.
+- The room strip keeps soft-light `0.55`; only the two stage washes got the strong treatment, so the card stays a hint and the stage is the statement.
+- `versionName 4.7.26` / `versionCode 114`, `styles-hollow-home.css?v=92`, `util.js?v=4.7.26`.
+
+## 4.7.25 Tints follow the pair
+
+- Each house's tint now also paints the hangout stage and the one-on-one visit: both stages get `--house-tint` plus a `.house-tint-wash` overlay (same soft-light blend as the room strip), so the colour follows the pair out of their room.
+- One-on-one looks the tint up from the sprite's household (`spriteHouseTint`), and un-housed sprites keep their plain scene gradient. Everyhouse cards, hangouts and visits share the one stored colour.
+- `versionName 4.7.25` / `versionCode 113`, `senthome.js?v=79`, `styles-hollow-home.css?v=91`, `util.js?v=4.7.25`.
+
+## 4.7.24 Per-house room tint
+
+- The in-place decor panel gained a **Room tint** row: a colour wheel, eight preset swatches (the room-theme glows) and Clear. Picking a colour tints that house's room strip only — the other houses, the sent-home cards and the Hollow keep their own colours.
+- Tints live in `state.houseTints` (validated to `#rrggbb` on load and in `Actions.setHouseTint`), drawn as a `mix-blend-mode: soft-light` overlay above the room wash and below the furniture, so decor stays readable on any colour.
+- Dragging the wheel previews live through the `input` event without saving on every pixel; `change` commits and repaints, and Clear removes the entry.
+- `versionName 4.7.24` / `versionCode 112`, `senthome.js?v=78`, `state.js?v=85`, `styles-hollow-home.css?v=90`, `util.js?v=4.7.24`.
+
+## 4.7.23 Housemate label fits
+
+- Once two sprites shared a house, the card's share button switched to "Change housemate" and overflowed the two-up action row on a 174 px card (the label leaked past the button edge). It now reads **Housemate** with `title`/`aria-label` "Change housemate" for the full wording, so both states fit.
+- `versionName 4.7.23` / `versionCode 111`, `senthome.js?v=77`, `styles-hollow-home.css?v=89`, `util.js?v=4.7.23`.
+
+## 4.7.22 In-place decor picker
+
+- Tapping a piece in an unfolded house room now opens a small picker **on the card** instead of the full sheet: piece name, current wall, Left / Centre / Right, Hide, an ✕ to dismiss, and an `All decor options →` link that opens the big decorator focused on that piece.
+- Changes apply immediately to the strip behind the picker (`Actions.setRoomPiece`), and the card stays unfolded. Folding the room with 🛋️, hiding the piece, or tapping ✕ closes the picker; tapping a different piece switches it in place.
+- Tapping the empty part of the strip still opens the house-labelled decorator, so the sheet hasn't gone away — it's just one tap further when you only want to nudge one piece.
+- `decorPieceName()` now feeds both the strip's `aria-label`s and the picker heading.
+- `versionName 4.7.22` / `versionCode 110`, `senthome.js?v=76`, `styles-hollow-home.css?v=88`, `util.js?v=4.7.22`.
+
+## 4.7.21 Decorate a house from its room
+
+- The unfolded room strip in a shared-house card is now a control: tap any furniture piece and the room decorator opens labelled for that house (`🛋️ Heart Keeper & Brimwee’s room`), with that piece's row highlighted and scrolled into view. Tapping the empty part of the strip opens the decorator with the house label too.
+- `homeDecorLayer(true)` renders the strip pieces as real `<button>`s (`data-sh-decor-piece`) with per-piece `aria-label`/`title` from the upgrade or free-decor name; the strip gains `data-sh-house-room` plus a ✎ badge so it reads as editable. Every other room (home cards, hangouts, one-on-one) still renders plain spans.
+- The decorator is shared state by design, so its subtitle says so when opened from a house.
+- `versionName 4.7.21` / `versionCode 109`, `senthome.js?v=75`, `styles-hollow-home.css?v=87`, `util.js?v=4.7.21`.
+
+## 4.7.20 House decor one tap away
+
+- Each shared-house card carries a 🛋️ button in its head that unfolds the room strip (furniture, decor and theme wash) directly under the two partners, so the compact 250 px card keeps the furniture view without paying for it when closed.
+- The strip animates with `height`/`margin`/`opacity` transitions and the toggle mutates the card class instead of repainting, so the unfold actually animates; `aria-expanded`, `title` and `aria-label` follow the state, and open houses are remembered across repaints for the rest of the session.
+- `versionName 4.7.20` / `versionCode 108`, `senthome.js?v=74`, `styles-hollow-home.css?v=86`, `util.js?v=4.7.20`.
+
+## 4.7.19 Shared-house cards compacted
+
+- A house card no longer carries the 42 px decorative room strip (the decor already shows on the sent-home cards), a separate "beds filled" line, or three stacked full-width buttons. Members, bond bar and actions now fit one screen: 42 px member avatars, bond row with its bar, then **🎮 Hang out** full width with **💞 Snuggle** + **Split** sharing the row below.
+- Button labels shortened to 11 px with ellipsis guards (`flex: 1 1 0`), and the mechanic note is clamped to two 9 px lines that now also carries `n/2 beds · family house`.
+- Card padding 9/10 px, gap 6 px, radius 16 px; card height drops from ~360 px to ~240 px at 390 px wide, so a house (and the roster start) is visible without scrolling.
+- `versionName 4.7.19` / `versionCode 107`, `senthome.js?v=73`, `styles-hollow-home.css?v=85`, `util.js?v=4.7.19`.
+
+## 4.7.18 Share house label fits
+
+- "Share house" needed 81 px but only had 75 px in a two-up row at 174 px card width, so it was ellipsised. Action buttons in home cards now use 11 px text with 5 px side padding, which fits the label at every width down to a 320 px screen.
+- `versionName 4.7.18` / `versionCode 106`, `styles-hollow-home.css?v=84`, `util.js?v=4.7.18`.
+
+## 4.7.17 Card buttons fit their row
+
+- The compact action row pushed "💞 One on one" and "Share house" into each other on a 160 px card (`flex: 1 1 44%` let the labels overflow their buttons). Buttons now shrink with `flex: 1 1 0; min-width: 0` plus `text-overflow: ellipsis`, One on one takes the full row, and Share house shares the second row with a short `↩ Hollow` button (aria-label/title still "Back to the Hollow").
+- `versionName 4.7.17` / `versionCode 105`, `senthome.js?v=72`, `styles-hollow-home.css?v=83`, `util.js?v=4.7.17`.
+
+## 4.7.16 Home cards compacted
+
+- The three stacked full-width buttons on each sent-home card (One on one, Share house, Back to the Hollow) now share one wrapped row, so a card is roughly a third shorter and two cards fit a phone screen.
+- The per-sprite "Relaxing, grazing, and earning coins" line is gone for awake sprites (the section header already says it) and only appears for a long sleeper, where it is real information. The plate gap and padding tightened to 5/8 px.
+- `versionName 4.7.16` / `versionCode 104`, `senthome.js?v=71`, `styles-hollow-home.css?v=82`, `util.js?v=4.7.16`.
+
+## 4.7.15 Homes reordered
+
+- **Order now matches what you act on:** At home → Shared houses → In the Hollow → Room upgrades. Upgrades were the first thing on the screen and pushed the roster down; they now sit last.
+- **Upgrades fold into one row:** `details.sh-fold` shows `n/7 owned · coin cap · beds per house` and only expands when tapped; the open state survives collects, repaints and decorations. The Decorate button moved up beside the summary chips instead of living in the upgrades header.
+- **Empty states stopped eating the page:** the two full-width cards (a 150 px moon card and the shared-houses explainer) are now single-line `.sh-void` notes with an icon, so "Nobody home yet" costs one row instead of a screen.
+- **Tighter rhythm:** section heads are 12/7 px, the intro row wraps with Decorate pushed right, and the upgrades list keeps its compact rows inside the fold.
+- **Version metadata:** `versionName 4.7.15` / `versionCode 103`, `senthome.js?v=70`, `styles-hollow-home.css?v=81`, `util.js?v=4.7.15`.
+
+## 4.7.14 Scrolling and sizing pass
+
+- **Screens scroll predictably:** `.screen` now sets `overscroll-behavior-y: contain` and `touch-action: pan-y`, so a swipe scrolls the page instead of being stolen by a child or by pull-to-refresh. Verified every tab (Hollow, Sprites, Types, Nest, Play, Today, Homes) scrolls to its true end at both 320×420 and 320×640.
+- **Mini-game panels scroll instead of clipping:** Talking Friend, bath, egg sort/deco/warming and hatchery use `justify-content: safe center` plus `overflow-y: auto`, so when the avatar and buttons are taller than the board the last row is reachable by scrolling, and when they fit they stay centred. At 320×420 the Sing/Poke row was previously cut off by the board's `overflow: hidden`.
+- **Short phones:** `@media (max-height: 620px)` lets the game overlay scroll and trims the footer, so the timer and hint are never pushed off-screen.
+- **Homes:** under 360 px the home cards, the sprite picker and the Homes rosters (`.homes-grid`, `.home-pick-grid`, `.sh-grid`, `.sh-house-grid`) drop to one column with a shorter art pane, so plates and buttons are readable instead of squeezed into 140 px halves.
+- **Touch scrolling in panels:** the panel stages get a `.game-board >` rule with `overflow-y: auto`, so a real swipe scrolls them (the shared stage rule's `overflow: hidden` otherwise allowed only programmatic scrolling).
+- **Version metadata:** `versionName 4.7.14` / `versionCode 102`, `util.js?v=4.7.14`, `styles.css?v=105`.
+
+## 4.7.13 Layout readout on every screen
+
+- **⤢ in the top bar:** every tab now has the layout toggle beside the coin pill, so the readout is one tap away outside games as well. The game-header ⤢ still works and both switch the same setting.
+- **What the app badge reports:** `vp W×H · dpr · screen W×H · pad top/right/bottom · safe top/bottom · tab W×H` — viewport, the scrolling `#screen` box with its computed padding (including the 96 px tabbar reserve), the resolved `--safe-t`/`--safe-b` insets, and the tabbar box.
+- **Placement:** the badge floats above the tabbar (`bottom: 76px + safe-b`), spans the shell width, ignores touches (`pointer-events: none`), and hides itself while a mini-game overlay is open so the two readouts never stack.
+- **Stays current:** it is re-mounted after every screen change (`App.mount`), re-rendered on toggle, and refreshed every 500 ms, so it follows tab switches, rotation, and safe-area changes.
+- **Version metadata:** `versionName 4.7.13` / `versionCode 101`, `util.js?v=4.7.13`, `layout-debug.js?v=3`, `main.js?v=78`, `styles.css?v=103`.
+
+## 4.7.12 Game header can never clip its title
+
+- **The title is now a shrinking flex item:** `.game-head` wraps the title and tag with `flex: 1 1 auto; min-width: 0; overflow: hidden`, and the `h2` uses `white-space: nowrap` with `text-overflow: ellipsis` at `clamp(13px, 4.6vw, 17px)`. Long titles shorten with an ellipsis instead of pushing the row past the overlay's clipped edge.
+- **Fixed-size ends:** both icon buttons and the score block are `flex: 0 0 auto`, so the close button and score keep their full size at every width and the heading absorbs all the shrink.
+- **Tag line matches:** the subtitle ellipsizes too, so a long game tag can't widen the row.
+- **Version metadata:** `versionName 4.7.12` / `versionCode 100`, `util.js?v=4.7.12`, `games.js?v=84`, `styles.css?v=102`.
+
+## 4.7.11 Layout debug overlay
+
+- **Toggle:** a ⤢ chip in every game's top bar (or `toggleLayoutDebug()` from the console / devtools) turns on a tiny monospace readout; it is remembered in `sprite-hollow.layout-debug.v1`.
+- **Reads live sizes:** `vp W×H · dpr · board W×H · stage W×H (fill%)`, refreshed every 500 ms and on every reopen, so you can see whether a mini-game stage really fills the board on the device.
+- **Does not cover play:** the readout is a strip between the top bar and the board, so it never sits over touch targets, and it disappears with the overlay when the game closes.
+- **Version metadata:** `versionName 4.7.11` / `versionCode 99`, `util.js?v=4.7.11`, `layout-debug.js?v=2`, `games.js?v=83`, `styles.css?v=101`.
+
+## 4.7.10 Virtual pet mini-games resize to the board
+
+- **Stages fill the play area:** the pet game stages used fixed pixel heights (240px, or no CSS at all), so on a phone they sat in a corner of a 630px board with empty space and unreadable targets. They now pin to `inset: 0` and scale their contents with the board.
+- **Surfer got its layout:** `.surfer-track`, `.surfer-lanes`, `.surfer-lane`, `.surfer-runner`, obstacles and the left/right controls had no CSS at all — the track collapsed to 111px. It is now a full-height three-lane track with a bottom-docked runner and 1:1 button row.
+- **Bigger touch targets:** groom bubbles 34px → 44px, the fetch toy gets a 56px hit area, falling snacks and memory cards scale with `vmin`, and pet/basket buttons stretch to fill their row.
+- **Centred panels:** Talking Friend, bath, egg sort, deco, warming and hatchery screens now centre their sprite and buttons in the full board instead of hugging the top edge.
+- **Replaces:** fixed `height: 240px` stages in `games-more-pets.js` (Flappy, snack slice) and `games-nest.js` (nest defense), plus inline pair-card sizing.
+- **Nothing sits on the controls:** Hollow Surfer no longer draws the decorative pet sprite over its Left/Right row (it overlapped the Right button on a 390px screen).
+- **Version metadata:** `versionName 4.7.10` / `versionCode 98`, `util.js?v=4.7.10`, `styles.css?v=100`, `games-nest.js?v=81`, `games-more-pets.js?v=81`, `games-pets-more.js?v=2`, `games-pet-classics.js?v=81`.
+
+## 4.7.9 Dismiss the pinned egg
+
+- **✕ on the quick-buy bar:** clears the pin without disturbing the rarity chip or the search text you had set.
+- **Clears the memory too:** the dismiss writes the same empty focus to `sprite-hollow.nest-focus.v1`, so the next Nest visit starts unpinned; the strip repaints in its normal order and a short toast confirms.
+- **Version metadata:** `versionName 4.7.9` / `versionCode 97`, `util.js?v=4.7.9`, `nest.js?v=89`, `styles.css?v=98`.
+
+## 4.7.8 Remembered apex focus
+
+- **The last jump sticks:** the pinned species and rank are saved under `sprite-hollow.nest-focus.v1`, so leaving the Nest and coming back (Sprites, Types, Play, anywhere) restores the pin, the rank filter, the focus glow, and the quick-buy bar.
+- **Quiet on return:** the "tap to buy" toast only fires for a jump you just made, not for a remembered one.
+- **Clearing is explicit:** tapping another rarity chip or typing in the search box clears the pin and the saved focus, so the Nest stops restoring it. Storage failures (private mode) simply leave focus unremembered.
+- **Version metadata:** `versionName 4.7.8` / `versionCode 96`, `util.js?v=4.7.8`, `nest.js?v=88`.
+
+## 4.7.7 Quick buy for the pinned apex egg
+
+- **Quick-buy bar:** a deep-linked species now shows a bar above the type-egg strip with its name, rank, price, and a **Quick buy · N 🪙** button — no hunting for the card.
+- **Same purchase path:** the bar and the card both call one `buyType(key, rank)` helper, so price checks, the toast, `Sfx.coin()`, and the hatch sheet behave identically.
+- **Price-aware:** the button disables when coins are short, and repaints after every coin change. The bar hides as soon as the pin is cleared by a rarity chip or search.
+- **Version metadata:** `versionName 4.7.7` / `versionCode 95`, `util.js?v=4.7.7`, `nest.js?v=87`, `styles.css?v=97`.
+
+## 4.7.6 Jump from a type sheet to its apex egg
+
+- **Apex chips are buttons:** the Celestial, Divine, and Eternal price chips on a type sheet now carry a `›` and deep-link into the Nest.
+- **Deep link:** `openApexTypeEgg(key, rank)` stores a focus target, opens the Nest, sets the type-egg rarity filter to that rank, pins the species first in the strip, and scrolls its card into view with a `<rank>` glow for the moment you arrive.
+- **Pinned card:** the type-egg strip now supports a pinned species (`typeFilter.pin`); changing the rarity chip or the search box clears the pin, so the strip behaves normally afterwards.
+- **Version metadata:** `versionName 4.7.6` / `versionCode 94`, `util.js?v=4.7.6`, `nest.js?v=86`, `codex.js?v=84`, `styles.css?v=96`.
+
+## 4.7.5 Apex availability in the Types tab
+
+- **Apex filters:** the Types rarity row now shows all twelve ranks, including Celestial, Divine, and Eternal (the three apex chips are outlined in gold). They wrap instead of scrolling sideways.
+- **What they filter:** an apex chip lists every species that actually has an apex type egg — the Nest roster, so Vault-only keepers and the Master secret are excluded (`hasApexTypeEgg`).
+- **What they show:** each card re-labels to that rank and prices that rank's egg, e.g. *Ember · Celestial egg · 8,060 🪙*.
+- **Type sheets** list all three apex prices for any Nest species, so a species' availability is visible without leaving the tab.
+- **Version metadata:** `versionName 4.7.5` / `versionCode 93`, `util.js?v=4.7.5`, `codex.js?v=83`, `styles.css?v=95`.
+
+## 4.7.4 Apex type egg bundles
+
+- **Bulk buying:** while Celestial, Divine, or Eternal is the active type-egg filter, a bundle bar offers **5 random apex eggs at 12% off** and **10 at 20% off**. One tap drops every egg into Waiting eggs.
+- **Pricing:** the bundle price follows the roster's average apex price (`typeEggAverageApexPrice`), rounded to 5 coins, so the discount is at least as good as picking the cheapest named eggs by hand.
+- **Mechanics:** bulk eggs still carry the species' exact `rarityBoost`, so each one hatches at the purchased rank; the whole bundle is one `buyEgg` commit.
+- **Version metadata:** `versionName 4.7.4` / `versionCode 92`, `util.js?v=4.7.4`, plus cache-busters for `data.js`, `state.js`, `nest.js`, and `styles.css`.
+
+## 4.7.3 Celestial, Divine, and Eternal type eggs
+
+- **Why they were missing:** `typeEggRarity()` only ever returns a base band up to Master, so the Celestial, Divine, and Eternal filters in the Nest's *Type eggs* section matched nothing and fell through to *No type eggs at that rank*. Only the point-of-no-return tier eggs sold those ranks.
+- **Apex type eggs:** every species egg can now be bought at an apex rank. Price is the species egg plus a premium (`TYPE_EGG_APEX_PREMIUM`: 8,000 Celestial · 11,000 Divine · 15,000 Eternal), and the egg is stamped with the exact `rarityBoost` that lands the hatch on that rank — the species is guaranteed, only the rank is bought.
+- **UI:** picking an apex rarity chip now lists the full type roster as glowing apex cards with the rank label and premium price; buying one opens the hatch preview as usual.
+- **Rarity chips wrap:** the Nest's type-egg rarity filter is now a wrapped chip row, so all twelve ranks (including Celestial, Divine, and Eternal) are visible without side-scrolling.
+- **Copy corrected:** the Type encyclopedia, World Evolution Atlas, and wiki no longer claim the apex ranks are trail-only.
+- **Version metadata:** `versionName 4.7.3` / `versionCode 91`, `util.js?v=4.7.3`, plus cache-busters for `data.js`, `state.js`, `nest.js`, `codex.js`, `wiki.js`, `world-evolution.js`, and `styles.css`.
+
 ## 4.7.2 All twelve tier eggs visible in the Nest
 
 - **Why the higher tiers looked missing:** the twelve tier eggs were rendered as full-width text rows with an empty `.tegg-art` span, placed below *Wild eggs* — about 1,500 px down the Nest — so the ladder read as a plain list and the upper ranks sat off-screen.

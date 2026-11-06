@@ -16,12 +16,19 @@ function showHollowLoading(opts = {}) {
 
   const name = displayName(s);
   const scene = SCENES[state.theme.scene] || SCENES.grove;
+  const ui = THEMES[state.theme.ui] || THEMES.prism;
+  const custom = state.theme.custom && typeof state.theme.custom === 'object' ? state.theme.custom : {};
+  const themeHex = (v, fb) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : fb);
+  const loadBg = themeHex(custom.bg, ui.bg);
+  const loadBg2 = themeHex(custom.bg2, ui.bg2);
+  const loadAccent = themeHex(custom.accent, ui.accent);
+  const loadAccent2 = themeHex(custom.accent2, ui.accent2);
   const stars = Array.from({ length: 22 }, (_, i) => {
     const glyph = i % 3 === 0 ? '✦' : i % 3 === 1 ? '✧' : '·';
     return `<span class="load-star" style="left:${(i * 37 + 11) % 96}%;top:${(i * 53 + 7) % 92}%;font-size:${7 + (i % 4) * 2}px;animation-delay:${((i * 0.37) % 3).toFixed(2)}s">${glyph}</span>`;
   }).join('');
   const rain = Array.from({ length: 26 }, (_, i) => `<span class="load-rain" style="left:${(i * 41 + 3) % 99}%;height:${9 + (i % 5) * 4}px;animation-delay:${((i * 0.19) % 1.4).toFixed(2)}s;animation-duration:${(0.75 + (i % 4) * 0.18).toFixed(2)}s"></span>`).join('');
-  const inner = `<div class="load-screen" role="status" aria-live="polite">
+  const inner = `<div class="load-screen" role="status" aria-live="polite" style="--load-bg:${loadBg};--load-bg2:${loadBg2};--load-accent:${loadAccent};--load-accent2:${loadAccent2};--load-glow:${scene.accent || loadAccent}">
     <div class="load-sky" aria-hidden="true">${stars}${rain}</div>
     <div class="load-art" style="--load-glow:${scene.accent || '#8b7bff'}">
       <span class="load-mote m1">✦</span><span class="load-mote m2">✧</span><span class="load-mote m3">✦</span>

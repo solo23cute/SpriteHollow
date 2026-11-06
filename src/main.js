@@ -49,6 +49,7 @@ const App = {
       t.classList.toggle('active', t.dataset.tab === (this.tab === 'wiki' || this.tab === 'roster' ? 'codex' : this.tab));
     });
     updateBadges();
+    if (typeof mountAppLayoutDebug === 'function') mountAppLayoutDebug();
   },
   startGame(kind) {
     openGame(kind);
@@ -119,6 +120,7 @@ function renderShell() {
         </div>
         <div class="top-actions">
           <div class="coin-pill" data-coin-pill>${icon('coin')}<span data-coins>${state.coins}</span></div>
+          <button class="icon-btn layout-toggle" data-layout-app-toggle aria-label="Layout debug" title="Layout debug">⤢</button>
           <button class="icon-btn" data-studio-btn aria-label="Open Studio">${icon('palette')}</button>
         </div>
       </header>
@@ -138,7 +140,9 @@ function renderShell() {
   app.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => App.go(btn.dataset.tab));
   });
+  app.querySelector('[data-layout-app-toggle]').addEventListener('click', () => toggleLayoutDebug());
   app.querySelector('[data-studio-btn]').addEventListener('click', () => App.openStudio());
+  if (typeof setLayoutDebug === 'function') setLayoutDebug(layoutDebugEnabled());
   app.querySelector('[data-settings-btn]').addEventListener('click', () => App.openStudio());
   applyLanguage();
   Captions.mount();

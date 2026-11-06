@@ -105,7 +105,7 @@ function openBiomeAtlas() {
       <div class="quest-grid" data-quest-grid>${typeof BIOME_QUEST_KEYS !== 'undefined' ? BIOME_QUEST_KEYS.map(biomeQuestCard).join('') : ''}</div>
       <div class="card" style="padding:12px;margin-top:12px;font-size:11px;line-height:1.6;color:var(--muted)">
         <b style="color:var(--text)">How biomes work</b><br>
-        Choose any biome here or in Studio. Every species whose standard type matches the biome earns the full <b style="color:var(--gold)">+50% XP</b>; visitors still get +10%. Visit all 18 to awaken the <b style="color:var(--text)">Atlas Keeper</b>.<br><br>
+        Choose any biome here or in Studio. Every species whose standard type matches the biome earns the full <b style="color:var(--gold)">+50% XP</b>; visitors still get +10%. Visit all 18 to awaken the <b style="color:var(--text)">Atlas Keeper</b>. Every room here can also be dyed, dressed, and restyled in Studio's personaliser — see <b>Wiki → Make it yours</b> for body shapes, ears, eyes, dyes, fonts, and UI colours.<br><br>
         <b style="color:var(--text)">Base, costumes &amp; variants</b><br>
         The ${baseCount} Base forms, ${trickCount} Trick-or-Treat costumes, and ${variantCount.toLocaleString()} variant species keep the same habitat and XP rules. The Type Codex and the Wiki's Forms &amp; variants guide carry their live counts.
         <button class="btn btn-soft btn-block" data-biome-forms style="margin-top:8px">✨ Open Forms &amp; variants</button>

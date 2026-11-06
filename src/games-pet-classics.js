@@ -28,7 +28,7 @@ function openSurferGame() {
         <button class="btn btn-ghost" data-left>⬅️ Left</button>
         <button class="btn btn-ghost" data-right>Right ➡️</button>
       </div>
-    </div>${gameMiniSprite()}`;
+    </div>`;
 
   const runnerEl = board.querySelector('.surfer-runner');
   const lanes = [...board.querySelectorAll('.surfer-lane')];

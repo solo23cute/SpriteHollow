@@ -97,7 +97,7 @@ function openGroomGame() {
 
   board.innerHTML = `<div style="position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#123047,#1d4a63 62%,#2b6b7d)">
       <div style="position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);width:96px">${s ? spriteSVG(s, { expr: 'idle' }) : '🐾'}</div>
-      ${spots.map((p, i) => `<button data-spot="${i}" style="position:absolute;left:${p.left}%;top:${p.top}%;width:34px;height:34px;font-size:16px;line-height:1;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(120,84,52,.9);cursor:pointer;touch-action:manipulation">🫧</button>`).join('')}
+      ${spots.map((p, i) => `<button data-spot="${i}" style="position:absolute;left:${p.left}%;top:${p.top}%;width:44px;height:44px;font-size:18px;line-height:1;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(120,84,52,.9);cursor:pointer;touch-action:manipulation">🫧</button>`).join('')}
       <div class="tiny" style="position:absolute;left:0;right:0;bottom:7%;color:#fff;text-align:center">Tap every muddy patch to brush it away.</div>
     </div>`;
 

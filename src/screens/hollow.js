@@ -885,6 +885,7 @@ function hollowScreen(root) {
           if (scrubs % 2 === 0) Sfx.bath();
           if (scrubs >= total) {
             Actions.bathe(s.id);
+            soapBubbles(target, 16);
             toast(`${displayName(s)} is squeaky clean!`, '🫧');
             Sfx.win();
             const rect = target.getBoundingClientRect();

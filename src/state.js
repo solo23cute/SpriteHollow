@@ -14,6 +14,12 @@ const CUSTOM_CLOTH_STYLES = {
   armor: { name: 'Armor', icon: '🛡️' },
   hat: { name: 'Hat', icon: '🎩' },
   boots: { name: 'Boots', icon: '👢' },
+  crown: { name: 'Crown', icon: '👑' },
+  bowtie: { name: 'Bow tie', icon: '🎀' },
+  glasses: { name: 'Glasses', icon: '🤓' },
+  overalls: { name: 'Overalls', icon: '👖' },
+  kimono: { name: 'Kimono', icon: '🥋' },
+  backpack: { name: 'Backpack', icon: '🎒' },
 };
 const CUSTOM_CLOTH_STYLE_KEYS = Object.keys(CUSTOM_CLOTH_STYLES);
 
@@ -109,6 +115,8 @@ function freshState() {
     seasonCharge: { points: 0, eggs: 0 },
     roomLayout: {},
     roomTheme: 'honey',
+    houseTints: {},
+    houseTintStrengths: {},
     customGuardians: [],
     vaultDoors: [],
     guardiansBeaten: {},
@@ -157,7 +165,10 @@ function normalizeSprite(raw) {
     hybridParents: s.hybridParents || null,
     breed: BREEDS[s.breed] ? s.breed : 'puff',
     palette: s.palette || 'native',
-    custom: s.custom || null,
+    custom: s.custom && typeof s.custom === 'object' ? s.custom : null,
+    head: typeof HEAD_SHAPES !== 'undefined' && HEAD_SHAPES[s.head] ? s.head : 'breed',
+    ears: typeof EAR_STYLES !== 'undefined' && EAR_STYLES[s.ears] ? s.ears : 'breed',
+    eyes: typeof EYE_STYLES !== 'undefined' && EYE_STYLES[s.eyes] ? s.eyes : 'classic',
     pattern: PATTERNS[s.pattern] ? s.pattern : 'plain',
     accessory: ACCESSORIES[s.accessory] ? s.accessory : 'none',
     outfit: typeof s.outfit === 'string' && s.outfit ? s.outfit : null,
@@ -298,6 +309,18 @@ function loadState() {
       merged.guardiansBeaten[id] = Math.max(0, Math.floor(Number(count) || 0));
     });
     merged.roomTheme = typeof HOME_ROOM_THEME_KEYS !== 'undefined' && HOME_ROOM_THEME_KEYS.includes(parsed.roomTheme) ? parsed.roomTheme : 'honey';
+    /* Looks only exist for houses that still do: drop keys left by older splits. */
+    const savedHouseIds = new Set(Object.keys(merged.houses));
+    merged.houseTints = {};
+    Object.entries(parsed.houseTints && typeof parsed.houseTints === 'object' ? parsed.houseTints : {}).forEach(([id, tint]) => {
+      const hex = String(tint || '').replace('#', '');
+      if (savedHouseIds.has(id) && /^[0-9a-f]{6}$/i.test(hex)) merged.houseTints[id] = `#${hex.toLowerCase()}`;
+    });
+    merged.houseTintStrengths = {};
+    Object.entries(parsed.houseTintStrengths && typeof parsed.houseTintStrengths === 'object' ? parsed.houseTintStrengths : {}).forEach(([id, value]) => {
+      const pct = Math.round(Number(value));
+      if (savedHouseIds.has(id) && Number.isFinite(pct) && pct >= 0 && pct <= 100) merged.houseTintStrengths[id] = pct;
+    });
     merged.customGuardians = Array.from(new Set((Array.isArray(parsed.customGuardians) ? parsed.customGuardians : [])
       .filter((key) => typeof customGuardianDef === 'function' && customGuardianDef(key))));
     merged.vaultDoors = Array.from(new Set((Array.isArray(parsed.vaultDoors) ? parsed.vaultDoors : [])
@@ -1271,6 +1294,9 @@ function makeSprite(opts = {}) {
     breed: opts.breed || pick(BREED_KEYS),
     palette: opts.palette || 'native',
     custom: opts.custom || null,
+    head: opts.head || 'breed',
+    ears: opts.ears || 'breed',
+    eyes: opts.eyes || 'classic',
     pattern: opts.pattern || 'plain',
     accessory: opts.accessory || 'none',
     personality: opts.personality || pick(PERSONALITY_KEYS),
@@ -2151,8 +2177,9 @@ const Actions = {
     return { ok: true, egg, tier: tierKey, boost };
   },
 
-  buyTypeEgg(elementKey) {
-    const price = TYPE_EGG_PRICE[elementKey];
+  buyTypeEgg(elementKey, rankKey) {
+    const ranked = typeof TYPE_EGG_APEX_PREMIUM !== 'undefined' && !!TYPE_EGG_APEX_PREMIUM[rankKey];
+    const price = ranked ? typeEggApexPrice(elementKey, rankKey) : TYPE_EGG_PRICE[elementKey];
     if (!price || !ELEMENTS[elementKey]) return { ok: false, reason: 'missing' };
     if (state.coins < price) {
       toast('Not enough coins for that egg.', '🪙');
@@ -2160,13 +2187,44 @@ const Actions = {
       return { ok: false, reason: 'coins' };
     }
     addCoinsRaw(-price);
+    const tierName = ranked ? TYPE_EGG_RARITIES[rankKey].name : '';
     const egg = rollEgg('common', {
       element: elementKey,
-      eggLabel: `${ELEMENTS[elementKey].name} Egg`,
+      eggLabel: ranked ? `${ELEMENTS[elementKey].name} ${tierName} Egg` : `${ELEMENTS[elementKey].name} Egg`,
+      ...(ranked ? { rarityBoost: typeEggRarityBoost(elementKey, rankKey), mutation: 0.42 } : {}),
     });
     state.sprites.push(egg);
-    commit('buyEgg', { spriteId: egg.id });
-    return { ok: true, egg };
+    commit('buyEgg', { spriteId: egg.id, tier: ranked ? rankKey : undefined });
+    return { ok: true, egg, tier: ranked ? rankKey : null };
+  },
+
+  buyTypeEggBulk(rankKey, size) {
+    const deal = typeof TYPE_EGG_BULK_DEALS !== 'undefined' ? TYPE_EGG_BULK_DEALS.find((d) => d.size === size) : null;
+    if (!deal || !TYPE_EGG_APEX_PREMIUM[rankKey]) return { ok: false, reason: 'missing' };
+    const roster = TYPE_EGG_SPECIES.filter((key) => ELEMENTS[key]);
+    if (!roster.length) return { ok: false, reason: 'empty' };
+    const price = typeEggBulkPrice(rankKey, size);
+    if (state.coins < price) {
+      toast('Not enough coins for that bundle.', '🪙');
+      Sfx.error();
+      return { ok: false, reason: 'coins' };
+    }
+    addCoinsRaw(-price);
+    const tierName = TYPE_EGG_RARITIES[rankKey].name;
+    const eggs = [];
+    for (let i = 0; i < size; i += 1) {
+      const element = pick(roster);
+      const egg = rollEgg('common', {
+        element,
+        eggLabel: `${ELEMENTS[element].name} ${tierName} Egg`,
+        rarityBoost: typeEggRarityBoost(element, rankKey),
+        mutation: 0.42,
+      });
+      state.sprites.push(egg);
+      eggs.push(egg);
+    }
+    commit('buyEgg', { spriteId: eggs[0].id, tier: rankKey, bulk: size });
+    return { ok: true, eggs, price, off: deal.off };
   },
 
   previewMerge(aId, bId) {
@@ -2505,9 +2563,21 @@ const Actions = {
   customize(id, patch) {
     const s = findSprite(id);
     if (!s) return;
-    if (patch.palette && (PALETTES[patch.palette] || patch.palette === 'native')) {
+    if (patch.palette && (PALETTES[patch.palette] || patch.palette === 'native' || patch.palette === 'custom')) {
       s.palette = patch.palette;
     }
+    if (patch.custom && typeof patch.custom === 'object') {
+      const clean = { ...(s.custom || {}) };
+      ['body', 'light', 'deep', 'accent', 'belly'].forEach((k) => {
+        const hex = safeHexColor(patch.custom[k], null);
+        if (hex) clean[k] = hex;
+      });
+      s.custom = Object.keys(clean).length ? clean : null;
+      if (s.custom) s.palette = 'custom';
+    }
+    if (patch.head && typeof HEAD_SHAPES !== 'undefined' && HEAD_SHAPES[patch.head]) s.head = patch.head;
+    if (patch.ears && typeof EAR_STYLES !== 'undefined' && EAR_STYLES[patch.ears]) s.ears = patch.ears;
+    if (patch.eyes && typeof EYE_STYLES !== 'undefined' && EYE_STYLES[patch.eyes]) s.eyes = patch.eyes;
     if (patch.pattern && PATTERNS[patch.pattern]) s.pattern = patch.pattern;
     if (patch.accessory && ACCESSORIES[patch.accessory]) s.accessory = patch.accessory;
     if (patch.breed && BREEDS[patch.breed] && s.stage !== 'egg') s.breed = patch.breed;
@@ -2601,6 +2671,27 @@ const Actions = {
     commit('theme');
     if (travelled) return { ok: true, coins: TRAVEL_COINS, travels: state.stats.travels, scene: state.theme.scene };
     return undefined;
+  },
+
+  setHouseTint(houseId, tint) {
+    if (!houseId) return { ok: false, reason: 'house' };
+    const raw = typeof tint === 'string' ? tint.trim() : '';
+    const clean = /^#?[0-9a-f]{6}$/i.test(raw) ? `#${raw.replace('#', '').toLowerCase()}` : null;
+    state.houseTints = { ...(state.houseTints || {}) };
+    if (clean) state.houseTints[houseId] = clean;
+    else delete state.houseTints[houseId];
+    commit('houseTint', { houseId, tint: clean });
+    return { ok: true, tint: clean };
+  },
+
+  setHouseTintStrength(houseId, value) {
+    if (!houseId) return { ok: false, reason: 'house' };
+    const pct = Math.max(0, Math.min(100, Math.round(Number(value))));
+    if (!Number.isFinite(pct)) return { ok: false, reason: 'value' };
+    state.houseTintStrengths = { ...(state.houseTintStrengths || {}) };
+    state.houseTintStrengths[houseId] = pct;
+    commit('houseTintStrength', { houseId, strength: pct });
+    return { ok: true, strength: pct };
   },
 
   setHome(spriteId, sceneKey) {
@@ -2743,8 +2834,16 @@ const Actions = {
       removed = true;
       const left = findSprite(spriteId);
       if (left) left.sharedHouse = null;
-      if (house.members.length < 2) delete state.houses[key];
-      else house.members.forEach((m) => { const member = findSprite(m); if (member) member.sharedHouse = key; });
+      if (house.members.length < 2) {
+        delete state.houses[key];
+        /* The house no longer exists: drop its stored looks so the save doesn't grow dead keys. */
+        ['houseTints', 'houseTintStrengths'].forEach((field) => {
+          if (state[field] && key in state[field]) {
+            state[field] = { ...state[field] };
+            delete state[field][key];
+          }
+        });
+      } else house.members.forEach((m) => { const member = findSprite(m); if (member) member.sharedHouse = key; });
     });
     if (!removed) return { ok: false, reason: 'missing' };
     commit('houseBond', { spriteId });

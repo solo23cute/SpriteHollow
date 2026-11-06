@@ -222,19 +222,67 @@ function needBlock(key, value) {
   </div>`;
 }
 
+/* App-wide font choices. The personaliser swaps --font/--display, and every
+   screen already draws its type from those two variables. */
+const UI_FONTS = {
+  rounded: { name: 'Rounded', stack: 'ui-rounded, "Segoe UI", "SF Pro Rounded", system-ui, sans-serif' },
+  clean: { name: 'Clean', stack: '"Segoe UI", Inter, system-ui, -apple-system, sans-serif' },
+  storybook: { name: 'Storybook', stack: 'Georgia, "Iowan Old Style", "Palatino Linotype", serif' },
+  terminal: { name: 'Terminal', stack: '"Cascadia Mono", Consolas, ui-monospace, monospace' },
+  soft: { name: 'Soft', stack: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif' },
+  loud: { name: 'Loud', stack: '"Arial Black", "Segoe UI Black", system-ui, sans-serif' },
+};
+
+const UI_PRESET_COLOURS = ['#8b7bff', '#5ad6ff', '#38bdf8', '#2dd4bf', '#4ade80', '#a3e635', '#ffd166', '#ff9a3c', '#f97362', '#ff6bc1', '#ff7ac8', '#e8e6f0'];
+
+function themeHex(value, fallback) {
+  const text = String(value || '').trim();
+  return /^#[0-9a-f]{6}$/i.test(text) ? text : fallback;
+}
+
 function setThemeVars(theme) {
   const t = THEMES[theme.ui] || THEMES.prism;
+  const custom = theme.custom && typeof theme.custom === 'object' ? theme.custom : {};
+  const accent = themeHex(custom.accent, t.accent);
+  const accent2 = themeHex(custom.accent2, t.accent2);
+  const bg = themeHex(custom.bg, t.bg);
+  const bg2 = themeHex(custom.bg2, t.bg2);
+  const font = UI_FONTS[theme.font] || UI_FONTS.rounded;
   const root = document.documentElement.style;
-  root.setProperty('--accent', t.accent);
-  root.setProperty('--accent-2', t.accent2);
-  root.setProperty('--bg', t.bg);
-  root.setProperty('--bg-2', t.bg2);
+  root.setProperty('--accent', accent);
+  root.setProperty('--accent-2', accent2);
+  root.setProperty('--bg', bg);
+  root.setProperty('--bg-2', bg2);
   root.setProperty('--text', t.text);
   root.setProperty('--muted', t.muted);
-  root.setProperty('--panel', `color-mix(in srgb, ${t.bg2} 78%, transparent)`);
+  root.setProperty('--panel', `color-mix(in srgb, ${bg2} 78%, transparent)`);
+  root.setProperty('--font', font.stack);
+  root.setProperty('--display', font.stack);
   document.body.classList.toggle('reduce-motion', theme.motion === false);
   document.body.dataset.haptics = theme.haptics === false ? 'off' : 'on';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+}
+
+/* Real soap bubbles for baths and washing. They rise out of whatever stage
+   element is passed in, then clean themselves up. */
+function soapBubbles(target, count = 12) {
+  const el = typeof target === 'string' ? document.querySelector(target) : target;
+  if (!el || document.body.classList.contains('reduce-motion')) return;
+  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+  for (let i = 0; i < count; i++) {
+    const bubble = document.createElement('span');
+    const size = 7 + (i * 7 + 5) % 13;
+    bubble.className = 'soap-bubble';
+    bubble.setAttribute('aria-hidden', 'true');
+    bubble.style.width = `${size}px`;
+    bubble.style.height = `${size}px`;
+    bubble.style.left = `${8 + (i * 29 + 11) % 82}%`;
+    bubble.style.bottom = `${4 + (i * 17) % 26}%`;
+    bubble.style.animationDelay = `${(i * 0.045).toFixed(2)}s`;
+    bubble.style.animationDuration = `${(0.85 + (i % 5) * 0.16).toFixed(2)}s`;
+    el.appendChild(bubble);
+    setTimeout(() => bubble.remove(), 1900);
+  }
 }
 
 function spriteTag(sprite) {

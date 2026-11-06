@@ -1,5 +1,31 @@
 /* The Nest: warm eggs, fuse sprites, and buy wild eggs. */
 
+/* A type sheet can deep-link here: open the Nest on that apex rank with the
+   species pinned first, so one tap from Types lands on the egg itself. The
+   last jump is remembered, so coming back from another tab keeps the egg in
+   focus until the player clears the pin. */
+const NEST_FOCUS_KEY = 'sprite-hollow.nest-focus.v1';
+let NEST_APEX_FOCUS = null;
+function readNestFocus() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(NEST_FOCUS_KEY) || 'null');
+    return saved && typeof saved.species === 'string' && typeof saved.rank === 'string' ? saved : null;
+  } catch (err) {
+    return null;
+  }
+}
+function writeNestFocus(focus) {
+  try {
+    if (focus) localStorage.setItem(NEST_FOCUS_KEY, JSON.stringify({ species: focus.species, rank: focus.rank }));
+    else localStorage.removeItem(NEST_FOCUS_KEY);
+  } catch (err) { /* private mode: focus just won't stick */ }
+}
+function openApexTypeEgg(key, rank) {
+  NEST_APEX_FOCUS = { species: key, rank };
+  writeNestFocus(NEST_APEX_FOCUS);
+  App.go('nest');
+}
+
 function nestScreen(root) {
   const picked = { a: null, b: null };
   let typeLimit = 60;
@@ -35,11 +61,13 @@ function nestScreen(root) {
     <div class="section-title"><h2>Type eggs</h2><span data-type-count>${TYPE_EGG_SPECIES.length} type eggs · 60 shown</span></div>
     <div class="type-tools">
       <input class="type-search" type="search" data-type-search placeholder="Search types…" aria-label="Search type eggs" autocomplete="off">
-      <div class="type-rarities">
+      <div class="type-rarities type-rarities-wrap">
         <button class="chip type-rarity on" data-rarity="all">All</button>
         ${RARITY_TIER_ORDER.map((key) => { const r = TYPE_EGG_RARITIES[key]; return `<button class="chip type-rarity" data-rarity="${key}"><span class="te-dot" style="background:${r.color}"></span>${r.name}</button>`; }).join('')}
       </div>
     </div>
+    <div class="apex-bundle-row" id="nest-apex-bundle" hidden></div>
+    <div class="apex-quickbuy" id="nest-apex-quick" hidden></div>
     <div class="type-egg-scroll" id="nest-type-shop"></div>
     <button class="btn btn-soft btn-block" data-type-more hidden style="margin-top:8px"></button>
     <p class="tiny muted" data-type-empty hidden style="margin:2px 2px 0;text-align:center">No type matches that search.</p>
@@ -48,18 +76,22 @@ function nestScreen(root) {
       Two level 3+ sprites can make an egg. The little one inherits an element (or a hybrid like Steam or Twilight), a breed, colors, a personality, and maybe a rare mutation. Higher generations cost more but inherit a small XP bonus. Parents rest for a minute after.
     </div>`;
 
-  const typeFilter = { q: '', rarity: 'all' };
+  const typeFilter = { q: '', rarity: 'all', pin: null };
   const typeSearch = root.querySelector('[data-type-search]');
   root.querySelector('[data-open-vault]').addEventListener('click', () => openSecretVault());
   root.querySelector('[data-egg-decorate]')?.addEventListener('click', () => openEggDecorator());
   typeSearch.addEventListener('input', () => {
     typeFilter.q = typeSearch.value;
+    typeFilter.pin = null;
+    writeNestFocus(null);
     typeLimit = 60;
     paintTypeShop();
   });
   root.querySelectorAll('[data-rarity]').forEach((btn) => {
     btn.addEventListener('click', () => {
       typeFilter.rarity = btn.dataset.rarity;
+      typeFilter.pin = null;
+      writeNestFocus(null);
       root.querySelectorAll('[data-rarity]').forEach((b) => b.classList.toggle('on', b === btn));
       typeLimit = 60;
       paintTypeShop();
@@ -303,35 +335,106 @@ function nestScreen(root) {
 
   function typeMatches(key) {
     const q = typeFilter.q.trim().toLowerCase();
-    return (!q || ELEMENTS[key].name.toLowerCase().includes(q) || key.includes(q))
-      && (typeFilter.rarity === 'all' || typeEggRarity(key) === typeFilter.rarity);
+    /* Every species is sold at the apex ranks, so those filters show the full roster. */
+    const rankOk = typeFilter.rarity === 'all'
+      || RARITY_APEX_KEYS.includes(typeFilter.rarity)
+      || typeEggRarity(key) === typeFilter.rarity;
+    return (!q || ELEMENTS[key].name.toLowerCase().includes(q) || key.includes(q)) && rankOk;
+  }
+
+  /* Apex filters also offer random bundles, so a set of high-rank eggs is
+     one tap instead of picking every species by hand. */
+  function paintApexBundle(apexRank) {
+    const box = root.querySelector('#nest-apex-bundle');
+    if (!box) return;
+    if (!apexRank) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    const tier = TYPE_EGG_RARITIES[apexRank];
+    box.hidden = false;
+    box.innerHTML = TYPE_EGG_BULK_DEALS.map((deal) => {
+      const price = typeEggBulkPrice(apexRank, deal.size);
+      const off = Math.round(deal.off * 100);
+      return `<button class="apex-bundle" data-buy-bundle="${deal.size}" style="--tier:${tier.color}" ${state.coins < price ? 'disabled' : ''} title="${deal.size} random ${tier.name} type eggs at ${off}% off">
+        <b>Buy ${deal.size} ${tier.name} eggs</b>
+        <span>random types · ${off}% off · ${price.toLocaleString()} 🪙</span>
+      </button>`;
+    }).join('');
+    box.querySelectorAll('[data-buy-bundle]').forEach((btn) => btn.addEventListener('click', () => {
+      const res = Actions.buyTypeEggBulk(apexRank, Number(btn.dataset.buyBundle));
+      if (!res.ok) return;
+      Sfx.coin();
+      toast(`${res.eggs.length} ${tier.name} eggs joined the Nest — ${Math.round(res.off * 100)}% off.`, '🥚');
+    }));
+  }
+
+  function buyType(key, rank) {
+    const res = Actions.buyTypeEgg(key, rank);
+    if (!res.ok) return;
+    Sfx.coin();
+    toast(rank
+      ? `${ELEMENTS[key].name} ${TYPE_EGG_RARITIES[rank].name} egg joined the Nest!`
+      : `${ELEMENTS[key].name} egg joined the Nest!`, '🥚');
+    App.openHatch(res.egg.id);
+  }
+
+  /* The pinned card also gets a bar of its own, so one tap buys the egg that
+     was deep-linked from the Types tab without hunting for the card. */
+  function paintQuickBuy(pinnedKey, apexRank) {
+    const box = root.querySelector('#nest-apex-quick');
+    if (!box) return;
+    if (!pinnedKey) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    const rank = apexRank || null;
+    const price = rank ? typeEggApexPrice(pinnedKey, rank) : (TYPE_EGG_PRICE[pinnedKey] || 120);
+    const rarity = TYPE_EGG_RARITIES[rank || typeEggRarity(pinnedKey)];
+    box.hidden = false;
+    box.style.setProperty('--tier', rarity.color);
+    box.innerHTML = `<span class="aq-info"><b>${ELEMENTS[pinnedKey].name} ${rarity.name} egg</b><span>pinned from Types · ${price.toLocaleString()} 🪙</span></span>
+      <button class="btn btn-primary aq-buy" ${state.coins < price ? 'disabled' : ''}>Quick buy · ${price.toLocaleString()} 🪙</button>
+      <button class="aq-close" aria-label="Clear pinned egg" title="Clear pinned egg">✕</button>`;
+    box.querySelector('.aq-buy').addEventListener('click', () => buyType(pinnedKey, rank));
+    /* Dismissing keeps the rarity filter and search exactly as they are. */
+    box.querySelector('.aq-close').addEventListener('click', () => {
+      typeFilter.pin = null;
+      writeNestFocus(null);
+      paintTypeShop();
+      toast('Pinned egg cleared.');
+    });
   }
 
   function paintTypeShop() {
     const typeShop = root.querySelector('#nest-type-shop');
     if (!typeShop) return;
+    const apexRank = RARITY_APEX_KEYS.includes(typeFilter.rarity) ? typeFilter.rarity : null;
+    paintApexBundle(apexRank);
     const matches = TYPE_EGG_SPECIES.filter(typeMatches);
-    const shown = matches.slice(0, typeLimit);
+    /* A deep-linked species stays first so its card is the one in view. */
+    const pinned = typeFilter.pin && matches.includes(typeFilter.pin) ? typeFilter.pin : null;
+    const ordered = pinned ? [pinned, ...matches.filter((key) => key !== pinned)] : matches;
+    const shown = ordered.slice(0, typeLimit);
+    paintQuickBuy(pinned, apexRank);
     typeShop.innerHTML = shown.map((key) => {
-      const price = TYPE_EGG_PRICE[key] || 120;
-      const rarity = TYPE_EGG_RARITIES[typeEggRarity(key)];
-      return `<button class="type-egg" data-buy-type="${key}" title="${rarity.name} type" style="border-color:${ELEMENTS[key].primary}66">
+      const price = apexRank ? typeEggApexPrice(key, apexRank) : (TYPE_EGG_PRICE[key] || 120);
+      const rarity = TYPE_EGG_RARITIES[apexRank || typeEggRarity(key)];
+      return `<button class="type-egg${apexRank ? ' apex' : ''}" data-buy-type="${key}"${apexRank ? ` data-buy-rank="${apexRank}"` : ''} title="${rarity.name} ${ELEMENTS[key].name} egg" style="--tier:${rarity.color};border-color:${apexRank ? `${rarity.color}99` : `${ELEMENTS[key].primary}66`}">
         <span class="te-art" style="--egg:${ELEMENTS[key].primary}"><i></i></span>
         <b><span class="te-dot" style="background:${rarity.color}"></span>${ELEMENTS[key].name}</b>
-        <span class="te-price">${price} 🪙</span>
+        ${apexRank ? `<span class="te-rank">${rarity.name}</span>` : ''}
+        <span class="te-price">${price.toLocaleString()} 🪙</span>
       </button>`;
     }).join('');
     typeShop.querySelectorAll('[data-buy-type]').forEach((btn) => {
       const key = btn.dataset.buyType;
-      btn.disabled = state.coins < (TYPE_EGG_PRICE[key] || 120);
-      btn.addEventListener('click', () => {
-        const res = Actions.buyTypeEgg(key);
-        if (res.ok) {
-          Sfx.coin();
-          toast(`${ELEMENTS[key].name} egg joined the Nest!`, '🥚');
-          App.openHatch(res.egg.id);
-        }
-      });
+      const rank = btn.dataset.buyRank || null;
+      if (key === pinned) btn.classList.add('apex-focus');
+      btn.disabled = state.coins < (rank ? typeEggApexPrice(key, rank) : (TYPE_EGG_PRICE[key] || 120));
+      btn.addEventListener('click', () => buyType(key, rank));
     });
     const more = root.querySelector('[data-type-more]');
     if (more) {
@@ -349,12 +452,7 @@ function nestScreen(root) {
     const empty = root.querySelector('[data-type-empty]');
     if (empty) {
       empty.hidden = matches.length !== 0;
-      if (matches.length === 0) {
-        const tierName = TYPE_EGG_RARITIES[typeFilter.rarity]?.name;
-        empty.textContent = tierName && typeFilter.rarity !== 'all'
-          ? `No type eggs at ${tierName} rank — a ${tierName} tier egg above hatches any type at that rank.`
-          : 'No type matches that search.';
-      }
+      if (matches.length === 0) empty.textContent = 'No type matches that search.';
     }
   }
 
@@ -471,7 +569,30 @@ function nestScreen(root) {
     return modal;
   }
 
+  /* Applies a deep link from the Types tab once the screen exists. */
+  function consumeApexFocus() {
+    const fresh = !!NEST_APEX_FOCUS;
+    const focus = NEST_APEX_FOCUS || readNestFocus();
+    NEST_APEX_FOCUS = null;
+    if (!focus || !ELEMENTS[focus.species] || !RARITY_APEX_KEYS.includes(focus.rank)) return;
+    typeFilter.rarity = focus.rank;
+    typeFilter.q = '';
+    typeFilter.pin = focus.species;
+    typeLimit = 60;
+    typeSearch.value = '';
+    root.querySelectorAll('[data-rarity]').forEach((b) => b.classList.toggle('on', b.dataset.rarity === focus.rank));
+    paintTypeShop();
+    requestAnimationFrame(() => {
+      const card = root.querySelector(`#nest-type-shop [data-buy-type="${focus.species}"]`);
+      if (!card) return;
+      card.scrollIntoView({ block: 'center' });
+      /* Only announce a jump the player just made, not a remembered one. */
+      if (fresh) toast(`${ELEMENTS[focus.species].name} ${TYPE_EGG_RARITIES[focus.rank].name} egg — tap to buy.`, '🥚');
+    });
+  }
+
   paint();
+  consumeApexFocus();
   const unsub = subscribeState(() => paint());
   return () => unsub();
 }

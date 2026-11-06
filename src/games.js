@@ -18,10 +18,11 @@ function gameOverlayShell(kind) {
   wrap.innerHTML = `
     <div class="game-top">
       <button class="icon-btn" data-quit aria-label="Quit game">${icon('close')}</button>
-      <div>
+      <div class="game-head">
         <h2>${info.title}</h2>
         <div class="tiny muted">${info.tag}</div>
       </div>
+      <button class="icon-btn layout-toggle" data-layout-toggle aria-label="Layout debug" title="Layout debug">⤢</button>
       <div class="gstat"><b data-score>0</b><span>Score</span></div>
     </div>
     <div class="game-board" data-board></div>
@@ -31,6 +32,14 @@ function gameOverlayShell(kind) {
     </div>`;
   app.appendChild(wrap);
   app.classList.add('game-open');
+  const layoutBtn = wrap.querySelector('[data-layout-toggle]');
+  const syncLayoutBtn = () => layoutBtn.classList.toggle('on', layoutDebugEnabled());
+  syncLayoutBtn();
+  mountLayoutDebug(wrap, layoutDebugEnabled());
+  layoutBtn.addEventListener('click', () => {
+    toggleLayoutDebug();
+    syncLayoutBtn();
+  });
   let closed = false;
   let cleanup = [];
   const close = () => {

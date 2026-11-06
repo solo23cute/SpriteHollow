@@ -34,6 +34,12 @@ const HOME_FREE_DECOR = [
   { id: 'free_banner', name: 'Wall Banner', icon: '🎏', cls: 'free-banner', spot: 2 },
   { id: 'free_mirror', name: 'Little Mirror', icon: '🪞', cls: 'free-mirror', spot: 0 },
   { id: 'free_lights', name: 'Fairy Lights', icon: '✨', cls: 'free-fairy', spot: 2 },
+  { id: 'free_lantern', name: 'Paper Lantern', icon: '🏮', cls: 'free-lantern', spot: 2 },
+  { id: 'free_books', name: 'Book Stack', icon: '📚', cls: 'free-books', spot: 0 },
+  { id: 'free_cushion', name: 'Floor Cushion', icon: '🪑', cls: 'free-cushion', spot: 1 },
+  { id: 'free_aquarium', name: 'Tiny Aquarium', icon: '🐠', cls: 'free-aquarium', spot: 1 },
+  { id: 'free_garland', name: 'Flower Garland', icon: '🌸', cls: 'free-garland', spot: 2 },
+  { id: 'free_clock', name: 'Wall Clock', icon: '🕰️', cls: 'free-clock', spot: 0 },
 ];
 
 function freeDecorPiece(id) {
