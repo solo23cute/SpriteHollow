@@ -30,6 +30,7 @@ html, body {
   margin: 0;
   height: 100%;
   overscroll-behavior: none;
+  background: #07060f;
 }
 
 body {
@@ -39,7 +40,7 @@ body {
     radial-gradient(1200px 700px at 12% -10%, rgba(124, 92, 255, 0.28), transparent 60%),
     radial-gradient(900px 600px at 100% 20%, rgba(255, 94, 178, 0.16), transparent 55%),
     radial-gradient(800px 800px at 50% 110%, rgba(60, 210, 190, 0.12), transparent 60%),
-    var(--bg);
+    color-mix(in srgb, var(--bg) 16%, #07060f);
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;

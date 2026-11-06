@@ -5,6 +5,11 @@
 - **Root-level QA screenshots are ignored too** (`/*.png` in `.gitignore`). Captures taken while testing sit at the repo root and stay local; shipped art lives under `assets/` and `src/`.
 - **Build steps:** bump `APP_VERSION` in `src/util.js`, `versionCode`/`versionName` in `android/AndroidManifest.xml`, and the `--version-code`/`--version-name` values in `android/build.sh`; bump `?v=` on every edited asset; then run `android/build.sh` with the release keystore, verify the signature, copy the result to `SpriteHollow-release.apk`, and add a changelog entry above with the version metadata.
 
+## Unreleased UI colour containment
+
+- A bright **Backdrop** pick in the personaliser no longer floods the page. `body`'s background was propagating to the canvas, so the colour painted everything outside the app frame; `html` now owns a dark canvas (`#07060f`) and the body's base layer is a 16% tint of the chosen backdrop, so the colour reads as a soft glow around the frame instead of a flat slab.
+- Not a release: `versionName`/`versionCode` are unchanged; `styles.css?v=4.9.12`.
+
 ## 4.9.9 Mini-game sprite animations
 
 - Every mini-game now moves: the player's sprite, guardian-duel art and the reward sprite breathe on a slow 3.2 s scale, while each game's pieces glint — falling treats and candies, beat notes, zombies, tower blocks, nests, ships, runners, cars, grids and duelers — and tappable pads and cards also glow, staggered so a board never pulses in unison.
