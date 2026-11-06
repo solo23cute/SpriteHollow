@@ -136,6 +136,8 @@ class CDP:
         if b'101' not in resp.split(b'\r\n')[0]:
             raise ConnectionError('devtools handshake failed: %r' % resp[:120])
         self.mid = 0
+        self.events = []
+        self.label = 'startup'
 
     def _frame(self, op, payload):
         head = bytearray([0x80 | op])
@@ -181,10 +183,34 @@ class CDP:
             if op != 1:
                 continue
             msg = json.loads(data.decode())
+            if 'id' not in msg and 'method' in msg:
+                self._record(msg)
+                continue
             if msg.get('id') == mid:
                 if 'error' in msg:
                     raise RuntimeError(msg['error'])
                 return msg.get('result')
+
+    def _record(self, msg):
+        """Collect error-level console output and uncaught exceptions."""
+        method = msg.get('method')
+        params = msg.get('params') or {}
+        if method == 'Runtime.consoleAPICalled':
+            kind = params.get('type')
+            if kind not in ('error', 'assert'):
+                return
+            text = ' '.join(str(a.get('value', a.get('description', '')))
+                            for a in params.get('args', []))
+            self.events.append((self.label, kind, text.strip()[:300] or '(empty)'))
+        elif method == 'Runtime.exceptionThrown':
+            details = params.get('exceptionDetails') or {}
+            exc = details.get('exception') or {}
+            text = exc.get('description') or details.get('text') or 'uncaught exception'
+            self.events.append((self.label, 'exception', str(text).splitlines()[0][:300]))
+        elif method == 'Log.entryAdded':
+            entry = params.get('entry') or {}
+            if entry.get('level') == 'error':
+                self.events.append((self.label, 'log', str(entry.get('text'))[:300]))
 
     def eval(self, expr, timeout=60):
         res = self.call('Runtime.evaluate',
@@ -281,6 +307,8 @@ def main():
     ap.add_argument('--shots', default='android',
                     help='prefix for saved screenshots, e.g. android or /tmp/shots/s')
     ap.add_argument('--no-shots', action='store_true')
+    ap.add_argument('--ignore-console', action='store_true',
+                    help='do not fail on console errors')
     args = ap.parse_args()
 
     wanted = ORDER if args.screens == 'all' else [s.strip() for s in args.screens.split(',') if s.strip()]
@@ -289,6 +317,9 @@ def main():
         sys.exit('Unknown screen(s): %s. Choose from %s.' % (', '.join(unknown), ', '.join(ORDER)))
 
     c = open_socket(find_adb(), args.port)
+    c.call('Runtime.enable')
+    c.call('Log.enable')
+    c.call('Log.clear')
     for _ in range(40):
         if c.eval("!!document.querySelector('.topbar')"):
             break
@@ -305,6 +336,7 @@ def main():
 
     results = []
     for name in wanted:
+        c.label = name
         if name == 'studio':
             c.eval("openStudioSheet()")
             for _ in range(60):
@@ -334,12 +366,24 @@ def main():
 
     c.call('Emulation.clearDeviceMetricsOverride')
 
+    print('\n== console errors ==')
+    if c.events:
+        for label, kind, text in c.events:
+            print('%-10s %-9s %s' % (label, kind, text))
+    else:
+        print('none')
+
     print('\n== smoke test verdict ==')
     failed = False
     for name, data in results:
         bad = verdict(name, data)
         failed = failed or bool(bad)
         print('%-10s %s' % (name, 'PASS' if not bad else 'FAIL (' + '; '.join(bad) + ')'))
+    if c.events and not args.ignore_console:
+        print('console   FAIL (%d error%s)' % (len(c.events), '' if len(c.events) == 1 else 's'))
+        failed = True
+    else:
+        print('console   PASS' if not c.events else 'console   PASS (ignored)')
     print('OVERALL:', 'FAIL' if failed else 'PASS')
     return 1 if failed else 0
 
