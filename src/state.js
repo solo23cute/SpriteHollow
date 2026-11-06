@@ -87,7 +87,7 @@ function freshState() {
     coins: 160,
     sprites: [],
     activeId: null,
-    theme: { ui: 'prism', scene: 'grove', sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true },
+    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true },
     world: { climate: 'temperate', weather: null },
     wardrobe: [],
     customClothes: [],
@@ -238,6 +238,9 @@ function loadState() {
     merged.theme.voiceType = ['female', 'male'].includes(merged.theme.voiceType) ? merged.theme.voiceType : 'female';
     merged.theme.language = ['en', 'es', 'fr'].includes(merged.theme.language) ? merged.theme.language : 'en';
     merged.theme.captions = merged.theme.captions !== false;
+    if (typeof UI_FONTS !== 'undefined' && !UI_FONTS[merged.theme.font]) merged.theme.font = 'rounded';
+    if (typeof THEME_GLOWS !== 'undefined' && !THEME_GLOWS[merged.theme.glow]) merged.theme.glow = 'soft';
+    if (typeof THEME_LOADERS !== 'undefined' && !THEME_LOADERS[merged.theme.loader]) merged.theme.loader = 'stars';
     merged.customClothes = (Array.isArray(parsed.customClothes) ? parsed.customClothes : []).map(normalizeCustomCloth);
     merged.customScenes = (Array.isArray(parsed.customScenes) ? parsed.customScenes : []).map(normalizeCustomScene);
     merged.customScenes.forEach(registerCustomScene);

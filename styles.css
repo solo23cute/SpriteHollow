@@ -3134,3 +3134,54 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .ach-only { flex: 0 0 auto; white-space: nowrap; }
 .ach-only.on { border-color: var(--gold, #ffd166); background: rgba(255, 209, 102, .16); color: var(--text); }
 .ach-empty { margin: 0; }
+
+/* ---------- theme glow, extra fonts and loader patterns ---------- */
+.theme-grid { grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); }
+.theme-swatch span { font-size: 7.5px; }
+.theme-extra { margin-top: 8px; }
+.theme-extra .style-picker { flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+body[data-glow="soft"] .btn-primary,
+body[data-glow="soft"] .theme-swatch.on { box-shadow: 0 8px 22px -14px var(--accent); }
+body[data-glow="neon"] .btn-primary,
+body[data-glow="neon"] .theme-swatch.on {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 85%, transparent),
+              0 0 40px color-mix(in srgb, var(--accent-2) 50%, transparent);
+}
+body[data-glow="aurora"] .btn-primary,
+body[data-glow="aurora"] .theme-swatch.on {
+  box-shadow: 0 0 24px -6px color-mix(in srgb, var(--accent) 70%, transparent),
+              0 0 46px -12px var(--accent-2);
+}
+body[data-glow="ember"] .btn-primary,
+body[data-glow="ember"] .theme-swatch.on {
+  box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--accent-2) 80%, transparent);
+}
+body[data-glow="none"] .btn-primary,
+body[data-glow="none"] .theme-swatch.on { box-shadow: none; }
+body { letter-spacing: var(--letter-spacing, 0em); }
+.load-confetti {
+  position: absolute; top: -14px; width: 6px; height: 11px; border-radius: 2px;
+  opacity: .9; animation-name: load-confetti-fall; animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes load-confetti-fall {
+  0% { transform: translateY(0) rotate(0); opacity: 0; }
+  12% { opacity: .95; }
+  100% { transform: translateY(440px) rotate(460deg); opacity: 0; }
+}
+.load-orbit {
+  position: absolute; inset: 0; margin: auto; width: var(--ring, 64px); height: var(--ring, 64px);
+  border-radius: 50%; border: 2px solid color-mix(in srgb, var(--load-accent) 60%, transparent);
+  border-top-color: var(--load-accent2); opacity: .7;
+  animation: load-orbit-spin 4.5s linear infinite;
+}
+@keyframes load-orbit-spin { to { transform: rotate(360deg); } }
+.load-pulse {
+  position: absolute; inset: 0; margin: auto; width: 92px; height: 92px; border-radius: 50%;
+  border: 2px solid var(--load-accent);
+  animation: load-pulse-out 2.6s ease-out infinite;
+}
+@keyframes load-pulse-out {
+  0% { transform: scale(.55); opacity: .55; }
+  100% { transform: scale(2.8); opacity: 0; }
+}

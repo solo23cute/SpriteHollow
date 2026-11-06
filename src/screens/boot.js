@@ -16,15 +16,20 @@ function showBootLoading(done) {
   }
   const reduce = document.body.classList.contains('reduce-motion');
   const duration = reduce ? 420 : 1500;
+  const pal = typeof themePalette === 'function' && typeof state !== 'undefined'
+    ? themePalette(state.theme)
+    : { bg: '#0b0a16', bg2: '#1b1740', accent: '#8b7bff', accent2: '#ff7ac8', loaderKey: 'stars' };
+  const sky = typeof themeLoaderHTML === 'function' ? themeLoaderHTML(pal.loaderKey, 26) : '';
   const root = document.createElement('div');
   root.className = 'boot-screen';
+  root.style.setProperty('--boot-bg', pal.bg);
+  root.style.setProperty('--boot-bg2', pal.bg2);
+  root.style.setProperty('--boot-accent', pal.accent);
+  root.style.setProperty('--boot-accent2', pal.accent2);
+  root.style.setProperty('--boot-glow', pal.accent);
   root.setAttribute('role', 'status');
   root.setAttribute('aria-live', 'polite');
-  root.innerHTML = `<div class="boot-stars" aria-hidden="true">
-      <span style="left:8%;top:14%">✦</span><span style="left:22%;top:38%;animation-delay:.4s">✧</span>
-      <span style="left:74%;top:18%;animation-delay:.7s">✦</span><span style="left:88%;top:44%;animation-delay:1s">✧</span>
-      <span style="left:36%;top:72%;animation-delay:.2s">✦</span><span style="left:66%;top:66%;animation-delay:.9s">✧</span>
-    </div>
+  root.innerHTML = `<div class="boot-sky" aria-hidden="true">${sky}</div>
     <div class="boot-inner">
       <div class="boot-mark">${icon('sparkle')}</div>
       <h1 class="boot-title">Sprite <em>Hollow</em></h1>

@@ -445,3 +445,29 @@ html, body, #app, .shell, .screen { max-width: 100%; }
 /* Mini-games cover the whole screen, including the safe areas. */
 .game-overlay { position: fixed; inset: 0; z-index: 96; }
 .game-overlay .game-board { border-radius: 0; }
+
+/* The boot splash paints itself with the player's theme and loading pattern. */
+.boot-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.boot-screen {
+  background: radial-gradient(120% 90% at 50% 10%,
+    color-mix(in srgb, var(--boot-bg2, #1b1740) 88%, var(--boot-accent, #8b7bff)) 0%,
+    var(--boot-bg, #0b0a16) 58%, #05040c 100%);
+}
+.boot-title em { color: var(--boot-accent2, #ff7ac8); }
+.boot-mark {
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--boot-accent, #8b7bff) 32%, transparent),
+    color-mix(in srgb, var(--boot-accent2, #ff7ac8) 22%, transparent));
+  border-color: color-mix(in srgb, var(--boot-accent, #8b7bff) 45%, transparent);
+  box-shadow: 0 0 40px -8px var(--boot-glow, var(--boot-accent, #8b7bff));
+}
+.boot-bar i { background: linear-gradient(90deg, var(--boot-accent, #8b7bff), var(--boot-accent2, #ff7ac8), var(--boot-glow, #ffd166)); }
+
+/* Short dialogs sit centred in their full-screen panel; long ones still
+   scroll from the top because the spacers collapse to zero first. */
+.modal { display: flex; flex-direction: column; }
+.modal::before,
+.modal::after { content: ''; flex: 1 1 auto; }
+.modal > .between,
+.modal-body,
+.modal .actions { flex: 0 0 auto; }

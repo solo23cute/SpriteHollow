@@ -799,6 +799,52 @@ function openStudioSheet(opts = {}) {
           Sfx.click();
         });
       });
+      const ensureThemeExtras = () => {
+        const grid = root.querySelector('[data-themes]');
+        if (!grid || root.querySelector('.theme-extra')) return;
+        const extras = document.createElement('div');
+        extras.className = 'theme-extra';
+        extras.innerHTML = '<div class="style-picker" data-glows aria-label="Glow style"></div><div class="style-picker" data-loaders aria-label="Loading pattern"></div><button class="btn btn-soft btn-sm btn-block" type="button" data-theme-surprise style="margin-top:8px">🎲 Surprise me</button>';
+        grid.insertAdjacentElement('afterend', extras);
+      };
+      const paintThemeExtras = () => {
+        ensureThemeExtras();
+        const glowWrap = root.querySelector('[data-glows]');
+        const loaderWrap = root.querySelector('[data-loaders]');
+        if (glowWrap) {
+          glowWrap.innerHTML = Object.entries(THEME_GLOWS).map(([key, glow]) => `<button class="style-opt ${(state.theme.glow || 'soft') === key ? 'on' : ''}" data-glow="${key}">${glow.name}</button>`).join('');
+          glowWrap.querySelectorAll('[data-glow]').forEach((b) => b.addEventListener('click', () => {
+            Actions.setTheme({ glow: b.dataset.glow });
+            applyTheme();
+            paintThemeExtras();
+            Sfx.click();
+          }));
+        }
+        if (loaderWrap) {
+          loaderWrap.innerHTML = Object.entries(THEME_LOADERS).map(([key, loader]) => `<button class="style-opt ${(state.theme.loader || 'stars') === key ? 'on' : ''}" data-loader="${key}">${loader.icon} ${loader.name}</button>`).join('');
+          loaderWrap.querySelectorAll('[data-loader]').forEach((b) => b.addEventListener('click', () => {
+            Actions.setTheme({ loader: b.dataset.loader });
+            applyTheme();
+            paintThemeExtras();
+            if (typeof showHollowLoading === 'function') showHollowLoading({ duration: 1400 });
+            Sfx.click();
+          }));
+        }
+        const surprise = root.querySelector('[data-theme-surprise]');
+        if (surprise) {
+          surprise.onclick = () => {
+            surpriseTheme();
+            pendingFont = state.theme.font || 'rounded';
+            pendingCustom = { ...(state.theme.custom || {}) };
+            root.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('on', b.dataset.theme === state.theme.ui));
+            renderPersonaliser();
+            paintThemeExtras();
+            paint();
+            Sfx.win();
+          };
+        }
+      };
+      paintThemeExtras();
       root.querySelectorAll('[data-scene]').forEach((b) => {
         b.addEventListener('click', () => {
           if (b.disabled) {

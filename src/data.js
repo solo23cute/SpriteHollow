@@ -2537,6 +2537,12 @@ const THEMES = {
   candy: { name: 'Candy', accent: '#ff6bc1', accent2: '#ffb86b', bg: '#160b18', bg2: '#25102a', text: '#fff4fb', muted: '#c29bb9', swatch: ['#ff6bc1', '#ffb86b'] },
   tide: { name: 'Tide', accent: '#38bdf8', accent2: '#2dd4bf', bg: '#04111a', bg2: '#08202e', text: '#effbff', muted: '#8fb3c4', swatch: ['#38bdf8', '#2dd4bf'] },
   sunset: { name: 'Sunset', accent: '#f97362', accent2: '#fbbf24', bg: '#150a0c', bg2: '#241216', text: '#fff3ec', muted: '#c7a49b', swatch: ['#f97362', '#fbbf24'] },
+  ember: { name: 'Ember', accent: '#ff7a3d', accent2: '#ffd166', bg: '#140a06', bg2: '#24130b', text: '#fff5ea', muted: '#c9a48a', swatch: ['#ff7a3d', '#ffd166'] },
+  lagoon: { name: 'Lagoon', accent: '#22d3ee', accent2: '#818cf8', bg: '#05121a', bg2: '#0a2030', text: '#ecfeff', muted: '#8ab4c4', swatch: ['#22d3ee', '#818cf8'] },
+  orchid: { name: 'Orchid', accent: '#c084fc', accent2: '#f472b6', bg: '#120a1c', bg2: '#201230', text: '#faf5ff', muted: '#b6a2ce', swatch: ['#c084fc', '#f472b6'] },
+  meadow: { name: 'Meadow', accent: '#84cc16', accent2: '#22c55e', bg: '#0a1207', bg2: '#14220d', text: '#f7fee7', muted: '#a8bf92', swatch: ['#84cc16', '#22c55e'] },
+  midnight: { name: 'Midnight', accent: '#60a5fa', accent2: '#a78bfa', bg: '#070b18', bg2: '#0f1730', text: '#eff6ff', muted: '#93a4c8', swatch: ['#60a5fa', '#a78bfa'] },
+  rose: { name: 'Rose', accent: '#fb7185', accent2: '#fda4af', bg: '#170a0e', bg2: '#281118', text: '#fff1f2', muted: '#c9a3ac', swatch: ['#fb7185', '#fda4af'] },
 };
 const THEME_KEYS = Object.keys(THEMES);
 

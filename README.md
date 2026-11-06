@@ -19,6 +19,13 @@
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
 
+## 4.9.23 Eleven themes, every font, glows, loaders and Surprise me
+- The UI now carries **11 colour themes**, **10 font stacks**, **5 glow styles** (Soft, Neon, Aurora, Ember, off) and **5 loading patterns** (Starlight, Pixel rain, Orbit rings, Confetti, Pulse). Glow and loading pattern live under Studio -> UI theme, and the theme grid reflows for the extra swatches.
+- **🎲 Surprise me** rolls a theme, font, glow, loading pattern and a fresh accent pair in one tap and applies it immediately.
+- The **boot splash and the Hollow loading screen** now paint with your own backdrop, panel and accent colours plus the chosen pattern and glow, instead of the fixed default gradient.
+- Short confirmation dialogs are vertically centred inside the full-screen modal, while long ones still scroll from the top.
+- `versionName 4.9.23` / `versionCode 151`; `styles.css?v=4.9.38`, `styles-hollow-home.css?v=96`, `data.js`/`ui.js`/`state.js`/`boot.js`/`loading.js`/`studio.js?v=4.9.23`.
+
 ## 4.9.22 Full-screen menus and a filterable achievement panel
 - **Every menu, the induction tour and every mini-game now fill the screen**: sheets, modals and `openModal` dialogs stretch edge to edge with safe-area padding and a readable 720px column inside, the tour card uses that full height, and the game overlay is fixed to the viewport.
 - The Activities **achievements panel** gains a search box and a **Played only** toggle, and its header now shows the completion percentage and the **total coins still available** alongside the earned/total count.

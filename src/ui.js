@@ -231,6 +231,30 @@ const UI_FONTS = {
   terminal: { name: 'Terminal', stack: '"Cascadia Mono", Consolas, ui-monospace, monospace' },
   soft: { name: 'Soft', stack: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif' },
   loud: { name: 'Loud', stack: '"Arial Black", "Segoe UI Black", system-ui, sans-serif' },
+  pixel: { name: 'Pixel', stack: '"Courier New", ui-monospace, monospace', spaced: true },
+  hand: { name: 'Handwritten', stack: '"Comic Sans MS", "Chalkboard SE", "Segoe Print", cursive' },
+  elegant: { name: 'Elegant', stack: '"Didot", "Playfair Display", "Times New Roman", serif' },
+  condensed: { name: 'Condensed', stack: '"Arial Narrow", "Roboto Condensed", "Segoe UI", sans-serif' },
+};
+
+/* Glow styles: how much light the accent throws around buttons, cards and the
+   loading screen. `none` keeps everything flat. */
+const THEME_GLOWS = {
+  soft: { name: 'Soft glow', strength: 0.45 },
+  neon: { name: 'Neon', strength: 1 },
+  aurora: { name: 'Aurora', strength: 0.75 },
+  ember: { name: 'Ember', strength: 0.6 },
+  none: { name: 'No glow', strength: 0 },
+};
+
+/* Loading patterns. The boot splash and the Hollow loading card both use the
+   chosen pattern, painted with the player's own colours. */
+const THEME_LOADERS = {
+  stars: { name: 'Starlight', icon: '✦' },
+  rain: { name: 'Pixel rain', icon: '🌧' },
+  orbit: { name: 'Orbit rings', icon: '🪐' },
+  confetti: { name: 'Confetti', icon: '🎉' },
+  pulse: { name: 'Pulse', icon: '💫' },
 };
 
 const UI_PRESET_COLOURS = ['#8b7bff', '#5ad6ff', '#38bdf8', '#2dd4bf', '#4ade80', '#a3e635', '#ffd166', '#ff9a3c', '#f97362', '#ff6bc1', '#ff7ac8', '#e8e6f0'];
@@ -264,6 +288,8 @@ function setThemeVars(theme) {
   const bg = themeDarken(themeHex(custom.bg, t.bg), 0.02);
   const bg2 = themeDarken(themeHex(custom.bg2, t.bg2), 0.04);
   const font = UI_FONTS[theme.font] || UI_FONTS.rounded;
+  const glow = THEME_GLOWS[theme.glow] || THEME_GLOWS.soft;
+  const loader = THEME_LOADERS[theme.loader] || THEME_LOADERS.stars;
   const root = document.documentElement.style;
   root.setProperty('--accent', accent);
   root.setProperty('--accent-2', accent2);
@@ -274,6 +300,12 @@ function setThemeVars(theme) {
   root.setProperty('--panel', `color-mix(in srgb, ${bg2} 78%, transparent)`);
   root.setProperty('--font', font.stack);
   root.setProperty('--display', font.stack);
+  root.setProperty('--glow', accent);
+  root.setProperty('--glow-2', accent2);
+  root.setProperty('--glow-strength', String(glow.strength));
+  root.setProperty('--letter-spacing', font.spaced ? '0.04em' : '0em');
+  document.body.dataset.glow = THEME_GLOWS[theme.glow] ? theme.glow : 'soft';
+  document.body.dataset.loader = THEME_LOADERS[theme.loader] ? theme.loader : 'stars';
   document.body.classList.toggle('reduce-motion', theme.motion === false);
   document.body.dataset.haptics = theme.haptics === false ? 'off' : 'on';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
@@ -320,4 +352,72 @@ function moodChip(sprite) {
 function stageLabel(sprite) {
   if (!sprite) return '';
   return { egg: 'Egg', baby: 'Baby', juvenile: 'Juvenile', sprite: 'Teen', youngadult: 'Young Adult', midadult: 'Mid-Adult', highadult: 'High Adult', elder: 'Elderly', ancient: 'Ancient', sensei: 'Sensei' }[sprite.stage] || 'Baby';
+}
+
+/* Resolve the active theme into the flat colours the boot and loading screens
+   paint with, so both always match the app the player chose. */
+function themePalette(theme) {
+  const t = (typeof THEMES !== 'undefined' && THEMES[theme && theme.ui]) || (typeof THEMES !== 'undefined' ? THEMES.prism : null);
+  const custom = theme && theme.custom && typeof theme.custom === 'object' ? theme.custom : {};
+  if (!t) return { bg: '#0b0a16', bg2: '#1b1740', accent: '#8b7bff', accent2: '#ff7ac8', glowKey: 'soft', loaderKey: 'stars' };
+  return {
+    bg: themeDarken(themeHex(custom.bg, t.bg), 0.02),
+    bg2: themeDarken(themeHex(custom.bg2, t.bg2), 0.04),
+    accent: themeHex(custom.accent, t.accent),
+    accent2: themeHex(custom.accent2, t.accent2),
+    glowKey: THEME_GLOWS[theme && theme.glow] ? theme.glow : 'soft',
+    loaderKey: THEME_LOADERS[theme && theme.loader] ? theme.loader : 'stars',
+  };
+}
+
+function themeLoaderHTML(kind, count) {
+  const key = typeof THEME_LOADERS !== 'undefined' && THEME_LOADERS[kind] ? kind : 'stars';
+  const n = count || 24;
+  const seq = Array.from({ length: n }, (_, i) => i);
+  if (key === 'rain') {
+    return seq.map((i) => `<span class="load-rain" style="left:${(i * 41 + 3) % 99}%;height:${9 + (i % 5) * 4}px;animation-delay:${((i * 0.19) % 1.4).toFixed(2)}s;animation-duration:${(0.75 + (i % 4) * 0.18).toFixed(2)}s"></span>`).join('');
+  }
+  if (key === 'confetti') {
+    const tints = ['var(--load-accent)', 'var(--load-accent2)', 'var(--load-glow)'];
+    return seq.map((i) => `<span class="load-confetti" style="left:${(i * 37 + 5) % 97}%;background:${tints[i % 3]};animation-delay:${((i * 0.13) % 2).toFixed(2)}s;animation-duration:${(1.6 + (i % 5) * 0.3).toFixed(2)}s"></span>`).join('');
+  }
+  if (key === 'orbit') {
+    return [0, 1, 2, 3].map((i) => `<span class="load-orbit" style="--ring:${64 + i * 30}px;animation-delay:${(i * 0.45).toFixed(2)}s"></span>`).join('');
+  }
+  if (key === 'pulse') {
+    return [0, 1, 2].map((i) => `<span class="load-pulse" style="animation-delay:${(i * 0.75).toFixed(2)}s"></span>`).join('');
+  }
+  return seq.map((i) => {
+    const glyph = i % 3 === 0 ? '✦' : i % 3 === 1 ? '✧' : '·';
+    return `<span class="load-star" style="left:${(i * 37 + 11) % 96}%;top:${(i * 53 + 7) % 92}%;font-size:${7 + (i % 4) * 2}px;animation-delay:${((i * 0.37) % 3).toFixed(2)}s">${glyph}</span>`;
+  }).join('');
+}
+
+/* Surprise me: pick a theme, font, glow, loading pattern and a fresh pair of
+   accent colours, then apply the whole look at once. */
+function surpriseTheme() {
+  const themeKeys = typeof THEME_KEYS !== 'undefined' ? THEME_KEYS : ['prism'];
+  const fontKeys = Object.keys(UI_FONTS);
+  const glowKeys = Object.keys(THEME_GLOWS);
+  const loaderKeys = Object.keys(THEME_LOADERS);
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const ui = pick(themeKeys);
+  const base = THEMES[ui] || THEMES.prism;
+  const accent = pick(UI_PRESET_COLOURS);
+  const accent2 = pick(UI_PRESET_COLOURS.filter((hex) => hex !== accent));
+  const custom = {
+    accent,
+    accent2,
+    bg: mix(base.bg, accent, 0.14),
+    bg2: mix(base.bg2, accent2, 0.12),
+  };
+  const font = pick(fontKeys);
+  const glow = pick(glowKeys);
+  const loader = pick(loaderKeys);
+  if (typeof Actions !== 'undefined' && Actions.setTheme) Actions.setTheme({ ui, font, glow, loader, custom });
+  if (typeof applyTheme === 'function') applyTheme();
+  if (typeof toast === 'function') {
+    toast(`Surprise! ${base.name} · ${UI_FONTS[font].name} · ${THEME_GLOWS[glow].name}`, '🎲');
+  }
+  return { ui, font, glow, loader, custom };
 }
