@@ -212,7 +212,7 @@ function hollowScreen(root) {
         <button class="icon-btn" data-open-detail aria-label="Sprite details">${icon('chevron')}</button>
       </div>
       <div class="hollow-quick">
-        <button class="chip" type="button" data-world title="Change the season and weather">${seasonOf().icon} ${esc(seasonLabel(seasonOf(), state.world?.climate))} · ${esc(CLIMATES[state.world?.climate]?.name || 'Temperate')}</button>
+        <button class="chip" type="button" data-world title="Change the season and weather">${seasonOf().icon} ${esc(seasonLabel(seasonOf(), state.world?.climate))} · ${esc(CLIMATES[state.world?.climate]?.name || 'Temperate')} · change</button>
         <button class="chip weather-chip" type="button" data-weather title="Change the Hollow weather">${currentWeather().icon} ${currentWeather().name} · change</button>
         <button class="chip habitat-chip" type="button" data-habitat title="${esc(hab0.scene.habitat)} habitat — ${hab0.scene.name}">${hab0.scene.emoji} ${esc(hab0.scene.habitat)} · +${hab0.percent}% XP</button>
         <button class="chip" type="button" data-warm title="Warm clothes" hidden></button>
@@ -484,7 +484,7 @@ function hollowScreen(root) {
     if (sky) sky.textContent = phase.key === 'night' ? '🌙' : phase.key === 'day' ? '☀️' : phase.key === 'dawn' ? '🌅' : '🌇';
     const worldChip = root.querySelector('[data-world]');
     if (worldChip) {
-      worldChip.textContent = `${season.icon} ${seasonLabel(season, climate)} · ${CLIMATES[climate]?.name || 'Temperate'}`;
+      worldChip.textContent = `${season.icon} ${seasonLabel(season, climate)} · ${CLIMATES[climate]?.name || 'Temperate'} · change`;
       worldChip.title = `Change the season and weather. ${CLIMATES[climate]?.blurb || ''}`;
     }
     const weatherChip = root.querySelector('[data-weather]');
