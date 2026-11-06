@@ -1043,7 +1043,7 @@ function openStudioSheet(opts = {}) {
           <span class="cloth-preview-copy">
             <b>${esc(draft.name)}</b>
             <span>${CUSTOM_CLOTH_STYLES[draft.style].name} · ${CUSTOM_CLOTH_PATTERNS[draft.pattern]} · ${CUSTOM_CLOTH_SIZES[draft.stitch].name}</span>
-            <i class="tiny muted">Preview only — press Add clothes to keep it</i>
+            <i class="tiny muted">Preview only — press ${editingClothId ? 'Save changes' : 'Add clothes'} to ${editingClothId ? 'apply it' : 'keep it'}</i>
           </span>`;
       };
       const CLOTH_FIELDS = {
