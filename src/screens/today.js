@@ -13,6 +13,7 @@ function todayScreen(root) {
       <span class="chip">${icon('star')} <span data-streak-chip>0</span> day streak</span>
     </div>
     <div data-new-friend></div>
+    <div data-reminders></div>
     <div data-checkin></div>
     <div data-week-track></div>
     <div data-weekly-event></div>
@@ -120,6 +121,41 @@ function todayScreen(root) {
         </button>
         <div class="tiny muted" style="text-align:center;margin-top:7px">${win.claimed ? `Streak ${streak} days · ${snackCountText}` : `45% chance of a pantry snack · ${snackCountText}`}</div>
       </div>`;
+
+    /* One list for everything still owed today: the open check-in window and
+       every awake sprite that has dropped below a comfortable need. */
+    const careWords = { hunger: 'is hungry', energy: 'is sleepy', joy: 'is bored', clean: 'is grubby' };
+    const needy = grownSprites()
+      .filter((s) => s && !s.asleep && s.needs)
+      .map((s) => {
+        const low = typeof Voice !== 'undefined' && Voice.lowestNeed ? Voice.lowestNeed(s) : null;
+        return low && low.value < 30 ? { s, low } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.low.value - b.low.value);
+    const reminderRows = [];
+    if (!win.claimed) {
+      reminderRows.push(`<button class="reminder-row" data-reminder-checkin>
+        <span class="reminder-ico">${win.icon}</span>
+        <span class="reminder-main"><b>Check in now</b><span>${win.label} window · +${preview} coins</span></span>
+        <span class="go">${icon('chevron')}</span></button>`);
+    }
+    needy.slice(0, 4).forEach(({ s, low }) => {
+      reminderRows.push(`<button class="reminder-row" data-reminder-care="${s.id}">
+        <span class="reminder-ico">${s.asleep ? '💤' : '💛'}</span>
+        <span class="reminder-main"><b>${esc(displayName(s))} ${careWords[low.key] || 'needs care'}</b><span>${low.key} ${low.value}/100</span></span>
+        <span class="go">${icon('chevron')}</span></button>`);
+    });
+    if (needy.length > 4) {
+      reminderRows.push(`<div class="tiny muted" style="text-align:center">and ${needy.length - 4} more sprite${needy.length - 4 === 1 ? '' : 's'} need care</div>`);
+    }
+    root.querySelector('[data-reminders]').innerHTML = reminderRows.length
+      ? `<div class="card reminder-card">
+          <div class="between"><div><div class="eyebrow">Notifications</div><b style="font-size:13px">🛎️ Reminders</b></div>
+          <span class="chip">${reminderRows.length} to do</span></div>
+          <div class="reminder-list">${reminderRows.join('')}</div>
+        </div>`
+      : `<div class="card reminder-card all-done"><b style="font-size:12.5px">🛎️ All caught up</b><span class="tiny muted">Every sprite is fed, rested, happy and clean, and every check-in is claimed.</span></div>`;
 
     const weekSlots = c.weekSlots || 0;
     root.querySelector('[data-week-track]').innerHTML = `
@@ -271,6 +307,13 @@ function todayScreen(root) {
   }
 
   root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-reminder-checkin]')) {
+      const real = root.querySelector('button[data-checkin]');
+      if (real && !real.disabled) real.click();
+      return;
+    }
+    const reminderCare = e.target.closest('[data-reminder-care]');
+    if (reminderCare) { App.openDetail(reminderCare.dataset.reminderCare); return; }
     const checkin = e.target.closest('[data-checkin]');
     if (checkin && !checkin.disabled) {
       const res = Actions.checkIn();
