@@ -2648,6 +2648,35 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .need-label { font-size: 10px; }
   .need-label b { font-size: 10.5px; }
   .hollow-quick .chip { font-size: 10px; padding: 6px 11px; }
+  /* Collection cards carry more art and padding on a desktop. */
+  .collection-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .sprite-card { padding: 12px 12px 13px; border-radius: 22px; }
+  .sprite-card .sc-art { height: 120px; }
+  .sprite-card .sc-art svg { width: 120px; height: 120px; }
+  .sprite-card .sc-name { font-size: 14px; }
+  .sprite-card .sc-meta { font-size: 10.5px; }
+  .sprite-card .lv { font-size: 10px; }
+  .sprite-card .sc-badges .chip { font-size: 9px; }
+  /* The Studio opens as a sheet: widen its body and scale the pickers so it
+     doesn't sit as a phone-width strip in the middle of a desktop window. */
+  .sheet:has([data-preview-wrap]) { max-width: min(100%, 680px); }
+  .sheet:has([data-preview-wrap]) .section-title { margin: 22px 2px 11px; }
+  .sheet:has([data-preview-wrap]) .section-title h2 { font-size: 14px; }
+  .sheet:has([data-preview-wrap]) .section-title span { font-size: 12px; }
+  .sheet:has([data-preview-wrap]) .style-opt { min-width: 74px; padding: 11px 12px; font-size: 11.5px; }
+  .sheet:has([data-preview-wrap]) .style-opt .sw { width: 28px; height: 28px; }
+  .sheet:has([data-preview-wrap]) .custom-maker { padding: 14px; }
+}
+
+/* Short laptop windows (768-820px tall) keep the wide layout but compact the
+   dock and stage floor, so Home still fits without scrolling. */
+@media (min-width: 900px) and (max-height: 820px) {
+  .stage-wrap { flex-basis: 200px; min-height: 200px; }
+  .care-dock { padding: 8px; gap: 5px; margin: 8px 0 12px; }
+  .care-btn { min-height: 50px; font-size: 9.5px; gap: 4px; padding: 6px 4px 5px; }
+  .care-btn .cb-ico { width: 24px; height: 24px; border-radius: 8px; }
+  .care-btn svg { width: 15px; height: 15px; }
+  .dock-label { font-size: 7px; }
 }
 
 /* ---------- mini-game sprite animation layer ----------

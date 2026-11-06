@@ -1,11 +1,14 @@
 ## Release builds
 
-- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.10` / `versionCode 139` as of the newest entry below).
+- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.11` / `versionCode 140` as of the newest entry below).
 - **Per-version archives stay local.** `SpriteHollow-v<version>-release.apk` files are matched by `.gitignore` (`SpriteHollow-v*-release.apk`) and are never pushed, so each release does not add roughly 850 KB of superseded binaries to history. The `v4.5.1`, `v4.7.1` and `v4.9.8` archives predate that rule and are still tracked; delete them deliberately if you want one policy everywhere.
 - **Root-level QA screenshots are ignored too** (`/*.png` in `.gitignore`). Captures taken while testing sit at the repo root and stay local; shipped art lives under `assets/` and `src/`.
 - **Build steps:** bump `APP_VERSION` in `src/util.js`, `versionCode`/`versionName` in `android/AndroidManifest.xml`, and the `--version-code`/`--version-name` values in `android/build.sh`; bump `?v=` on every edited asset; then run `android/build.sh` with the release keystore, verify the signature, copy the result to `SpriteHollow-release.apk`, and add a changelog entry above with the version metadata.
 
-## 4.9.10 Contained UI colours, readable samples
+## 4.9.11 Home fits short desktop windows
+- Home now **fits a short desktop window without scrolling**: inside the 820px column the stage is the flexible element (`flex: 1 1 220px`), so it grows to fill a tall window and gives height back at 800px tall instead of pushing the care dock under the tab bar.
+- Short laptop windows (under 820px tall) compact the dock instead of scrolling: 50px care buttons, 8px dock padding, 24px icons and a 200px stage floor, so Home still fits a 768px-tall screen.
+- The **Collection** and **Studio** scale up in that column too: collection cards go to a 180px minimum with 12px gaps, 120px art, 14px names and 22px corners, and the Studio sheet widens from 460px to 680px with larger section headings, pickers and swatches.
 
 - A bright **Backdrop** pick in the personaliser no longer floods the page. `body`'s background was propagating to the canvas, so the colour painted everything outside the app frame; `html` now owns a dark canvas (`#07060f`) and the body's base layer is a 16% tint of the chosen backdrop, so the colour reads as a soft glow around the frame instead of a flat slab.
 - The personaliser's **Dark** and **Light** samples now hold their contrast whatever colours are picked: both cards sit on controlled surfaces tinted by the pick (26%/22% dark, 9%/12% light), the sample copy is 82% white, and the Primary button takes white or near-black text from the accent pair's luminance and nudges each gradient stop until it clears 4.5:1.
@@ -15,7 +18,7 @@
 - The Studio now warns under the samples when the chosen accent is too close to the backdrop and panel colours: the Ghost and Chip pills only tint the card at 18%/22%, so those pairs melt them into it. The check composites the pill fill and flags either pill that drops under 1.2:1 against the card (or whose label falls under 4.5:1). Tapping the strip lifts the failing accent toward white until the pills separate again — preview only, nothing reaches the app until Apply.
 - The Home screen's season chip (**🍂 Autumn · Temperate**) now opens the **Hollow sky** picker instead of dropping you into the whole Studio, so the season is one tap away: Auto, Spring, Summer, Autumn or Winter, with the weather row right underneath. The chip now ends in **· change**, matching the weather chip, so it reads as tappable.
 - The game is now **full-bleed at every size**, the way the loading screen is: `.app` and `.portal` are `100vw × 100dvh` with no capped 460/660/720px frame, no rounded border and no drop shadow, so the main UI uses the whole screen instead of floating as a phone-shaped panel. On very wide screens the shell stays full-bleed but its content keeps an 820px centred column — screens and the top bar share it and the tab bar pulls its insets in to match — so cards and tabs stop stretching across a desktop. Inside that column the Home screen scales up too: a stage with 30px corners that grows to fill a tall window and keeps a 220px floor on a short one, so Home fits an 800px-tall desktop without scrolling, a roomier care dock (12px padding, 60px buttons, 30px icons, 8px gaps), wider screen and quick-chip padding, 7px need bars, and roaming sprites rendered 1.5× larger through a `--sprite-scale` custom property, so they re-scale on a window resize instead of waiting for a re-render.
-- `versionName 4.9.10` / `versionCode 139`; `styles.css?v=4.9.24`, `studio.js?v=4.9.8`, `screens/hollow.js?v=4.8.4`, `ui.js?v=4.8.1`, `util.js?v=4.9.10`.
+- `versionName 4.9.11` / `versionCode 140`; `styles.css?v=4.9.25`, `studio.js?v=4.9.8`, `screens/hollow.js?v=4.8.4`, `ui.js?v=4.8.1`, `util.js?v=4.9.11`.
 
 ## 4.9.9 Mini-game sprite animations
 
