@@ -804,7 +804,7 @@ function openStudioSheet(opts = {}) {
         if (!grid || root.querySelector('.theme-extra')) return;
         const extras = document.createElement('div');
         extras.className = 'theme-extra';
-        extras.innerHTML = '<div class="style-picker" data-glows aria-label="Glow style"></div><div class="style-picker" data-loaders aria-label="Loading pattern"></div><button class="btn btn-soft btn-sm btn-block" type="button" data-theme-surprise style="margin-top:8px">🎲 Surprise me</button>';
+        extras.innerHTML = '<div class="style-picker" data-glows aria-label="Glow style"></div><div class="style-picker" data-loaders aria-label="Loading pattern"></div><button class="btn btn-soft btn-sm btn-block" type="button" data-theme-surprise style="margin-top:8px">🎲 Surprise me</button><button class="btn btn-ghost btn-sm btn-block" type="button" data-boot-preview style="margin-top:6px">✨ Preview boot splash</button>';
         grid.insertAdjacentElement('afterend', extras);
       };
       const paintThemeExtras = () => {
@@ -841,6 +841,24 @@ function openStudioSheet(opts = {}) {
             paintThemeExtras();
             paint();
             Sfx.win();
+          };
+        }
+        const bootPreview = root.querySelector('[data-boot-preview]');
+        if (bootPreview) {
+          bootPreview.onclick = () => {
+            if (typeof showBootLoading !== 'function') return;
+            Sfx.click();
+            try { App.closeSheet(); } catch (e) { /* no sheet open */ }
+            document.querySelectorAll('.overlay').forEach((o) => o.classList.add('hidden'));
+            showBootLoading(() => {
+              /* The splash empties #app, so rebuild the shell before routing. */
+              try {
+                if (typeof renderShell === 'function') renderShell();
+                App.go('hollow');
+              } catch (e) {
+                if (typeof renderShell === 'function') renderShell();
+              }
+            });
           };
         }
       };
