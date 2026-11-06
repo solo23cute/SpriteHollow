@@ -53,9 +53,10 @@ if [ "$ALLOW_DIRTY" != 1 ] && [ -n "$(git status --porcelain)" ]; then
 fi
 
 CHANGED_LIST="$(mktemp)"
+SMOKE_LOG="$(mktemp)"
 FILES="src/util.js android/AndroidManifest.xml android/build.sh index.html README.md"
 restore_files() { git checkout -- $FILES 2>/dev/null || true; }
-trap 'rm -f "$CHANGED_LIST"' EXIT
+trap 'rm -f "$CHANGED_LIST" "$SMOKE_LOG"' EXIT
 
 echo "==> Bumping $PREV_VERSION/$PREV_CODE to $VERSION/$NEXT_CODE"
 python - "$VERSION" "$NEXT_CODE" <<'PY'
@@ -185,11 +186,45 @@ if [ "$RUN_SMOKE" = 1 ]; then
   [ "$INSTALLED" = "$VERSION" ] || { echo "Installed app reports $INSTALLED, expected $VERSION; the gate would test the wrong build." >&2; exit 1; }
   adb_dev shell am force-stop com.spritehollow.game >/dev/null 2>&1 || true
   adb_dev shell am start -n com.spritehollow.game/.MainActivity >/dev/null
-  sleep 10
+
+  forward_webview() {
+    local sock
+    sock="$(adb_dev shell cat /proc/net/unix 2>/dev/null | grep -o 'webview_devtools_remote_[0-9]*' | head -1)"
+    [ -n "$sock" ] || return 1
+    adb_dev forward --remove-all >/dev/null 2>&1 || true
+    adb_dev forward tcp:9223 "localabstract:$sock" >/dev/null
+  }
+
+  # A just-installed app needs a while to bring its WebView up, and the devtools
+  # channel occasionally drops mid-run. Only transport errors are retried; an
+  # assertion failure fails the gate immediately.
   for size in ${SMOKE_SIZES:-411x866 914x363}; do
     echo "    $size"
-    python android/smoke-test.py --width "${size%x*}" --height "${size#*x}" --no-shots \
-      || { echo "Smoke test failed at $size; nothing was committed or tagged." >&2; exit 1; }
+    passed=0
+    for attempt in 1 2 3; do
+      for _ in $(seq 1 20); do
+        forward_webview && break
+        sleep 2
+      done
+      if python android/smoke-test.py --width "${size%x*}" --height "${size#*x}" --no-shots >"$SMOKE_LOG" 2>&1; then
+        passed=1
+        break
+      fi
+      if grep -qE 'Cannot reach the WebView|TimeoutError|timed out' "$SMOKE_LOG"; then
+        echo "    devtools channel stalled (attempt $attempt); restarting the app"
+        adb_dev shell am force-stop com.spritehollow.game >/dev/null 2>&1 || true
+        adb_dev shell am start -n com.spritehollow.game/.MainActivity >/dev/null
+        sleep 8
+      else
+        break
+      fi
+    done
+    if [ "$passed" != 1 ]; then
+      cat "$SMOKE_LOG"
+      echo "Smoke test failed at $size; nothing was committed or tagged." >&2
+      exit 1
+    fi
+    grep -E 'OVERALL' "$SMOKE_LOG" || true
   done
 else
   echo "==> Smoke gate skipped (--no-smoke)"
