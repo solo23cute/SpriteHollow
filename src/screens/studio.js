@@ -5,6 +5,9 @@ const DYE_PRESETS = [
   '#c9a227', '#1d1734', '#6c7bd9', '#f2687e', '#7fe0c8', '#8b5fbf', '#ff8a3d', '#f0b429', '#4a4d5c', '#7affd8',
 ];
 
+let studioSpriteQuery = '';
+let studioTypeFilter = '';
+
 function openStudioSheet(opts = {}) {
   let targetId = opts.spriteId || state.activeId || grownSprites()[0]?.id || null;
   let unsub = null;
@@ -13,7 +16,9 @@ function openStudioSheet(opts = {}) {
     <div data-preview-wrap></div>
     <div class="studio-sprite-search">
       <input class="type-search" type="search" data-studio-search placeholder="Find a sprite by name or type…" aria-label="Find a sprite" autocomplete="off">
+      <button class="studio-search-clear" type="button" data-studio-clear aria-label="Clear search" hidden>${icon('close')}</button>
     </div>
+    <div class="studio-type-chips" data-studio-types></div>
     <div class="style-picker" data-sprite-picker style="margin-top:6px"></div>
 
     <div class="section-title"><h2>Body</h2><span>breed shape</span></div>
@@ -33,6 +38,12 @@ function openStudioSheet(opts = {}) {
 
     <div class="section-title"><h2>Eyes</h2></div>
     <div class="style-picker" data-eyes></div>
+
+    <div class="section-title"><h2>Arms</h2><span>little limbs · all animated</span></div>
+    <div class="style-picker" data-arms></div>
+
+    <div class="section-title"><h2>Legs</h2><span>how they stand</span></div>
+    <div class="style-picker" data-legs></div>
 
     <div class="section-title"><h2>Custom dye</h2><span>all five colours</span></div>
     <div class="card custom-maker">
@@ -441,33 +452,72 @@ function openStudioSheet(opts = {}) {
           });
         }
       };
-      const spriteQuery = { text: '' };
       const eggState = { id: null };
 
       const paintSpritePicker = () => {
         const input = root.querySelector('[data-studio-search]');
+        const clearBtn = root.querySelector('[data-studio-clear]');
+        const typeBox = root.querySelector('[data-studio-types]');
+        const box = root.querySelector('[data-sprite-picker]');
         if (input && !input.dataset.bound) {
           input.dataset.bound = '1';
-          input.value = spriteQuery.text;
-          input.addEventListener('input', () => {
-            spriteQuery.text = input.value;
+          input.value = studioSpriteQuery;
+          input.addEventListener('input', () => { studioSpriteQuery = input.value; paintSpritePicker(); });
+        }
+        if (clearBtn && !clearBtn.dataset.bound) {
+          clearBtn.dataset.bound = '1';
+          clearBtn.addEventListener('click', () => {
+            studioSpriteQuery = '';
+            studioTypeFilter = '';
+            const field = root.querySelector('[data-studio-search]');
+            if (field) { field.value = ''; field.focus(); }
             paintSpritePicker();
+            Sfx.click();
           });
         }
-        const box = root.querySelector('[data-sprite-picker]');
         if (!box) return;
         const target = getTarget();
-        const q = spriteQuery.text.trim().toLowerCase();
-        const list = grownSprites().filter((s) => !q
-          || `${displayName(s)} ${typeName(s)} ${s.breed} ${s.element}`.toLowerCase().includes(q));
-        box.innerHTML = list.length
-          ? list.map((s) => `
+        const q = studioSpriteQuery.trim().toLowerCase();
+        const eggs = state.sprites.filter((s) => s.stage === 'egg');
+        const hit = (s) => (!studioTypeFilter || s.element === studioTypeFilter)
+          && (!q || `${displayName(s)} ${typeName(s)} ${s.breed} ${s.element}`.toLowerCase().includes(q));
+        const grownList = grownSprites().filter(hit);
+        const eggList = (q || studioTypeFilter) ? eggs.filter(hit) : [];
+        const filtering = !!(q || studioTypeFilter);
+        if (clearBtn) clearBtn.hidden = !filtering;
+        if (typeBox) {
+          const types = [...new Set(grownSprites().concat(eggs).map((s) => s.element))]
+            .filter((k) => ELEMENTS[k])
+            .sort((a, b) => ELEMENTS[a].name.localeCompare(ELEMENTS[b].name));
+          typeBox.innerHTML = `<button class="studio-type ${studioTypeFilter ? '' : 'on'}" data-studio-type="">All</button>`
+            + types.map((k) => `<button class="studio-type ${studioTypeFilter === k ? 'on' : ''}" data-studio-type="${k}">${ELEMENTS[k].icon || '●'} ${ELEMENTS[k].name}</button>`).join('');
+          typeBox.querySelectorAll('[data-studio-type]').forEach((b) => {
+            b.addEventListener('click', () => {
+              studioTypeFilter = b.dataset.studioType || '';
+              paintSpritePicker();
+              Sfx.click();
+            });
+          });
+        }
+        const grownChips = grownList.map((s) => `
           <button class="style-opt ${s.id === (target && target.id) ? 'on' : ''}" data-target="${s.id}">
             <span class="sw" style="background:${resolvePalette(s).body}"></span>${esc(displayName(s))}
-          </button>`).join('')
-          : `<p class="tiny muted" style="padding:8px 2px;margin:0">No sprite matches “${esc(spriteQuery.text.trim())}”.</p>`;
+          </button>`).join('');
+        const eggChips = eggList.map((e) => `
+          <button class="style-opt egg-chip ${e.id === eggState.id ? 'on' : ''}" data-target-egg="${e.id}">
+            <span class="sw acc">🥚</span>${esc(displayName(e))}
+          </button>`).join('');
+        box.innerHTML = (grownChips + eggChips) || `<p class="tiny muted" style="padding:8px 2px;margin:0">${filtering ? 'Nothing matches that filter yet.' : 'No sprites yet.'}</p>`;
         box.querySelectorAll('[data-target]').forEach((b) => {
           b.addEventListener('click', () => { targetId = b.dataset.target; paint(); });
+        });
+        box.querySelectorAll('[data-target-egg]').forEach((b) => {
+          b.addEventListener('click', () => {
+            eggState.id = b.dataset.targetEgg;
+            paint();
+            root.querySelector('[data-egg-preview]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            Sfx.click();
+          });
         });
       };
 
@@ -570,6 +620,8 @@ function openStudioSheet(opts = {}) {
           root.querySelector('[data-palettes]').innerHTML = '';
           root.querySelector('[data-patterns]').innerHTML = '';
           root.querySelector('[data-accessories]').innerHTML = '';
+          root.querySelector('[data-arms]').innerHTML = '';
+          root.querySelector('[data-legs]').innerHTML = '';
           return;
         }
         wrap.innerHTML = `<div class="preview-box" style="position:relative">
@@ -647,6 +699,19 @@ function openStudioSheet(opts = {}) {
         root.querySelectorAll('[data-eye-style]').forEach((b) => {
           b.addEventListener('click', () => { Actions.customize(t.id, { eyes: b.dataset.eyeStyle }); paint(); Sfx.pop(); });
         });
+
+        root.querySelector('[data-arms]').innerHTML = ARM_STYLE_KEYS.map((k) => `
+          <button class="style-opt ${(t.arms || 'nub') === k ? 'on' : ''}" data-arms-key="${k}"><span class="sw acc">${ARM_STYLES[k].icon}</span>${ARM_STYLES[k].name}</button>`).join('');
+        root.querySelectorAll('[data-arms-key]').forEach((b) => {
+          b.addEventListener('click', () => { Actions.customize(t.id, { arms: b.dataset.armsKey }); paint(); Sfx.pop(); });
+        });
+
+        root.querySelector('[data-legs]').innerHTML = LEG_STYLE_KEYS.map((k) => `
+          <button class="style-opt ${(t.legs || 'breed') === k ? 'on' : ''}" data-legs-key="${k}"><span class="sw acc">${LEG_STYLES[k].icon}</span>${LEG_STYLES[k].name}</button>`).join('');
+        root.querySelectorAll('[data-legs-key]').forEach((b) => {
+          b.addEventListener('click', () => { Actions.customize(t.id, { legs: b.dataset.legsKey }); paint(); Sfx.pop(); });
+        });
+
 
         const dyePalette = resolvePalette(t);
         root.querySelectorAll('[data-dye]').forEach((input) => {

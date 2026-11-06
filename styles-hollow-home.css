@@ -369,7 +369,8 @@
 
 /* ---------- responsive layout guard: every menu, sprite and card stays in frame ---------- */
 html, body, #app, .shell, .screen { max-width: 100%; }
-.sheet, .modal { width: 100%; max-height: calc(100% - max(10px, var(--safe-t))); }
+.sheet, .modal { width: 100%; max-height: none; }
+.sheet { height: 100%; border-radius: 0; }
 .sheet, .modal, .sheet *, .modal * { min-width: 0; }
 .sheet .sub, .sheet p, .modal p, .home-biome, .home-sub, .sh-status, .quest-step { overflow-wrap: anywhere; }
 .overlay { max-height: 100vh; max-height: 100dvh; }
@@ -407,7 +408,7 @@ html, body, #app, .shell, .screen { max-width: 100%; }
   .duel-pick-art { width: 40px; height: 40px; flex-basis: 40px; }
 }
 @media (max-height: 560px) {
-  .sheet { max-height: calc(100% - 4px); }
+  .sheet { max-height: none; }
   .guardian-duel-stage { height: 136px; }
   .guardian-duel-board { padding: 8px; gap: 6px; }
   .home-pane { height: 82px; }

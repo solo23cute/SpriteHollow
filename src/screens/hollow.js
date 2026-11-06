@@ -403,7 +403,7 @@ function hollowScreen(root) {
   }
 
   function stageSig(s) {
-    return [s.stage, s.element, s.hybrid, s.breed, s.palette, s.pattern, s.accessory, s.outfit, s.custom?.body, s.size, s.form, s.special, s.asleep, moodOf(s).key].join(',');
+    return [s.stage, s.element, s.hybrid, s.breed, s.palette, s.pattern, s.arms, s.legs, s.accessory, s.outfit, s.custom?.body, s.size, s.form, s.special, s.asleep, moodOf(s).key].join(',');
   }
 
   function refreshActor(s) {

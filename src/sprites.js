@@ -144,6 +144,27 @@ const EAR_STYLES = {
 };
 const EAR_STYLE_KEYS = Object.keys(EAR_STYLES);
 
+const ARM_STYLES = {
+  none: { name: 'No arms', icon: '🚫' },
+  nub: { name: 'Nubs', icon: '🫧' },
+  paw: { name: 'Paws', icon: '🐾' },
+  reach: { name: 'Reach', icon: '🙌' },
+  wave: { name: 'Wave', icon: '👋' },
+  fin: { name: 'Fins', icon: '🐬' },
+  wing: { name: 'Wings', icon: '🪽' },
+};
+const ARM_STYLE_KEYS = Object.keys(ARM_STYLES);
+
+const LEG_STYLES = {
+  breed: { name: 'Breed feet', icon: '🧬' },
+  stub: { name: 'Stubs', icon: '🦶' },
+  long: { name: 'Long legs', icon: '🦵' },
+  boot: { name: 'Boots', icon: '🥾' },
+  hopper: { name: 'Hopper', icon: '🐇' },
+  flipper: { name: 'Flippers', icon: '🐟' },
+};
+const LEG_STYLE_KEYS = Object.keys(LEG_STYLES);
+
 const EYE_STYLES = {
   classic: { name: 'Classic', icon: '👀' },
   button: { name: 'Button', icon: '⚫' },
@@ -1805,6 +1826,82 @@ function breedMarkup(sprite, c) {
   return '';
 }
 
+/* Arms and legs are drawn outside the body path so every breed can wear them.
+   Groups carry classes so the stylesheet can make them sway and step. */
+function armMarkup(style, c) {
+  if (!style || style === 'none') return '';
+  const stroke = `stroke="${c.deep}" stroke-width="1.2"`;
+  if (style === 'paw') {
+    return `<g fill="${c.body}" ${stroke}>
+      <g class="b-arm-l"><ellipse cx="28" cy="72" rx="7.2" ry="9.6" transform="rotate(-16 28 72)"/><circle cx="26" cy="80" r="2.1" fill="${c.light}" stroke="none"/></g>
+      <g class="b-arm-r"><ellipse cx="92" cy="72" rx="7.2" ry="9.6" transform="rotate(16 92 72)"/><circle cx="94" cy="80" r="2.1" fill="${c.light}" stroke="none"/></g>
+    </g>`;
+  }
+  if (style === 'reach') {
+    return `<g fill="${c.body}" ${stroke}>
+      <g class="b-arm-l"><path d="M31 78c-6-6-9-14-7-20 3-3 7 0 9 5 2 4 4 9 6 12Z"/><circle cx="26" cy="56" r="4.6" fill="${c.light}" stroke="none"/></g>
+      <g class="b-arm-r"><path d="M89 78c6-6 9-14 7-20-3-3-7 0-9 5-2 4-4 9-6 12Z"/><circle cx="94" cy="56" r="4.6" fill="${c.light}" stroke="none"/></g>
+    </g>`;
+  }
+  if (style === 'wave') {
+    return `<g fill="${c.body}" ${stroke}>
+      <g class="b-arm-l"><ellipse cx="28" cy="73" rx="7" ry="9.4" transform="rotate(-16 28 73)"/></g>
+      <g class="b-arm-r"><path d="M89 74c7-4 11-12 10-19 3-3 7-1 7 3 1 7-3 15-9 19Z"/><circle cx="103" cy="54" r="4.8" fill="${c.light}" stroke="none"/></g>
+    </g>`;
+  }
+  if (style === 'fin') {
+    return `<g fill="${c.light}" opacity=".85" ${stroke}>
+      <g class="b-arm-l"><path d="M33 66c-8 3-13 10-12 17 6 1 12-4 15-11Z"/></g>
+      <g class="b-arm-r"><path d="M87 66c8 3 13 10 12 17-6 1-12-4-15-11Z"/></g>
+    </g>`;
+  }
+  if (style === 'wing') {
+    return `<g fill="${c.body}" ${stroke}>
+      <g class="b-arm-l"><path d="M33 64c-11 0-17 7-16 16 7 2 14-2 18-9Z"/><path d="M27 68c-3 4-4 8-3 11" stroke="${c.light}" stroke-width="1.4" fill="none"/></g>
+      <g class="b-arm-r"><path d="M87 64c11 0 17 7 16 16-7 2-14-2-18-9Z"/><path d="M93 68c3 4 4 8 3 11" stroke="${c.light}" stroke-width="1.4" fill="none"/></g>
+    </g>`;
+  }
+  return `<g fill="${c.body}" ${stroke}>
+    <g class="b-arm-l"><ellipse cx="28" cy="72" rx="7" ry="9.5" transform="rotate(-16 28 72)"/></g>
+    <g class="b-arm-r"><ellipse cx="92" cy="72" rx="7" ry="9.5" transform="rotate(16 92 72)"/></g>
+  </g>`;
+}
+
+function legMarkup(style, breed, c) {
+  if (!style || style === 'breed') return feetMarkup(breed, c);
+  const stroke = `stroke="${c.deep}" stroke-width="1.1"`;
+  if (style === 'stub') {
+    return `<g fill="${c.deep}" opacity=".95">
+      <ellipse class="b-leg-l" cx="47" cy="99" rx="9.4" ry="6.2"/>
+      <ellipse class="b-leg-r" cx="73" cy="99" rx="9.4" ry="6.2"/>
+    </g>`;
+  }
+  if (style === 'long') {
+    return `<g fill="${c.body}" ${stroke}>
+      <g class="b-leg-l"><rect x="41" y="84" width="8.5" height="17" rx="4.2"/><ellipse cx="45" cy="102" rx="8" ry="4.4" fill="${c.deep}"/></g>
+      <g class="b-leg-r"><rect x="70.5" y="84" width="8.5" height="17" rx="4.2"/><ellipse cx="75" cy="102" rx="8" ry="4.4" fill="${c.deep}"/></g>
+    </g>`;
+  }
+  if (style === 'boot') {
+    return `<g ${stroke}>
+      <g class="b-leg-l"><rect x="42" y="86" width="8" height="12" rx="3" fill="${c.body}"/><path d="M38 96h16c2 0 3 2 3 4 0 2-1 3-3 3H39c-2 0-3-1-3-3 0-2 1-4 2-4Z" fill="${c.accent}"/></g>
+      <g class="b-leg-r"><rect x="70" y="86" width="8" height="12" rx="3" fill="${c.body}"/><path d="M66 96h16c1 0 2 2 2 4 0 2-1 3-3 3H67c-2 0-3-1-3-3 0-2 1-4 2-4Z" fill="${c.accent}"/></g>
+    </g>`;
+  }
+  if (style === 'hopper') {
+    return `<g fill="${c.body}" ${stroke}>
+      <ellipse class="b-leg-l" cx="44" cy="98" rx="11" ry="6.4"/>
+      <ellipse class="b-leg-r" cx="76" cy="98" rx="11" ry="6.4"/>
+      <ellipse cx="41" cy="97" rx="3.6" ry="2.2" fill="${c.light}" stroke="none"/>
+      <ellipse cx="79" cy="97" rx="3.6" ry="2.2" fill="${c.light}" stroke="none"/>
+    </g>`;
+  }
+  return `<g fill="${c.light}" opacity=".85" ${stroke}>
+    <ellipse class="b-leg-l" cx="46" cy="100" rx="12" ry="4.6" transform="rotate(-8 46 100)"/>
+    <ellipse class="b-leg-r" cx="74" cy="100" rx="12" ry="4.6" transform="rotate(8 74 100)"/>
+  </g>`;
+}
+
 function feetMarkup(breed, c) {
   if (breed === 'wisp' || breed === 'fin') return '';
   return `
@@ -2486,7 +2583,8 @@ function spriteSVG(sprite, opts = {}) {
   const mouth = mouthMarkup(expr);
   const features = elementFeature(sprite, c);
   const breed = breedMarkup(sprite, c);
-  const feet = feetMarkup(sprite.breed, c);
+  const arms = armMarkup(sprite.arms || 'nub', c);
+  const legs = legMarkup(sprite.legs || 'breed', sprite.breed, c);
   const accessory = accessoryMarkup(sprite.accessory || 'none', c);
   const body = bodyPath(sprite.breed);
   const ears = earMarkup(sprite.ears || 'breed', c);
@@ -2514,12 +2612,13 @@ function spriteSVG(sprite, opts = {}) {
       ${formMarkup(sprite, c, 'back')}
       ${ears}
       ${breed}
-      ${feet}
+      ${legs}
       <g${headTransform ? ` transform="${headTransform}"` : ''}>
         <path d="${body}" fill="url(#${gradId})"/>
         ${patternMarkup(sprite, c, clipId)}
         <path d="${body}" fill="none" stroke="${c.deep}" stroke-width="1.2" opacity=".22"/>
       </g>
+      ${arms}
       <ellipse cx="38" cy="72" rx="6.4" ry="3.6" fill="#ff8fb2" opacity=".4"/>
       <ellipse cx="82" cy="72" rx="6.4" ry="3.6" fill="#ff8fb2" opacity=".4"/>
       ${eyes}
