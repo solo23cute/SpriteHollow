@@ -300,6 +300,25 @@ def verdict(name, data):
     return bad
 
 
+SEED_JS = (
+    "(() => {"
+    " if (typeof state !== 'object' || typeof makeSprite !== 'function') return 'no-state';"
+    # A freshly installed app has no sprite, which hides the care dock and leaves
+    # the collection empty, so the layout checks have nothing to measure.
+    " if ((state.sprites || []).some(s => s.stage !== 'egg' && !s.retired)) return 'already-seeded';"
+    " const s = makeSprite({ element: 'water', breed: 'plain', stage: 'baby', level: 5,"
+    "   palette: 'native', pattern: 'spots', accessory: 'none', personality: 'sunny',"
+    "   needs: { hunger: 80, energy: 80, joy: 80, clean: 80 }, hatch: 100, bond: 40 });"
+    " s.name = 'Smoke';"
+    " state.sprites.push(s);"
+    " state.activeId = s.id;"
+    " state.started = true;"
+    " if (state.seen) state.seen.intro = true;"
+    " return 'seeded:' + s.id;"
+    " })()"
+)
+
+
 def main():
     ap = argparse.ArgumentParser(description='Smoke-test the Sprite Hollow app UI.')
     ap.add_argument('--width', type=int, default=DEFAULT_WIDTH)
@@ -328,6 +347,7 @@ def main():
             break
         time.sleep(0.5)
     time.sleep(1.2)
+    print('seed:', c.eval(SEED_JS))
 
     print('build:', c.eval("typeof APP_VERSION !== 'undefined' ? APP_VERSION : null"),
           '| label:', c.eval("(() => { const e=document.querySelector('.brand-version');"
