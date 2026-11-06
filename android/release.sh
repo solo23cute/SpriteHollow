@@ -167,7 +167,16 @@ if [ "$RUN_SMOKE" = 1 ]; then
   adb_dev shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
   adb_dev shell wm dismiss-keyguard >/dev/null 2>&1 || true
   adb_dev forward --remove-all >/dev/null 2>&1 || true
-  adb_dev install -r "$ROOT/SpriteHollow-release.apk" >/dev/null
+  # adb.exe is a Windows binary, so a POSIX path from this shell does not exist
+  # for it; build.sh converts the same way.
+  APK_PATH="$ROOT/SpriteHollow-release.apk"
+  if command -v cygpath >/dev/null 2>&1; then
+    APK_PATH="$(cygpath -w "$APK_PATH")"
+  fi
+  adb_dev install -r "$APK_PATH" >/dev/null
+  INSTALLED="$(adb_dev shell dumpsys package com.spritehollow.game 2>/dev/null \
+    | sed -n 's/.*versionName=\([0-9.]*\).*/\1/p' | head -1)"
+  [ "$INSTALLED" = "$VERSION" ] || { echo "Installed app reports $INSTALLED, expected $VERSION; the gate would test the wrong build." >&2; exit 1; }
   adb_dev shell am force-stop com.spritehollow.game >/dev/null 2>&1 || true
   adb_dev shell am start -n com.spritehollow.game/.MainActivity >/dev/null
   sleep 10
