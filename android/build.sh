@@ -98,5 +98,41 @@ echo "==> Verifying"
 "$JAVA_BIN/java.exe" -jar "$BT/lib/apksigner.jar" verify --print-certs "$OUT"
 "$BT/aapt2.exe" dump badging "$OUT" | head -4
 
+echo "==> Smoke test"
+if [ "${SKIP_SMOKE:-0}" = "1" ]; then
+  echo "    skipped (SKIP_SMOKE=1)"
+else
+  SMOKE_ADB="$SDK/platform-tools/adb.exe"
+  [ -x "$SMOKE_ADB" ] || SMOKE_ADB="$(command -v adb || true)"
+  DEVICE=""
+  if [ -n "$SMOKE_ADB" ]; then
+    DEVICE="$("$SMOKE_ADB" devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')"
+  fi
+  if [ -z "$DEVICE" ]; then
+    echo "    skipped: no device or emulator attached"
+  else
+    # Native tools (aapt2, python.exe) need Windows paths; adb needs path
+    # conversion off so an intent name is not rewritten. Convert explicitly
+    # instead of exporting MSYS_NO_PATHCONV for the whole build.
+    SMOKE_PY="$HERE/smoke-test.py"
+    SMOKE_APK="$OUT"
+    SMOKE_SDK="$SDK"
+    if command -v cygpath >/dev/null 2>&1; then
+      SMOKE_PY="$(cygpath -w "$SMOKE_PY")"
+      SMOKE_APK="$(cygpath -w "$SMOKE_APK")"
+      SMOKE_SDK="$(cygpath -w "$SMOKE_SDK")"
+    fi
+    MSYS_NO_PATHCONV=1 "$SMOKE_ADB" install -r "$SMOKE_APK" >/dev/null
+    MSYS_NO_PATHCONV=1 "$SMOKE_ADB" shell am force-stop com.spritehollow.game
+    MSYS_NO_PATHCONV=1 "$SMOKE_ADB" shell am start -n com.spritehollow.game/.MainActivity >/dev/null
+    sleep 8
+    for size in ${SMOKE_SIZES:-411x866 1366x768}; do
+      echo "    ${size%x*}x${size#*x}"
+      ANDROID_SDK_ROOT="$SMOKE_SDK" python "$SMOKE_PY" \
+        --width "${size%x*}" --height "${size#*x}" --no-shots
+    done
+  fi
+fi
+
 echo ""
 echo "APK ready: $OUT"
