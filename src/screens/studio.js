@@ -817,6 +817,11 @@ function openStudioSheet(opts = {}) {
             <label>Title screen text<input class="type-search" type="text" maxlength="24" data-title-text value="${esc(state.theme.title || 'Sprite Hollow')}" aria-label="Title screen text"></label>
             <label>Tagline<input class="type-search" type="text" maxlength="40" data-tagline-text value="${esc(state.theme.tagline || 'A tiny creature sanctuary')}" aria-label="Title screen tagline"></label>
           </div>
+          <div class="studio-backdrop">
+            <span class="studio-mini-title">Title backdrop</span>
+            <div class="style-picker" data-backdrops aria-label="Title screen backdrop"></div>
+            <div data-backdrop-panel></div>
+          </div>
           <div class="preview-row"><span class="preview-row-label">Title + loading screen</span><div class="preview-actions"><button class="btn btn-ghost btn-sm" type="button" data-title-preview aria-label="Preview the title and loading screens together">🖥 Preview both</button></div></div>`;
         grid.insertAdjacentElement('afterend', extras);
       };
@@ -867,6 +872,66 @@ function openStudioSheet(opts = {}) {
             Sfx.click();
           };
         });
+        const backdropWrap = root.querySelector('[data-backdrops]');
+        const backdropPanel = root.querySelector('[data-backdrop-panel]');
+        const backdropMode = state.theme.titleBackdrop || 'theme';
+        const saveTheme = (patch) => {
+          try { Actions.setTheme(patch); } catch (e) { if (typeof toast === 'function') toast('That backdrop is too large to save on this device.', '🖼️'); }
+        };
+        if (backdropWrap) {
+          backdropWrap.innerHTML = [['theme', 'Theme'], ['gradient', 'Gradient'], ['image', 'Image']]
+            .map(([key, name]) => `<button class="style-opt ${backdropMode === key ? 'on' : ''}" data-backdrop="${key}" type="button">${name}</button>`).join('');
+          backdropWrap.querySelectorAll('[data-backdrop]').forEach((b) => {
+            b.addEventListener('click', () => {
+              saveTheme({ titleBackdrop: b.dataset.backdrop });
+              paintThemeExtras();
+              Sfx.click();
+            });
+          });
+        }
+        if (backdropPanel && backdropMode === 'gradient') {
+          backdropPanel.innerHTML = `<div class="backdrop-row">
+            <label>From<input type="color" data-tc1 value="${state.theme.titleColor1 || '#1b1740'}" aria-label="Gradient start colour"></label>
+            <label>To<input type="color" data-tc2 value="${state.theme.titleColor2 || '#0b0a16'}" aria-label="Gradient end colour"></label>
+            <label>Angle<input type="number" min="0" max="360" step="5" data-tangle value="${Number(state.theme.titleAngle) || 145}" aria-label="Gradient angle"></label>
+          </div>`;
+          const applyGradient = () => {
+            saveTheme({
+              titleColor1: backdropPanel.querySelector('[data-tc1]').value,
+              titleColor2: backdropPanel.querySelector('[data-tc2]').value,
+              titleAngle: clamp(Number(backdropPanel.querySelector('[data-tangle]').value) || 145, 0, 360),
+            });
+            Sfx.click();
+          };
+          backdropPanel.querySelectorAll('input').forEach((input) => { input.onchange = applyGradient; });
+        } else if (backdropPanel && backdropMode === 'image') {
+          backdropPanel.innerHTML = `<div class="backdrop-row">
+            <label class="btn btn-ghost btn-sm" style="min-height:38px">Choose image<input type="file" accept="image/*" data-timage hidden></label>
+            <button class="btn btn-ghost btn-sm" type="button" data-timage-clear>Clear image</button>
+          </div>
+          <label class="backdrop-dim">Darken <input type="range" min="0" max="90" step="5" value="${Number(state.theme.titleDim) || 45}" data-tdim aria-label="Darken the title image"></label>
+          <p class="tiny muted">A photo or drawing behind the title. Images under 900 KB save on most devices.</p>
+          ${state.theme.titleImage ? `<div class="backdrop-thumb" style="background-image:url(${JSON.stringify(state.theme.titleImage)})"></div>` : ''}`;
+          const file = backdropPanel.querySelector('[data-timage]');
+          if (file) file.onchange = () => {
+            const picked = file.files && file.files[0];
+            if (!picked) return;
+            if (picked.size > 900 * 1024) { toast('Pick an image under 900 KB so it saves on this device.', '🖼️'); return; }
+            const reader = new FileReader();
+            reader.onload = () => {
+              saveTheme({ titleImage: String(reader.result || ''), titleBackdrop: 'image' });
+              paintThemeExtras();
+              Sfx.click();
+            };
+            reader.readAsDataURL(picked);
+          };
+          const clearImage = backdropPanel.querySelector('[data-timage-clear]');
+          if (clearImage) clearImage.onclick = () => { saveTheme({ titleImage: '' }); paintThemeExtras(); Sfx.click(); };
+          const dim = backdropPanel.querySelector('[data-tdim]');
+          if (dim) dim.onchange = () => saveTheme({ titleDim: clamp(Number(dim.value) || 0, 0, 90) });
+        } else if (backdropPanel) {
+          backdropPanel.innerHTML = '<p class="tiny muted">The title screen follows your UI theme colours.</p>';
+        }
         const titlePreview = root.querySelector('[data-title-preview]');
         if (titlePreview) {
           titlePreview.onclick = () => {

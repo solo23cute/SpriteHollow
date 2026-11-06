@@ -26,7 +26,12 @@ function showHollowLoading(opts = {}) {
   const sky = typeof themeLoaderHTML === 'function' ? themeLoaderHTML(state.theme.loader, 26) : '';
   const themeTitle = state.theme.title || 'Sprite Hollow';
   const themeTagline = state.theme.tagline || 'A tiny creature sanctuary';
-  const inner = `<div class="load-screen" role="status" aria-live="polite" style="--load-bg:${loadBg};--load-bg2:${loadBg2};--load-accent:${loadAccent};--load-accent2:${loadAccent2};--load-glow:${scene.accent || loadAccent}">
+  const backdropMode = state.theme.titleBackdrop || 'theme';
+  const backdropImage = backdropMode === 'image' ? String(state.theme.titleImage || '') : '';
+  const backdropClass = backdropMode === 'theme' ? '' : ` boot-custom${backdropImage ? ' has-image' : ''}`;
+  const backdropStyle = backdropMode === 'theme' ? ''
+    : `;--boot-c1:${state.theme.titleColor1 || '#1b1740'};--boot-c2:${state.theme.titleColor2 || '#0b0a16'};--boot-angle:${Number(state.theme.titleAngle) || 145}deg;--boot-dim:${Math.max(0, Math.min(90, Number(state.theme.titleDim) || 45)) / 100}${backdropImage ? `;--boot-image-layer:url(${JSON.stringify(backdropImage)})` : ''}`;
+  const inner = `<div class="load-screen${backdropClass}" role="status" aria-live="polite" style="--load-bg:${loadBg};--load-bg2:${loadBg2};--load-accent:${loadAccent};--load-accent2:${loadAccent2};--load-glow:${scene.accent || loadAccent}${backdropStyle}">
     <div class="load-sky" aria-hidden="true">${sky}</div>
     <div class="load-art" style="--load-glow:${scene.accent || '#8b7bff'}">
       <span class="load-mote m1">✦</span><span class="load-mote m2">✧</span><span class="load-mote m3">✦</span>
@@ -41,7 +46,23 @@ function showHollowLoading(opts = {}) {
   </div>`;
 
   const { overlay, close } = buildOverlay(inner, { center: true, dismissible: false });
-  overlay.querySelector('.load-screen')?.addEventListener('click', () => finish());
+  /* The loading screen is the whole screen, so size it from the overlay box
+     inline; no sheet or card rule can shrink it. */
+  const screen = overlay.querySelector('.load-screen');
+  if (screen) {
+    overlay.style.padding = '0';
+    overlay.style.background = 'transparent';
+    screen.style.position = 'absolute';
+    screen.style.inset = '0';
+    screen.style.width = '100%';
+    screen.style.height = '100%';
+    screen.style.maxWidth = 'none';
+    screen.style.maxHeight = 'none';
+    screen.style.margin = '0';
+    screen.style.border = '0';
+    screen.style.borderRadius = '0';
+    screen.addEventListener('click', () => finish());
+  }
 
   const fill = overlay.querySelector('[data-load-fill]');
   const lineEl = overlay.querySelector('[data-load-line]');

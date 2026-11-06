@@ -87,7 +87,7 @@ function freshState() {
     coins: 160,
     sprites: [],
     activeId: null,
-    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', title: 'Sprite Hollow', tagline: 'A tiny creature sanctuary', sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true, musicVolume: 65, weatherVolume: 45, reminders: true },
+    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', title: 'Sprite Hollow', tagline: 'A tiny creature sanctuary', titleBackdrop: 'theme', titleColor1: '#1b1740', titleColor2: '#0b0a16', titleAngle: 145, titleImage: '', titleDim: 45, sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true, musicVolume: 65, weatherVolume: 45, reminders: true },
     world: { climate: 'temperate', weather: null },
     wardrobe: [],
     customClothes: [],

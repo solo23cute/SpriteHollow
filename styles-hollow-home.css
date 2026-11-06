@@ -480,3 +480,93 @@ html, body, #app, .shell, .screen { max-width: 100%; }
 .modal > .between,
 .modal-body,
 .modal .actions { flex: 0 0 auto; }
+
+/* ---------- animated opening: livelier mark and title, full-bleed loading ---------- */
+@keyframes boot-mark-float { 0%, 100% { transform: translateY(0) rotate(-1.2deg); } 50% { transform: translateY(-9px) rotate(1.2deg); } }
+@keyframes boot-mark-pulse {
+  0%, 100% { box-shadow: 0 0 24px -12px var(--boot-glow, #8b7bff), inset 0 0 0 rgba(255, 255, 255, 0); }
+  50% { box-shadow: 0 0 60px -4px var(--boot-glow, #8b7bff), inset 0 0 22px rgba(255, 255, 255, .14); }
+}
+@keyframes boot-halo-spin { to { transform: rotate(1turn); } }
+@keyframes boot-icon-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 40% { transform: scale(1.16) rotate(-8deg); } 70% { transform: scale(1.04) rotate(6deg); } }
+@keyframes boot-title-rise { from { opacity: 0; transform: translateY(14px) scale(.94); letter-spacing: .16em; } to { opacity: 1; transform: none; letter-spacing: -.02em; } }
+@keyframes boot-title-sway { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes boot-shimmer { to { background-position: 220% 50%; } }
+@keyframes boot-tag-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes boot-bar-flow { to { background-position: 200% 50%; } }
+
+.boot-mark { position: relative; animation: boot-mark-float 3s ease-in-out infinite, boot-mark-pulse 2.4s ease-in-out infinite; }
+.boot-mark::before {
+  content: ''; position: absolute; inset: -16px; border-radius: 50%; z-index: 0;
+  background: conic-gradient(from 0deg, transparent 0 18%, var(--boot-accent, #8b7bff) 34%, transparent 52%, var(--boot-accent2, #ff7ac8) 72%, transparent 90%);
+  filter: blur(7px); opacity: .6;
+  animation: boot-halo-spin 6s linear infinite;
+}
+.boot-mark svg { position: relative; z-index: 1; animation: boot-icon-twinkle 2.6s ease-in-out infinite; }
+.boot-title { animation: boot-title-rise .7s cubic-bezier(.2, 1, .3, 1) both, boot-title-sway 4.4s ease-in-out .7s infinite; }
+.boot-title em { display: inline-block; }
+@keyframes boot-title-glow {
+  0%, 100% { text-shadow: 0 0 0 transparent; }
+  50% { text-shadow: 0 0 20px color-mix(in srgb, var(--boot-accent, #8b7bff) 75%, transparent); }
+}
+.boot-title em {
+  color: var(--boot-accent2, #ff7ac8);
+  -webkit-text-fill-color: currentColor;
+  animation: boot-title-glow 2.8s ease-in-out .7s infinite;
+}
+.boot-tag { animation: boot-tag-in .7s ease-out .2s both; }
+.boot-bar i { background-size: 200% 100%; animation: boot-bar-flow 1.8s linear infinite; }
+.load-title { font-size: clamp(19px, 5vmin, 30px); }
+.load-art { animation: boot-mark-float 3.4s ease-in-out infinite; }
+
+/* A player-supplied gradient or photo replaces the theme backdrop on both
+   opening screens. */
+.boot-screen.boot-custom,
+.load-screen.boot-custom {
+  background-color: var(--boot-c2, #0b0a16);
+  background-image: var(--boot-image-layer, none), linear-gradient(var(--boot-angle, 145deg), var(--boot-c1, #1b1740), var(--boot-c2, #0b0a16));
+  background-size: cover, cover;
+  background-position: center, center;
+}
+.boot-screen.boot-custom::after,
+.load-screen.boot-custom::after {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: rgba(4, 3, 10, var(--boot-dim, .45));
+}
+.boot-screen.boot-custom:not(.has-image)::after,
+.load-screen.boot-custom:not(.has-image)::after { background: rgba(4, 3, 10, .18); }
+.boot-inner, .load-screen.boot-custom > *:not(.load-sky) { position: relative; z-index: 1; }
+
+/* Studio controls for the title backdrop. */
+.studio-backdrop { margin: 10px 0 2px; }
+.backdrop-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 6px; }
+.backdrop-row label { display: grid; gap: 4px; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.backdrop-row input[type="color"] { width: 52px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: transparent; }
+.backdrop-row input[type="number"] { width: 70px; min-height: 34px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); color: var(--text); padding: 4px 8px; }
+.backdrop-dim { display: grid; gap: 4px; margin-top: 8px; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.backdrop-dim input { width: 100%; }
+.backdrop-thumb { height: 72px; margin-top: 8px; border-radius: 12px; border: 1px solid var(--line); background-size: cover; background-position: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-mark, .boot-mark::before, .boot-mark svg, .boot-title, .boot-title em, .boot-tag, .boot-bar i, .load-art { animation: none !important; }
+}
+.reduce-motion .boot-mark, .reduce-motion .boot-mark::before, .reduce-motion .boot-mark svg,
+.reduce-motion .boot-title, .reduce-motion .boot-title em, .reduce-motion .boot-tag,
+.reduce-motion .boot-bar i, .reduce-motion .load-art { animation: none !important; }
+
+/* The Hollow loading screen is the whole screen at every size: force the
+   viewport box even if a component rule tries to size it like a card. */
+.overlay .load-screen,
+.overlay.center .load-screen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-sizing: border-box;
+}

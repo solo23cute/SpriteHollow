@@ -36,6 +36,20 @@ function showBootLoading(done, opts) {
   root.style.setProperty('--boot-accent', pal.accent);
   root.style.setProperty('--boot-accent2', pal.accent2);
   root.style.setProperty('--boot-glow', pal.accent);
+  /* A player-supplied gradient or photo replaces the theme backdrop. */
+  const backdropMode = (typeof state !== 'undefined' && state.theme && state.theme.titleBackdrop) || 'theme';
+  if (backdropMode !== 'theme') {
+    root.classList.add('boot-custom');
+    root.style.setProperty('--boot-c1', (state.theme && state.theme.titleColor1) || '#1b1740');
+    root.style.setProperty('--boot-c2', (state.theme && state.theme.titleColor2) || '#0b0a16');
+    root.style.setProperty('--boot-angle', `${Number(state.theme && state.theme.titleAngle) || 145}deg`);
+    root.style.setProperty('--boot-dim', String(Math.max(0, Math.min(90, Number(state.theme && state.theme.titleDim) || 45)) / 100));
+    const bgImage = backdropMode === 'image' ? String((state.theme && state.theme.titleImage) || '') : '';
+    if (bgImage) {
+      root.classList.add('has-image');
+      root.style.setProperty('--boot-image-layer', `url(${JSON.stringify(bgImage)})`);
+    }
+  }
   root.setAttribute('role', 'status');
   root.setAttribute('aria-live', 'polite');
   root.innerHTML = `<div class="boot-sky" aria-hidden="true">${sky}</div>
