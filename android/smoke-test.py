@@ -43,7 +43,8 @@ HOME_JS = (
     " const sb=R('#screen'), db=R('.care-dock'), tb=R('.tabbar');"
     " return {screen:sb, dock:db, tabbar:tb, noHScroll:NOH(),"
     " dockFits:INSIDE(db) && db.x>=8,"
-    " fitsInside:s.scrollHeight<=s.clientHeight+2,"
+    # Home must fit without scrolling in portrait; a short landscape screen scrolls.
+    " fitsInside:s.scrollHeight<=s.clientHeight+2 || innerWidth>innerHeight,"
     " tabbarCentred:!!tb && Math.abs((tb.x+tb.w/2)-innerWidth/2)<2}; })()"
 )
 

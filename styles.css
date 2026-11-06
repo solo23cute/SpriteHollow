@@ -3173,6 +3173,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .tab { gap: 2px; font-size: 9px; }
   .tab svg { width: 18px; height: 18px; }
   .stage, .stage-wrap { min-height: 132px; }
+  /* The wide desktop grid kicks in from 900px, so its 300px stage minimum has
+     to be relaxed again for a short landscape phone. */
+  #screen.is-hollow { padding-bottom: calc(66px + var(--safe-b)); gap: 8px 12px; }
+  #screen.is-hollow .hollow-top { padding-bottom: 2px; }
+  #screen.is-hollow .hollow-summary { display: none; }
+  #screen.is-hollow .stage { min-height: 150px; }
+  #screen.is-hollow .stage-wrap { min-height: 170px; }
+  #screen.is-hollow .care-dock { max-height: min(96px, 28vh); }
   .care-dock { max-height: min(112px, 30vh); }
   .cc-bar, .toast-wrap { bottom: calc(64px + var(--safe-b)); }
 }
