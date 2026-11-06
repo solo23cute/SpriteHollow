@@ -45,7 +45,9 @@ HOME_JS = (
     " dockFits:INSIDE(db) && db.x>=8,"
     # Home must fit without scrolling in portrait; a short landscape screen scrolls.
     " fitsInside:s.scrollHeight<=s.clientHeight+2 || innerWidth>innerHeight,"
-    " tabbarCentred:!!tb && Math.abs((tb.x+tb.w/2)-innerWidth/2)<2}; })()"
+    # Portrait keeps the bottom bar centred; landscape turns it into a left rail.
+    " tabbarCentred:!!tb && (Math.abs((tb.x+tb.w/2)-innerWidth/2)<2 "
+    " || (Math.round(tb.w)===60 && tb.x<12 && tb.h>innerHeight*0.6))}; })()"
 )
 
 NEST_JS = (

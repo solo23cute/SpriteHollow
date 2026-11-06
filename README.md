@@ -24,7 +24,8 @@
 - **Weather beds** follow the Hollow sky: filtered-noise rain and storm, a breezed band for wind and fog, and a soft hush for snow and frost.
 - Fed and watered sprites **chew and sip**: `Sfx.eat()` and the new `Sfx.sip()` drive CSS animations on the selected sprite.
 - Landscape turns the tab bar into a **60px side rail**, handing its height back to the stage and clearing `#screen` past it.
-- `versionName 4.9.30` / `versionCode 158`; `styles.css?v=4.9.43`, `music.js` (new), `audio.js`/`main.js`/`hollow.js`/`util.js?v=4.9.30`.
+- The rail stacks the seven tabs in one column with ellipsised labels, so nothing spills out of the 60px strip.
+- `versionName 4.9.30` / `versionCode 158`; `styles.css?v=4.9.44`, `music.js` (new), `audio.js`/`main.js`/`hollow.js`/`util.js?v=4.9.30`.
 - Checked in the emulator at 914x363, 411x866 and 1366x768: rail sits 6px in and 60px wide with the screen padded 74px, the sky sheet and a short dialog both stay inside the 363px-tall screen, and the build gate PASSes with a clean console.
 
 ## 4.9.29 Home fits a rotated phone
