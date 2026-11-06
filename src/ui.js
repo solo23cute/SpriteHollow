@@ -240,13 +240,29 @@ function themeHex(value, fallback) {
   return /^#[0-9a-f]{6}$/i.test(text) ? text : fallback;
 }
 
+/* A near-white backdrop or panel paints the whole frame and buries the text
+   under it, so custom picks are capped at a dark luminance when they are
+   applied. Mixing toward the app base keeps the hue the player chose. */
+function themeLum(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  const ch = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+  return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+}
+
+function themeDarken(hex, maxLum) {
+  if (themeLum(hex) <= maxLum) return hex;
+  let out = hex;
+  for (let t = 0.05; t <= 1 && themeLum(out) > maxLum; t += 0.05) out = mix(hex, '#0a0817', t);
+  return out;
+}
+
 function setThemeVars(theme) {
   const t = THEMES[theme.ui] || THEMES.prism;
   const custom = theme.custom && typeof theme.custom === 'object' ? theme.custom : {};
   const accent = themeHex(custom.accent, t.accent);
   const accent2 = themeHex(custom.accent2, t.accent2);
-  const bg = themeHex(custom.bg, t.bg);
-  const bg2 = themeHex(custom.bg2, t.bg2);
+  const bg = themeDarken(themeHex(custom.bg, t.bg), 0.02);
+  const bg2 = themeDarken(themeHex(custom.bg2, t.bg2), 0.04);
   const font = UI_FONTS[theme.font] || UI_FONTS.rounded;
   const root = document.documentElement.style;
   root.setProperty('--accent', accent);

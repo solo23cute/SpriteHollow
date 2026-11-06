@@ -163,17 +163,38 @@ function openStudioSheet(opts = {}) {
       let pendingCustom = { ...(state.theme.custom || {}) };
       const pendingDirty = () => pendingFont !== (state.theme.font || 'rounded')
         || JSON.stringify(pendingCustom) !== JSON.stringify(state.theme.custom || {});
+      const lumOf = (hex) => {
+        const { r, g, b } = hexToRgb(hex);
+        const ch = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+        return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+      };
+      const contrastOf = (a, b) => {
+        const A = lumOf(a);
+        const B = lumOf(b);
+        return (Math.max(A, B) + 0.05) / (Math.min(A, B) + 0.05);
+      };
+      // Keep a picked colour recognisable but nudge it away from the button text
+      // until the pair clears 4.5:1, so no accent can make the sample unreadable.
+      const legible = (hex, on) => {
+        const away = on === '#ffffff' ? '#0d0a18' : '#ffffff';
+        let out = hex;
+        for (let t = 0.08; t <= 1 && contrastOf(out, on) < 4.5; t += 0.08) out = mix(hex, away, t);
+        return out;
+      };
       const paintPreview = () => {
         const wrap = root.querySelector('[data-ui-preview]');
         if (!wrap) return;
         const ui = THEMES[state.theme.ui] || THEMES.prism;
         const accent = pendingCustom.accent || ui.accent;
         const accent2 = pendingCustom.accent2 || ui.accent2;
-        const bg = pendingCustom.bg || ui.bg;
-        const panel = pendingCustom.bg2 || ui.bg2;
+        // Same ceilings setThemeVars applies, so the samples promise exactly the
+        // backdrop and panel the app will paint.
+        const bg = themeDarken(pendingCustom.bg || ui.bg, 0.02);
+        const panel = themeDarken(pendingCustom.bg2 || ui.bg2, 0.04);
         const font = UI_FONTS[pendingFont] || UI_FONTS.rounded;
         const sample = getTarget();
-        const style = `font-family:${font.stack.replace(/"/g, '&quot;')};--uip-accent:${accent};--uip-accent2:${accent2};--uip-bg:${bg};--uip-panel:${panel}`;
+        const onAccent = lumOf(mix(accent, accent2, 0.5)) > 0.42 ? '#0d0a18' : '#ffffff';
+        const style = `font-family:${font.stack.replace(/"/g, '&quot;')};--uip-accent:${accent};--uip-accent2:${accent2};--uip-bg:${bg};--uip-panel:${panel};--uip-btn-1:${legible(accent, onAccent)};--uip-btn-2:${legible(accent2, onAccent)};--uip-on-accent:${onAccent}`;
         const art = sample ? spriteSVG(sample, { expr: 'happy' }) : '<b style="font-size:22px">🎨</b>';
         const card = (mode) => `<span class="uip-card ${mode}" style="${style}">
             <span class="uip-art">${art}</span>
@@ -203,7 +224,26 @@ function openStudioSheet(opts = {}) {
         root.querySelectorAll('[data-ui-color]').forEach((input) => {
           const key = input.dataset.uiColor;
           const hexOut = root.querySelector(`[data-ui-hex="${key}"]`);
-          const syncHex = () => { if (hexOut) hexOut.textContent = String(input.value).toUpperCase(); };
+          // Backdrop and Panel are dimmed on the way into the app, so their
+          // readout shows the colour that is actually drawn, not the raw pick.
+          const capLum = key === 'bg' ? 0.02 : key === 'bg2' ? 0.04 : 0;
+          const syncHex = () => {
+            if (!hexOut) return;
+            const picked = String(input.value).toUpperCase();
+            if (!capLum) {
+              hexOut.textContent = picked;
+              hexOut.removeAttribute('title');
+              hexOut.classList.remove('is-capped');
+              return;
+            }
+            const shown = themeDarken(input.value, capLum).toUpperCase();
+            const capped = shown !== picked;
+            hexOut.textContent = capped ? `${shown} · capped` : shown;
+            hexOut.classList.toggle('is-capped', capped);
+            hexOut.title = capped
+              ? `Picked ${picked} — drawn as ${shown} so a bright colour can't wash out the screen.`
+              : `Drawn as ${shown}.`;
+          };
           input.value = pendingCustom[key] || ui[key];
           syncHex();
           const stage = () => { pendingCustom[key] = input.value; syncHex(); paintPreview(); };

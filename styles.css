@@ -2512,7 +2512,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .ui-preview { margin: 10px 0 4px; }
 .uip-card {
   display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 16px;
-  background: linear-gradient(160deg, var(--uip-panel), var(--uip-bg));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--uip-panel, #2a2350) 26%, #16122e), color-mix(in srgb, var(--uip-bg, #241d45) 22%, #0a0817));
   border: 1px solid color-mix(in srgb, var(--uip-accent) 48%, transparent);
   box-shadow: 0 12px 30px -20px var(--uip-accent);
   color: #fff; text-align: left;
@@ -2521,14 +2521,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .uip-art svg { width: 66px; height: 66px; }
 .uip-body { min-width: 0; flex: 1; display: block; }
 .uip-body > b { display: block; font-size: 14px; color: #fff; margin-bottom: 2px; }
-.uip-line { display: block; font-size: 10.5px; color: rgba(255,255,255,.72); line-height: 1.35; }
+.uip-line { display: block; font-size: 10.5px; color: rgba(255,255,255,.82); line-height: 1.35; }
 .uip-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .uip-btn { display: inline-block; font-size: 10px; font-weight: 800; padding: 6px 10px; border-radius: 9px; }
-.uip-btn.primary { background: linear-gradient(135deg, var(--uip-accent), var(--uip-accent2)); color: #0d0a18; }
+.uip-btn.primary { background: linear-gradient(135deg, var(--uip-btn-1, var(--uip-accent)), var(--uip-btn-2, var(--uip-accent2))); color: var(--uip-on-accent, #0d0a18); }
 .uip-btn.ghost { background: color-mix(in srgb, var(--uip-accent) 18%, transparent); border: 1px solid color-mix(in srgb, var(--uip-accent) 48%, transparent); color: #fff; }
 .uip-chip { display: inline-block; font-size: 9px; font-weight: 700; padding: 5px 7px; border-radius: 99px; background: color-mix(in srgb, var(--uip-accent2) 22%, transparent); color: #fff; }
 
-.uip-card.is-light { background: linear-gradient(160deg, #ffffff, #eef0f8); border-color: color-mix(in srgb, var(--uip-accent) 55%, transparent); box-shadow: 0 14px 30px -20px rgba(20,17,43,.4); color: #1d1734; }
+.uip-card.is-light { background: linear-gradient(160deg, color-mix(in srgb, var(--uip-panel, #2a2350) 9%, #ffffff), color-mix(in srgb, var(--uip-bg, #241d45) 12%, #eef0f8)); border-color: color-mix(in srgb, var(--uip-accent) 55%, transparent); box-shadow: 0 14px 30px -20px rgba(20,17,43,.4); color: #1d1734; }
 .uip-card.is-light .uip-body > b { color: #1d1734; }
 .uip-card.is-light .uip-line { color: rgba(20,17,43,.66); }
 .uip-card.is-light .uip-btn.ghost { color: #1d1734; }
@@ -2759,6 +2759,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .dye-presets .sh-tint-dot:hover { border-color: #fff; }
 .personaliser-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .personaliser-actions .btn { min-height: 44px; border-radius: 14px; font-size: 11.5px; }
+.cf-meta i.is-capped { color: color-mix(in srgb, var(--accent) 62%, var(--muted)); }
 
 @media (prefers-reduced-motion: reduce) {
   .color-field,

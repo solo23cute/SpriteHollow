@@ -8,7 +8,11 @@
 ## Unreleased UI colour containment
 
 - A bright **Backdrop** pick in the personaliser no longer floods the page. `body`'s background was propagating to the canvas, so the colour painted everything outside the app frame; `html` now owns a dark canvas (`#07060f`) and the body's base layer is a 16% tint of the chosen backdrop, so the colour reads as a soft glow around the frame instead of a flat slab.
-- Not a release: `versionName`/`versionCode` are unchanged; `styles.css?v=4.9.12`.
+- The personaliser's **Dark** and **Light** samples now hold their contrast whatever colours are picked: both cards sit on controlled surfaces tinted by the pick (26%/22% dark, 9%/12% light), the sample copy is 82% white, and the Primary button takes white or near-black text from the accent pair's luminance and nudges each gradient stop until it clears 4.5:1.
+- Custom **Panel** and **Backdrop** picks are now capped at a dark luminance when applied (0.04 relative for the panel, 0.02 for the backdrop), mixed toward the app base so the chosen hue survives but a near-white pick can no longer wash out the frame.
+- The Studio's Backdrop and Panel readouts now show the **effective** colour the app draws — `#0A2837 · capped` in the accent tint when a pick was too bright — while the swatch still holds the colour you chose.
+- The Studio's Dark and Light sample cards paint with those same clamped colours, so the preview can no longer promise a backdrop or panel the app would tone down.
+- Not a release: `versionName`/`versionCode` are unchanged; `styles.css?v=4.9.14`, `studio.js?v=4.9.6`, `ui.js?v=4.8.1`.
 
 ## 4.9.9 Mini-game sprite animations
 
