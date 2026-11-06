@@ -513,6 +513,7 @@ function hollowScreen(root) {
     if (weatherEl && sig !== lastWorldSig) {
       lastWorldSig = sig;
       weatherEl.innerHTML = buildWeatherFx(wxKey);
+      if (typeof WeatherSound !== 'undefined') WeatherSound.set(wxKey);
     }
   }
 

@@ -157,7 +157,24 @@ const Sfx = {
     this.tone(300, 0.2, 'sine', 0.03, 0.1, 60);
     if (typeof Captions !== 'undefined') Captions.sound('contented purr');
   },
-  eat() { [420, 360, 400].forEach((f, i) => this.tone(f, 0.08, 'square', 0.02, i * 0.11)); if (typeof Captions !== 'undefined') Captions.sound('happy munching'); },
+  eat() {
+    [420, 360, 400].forEach((f, i) => this.tone(f, 0.08, 'square', 0.02, i * 0.11));
+    this.spriteMotion('eat');
+    if (typeof Captions !== 'undefined') Captions.sound('happy munching');
+  },
+  sip() {
+    [300, 260, 320].forEach((f, i) => this.tone(f, 0.1, 'sine', 0.02, i * 0.12, 60));
+    this.spriteMotion('drink');
+    if (typeof Captions !== 'undefined') Captions.sound('little sips');
+  },
+  /* Drives the CSS eat/drink animations on the selected sprite. */
+  spriteMotion(kind) {
+    if (typeof document === 'undefined' || !document.body) return;
+    const attr = kind === 'drink' ? 'spriteDrink' : 'spriteEat';
+    document.body.dataset[attr] = String(Date.now());
+    clearTimeout(this['_' + attr]);
+    this['_' + attr] = setTimeout(() => { delete document.body.dataset[attr]; }, 1500);
+  },
   bath() { [720, 980, 840].forEach((f, i) => this.tone(f, 0.1, 'sine', 0.025, i * 0.07)); if (typeof Captions !== 'undefined') Captions.sound('bubbles and splashing'); },
   sleep() { this.tone(330, 0.4, 'sine', 0.025, 0, -120); if (typeof Captions !== 'undefined') Captions.sound('soft sleepy hum'); },
   hatch() {

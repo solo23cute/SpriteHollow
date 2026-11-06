@@ -209,7 +209,11 @@ function bindFastScroll() {
 
 function bindGlobal() {
   bindFastScroll();
-  document.addEventListener('pointerdown', () => { Sfx.init(); Voice.init(); }, { once: true });
+  document.addEventListener('pointerdown', () => {
+    Sfx.init();
+    Voice.init();
+    if (typeof Music !== 'undefined') Music.start();
+  }, { once: true });
   if (typeof Sfx !== 'undefined' && Sfx.bindInteractions) Sfx.bindInteractions();
 
   document.addEventListener('keydown', (e) => {
