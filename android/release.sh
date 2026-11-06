@@ -237,10 +237,16 @@ if [ "$RUN_SMOKE" = 1 ]; then
   python android/shot-sheet.py "$SHOT_DIR" "$VERSION"
 
   PREV_ARCHIVE="$ROOT/qa/releases/$PREV_VERSION"
+  COMPARE_DIR="$ROOT/qa/compare/$PREV_VERSION-vs-$VERSION"
+  VISUAL_MAX="${VISUAL_MAX:-20}"
   if [ -d "$PREV_ARCHIVE" ]; then
-    echo "==> Comparing against $PREV_VERSION"
-    python android/shot-compare.py "$PREV_ARCHIVE" "$SHOT_DIR" \
-      --out "$ROOT/qa/compare/$PREV_VERSION-vs-$VERSION"
+    echo "==> Comparing against $PREV_VERSION (limit ${VISUAL_MAX}% per screen)"
+    if ! python android/shot-compare.py "$PREV_ARCHIVE" "$SHOT_DIR" \
+      --out "$COMPARE_DIR" --fail-over "$VISUAL_MAX"; then
+      echo "Visual drift over ${VISUAL_MAX}%; nothing was committed or tagged." >&2
+      echo "Review qa/compare/$PREV_VERSION-vs-$VERSION/index.html, or rerun with VISUAL_MAX=<percent>." >&2
+      exit 1
+    fi
   else
     echo "    no archive for $PREV_VERSION yet; nothing to compare against"
   fi

@@ -2,11 +2,16 @@
 """Compare two release screenshot archives side by side.
 
     python android/shot-compare.py qa/releases/4.9.46 qa/releases/4.9.47
+    python android/shot-compare.py old new --fail-over 20
 
 Writes <out>/index.html (default qa/compare/<before>-vs-<after>) pairing each
 screen's captures, with a per-screen change percentage and a highlighted
 difference image, so a visual regression stands out. Screens that appear in
 only one archive are listed as added or removed.
+
+--fail-over PERCENT exits 1 when any screen changed more than that, which is
+how the release gate blocks a build on unintended visual drift. Added and
+removed screens never fail the limit: those are deliberate content changes.
 """
 
 import base64
@@ -107,7 +112,8 @@ def main():
             positional.append(args[i])
             i += 1
     if len(positional) < 2:
-        sys.exit('Usage: python android/shot-compare.py <before dir> <after dir> [--out DIR] [--threshold PERCENT]')
+        sys.exit('Usage: python android/shot-compare.py <before dir> <after dir> '
+                 '[--out DIR] [--threshold PERCENT] [--fail-over PERCENT]')
     before_dir, after_dir = positional[0], positional[1]
     threshold = float(options.get('threshold', 1.0))
     before_label = os.path.basename(before_dir.rstrip('/\\')) or 'before'
@@ -187,6 +193,21 @@ def main():
           % (out, counts['changed'] + counts['same'], counts['changed'], counts['added'],
              counts['removed'], os.path.getsize(out) // 1024))
 
+    limit = options.get('fail-over')
+    if limit in (None, ''):
+        return 0
+    limit = float(limit)
+    over = [(screen, size, percent) for screen, size, state, percent in changes
+            if state == 'changed' and percent is not None and percent > limit]
+    if not over:
+        print('visual drift: nothing over %.1f%%' % limit)
+        return 0
+    for screen, size, percent in over:
+        print('VISUAL DRIFT: %s at %s changed %.2f%%, over the %.1f%% limit'
+              % (screen, size, percent, limit), file=sys.stderr)
+    print('Review %s, or rerun the release with VISUAL_MAX=<percent> to accept it.' % out, file=sys.stderr)
+    return 1
+
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())
