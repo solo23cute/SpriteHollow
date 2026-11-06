@@ -210,6 +210,7 @@ function bindFastScroll() {
 function bindGlobal() {
   bindFastScroll();
   document.addEventListener('pointerdown', () => { Sfx.init(); Voice.init(); }, { once: true });
+  if (typeof Sfx !== 'undefined' && Sfx.bindInteractions) Sfx.bindInteractions();
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;

@@ -76,6 +76,7 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0 }) {
   const s = activeSprite();
   const used = shell.wrap.querySelector('.game-result');
   if (used) return;
+  if (typeof Sfx !== 'undefined') Sfx[score > 0 ? 'chime' : 'pop']();
   const preview = typeof gameCoinPayout === 'function' ? gameCoinPayout(coins) : { payout: 5000 + (coins || 0) * 10, rarityBonus: 0 };
   const boostedXp = Math.max(120, (Number(xp) || 25) * 4);
   const result = document.createElement('div');
@@ -636,7 +637,6 @@ function openMatchGame() {
       kind: 'match', score: pairs, coins, xp,
       blurb: won ? 'Every pair found!' : pairs >= 3 ? 'A sharp moon-memory!' : 'The cards are shy today.',
     });
-    Sfx[won ? 'win' : 'pop']();
   }
 
   shell.addCleanup(() => {

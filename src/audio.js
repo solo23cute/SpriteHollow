@@ -121,6 +121,7 @@ const Sfx = {
       osc.connect(gain).connect(this.ctx.destination);
       osc.start(t0);
       osc.stop(t0 + dur + 0.02);
+      this._lastAt = Date.now();
     } catch { /* ignore */ }
   },
   cry(sprite, opts = {}) {
@@ -166,4 +167,35 @@ const Sfx = {
   error() { this.tone(190, 0.15, 'sawtooth', 0.025); if (typeof Captions !== 'undefined') Captions.sound('gentle error buzz'); },
   win() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.24, 'sine', 0.045, i * 0.11)); if (typeof Captions !== 'undefined') Captions.sound('victory fanfare'); },
   tick() { this.tone(1200, 0.03, 'square', 0.015); },
+  /* Soft bubble pop — the blip any button makes when nothing louder fired. */
+  tap() {
+    this.tone(360, 0.05, 'sine', 0.03, 0, 240);
+    this.tone(560, 0.045, 'triangle', 0.016, 0.02, 90);
+  },
+  /* Bright bell for finishing a game or claiming a result. */
+  chime() {
+    [1046, 1318, 1568].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.03, i * 0.055));
+    this.tone(2093, 0.24, 'sine', 0.012, 0.12);
+    if (typeof Captions !== 'undefined') Captions.sound('completion chime');
+  },
+  /* One delegated listener turns every button press into a short blip, and the
+     first real gesture is what unlocks the AudioContext (browsers block audio
+     until then). A handler that already played its own sound wins: tone()
+     stamps _lastAt, so the generic blip is skipped instead of stacking. */
+  bindInteractions(root = document) {
+    if (this._uiBound) return;
+    this._uiBound = true;
+    root.addEventListener('click', (event) => {
+      const node = event.target instanceof Element ? event.target : null;
+      const control = node && node.closest('button, [role="button"], summary, input[type="checkbox"], input[type="radio"], a.btn');
+      if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true') return;
+      if (!this.enabled()) return;
+      this.init();
+      const now = Date.now();
+      if (now - (this._lastAt || 0) < 60) return;
+      if (now - (this._lastTap || 0) < 40) return;
+      this._lastTap = now;
+      this.tap();
+    }, { passive: true });
+  },
 };
