@@ -39,6 +39,9 @@ function openStudioSheet(opts = {}) {
     <div class="section-title"><h2>Eyes</h2></div>
     <div class="style-picker" data-eyes></div>
 
+    <div class="section-title"><h2>Nose</h2><span>between the eyes and the mouth</span></div>
+    <div class="style-picker" data-noses></div>
+
     <div class="section-title"><h2>Arms</h2><span>little limbs · all animated</span></div>
     <div class="style-picker" data-arms></div>
 
@@ -77,6 +80,9 @@ function openStudioSheet(opts = {}) {
         <input id="cloth-name" maxlength="24" placeholder="Outfit name" aria-label="Outfit name">
         <select id="cloth-style" aria-label="Outfit style">
           ${CUSTOM_CLOTH_STYLE_KEYS.map((key) => `<option value="${key}">${CUSTOM_CLOTH_STYLES[key].icon} ${CUSTOM_CLOTH_STYLES[key].name}</option>`).join('')}
+        </select>
+        <select id="cloth-pattern" aria-label="Outfit pattern">
+          ${CUSTOM_CLOTH_PATTERN_KEYS.map((key) => `<option value="${key}">${CUSTOM_CLOTH_PATTERNS[key]} stitch</option>`).join('')}
         </select>
       </div>
       <div class="custom-maker-row">
@@ -394,7 +400,7 @@ function openStudioSheet(opts = {}) {
               <div class="custom-item ${t?.outfit === cloth.id ? 'on' : ''}">
                 <button class="custom-item-main" data-wear-cloth="${cloth.id}">
                   <span class="custom-swatch" style="background:linear-gradient(135deg, ${cloth.primary}, ${cloth.secondary})">${CUSTOM_CLOTH_STYLES[cloth.style].icon}</span>
-                  <span class="custom-item-copy"><b>${esc(cloth.name)}</b><span>${CUSTOM_CLOTH_STYLES[cloth.style].name}</span></span>
+                  <span class="custom-item-copy"><b>${esc(cloth.name)}</b><span>${CUSTOM_CLOTH_STYLES[cloth.style].name}${cloth.pattern && cloth.pattern !== 'plain' ? ` · ${CUSTOM_CLOTH_PATTERNS[cloth.pattern]}` : ''}</span></span>
                 </button>
                 <button class="icon-btn custom-delete" data-delete-cloth="${cloth.id}" aria-label="Delete ${esc(cloth.name)}">${icon('trash')}</button>
               </div>`).join('') : '<p class="tiny muted custom-empty">No custom clothes yet. Name an outfit above and add it to the unlimited wardrobe.</p>'}`;
@@ -629,6 +635,7 @@ function openStudioSheet(opts = {}) {
           root.querySelector('[data-patterns]').innerHTML = '';
           root.querySelector('[data-accessories]').innerHTML = '';
           root.querySelector('[data-arms]').innerHTML = '';
+          root.querySelector('[data-noses]').innerHTML = '';
           root.querySelector('[data-legs]').innerHTML = '';
           return;
         }
@@ -706,6 +713,12 @@ function openStudioSheet(opts = {}) {
           <button class="style-opt ${(t.eyes || 'classic') === k ? 'on' : ''}" data-eye-style="${k}"><span class="sw acc">${EYE_STYLES[k].icon}</span>${EYE_STYLES[k].name}</button>`).join('');
         root.querySelectorAll('[data-eye-style]').forEach((b) => {
           b.addEventListener('click', () => { Actions.customize(t.id, { eyes: b.dataset.eyeStyle }); paint(); Sfx.pop(); });
+        });
+
+        root.querySelector('[data-noses]').innerHTML = NOSE_STYLE_KEYS.map((k) => `
+          <button class="style-opt ${(t.nose || 'none') === k ? 'on' : ''}" data-nose-style="${k}"><span class="sw acc">${NOSE_STYLES[k].icon}</span>${NOSE_STYLES[k].name}</button>`).join('');
+        root.querySelectorAll('[data-nose-style]').forEach((b) => {
+          b.addEventListener('click', () => { Actions.customize(t.id, { nose: b.dataset.noseStyle }); paint(); Sfx.pop(); });
         });
 
         root.querySelector('[data-arms]').innerHTML = ARM_STYLE_KEYS.map((k) => `
@@ -993,6 +1006,7 @@ function openStudioSheet(opts = {}) {
         const result = Actions.addCustomClothes({
           name,
           style: root.querySelector('#cloth-style').value,
+          pattern: root.querySelector('#cloth-pattern')?.value || 'plain',
           primary: root.querySelector('#cloth-primary').value,
           secondary: root.querySelector('#cloth-secondary').value,
         });

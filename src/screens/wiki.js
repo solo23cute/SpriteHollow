@@ -248,15 +248,21 @@ const WIKI_GUIDES = [
       const earStyles = typeof EAR_STYLE_KEYS !== 'undefined' ? EAR_STYLE_KEYS.length : 7;
       const eyeStyles = typeof EYE_STYLE_KEYS !== 'undefined' ? EYE_STYLE_KEYS.length : 6;
       const clothStyles = typeof CUSTOM_CLOTH_STYLE_KEYS !== 'undefined' ? CUSTOM_CLOTH_STYLE_KEYS.length : 14;
+      const noseStyles = typeof NOSE_STYLE_KEYS !== 'undefined' ? NOSE_STYLE_KEYS.length : 8;
+      const clothPatterns = typeof CUSTOM_CLOTH_PATTERN_KEYS !== 'undefined' ? CUSTOM_CLOTH_PATTERN_KEYS.length : 8;
+      const headNames = typeof HEAD_SHAPE_KEYS !== 'undefined' ? HEAD_SHAPE_KEYS.map((k) => HEAD_SHAPES[k].name).join(', ') : 'Breed, Round, Wide, Tall, Pointed, Blocky';
+      const earNames = typeof EAR_STYLE_KEYS !== 'undefined' ? EAR_STYLE_KEYS.map((k) => EAR_STYLES[k].name).join(', ') : 'Breed, Pointy, Tall, Round, Floppy, Fin, Antennae';
+      const eyeNames = typeof EYE_STYLE_KEYS !== 'undefined' ? EYE_STYLE_KEYS.map((k) => EYE_STYLES[k].name).join(', ') : 'Classic, Sparkle, Sleepy, Wide, Star, Heart';
+      const noseNames = typeof NOSE_STYLE_KEYS !== 'undefined' ? NOSE_STYLE_KEYS.map((k) => NOSE_STYLES[k].name).join(', ') : 'Button, Heart, Star, Snout, Beak, Whiskers';
       return `<p class="wiki-lede">Studio is the personaliser. It paints a single sprite, or the whole app, and every option is free and saved on this device. Open it from the Hollow's paint button, or from <b>Wiki → Make it yours</b>.</p>
         <h3>Body types</h3>
         <p><b>${breeds} breeds</b> set the base silhouette and a small passive perk: ${breedNames}. Breed also decides the built-in ears, feet, and extra markings.</p>
-        <h3>Head shape, ears and eyes</h3>
-        <p>Head shape reshapes the body outline without moving the face: <b>Breed, Round, Wide, Tall, Pointed, Blocky</b> (${heads} options). Ears add a second set on top of the breed's own: <b>Breed, Pointy, Tall, Round, Floppy, Fin, Antennae</b> (${earStyles}). Eyes swap the neutral and happy expressions: <b>Classic, Sparkle, Sleepy, Wide, Star, Heart</b> (${eyeStyles}).</p>
+        <h3>Head shape, ears, eyes, arms and noses</h3>
+        <p>Head shape reshapes the body outline without moving the face: <b>${headNames}</b> (${heads} options). Ears add a second set on top of the breed's own: <b>${earNames}</b> (${earStyles}). Eyes swap the neutral and happy expressions: <b>${eyeNames}</b> (${eyeStyles}). Arms choose the little limbs — nubs, paws, reaching, waving, fins, wings, mittens, claws, tentacles or hooves. Noses sit between the eyes and the mouth: <b>${noseNames}</b> (${noseStyles} options).</p>
         <h3>Five-colour dye</h3>
         <p>Every sprite has five live colours — <b>body, light, deep, accent, belly</b>. Pick each one with the colour fields, or tap a dye preset to fill all five from one hue. Choosing a dye switches the palette to <b>Custom</b>; <b>Use natural colours</b> returns to the element or finish palette. Custom colours survive reloads and follow the sprite into homes, hangouts, the loading screen, and every list.</p>
         <h3>Clothes</h3>
-        <p>Studio's wardrobe makes unlimited named outfits in <b>${clothStyles} styles</b>: cape, scarf, hoodie, vest, dress, armour, hat, boots, crown, bow tie, glasses, overalls, kimono, and backpack. Each outfit takes a main and a trim colour, can be worn by any grown sprite, and can be edited or deleted later.</p>
+        <p>Studio's wardrobe makes unlimited named outfits in <b>${clothStyles} styles</b>: cape, scarf, hoodie, vest, dress, armour, hat, boots, crown, bow tie, glasses, overalls, kimono, and backpack. Each outfit takes a main colour, a trim colour and one of <b>${clothPatterns} stitch patterns</b> — plain, stripes, dots, checks, stars, hearts, zigzag or trim. Worn clothes sway, billow and flutter with the sprite, so an outfit reads as fabric instead of paint. Any grown sprite can wear any outfit, and each one can be edited or deleted later.</p>
         <h3>Homes and rooms</h3>
         <p>Room decor is placed per house. Each shared house can be tinted with the colour wheel or one of eight swatches, and the <b>Stage</b> slider sets how strongly that colour reads on its hangout and one-on-one visits. Decor pieces can be moved Left, Centre, or Right, or hidden.</p>
         <h3>The app itself</h3>

@@ -19,6 +19,12 @@
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
 
+## 4.9.40 More sprite shapes and noses, animated clothes, rotation-aware loading
+- **More customising**: 12 head shapes (adds Mochi, Long, Chibi, Petite, Grand and Jelly), 18 ear styles (adds Bunny, Antlers, Horns, Bat, Frill and Gills), 17 eye styles (adds Dots, Anime, Lashes, Pixel, Teary and Dizzy), 11 arm styles (adds Mittens, Claws, Tentacles and Hooves) and a brand-new **nose** picker with 8 shapes.
+- **Clothes look worn**: every garment is grouped in fabric classes, so capes billow, dresses and kimonos sway, scarves flutter, hoodies and armour breathe, hats perch and boots step. Each outfit also takes one of 8 stitch patterns (stripes, dots, checks, stars, hearts, zigzag, trim) for a neater, more finished look.
+- **Loading screen follows rotation**: it re-fits the viewport when the device turns and switches to a compact layout on short screens instead of overflowing.
+- `versionName 4.9.40` / `versionCode 168`; `styles.css?v=4.9.54`, `styles-hollow-home.css?v=103`, `sprites.js`/`state.js`/`loading.js`/`studio.js`/`wiki.js`/`util.js?v=4.9.40`.
+
 ## 4.9.39 An animated title, custom backdrops and a full-bleed loading screen
 - The title screen is now animated: the logo floats, pulses its glow inside a slowly spinning halo and its icon twinkles, the title rises in, sways and its highlighted word glows, and the loading bar's gradient flows. Everything stops for reduced-motion players.
 - **Title backdrop** in Studio -> UI theme offers **Theme**, **Gradient** (two colours and an angle) and **Image** (a local picture up to 900 KB, with a darken slider), applied to both the splash and the loading screen.

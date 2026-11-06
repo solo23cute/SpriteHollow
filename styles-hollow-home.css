@@ -570,3 +570,38 @@ html, body, #app, .shell, .screen { max-width: 100%; }
   border-radius: 0 !important;
   box-sizing: border-box;
 }
+
+/* ---------- worn clothes ---------- */
+/* Every garment group carries its style, so fabric swings instead of sitting
+   flat on the sprite. transform-box keeps rotation around the garment itself. */
+.cloth { transform-box: fill-box; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .35)); }
+.cloth-cape, .cloth-dress, .cloth-kimono, .cloth-scarf { transform-origin: 50% 10%; }
+.cloth-cape { animation: cloth-billow 4.4s ease-in-out infinite; }
+.cloth-dress, .cloth-kimono { animation: cloth-sway 4.8s ease-in-out infinite; }
+.cloth-scarf { animation: cloth-flutter 3.4s ease-in-out infinite; }
+.cloth-hoodie, .cloth-vest, .cloth-overalls, .cloth-armor { transform-origin: 50% 45%; animation: cloth-breathe 4.2s ease-in-out infinite; }
+.cloth-hat, .cloth-crown { transform-origin: 50% 100%; animation: cloth-perch 5s ease-in-out infinite; }
+.cloth-boots { transform-origin: 50% 90%; animation: cloth-step 3s ease-in-out infinite; }
+.cloth-pattern { animation: cloth-pattern-drift 7s ease-in-out infinite; }
+@keyframes cloth-billow { 0%, 100% { rotate: -1.6deg; scale: 1 1; } 50% { rotate: 1.6deg; scale: 1.02 .99; } }
+@keyframes cloth-sway { 0%, 100% { rotate: -1.2deg; } 50% { rotate: 1.2deg; } }
+@keyframes cloth-flutter { 0%, 100% { rotate: -1.8deg; translate: 0 0; } 50% { rotate: 2.2deg; translate: .4px -.4px; } }
+@keyframes cloth-breathe { 0%, 100% { scale: 1 1; } 50% { scale: 1.012 .988; } }
+@keyframes cloth-perch { 0%, 100% { rotate: -1deg; } 50% { rotate: 1deg; } }
+@keyframes cloth-step { 0%, 100% { translate: 0 0; } 50% { translate: 0 -.6px; } }
+@keyframes cloth-pattern-drift { 0%, 100% { opacity: .52; } 50% { opacity: .68; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cloth, .cloth-pattern { animation: none !important; }
+}
+.reduce-motion .cloth, .reduce-motion .cloth-pattern { animation: none !important; }
+
+/* ---------- loading screen in any rotation ---------- */
+.load-screen { padding: clamp(16px, 3.4vmin, 32px); }
+.load-screen.is-short { gap: 3px; padding: 10px clamp(12px, 3vw, 22px); }
+.load-screen.is-wide .load-art { width: clamp(64px, 24vmin, 112px); }
+.load-screen.is-short .load-art { width: clamp(52px, 28vmin, 92px); }
+.load-screen.is-short .load-title { font-size: clamp(15px, 4.4vmin, 21px); }
+.load-screen.is-short .load-tagline,
+.load-screen.is-short .load-tip { display: none; }
+.load-screen.is-short .load-bar { margin: 2px auto; }

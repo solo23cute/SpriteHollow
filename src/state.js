@@ -23,6 +23,20 @@ const CUSTOM_CLOTH_STYLES = {
 };
 const CUSTOM_CLOTH_STYLE_KEYS = Object.keys(CUSTOM_CLOTH_STYLES);
 
+/* Patterns are stitched onto a garment, so two outfits in the same style can
+   still look different. */
+const CUSTOM_CLOTH_PATTERNS = {
+  plain: 'Plain',
+  stripes: 'Striped',
+  dots: 'Dotted',
+  checks: 'Checkered',
+  stars: 'Starry',
+  hearts: 'Hearts',
+  zigzag: 'Zigzag',
+  trim: 'Trimmed',
+};
+const CUSTOM_CLOTH_PATTERN_KEYS = Object.keys(CUSTOM_CLOTH_PATTERNS);
+
 function safeHexColor(value, fallback) {
   const text = String(value || '').trim();
   return /^#[0-9a-f]{6}$/i.test(text) ? text : fallback;
@@ -37,6 +51,7 @@ function normalizeCustomCloth(raw) {
     style: CUSTOM_CLOTH_STYLES[s.style] ? s.style : 'cape',
     primary: safeHexColor(s.primary, '#8b7bff'),
     secondary: safeHexColor(s.secondary, '#ffd166'),
+    pattern: CUSTOM_CLOTH_PATTERNS[s.pattern] ? s.pattern : 'plain',
     createdAt: Number(s.createdAt) || Date.now(),
   };
 }
@@ -171,6 +186,7 @@ function normalizeSprite(raw) {
     arms: typeof ARM_STYLES !== 'undefined' && ARM_STYLES[s.arms] ? s.arms : 'nub',
     legs: typeof LEG_STYLES !== 'undefined' && LEG_STYLES[s.legs] ? s.legs : 'breed',
     eyes: typeof EYE_STYLES !== 'undefined' && EYE_STYLES[s.eyes] ? s.eyes : 'classic',
+    nose: typeof NOSE_STYLES !== 'undefined' && NOSE_STYLES[s.nose] ? s.nose : 'none',
     pattern: PATTERNS[s.pattern] ? s.pattern : 'plain',
     accessory: ACCESSORIES[s.accessory] ? s.accessory : 'none',
     outfit: typeof s.outfit === 'string' && s.outfit ? s.outfit : null,
@@ -2587,6 +2603,7 @@ const Actions = {
     if (patch.arms && typeof ARM_STYLES !== 'undefined' && ARM_STYLES[patch.arms]) s.arms = patch.arms;
     if (patch.legs && typeof LEG_STYLES !== 'undefined' && LEG_STYLES[patch.legs]) s.legs = patch.legs;
     if (patch.eyes && typeof EYE_STYLES !== 'undefined' && EYE_STYLES[patch.eyes]) s.eyes = patch.eyes;
+    if (patch.nose && typeof NOSE_STYLES !== 'undefined' && NOSE_STYLES[patch.nose]) s.nose = patch.nose;
     if (patch.pattern && PATTERNS[patch.pattern]) s.pattern = patch.pattern;
     if (patch.accessory && ACCESSORIES[patch.accessory]) s.accessory = patch.accessory;
     if (patch.breed && BREEDS[patch.breed] && s.stage !== 'egg') s.breed = patch.breed;

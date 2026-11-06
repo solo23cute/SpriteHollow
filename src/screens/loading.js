@@ -49,10 +49,13 @@ function showHollowLoading(opts = {}) {
   /* The loading screen is the whole screen, so size it from the overlay box
      inline; no sheet or card rule can shrink it. */
   const screen = overlay.querySelector('.load-screen');
-  if (screen) {
+  /* The loading screen covers the whole screen at every size, and re-fits
+     itself when the device is rotated mid-load. */
+  const fitToViewport = () => {
+    if (!screen) return;
     overlay.style.padding = '0';
     overlay.style.background = 'transparent';
-    screen.style.position = 'absolute';
+    screen.style.position = 'fixed';
     screen.style.inset = '0';
     screen.style.width = '100%';
     screen.style.height = '100%';
@@ -61,8 +64,13 @@ function showHollowLoading(opts = {}) {
     screen.style.margin = '0';
     screen.style.border = '0';
     screen.style.borderRadius = '0';
-    screen.addEventListener('click', () => finish());
-  }
+    screen.classList.toggle('is-wide', window.innerWidth > window.innerHeight);
+    screen.classList.toggle('is-short', window.innerHeight < 470);
+  };
+  fitToViewport();
+  window.addEventListener('resize', fitToViewport);
+  window.addEventListener('orientationchange', fitToViewport);
+  if (screen) screen.addEventListener('click', () => finish());
 
   const fill = overlay.querySelector('[data-load-fill]');
   const lineEl = overlay.querySelector('[data-load-line]');
@@ -77,6 +85,8 @@ function showHollowLoading(opts = {}) {
     if (done) return;
     done = true;
     if (timer) clearTimeout(timer);
+    window.removeEventListener('resize', fitToViewport);
+    window.removeEventListener('orientationchange', fitToViewport);
     if (fill) fill.style.width = '100%';
     if (pctEl) pctEl.textContent = '100%';
     if (lineEl) lineEl.textContent = 'Ready!';

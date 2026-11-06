@@ -125,6 +125,12 @@ const HEAD_SHAPES = {
   tall: { name: 'Tall', sx: 0.96, sy: 1.1 },
   point: { name: 'Pointed', sx: 0.92, sy: 1.06 },
   blocky: { name: 'Blocky', sx: 1.08, sy: 1.02 },
+  mochi: { name: 'Mochi', sx: 1.1, sy: 0.88, dy: 4 },
+  long: { name: 'Long', sx: 0.88, sy: 1.18, dy: -3 },
+  chibi: { name: 'Chibi', sx: 1.02, sy: 1.05, dy: 5 },
+  petite: { name: 'Petite', sx: 0.86, sy: 0.9, dy: 3 },
+  grand: { name: 'Grand', sx: 1.18, sy: 1.12, dy: -2 },
+  jelly: { name: 'Jelly', sx: 1.06, sy: 1, dy: 2 },
 };
 const HEAD_SHAPE_KEYS = Object.keys(HEAD_SHAPES);
 
@@ -141,6 +147,12 @@ const EAR_STYLES = {
   spike: { name: 'Spiked', icon: '🌵' },
   shell: { name: 'Shell', icon: '🐚' },
   pompom: { name: 'Pom-pom', icon: '🧶' },
+  bunny: { name: 'Bunny', icon: '🐇' },
+  deer: { name: 'Antlers', icon: '🦌' },
+  horn: { name: 'Horns', icon: '😈' },
+  bat: { name: 'Bat', icon: '🦇' },
+  frill: { name: 'Frill', icon: '🦎' },
+  gill: { name: 'Gills', icon: '🫧' },
 };
 const EAR_STYLE_KEYS = Object.keys(EAR_STYLES);
 
@@ -152,6 +164,10 @@ const ARM_STYLES = {
   wave: { name: 'Wave', icon: '👋' },
   fin: { name: 'Fins', icon: '🐬' },
   wing: { name: 'Wings', icon: '🪽' },
+  mitten: { name: 'Mittens', icon: '🧤' },
+  claw: { name: 'Claws', icon: '🦞' },
+  tentacle: { name: 'Tentacles', icon: '🐙' },
+  hoof: { name: 'Hooves', icon: '🐴' },
 };
 const ARM_STYLE_KEYS = Object.keys(ARM_STYLES);
 
@@ -177,8 +193,39 @@ const EYE_STYLES = {
   wide: { name: 'Wide', icon: '😳' },
   star: { name: 'Star', icon: '⭐' },
   heart: { name: 'Heart', icon: '💗' },
+  dot: { name: 'Dots', icon: '⚪' },
+  anime: { name: 'Anime', icon: '🌠' },
+  lashes: { name: 'Lashes', icon: '💅' },
+  pixel: { name: 'Pixel', icon: '🟪' },
+  teary: { name: 'Teary', icon: '💧' },
+  cross: { name: 'Dizzy', icon: '✖' },
 };
 const EYE_STYLE_KEYS = Object.keys(EYE_STYLES);
+
+/* Noses sit between the eyes and the mouth, so they read on every expression. */
+const NOSE_STYLES = {
+  none: { name: 'No nose', icon: '—' },
+  button: { name: 'Button', icon: '•' },
+  heart: { name: 'Heart', icon: '♥' },
+  star: { name: 'Star', icon: '★' },
+  snout: { name: 'Snout', icon: '🐽' },
+  beak: { name: 'Beak', icon: '🐤' },
+  whisker: { name: 'Whiskers', icon: '🐱' },
+  gem: { name: 'Gem', icon: '💎' },
+};
+const NOSE_STYLE_KEYS = Object.keys(NOSE_STYLES);
+
+function noseMarkup(style, c) {
+  if (!style || style === 'none') return '';
+  if (style === 'button') return `<ellipse cx="60" cy="69" rx="3.2" ry="2.4" fill="${c.deep}" opacity=".85"/>`;
+  if (style === 'heart') return `<path d="M60 72c-2.4-3.2-6.4-1.4-6.4 1.8 0 3.2 6.4 6.2 6.4 6.2s6.4-3 6.4-6.2c0-3.2-4-5-6.4-1.8Z" fill="${c.accent}" stroke="${c.deep}" stroke-width=".8"/>`;
+  if (style === 'star') return `<path d="M60 66l1.7 3.3 3.7.5-2.7 2.6.6 3.7-3.3-1.8-3.3 1.8.6-3.7-2.7-2.6 3.7-.5Z" fill="${c.accent}" stroke="${c.deep}" stroke-width=".7"/>`;
+  if (style === 'snout') return `<g><ellipse cx="60" cy="70" rx="8.4" ry="5.6" fill="${c.light}" stroke="${c.deep}" stroke-width=".9" opacity=".95"/><ellipse cx="57.2" cy="69.4" rx="1.4" ry="1.9" fill="${c.deep}"/><ellipse cx="62.8" cy="69.4" rx="1.4" ry="1.9" fill="${c.deep}"/></g>`;
+  if (style === 'beak') return `<path d="M53 68h14l-7 7Z" fill="${c.accent}" stroke="${c.deep}" stroke-width=".9" stroke-linejoin="round"/>`;
+  if (style === 'whisker') return `<g stroke="${c.deep}" stroke-width="1" fill="none" opacity=".8" stroke-linecap="round"><path d="M52 68.5 40 66M52 71l-12 .4M68 68.5 80 66M68 71l12 .4"/><ellipse cx="60" cy="69.6" rx="2.4" ry="1.8" fill="${c.accent}" stroke="none"/></g>`;
+  if (style === 'gem') return `<path d="M60 65l4.2 4.4L60 74.6 55.8 69.4Z" fill="${c.accent}" stroke="${c.deep}" stroke-width=".8"/>`;
+  return '';
+}
 
 function eyeMarkup(expr, baby, delay, style = 'classic', c = { accent: '#8be9ff' }) {
   const rx = baby ? 7.4 : 6.5;
@@ -195,6 +242,12 @@ function eyeMarkup(expr, baby, delay, style = 'classic', c = { accent: '#8be9ff'
     if (style === 'wink') return x < 60
       ? `<path d="M${x - 7.5} 61q7.5 -8 15 0" stroke="#1d1734" stroke-width="3.4" fill="none" stroke-linecap="round"/>`
       : `<g class="b-eye" style="animation-delay:${delay}s"><ellipse cx="${x}" cy="60" rx="${rx}" ry="${ry}" fill="#1d1734"/><circle cx="${x + 2}" cy="56.6" r="${baby ? 2.9 : 2.4}" fill="#ffffff"/></g>`;
+    if (style === 'dot') return `<g class="b-eye" style="animation-delay:${delay}s"><circle cx="${x}" cy="60" r="${baby ? 3.6 : 3.1}" fill="#1d1734"/><circle cx="${x + 1}" cy="58.6" r="1" fill="#ffffff" opacity=".85"/></g>`;
+    if (style === 'anime') return `<g class="b-eye" style="animation-delay:${delay}s"><ellipse cx="${x}" cy="60" rx="${rx + 1.6}" ry="${ry + 1.4}" fill="#1d1734"/><ellipse cx="${x + 1.6}" cy="56" rx="${baby ? 4.2 : 3.6}" ry="${baby ? 4.8 : 4.2}" fill="#ffffff"/><circle cx="${x - 2.8}" cy="63.8" r="${baby ? 2.2 : 1.8}" fill="${c.accent}"/></g>`;
+    if (style === 'lashes') return `<g class="b-eye" style="animation-delay:${delay}s"><ellipse cx="${x}" cy="60" rx="${rx}" ry="${ry}" fill="#1d1734"/><circle cx="${x + 2}" cy="56.6" r="${baby ? 2.9 : 2.4}" fill="#ffffff"/><path d="M${x - 8} 52.5l-3.4-2.6M${x - 4} 50.6l-2-3.2M${x + 4} 50.6l2-3.2" stroke="#1d1734" stroke-width="1.5" stroke-linecap="round" fill="none"/></g>`;
+    if (style === 'pixel') return `<g class="b-eye" style="animation-delay:${delay}s" fill="#1d1734"><rect x="${x - 6}" y="55" width="5" height="5"/><rect x="${x + 1}" y="55" width="5" height="5"/><rect x="${x - 2}" y="59" width="5" height="5"/><rect x="${x - 6}" y="63" width="5" height="3"/><rect x="${x + 1}" y="62" width="5" height="3"/></g>`;
+    if (style === 'teary') return `<g class="b-eye" style="animation-delay:${delay}s"><ellipse cx="${x}" cy="60" rx="${rx + 1}" ry="${ry + 1}" fill="#ffffff"/><ellipse cx="${x}" cy="60.6" rx="${rx - 1.4}" ry="${ry - 1.2}" fill="#1d1734"/><circle cx="${x + 2}" cy="56" r="${baby ? 3 : 2.4}" fill="#ffffff"/><path d="M${x + 4} 66c-1.8 3 0 5.4 2 5.4s3.8-2.4 2-5.4Z" fill="${c.accent}" opacity=".75"/></g>`;
+    if (style === 'cross') return `<g class="b-eye" style="animation-delay:${delay}s" stroke="#1d1734" stroke-width="3" stroke-linecap="round"><path d="M${x - 6} 54l12 12M${x + 6} 54l-12 12"/></g>`;
     const sparkle = style === 'sparkle' ? `<path d="M${x + 6} 49.5l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9Z" fill="#fff6cc"/>` : '';
     return `
     <g class="b-eye" style="animation-delay:${delay}s">
@@ -211,7 +264,7 @@ function eyeMarkup(expr, baby, delay, style = 'classic', c = { accent: '#8be9ff'
       <path d="M42 55.5l-2.5-2M78 55.5l2.5-2" stroke="#1d1734" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;
   }
   if (expr === 'happy' || expr === 'eat') {
-    if (style === 'star' || style === 'heart' || style === 'wide' || style === 'sparkle') return `${eye(47)}${eye(73)}`;
+    if (['star', 'heart', 'wide', 'sparkle', 'anime', 'teary', 'pixel', 'lashes', 'dot', 'cross'].includes(style)) return `${eye(47)}${eye(73)}`;
     return `
       <path d="M40 61q7 -9 14 0" stroke="#1d1734" stroke-width="3.5" fill="none" stroke-linecap="round"/>
       <path d="M66 61q7 -9 14 0" stroke="#1d1734" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
@@ -1743,6 +1796,48 @@ function earMarkup(style, c) {
       <circle cx="85" cy="30" r="4" fill="${body}" opacity=".7"/><circle cx="76" cy="38" r="3.4" fill="${body}" opacity=".7"/>
     </g>`;
   }
+  if (style === 'bunny') {
+    return `<g stroke="${deep}" stroke-width="1.1">
+      <path d="M43 41C32 32 24 12 31 8c6-3 12 11 15 24Z" fill="${body}"/>
+      <path d="M77 41c11-9 19-29 12-33-6-3-12 11-15 24Z" fill="${body}"/>
+      <path d="M36 26c0 5 2 10 5 14M84 26c0 5-2 10-5 14" stroke="${inner}" stroke-width="2" fill="none" opacity=".75"/>
+    </g>`;
+  }
+  if (style === 'deer') {
+    return `<g stroke="${deep}" stroke-width="1.1">
+      <path d="M45 38c-5-8-6-16-2-20 2 2 4 7 5 12 2-6 5-10 8-12 0 7-2 14-5 20Z" fill="${c.accent}"/>
+      <path d="M75 38c5-8 6-16 2-20-2 2-4 7-5 12-2-6-5-10-8-12 0 7 2 14 5 20Z" fill="${c.accent}"/>
+      <circle cx="43" cy="18" r="2.2" fill="${inner}"/><circle cx="77" cy="18" r="2.2" fill="${inner}"/>
+    </g>`;
+  }
+  if (style === 'horn') {
+    return `<g stroke="${deep}" stroke-width="1.1">
+      <path d="M44 40c-4-10-2-18 3-21 3 3 3 11 1 20Z" fill="${inner}"/>
+      <path d="M76 40c4-10 2-18-3-21-3 3-3 11-1 20Z" fill="${inner}"/>
+      <path d="M48 24c-1 4-1 8 0 11M72 24c1 4 1 8 0 11" stroke="${body}" stroke-width="1.2" fill="none" opacity=".6"/>
+    </g>`;
+  }
+  if (style === 'bat') {
+    return `<g stroke="${deep}" stroke-width="1.1">
+      <path d="M42 42C30 36 22 26 24 18c6 4 10 9 13 15 2-6 3-11 3-16 3 5 4 11 4 17Z" fill="${body}"/>
+      <path d="M78 42c12-6 20-16 18-24-6 4-10 9-13 15-2-6-3-11-3-16-3 5-4 11-4 17Z" fill="${body}"/>
+      <path d="M28 22c4 3 6 6 8 10M92 22c-4 3-6 6-8 10" stroke="${inner}" stroke-width="1.3" fill="none" opacity=".65"/>
+    </g>`;
+  }
+  if (style === 'frill') {
+    return `<g stroke="${deep}" stroke-width="1">
+      <path d="M40 44c-9 2-15-2-15-8 0-5 6-8 11-5 2 1 3 4 3 6 0-6 4-10 9-9 4 1 6 5 5 10Z" fill="${c.accent}" opacity=".92"/>
+      <path d="M80 44c9 2 15-2 15-8 0-5-6-8-11-5-2 1-3 4-3 6 0-6-4-10-9-9-4 1-6 5-5 10Z" fill="${c.accent}" opacity=".92"/>
+      <path d="M30 32c3 2 5 4 6 7M90 32c-3 2-5 4-6 7" stroke="${inner}" stroke-width="1.2" fill="none" opacity=".7"/>
+    </g>`;
+  }
+  if (style === 'gill') {
+    return `<g stroke="${inner}" stroke-width="2" fill="none" opacity=".85" stroke-linecap="round">
+      <path d="M36 40c-6 4-9 10-8 16M32 42c-5 5-7 11-5 17M42 46c-4 4-6 9-5 14"/>
+      <path d="M84 40c6 4 9 10 8 16M88 42c5 5 7 11 5 17M78 46c4 4 6 9 5 14"/>
+      <path d="M38 40c-2-5 0-9 3-11M82 40c2-5 0-9-3-11" stroke="${deep}" stroke-width="1.2"/>
+    </g>`;
+  }
   return '';
 }
 
@@ -1859,6 +1954,30 @@ function armMarkup(style, c) {
     return `<g fill="${c.body}" ${stroke}>
       <g class="b-arm-l"><path d="M33 64c-11 0-17 7-16 16 7 2 14-2 18-9Z"/><path d="M27 68c-3 4-4 8-3 11" stroke="${c.light}" stroke-width="1.4" fill="none"/></g>
       <g class="b-arm-r"><path d="M87 64c11 0 17 7 16 16-7 2-14-2-18-9Z"/><path d="M93 68c3 4 4 8 3 11" stroke="${c.light}" stroke-width="1.4" fill="none"/></g>
+    </g>`;
+  }
+  if (style === 'mitten') {
+    return `<g ${stroke}>
+      <g class="b-arm-l"><ellipse cx="28" cy="76" rx="8" ry="8.6" fill="${c.accent}"/><path d="M22 82c4 2 8 2 12 0" stroke="${c.light}" stroke-width="2" fill="none"/></g>
+      <g class="b-arm-r"><ellipse cx="92" cy="76" rx="8" ry="8.6" fill="${c.accent}"/><path d="M86 82c4 2 8 2 12 0" stroke="${c.light}" stroke-width="2" fill="none"/></g>
+    </g>`;
+  }
+  if (style === 'claw') {
+    return `<g fill="${c.body}" ${stroke}>
+      <g class="b-arm-l"><path d="M33 68c-6 2-9 8-9 14 5 0 9-3 11-7Z"/><path d="M22 78l-4 5M27 82l-3 6M32 83l-1 6" stroke="${c.light}" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+      <g class="b-arm-r"><path d="M87 68c6 2 9 8 9 14-5 0-9-3-11-7Z"/><path d="M98 78l4 5M93 82l3 6M88 83l1 6" stroke="${c.light}" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+    </g>`;
+  }
+  if (style === 'tentacle') {
+    return `<g fill="none" stroke="${c.body}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <g class="b-arm-l"><path d="M34 70c-8 2-12 8-10 14 1 4 5 5 7 2"/><path d="M30 72c-5 4-6 9-3 12" stroke="${c.accent}" stroke-width="2.4"/></g>
+      <g class="b-arm-r"><path d="M86 70c8 2 12 8 10 14-1 4-5 5-7 2"/><path d="M90 72c5 4 6 9 3 12" stroke="${c.accent}" stroke-width="2.4"/></g>
+    </g>`;
+  }
+  if (style === 'hoof') {
+    return `<g ${stroke}>
+      <g class="b-arm-l"><path d="M33 88c-2-10 1-17 6-18 4 1 6 7 4 15Z" fill="${c.body}"/><path d="M33 92h9" stroke="${c.deep}" stroke-width="3.4" stroke-linecap="round"/></g>
+      <g class="b-arm-r"><path d="M87 88c2-10-1-17-6-18-4 1-6 7-4 15Z" fill="${c.body}"/><path d="M78 92h9" stroke="${c.deep}" stroke-width="3.4" stroke-linecap="round"/></g>
     </g>`;
   }
   return `<g fill="${c.body}" ${stroke}>
@@ -2236,7 +2355,7 @@ function accessoryMarkup(name, c) {
 }
 
 /* Player-made garments. These are drawn separately from the fixed accessory list. */
-function customOutfitMarkup(sprite, c, clipId) {
+function customOutfitCore(sprite, c, clipId) {
   if (!sprite || !sprite.outfit || typeof customClothFor !== 'function') return '';
   const outfit = customClothFor(sprite.outfit);
   if (!outfit) return '';
@@ -2260,16 +2379,19 @@ function customOutfitMarkup(sprite, c, clipId) {
   }
   if (outfit.style === 'hoodie') {
     return `<g clip-path="url(#${clipId})">
-      <path d="M26 68h68v36H26Z" fill="${p}" opacity=".9"/>
-      <path d="M43 67c4 8 30 8 34 0" fill="none" stroke="${s}" stroke-width="4"/>
-      <path d="M52 83h16v12H52Z" fill="none" stroke="${s}" stroke-width="1.3" opacity=".85"/>
-      <path d="M60 70v12" stroke="${s}" stroke-width="1.4" stroke-dasharray="2 2" opacity=".8"/>
-      <path d="M48 72l-3 13M72 72l3 13" stroke="${s}" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
+      <path d="M31 70c9-5 20-7 29-7s20 2 29 7c2 1 3 3 2 5l-3 9c-2 8-2 16-2 22-17 5-35 5-52 0 0-6 0-14-2-22l-3-9c-1-2 0-4 2-5Z" fill="${p}"/>
+      <path d="M31 70c9-5 20-7 29-7s20 2 29 7" fill="none" stroke="${s}" stroke-width="2.2" opacity=".9"/>
+      <path d="M35 101c16 4 34 4 50 0" fill="none" stroke="${s}" stroke-width="2.4" opacity=".7"/>
+      <path d="M50 86h20v11H50Z" fill="none" stroke="${s}" stroke-width="1.3" opacity=".8"/>
+      <path d="M60 72v13" stroke="${s}" stroke-width="1.2" stroke-dasharray="2 2" opacity=".75"/>
+      <path d="M52 73l-2 10M68 73l2 10" stroke="${s}" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>
+      <path d="M37 78c-2 6-3 12-3 18M83 78c2 6 3 12 3 18" stroke="${s}" stroke-width="1" fill="none" opacity=".35"/>
     </g>`;
   }
   if (outfit.style === 'vest') {
     return `<g clip-path="url(#${clipId})">
-      <path d="M25 66h20v38H25ZM75 66h20v38H75Z" fill="${p}" opacity=".92"/>
+      <path d="M32 68c4-3 9-4 13-4l-2 12c0 8 1 18 3 26-6 4-13 5-19 3 3-12 3-25 5-37Z" fill="${p}" opacity=".95"/>
+      <path d="M88 68c-4-3-9-4-13-4l2 12c0 8-1 18-3 26 6 4 13 5 19 3-3-12-3-25-5-37Z" fill="${p}" opacity=".95"/>
       <path d="M42 67l8 10M78 67l-8 10" stroke="${s}" stroke-width="2" fill="none" opacity=".9"/>
       ${chest}
     </g>`;
@@ -2354,6 +2476,48 @@ function customOutfitMarkup(sprite, c, clipId) {
     </g>`;
   }
   return '';
+}
+
+/* Garments need two things the flat art lacked: a class so the stylesheet can
+   move them like fabric, and stitched patterns so two outfits in one style
+   still look different. */
+function clothPatternMarkup(outfit, clipId) {
+  const pattern = outfit.pattern || 'plain';
+  const torso = ['hoodie', 'vest', 'dress', 'armor', 'overalls', 'kimono', 'cape'];
+  if (pattern === 'plain' || !torso.includes(outfit.style)) return '';
+  const s = outfit.secondary;
+  const wrap = (inner) => `<g clip-path="url(#${clipId})" opacity=".45" class="cloth-pattern">${inner}</g>`;
+  if (pattern === 'stripes') {
+    return wrap(`<g fill="${s}"><rect x="18" y="72" width="84" height="3.4" transform="rotate(-5 60 73)"/><rect x="18" y="84" width="84" height="3.4" transform="rotate(-5 60 85)"/><rect x="18" y="96" width="84" height="3.4" transform="rotate(-5 60 97)"/></g>`);
+  }
+  if (pattern === 'dots') {
+    return wrap(`<g fill="${s}"><circle cx="38" cy="76" r="3"/><circle cx="54" cy="86" r="2.6"/><circle cx="70" cy="76" r="3"/><circle cx="82" cy="88" r="2.6"/><circle cx="46" cy="98" r="2.4"/><circle cx="72" cy="100" r="2.4"/></g>`);
+  }
+  if (pattern === 'checks') {
+    return wrap(`<g fill="${s}"><rect x="36" y="76" width="6" height="6"/><rect x="48" y="76" width="6" height="6"/><rect x="60" y="76" width="6" height="6"/><rect x="72" y="76" width="6" height="6"/><rect x="42" y="82" width="6" height="6"/><rect x="54" y="82" width="6" height="6"/><rect x="66" y="82" width="6" height="6"/><rect x="78" y="82" width="6" height="6"/><rect x="36" y="88" width="6" height="6"/><rect x="48" y="88" width="6" height="6"/><rect x="60" y="88" width="6" height="6"/><rect x="72" y="88" width="6" height="6"/><rect x="42" y="94" width="6" height="6"/><rect x="54" y="94" width="6" height="6"/><rect x="66" y="94" width="6" height="6"/><rect x="78" y="94" width="6" height="6"/></g>`);
+  }
+  if (pattern === 'stars') {
+    return wrap(`<g fill="${s}"><path d="M38 72l1.6 3.2 3.4.5-2.5 2.4.6 3.4-3.1-1.7-3.1 1.7.6-3.4-2.5-2.4 3.4-.5Z"/><path d="M60 80l1.6 3.2 3.4.5-2.5 2.4.6 3.4-3.1-1.7-3.1 1.7.6-3.4-2.5-2.4 3.4-.5Z"/><path d="M82 72l1.6 3.2 3.4.5-2.5 2.4.6 3.4-3.1-1.7-3.1 1.7.6-3.4-2.5-2.4 3.4-.5Z"/></g>`);
+  }
+  if (pattern === 'hearts') {
+    return wrap(`<g fill="${s}"><path d="M38 84c-2.6-3.4-6.8-1.4-6.8 2 0 3.4 6.8 6.6 6.8 6.6s6.8-3.2 6.8-6.6c0-3.4-4.2-5.4-6.8-2Z"/><path d="M82 74c-2.2-2.8-5.8-1.2-5.8 1.7 0 2.9 5.8 5.6 5.8 5.6s5.8-2.7 5.8-5.6c0-2.9-3.6-4.5-5.8-1.7Z"/></g>`);
+  }
+  if (pattern === 'zigzag') {
+    return wrap(`<g fill="none" stroke="${s}" stroke-width="2.4" stroke-linejoin="round"><path d="M28 78l8-5 8 5 8-5 8 5 8-5 8 5 8-5"/><path d="M28 94l8-5 8 5 8-5 8 5 8-5 8 5 8-5"/></g>`);
+  }
+  if (pattern === 'trim') {
+    return wrap(`<g stroke="${s}" fill="none"><path d="M30 74c20 5 40 5 60 0" stroke-width="2.6"/><path d="M28 100c21 5 43 5 64 0" stroke-width="4"/><path d="M30 96c20 4 40 4 60 0" stroke-width="1.2" stroke-dasharray="2 3" opacity=".8"/></g>`);
+  }
+  return '';
+}
+
+function customOutfitMarkup(sprite, c, clipId) {
+  if (!sprite || !sprite.outfit || typeof customClothFor !== 'function') return '';
+  const outfit = customClothFor(sprite.outfit);
+  if (!outfit) return '';
+  const core = customOutfitCore(sprite, c, clipId);
+  if (!core) return '';
+  return `<g class="cloth cloth-${outfit.style}">${core}${clothPatternMarkup(outfit, clipId)}</g>`;
 }
 
 function finishMarkup(sprite, c, clipId) {
@@ -2589,7 +2753,8 @@ function spriteSVG(sprite, opts = {}) {
   const body = bodyPath(sprite.breed);
   const ears = earMarkup(sprite.ears || 'breed', c);
   const head = HEAD_SHAPES[sprite.head] || HEAD_SHAPES.breed;
-  const headTransform = head.sx === 1 && head.sy === 1 ? '' : `translate(60 72) scale(${head.sx} ${head.sy}) translate(-60 -72)`;
+  const headDrop = Number(head.dy) || 0;
+  const headTransform = head.sx === 1 && head.sy === 1 && !headDrop ? '' : `translate(60 ${72 + headDrop}) scale(${head.sx} ${head.sy}) translate(-60 -72)`;
 
   const sparkle = ['highadult', 'elder', 'ancient', 'sensei'].includes(stage)
     ? `<g fill="${c.light}" opacity=".9">
@@ -2623,6 +2788,7 @@ function spriteSVG(sprite, opts = {}) {
       <ellipse cx="82" cy="72" rx="6.4" ry="3.6" fill="#ff8fb2" opacity=".4"/>
       ${eyes}
       ${mouth}
+      ${noseMarkup(sprite.nose || 'none', c)}
       ${features}
       ${finishMarkup(sprite, c, clipId)}
       ${shinyMarkup(sprite, c, clipId)}
