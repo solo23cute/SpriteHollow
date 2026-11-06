@@ -11,6 +11,7 @@ const NEST_GAMES_INFO = {
   eggtap: { title: 'Egg Tap Warm', icon: '🔥', tag: 'Incubator Tap', desc: 'Tap rapidly to warm the nest before time runs out!', g1: '#ff8a3a', g2: '#ffd166' },
   eggmatch: { title: 'Egg Memory', icon: '🧩', tag: 'Nest Memory', desc: 'Flip egg cards and match every pair before time runs out!', g1: '#8be9ff', g2: '#b69cff' },
   shellshine: { title: 'Shell Shine', icon: '✨', tag: 'Nest Reflex', desc: 'Tap sparkling shells before they fade away!', g1: '#ffd166', g2: '#8fe07a' },
+  emberrush: { title: 'Incubator Rush', icon: '🪔', tag: 'Warm the eggs', desc: 'Tap glowing eggs to bank hatch warmth with your active warmer!', g1: '#ff8a3a', g2: '#ffd166' },
 };
 
 if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, NEST_GAMES_INFO);
@@ -341,34 +342,42 @@ function openShellShineGame() {
   let startedAt = performance.now();
   const DURATION = 15000;
 
+  let live = 0;
+  const MAX_LIVE = 3;
+
   function spawn() {
-    if (!running) return;
+    if (!running || live >= MAX_LIVE) return;
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'shine-spark';
     el.textContent = pick(['✨', '🌟', '💎']);
-    el.style.top = `${rand(6, 82)}%`;
-    el.style.left = `${rand(4, 84)}%`;
+    el.style.top = `${rand(6, 78)}%`;
+    el.style.left = `${rand(4, 82)}%`;
+    live += 1;
     let alive = true;
+    const clear = () => {
+      if (!alive) return;
+      alive = false;
+      live -= 1;
+      el.remove();
+    };
     el.addEventListener('pointerdown', (ev) => {
       ev.stopPropagation();
       if (!alive || !running) return;
-      alive = false;
       score += 1;
       shell.scoreEl.textContent = score;
       Sfx.coin();
       burstOn(el, ['✨', '💫'], 4);
-      el.remove();
+      clear();
     });
     field.appendChild(el);
-    setTimeout(() => {
-      if (!alive) return;
-      alive = false;
-      el.remove();
-    }, 1200);
+    setTimeout(clear, 1200);
   }
 
-  const spawner = setInterval(spawn, 700);
+  /* Three shells are always on screen, so the field stays busy. */
+  const spawner = setInterval(spawn, 420);
+  spawn();
+  spawn();
   spawn();
   let raf = 0;
   function loop(now) {
@@ -393,6 +402,92 @@ function openShellShineGame() {
   shell.addCleanup(() => { running = false; clearInterval(spawner); cancelAnimationFrame(raf); });
 }
 
+/* ---------------- 7. INCUBATOR RUSH ---------------- */
+function openEmberRushGame() {
+  const shell = gameOverlayShell('emberrush');
+  const { board } = shell;
+  const incubator = typeof activeIncubator === 'function' ? activeIncubator() : { name: 'Warm Lamp', icon: '🪔', speedMult: 1.5 };
+  const warming = typeof eggs === 'function' ? eggs().filter((egg) => egg && egg.hatch < 100) : [];
+  board.innerHTML = `<div class="ember-field">
+      <div class="ember-hint">${incubator.icon} ${incubator.name} · ${warming.length} egg${warming.length === 1 ? '' : 's'} waiting</div>
+    </div>${gameMiniSprite()}`;
+  const field = board.querySelector('.ember-field');
+  let score = 0;
+  let running = true;
+  let startedAt = performance.now();
+  const DURATION = 18000;
+  let live = 0;
+  const MAX_LIVE = 3;
+
+  function spawn() {
+    if (!running || live >= MAX_LIVE) return;
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'ember-egg';
+    el.textContent = pick(['🥚', '🔥', '🥚']);
+    el.style.top = `${rand(16, 78)}%`;
+    el.style.left = `${rand(4, 82)}%`;
+    live += 1;
+    let alive = true;
+    const clear = () => {
+      if (!alive) return;
+      alive = false;
+      live -= 1;
+      el.remove();
+    };
+    el.addEventListener('pointerdown', (ev) => {
+      ev.stopPropagation();
+      if (!alive || !running) return;
+      score += 1;
+      shell.scoreEl.textContent = score;
+      Sfx.pop();
+      burstOn(el, ['🔥', '✨'], 4);
+      clear();
+    });
+    field.appendChild(el);
+    setTimeout(clear, 1100);
+  }
+
+  const spawner = setInterval(spawn, 430);
+  spawn();
+  spawn();
+  spawn();
+
+  let raf = 0;
+  function loop(now) {
+    if (!running) return;
+    const left = Math.max(0, DURATION - (now - startedAt));
+    shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
+    shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
+    if (left <= 0) {
+      running = false;
+      clearInterval(spawner);
+      cancelAnimationFrame(raf);
+      field.querySelectorAll('.ember-egg').forEach((el) => el.remove());
+      /* Bank the score as hatch progress on every waiting egg; warmEgg already
+         applies the active warmer's multiplier. */
+      const amount = Math.min(30, 6 + score);
+      let warmed = 0;
+      warming.forEach((egg) => {
+        if (typeof Actions === 'undefined' || !Actions.warmEgg) return;
+        const res = Actions.warmEgg(egg.id, amount);
+        if (res && res.ok) warmed += 1;
+      });
+      showGameResult(shell, {
+        kind: 'emberrush', score,
+        coins: Math.min(85, 12 + score * 3), xp: 18 + score * 2,
+        blurb: warmed
+          ? `${warmed} egg${warmed === 1 ? '' : 's'} banked ${incubator.speedMult}x warmth from the ${incubator.name}.`
+          : 'No eggs were waiting, but the nest is warm.',
+      });
+      return;
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  raf = requestAnimationFrame((t) => { startedAt = t; loop(t); });
+  shell.addCleanup(() => { running = false; clearInterval(spawner); cancelAnimationFrame(raf); });
+}
+
 if (typeof openGame !== 'undefined') {
   const prevOpenGame = window.openGame;
   window.openGame = function (kind) {
@@ -402,6 +497,7 @@ if (typeof openGame !== 'undefined') {
     else if (kind === 'eggtap') openEggTapGame();
     else if (kind === 'eggmatch') openEggMatchGame();
     else if (kind === 'shellshine') openShellShineGame();
+    else if (kind === 'emberrush') openEmberRushGame();
     else if (typeof prevOpenGame === 'function') prevOpenGame(kind);
   };
 }

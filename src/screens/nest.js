@@ -84,6 +84,7 @@ function nestScreen(root) {
     { key: 'eggpaint', icon: '🎨', name: 'Egg Decorator', tag: 'Paint a game shell', tint: '#b69cff' },
     { key: 'eggmatch', icon: '🧩', name: 'Egg Memory', tag: 'Match the pairs', tint: '#8be9ff' },
     { key: 'shellshine', icon: '✨', name: 'Shell Shine', tag: 'Catch the sparkle', tint: '#ffd166' },
+    { key: 'emberrush', icon: '🪔', name: 'Incubator Rush', tag: 'Bank hatch warmth', tint: '#ff8a3a' },
     { key: 'decorate', icon: '🖌️', name: 'Shell Painting', tag: 'Keep a new look', tint: '#8fe07a' },
   ];
   const activityBox = root.querySelector('[data-nest-activities]');

@@ -2418,6 +2418,19 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   animation: shine-pop .18s ease-out;
 }
 @keyframes shine-pop { from { transform: scale(.6); opacity: 0; } }
+.ember-field {
+  position: relative; min-height: 58vmin; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, rgba(255, 138, 58, .2), rgba(255, 255, 255, .04) 68%);
+}
+.ember-hint {
+  position: absolute; top: 8px; left: 0; right: 0; text-align: center;
+  font-size: 9.5px; color: var(--muted); pointer-events: none;
+}
+.ember-egg {
+  position: absolute; width: 46px; height: 46px; display: grid; place-items: center;
+  font-size: 29px; border: 0; background: transparent; cursor: pointer;
+  animation: shine-pop .18s ease-out;
+}
 .incubator-chip {
   display: grid; gap: 1px; justify-items: start; text-align: left; padding: 9px 10px; border-radius: 13px;
   border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--text); font: inherit;
