@@ -1038,17 +1038,29 @@ input { user-select: text; -webkit-user-select: text; }
 .pop-bad { animation: popbad .25s ease forwards; }
 @keyframes popbad { to { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } }
 .game-result {
-  position: absolute; inset: 0; z-index: 6; padding: 20px;
+  position: fixed; inset: 0; z-index: 6;
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(14px + var(--safe-b));
   display: grid; place-items: center; text-align: center;
   background-color: #0b0818;
   background-image: radial-gradient(100% 80% at 50% 30%, rgba(60, 44, 110, .92), rgba(10, 8, 20, .97));
   animation: fadein .25s;
   overflow-y: auto; overscroll-behavior: contain;
 }
-.gr-inner { max-width: 270px; }
+/* The reward summary is a full screen of its own, not a card floating in the
+   board: the sprite, every chip and the collect button get the whole viewport. */
+.gr-inner {
+  width: 100%; max-width: 520px; min-height: 100%;
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+}
+.gr-inner > h3, .gr-inner > p { margin-inline: auto; max-width: 30ch; }
+.gr-rewards .chip { white-space: normal; }
 .gr-emoji { font-size: 44px; }
 .gr-inner h3 { font-size: 22px; font-weight: 900; margin-top: 6px; letter-spacing: -.02em; }
 .gr-rewards { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.studio-title-fields { display: grid; gap: 8px; margin: 10px 0 4px; }
+.studio-title-fields label { display: grid; gap: 4px; font-size: 9.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.studio-title-fields input { width: 100%; }
+.load-tagline { font-size: 10.5px; color: var(--muted); margin-top: 4px; text-align: center; overflow-wrap: anywhere; }
 .pulse-tap { position: absolute; bottom: 42px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 
 .pulse-wrap { position: absolute; inset: 0; display: grid; place-items: center; }
@@ -2013,7 +2025,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .hollow-id .meta { font-size: 11.5px; }
   .sheet h2 { font-size: 21px; }
   .game-top h2 { font-size: 17px; }
-  .game-result .gr-inner { max-width: 300px; }
+  .game-result .gr-inner { max-width: 100%; }
   .game-result p, .game-result .chip { font-size: 11.5px; }
   .secret-copy > span:not(.secret-kicker):not(.secret-found-note) { font-size: 10px; }
 }
@@ -3028,6 +3040,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   animation: gameAurora 16s linear infinite;
 }
 .game-board > * { position: relative; z-index: 1; }
+/* The reward summary is a full-screen page, so it must escape the board's
+   child positioning rule. */
+.game-board > .game-result { position: fixed; inset: 0; z-index: 6; }
 @keyframes gameAurora { to { transform: rotate(360deg); } }
 .falling {
   width: clamp(46px, 13vw, 62px); height: clamp(46px, 13vw, 62px);

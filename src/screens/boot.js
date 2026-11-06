@@ -22,6 +22,13 @@ function showBootLoading(done, opts) {
     ? themePalette(state.theme)
     : { bg: '#0b0a16', bg2: '#1b1740', accent: '#8b7bff', accent2: '#ff7ac8', loaderKey: 'stars' };
   const sky = typeof themeLoaderHTML === 'function' ? themeLoaderHTML(pal.loaderKey, 26) : '';
+  /* The title and tagline are part of the player's theme, shared with the
+     Hollow loading screen so both read as one opening sequence. */
+  const themeTitle = (typeof state !== 'undefined' && state.theme && state.theme.title) || 'Sprite Hollow';
+  const themeTagline = (typeof state !== 'undefined' && state.theme && state.theme.tagline) || 'A tiny creature sanctuary';
+  const titleWords = String(themeTitle).trim().split(/\s+/);
+  const titleLast = titleWords.length > 1 ? titleWords.pop() : '';
+  const titleHTML = `${esc(titleWords.join(' '))}${titleLast ? ` <em>${esc(titleLast)}</em>` : ''}`;
   const root = document.createElement('div');
   root.className = 'boot-screen';
   root.style.setProperty('--boot-bg', pal.bg);
@@ -34,8 +41,8 @@ function showBootLoading(done, opts) {
   root.innerHTML = `<div class="boot-sky" aria-hidden="true">${sky}</div>
     <div class="boot-inner">
       <div class="boot-mark">${icon('sparkle')}</div>
-      <h1 class="boot-title">Sprite <em>Hollow</em></h1>
-      <p class="boot-tag">A tiny creature sanctuary</p>
+      <h1 class="boot-title">${titleHTML}</h1>
+      <p class="boot-tag">${esc(themeTagline)}</p>
       <div class="boot-bar"><i data-boot-fill></i></div>
       <div class="boot-line" data-boot-line>${esc(BOOT_LOAD_LINES[0])}</div>
       ${hold ? '<div class="boot-hint">Tap anywhere to continue</div>' : ''}

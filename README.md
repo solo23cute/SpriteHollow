@@ -1,6 +1,6 @@
 ## Release builds
 
-- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.36` / `versionCode 164` as of the newest entry below).
+- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.37` / `versionCode 165` as of the newest entry below).
 - **Per-version archives stay local.** `SpriteHollow-v<version>-release.apk` files are matched by `.gitignore` (`SpriteHollow-v*-release.apk`) and are never pushed, so each release does not add roughly 850 KB of superseded binaries to history. The `v4.5.1`, `v4.7.1` and `v4.9.8` archives predate that rule and are still tracked; delete them deliberately if you want one policy everywhere.
 - **Root-level QA screenshots are ignored too** (`/*.png` in `.gitignore`). Captures taken while testing sit at the repo root and stay local; shipped art lives under `assets/` and `src/`.
 - **Build steps:** bump `APP_VERSION` in `src/util.js`, `versionCode`/`versionName` in `android/AndroidManifest.xml`, and the `--version-code`/`--version-name` values in `android/build.sh`; bump `?v=` on every edited asset; then run `android/build.sh` with the release keystore, verify the signature, copy the result to `SpriteHollow-release.apk`, and add a changelog entry above with the version metadata. With a device attached the build also installs the APK and runs `android/smoke-test.py` at phone (411×866) and short-laptop (1366×768) sizes, aborting before it reports an APK if any screen fails; `SKIP_SMOKE=1` builds without a device, and `SMOKE_SIZES="…"` overrides the sizes.
@@ -18,6 +18,13 @@
 `android/smoke-test.py` automates that list against the running app: it navigates the WebView over its devtools socket, reads the same boxes, saves one screenshot per screen and exits non-zero on a clip. `python android/smoke-test.py` checks every screen at phone size; `--width 800 --height 1280 --screens home,nest,studio` checks tablet metrics, and `--shots` changes the screenshot prefix.
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
+
+## 4.9.37 One custom title-and-loading screen, full-screen rewards, themed menus
+- The **boot splash and the Hollow loading screen** now share one name and tagline from the theme, so the opening reads as a single screen sequence instead of two unrelated ones.
+- Studio -> UI theme gains **Title screen text** and **Tagline** fields plus a single **🖥 Preview both** button that plays the splash and then the loading card with your wording.
+- Game **reward summaries are full screens**: the sprite, every reward chip and the collect button fill the viewport instead of sitting in a 270px card.
+- Every sheet and dialog is painted from your theme palette, so custom colours reach the menus too.
+- `versionName 4.9.37` / `versionCode 165`; `styles.css?v=4.9.53`, `styles-hollow-home.css?v=98`, `boot.js`/`loading.js`/`studio.js`/`state.js`/`util.js?v=4.9.37`.
 
 ## 4.9.36 A busier Shell Shine and an Incubator Rush activity
 - **Shell Shine** keeps three sparkles on the field at once instead of one, so there is always something to tap and the playfield feels busy.

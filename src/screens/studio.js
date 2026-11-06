@@ -812,7 +812,12 @@ function openStudioSheet(opts = {}) {
         if (!grid || root.querySelector('.theme-extra')) return;
         const extras = document.createElement('div');
         extras.className = 'theme-extra';
-        extras.innerHTML = '<div class="style-picker" data-glows aria-label="Glow style"></div><div class="style-picker" data-loaders aria-label="Loading pattern"></div><button class="btn btn-soft btn-sm btn-block" type="button" data-theme-surprise style="margin-top:8px">🎲 Surprise me</button><div class="preview-row"><span class="preview-row-label">Preview loading screens</span><div class="preview-actions"><button class="btn btn-ghost btn-sm" type="button" data-boot-preview aria-label="Preview boot splash">✨ Boot splash</button><button class="btn btn-ghost btn-sm" type="button" data-load-preview aria-label="Preview loading card">💫 Loading card</button></div></div>';
+        extras.innerHTML = `<div class="style-picker" data-glows aria-label="Glow style"></div><div class="style-picker" data-loaders aria-label="Loading pattern"></div><button class="btn btn-soft btn-sm btn-block" type="button" data-theme-surprise style="margin-top:8px">🎲 Surprise me</button>
+          <div class="studio-title-fields">
+            <label>Title screen text<input class="type-search" type="text" maxlength="24" data-title-text value="${esc(state.theme.title || 'Sprite Hollow')}" aria-label="Title screen text"></label>
+            <label>Tagline<input class="type-search" type="text" maxlength="40" data-tagline-text value="${esc(state.theme.tagline || 'A tiny creature sanctuary')}" aria-label="Title screen tagline"></label>
+          </div>
+          <div class="preview-row"><span class="preview-row-label">Title + loading screen</span><div class="preview-actions"><button class="btn btn-ghost btn-sm" type="button" data-title-preview aria-label="Preview the title and loading screens together">🖥 Preview both</button></div></div>`;
         grid.insertAdjacentElement('afterend', extras);
       };
       const paintThemeExtras = () => {
@@ -851,32 +856,38 @@ function openStudioSheet(opts = {}) {
             Sfx.win();
           };
         }
-        const loadPreview = root.querySelector('[data-load-preview]');
-        if (loadPreview) {
-          loadPreview.onclick = () => {
-            if (typeof showHollowLoading !== 'function') return;
+        root.querySelectorAll('[data-title-text], [data-tagline-text]').forEach((input) => {
+          input.onchange = () => {
+            const key = input.hasAttribute('data-title-text') ? 'title' : 'tagline';
+            const fallback = key === 'title' ? 'Sprite Hollow' : 'A tiny creature sanctuary';
+            const value = String(input.value || '').trim() || fallback;
+            input.value = value;
+            Actions.setTheme({ [key]: value });
+            applyTheme();
             Sfx.click();
-            try { App.closeSheet(); } catch (e) { /* no sheet open */ }
-            document.querySelectorAll('.overlay').forEach((o) => o.classList.add('hidden'));
-            const card = showHollowLoading({ hold: true });
-            if (!card && typeof toast === 'function') toast('The loading card needs an active sprite.', '💫');
           };
-        }
-        const bootPreview = root.querySelector('[data-boot-preview]');
-        if (bootPreview) {
-          bootPreview.onclick = () => {
+        });
+        const titlePreview = root.querySelector('[data-title-preview]');
+        if (titlePreview) {
+          titlePreview.onclick = () => {
             if (typeof showBootLoading !== 'function') return;
             Sfx.click();
             try { App.closeSheet(); } catch (e) { /* no sheet open */ }
             document.querySelectorAll('.overlay').forEach((o) => o.classList.add('hidden'));
+            /* One run through the opening: the title splash hands over to the
+               Hollow loading screen, exactly as the app opens. */
             showBootLoading(() => {
-              /* The splash empties #app, so rebuild the shell before routing. */
               try {
                 if (typeof renderShell === 'function') renderShell();
                 App.go('hollow');
               } catch (e) {
                 if (typeof renderShell === 'function') renderShell();
               }
+              setTimeout(() => {
+                if (typeof showHollowLoading !== 'function') return;
+                const card = showHollowLoading({ hold: true });
+                if (!card && typeof toast === 'function') toast('The loading screen needs an active sprite.', '💫');
+              }, 420);
             }, { hold: true });
           };
         }

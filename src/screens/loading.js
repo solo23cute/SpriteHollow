@@ -24,13 +24,16 @@ function showHollowLoading(opts = {}) {
   const loadAccent = themeHex(custom.accent, ui.accent);
   const loadAccent2 = themeHex(custom.accent2, ui.accent2);
   const sky = typeof themeLoaderHTML === 'function' ? themeLoaderHTML(state.theme.loader, 26) : '';
+  const themeTitle = state.theme.title || 'Sprite Hollow';
+  const themeTagline = state.theme.tagline || 'A tiny creature sanctuary';
   const inner = `<div class="load-screen" role="status" aria-live="polite" style="--load-bg:${loadBg};--load-bg2:${loadBg2};--load-accent:${loadAccent};--load-accent2:${loadAccent2};--load-glow:${scene.accent || loadAccent}">
     <div class="load-sky" aria-hidden="true">${sky}</div>
     <div class="load-art" style="--load-glow:${scene.accent || '#8b7bff'}">
       <span class="load-mote m1">✦</span><span class="load-mote m2">✧</span><span class="load-mote m3">✦</span>
       ${spriteSVG(s, { expr: 'happy' })}
     </div>
-    <h2 class="load-title">Loading ${esc(name)}</h2>
+    <h2 class="load-title">${esc(themeTitle)}</h2>
+    <p class="load-tagline">Loading ${esc(name)} · ${esc(themeTagline)}</p>
     <div class="load-bar"><i data-load-fill></i></div>
     <div class="load-line" data-load-line>${esc(HOLLOW_LOAD_LINES[0])}</div>
     <div class="load-pct" data-load-pct>0%</div>

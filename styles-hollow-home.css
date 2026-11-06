@@ -438,6 +438,13 @@ html, body, #app, .shell, .screen { max-width: 100%; }
   box-shadow: none;
 }
 .sheet-handle { display: none; }
+/* Menus are painted from the player's own palette, so a custom theme reaches
+   every sheet and dialog instead of stopping at the screen behind it. */
+.sheet, .modal {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--panel, #231e42) 88%, var(--accent, #8b7bff) 12%),
+    color-mix(in srgb, var(--bg, #15122a) 86%, #000 14%));
+}
 .sheet-body,
 .modal-body,
 .modal > .between,
