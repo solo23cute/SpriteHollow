@@ -1,9 +1,16 @@
 ## Release builds
 
-- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.8` / `versionCode 137` as of the newest entry below).
+- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.9` / `versionCode 138` as of the newest entry below).
 - **Per-version archives stay local.** `SpriteHollow-v<version>-release.apk` files are matched by `.gitignore` (`SpriteHollow-v*-release.apk`) and are never pushed, so each release does not add roughly 850 KB of superseded binaries to history. The `v4.5.1`, `v4.7.1` and `v4.9.8` archives predate that rule and are still tracked; delete them deliberately if you want one policy everywhere.
 - **Root-level QA screenshots are ignored too** (`/*.png` in `.gitignore`). Captures taken while testing sit at the repo root and stay local; shipped art lives under `assets/` and `src/`.
 - **Build steps:** bump `APP_VERSION` in `src/util.js`, `versionCode`/`versionName` in `android/AndroidManifest.xml`, and the `--version-code`/`--version-name` values in `android/build.sh`; bump `?v=` on every edited asset; then run `android/build.sh` with the release keystore, verify the signature, copy the result to `SpriteHollow-release.apk`, and add a changelog entry above with the version metadata.
+
+## 4.9.9 Mini-game sprite animations
+
+- Every mini-game now moves: the player's sprite, guardian-duel art and the reward sprite breathe on a slow 3.2 s scale, while each game's pieces glint — falling treats and candies, beat notes, zombies, tower blocks, nests, ships, runners, cars, grids and duelers — and tappable pads and cards also glow, staggered so a board never pulses in unison.
+- Positioned pieces animate only `filter`/`box-shadow`, so `top`/`left` movement and `translate(-50%,-50%)` centring stay untouched; existing spawn animations (`popin`, `walk-token-in`) are preserved and `prefers-reduced-motion` switches the whole layer off.
+- A sprite now glows and swells before its evolved form replaces it, and buttons gained a blip with a completion chime when a mini-game ends.
+- `versionName 4.9.9` / `versionCode 138`; `styles.css?v=4.9.10`, `util.js?v=4.9.9`, `save-code.js?v=4.9.9`, `cloud-sync.js?v=4.9.9`.
 
 ## 4.9.8 Config-change listener
 
