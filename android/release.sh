@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+# Cut a Sprite Hollow release: bump the version everywhere, refresh cache
+# busters for changed assets, rebuild the APK, gate it with the emulator smoke
+# test, then commit and tag v<version>.
+#
+#   bash android/release.sh 4.9.47 -m "One line about the release"
+#   bash android/release.sh 4.9.47 --dry-run      # show the bump, change nothing
+#   bash android/release.sh 4.9.47 --push         # also push main and the tag
+#
+# Flags: --dry-run  --no-smoke  --allow-dirty  --push
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+VERSION="${1:-}"
+[ $# -gt 0 ] && shift
+SUMMARY=""
+DRY_RUN=0
+RUN_SMOKE=1
+ALLOW_DIRTY=0
+PUSH=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -m|--message) SUMMARY="${2:-}"; shift 2 ;;
+    --dry-run) DRY_RUN=1; shift ;;
+    --no-smoke) RUN_SMOKE=0; shift ;;
+    --allow-dirty) ALLOW_DIRTY=1; shift ;;
+    --push) PUSH=1; shift ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+
+usage() {
+  echo "Usage: bash android/release.sh <version> [-m \"summary\"] [--dry-run] [--no-smoke] [--allow-dirty] [--push]" >&2
+  exit 2
+}
+printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || usage
+
+TAG="v$VERSION"
+PREV_VERSION="$(sed -n "s/^const APP_VERSION = '\([0-9.]*\)';.*/\1/p" src/util.js | head -1)"
+PREV_CODE="$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' android/AndroidManifest.xml | head -1)"
+[ -n "$PREV_VERSION" ] || { echo "Could not read APP_VERSION from src/util.js" >&2; exit 1; }
+[ -n "$PREV_CODE" ] || { echo "Could not read versionCode from android/AndroidManifest.xml" >&2; exit 1; }
+NEXT_CODE=$((PREV_CODE + 1))
+
+git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && { echo "Tag $TAG already exists." >&2; exit 1; }
+[ "$PREV_VERSION" != "$VERSION" ] || { echo "The app is already version $VERSION." >&2; exit 1; }
+if [ "$ALLOW_DIRTY" != 1 ] && [ -n "$(git status --porcelain)" ]; then
+  echo "Working tree has uncommitted changes; commit or stash them first (or pass --allow-dirty)." >&2
+  exit 1
+fi
+
+CHANGED_LIST="$(mktemp)"
+FILES="src/util.js android/AndroidManifest.xml android/build.sh index.html README.md"
+restore_files() { git checkout -- $FILES 2>/dev/null || true; }
+trap 'rm -f "$CHANGED_LIST"' EXIT
+
+echo "==> Bumping $PREV_VERSION/$PREV_CODE to $VERSION/$NEXT_CODE"
+python - "$VERSION" "$NEXT_CODE" <<'PY'
+import io, re, sys
+
+version, code = sys.argv[1], sys.argv[2]
+
+
+def sub(path, pattern, repl):
+    text = io.open(path, encoding='utf-8').read()
+    new, count = re.subn(pattern, repl, text, count=1)
+    if not count:
+        sys.exit('No match for %r in %s' % (pattern, path))
+    io.open(path, 'w', encoding='utf-8', newline='\n').write(new)
+
+
+sub('src/util.js', r"const APP_VERSION = '[0-9.]+';", "const APP_VERSION = '%s';" % version)
+sub('android/AndroidManifest.xml', r'android:versionCode="\d+"', 'android:versionCode="%s"' % code)
+sub('android/AndroidManifest.xml', r'android:versionName="[0-9.]+"', 'android:versionName="%s"' % version)
+sub('android/build.sh', r'--version-code \d+', '--version-code %s' % code)
+sub('android/build.sh', r'--version-name [0-9.]+', '--version-name %s' % version)
+sub('README.md', r'`versionName [0-9.]+` / `versionCode \d+`', '`versionName %s` / `versionCode %s`' % (version, code))
+PY
+
+echo "==> Refreshing cache busters for changed assets"
+PREV_TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+if [ -n "$PREV_TAG" ]; then
+  git diff --name-only "$PREV_TAG"..HEAD > "$CHANGED_LIST" || true
+else
+  git ls-files > "$CHANGED_LIST"
+fi
+python - "$VERSION" "$CHANGED_LIST" "$PREV_VERSION" <<'PY'
+import io, re, sys
+
+version, changed_path, prev_version = sys.argv[1], sys.argv[2], sys.argv[3]
+changed = set(io.open(changed_path, encoding='utf-8').read().split())
+path = 'index.html'
+html = io.open(path, encoding='utf-8').read()
+
+
+def bust(match):
+    head, url, query = match.group(1), match.group(2), match.group(3) or ''
+    if not re.search(r'\.(js|css)$', url):
+        return match.group(0)
+    value = query[3:] if query else prev_version
+    # A stale ?v= is worse than a redundant one, so any asset already stamped
+    # with a version we are leaving behind gets the new number.
+    if value == prev_version or url in changed:
+        if re.fullmatch(r'\d+', value):
+            value = str(int(value) + 1)
+        else:
+            value = version
+    return '%s="%s?v=%s"' % (head, url, value)
+
+
+new, count = re.subn(r'(src|href)="([^"?]+)(\?v=[^"]*)?"', bust, html)
+if new != html:
+    io.open(path, 'w', encoding='utf-8', newline='\n').write(new)
+print('    %d asset tags checked' % count)
+PY
+
+if [ -n "$SUMMARY" ]; then
+  echo "==> Adding the changelog entry"
+  python - "$VERSION" "$SUMMARY" <<'PY'
+import io, re, sys
+
+version, summary = sys.argv[1], sys.argv[2]
+path = 'README.md'
+text = io.open(path, encoding='utf-8').read()
+if re.search(r'^## %s\b' % re.escape(version), text, re.M):
+    sys.exit(0)
+entry = '## %s %s\n\n' % (version, summary)
+match = re.search(r'^## \d+\.\d+\.\d+ ', text, re.M)
+if not match:
+    sys.exit('No changelog heading found in README.md')
+text = text[:match.start()] + entry + text[match.start():]
+io.open(path, 'w', encoding='utf-8', newline='\n').write(text)
+PY
+fi
+
+if [ "$DRY_RUN" = 1 ]; then
+  echo "==> Dry run: this is what the bump changes"
+  git --no-pager diff --stat
+  git --no-pager diff -- src/util.js android/AndroidManifest.xml android/build.sh | head -40
+  restore_files
+  echo "Dry run finished; nothing was changed and nothing was built."
+  exit 0
+fi
+
+echo "==> Building SpriteHollow-release.apk"
+SKIP_SMOKE=1 bash android/build.sh "$ROOT/SpriteHollow-release.apk"
+
+if [ "$RUN_SMOKE" = 1 ]; then
+  echo "==> Smoke gate"
+  SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}}"
+  ADB_BIN="$SDK/platform-tools/adb.exe"
+  [ -x "$ADB_BIN" ] || ADB_BIN="$(command -v adb || true)"
+  [ -n "$ADB_BIN" ] || { echo "adb not found; cannot run the smoke gate (or pass --no-smoke)." >&2; exit 1; }
+  DEVICE="$("$ADB_BIN" devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')"
+  [ -n "$DEVICE" ] || { echo "No device or emulator attached; start one or pass --no-smoke." >&2; exit 1; }
+  export ANDROID_SERIAL="$DEVICE" ANDROID_SDK_ROOT="$SDK"
+  adb_dev() { MSYS_NO_PATHCONV=1 "$ADB_BIN" -s "$DEVICE" "$@"; }
+  # A sleeping display makes Page.captureScreenshot hang and wedges devtools,
+  # which looks like a smoke failure long after the real cause.
+  adb_dev shell svc power stayon true >/dev/null 2>&1 || true
+  adb_dev shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1 || true
+  adb_dev shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  adb_dev shell wm dismiss-keyguard >/dev/null 2>&1 || true
+  adb_dev forward --remove-all >/dev/null 2>&1 || true
+  adb_dev install -r "$ROOT/SpriteHollow-release.apk" >/dev/null
+  adb_dev shell am force-stop com.spritehollow.game >/dev/null 2>&1 || true
+  adb_dev shell am start -n com.spritehollow.game/.MainActivity >/dev/null
+  sleep 10
+  for size in ${SMOKE_SIZES:-411x866 914x363}; do
+    echo "    $size"
+    python android/smoke-test.py --width "${size%x*}" --height "${size#*x}" --no-shots \
+      || { echo "Smoke test failed at $size; nothing was committed or tagged." >&2; exit 1; }
+  done
+else
+  echo "==> Smoke gate skipped (--no-smoke)"
+fi
+
+echo "==> Committing and tagging $TAG"
+git add -A
+BODY="Includes SpriteHollow-release.apk (versionCode $NEXT_CODE) and refreshed web assets."
+if [ -n "$SUMMARY" ]; then
+  git commit -q -m "Release $VERSION" -m "$SUMMARY" -m "$BODY"
+else
+  git commit -q -m "Release $VERSION" -m "$BODY"
+fi
+TAG_NOTE="$(printf 'Sprite Hollow %s (versionCode %s)\n\n%s\n\nIncludes SpriteHollow-release.apk.' "$VERSION" "$NEXT_CODE" "${SUMMARY:-Release build}")"
+git tag -a "$TAG" -m "$TAG_NOTE"
+
+if [ "$PUSH" = 1 ]; then
+  echo "==> Pushing main and $TAG"
+  git push origin master:main
+  git push origin "$TAG"
+else
+  echo "Committed and tagged locally. To publish:"
+  echo "    git push origin master:main && git push origin $TAG"
+fi
+
+echo
+echo "Released $VERSION ($TAG, versionCode $NEXT_CODE)"
