@@ -173,7 +173,13 @@ if [ "$RUN_SMOKE" = 1 ]; then
   if command -v cygpath >/dev/null 2>&1; then
     APK_PATH="$(cygpath -w "$APK_PATH")"
   fi
-  adb_dev install -r "$APK_PATH" >/dev/null
+  if ! adb_dev install -r "$APK_PATH" >/dev/null 2>&1; then
+    # A build signed with another key blocks an in-place update; the emulator's
+    # save is disposable, so replace the app outright.
+    echo "    install -r refused (differently signed build installed); reinstalling from scratch"
+    adb_dev uninstall com.spritehollow.game >/dev/null 2>&1 || true
+    adb_dev install "$APK_PATH" >/dev/null
+  fi
   INSTALLED="$(adb_dev shell dumpsys package com.spritehollow.game 2>/dev/null \
     | sed -n 's/.*versionName=\([0-9.]*\).*/\1/p' | head -1)"
   [ "$INSTALLED" = "$VERSION" ] || { echo "Installed app reports $INSTALLED, expected $VERSION; the gate would test the wrong build." >&2; exit 1; }
