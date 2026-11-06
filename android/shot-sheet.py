@@ -1,12 +1,14 @@
 #!/usr/bin/env python
-"""Build a reviewable contact sheet from the release gate's screenshots.
+"""Build a self-contained contact sheet from the release gate's screenshots.
 
     python android/shot-sheet.py qa/releases/4.9.47 4.9.47
 
-Groups captures by viewport size and links the per-size smoke logs, so a
-release can be eyeballed in a browser without hunting through files.
+Images are inlined as data URIs and the per-size smoke logs are embedded, so
+the single index.html opens on its own — from the preview panel, a file manager
+or a copied folder — without needing the sibling files next to it.
 """
 
+import base64
 import html
 import os
 import re
@@ -26,8 +28,9 @@ p.note{color:#9d8fb5;margin:0}
 figure{margin:0;background:#1d1725;border-radius:12px;padding:10px}
 figure img{display:block;width:260px;height:auto;border-radius:8px;background:#000}
 figcaption{margin-top:8px;font-size:13px;color:#cdbde6}
-a{color:#c9a9ff}
-ul{color:#9d8fb5;font-size:13px;padding-left:18px}
+details{background:#1d1725;border-radius:10px;padding:10px 12px;margin:8px 0}
+summary{cursor:pointer;color:#c9a9ff;font-size:13px}
+pre{white-space:pre-wrap;font-size:12px;color:#b9a6d8;margin:8px 0 0}
 </style></head><body>
 <h1>Sprite Hollow %(version)s</h1>
 <p class="note">%(count)d screenshot%(plural)s from the release smoke gate.</p>
@@ -35,6 +38,11 @@ ul{color:#9d8fb5;font-size:13px;padding-left:18px}
 %(logs)s
 </body></html>
 """
+
+
+def data_uri(path):
+    with open(path, 'rb') as handle:
+        return 'data:image/png;base64,' + base64.b64encode(handle.read()).decode('ascii')
 
 
 def main():
@@ -58,17 +66,25 @@ def main():
     sections = []
     for size in sorted(groups):
         cards = ''.join(
-            '<figure><a href="%(name)s"><img src="%(name)s" alt="%(name)s" loading="lazy"></a>'
-            '<figcaption>%(screen)s</figcaption></figure>'
-            % {'name': html.escape(name), 'screen': html.escape(screen)}
+            '<figure><img src="%(src)s" alt="%(name)s"><figcaption>%(screen)s</figcaption></figure>'
+            % {
+                'src': data_uri(os.path.join(directory, name)),
+                'name': html.escape(name),
+                'screen': html.escape(screen),
+            }
             for screen, name in sorted(groups[size]))
         sections.append('<h2>%s</h2><div class="grid">%s</div>' % (html.escape(size), cards))
 
-    logs = sorted(f for f in os.listdir(directory) if f.endswith('.log'))
     log_block = ''
+    logs = sorted(f for f in os.listdir(directory) if f.endswith('.log'))
     if logs:
-        items = ''.join('<li><a href="%s">%s</a></li>' % (html.escape(f), html.escape(f)) for f in logs)
-        log_block = '<h2>Smoke logs</h2><ul>%s</ul>' % items
+        parts = []
+        for name in logs:
+            with open(os.path.join(directory, name), encoding='utf-8', errors='replace') as handle:
+                text = handle.read()
+            parts.append('<details><summary>%s</summary><pre>%s</pre></details>'
+                         % (html.escape(name), html.escape(text)))
+        log_block = '<h2>Smoke logs</h2>%s' % ''.join(parts)
 
     page = PAGE % {
         'version': html.escape(version),
@@ -80,7 +96,7 @@ def main():
     out = os.path.join(directory, 'index.html')
     with open(out, 'w', encoding='utf-8', newline='\n') as handle:
         handle.write(page)
-    print('%s (%d screenshots)' % (out, len(names)))
+    print('%s (%d screenshots, %d KB)' % (out, len(names), os.path.getsize(out) // 1024))
 
 
 if __name__ == '__main__':
