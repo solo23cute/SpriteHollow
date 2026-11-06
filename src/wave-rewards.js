@@ -151,12 +151,15 @@ function achievementsPanelHTML() {
         got,
         total: shelf.length,
         next: shelf.find((a) => !earned.includes(a.id)) || null,
+        missing: shelf.filter((a) => !earned.includes(a.id)),
         plays: Number(rec.plays) || 0,
         best: Number(rec.best) || 0,
       };
     });
   const earnedTotal = rows.reduce((n, r) => n + r.got.length, 0);
   const slotTotal = rows.reduce((n, r) => n + r.total, 0);
+  const coinsLeft = rows.reduce((n, r) => n + r.missing.reduce((m, a) => m + (Number(a.coins) || 0), 0), 0);
+  const pct = slotTotal ? Math.round((earnedTotal / slotTotal) * 100) : 0;
   const played = rows.filter((r) => r.plays > 0).sort((a, b) => b.got.length - a.got.length || b.plays - a.plays);
   const untouched = rows.filter((r) => !r.plays).sort((a, b) => a.title.localeCompare(b.title));
   const rowHTML = (r) => {
@@ -164,17 +167,50 @@ function achievementsPanelHTML() {
     const nextText = r.next
       ? `Next: ${r.next.icon} ${r.next.label} · ${r.next.plays ? `${r.plays}/${r.next.plays} plays` : `best ${r.best}/${r.next.at}`}`
       : 'Every milestone earned';
-    return `<div class="ach-row">
+    const search = [r.title, ...r.got.map((a) => a.label), r.next ? r.next.label : ''].join(' ').toLowerCase();
+    return `<div class="ach-row" data-played="${r.plays > 0 ? '1' : '0'}" data-search="${esc(search)}">
       <span class="ach-icon">${r.icon}</span>
       <span class="ach-row-main"><b>${esc(r.title)}${r.plays ? ` <span class="ach-plays">${r.plays} played</span>` : ''}</b><span>${earnedText}</span><span>${nextText}</span></span>
       <span class="chip">${r.got.length}/${r.total}</span>
     </div>`;
   };
   const body = played.map(rowHTML).join('') + untouched.map(rowHTML).join('');
-  return `<details class="ach-fold" data-achievements>
-    <summary><span>🏅 Achievements</span><span class="chip">${earnedTotal}/${slotTotal}</span><span class="ach-chev">▾</span></summary>
+  return `<details class="ach-fold" data-achievements data-played-only="0">
+    <summary><span>🏅 Achievements</span><span class="chip">${pct}%</span><span class="chip">${earnedTotal}/${slotTotal}</span><span class="chip">🪙 ${coinsLeft.toLocaleString()} left</span><span class="ach-chev">▾</span></summary>
+    <div class="ach-tools">
+      <input class="ach-search" data-ach-search type="search" placeholder="Search games or milestones" aria-label="Search achievements" oninput="filterAchievementRows()">
+      <button class="btn btn-ghost btn-sm ach-only" data-ach-only onclick="toggleAchievementPlayed(this)" aria-pressed="false">Played only</button>
+    </div>
     <div class="ach-list">${body}</div>
+    <p class="tiny muted ach-empty" data-ach-empty hidden style="padding:10px 0">No games match that search.</p>
   </details>`;
+}
+
+/* Search and the played-only filter for the panel. */
+function filterAchievementRows() {
+  document.querySelectorAll('[data-achievements]').forEach((fold) => {
+    const input = fold.querySelector('[data-ach-search]');
+    const query = ((input && input.value) || '').trim().toLowerCase();
+    const onlyPlayed = fold.getAttribute('data-played-only') === '1';
+    let shown = 0;
+    fold.querySelectorAll('.ach-row').forEach((row) => {
+      const hit = (!query || (row.getAttribute('data-search') || '').indexOf(query) >= 0) && (!onlyPlayed || row.getAttribute('data-played') === '1');
+      row.hidden = !hit;
+      if (hit) shown += 1;
+    });
+    const empty = fold.querySelector('[data-ach-empty]');
+    if (empty) empty.hidden = shown > 0;
+  });
+}
+
+function toggleAchievementPlayed(btn) {
+  const fold = btn.closest('[data-achievements]');
+  if (!fold) return;
+  const on = fold.getAttribute('data-played-only') !== '1';
+  fold.setAttribute('data-played-only', on ? '1' : '0');
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  filterAchievementRows();
 }
 
 /* Award the bonus and milestones at collect time, alongside the normal payout. */

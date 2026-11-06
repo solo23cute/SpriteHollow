@@ -3120,3 +3120,17 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .ach-row-main b { display: block; font-size: 12px; }
 .ach-row-main span { display: block; font-size: 10.5px; color: var(--muted); overflow-wrap: anywhere; }
 .ach-plays { font-weight: 600; opacity: .7; }
+
+/* Achievement panel search and filter. */
+.ach-fold > summary { flex-wrap: wrap; }
+.ach-fold > summary .chip { font-size: 9.5px; padding: 2px 7px; }
+.ach-tools { display: flex; align-items: center; gap: 7px; padding: 9px 0 3px; }
+.ach-search {
+  flex: 1; min-width: 0; padding: 9px 11px; border-radius: 12px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .05);
+  color: var(--text); font: inherit; font-size: 12px;
+}
+.ach-search:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ach-only { flex: 0 0 auto; white-space: nowrap; }
+.ach-only.on { border-color: var(--gold, #ffd166); background: rgba(255, 209, 102, .16); color: var(--text); }
+.ach-empty { margin: 0; }
