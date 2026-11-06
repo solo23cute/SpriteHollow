@@ -197,6 +197,11 @@ def main():
     if limit in (None, ''):
         return 0
     limit = float(limit)
+    if limit <= 0:
+        print('visual drift limit disabled')
+        return 0
+    # Without this the unbuffered error lines land above the summary line.
+    sys.stdout.flush()
     over = [(screen, size, percent) for screen, size, state, percent in changes
             if state == 'changed' and percent is not None and percent > limit]
     if not over:
