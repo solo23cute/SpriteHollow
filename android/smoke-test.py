@@ -1,0 +1,348 @@
+#!/usr/bin/env python
+"""Smoke-test Sprite Hollow inside the running app on an emulator or device.
+
+Drives the WebView over its devtools socket, so it does not need taps: it
+navigates with `App.go(...)`, reads real element boxes, and fails when a
+screen clips, scrolls sideways, or falls outside the viewport.
+
+    python android/smoke-test.py
+    python android/smoke-test.py --width 800 --height 1280 --screens home,nest,studio
+    python android/smoke-test.py --screens home,studio --shots /tmp/shots
+
+Needs an installed build with `WebView.setWebContentsDebuggingEnabled(true)`
+and `adb` (found through ANDROID_SDK_ROOT or PATH). Exits 1 if a check fails.
+"""
+
+import argparse
+import base64
+import json
+import os
+import socket
+import struct
+import subprocess
+import sys
+import time
+import urllib.request
+from urllib.parse import urlparse
+
+PACKAGE = 'com.spritehollow.game'
+DEFAULT_WIDTH, DEFAULT_HEIGHT = 411, 866
+
+HELPERS = (
+    "const R=(q)=>{const e=document.querySelector(q); if(!e) return null;"
+    " const b=e.getBoundingClientRect();"
+    " return {x:+b.x.toFixed(1), w:+b.width.toFixed(1), r:+(b.x+b.width).toFixed(1), h:+b.height.toFixed(1)};};"
+    " const NOH=()=>document.documentElement.scrollWidth===document.documentElement.clientWidth;"
+    " const INSIDE=(b)=>!!b && b.x>=-0.5 && b.r<=innerWidth+0.5;"
+    " const ALL=(list)=>list.every(b=>b.x>=-0.5 && b.x+b.width<=innerWidth+0.5);"
+)
+
+HOME_JS = (
+    "(() => {" + HELPERS +
+    " const s=document.querySelector('#screen');"
+    " const sb=R('#screen'), db=R('.care-dock'), tb=R('.tabbar');"
+    " return {screen:sb, dock:db, tabbar:tb, noHScroll:NOH(),"
+    " dockFits:INSIDE(db) && db.x>=8,"
+    " fitsInside:s.scrollHeight<=s.clientHeight+2,"
+    " tabbarCentred:!!tb && Math.abs((tb.x+tb.w/2)-innerWidth/2)<2}; })()"
+)
+
+NEST_JS = (
+    "(() => {" + HELPERS +
+    " const cards=[...document.querySelectorAll('.egg-card')];"
+    " const bs=cards.map(e=>e.getBoundingClientRect());"
+    " return {cards:cards.length,"
+    " left:bs.length?+Math.min(...bs.map(b=>b.x)).toFixed(1):null,"
+    " right:bs.length?+Math.max(...bs.map(b=>b.x+b.width)).toFixed(1):null,"
+    " allInside:ALL(bs), noHScroll:NOH()}; })()"
+)
+
+ROSTER_JS = (
+    "(() => {" + HELPERS +
+    " const cards=[...document.querySelectorAll('.roster-card')];"
+    " const bs=cards.map(e=>e.getBoundingClientRect());"
+    " const grid=document.querySelector('.roster-grid');"
+    " return {cards:cards.length, cols:grid?getComputedStyle(grid).gridTemplateColumns"
+    ".split(' ').filter(Boolean).length:null,"
+    " cardW:bs.length?+bs[0].width.toFixed(1):null, allInside:ALL(bs), noHScroll:NOH()}; })()"
+)
+
+FOODS_JS = (
+    "(() => {" + HELPERS +
+    " const cards=[...document.querySelectorAll('.food-card')];"
+    " const bs=cards.map(e=>e.getBoundingClientRect());"
+    " const strip=document.querySelector('.type-rarities');"
+    " return {cards:cards.length, cardW:bs.length?+bs[0].width.toFixed(1):null,"
+    " allInside:ALL(bs), cardsNoHScroll:cards.every(c=>c.scrollWidth<=c.clientWidth+1),"
+    " stripScrolls:strip?strip.scrollWidth>strip.clientWidth:null, noHScroll:NOH()}; })()"
+)
+
+STUDIO_JS = (
+    "(() => {" + HELPERS +
+    " const sh=R('.sheet'), body=document.querySelector('.sheet');"
+    " const opts=[...document.querySelectorAll('.style-opt')].map(e=>e.getBoundingClientRect());"
+    " const rowsY=[...new Set(opts.map(b=>Math.round(b.y)))];"
+    " const h2=document.querySelector('.sheet .section-title h2');"
+    " return {sheet:sh, inside:INSIDE(sh),"
+    " centred:!!sh && Math.abs((sh.x+sh.w/2)-innerWidth/2)<=2,"
+    " pickers:opts.length, pickerRows:rowsY.length,"
+    " optW:opts.length?+opts[0].width.toFixed(1):null,"
+    " h2:h2?getComputedStyle(h2).fontSize:null,"
+    " bodyScrolls:!!body && body.scrollHeight>body.clientHeight, noHScroll:NOH()}; })()"
+)
+
+COLLECTION_JS = (
+    "(() => {" + HELPERS +
+    " const grid=document.querySelector('.collection-grid');"
+    " const card=document.querySelector('.sprite-card');"
+    " if(!card) return {cards:0, cols:null, artCentred:false, allInside:false, noHScroll:NOH()};"
+    " const art=document.querySelector('.sprite-card .sc-art svg')"
+    " || document.querySelector('.sprite-card .sc-art');"
+    " const cb=card.getBoundingClientRect(), ab=art.getBoundingClientRect();"
+    " const bs=[...document.querySelectorAll('.sprite-card')].map(e=>e.getBoundingClientRect());"
+    " return {cards:bs.length, cols:getComputedStyle(grid).gridTemplateColumns"
+    ".split(' ').filter(Boolean).length,"
+    " cardW:+cb.width.toFixed(1), art:+ab.width.toFixed(1),"
+    " artCentred:Math.abs((ab.x+ab.width/2)-(cb.x+cb.width/2))<1.5,"
+    " allInside:ALL(bs), noHScroll:NOH()}; })()"
+)
+
+# name -> (screen id, selector to wait for, probe, extra check names)
+SCREENS = {
+    'home': ('hollow', '.care-btn', HOME_JS, ('pill',)),
+    'nest': ('nest', '.egg-card', NEST_JS, ('pill',)),
+    'roster': ('roster', '.roster-card', ROSTER_JS, ('pill',)),
+    'foods': ('foods', '.food-card', FOODS_JS, ('pill',)),
+    'collection': ('collection', '.sprite-card', COLLECTION_JS, ('pill',)),
+}
+ORDER = ['home', 'nest', 'roster', 'foods', 'studio', 'collection']
+
+
+class CDP:
+    def __init__(self, ws_url, timeout=30):
+        u = urlparse(ws_url)
+        self.sock = socket.create_connection((u.hostname, u.port), timeout=timeout)
+        key = base64.b64encode(os.urandom(16)).decode()
+        req = ("GET %s HTTP/1.1\r\nHost: %s:%s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+               "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n"
+               % (u.path, u.hostname, u.port, key))
+        self.sock.sendall(req.encode())
+        resp = b''
+        while b'\r\n\r\n' not in resp:
+            chunk = self.sock.recv(4096)
+            if not chunk:
+                raise ConnectionError('devtools socket closed during handshake')
+            resp += chunk
+        if b'101' not in resp.split(b'\r\n')[0]:
+            raise ConnectionError('devtools handshake failed: %r' % resp[:120])
+        self.mid = 0
+
+    def _frame(self, op, payload):
+        head = bytearray([0x80 | op])
+        n = len(payload)
+        mask = os.urandom(4)
+        if n < 126:
+            head.append(0x80 | n)
+        elif n < 65536:
+            head.append(0x80 | 126)
+            head += struct.pack('>H', n)
+        else:
+            head.append(0x80 | 127)
+            head += struct.pack('>Q', n)
+        head += mask
+        self.sock.sendall(bytes(head) + bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
+
+    def _exact(self, n):
+        buf = b''
+        while len(buf) < n:
+            chunk = self.sock.recv(n - len(buf))
+            if not chunk:
+                raise ConnectionError('devtools socket closed mid-frame')
+            buf += chunk
+        return buf
+
+    def call(self, method, params=None, timeout=60):
+        self.mid += 1
+        mid = self.mid
+        self._frame(1, json.dumps({'id': mid, 'method': method, 'params': params or {}}).encode())
+        self.sock.settimeout(timeout)
+        while True:
+            b1, b2 = self._exact(2)
+            op = b1 & 0x0F
+            ln = b2 & 0x7F
+            if ln == 126:
+                ln = struct.unpack('>H', self._exact(2))[0]
+            elif ln == 127:
+                ln = struct.unpack('>Q', self._exact(8))[0]
+            data = self._exact(ln)
+            if op == 9:
+                self._frame(0xA, data)
+                continue
+            if op != 1:
+                continue
+            msg = json.loads(data.decode())
+            if msg.get('id') == mid:
+                if 'error' in msg:
+                    raise RuntimeError(msg['error'])
+                return msg.get('result')
+
+    def eval(self, expr, timeout=60):
+        res = self.call('Runtime.evaluate',
+                        {'expression': expr, 'returnByValue': True, 'awaitPromise': True},
+                        timeout)
+        if res.get('exceptionDetails'):
+            raise RuntimeError(res['exceptionDetails'].get('text'))
+        return res.get('result', {}).get('value')
+
+    def shot(self, path, timeout=90):
+        res = self.call('Page.captureScreenshot', {'format': 'png'}, timeout)
+        with open(path, 'wb') as fh:
+            fh.write(base64.b64decode(res['data']))
+        return os.path.getsize(path)
+
+
+def find_adb():
+    sdk = os.environ.get('ANDROID_SDK_ROOT') or os.environ.get('ANDROID_HOME')
+    candidates = []
+    if sdk:
+        candidates.append(os.path.join(sdk, 'platform-tools',
+                                       'adb.exe' if os.name == 'nt' else 'adb'))
+    candidates.append('adb')
+    for path in candidates:
+        try:
+            subprocess.run([path, 'version'], capture_output=True, check=True)
+            return path
+        except (OSError, subprocess.CalledProcessError):
+            continue
+    return None
+
+
+def open_socket(adb, port):
+    if adb:
+        pid = subprocess.run([adb, 'shell', 'pidof', PACKAGE],
+                             capture_output=True, text=True).stdout.strip()
+        if not pid:
+            sys.exit('App is not running: launch %s first.' % PACKAGE)
+        subprocess.run([adb, 'forward', 'tcp:%d' % port,
+                        'localabstract:webview_devtools_remote_%s' % pid],
+                       capture_output=True, check=False)
+    try:
+        targets = json.load(urllib.request.urlopen('http://127.0.0.1:%d/json' % port, timeout=20))
+    except OSError as err:
+        sys.exit('Cannot reach the WebView on port %d (%s). Is the build debuggable '
+                 'and running?' % (port, err))
+    if not targets:
+        sys.exit('No WebView target on port %d.' % port)
+    return CDP(targets[0]['webSocketDebuggerUrl'])
+
+
+def verdict(name, data):
+    bad = []
+    if not data.get('noHScroll', True):
+        bad.append('document scrolls sideways')
+    if name == 'home':
+        if not data.get('dockFits'):
+            bad.append('care dock outside the viewport')
+        if not data.get('fitsInside'):
+            bad.append('screen taller than the viewport')
+        if not data.get('tabbarCentred'):
+            bad.append('tab bar off centre')
+    elif name == 'nest':
+        if not data.get('allInside'):
+            bad.append('egg card clipped')
+    elif name in ('roster', 'foods', 'collection'):
+        if not data.get('allInside'):
+            bad.append('card clipped')
+        if data.get('cardsNoHScroll') is False:
+            bad.append('card scrolls sideways')
+        if data.get('cols') is not None and (data.get('cols') or 0) < 1:
+            bad.append('grid has no columns')
+    elif name == 'studio':
+        if not data.get('inside'):
+            bad.append('sheet outside the viewport')
+        if not data.get('centred'):
+            bad.append('sheet off centre')
+        if not data.get('bodyScrolls'):
+            bad.append('sheet body cannot scroll')
+        if not data.get('pickers'):
+            bad.append('style pickers missing')
+    if name == 'collection' and not data.get('artCentred'):
+        bad.append('sprite art off centre')
+    return bad
+
+
+def main():
+    ap = argparse.ArgumentParser(description='Smoke-test the Sprite Hollow app UI.')
+    ap.add_argument('--width', type=int, default=DEFAULT_WIDTH)
+    ap.add_argument('--height', type=int, default=DEFAULT_HEIGHT)
+    ap.add_argument('--port', type=int, default=9223)
+    ap.add_argument('--screens', default='all',
+                    help='comma list of %s, or all' % '/'.join(ORDER))
+    ap.add_argument('--shots', default='android',
+                    help='prefix for saved screenshots, e.g. android or /tmp/shots/s')
+    ap.add_argument('--no-shots', action='store_true')
+    args = ap.parse_args()
+
+    wanted = ORDER if args.screens == 'all' else [s.strip() for s in args.screens.split(',') if s.strip()]
+    unknown = [s for s in wanted if s not in ORDER]
+    if unknown:
+        sys.exit('Unknown screen(s): %s. Choose from %s.' % (', '.join(unknown), ', '.join(ORDER)))
+
+    c = open_socket(find_adb(), args.port)
+    for _ in range(40):
+        if c.eval("!!document.querySelector('.topbar')"):
+            break
+        time.sleep(0.5)
+    time.sleep(1.2)
+
+    print('build:', c.eval("typeof APP_VERSION !== 'undefined' ? APP_VERSION : null"),
+          '| label:', c.eval("(() => { const e=document.querySelector('.brand-version');"
+                             " return e ? e.textContent.trim() : null; })()"))
+    c.call('Emulation.setDeviceMetricsOverride',
+           {'width': args.width, 'height': args.height, 'deviceScaleFactor': 1, 'mobile': True})
+    c.eval("document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
+    print('viewport: %dx%d' % (args.width, args.height))
+
+    results = []
+    for name in wanted:
+        if name == 'studio':
+            c.eval("openStudioSheet()")
+            for _ in range(60):
+                if c.eval("!!document.querySelector('.sheet [data-preview-wrap]')"):
+                    break
+                time.sleep(0.4)
+            time.sleep(1.5)
+            data = c.eval(STUDIO_JS)
+        else:
+            screen, sel, js, _ = SCREENS[name]
+            c.eval("App.go('%s')" % screen)
+            for _ in range(50):
+                if c.eval("!!document.querySelector('%s')" % sel):
+                    break
+                time.sleep(0.4)
+            time.sleep(1.3)
+            data = c.eval(js)
+        shot = None
+        if not args.no_shots:
+            path = '%s-%s-%dx%d.png' % (args.shots, name, args.width, args.height)
+            shot = c.shot(path)
+        print('%-10s %s%s' % (name, json.dumps(data), ' (%d bytes)' % shot if shot else ''))
+        results.append((name, data))
+        if name == 'studio':
+            c.eval("try{App.closeSheet()}catch(e){};"
+                   "document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
+
+    c.call('Emulation.clearDeviceMetricsOverride')
+
+    print('\n== smoke test verdict ==')
+    failed = False
+    for name, data in results:
+        bad = verdict(name, data)
+        failed = failed or bool(bad)
+        print('%-10s %s' % (name, 'PASS' if not bad else 'FAIL (' + '; '.join(bad) + ')'))
+    print('OVERALL:', 'FAIL' if failed else 'PASS')
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

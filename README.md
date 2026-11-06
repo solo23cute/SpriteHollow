@@ -15,6 +15,8 @@
 - **Collection** — two columns with the sprite art centred in each card.
 - Judge fit by numbers (`document.documentElement.scrollWidth` vs `clientWidth`, element `x`/`width`), not by a crop of a wide screenshot.
 
+`android/smoke-test.py` automates that list against the running app: it navigates the WebView over its devtools socket, reads the same boxes, saves one screenshot per screen and exits non-zero on a clip. `python android/smoke-test.py` checks every screen at phone size; `--width 800 --height 1280 --screens home,nest,studio` checks tablet metrics, and `--shots` changes the screenshot prefix.
+
 ## 4.9.12 Clean packaging, wide-screen scaling
 - `android/build.sh` now **repacks the APK zip** instead of appending `classes.dex` to aapt2's archive, which removes the duplicate-name warning and the ~150 `header mismatch` lines every build printed, and makes a repeated build safe.
 - **Nest**, **Roster** and **Foods** follow the same wide-screen scale: eggs at a 120px minimum with 96px art and a four-up incubator row, roster cards three across with 54px art and a four-up tab strip, food rows with 48px emoji tiles and 14px names, and every non-Studio sheet widened to 560px with 22px headings.
