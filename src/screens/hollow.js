@@ -516,6 +516,28 @@ function hollowScreen(root) {
     }
   }
 
+  function questResetIn() {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const mins = Math.max(0, Math.round((next - now) / 60000));
+    const hours = Math.floor(mins / 60);
+    return hours ? `${hours}h ${mins % 60}m` : `${mins}m`;
+  }
+
+  function localDayKey(d) {
+    const t = d || new Date();
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  }
+
+  function streakDays() {
+    const c = (typeof state !== 'undefined' && state.checkin) || {};
+    const n = Number(c.streak) || 0;
+    if (!n || !c.last) return 0;
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    return c.last === localDayKey() || c.last === localDayKey(yesterday) ? n : 0;
+  }
+
   function paintSummary(s) {
     const el = root.querySelector('[data-hollow-summary]');
     if (!el || !s) return;
@@ -533,6 +555,10 @@ function hollowScreen(root) {
         <div class="hs-xp-label"><span>${s.level >= MAX_LEVEL ? 'Max level' : `XP to Lv ${s.level + 1}`}</span><b>${Math.round(pct * 100)}%</b></div>
         <div class="hs-xp-bar"><i style="width:${Math.round(pct * 100)}%"></i></div>
         <div class="hs-xp-note">${s.level >= MAX_LEVEL ? 'Every level earned.' : `${need.toLocaleString()} XP to go`}</div>
+      </div>
+      <div class="hs-stats">
+        <span class="hs-stat"><b>🔥 ${streakDays()}</b> day streak</span>
+        <span class="hs-stat"><b>⏳ ${questResetIn()}</b> to daily reset</span>
       </div>
       ${quest}`;
   }

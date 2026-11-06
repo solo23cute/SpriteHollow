@@ -3063,3 +3063,24 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (min-width: 1600px) {
   #screen.is-hollow .stage { --sprite-scale: 1.9; }
 }
+
+/* Hollow summary card: streak and daily reset strip. */
+.hs-stats {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.hs-stat {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, .14);
+  border: 1px solid rgba(127, 127, 127, .22);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.hs-stat b { font-size: 11.5px; font-weight: 800; }
