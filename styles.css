@@ -3149,6 +3149,15 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .load-mini-sky { position: absolute; inset: 0; width: 250%; height: 250%; transform: scale(0.4); transform-origin: top left; pointer-events: none; }
 .load-opt-name { font-size: 10px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .load-opt.on .load-mini { box-shadow: inset 0 0 0 1px var(--accent); }
+/* Only the chosen pattern animates, so the picker stays calm and cheap. */
+/* Scoped so it outranks the later `animation:` shorthand on the orbit/pulse
+   elements, which would otherwise reset play-state back to running. */
+.theme-extra .load-mini-sky > * { animation-play-state: paused; }
+.theme-extra .load-opt.on .load-mini-sky > *, .theme-extra .load-opt:active .load-mini-sky > * { animation-play-state: running; }
+.preview-row { margin-top: 8px; }
+.preview-row-label { display: block; margin-bottom: 5px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.preview-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.preview-actions .btn { width: 100%; padding-left: 6px; padding-right: 6px; font-size: 11px; white-space: nowrap; }
 body[data-glow="soft"] .btn-primary,
 body[data-glow="soft"] .theme-swatch.on { box-shadow: 0 8px 22px -14px var(--accent); }
 body[data-glow="neon"] .btn-primary,

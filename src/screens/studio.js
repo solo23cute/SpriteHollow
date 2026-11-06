@@ -804,7 +804,7 @@ function openStudioSheet(opts = {}) {
         if (!grid || root.querySelector('.theme-extra')) return;
         const extras = document.createElement('div');
         extras.className = 'theme-extra';
-        extras.innerHTML = '<div class="style-picker" data-glows aria-label="Glow style"></div><div class="style-picker" data-loaders aria-label="Loading pattern"></div><button class="btn btn-soft btn-sm btn-block" type="button" data-theme-surprise style="margin-top:8px">🎲 Surprise me</button><button class="btn btn-ghost btn-sm btn-block" type="button" data-boot-preview style="margin-top:6px">✨ Preview boot splash</button><button class="btn btn-ghost btn-sm btn-block" type="button" data-load-preview style="margin-top:6px">💫 Preview loading card</button>';
+        extras.innerHTML = '<div class="style-picker" data-glows aria-label="Glow style"></div><div class="style-picker" data-loaders aria-label="Loading pattern"></div><button class="btn btn-soft btn-sm btn-block" type="button" data-theme-surprise style="margin-top:8px">🎲 Surprise me</button><div class="preview-row"><span class="preview-row-label">Preview loading screens</span><div class="preview-actions"><button class="btn btn-ghost btn-sm" type="button" data-boot-preview aria-label="Preview boot splash">✨ Boot splash</button><button class="btn btn-ghost btn-sm" type="button" data-load-preview aria-label="Preview loading card">💫 Loading card</button></div></div>';
         grid.insertAdjacentElement('afterend', extras);
       };
       const paintThemeExtras = () => {
