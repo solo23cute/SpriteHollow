@@ -3,16 +3,23 @@
 
     python android/shot-sheet.py qa/releases/4.9.47 4.9.47
 
-Images are inlined as data URIs and the per-size smoke logs are embedded, so
-the single index.html opens on its own — from the preview panel, a file manager
-or a copied folder — without needing the sibling files next to it.
+Images are inlined as data URIs, downscaled to 320px wide when Pillow is
+available (the full captures stay beside the sheet), and the per-size smoke
+logs are embedded, so the single index.html opens on its own — from the preview
+panel, a file manager or a copied folder — without the sibling files.
 """
 
 import base64
 import html
+import io
 import os
 import re
 import sys
+
+try:
+    from PIL import Image
+except ImportError:  # Pillow is optional; the sheet just gets heavier.
+    Image = None
 
 NAME_RE = re.compile(r'-([a-z]+)-(\d+x\d+)\.png$', re.I)
 
@@ -40,7 +47,18 @@ pre{white-space:pre-wrap;font-size:12px;color:#b9a6d8;margin:8px 0 0}
 """
 
 
-def data_uri(path):
+def data_uri(path, width=320):
+    """Inline a capture, shrinking it so a whole release stays one light file."""
+    if Image is not None:
+        with Image.open(path) as img:
+            if img.width > width:
+                height = max(1, round(img.height * width / img.width))
+                thumb = img.convert('RGB').resize((width, height), Image.LANCZOS)
+                buffer = io.BytesIO()
+                # JPEG: lossless PNG thumbnails of these gradients still cost
+                # about 100 KB each, which keeps the sheet too heavy to open.
+                thumb.save(buffer, 'JPEG', quality=82, optimize=True)
+                return 'data:image/jpeg;base64,' + base64.b64encode(buffer.getvalue()).decode('ascii')
     with open(path, 'rb') as handle:
         return 'data:image/png;base64,' + base64.b64encode(handle.read()).decode('ascii')
 
