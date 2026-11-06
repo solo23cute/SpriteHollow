@@ -158,6 +158,8 @@ function openStudioSheet(opts = {}) {
       <div class="toggle-row"><div><h4>Music volume</h4><p>The Hollow's slow chord loop. <b data-vol-val="musicVolume">${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}" data-vol="musicVolume" aria-label="Music volume"></div>
       <div class="toggle-row"><div><h4>Weather volume</h4><p>Rain, wind and snow beds. <b data-vol-val="weatherVolume">${Number.isFinite(state.theme.weatherVolume) ? state.theme.weatherVolume : 45}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.weatherVolume) ? state.theme.weatherVolume : 45}" data-vol="weatherVolume" aria-label="Weather volume"></div>
       <div class="toggle-row"><div><h4>System reminders</h4><p>Care and check-in nudges while the app is closed.</p></div><button class="switch" data-toggle="reminders" aria-label="Toggle system reminders"></button></div>
+      <div class="style-picker" data-reminder-delay style="margin-top:8px"></div>
+      <p class="tiny muted" data-reminder-note style="margin-top:6px"></p>
       <div class="toggle-row"><div><h4>Motion</h4><p>Idle bouncing, particles and pops.</p></div><button class="switch" data-toggle="motion" aria-label="Toggle motion"></button></div>
       <div class="toggle-row"><div><h4>Haptics</h4><p>Gentle vibration on touch, where supported.</p></div><button class="switch" data-toggle="haptics" aria-label="Toggle haptics"></button></div>
     </div>
@@ -1018,6 +1020,38 @@ function openStudioSheet(opts = {}) {
           }
         });
       });
+      const reminderChoices = [
+        { minutes: 30, label: '30 minutes' },
+        { minutes: 60, label: '1 hour' },
+        { minutes: 120, label: '2 hours' },
+        { minutes: 240, label: '4 hours' },
+        { minutes: 480, label: '8 hours' },
+      ];
+      const reminderDelay = () => (typeof Notifier !== 'undefined' ? Notifier.delay() : 120);
+      const reminderLabel = (minutes) => (reminderChoices.find((c) => c.minutes === minutes) || reminderChoices[2]).label;
+      const paintReminderDelay = () => {
+        const current = reminderDelay();
+        root.querySelectorAll('[data-reminder-minutes]').forEach((b) => {
+          b.classList.toggle('on', Number(b.dataset.reminderMinutes) === current);
+        });
+        const note = root.querySelector('[data-reminder-note]');
+        if (note) {
+          note.textContent = `One notification ${reminderLabel(current)} after you leave, covering the open check-in and any sprite that needs care.`;
+        }
+      };
+      root.querySelector('[data-reminder-delay]').innerHTML = reminderChoices.map((c) => `
+        <button class="style-opt" data-reminder-minutes="${c.minutes}">
+          <span class="sw acc">⏰</span>${c.label}
+        </button>`).join('');
+      root.querySelectorAll('[data-reminder-minutes]').forEach((b) => {
+        b.addEventListener('click', () => {
+          Actions.setTheme({ reminderMinutes: Number(b.dataset.reminderMinutes) });
+          paintReminderDelay();
+          Sfx.click();
+          toast(`Reminders arrive ${reminderLabel(Number(b.dataset.reminderMinutes))} after you leave.`, '⏰');
+        });
+      });
+      paintReminderDelay();
       root.querySelectorAll('[data-vol]').forEach((el) => {
         el.addEventListener('input', () => {
           Actions.setTheme({ [el.dataset.vol]: Number(el.value) });

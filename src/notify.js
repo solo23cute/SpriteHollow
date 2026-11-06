@@ -15,12 +15,21 @@ const Notifier = {
     return typeof state === 'undefined' || !state.theme || state.theme.reminders !== false;
   },
 
-  /* Everything the Today card lists, in one notification line. */
+  /* The Studio offers these; 2 hours stays the default. */
+  delays: [30, 60, 120, 240, 480],
+
+  delay() {
+    const v = typeof state !== 'undefined' && state.theme ? Number(state.theme.reminderMinutes) : NaN;
+    return this.delays.includes(v) ? v : 120;
+  },
+
+  /* A check-in reminder reads differently from a hungry-sprite reminder, and
+     a notification that needs both says so. */
   summary() {
-    const rows = [];
+    let win = null;
     if (typeof currentCheckinSlot === 'function') {
-      const win = currentCheckinSlot();
-      if (win && !win.claimed) rows.push(`Check in during the ${String(win.label).toLowerCase()} window`);
+      const slot = currentCheckinSlot();
+      if (slot && !slot.claimed) win = slot;
     }
     const words = { hunger: 'hungry', energy: 'sleepy', joy: 'bored', clean: 'grubby' };
     const needy = (typeof grownSprites === 'function' ? grownSprites() : [])
@@ -33,12 +42,25 @@ const Notifier = {
       })
       .filter(Boolean)
       .sort((a, b) => a.value - b.value);
-    needy.slice(0, 3).forEach((n) => rows.push(`${n.name} is ${n.word}`));
-    if (needy.length > 3) rows.push(`and ${needy.length - 3} more need care`);
-    if (!rows.length) return null;
+    const careParts = needy.slice(0, 3).map((n) => `${n.name} is ${n.word}`);
+    if (needy.length > 3) careParts.push(`and ${needy.length - 3} more`);
+    const careText = careParts.join(' · ');
+    if (!win && !careText) return null;
+    if (win && !careText) {
+      return {
+        title: `${win.label} check-in is open`,
+        body: `Tap to check in before the ${String(win.label).toLowerCase()} window closes.`,
+      };
+    }
+    if (!win) {
+      return {
+        title: 'Your sprites need you',
+        body: `${careText}. Tap to look after them.`,
+      };
+    }
     return {
-      title: 'Sprite Hollow',
-      body: `${rows.join(' · ')}. Tap to look after them.`,
+      title: `${win.label} check-in · sprites need care`,
+      body: `The ${String(win.label).toLowerCase()} check-in is open. ${careText}.`,
     };
   },
 
@@ -51,8 +73,7 @@ const Notifier = {
       try { n.cancel(); } catch { /* no alarm to clear */ }
       return false;
     }
-    const minutes = Number(state.theme.reminderMinutes) || 120;
-    try { n.schedule(s.title, s.body, minutes); return true; } catch { return false; }
+    try { n.schedule(s.title, s.body, this.delay()); return true; } catch { return false; }
   },
 
   clear() {

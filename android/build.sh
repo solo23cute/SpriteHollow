@@ -41,8 +41,8 @@ echo "==> Linking APK shell"
   --java "$HERE/build/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 160 \
-  --version-name 4.9.32 \
+  --version-code 161 \
+  --version-name 4.9.33 \
   "$HERE/build/res.zip"
 
 echo "==> Compiling Java"
