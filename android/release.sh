@@ -235,6 +235,15 @@ if [ "$RUN_SMOKE" = 1 ]; then
 
   echo "==> Screenshot sheet"
   python android/shot-sheet.py "$SHOT_DIR" "$VERSION"
+
+  PREV_ARCHIVE="$ROOT/qa/releases/$PREV_VERSION"
+  if [ -d "$PREV_ARCHIVE" ]; then
+    echo "==> Comparing against $PREV_VERSION"
+    python android/shot-compare.py "$PREV_ARCHIVE" "$SHOT_DIR" \
+      --out "$ROOT/qa/compare/$PREV_VERSION-vs-$VERSION"
+  else
+    echo "    no archive for $PREV_VERSION yet; nothing to compare against"
+  fi
 else
   echo "==> Smoke gate skipped (--no-smoke)"
 fi
@@ -263,4 +272,6 @@ echo
 echo "Released $VERSION ($TAG, versionCode $NEXT_CODE)"
 if [ "$RUN_SMOKE" = 1 ]; then
   echo "Screenshots: qa/releases/$VERSION/index.html"
+  [ -f "$ROOT/qa/compare/$PREV_VERSION-vs-$VERSION/index.html" ] \
+    && echo "Comparison:  qa/compare/$PREV_VERSION-vs-$VERSION/index.html"
 fi
