@@ -2434,6 +2434,23 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   overflow-x: hidden;
 }
 .sheet-body, .modal-body { min-width: 0; max-width: 100%; overflow-x: hidden; }
+/* The Studio is a workspace, not a bottom sheet: it fills the whole screen
+   so every wardrobe section and picker has room. */
+.sheet:has([data-preview-wrap]) {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  z-index: 2;
+  padding: max(10px, env(safe-area-inset-top)) 16px calc(20px + var(--safe-b));
+}
+.sheet:has([data-preview-wrap]) .sheet-handle { display: none; }
+.sheet:has([data-preview-wrap]) .style-picker { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
 .vault-combo-box {
   max-height: 300px;
   max-height: min(36dvh, 300px);
@@ -2700,7 +2717,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .list-gap { gap: 10px; }
   /* The Studio opens as a sheet: widen its body and scale the pickers so it
      doesn't sit as a phone-width strip in the middle of a desktop window. */
-  .sheet:has([data-preview-wrap]) { max-width: min(100%, 680px); }
+  .sheet:has([data-preview-wrap]) { padding-inline: 30px; }
+  .sheet:has([data-preview-wrap]) .style-opt { min-width: 104px; }
   .sheet:has([data-preview-wrap]) .section-title { margin: 22px 2px 11px; }
   .sheet:has([data-preview-wrap]) .section-title h2 { font-size: 14px; }
   .sheet:has([data-preview-wrap]) .section-title span { font-size: 12px; }

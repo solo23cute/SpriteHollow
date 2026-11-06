@@ -1,6 +1,9 @@
 /* Studio: customize the whole game and every sprite's look. */
 
-const DYE_PRESETS = ['#ffb3d1', '#ff9f68', '#ffd166', '#a8d982', '#8fe0c0', '#5ad6ff', '#8be9ff', '#b69cff', '#ff7ac8', '#e8e6f0', '#c9a227', '#1d1734'];
+const DYE_PRESETS = [
+  '#ffb3d1', '#ff9f68', '#ffd166', '#a8d982', '#8fe0c0', '#5ad6ff', '#8be9ff', '#b69cff', '#ff7ac8', '#e8e6f0',
+  '#c9a227', '#1d1734', '#6c7bd9', '#f2687e', '#7fe0c8', '#8b5fbf', '#ff8a3d', '#f0b429', '#4a4d5c', '#7affd8',
+];
 
 function openStudioSheet(opts = {}) {
   let targetId = opts.spriteId || state.activeId || grownSprites()[0]?.id || null;

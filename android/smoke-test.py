@@ -197,7 +197,7 @@ class CDP:
         params = msg.get('params') or {}
         if method == 'Runtime.consoleAPICalled':
             kind = params.get('type')
-            if kind not in ('error', 'assert'):
+            if kind not in ('error', 'assert', 'warning'):
                 return
             text = ' '.join(str(a.get('value', a.get('description', '')))
                             for a in params.get('args', []))
@@ -209,7 +209,7 @@ class CDP:
             self.events.append((self.label, 'exception', str(text).splitlines()[0][:300]))
         elif method == 'Log.entryAdded':
             entry = params.get('entry') or {}
-            if entry.get('level') == 'error':
+            if entry.get('level') in ('error', 'warning'):
                 self.events.append((self.label, 'log', str(entry.get('text'))[:300]))
 
     def eval(self, expr, timeout=60):
@@ -380,7 +380,7 @@ def main():
         failed = failed or bool(bad)
         print('%-10s %s' % (name, 'PASS' if not bad else 'FAIL (' + '; '.join(bad) + ')'))
     if c.events and not args.ignore_console:
-        print('console   FAIL (%d error%s)' % (len(c.events), '' if len(c.events) == 1 else 's'))
+        print('console   FAIL (%d problem%s)' % (len(c.events), '' if len(c.events) == 1 else 's'))
         failed = True
     else:
         print('console   PASS' if not c.events else 'console   PASS (ignored)')

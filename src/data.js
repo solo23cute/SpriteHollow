@@ -1198,6 +1198,31 @@ const BREEDS = {
     name: 'Drop', kicker: 'Dew breed', icon: '💧', perk: 'Earns 9% more XP', xpMod: 1.09,
     desc: 'A teardrop that decided gravity was optional.',
   },
+
+  mochi: {
+    name: 'Mochi', kicker: 'Rice-cake breed', icon: '🍡',
+    desc: 'A soft wide cushion that jiggles happily when picked up.',
+  },
+  gem: {
+    name: 'Gem', kicker: 'Crystal breed', icon: '💠',
+    desc: 'Cut corners, polished sides, and a very serious sparkle.',
+  },
+  tower: {
+    name: 'Tower', kicker: 'Spire breed', icon: '🗼',
+    desc: 'Tall and steady, built like a lighthouse with opinions.',
+  },
+  petal: {
+    name: 'Petal', kicker: 'Bloom breed', icon: '🌷',
+    desc: 'Narrow at the top and flared at the bottom, always in bloom.',
+  },
+  cone: {
+    name: 'Cone', kicker: 'Pine breed', icon: '🌲',
+    desc: 'A pointy little evergreen that smells faintly of forest.',
+  },
+  pillow: {
+    name: 'Pillow', kicker: 'Plush breed', icon: '🛏️',
+    desc: 'Wide, squashy, and made for a nap at any hour.',
+  },
 };
 const BREED_KEYS = Object.keys(BREEDS);
 
@@ -1226,6 +1251,14 @@ const PALETTES = {
   frost: { name: 'Frost', body: '#c2e8f5', light: '#f0fbff', deep: '#4a7a8a', accent: '#b69cff', belly: '#faffff' },
   coralreef: { name: 'Coral Reef', body: '#ff8f7a', light: '#ffe0d6', deep: '#8a3a2a', accent: '#5ad6b8', belly: '#fff0ea' },
   goldleaf: { name: 'Goldleaf', body: '#e8c46a', light: '#fff6d6', deep: '#7a5a14', accent: '#8be9ff', belly: '#fffbee' },
+  blueberry: { name: 'Blueberry', body: '#6c7bd9', light: '#c9d2ff', deep: '#2e3570', accent: '#8be9ff', belly: '#eef1ff' },
+  strawberry: { name: 'Strawberry', body: '#f2687e', light: '#ffd0d8', deep: '#8a2233', accent: '#ffd166', belly: '#fff0f3' },
+  sunbeam: { name: 'Sunbeam', body: '#ffd166', light: '#fff3c9', deep: '#a8752a', accent: '#ff8fa3', belly: '#fffaea' },
+  seafoam: { name: 'Seafoam', body: '#7fe0c8', light: '#dcfff4', deep: '#2f7a68', accent: '#ffd166', belly: '#f1fffb' },
+  plum: { name: 'Plum', body: '#8b5fbf', light: '#dcc6f2', deep: '#472a6b', accent: '#ffb3d1', belly: '#f5ecff' },
+  tangerine: { name: 'Tangerine', body: '#ff8a3d', light: '#ffd6b8', deep: '#8a3b12', accent: '#8be9ff', belly: '#fff0e4' },
+  graphite: { name: 'Graphite', body: '#4a4d5c', light: '#aeb2c4', deep: '#1b1d26', accent: '#8be9ff', belly: '#e8eaf2' },
+  honey: { name: 'Honey', body: '#f0b429', light: '#ffe9a8', deep: '#8a5a0a', accent: '#ff8fa3', belly: '#fff8e1' },
 };
 const PALETTE_KEYS = Object.keys(PALETTES);
 
@@ -1242,6 +1275,12 @@ const PATTERNS = {
   flame: { name: 'Emberfade', icon: '🔥' },
   patch: { name: 'Patched', icon: '▦' },
   sparkle: { name: 'Sparkled', icon: '✧' },
+  checkers: { name: 'Checkered', icon: '▚' },
+  ripple: { name: 'Rippled', icon: '≈' },
+  petals: { name: 'Petal fall', icon: '❀' },
+  snow: { name: 'Snowfall', icon: '❄' },
+  zigzag: { name: 'Zigzag', icon: '⌁' },
+  glitter: { name: 'Glitter', icon: '✺' },
 };
 const PATTERN_KEYS = Object.keys(PATTERNS);
 
@@ -1268,6 +1307,12 @@ const ACCESSORIES = {
   beanie: { name: 'Wool Beanie', icon: '🧢', warm: 2, price: 45 },
   mittens: { name: 'Mittens', icon: '🧤', warm: 2, price: 35 },
   parka: { name: 'Snow Parka', icon: '🧥', warm: 3, price: 80 },
+  tophat: { name: 'Top Hat', icon: '🎩', price: 40 },
+  halo: { name: 'Halo', icon: '😇', price: 70 },
+  medal: { name: 'Prize Medal', icon: '🏅', price: 25 },
+  cowboyhat: { name: 'Cowboy Hat', icon: '🤠', price: 50 },
+  snorkel: { name: 'Snorkel', icon: '🤿', price: 45 },
+  monocle: { name: 'Monocle', icon: '🧐', price: 35 },
 };
 const ACCESSORY_KEYS = Object.keys(ACCESSORIES);
 const FREE_ACCESSORY_KEYS = ACCESSORY_KEYS.filter((k) => !ACCESSORIES[k].price);
