@@ -2447,10 +2447,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   border: 0;
   border-radius: 0;
   z-index: 2;
-  padding: max(10px, env(safe-area-inset-top)) 16px calc(20px + var(--safe-b));
+  padding: calc(14px + env(safe-area-inset-top)) 16px calc(20px + var(--safe-b));
 }
 .sheet:has([data-preview-wrap]) .sheet-handle { display: none; }
-.sheet:has([data-preview-wrap]) .style-picker { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
+/* Wardrobe pickers wrap into the full width; the sprite strip stays one row. */
+.sheet:has([data-preview-wrap]) .style-picker:not([data-sprite-picker]) { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0; }
+.sheet:has([data-preview-wrap]) [data-sprite-picker] { flex-wrap: nowrap; }
 .vault-combo-box {
   max-height: 300px;
   max-height: min(36dvh, 300px);
