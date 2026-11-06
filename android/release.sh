@@ -98,9 +98,11 @@ html = io.open(path, encoding='utf-8').read()
 
 def bust(match):
     head, url, query = match.group(1), match.group(2), match.group(3) or ''
-    if not re.search(r'\.(js|css)$', url):
+    # Assets without a buster are intentionally unbusted: adding one here would
+    # rewrite most of index.html on every release.
+    if not re.search(r'\.(js|css)$', url) or not query:
         return match.group(0)
-    value = query[3:] if query else prev_version
+    value = query[3:]
     # A stale ?v= is worse than a redundant one, so any asset already stamped
     # with a version we are leaving behind gets the new number.
     if value == prev_version or url in changed:
