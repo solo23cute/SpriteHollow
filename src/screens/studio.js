@@ -821,7 +821,7 @@ function openStudioSheet(opts = {}) {
           }));
         }
         if (loaderWrap) {
-          loaderWrap.innerHTML = Object.entries(THEME_LOADERS).map(([key, loader]) => `<button class="style-opt ${(state.theme.loader || 'stars') === key ? 'on' : ''}" data-loader="${key}">${loader.icon} ${loader.name}</button>`).join('');
+          loaderWrap.innerHTML = Object.entries(THEME_LOADERS).map(([key, loader]) => `<button class="style-opt load-opt ${(state.theme.loader || 'stars') === key ? 'on' : ''}" data-loader="${key}" title="${loader.name}"><span class="load-mini" aria-hidden="true"><span class="load-mini-sky">${themeLoaderHTML(key, key === 'orbit' || key === 'pulse' ? 6 : 8)}</span></span><span class="load-opt-name">${loader.icon} ${loader.name}</span></button>`).join('');
           loaderWrap.querySelectorAll('[data-loader]').forEach((b) => b.addEventListener('click', () => {
             Actions.setTheme({ loader: b.dataset.loader });
             applyTheme();
