@@ -365,8 +365,9 @@ input { user-select: text; -webkit-user-select: text; }
 /* roaming sprites */
 .sprite-actor {
   position: absolute;
-  width: var(--w, 110px);
-  height: var(--w, 110px);
+  /* --sprite-scale lets a layout enlarge every actor without a re-render. */
+  width: calc(var(--w, 110px) * var(--sprite-scale, 1));
+  height: calc(var(--w, 110px) * var(--sprite-scale, 1));
   transform: translate(-50%, -50%) translateY(var(--hop, 0px));
   transition: left 2.4s cubic-bezier(.35, .05, .3, 1), top 2.4s cubic-bezier(.35, .05, .3, 1), transform 0.35s;
   cursor: pointer;
@@ -2629,6 +2630,22 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   #screen { width: 100%; max-width: 820px; margin-inline: auto; }
   .topbar { width: 100%; max-width: 820px; margin-inline: auto; }
   .tabbar { left: max(10px, calc(50% - 410px)); right: max(10px, calc(50% - 410px)); }
+  /* The column is wide enough to carry a bigger stage and a roomier dock, so
+     Home doesn't read as a phone layout stretched thin on a desktop. */
+  #screen { padding-left: 22px; padding-right: 22px; }
+  .stage-wrap { min-height: 360px; }
+  .stage { min-height: 280px; border-radius: 30px; --sprite-scale: 1.5; }
+  .care-dock { max-height: none; padding: 12px; gap: 8px; margin: 10px 0 16px; border-radius: 24px; }
+  .dock-row { gap: 8px; }
+  .care-btn { min-height: 60px; font-size: 10.5px; gap: 6px; padding: 9px 6px 8px; border-radius: 16px; }
+  .care-btn .cb-ico { width: 30px; height: 30px; border-radius: 10px; }
+  .care-btn svg { width: 18px; height: 18px; }
+  .dock-label { font-size: 8px; }
+  .screen-head { padding: 12px 4px 16px; }
+  .need .bar { height: 7px; }
+  .need-label { font-size: 10px; }
+  .need-label b { font-size: 10.5px; }
+  .hollow-quick .chip { font-size: 10px; padding: 6px 11px; }
 }
 
 /* ---------- mini-game sprite animation layer ----------
