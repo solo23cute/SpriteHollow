@@ -148,7 +148,7 @@ if (typeof ELEMENTS !== 'undefined') {
         emoji: def.emoji,
         bonus: def.bonus,
         blurb: def.blurb,
-        unlocked: true,
+        unlocked: false,
         worldHabitat: true,
         tint: def.tint,
         species: def.species.filter((k) => ELEMENTS[k]),
@@ -161,4 +161,29 @@ if (typeof ELEMENTS !== 'undefined') {
     if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
     if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(key)) WILD_SPECIES.push(key);
   });
+}
+
+/* ---------- unlock conditions for the three new homes ---------- */
+
+const TOON_DRAMA_UNLOCKS = {
+  toontown: { name: 'Toon Town', need: 2, hint: 'cartoon species', species: ['rubberhose', 'pieeye', 'slapstick', 'cerealmascot', 'toonvillain', 'toonster'] },
+  primestudio: { name: 'Prime Studio', need: 2, hint: 'sitcom or soap species', species: ['sitcomdad', 'sitcomroomie', 'soapbaron', 'telenovela', 'laughtrack'] },
+  dramalane: { name: 'Drama Lane', need: 2, hint: 'drama species', species: ['primedoctor', 'courtqueen', 'noirdetective', 'serialsleuth'] },
+};
+
+function sceneUnlockProgress(key) {
+  const def = TOON_DRAMA_UNLOCKS[key];
+  if (!def) return null;
+  const owned = new Set((state.sprites || []).map((s) => s.element));
+  const have = def.species.filter((k) => owned.has(k)).length;
+  return { name: def.name, have, need: def.need, hint: def.hint, met: have >= def.need };
+}
+
+function tryUnlockScene(key) {
+  const progress = sceneUnlockProgress(key);
+  if (!progress) return { ok: false, reason: 'unknown' };
+  if (!progress.met) return { ok: false, reason: 'locked', progress };
+  state.unlockedScenes = Array.from(new Set([...(state.unlockedScenes || []), key]));
+  if (typeof saveState === 'function') saveState();
+  return { ok: true, progress };
 }

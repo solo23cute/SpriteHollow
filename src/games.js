@@ -95,6 +95,7 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0 }) {
         <span class="chip" style="background:#fce7f3;color:#9d174d">🎁 +2 Snack Gifts</span>
         <span class="chip">💗 +bond</span>
         ${typeof arcadeGameKind === 'function' && arcadeGameKind(kind) ? `<span class="chip">🏟️ +${preview.payout.toLocaleString()} arcade progress</span>` : ''}
+        ${typeof waveRewardChips === 'function' ? waveRewardChips(kind, score) : ''}
       </div>
       <button class="btn btn-gold btn-block" data-collect style="margin-top:14px">Collect rewards</button>
     </div>`;

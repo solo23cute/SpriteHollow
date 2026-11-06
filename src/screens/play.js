@@ -32,6 +32,7 @@ function playScreen(root) {
     const missing = Math.max(0, need - progress);
     const locked = !sport && missing > 0;
     const arcade = arcadeGameKind(key);
+    const waveChip = typeof waveGameCardInfo === 'function' ? waveGameCardInfo(key) : '';
     const kindTag = sport ? 'sport' : trail ? 'trail' : arcade ? 'arcade' : '';
     const lockText = trail ? `Take ${missing} more walk${missing === 1 ? '' : 's'} to unlock this trail.` : `Check in ${missing} more time${missing === 1 ? '' : 's'} to unlock this game.`;
     return `<button class="game-card ${locked ? 'locked' : ''} ${arcade ? 'arcade-card' : ''}" data-game="${key}" ${locked ? 'disabled' : ''}>
@@ -39,7 +40,7 @@ function playScreen(root) {
       <span style="flex:1;min-width:0">
         <h3>${gameTitle}${kindTag ? ` <span class="arcade-tag">${kindTag}</span>` : ''}</h3>
         <p>${locked ? lockText : gameDesc}</p>
-        <span class="g-meta"><span class="chip">${gameTag}</span><span class="chip">🪙 coins</span><span class="chip">⭐ XP</span>${sport ? '<span class="chip">🍲 food</span><span class="chip">🎁 sport gift</span>' : trail ? '<span class="chip">💗 extra bond</span><span class="chip">🎁 trail gift</span><span class="chip">🎲 tier · evolve · coins</span>' : ''}${arcade ? '<span class="chip">🎁 bonus track</span>' : ''}${locked ? `<span class="chip">🔒 ${need} ${trail ? 'walks' : 'check-ins'}</span>` : ''}</span>
+        <span class="g-meta"><span class="chip">${gameTag}</span><span class="chip">🪙 coins</span><span class="chip">⭐ XP</span>${sport ? '<span class="chip">🍲 food</span><span class="chip">🎁 sport gift</span>' : trail ? '<span class="chip">💗 extra bond</span><span class="chip">🎁 trail gift</span><span class="chip">🎲 tier · evolve · coins</span>' : ''}${arcade ? '<span class="chip">🎁 bonus track</span>' : ''}${waveChip ? `<span class="chip">${waveChip}</span>` : ''}${locked ? `<span class="chip">🔒 ${need} ${trail ? 'walks' : 'check-ins'}</span>` : ''}</span>
       </span>
       <span class="go">${icon(locked ? 'lock' : 'chevron')}</span>
     </button>`;

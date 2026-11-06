@@ -754,15 +754,17 @@ function openStudioSheet(opts = {}) {
       renderPersonaliser();
 
       const sceneLocked = (scene, k) => !(scene.unlocked || state.unlockedScenes.includes(k));
+      const sceneUnlock = (k) => (typeof sceneUnlockProgress === 'function' ? sceneUnlockProgress(k) : null);
       const coreSceneButton = (k) => {
         const scene = SCENES[k];
         const locked = sceneLocked(scene, k);
+        const unlock = locked ? sceneUnlock(k) : null;
         const boost = Math.round((scene.bonus || 0.4) * 100);
         const tint = sceneTint(k);
         const count = (scene.species || []).length;
-        return `<button class="biome-scene-swatch ${state.theme.scene === k ? 'on' : ''} ${locked ? 'locked' : ''}" data-scene="${k}" title="${esc(scene.habitat)} habitat · +${boost}% XP · ${count} species" ${locked ? 'disabled' : ''} style="--b1:${tint.b1};--b2:${tint.b2};--b3:${tint.b3};background:linear-gradient(135deg, ${tint.b1}, ${tint.b2})">
+        return `<button class="biome-scene-swatch ${state.theme.scene === k ? 'on' : ''} ${locked ? 'locked' : ''}" data-scene="${k}" title="${esc(scene.habitat)} habitat · +${boost}% XP · ${count} species" ${locked && !unlock ? 'disabled' : ''} style="--b1:${tint.b1};--b2:${tint.b2};--b3:${tint.b3};background:linear-gradient(135deg, ${tint.b1}, ${tint.b2})">
           <span class="bs-icon">${scene.emoji}</span>
-          <span class="bs-copy"><b>${esc(scene.name)}</b><span>${esc(scene.habitat)} · +${boost}% XP · ${count} species${locked ? ' · locked' : ''}</span></span>
+          <span class="bs-copy"><b>${esc(scene.name)}</b><span>${esc(scene.habitat)} · +${boost}% XP · ${count} species${locked ? unlock ? ` · 🔒 ${unlock.have}/${unlock.need}` : ' · locked' : ''}</span></span>
         </button>`;
       };
       root.querySelector('[data-scenes]').innerHTML = SCENE_KEYS
@@ -802,6 +804,17 @@ function openStudioSheet(opts = {}) {
           if (b.disabled) {
             toast('That environment is a gift from your sprites. Keep an eye on their gift bubbles.', '🎁');
             return;
+          }
+          const unlockKey = b.dataset.scene;
+          if (SCENES[unlockKey] && sceneLocked(SCENES[unlockKey], unlockKey)) {
+            const attempt = typeof tryUnlockScene === 'function' ? tryUnlockScene(unlockKey) : { ok: false };
+            if (!attempt.ok) {
+              const need = attempt.progress;
+              toast(need ? `${need.name} opens when you own ${need.need} ${need.hint} (${need.have}/${need.need}).` : 'That environment is a gift from your sprites.', '🔒');
+              return;
+            }
+            toast(`${SCENES[unlockKey].emoji} ${SCENES[unlockKey].name} is open!`, '🎉');
+            paint();
           }
           const trip = Actions.setTheme({ scene: b.dataset.scene });
           const scene = SCENES[b.dataset.scene];

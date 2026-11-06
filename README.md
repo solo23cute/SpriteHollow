@@ -1,6 +1,6 @@
 ## Release builds
 
-- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.18` / `versionCode 147` as of the newest entry below).
+- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.20` / `versionCode 148` as of the newest entry below).
 - **Per-version archives stay local.** `SpriteHollow-v<version>-release.apk` files are matched by `.gitignore` (`SpriteHollow-v*-release.apk`) and are never pushed, so each release does not add roughly 850 KB of superseded binaries to history. The `v4.5.1`, `v4.7.1` and `v4.9.8` archives predate that rule and are still tracked; delete them deliberately if you want one policy everywhere.
 - **Root-level QA screenshots are ignored too** (`/*.png` in `.gitignore`). Captures taken while testing sit at the repo root and stay local; shipped art lives under `assets/` and `src/`.
 - **Build steps:** bump `APP_VERSION` in `src/util.js`, `versionCode`/`versionName` in `android/AndroidManifest.xml`, and the `--version-code`/`--version-name` values in `android/build.sh`; bump `?v=` on every edited asset; then run `android/build.sh` with the release keystore, verify the signature, copy the result to `SpriteHollow-release.apk`, and add a changelog entry above with the version metadata. With a device attached the build also installs the APK and runs `android/smoke-test.py` at phone (411×866) and short-laptop (1366×768) sizes, aborting before it reports an APK if any screen fails; `SKIP_SMOKE=1` builds without a device, and `SMOKE_SIZES="…"` overrides the sizes.
@@ -18,6 +18,11 @@
 `android/smoke-test.py` automates that list against the running app: it navigates the WebView over its devtools socket, reads the same boxes, saves one screenshot per screen and exits non-zero on a clip. `python android/smoke-test.py` checks every screen at phone size; `--width 800 --height 1280 --screens home,nest,studio` checks tablet metrics, and `--shots` changes the screenshot prefix.
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
+
+## 4.9.20 Scene unlocks, daily game bonuses and achievements
+- **Toon Town, Prime Studio and Drama Lane now unlock through play**: each opens once you own two species from its genre, and the Studio picker shows the requirement and progress (`🔒 1/2`) instead of a dead locked tile; tapping an eligible tile opens the scene and travels there.
+- The three newest games have their own **daily bonus** (+1,200 coins for the first completed run each day) and **three achievements apiece** with coin rewards, shown in the game result and summarised on their Activities cards.
+- `versionName 4.9.20` / `versionCode 148`; `games.js`/`play.js`/`studio.js?v=4.9.19`, `data-toon-drama.js?v=2`, `wave-rewards.js?v=1`.
 
 ## 4.9.18 Toon and drama homes, three more game types
 - **Twelve cartoon and television archetypes** as new species — Rubberhose, Pie-Eye, Slapstick, Cereal Mascot, Toon Villain, Sitcom Dad, Sitcom Roommate, Soap Baron, Telenovela Star, Prime Doctor, Courtroom Queen and Noir Detective — each with a palette, trait, greeting, gene power, Titan name and a 150-coin egg.
