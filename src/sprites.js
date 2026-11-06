@@ -2355,9 +2355,15 @@ function accessoryMarkup(name, c) {
 }
 
 /* Player-made garments. These are drawn separately from the fixed accessory list. */
+/* A sprite may carry `outfitPreview` with a garment that is not in the wardrobe
+   yet, so Studio can draw an outfit before it is added or saved. */
+function outfitFor(sprite) {
+  if (sprite && sprite.outfitPreview && typeof sprite.outfitPreview === 'object') return sprite.outfitPreview;
+  return sprite && sprite.outfit && typeof customClothFor === 'function' ? customClothFor(sprite.outfit) : null;
+}
 function customOutfitCore(sprite, c, clipId) {
-  if (!sprite || !sprite.outfit || typeof customClothFor !== 'function') return '';
-  const outfit = customClothFor(sprite.outfit);
+  if (!sprite || !sprite.outfit) return '';
+  const outfit = outfitFor(sprite);
   if (!outfit) return '';
   const p = outfit.primary;
   const s = outfit.secondary;
@@ -2518,8 +2524,8 @@ function clothPatternMarkup(outfit, clipId) {
 }
 
 function customOutfitMarkup(sprite, c, clipId) {
-  if (!sprite || !sprite.outfit || typeof customClothFor !== 'function') return '';
-  const outfit = customClothFor(sprite.outfit);
+  if (!sprite || !sprite.outfitPreview && !sprite.outfit) return '';
+  const outfit = outfitFor(sprite);
   if (!outfit) return '';
   const core = customOutfitCore(sprite, c, clipId);
   if (!core) return '';

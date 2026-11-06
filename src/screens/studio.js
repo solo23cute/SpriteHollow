@@ -76,6 +76,7 @@ function openStudioSheet(opts = {}) {
 
     <div class="section-title"><h2>Custom clothes</h2><span>unlimited · saved on this device</span></div>
     <div class="card custom-maker">
+      <div class="cloth-preview" data-cloth-preview></div>
       <div class="custom-maker-grid">
         <input id="cloth-name" maxlength="24" placeholder="Outfit name" aria-label="Outfit name">
         <select id="cloth-style" aria-label="Outfit style">
@@ -998,6 +999,41 @@ function openStudioSheet(opts = {}) {
           Sfx.click();
         });
       });
+      /* The maker draws the outfit on the sprite as it is being designed, so a
+         style, pattern, stitch size or colour can be judged before adding it. */
+      const clothDraft = () => ({
+        id: 'studio-cloth-preview',
+        name: root.querySelector('#cloth-name')?.value.trim() || 'Preview',
+        style: root.querySelector('#cloth-style')?.value || 'cape',
+        pattern: root.querySelector('#cloth-pattern')?.value || 'plain',
+        stitch: root.querySelector('#cloth-stitch')?.value || 'medium',
+        primary: root.querySelector('#cloth-primary')?.value || '#8b7bff',
+        secondary: root.querySelector('#cloth-secondary')?.value || '#ffd166',
+      });
+      const paintClothPreview = () => {
+        const host = root.querySelector('[data-cloth-preview]');
+        if (!host) return;
+        const target = getTarget();
+        if (!target) {
+          host.innerHTML = '<span class="tiny muted">Hatch a sprite to preview an outfit.</span>';
+          return;
+        }
+        const draft = clothDraft();
+        const wearing = { ...target, id: `${target.id}-cloth-preview`, outfit: draft.id, outfitPreview: draft };
+        host.innerHTML = `<span class="cloth-preview-art">${spriteSVG(wearing, { expr: 'happy' })}</span>
+          <span class="cloth-preview-copy">
+            <b>${esc(draft.name)}</b>
+            <span>${CUSTOM_CLOTH_STYLES[draft.style].name} · ${CUSTOM_CLOTH_PATTERNS[draft.pattern]} · ${CUSTOM_CLOTH_SIZES[draft.stitch].name}</span>
+            <i class="tiny muted">Preview only — press Add clothes to keep it</i>
+          </span>`;
+      };
+      ['#cloth-name', '#cloth-style', '#cloth-pattern', '#cloth-stitch', '#cloth-primary', '#cloth-secondary'].forEach((sel) => {
+        const el = root.querySelector(sel);
+        if (!el) return;
+        el.addEventListener('input', paintClothPreview);
+        el.addEventListener('change', paintClothPreview);
+      });
+      paintClothPreview();
       root.querySelector('[data-add-cloth]').addEventListener('click', () => {
         const nameEl = root.querySelector('#cloth-name');
         const name = nameEl.value.trim();

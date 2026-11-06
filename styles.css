@@ -1960,6 +1960,14 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 
 /* ---------- custom wardrobe & biomes ---------- */
 .custom-maker { padding: 10px; margin-bottom: 8px; }
+/* Live garment preview: the maker draws the outfit on the target sprite before
+   it is added, so style, pattern, stitch size and colours can be judged first. */
+.cloth-preview { display: flex; align-items: center; gap: 9px; padding: 7px 9px; margin-bottom: 8px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px dashed var(--line); min-height: 62px; }
+.cloth-preview-art { flex: 0 0 52px; width: 52px; height: 52px; display: grid; place-items: center; }
+.cloth-preview-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cloth-preview-copy b { font-size: 12px; font-weight: 850; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cloth-preview-copy span { font-size: 10.5px; font-weight: 750; opacity: .85; }
+.cloth-preview-copy i { font-style: normal; }
 .custom-maker-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 7px; }
 .custom-scene-fields { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 42px minmax(0, .8fr); }
 .custom-maker input,
