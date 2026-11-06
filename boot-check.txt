@@ -1,6 +1,0 @@
-version: 4.9.39
-title: {"text":"Moonlit Den","opacity":"1","color":"rgb(244, 241, 255)","anim":"boot-title-rise, boot-title-sway","emColor":"rgb(255, 122, 200)","emFill":"rgb(255, 122, 200)"}
-shot boot: 138614
-load: {"sw":395,"sh":832,"ow":411,"oh":866,"vw":411,"vh":866,"full":false}
-shot load: 137912
-OK_ALL

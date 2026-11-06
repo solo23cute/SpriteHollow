@@ -13,3 +13,6 @@ apk-check*.png
 SpriteHollow-v*-release.apk
 /*.png
 __pycache__/
+
+# local probe logs
+boot-check.txt
