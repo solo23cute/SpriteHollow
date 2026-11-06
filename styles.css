@@ -2657,6 +2657,47 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .sprite-card .sc-meta { font-size: 10.5px; }
   .sprite-card .lv { font-size: 10px; }
   .sprite-card .sc-badges .chip { font-size: 9px; }
+  /* Shared tool rows used by Nest, Roster and Foods. */
+  .type-search { padding: 13px 18px; font-size: 13.5px; }
+  .chip.type-rarity { font-size: 11.5px; padding: 6px 11px; }
+  /* Sheets other than the Studio get a wider body and larger headings. */
+  .sheet { max-width: min(100%, 560px); }
+  .sheet h2 { font-size: 22px; }
+  .sheet .sub { font-size: 12.5px; }
+  .sheet .chip { font-size: 11.5px; padding: 6px 11px; }
+  /* Nest: bigger eggs, a four-up incubator row and roomier merge slots. */
+  .egg-row { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+  .egg-card { padding: 12px 10px 14px; border-radius: 22px; }
+  .egg-card svg { width: 96px; height: 108px; }
+  .egg-card .ec-name { font-size: 12.5px; }
+  .egg-card .ec-sub { font-size: 10px; }
+  .incubator-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .incubator-chip { padding: 11px 12px; border-radius: 15px; }
+  .merge-slots { gap: 12px; }
+  .merge-slot { min-height: 180px; border-radius: 24px; }
+  .merge-slot svg { width: 104px; height: 104px; }
+  .tier-egg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .tier-egg-card { padding: 9px 10px; border-radius: 14px; }
+  .type-egg-scroll { gap: 10px; }
+  /* Roster: three cards per row and a four-up tab strip. */
+  .roster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .roster-card { padding: 10px; border-radius: 18px; gap: 9px; }
+  .rc-art { width: 54px; height: 54px; }
+  .rc-copy b { font-size: 11px; }
+  .roster-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+  .roster-tab { padding: 11px; border-radius: 17px; }
+  .rt-icon { font-size: 22px; }
+  .rt-copy b { font-size: 11px; }
+  .roster-hero { padding: 13px 14px; gap: 11px; }
+  .rh-copy b { font-size: 12.5px; }
+  .rh-copy span { font-size: 10px; }
+  .roster-summary { padding: 10px 12px; }
+  /* Foods: taller rows with bigger emoji tiles. */
+  .food-card { padding: 13px 14px; border-radius: 18px; gap: 12px; }
+  .food-emoji { width: 48px; height: 48px; border-radius: 14px; font-size: 24px; }
+  .food-card h4 { font-size: 14px; }
+  .food-card p { font-size: 11px; }
+  .list-gap { gap: 10px; }
   /* The Studio opens as a sheet: widen its body and scale the pickers so it
      doesn't sit as a phone-width strip in the middle of a desktop window. */
   .sheet:has([data-preview-wrap]) { max-width: min(100%, 680px); }
