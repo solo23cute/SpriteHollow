@@ -43,6 +43,7 @@ function showHollowLoading(opts = {}) {
   const fill = overlay.querySelector('[data-load-fill]');
   const lineEl = overlay.querySelector('[data-load-line]');
   const pctEl = overlay.querySelector('[data-load-pct]');
+  const hold = !!opts.hold;
   const duration = opts.duration || 1250;
   const start = Date.now();
   let timer = null;
@@ -65,7 +66,13 @@ function showHollowLoading(opts = {}) {
     if (fill) fill.style.width = `${Math.round(t * 100)}%`;
     if (pctEl) pctEl.textContent = `${Math.round(t * 100)}%`;
     if (lineEl) lineEl.textContent = HOLLOW_LOAD_LINES[Math.min(HOLLOW_LOAD_LINES.length - 1, Math.floor(t * HOLLOW_LOAD_LINES.length))];
-    if (t >= 1) return finish();
+    if (t >= 1) {
+      if (hold) {
+        if (lineEl) lineEl.textContent = 'Ready — tap anywhere to continue';
+        return;
+      }
+      return finish();
+    }
     timer = setTimeout(step, 40);
   };
   timer = setTimeout(step, 40);

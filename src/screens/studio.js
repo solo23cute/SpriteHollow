@@ -804,7 +804,7 @@ function openStudioSheet(opts = {}) {
         if (!grid || root.querySelector('.theme-extra')) return;
         const extras = document.createElement('div');
         extras.className = 'theme-extra';
-        extras.innerHTML = '<div class="style-picker" data-glows aria-label="Glow style"></div><div class="style-picker" data-loaders aria-label="Loading pattern"></div><button class="btn btn-soft btn-sm btn-block" type="button" data-theme-surprise style="margin-top:8px">🎲 Surprise me</button><button class="btn btn-ghost btn-sm btn-block" type="button" data-boot-preview style="margin-top:6px">✨ Preview boot splash</button>';
+        extras.innerHTML = '<div class="style-picker" data-glows aria-label="Glow style"></div><div class="style-picker" data-loaders aria-label="Loading pattern"></div><button class="btn btn-soft btn-sm btn-block" type="button" data-theme-surprise style="margin-top:8px">🎲 Surprise me</button><button class="btn btn-ghost btn-sm btn-block" type="button" data-boot-preview style="margin-top:6px">✨ Preview boot splash</button><button class="btn btn-ghost btn-sm btn-block" type="button" data-load-preview style="margin-top:6px">💫 Preview loading card</button>';
         grid.insertAdjacentElement('afterend', extras);
       };
       const paintThemeExtras = () => {
@@ -843,6 +843,17 @@ function openStudioSheet(opts = {}) {
             Sfx.win();
           };
         }
+        const loadPreview = root.querySelector('[data-load-preview]');
+        if (loadPreview) {
+          loadPreview.onclick = () => {
+            if (typeof showHollowLoading !== 'function') return;
+            Sfx.click();
+            try { App.closeSheet(); } catch (e) { /* no sheet open */ }
+            document.querySelectorAll('.overlay').forEach((o) => o.classList.add('hidden'));
+            const card = showHollowLoading({ hold: true });
+            if (!card && typeof toast === 'function') toast('The loading card needs an active sprite.', '💫');
+          };
+        }
         const bootPreview = root.querySelector('[data-boot-preview]');
         if (bootPreview) {
           bootPreview.onclick = () => {
@@ -858,7 +869,7 @@ function openStudioSheet(opts = {}) {
               } catch (e) {
                 if (typeof renderShell === 'function') renderShell();
               }
-            });
+            }, { hold: true });
           };
         }
       };

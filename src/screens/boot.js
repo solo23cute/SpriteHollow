@@ -8,7 +8,9 @@ const BOOT_LOAD_LINES = [
   'Calling the sprites…',
 ];
 
-function showBootLoading(done) {
+function showBootLoading(done, opts) {
+  const options = opts || {};
+  const hold = !!options.hold;
   const app = document.getElementById('app');
   if (!app || typeof document === 'undefined') {
     if (typeof done === 'function') done();
@@ -36,6 +38,7 @@ function showBootLoading(done) {
       <p class="boot-tag">A tiny creature sanctuary</p>
       <div class="boot-bar"><i data-boot-fill></i></div>
       <div class="boot-line" data-boot-line>${esc(BOOT_LOAD_LINES[0])}</div>
+      ${hold ? '<div class="boot-hint">Tap anywhere to continue</div>' : ''}
       <div class="boot-version">v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3'}</div>
     </div>`;
   app.innerHTML = '';
@@ -65,10 +68,26 @@ function showBootLoading(done) {
       const index = Math.min(BOOT_LOAD_LINES.length - 1, Math.floor(t * BOOT_LOAD_LINES.length));
       lineEl.textContent = BOOT_LOAD_LINES[index];
     }
-    if (t >= 1) return finish();
+    if (t >= 1) {
+      if (hold) {
+        if (lineEl) lineEl.textContent = 'Ready — tap anywhere to continue';
+        return;
+      }
+      return finish();
+    }
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
-  /* Hard safety net so the app can never be stuck behind the splash. */
-  setTimeout(finish, duration + 900);
+  if (hold) {
+    root.classList.add('is-hold');
+    root.tabIndex = 0;
+    root.addEventListener('click', finish);
+    root.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') finish();
+    });
+    try { root.focus({ preventScroll: true }); } catch (e) { /* focus is optional */ }
+  } else {
+    /* Hard safety net so the app can never be stuck behind the splash. */
+    setTimeout(finish, duration + 900);
+  }
 }
