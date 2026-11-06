@@ -3177,6 +3177,15 @@ body[data-sprite-eat] .sprite-actor.active .sprite-body { animation: sprite-munc
 body[data-sprite-drink] .sprite-actor.active .sprite-body { animation: sprite-sip 0.45s ease-in-out 3; }
 .care-btn.feed:active { transform: scale(0.94); }
 
+/* ---------- Studio volume sliders ---------- */
+.vol-slider {
+  flex: none; width: 118px; height: 22px; accent-color: var(--accent);
+  background: transparent; cursor: pointer;
+}
+.vol-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.16); }
+.vol-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; margin-top: -5.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent); }
+.toggle-row b[data-vol-val] { color: var(--text); font-weight: 800; }
+
 /* ---------- Today reminders ---------- */
 .reminder-card { padding: 12px; margin-top: 12px; border-color: rgba(255, 209, 102, 0.28); }
 .reminder-list { display: grid; gap: 6px; margin-top: 9px; }

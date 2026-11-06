@@ -15,6 +15,11 @@ const Music = {
   enabled() {
     return typeof state === 'undefined' || !state.theme || state.theme.sound !== false;
   },
+  /* The Studio slider is a 0-100 preference; the beds scale their own gains. */
+  volume() {
+    const v = typeof state !== 'undefined' && state.theme ? state.theme.musicVolume : 65;
+    return Math.max(0, Math.min(1, (Number.isFinite(v) ? v : 65) / 100));
+  },
   start() {
     if (this.timer || !this.enabled()) return;
     if (typeof Sfx === 'undefined' || typeof Sfx.tone !== 'function') return;
@@ -23,9 +28,10 @@ const Music = {
     const play = () => {
       if (!this.enabled()) return this.stop();
       const chord = this.chords[this.step++ % this.chords.length];
-      chord.forEach((freq, i) => Sfx.tone(freq, 1.7, 'sine', 0.011, i * 0.07));
-      Sfx.tone(chord[2] * 2, 1.1, 'triangle', 0.007, 0.55);
-      Sfx.tone(chord[0] / 2, 1.9, 'sine', 0.009, 0.2);
+      const vol = this.volume();
+      chord.forEach((freq, i) => Sfx.tone(freq, 1.7, 'sine', 0.011 * vol, i * 0.07));
+      Sfx.tone(chord[2] * 2, 1.1, 'triangle', 0.007 * vol, 0.55);
+      Sfx.tone(chord[0] / 2, 1.9, 'sine', 0.009 * vol, 0.2);
     };
     play();
     this.timer = setInterval(play, 4400);
@@ -41,6 +47,10 @@ const WeatherSound = {
   nodes: null,
   enabled() {
     return typeof state === 'undefined' || !state.theme || state.theme.sound !== false;
+  },
+  volume() {
+    const v = typeof state !== 'undefined' && state.theme ? state.theme.weatherVolume : 45;
+    return Math.max(0, Math.min(1, (Number.isFinite(v) ? v : 45) / 100));
   },
   /* Rain is filtered noise; breeze is a slow swept band; storm adds a low rumble. */
   build(key) {
@@ -62,8 +72,9 @@ const WeatherSound = {
     filter.frequency.value = key === 'fog' ? 420 : key === 'breeze' ? 900 : 1800;
     filter.Q.value = key === 'breeze' ? 0.9 : 0.4;
     const gain = ctx.createGain();
-    const level = key === 'storm' ? 0.05 : key === 'rain' ? 0.032 : key === 'snow' || key === 'frost' ? 0.012 : 0.016;
-    gain.gain.value = level;
+    const base = key === 'storm' ? 0.05 : key === 'rain' ? 0.032 : key === 'snow' || key === 'frost' ? 0.012 : 0.016;
+    this.baseLevel = base;
+    gain.gain.value = base * this.volume();
     src.connect(filter).connect(gain).connect(ctx.destination);
     src.start();
     return { src, gain };
@@ -81,6 +92,11 @@ const WeatherSound = {
       this.nodes = this.build(this.key);
       if (this.key === 'storm') this.rumble = Sfx.tone(58, 2.4, 'sine', 0.02);
     } catch { this.nodes = null; }
+  },
+  /* The Studio slider changes the live bed without restarting the noise. */
+  refresh() {
+    if (!this.nodes) return;
+    try { this.nodes.gain.gain.value = (this.baseLevel || 0) * this.volume(); } catch { /* gone */ }
   },
   stop() {
     if (this.nodes) {

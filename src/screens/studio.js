@@ -155,6 +155,9 @@ function openStudioSheet(opts = {}) {
     <div class="section-title"><h2>Game feel</h2></div>
     <div>
       <div class="toggle-row"><div><h4>Sound effects</h4><p>Little synths for pets, coins and games.</p></div><button class="switch" data-toggle="sound" aria-label="Toggle sound"></button></div>
+      <div class="toggle-row"><div><h4>Music volume</h4><p>The Hollow's slow chord loop. <b data-vol-val="musicVolume">${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}" data-vol="musicVolume" aria-label="Music volume"></div>
+      <div class="toggle-row"><div><h4>Weather volume</h4><p>Rain, wind and snow beds. <b data-vol-val="weatherVolume">${Number.isFinite(state.theme.weatherVolume) ? state.theme.weatherVolume : 45}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.weatherVolume) ? state.theme.weatherVolume : 45}" data-vol="weatherVolume" aria-label="Weather volume"></div>
+      <div class="toggle-row"><div><h4>System reminders</h4><p>Care and check-in nudges while the app is closed.</p></div><button class="switch" data-toggle="reminders" aria-label="Toggle system reminders"></button></div>
       <div class="toggle-row"><div><h4>Motion</h4><p>Idle bouncing, particles and pops.</p></div><button class="switch" data-toggle="motion" aria-label="Toggle motion"></button></div>
       <div class="toggle-row"><div><h4>Haptics</h4><p>Gentle vibration on touch, where supported.</p></div><button class="switch" data-toggle="haptics" aria-label="Toggle haptics"></button></div>
     </div>
@@ -1009,6 +1012,18 @@ function openStudioSheet(opts = {}) {
             if (next) Captions.say('Captions are on. Sound effects and spoken lines will appear here.', { kind: 'speech', sticky: true });
           }
           if (key === 'sound' && next) { Sfx.init(); Sfx.coin(); }
+          if (key === 'reminders' && typeof Notifier !== 'undefined') {
+            if (next) Notifier.ask();
+            else Notifier.clear();
+          }
+        });
+      });
+      root.querySelectorAll('[data-vol]').forEach((el) => {
+        el.addEventListener('input', () => {
+          Actions.setTheme({ [el.dataset.vol]: Number(el.value) });
+          const out = root.querySelector(`[data-vol-val="${el.dataset.vol}"]`);
+          if (out) out.textContent = `${el.value}%`;
+          if (el.dataset.vol === 'weatherVolume' && typeof WeatherSound !== 'undefined') WeatherSound.refresh();
         });
       });
       root.querySelector('[data-randomize]').addEventListener('click', () => {

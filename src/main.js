@@ -231,12 +231,18 @@ function bindGlobal() {
       tick();
       saveState(true);
       Voice.goodbye();
+      if (typeof Notifier !== 'undefined') Notifier.arm();
     } else {
       tick(true);
       Voice.returnSummary();
+      if (typeof Notifier !== 'undefined') Notifier.clear();
     }
   });
-  window.addEventListener('pagehide', () => { Voice.goodbye(); saveState(true); });
+  window.addEventListener('pagehide', () => {
+    Voice.goodbye();
+    saveState(true);
+    if (typeof Notifier !== 'undefined') Notifier.arm();
+  });
   window.addEventListener('beforeunload', () => saveState(true));
 
   // Android WebView back button calls this.

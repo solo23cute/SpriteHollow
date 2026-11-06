@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -52,6 +53,11 @@ public class MainActivity extends Activity {
 
         voice = new VoiceBridge(this);
         webView.addJavascriptInterface(voice, "Voice");
+        NotifyBridge.ensureChannel(this);
+        webView.addJavascriptInterface(new NotifyBridge(this), "Notifier");
+        if (Build.VERSION.SDK_INT >= 33 && !NotifyBridge.allowed(this)) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4109);
+        }
         webView.setWebViewClient(new AssetClient(this, HOST, getAssets()));
         setContentView(webView);
         webView.loadUrl(START_URL);
