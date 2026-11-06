@@ -2041,8 +2041,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .biome-scene-swatch .bs-copy span { font-size: 8px; line-height: 1.2; color: rgba(255,255,255,.82); }
 /* growth celebrations */
 .evo-pop { text-align: center; }
-.evo-pop-art { position: relative; width: 170px; height: 170px; margin: 4px auto 8px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--evo-glow, #8b7bff) 34%, transparent), transparent 68%); }
-.evo-pop-art svg { width: 150px; height: 150px; animation: evo-pop-bounce .9s ease-out; }
+.evo-pop-art { position: relative; width: 170px; height: 170px; margin: 4px auto 8px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--evo-glow, #8b7bff) 34%, transparent), transparent 68%); animation: evo-reveal-halo 1.25s ease-out both; }
+/* A ring of light blooms outward while the new form swells, then fades so the
+   settled sprite is left clean. Pure CSS, driven by the species --evo-glow. */
+.evo-pop-art::after { content: ''; position: absolute; inset: 6%; border-radius: 50%; pointer-events: none; animation: evo-reveal-bloom 1.25s ease-out both; }
+.evo-pop-art svg { position: relative; width: 150px; height: 150px; animation: evo-reveal-form 1.15s cubic-bezier(.2, .85, .28, 1) both; }
 .evo-pop-burst { position: absolute; inset: -8px; display: grid; place-items: center; font-size: 26px; opacity: .85; animation: evo-pop-spin 9s linear infinite; }
 .evo-pop-copy h3 { margin: 2px 0 4px; font-size: 18px; line-height: 1.25; }
 .evo-pop-copy p { margin: 0 0 9px; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
@@ -2055,6 +2058,37 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .evo-pop-note { margin-top: 11px; padding: 9px 11px; border-radius: 12px; border: 1px solid rgba(255,209,102,.28); background: rgba(255,209,102,.08); font-size: 11.5px; line-height: 1.5; }
 @keyframes evo-pop-bounce { 0% { transform: scale(.72) translateY(10px); opacity: 0; } 60% { transform: scale(1.06) translateY(0); opacity: 1; } 100% { transform: scale(1) translateY(0); } }
 @keyframes evo-pop-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* Glow → expand → settle. The halo brightens the stage first, the form arrives
+   blurred and over-bright at the peak, then eases back to its true colours. */
+@keyframes evo-reveal-halo {
+  0% { box-shadow: 0 0 0 0 transparent; filter: brightness(.72) saturate(.85); }
+  30% { box-shadow: 0 0 34px 6px color-mix(in srgb, var(--evo-glow, #8b7bff) 55%, transparent); filter: brightness(1.18) saturate(1.15); }
+  46% { box-shadow: 0 0 66px 22px color-mix(in srgb, var(--evo-glow, #8b7bff) 72%, transparent); filter: brightness(1.5) saturate(1.3); }
+  100% { box-shadow: 0 0 22px 2px color-mix(in srgb, var(--evo-glow, #8b7bff) 26%, transparent); filter: none; }
+}
+@keyframes evo-reveal-bloom {
+  0% { box-shadow: 0 0 0 0 transparent; opacity: 0; transform: scale(.82); }
+  38% { opacity: .9; transform: scale(1.02); }
+  50% { box-shadow: 0 0 60px 26px color-mix(in srgb, var(--evo-glow, #8b7bff) 62%, transparent); opacity: 1; transform: scale(1.16); }
+  100% { box-shadow: 0 0 0 0 transparent; opacity: 0; transform: scale(1.3); }
+}
+@keyframes evo-reveal-form {
+  0% { transform: scale(.66); opacity: 0; filter: brightness(2.4) blur(3px); }
+  26% { transform: scale(.78); opacity: .28; filter: brightness(2.6) blur(2px); }
+  52% { transform: scale(1.16); opacity: 1; filter: brightness(1.55); }
+  74% { transform: scale(1.04); filter: brightness(1.12); }
+  100% { transform: scale(1); opacity: 1; filter: none; }
+}
+@keyframes evo-morph-away {
+  0% { opacity: 1; transform: scale(1); filter: brightness(1); }
+  45% { opacity: 1; transform: scale(1.14); filter: brightness(1.85) saturate(1.3); }
+  100% { opacity: .12; transform: scale(1.26); filter: brightness(2.2) blur(4px); }
+}
+@keyframes evo-halo-pulse {
+  0% { box-shadow: 0 0 54px -8px var(--evo-glow, #8b7bff); }
+  45% { box-shadow: 0 0 92px 14px color-mix(in srgb, var(--evo-glow, #8b7bff) 78%, transparent); }
+  100% { box-shadow: 0 0 54px -8px var(--evo-glow, #8b7bff); }
+}
 
 /* Evolution-in-progress sequence */
 .evo-seq { width: min(420px, 92vw); padding: 18px 16px 16px; border-radius: 22px; text-align: center; background: linear-gradient(180deg, rgba(30, 26, 52, .98), rgba(16, 14, 28, .99)); border: 1px solid rgba(139, 123, 255, .32); box-shadow: 0 24px 70px rgba(0, 0, 0, .62); }
@@ -2063,8 +2097,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .evo-seq-old, .evo-seq-new { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity .45s ease, transform .45s ease; }
 .evo-seq-old svg, .evo-seq-new svg { width: 150px; height: 150px; }
 .evo-seq-new { opacity: 0; transform: scale(.9); }
-.evo-seq.is-morph .evo-seq-old { opacity: 0; transform: scale(1.08); }
-.evo-seq.is-morph .evo-seq-new { opacity: 1; transform: scale(1); animation: evo-pop-bounce .8s ease-out; }
+.evo-seq.is-morph .evo-seq-art { animation: evo-halo-pulse 1.15s ease-out both; }
+.evo-seq.is-morph .evo-seq-old { animation: evo-morph-away .72s ease-out both; }
+/* Held hidden (animation-fill-mode both) through the delay, so the old form has
+   its full glow-and-expand beat before the new silhouette arrives. */
+.evo-seq.is-morph .evo-seq-new { animation: evo-pop-bounce .8s ease-out both .34s; }
 .evo-seq-ring { position: absolute; inset: 2px; border-radius: 50%; border: 2px dashed rgba(255, 255, 255, .2); animation: evo-pop-spin 6s linear infinite; }
 .evo-seq-title { font-size: 19px; margin: 4px 0 0; }
 .evo-seq-sub { font-size: 12px; color: var(--muted); margin: 2px 0 12px; }
@@ -2104,7 +2141,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @keyframes load-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
 @keyframes load-out { to { opacity: 0; transform: scale(1.02); } }
 @media (prefers-reduced-motion: reduce) {
-  .evo-pop-art svg, .evo-pop-burst { animation: none; }
+  .evo-pop-art, .evo-pop-art::after, .evo-pop-art svg, .evo-pop-burst,
+  .evo-seq.is-morph .evo-seq-art, .evo-seq.is-morph .evo-seq-old, .evo-seq.is-morph .evo-seq-new { animation: none; }
 }
 @media (max-width: 520px) {
   .evo-pop-art { width: 140px; height: 140px; }
