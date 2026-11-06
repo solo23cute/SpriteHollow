@@ -11,14 +11,20 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.webkit.JavascriptInterface;
 
-/* Posts the care and check-in reminders that the web layer prepares on the way
-   out. A single alarm is enough: the summary is rewritten every time the app is
-   backgrounded, and opening the app clears it again. */
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/* Posts the reminders that the web layer prepares on the way out: one care
+   summary plus one alarm per upcoming check-in window. Everything is rewritten
+   each time the app is backgrounded and cleared when it opens again. */
 public class NotifyBridge {
 
     static final String CHANNEL = "sprite-reminders";
     private static final int ALARM_ID = 4107;
     private static final int NOTICE_ID = 4108;
+    private static final int CHECKIN_BASE = 4200;
+    private static final int CHECKIN_COUNT = 4;
     private static final int REQUEST_ID = 4109;
     private static final String PERMISSION = "android.permission.POST_NOTIFICATIONS";
 
@@ -47,12 +53,16 @@ public class NotifyBridge {
     }
 
     static void show(Context ctx, String title, String body) {
+        show(ctx, title, body, NOTICE_ID);
+    }
+
+    static void show(Context ctx, String title, String body, int id) {
         ensureChannel(ctx);
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null) return;
         Intent open = new Intent(ctx, MainActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent tap = PendingIntent.getActivity(ctx, NOTICE_ID, open, pendingFlags());
+        PendingIntent tap = PendingIntent.getActivity(ctx, id, open, pendingFlags());
         Notification.Builder builder = new Notification.Builder(ctx, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(title)
@@ -61,10 +71,15 @@ public class NotifyBridge {
                 .setAutoCancel(true)
                 .setContentIntent(tap);
         try {
-            nm.notify(NOTICE_ID, builder.build());
+            nm.notify(id, builder.build());
         } catch (SecurityException ignored) {
             /* Permission was revoked; nothing else to do. */
         }
+    }
+
+    private static PendingIntent alarmFor(Context ctx, int id) {
+        return PendingIntent.getBroadcast(
+                ctx, id, new Intent(ctx, ReminderReceiver.class), pendingFlags());
     }
 
     @JavascriptInterface
@@ -76,8 +91,38 @@ public class NotifyBridge {
             Intent intent = new Intent(activity, ReminderReceiver.class);
             intent.putExtra("title", title);
             intent.putExtra("body", body);
+            intent.putExtra("id", NOTICE_ID);
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when,
                     PendingIntent.getBroadcast(activity, ALARM_ID, intent, pendingFlags()));
+        });
+    }
+
+    /* JSON array of { at, title, body } describing the start of each window. */
+    @JavascriptInterface
+    public void scheduleCheckins(final String json) {
+        activity.runOnUiThread(() -> {
+            AlarmManager am = (AlarmManager) activity.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            for (int i = 0; i < CHECKIN_COUNT; i++) {
+                am.cancel(alarmFor(activity, CHECKIN_BASE + i));
+            }
+            try {
+                JSONArray plan = new JSONArray(json);
+                for (int i = 0; i < plan.length() && i < CHECKIN_COUNT; i++) {
+                    JSONObject slot = plan.getJSONObject(i);
+                    long at = slot.optLong("at");
+                    if (at <= System.currentTimeMillis()) continue;
+                    Intent intent = new Intent(activity, ReminderReceiver.class);
+                    intent.putExtra("title", slot.optString("title"));
+                    intent.putExtra("body", slot.optString("body"));
+                    intent.putExtra("id", CHECKIN_BASE + i);
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at,
+                            PendingIntent.getBroadcast(
+                                    activity, CHECKIN_BASE + i, intent, pendingFlags()));
+                }
+            } catch (JSONException ignored) {
+                /* Nothing readable to schedule. */
+            }
         });
     }
 
@@ -85,12 +130,19 @@ public class NotifyBridge {
     public void cancel() {
         activity.runOnUiThread(() -> {
             AlarmManager am = (AlarmManager) activity.getSystemService(Context.ALARM_SERVICE);
-            if (am != null) {
-                am.cancel(PendingIntent.getBroadcast(
-                        activity, ALARM_ID, new Intent(activity, ReminderReceiver.class), pendingFlags()));
-            }
             NotificationManager nm = activity.getSystemService(NotificationManager.class);
-            if (nm != null) nm.cancel(NOTICE_ID);
+            if (am != null) {
+                am.cancel(alarmFor(activity, ALARM_ID));
+                for (int i = 0; i < CHECKIN_COUNT; i++) {
+                    am.cancel(alarmFor(activity, CHECKIN_BASE + i));
+                }
+            }
+            if (nm != null) {
+                nm.cancel(NOTICE_ID);
+                for (int i = 0; i < CHECKIN_COUNT; i++) {
+                    nm.cancel(CHECKIN_BASE + i);
+                }
+            }
         });
     }
 

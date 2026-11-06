@@ -160,6 +160,8 @@ function openStudioSheet(opts = {}) {
       <div class="toggle-row"><div><h4>System reminders</h4><p>Care and check-in nudges while the app is closed.</p></div><button class="switch" data-toggle="reminders" aria-label="Toggle system reminders"></button></div>
       <div class="style-picker" data-reminder-delay style="margin-top:8px"></div>
       <p class="tiny muted" data-reminder-note style="margin-top:6px"></p>
+      <div class="reminder-preview" data-reminder-preview></div>
+      <button class="btn btn-soft btn-block" data-reminder-preview-btn style="margin-top:8px">🔔 Preview reminder</button>
       <div class="toggle-row"><div><h4>Motion</h4><p>Idle bouncing, particles and pops.</p></div><button class="switch" data-toggle="motion" aria-label="Toggle motion"></button></div>
       <div class="toggle-row"><div><h4>Haptics</h4><p>Gentle vibration on touch, where supported.</p></div><button class="switch" data-toggle="haptics" aria-label="Toggle haptics"></button></div>
     </div>
@@ -1043,15 +1045,41 @@ function openStudioSheet(opts = {}) {
         <button class="style-opt" data-reminder-minutes="${c.minutes}">
           <span class="sw acc">⏰</span>${c.label}
         </button>`).join('');
+      const remindText = (value) => String(value == null ? '' : value).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+      const remindWhen = (ms) => new Date(ms).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+      const paintReminderPreview = () => {
+        const box = root.querySelector('[data-reminder-preview]');
+        if (!box) return;
+        const s = typeof Notifier !== 'undefined' ? Notifier.summary() : null;
+        const plan = typeof Notifier !== 'undefined' && Notifier.checkinPlan ? Notifier.checkinPlan() : [];
+        box.innerHTML = '<span class="rp-label">Next notification</span>'
+          + (s ? `<b>${remindText(s.title)}</b><p>${remindText(s.body)}</p>` : '<b>Nothing pending</b><p>No check-in or care reminder is due right now.</p>')
+          + (plan.length ? `<div class="reminder-plan">Check-in alarms · ${plan.map((p) => remindText(remindWhen(p.at))).join(' · ')}</div>` : '');
+      };
       root.querySelectorAll('[data-reminder-minutes]').forEach((b) => {
         b.addEventListener('click', () => {
           Actions.setTheme({ reminderMinutes: Number(b.dataset.reminderMinutes) });
           paintReminderDelay();
+          paintReminderPreview();
           Sfx.click();
           toast(`Reminders arrive ${reminderLabel(Number(b.dataset.reminderMinutes))} after you leave.`, '⏰');
         });
       });
       paintReminderDelay();
+      paintReminderPreview();
+      root.querySelector('[data-reminder-preview-btn]').addEventListener('click', () => {
+        const s = typeof Notifier !== 'undefined' ? Notifier.summary() : null;
+        const plan = typeof Notifier !== 'undefined' && Notifier.checkinPlan ? Notifier.checkinPlan() : [];
+        openModal({
+          title: '🔔 Notification preview',
+          body: '<div class="reminder-preview" style="text-align:left"><span class="rp-label">System notification</span>'
+            + (s ? `<b>${remindText(s.title)}</b><p>${remindText(s.body)}</p>` : '<b>Nothing pending</b><p>No reminder would be sent right now.</p>')
+            + '</div>'
+            + `<p class="tiny muted" style="text-align:left;margin-top:8px">Arrives ${remindText(reminderLabel(reminderDelay()))} after you leave the app.</p>`
+            + (plan.length ? `<p class="tiny muted" style="text-align:left">Check-in alarms · ${plan.map((p) => remindText(remindWhen(p.at))).join(' · ')}</p>` : '')
+            + '<div class="actions"><button class="btn btn-soft" data-close>Close</button></div>',
+        });
+      });
       root.querySelectorAll('[data-vol]').forEach((el) => {
         el.addEventListener('input', () => {
           Actions.setTheme({ [el.dataset.vol]: Number(el.value) });

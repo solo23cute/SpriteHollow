@@ -11,9 +11,11 @@ public class ReminderReceiver extends BroadcastReceiver {
     public void onReceive(Context ctx, Intent intent) {
         String title = intent.getStringExtra("title");
         String body = intent.getStringExtra("body");
+        int id = intent.getIntExtra("id", 4108);
         NotifyBridge.show(
                 ctx,
                 title == null ? "Sprite Hollow" : title,
-                body == null ? "Your sprites could use some care." : body);
+                body == null ? "Your sprites could use some care." : body,
+                id > 0 ? id : 4108);
     }
 }

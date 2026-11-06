@@ -64,16 +64,43 @@ const Notifier = {
     };
   },
 
+  /* One alarm for the start of each upcoming check-in window, skipping any
+     window already claimed today. Four is enough to cover tomorrow. */
+  checkinPlan() {
+    if (typeof CHECKIN_WINDOWS === 'undefined') return [];
+    const today = typeof dayKey === 'function' ? dayKey() : '';
+    const claimed = state && state.checkin && state.checkin.slotsDate === today ? (state.checkin.slots || []) : [];
+    const plan = [];
+    const nowMs = Date.now();
+    for (let day = 0; day <= 2 && plan.length < 4; day += 1) {
+      CHECKIN_WINDOWS.forEach((w) => {
+        if (plan.length >= 4) return;
+        if (day === 0 && claimed.includes(w.id)) return;
+        const at = new Date();
+        at.setDate(at.getDate() + day);
+        at.setHours(w.from, 0, 0, 0);
+        if (at.getTime() <= nowMs + 60000) return;
+        plan.push({
+          at: at.getTime(),
+          title: `${w.label} check-in is open`,
+          body: `Tap to claim the ${String(w.label).toLowerCase()} check-in before the window closes.`,
+        });
+      });
+    }
+    return plan.slice(0, 4);
+  },
+
   arm() {
     if (!this.enabled()) return false;
     const n = this.native();
     if (!n) return false;
     const s = this.summary();
-    if (!s) {
-      try { n.cancel(); } catch { /* no alarm to clear */ }
-      return false;
-    }
-    try { n.schedule(s.title, s.body, this.delay()); return true; } catch { return false; }
+    try {
+      if (s) n.schedule(s.title, s.body, this.delay());
+      else n.cancel();
+      if (typeof n.scheduleCheckins === 'function') n.scheduleCheckins(JSON.stringify(this.checkinPlan()));
+    } catch { return false; }
+    return !!s;
   },
 
   clear() {

@@ -3186,6 +3186,19 @@ body[data-sprite-drink] .sprite-actor.active .sprite-body { animation: sprite-si
 .vol-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; margin-top: -5.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent); }
 .toggle-row b[data-vol-val] { color: var(--text); font-weight: 800; }
 
+/* ---------- Studio reminder preview ---------- */
+.reminder-preview {
+  margin-top: 8px; padding: 10px 11px; border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04);
+}
+.reminder-preview .rp-label {
+  display: block; font-size: 8.5px; font-weight: 800; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+}
+.reminder-preview b { display: block; font-size: 12px; }
+.reminder-preview p { margin: 3px 0 0; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+.reminder-preview .reminder-plan { margin-top: 6px; font-size: 10px; color: var(--muted); }
+
 /* ---------- Today reminders ---------- */
 .reminder-card { padding: 12px; margin-top: 12px; border-color: rgba(255, 209, 102, 0.28); }
 .reminder-list { display: grid; gap: 6px; margin-top: 9px; }
