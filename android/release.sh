@@ -238,7 +238,9 @@ if [ "$RUN_SMOKE" = 1 ]; then
 
   PREV_ARCHIVE="$ROOT/qa/releases/$PREV_VERSION"
   COMPARE_DIR="$ROOT/qa/compare/$PREV_VERSION-vs-$VERSION"
-  VISUAL_MAX="${VISUAL_MAX:-20}"
+  # 4.9.47 -> 4.9.48 measured a 2.64% peak from version label and live sprite
+  # state alone, so the limit sits well above that noise and below a real break.
+  VISUAL_MAX="${VISUAL_MAX:-10}"
   if [ -d "$PREV_ARCHIVE" ]; then
     echo "==> Comparing against $PREV_VERSION (limit ${VISUAL_MAX}% per screen, 0 disables)"
     if ! python android/shot-compare.py "$PREV_ARCHIVE" "$SHOT_DIR" \

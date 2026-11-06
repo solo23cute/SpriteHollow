@@ -189,9 +189,10 @@ def main():
     out = os.path.join(out_dir, 'index.html')
     with open(out, 'w', encoding='utf-8', newline='\n') as handle:
         handle.write(page)
-    print('%s (%d compared, %d changed, %d added, %d removed, %d KB)'
+    peak = max([percent for _, _, _, percent in changes if percent is not None] or [0.0])
+    print('%s (%d compared, %d changed, %d added, %d removed, peak %.2f%%, %d KB)'
           % (out, counts['changed'] + counts['same'], counts['changed'], counts['added'],
-             counts['removed'], os.path.getsize(out) // 1024))
+             counts['removed'], peak, os.path.getsize(out) // 1024))
 
     limit = options.get('fail-over')
     if limit in (None, ''):
