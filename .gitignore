@@ -6,4 +6,10 @@ android/release-key.properties
 *.idsig
 apk-*.png
 apk-check*.png
+
+# Archived per-version release builds and QA screenshots at the repo root.
+# Only the canonical SpriteHollow-release.apk is tracked; older builds and
+# screenshots stay on disk for reference without bloating the repository.
+SpriteHollow-v*-release.apk
+/*.png
 __pycache__/
