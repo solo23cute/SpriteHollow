@@ -23,8 +23,8 @@
 - **Weather keeps moving**: rain now slants as it falls, petals pulse and tumble, the weather layer breathes, and the existing snow, fog, heat, frost, breeze and storm effects keep looping.
 - **Mini-games fill the screen** with larger falling treats and a larger game pet, plus motion on the board (drifting aurora, bobbing pieces, pulsing pads, floating memory cards, a pulsing play button and a popping result card). All of it respects `prefers-reduced-motion`.
 - The Studio search now **finds eggs too** (tap an egg result to select it in the decorator), **remembers what you typed** between openings, has a one-tap **clear** button, and adds **type chips** so any species can be picked without typing.
-- The **Hollow** becomes a two-column workspace on desktop: the scene takes the wider left column (1080px frame) and the needs strip, chips and care dock sit beside it, so the stage is taller without the screen scrolling on a 768px-tall laptop. Every other screen keeps its 820px reading column, and the top bar and tab bar span the wide frame.
-- `versionName 4.9.16` / `versionCode 145`; `styles.css?v=4.9.32`, `styles-hollow-home.css?v=94`, `sprites.js?v=4.9.16`, `state.js?v=4.9.16`, `studio.js?v=4.9.16`, `hollow.js?v=4.9.16`, `util.js?v=4.9.16`.
+- The **Hollow** becomes a two-column workspace on desktop: the scene takes the wider left column (1080px frame, 1280px on screens 1600px and up) and a compact **summary card** with mood, XP progress and the active district quest sits above the care dock in the right column. Every other screen keeps its 820px reading column, and the top bar and tab bar span the wide frame. Roaming sprites scale up to 1.8x (1.9x at 1600px and wider) on tall stages so a big window never reads empty.
+- `versionName 4.9.16` / `versionCode 145`; `styles.css?v=4.9.34`, `styles-hollow-home.css?v=94`, `sprites.js?v=4.9.16`, `state.js?v=4.9.16`, `studio.js?v=4.9.16`, `hollow.js?v=4.9.16`, `util.js?v=4.9.16`.
 
 ## 4.9.15 Studio search and egg decorator
 - A **search box** above the Studio sprite strip filters the collection by name, type, breed or species, so a big roster no longer means scrolling the strip.

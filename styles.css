@@ -2987,10 +2987,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 
 /* ---------- wide, tall Hollow ---------- */
-/* The Hollow is the play space, so on desktop it gets its own wider column
-   (1080px) with the scene on the left and the needs plus care dock beside it;
-   every other screen keeps the 820px reading column. The top bar and tab bar
-   span the wide frame so the chrome lines up with the Hollow. */
+/* On desktop the Hollow owns a wider column (1080px, 1280px on very wide
+   screens) laid out as a workspace: scene on the left, and a live summary
+   card plus the care dock stacked in the right column. Every other screen
+   keeps the 820px reading column. */
+.hollow-summary { display: none; }
 @media (min-width: 900px) {
   #screen { max-width: 820px; }
   .topbar { max-width: 1080px; }
@@ -2999,22 +3000,66 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     max-width: 1080px;
     display: grid;
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(300px, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     align-content: start;
     gap: 12px 16px;
   }
-  #screen.is-hollow .hollow-top { grid-column: 1 / -1; padding-bottom: 0; }
-  #screen.is-hollow .stage-wrap { grid-column: 1; grid-row: 2; min-height: 300px; }
+  #screen.is-hollow .hollow-top { grid-column: 1 / -1; grid-row: 1; padding-bottom: 0; }
+  #screen.is-hollow .stage-wrap { grid-column: 1; grid-row: 2 / span 2; min-height: 300px; }
   #screen.is-hollow .stage { min-height: 280px; }
-  #screen.is-hollow .care-dock {
+  #screen.is-hollow .hollow-summary {
     grid-column: 2;
     grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 13px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background: linear-gradient(160deg, rgba(139, 123, 255, 0.14), rgba(255, 255, 255, 0.03));
+    position: relative;
+    z-index: 3;
+  }
+  #screen.is-hollow .care-dock {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
     margin: 0;
     max-height: none;
-    justify-content: center;
+    justify-content: flex-start;
   }
 }
 @media (min-width: 1280px) {
   #screen.is-hollow .stage { min-height: 340px; }
   #screen.is-hollow .stage-wrap { min-height: 360px; }
+}
+@media (min-width: 1600px) {
+  .topbar { max-width: 1280px; }
+  .tabbar { left: max(10px, calc(50% - 640px)); right: max(10px, calc(50% - 640px)); }
+  #screen.is-hollow { max-width: 1280px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  #screen.is-hollow .stage-wrap { min-height: 400px; }
+  #screen.is-hollow .stage { min-height: 380px; }
+}
+.hs-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hs-id { display: flex; flex-direction: column; min-width: 0; }
+.hs-id b { font-size: 13px; font-weight: 900; }
+.hs-id span { font-size: 10px; font-weight: 800; color: var(--muted); }
+.hs-xp-label { display: flex; justify-content: space-between; font-size: 9px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.hs-xp-bar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-top: 5px; }
+.hs-xp-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.3s ease; }
+.hs-xp-note { margin-top: 5px; font-size: 10px; color: var(--muted); }
+.hs-quest { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.18); }
+.hs-q-icon { font-size: 15px; flex: none; }
+.hs-q-copy { display: flex; flex-direction: column; min-width: 0; }
+.hs-q-copy b { font-size: 11px; font-weight: 900; }
+.hs-q-copy span { font-size: 9.5px; color: var(--muted); overflow-wrap: anywhere; }
+.hs-q-prog { margin-left: auto; font-size: 10px; font-weight: 900; color: var(--gold, #ffd166); flex: none; }
+.hs-quest.done { justify-content: center; font-size: 10px; color: var(--muted); }
+/* A tall stage on a big screen leaves a lot of sky, so roaming sprites scale
+   up with it instead of huddling in the middle of the scene. */
+@media (min-height: 1050px) {
+  #screen.is-hollow .stage { --sprite-scale: 1.8; }
+}
+@media (min-width: 1600px) {
+  #screen.is-hollow .stage { --sprite-scale: 1.9; }
 }

@@ -265,7 +265,8 @@ function hollowScreen(root) {
           <button class="care-btn chat" data-care="chat"><span class="cb-ico">${icon('chat')}</span><span class="cb-label">Talk</span></button>
         </div>
       </div>
-    </div>`;
+    </div>
+    <aside class="hollow-summary" data-hollow-summary></aside>`;
 
   root.querySelector('[data-world]')?.addEventListener('click', () => { Sfx.click(); openWeatherSheet(); });
   root.querySelector('[data-weather]')?.addEventListener('click', () => { Sfx.click(); openWeatherSheet(); });
@@ -515,6 +516,27 @@ function hollowScreen(root) {
     }
   }
 
+  function paintSummary(s) {
+    const el = root.querySelector('[data-hollow-summary]');
+    if (!el || !s) return;
+    const pct = s.level >= MAX_LEVEL ? 1 : Math.min(1, (s.xp || 0) / xpNeeded(s.level));
+    const need = Math.max(0, Math.ceil(xpNeeded(s.level) - (s.xp || 0)));
+    const qKey = typeof activeQuestKey === 'function' ? activeQuestKey() : null;
+    const qDef = qKey && typeof BIOME_QUESTS !== 'undefined' ? BIOME_QUESTS[qKey] : null;
+    const qStep = qKey && typeof biomeQuestStep === 'function' ? biomeQuestStep(qKey) : null;
+    const qProg = qKey && typeof biomeQuestProgress === 'function' ? biomeQuestProgress(qKey) : null;
+    const quest = qDef && qStep && qProg
+      ? `<div class="hs-quest"><span class="hs-q-icon">${qDef.icon}</span><span class="hs-q-copy"><b>${esc(qDef.title)}</b><span>${esc(qStep.step.text)}</span></span><span class="hs-q-prog">${qProg.have}/${qProg.need}</span></div>`
+      : '<div class="hs-quest done">🏆 Every district quest line is complete.</div>';
+    el.innerHTML = `<div class="hs-head"><div class="hs-id"><b>${esc(displayName(s))}</b><span>Lv ${s.level}${s.level >= MAX_LEVEL ? ' · MAX' : ''}</span></div>${moodChip(s)}</div>
+      <div class="hs-xp">
+        <div class="hs-xp-label"><span>${s.level >= MAX_LEVEL ? 'Max level' : `XP to Lv ${s.level + 1}`}</span><b>${Math.round(pct * 100)}%</b></div>
+        <div class="hs-xp-bar"><i style="width:${Math.round(pct * 100)}%"></i></div>
+        <div class="hs-xp-note">${s.level >= MAX_LEVEL ? 'Every level earned.' : `${need.toLocaleString()} XP to go`}</div>
+      </div>
+      ${quest}`;
+  }
+
   function paint() {
     const s = currentSprite();
     if (!s) return;
@@ -534,6 +556,7 @@ function hollowScreen(root) {
       root.querySelector(`[data-need-val="${k}"]`).textContent = v;
       root.querySelector(`[data-need-bar="${k}"]`).style.width = `${v}%`;
     });
+    paintSummary(s);
     const napLabel = root.querySelector('[data-nap-label]');
     if (napLabel) napLabel.textContent = s.asleep ? 'Wake' : 'Nap';
     if (avatarEl.dataset.sig !== stageSig(s)) {
