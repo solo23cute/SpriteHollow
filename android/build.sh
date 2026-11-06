@@ -125,11 +125,32 @@ else
     MSYS_NO_PATHCONV=1 "$SMOKE_ADB" install -r "$SMOKE_APK" >/dev/null
     MSYS_NO_PATHCONV=1 "$SMOKE_ADB" shell am force-stop com.spritehollow.game
     MSYS_NO_PATHCONV=1 "$SMOKE_ADB" shell am start -n com.spritehollow.game/.MainActivity >/dev/null
-    sleep 8
+    # A newly installed app needs several seconds to bring its WebView up; a
+    # fixed sleep fails the first run with "App is not running".
+    start_game() {
+      MSYS_NO_PATHCONV=1 "$SMOKE_ADB" shell am force-stop com.spritehollow.game >/dev/null 2>&1 || true
+      MSYS_NO_PATHCONV=1 "$SMOKE_ADB" shell am start -n com.spritehollow.game/.MainActivity >/dev/null
+    }
+    wait_for_webview() {
+      for _ in $(seq 1 30); do
+        if MSYS_NO_PATHCONV=1 "$SMOKE_ADB" shell cat /proc/net/unix 2>/dev/null | grep -q webview_devtools_remote_; then
+          return 0
+        fi
+        sleep 2
+      done
+      return 1
+    }
+    wait_for_webview || echo "    WebView socket not seen yet; trying the smoke test anyway"
     for size in ${SMOKE_SIZES:-411x866 1366x768}; do
       echo "    ${size%x*}x${size#*x}"
-      ANDROID_SDK_ROOT="$SMOKE_SDK" python "$SMOKE_PY" \
-        --width "${size%x*}" --height "${size#*x}" --no-shots
+      if ! ANDROID_SDK_ROOT="$SMOKE_SDK" python "$SMOKE_PY" \
+        --width "${size%x*}" --height "${size#*x}" --no-shots; then
+        echo "    retrying once after restarting the app"
+        start_game
+        wait_for_webview || true
+        ANDROID_SDK_ROOT="$SMOKE_SDK" python "$SMOKE_PY" \
+          --width "${size%x*}" --height "${size#*x}" --no-shots
+      fi
     done
   fi
 fi
