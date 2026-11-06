@@ -1,3 +1,10 @@
+## Release builds
+
+- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.8` / `versionCode 137` as of the newest entry below).
+- **Per-version archives stay local.** `SpriteHollow-v<version>-release.apk` files are matched by `.gitignore` (`SpriteHollow-v*-release.apk`) and are never pushed, so each release does not add roughly 850 KB of superseded binaries to history. The `v4.5.1`, `v4.7.1` and `v4.9.8` archives predate that rule and are still tracked; delete them deliberately if you want one policy everywhere.
+- **Root-level QA screenshots are ignored too** (`/*.png` in `.gitignore`). Captures taken while testing sit at the repo root and stay local; shipped art lives under `assets/` and `src/`.
+- **Build steps:** bump `APP_VERSION` in `src/util.js`, `versionCode`/`versionName` in `android/AndroidManifest.xml`, and the `--version-code`/`--version-name` values in `android/build.sh`; bump `?v=` on every edited asset; then run `android/build.sh` with the release keystore, verify the signature, copy the result to `SpriteHollow-release.apk`, and add a changelog entry above with the version metadata.
+
 ## 4.9.8 Config-change listener
 
 - The Save screen now actually subscribes to `cloud-config-changed` and repaints its Cloud row in place, so saving or forgetting a pasted config closes onto one refreshed Save sheet instead of a stale one.
