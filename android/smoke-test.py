@@ -86,12 +86,80 @@ STUDIO_JS = (
     " const opts=[...document.querySelectorAll('.style-opt')].map(e=>e.getBoundingClientRect());"
     " const rowsY=[...new Set(opts.map(b=>Math.round(b.y)))];"
     " const h2=document.querySelector('.sheet .section-title h2');"
+    " const egg=document.querySelector('.sheet .egg-decor-card');"
+    " const eb=egg?egg.getBoundingClientRect():null;"
     " return {sheet:sh, inside:INSIDE(sh),"
     " centred:!!sh && Math.abs((sh.x+sh.w/2)-innerWidth/2)<=2,"
     " pickers:opts.length, pickerRows:rowsY.length,"
     " optW:opts.length?+opts[0].width.toFixed(1):null,"
     " h2:h2?getComputedStyle(h2).fontSize:null,"
+    # eb is a DOMRect (left/right), not the helper's {x,w,r} box.
+    " eggTop:eb?+eb.top.toFixed(1):null,"
+    " eggInside:!!eb && eb.left>=-0.5 && eb.right<=innerWidth+0.5,"
+    " eggX:eb?+eb.left.toFixed(1):null, eggR:eb?+eb.right.toFixed(1):null,"
+    # The decorator has to start high enough to be the thing being compared, not
+    # a sliver at the bottom edge of the sheet.
+    " eggFramed:!!eb && eb.top>=-1 && eb.top<=innerHeight*0.5,"
+    " eggTiles:document.querySelectorAll('.sheet .egg-tile').length,"
+    " eggPatterns:document.querySelectorAll('.sheet .egg-pattern').length,"
+    " eggSwatches:document.querySelectorAll('.sheet [data-egg-palette]').length,"
     " bodyScrolls:!!body && body.scrollHeight>body.clientHeight, noHScroll:NOH()}; })()"
+)
+
+# The egg decorator only paints when a shell is waiting, and the seed above
+# hatches a baby, so the studio pass adds an egg of its own and frames the card
+# the visual gate exists to protect. The egg is removed again afterwards so the
+# other screens keep capturing the layout they captured before.
+STUDIO_EGG_ADD_JS = (
+    "(() => {"
+    " if (typeof state !== 'object' || typeof makeSprite !== 'function') return 'no-state';"
+    " if ((state.sprites || []).some(s => s.stage === 'egg' && s.name === 'Smoke Egg'))"
+    "   return 'already-present';"
+    " const e = makeSprite({ element: 'water', breed: 'plain', stage: 'egg', level: 1,"
+    "   palette: 'native', pattern: 'spots', accessory: 'none', personality: 'sunny',"
+    "   needs: { hunger: 80, energy: 80, joy: 80, clean: 80 }, hatch: 60, bond: 0 });"
+    " e.name = 'Smoke Egg';"
+    # eggState lives inside openStudioSheet and starts empty, so the sheet shows
+    # the first waiting egg. Put ours first, so the captured preview does not
+    # depend on whichever egg the device kept from earlier testing.
+    " state.sprites.unshift(e);"
+    " return 'egg-added:' + e.id;"
+    " })()"
+)
+
+STUDIO_EGG_FRAME_JS = (
+    "(() => {"
+    " const card=document.querySelector('.sheet .egg-decor-card');"
+    " if(!card) return {scrolled:null, top:null, scroll:null};"
+    # Include the section title above the card, so the shot shows which section
+    # it belongs to rather than starting mid-card.
+    " const prev=card.previousElementSibling;"
+    " const anchor=prev && prev.classList.contains('section-title')?prev:card;"
+    " let el=card.parentElement, sc=null;"
+    " while(el && el!==document.body){"
+    "   const s=getComputedStyle(el);"
+    "   if(/(auto|scroll)/.test(s.overflowY) && el.scrollHeight>el.clientHeight+2){sc=el; break;}"
+    "   el=el.parentElement;"
+    " }"
+    " if(!sc) return {scrolled:null, top:null, scroll:null};"
+    " const b=sc.getBoundingClientRect();"
+    " const delta=anchor.getBoundingClientRect().top-b.top;"
+    " sc.scrollTop=Math.max(0, sc.scrollTop+delta-10);"
+    # scroll-behavior may be smooth in the sheet, so pin it rather than animate.
+    " try{sc.scrollTo({top:sc.scrollTop, behavior:'instant'});}catch(e){}"
+    " const c=card.getBoundingClientRect();"
+    " return {scrolled:Math.round(sc.scrollTop), top:+c.top.toFixed(1),"
+    "   scroll:sc.className || sc.tagName.toLowerCase()};"
+    " })()"
+)
+
+STUDIO_EGG_CLEAR_JS = (
+    "(() => {"
+    " if (typeof state !== 'object') return 'no-state';"
+    " const before=(state.sprites || []).length;"
+    " state.sprites = (state.sprites || []).filter(s => s.name !== 'Smoke Egg');"
+    " return before - state.sprites.length;"
+    " })()"
 )
 
 COLLECTION_JS = (
@@ -295,6 +363,16 @@ def verdict(name, data):
             bad.append('sheet body cannot scroll')
         if not data.get('pickers'):
             bad.append('style pickers missing')
+        if not data.get('eggFramed'):
+            bad.append('egg decorator not in frame')
+        if not data.get('eggInside'):
+            bad.append('egg decorator clipped')
+        if not data.get('eggTiles'):
+            bad.append('egg decorator shows no shells')
+        if not data.get('eggPatterns'):
+            bad.append('egg decorator shows no patterns')
+        if not data.get('eggSwatches'):
+            bad.append('egg decorator shows no colours')
     if name == 'collection' and not data.get('artCentred'):
         bad.append('sprite art off centre')
     return bad
@@ -543,12 +621,15 @@ def main():
     for name in wanted:
         c.label = name
         if name == 'studio':
+            print('egg seed:', c.eval(STUDIO_EGG_ADD_JS))
             c.eval("openStudioSheet()")
             for _ in range(60):
                 if c.eval("!!document.querySelector('.sheet [data-preview-wrap]')"):
                     break
                 time.sleep(0.4)
             time.sleep(1.5)
+            print('egg frame:', json.dumps(c.eval(STUDIO_EGG_FRAME_JS)))
+            time.sleep(0.8)
             data = c.eval(STUDIO_JS)
         else:
             screen, sel, js, _ = SCREENS[name]
@@ -574,6 +655,9 @@ def main():
         if name == 'studio':
             c.eval("try{App.closeSheet()}catch(e){};"
                    "document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
+            # Leave the hollow as it was found, so the next size's nests do not
+            # gain an egg the previous release never captured.
+            print('egg cleared:', c.eval(STUDIO_EGG_CLEAR_JS))
 
     # Weather and day phase are frozen for the main capture so it stays
     # comparable, which would leave those layers untested; sweep them instead and
