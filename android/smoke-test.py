@@ -162,6 +162,70 @@ STUDIO_EGG_CLEAR_JS = (
     " })()"
 )
 
+# The colour wheel lives in the personaliser card, which the compact layout
+# hides on short screens, so this pass frames the card and checks the wheel
+# itself: a painted canvas, five slots, a hex readout and a marker.
+WHEEL_FRAME_JS = (
+    "(() => {"
+    " const card=document.querySelector('.sheet .personaliser-card');"
+    " const block=document.querySelector('.sheet [data-wheel-block]');"
+    " if(!card || !block) return {scrolled:null, top:null, scroll:null};"
+    " const prev=card.previousElementSibling;"
+    " const anchor=prev && prev.classList.contains('section-title')?prev:card;"
+    " let el=card.parentElement, sc=null;"
+    " while(el && el!==document.body){"
+    "   const s=getComputedStyle(el);"
+    "   if(/(auto|scroll)/.test(s.overflowY) && el.scrollHeight>el.clientHeight+2){sc=el; break;}"
+    "   el=el.parentElement;"
+    " }"
+    " if(!sc) return {scrolled:null, top:null, scroll:null};"
+    " const b=sc.getBoundingClientRect();"
+    " const delta=anchor.getBoundingClientRect().top-b.top;"
+    " sc.scrollTop=Math.max(0, sc.scrollTop+delta-10);"
+    " try{sc.scrollTo({top:sc.scrollTop, behavior:'instant'});}catch(e){}"
+    " return {scrolled:Math.round(sc.scrollTop), top:+block.getBoundingClientRect().top.toFixed(1)};"
+    " })()"
+)
+
+WHEEL_JS = (
+    "(() => {" + HELPERS +
+    " const block=document.querySelector('.sheet [data-wheel-block]');"
+    " const canvas=document.querySelector('.sheet [data-color-wheel]');"
+    " const slots=[...document.querySelectorAll('.sheet [data-wheel-slot]')];"
+    " if(!block || !canvas) return {missing:true, slots:slots.length, noHScroll:NOH()};"
+    " const bb=block.getBoundingClientRect(), cb=canvas.getBoundingClientRect();"
+    # A drawn disc fills pi/4 of its box, so coverage tells a painted wheel from a
+    # blank one. One readback only, to avoid the canvas readback warning.
+    " let coverage=0, mean=0, samples=null;"
+    " const ctx=canvas.getContext('2d');"
+    " if(ctx && canvas.width && canvas.height){"
+    "   const w2=canvas.width, h2=canvas.height;"
+    "   const px=ctx.getImageData(0,0,w2,h2).data;"
+    "   let lit=0, sum=0;"
+    "   for(let y=0;y<h2;y++){for(let x=0;x<w2;x++){const i=(y*w2+x)*4;"
+    "     if(px[i+3]>0){lit++; sum+=Math.max(px[i],px[i+1],px[i+2]);}}}"
+    "   coverage=+(100*lit/(w2*h2)).toFixed(1);"
+    "   mean=lit?+(sum/lit).toFixed(1):0;"
+    "   const at=(fx,fy)=>{const sx=Math.max(0,Math.min(w2-1,Math.round(w2/2+fx*w2/2)));"
+    "     const sy=Math.max(0,Math.min(h2-1,Math.round(h2/2+fy*h2/2)));"
+    "     const i=(sy*w2+sx)*4;"
+    "     return '#'+[px[i],px[i+1],px[i+2]].map(v=>v.toString(16).padStart(2,'0')).join('');};"
+    "   samples={n:at(0,-0.8), e:at(0.8,0), s:at(0,0.8), w:at(-0.8,0)};"
+    " }"
+    " const light=(document.querySelector('.sheet [data-wheel-light]')||{}).value||null;"
+    " const dot=document.querySelector('.sheet [data-wheel-dot]');"
+    " return {missing:false,"
+    "   top:+bb.top.toFixed(1), inside:bb.left>=-0.5 && bb.right<=innerWidth+0.5,"
+    "   framed:bb.top>=-1 && bb.top<=innerHeight*0.5,"
+    "   canvas:Math.round(cb.width)+'x'+Math.round(cb.height), coverage, mean, samples, light,"
+    "   slots:slots.length, labels:slots.map(s=>s.textContent.trim()),"
+    "   sheets:document.querySelectorAll('.sheet').length,"
+    "   dot:dot?dot.style.left+'/'+dot.style.top:null,"
+    "   readout:(document.querySelector('.sheet [data-wheel-hex]')||{}).textContent||null,"
+    "   all:(document.querySelector('.sheet [data-wheel-all]')||{}).textContent||null,"
+    "   noHScroll:NOH()}; })()"
+)
+
 COLLECTION_JS = (
     "(() => {" + HELPERS +
     " const grid=document.querySelector('.collection-grid');"
@@ -186,7 +250,7 @@ SCREENS = {
     'foods': ('foods', '.food-card', FOODS_JS, ('pill',)),
     'collection': ('collection', '.sprite-card', COLLECTION_JS, ('pill',)),
 }
-ORDER = ['home', 'nest', 'roster', 'foods', 'studio', 'collection']
+ORDER = ['home', 'nest', 'roster', 'foods', 'studio', 'collection', 'wheel']
 
 
 class CDP:
@@ -334,6 +398,8 @@ def open_socket(adb, port):
 
 
 def verdict(name, data):
+    if data.get('skipped'):
+        return []
     bad = []
     if not data.get('noHScroll', True):
         bad.append('document scrolls sideways')
@@ -373,6 +439,27 @@ def verdict(name, data):
             bad.append('egg decorator shows no patterns')
         if not data.get('eggSwatches'):
             bad.append('egg decorator shows no colours')
+    elif name == 'wheel':
+        if data.get('missing'):
+            bad.append('colour wheel missing')
+        else:
+            if not data.get('framed'):
+                bad.append('colour wheel not in frame')
+            if not data.get('inside'):
+                bad.append('colour wheel clipped')
+            if (data.get('slots') or 0) < 5:
+                bad.append('colour wheel shows no slots')
+            coverage = data.get('coverage') or 0
+            if coverage < 60 or coverage > 92:
+                bad.append('colour wheel canvas not painted (%.1f%%)' % coverage)
+            if not (data.get('readout') or '').startswith('#'):
+                bad.append('colour wheel has no hex readout')
+            if not data.get('dot'):
+                bad.append('colour wheel has no marker')
+            # Sheets are closed through their own close button; if one is left
+            # behind, every later selector reads a stale copy of the page.
+            if (data.get('sheets') or 0) > 1:
+                bad.append('leftover sheets on the page')
     if name == 'collection' and not data.get('artCentred'):
         bad.append('sprite art off centre')
     return bad
@@ -622,6 +709,7 @@ def main():
         c.label = name
         if name == 'studio':
             print('egg seed:', c.eval(STUDIO_EGG_ADD_JS))
+            c.eval("document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click())")
             c.eval("openStudioSheet()")
             for _ in range(60):
                 if c.eval("!!document.querySelector('.sheet [data-preview-wrap]')"):
@@ -631,6 +719,22 @@ def main():
             print('egg frame:', json.dumps(c.eval(STUDIO_EGG_FRAME_JS)))
             time.sleep(0.8)
             data = c.eval(STUDIO_JS)
+        elif name == 'wheel':
+            # The compact personaliser hides the wheel by design on short screens.
+            if c.eval("matchMedia('(max-height: 640px)').matches"):
+                print('%-10s skipped (compact personaliser hides the wheel)' % name)
+                results.append((name, {'skipped': True}))
+                continue
+            c.eval("document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click())")
+            c.eval("openStudioSheet()")
+            for _ in range(60):
+                if c.eval("!!document.querySelector('.sheet [data-color-wheel]')"):
+                    break
+                time.sleep(0.4)
+            time.sleep(1.2)
+            print('wheel frame:', json.dumps(c.eval(WHEEL_FRAME_JS)))
+            time.sleep(0.7)
+            data = c.eval(WHEEL_JS)
         else:
             screen, sel, js, _ = SCREENS[name]
             c.eval("App.go('%s')" % screen)
@@ -652,8 +756,11 @@ def main():
             shot = c.shot(path)
         print('%-10s %s%s' % (name, json.dumps(data), ' (%d bytes)' % shot if shot else ''))
         results.append((name, data))
-        if name == 'studio':
-            c.eval("try{App.closeSheet()}catch(e){};"
+        if name in ('studio', 'wheel'):
+            # App.closeSheet is not an entry point the app exposes, so the try/catch
+            # that used to sit here silently left every sheet in the DOM. Click the
+            # sheet's own close button, which is what removes the overlay.
+            c.eval("document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
                    "document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
             # Leave the hollow as it was found, so the next size's nests do not
             # gain an egg the previous release never captured.
