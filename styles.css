@@ -2553,8 +2553,130 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .studio-sprite-search .type-search { width: 100%; }
 .studio-mini-title { margin: 10px 2px 6px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 10px; }
 .egg-decor-card { margin-top: 4px; }
-.egg-decor-art { width: 132px; margin: 4px auto 0; }
-.decor-palettes { display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 2px; }
+.egg-decor-art { width: 100%; margin: 4px 0 0; }
+/* The egg section used to be a 1000px wall: a full-width chip per egg, emoji
+   tiles for patterns and bare dots for colours. Real shell thumbnails and a
+   real pattern preview keep the same choices in roughly half the height. */
+.egg-stage {
+  display: grid;
+  place-items: center;
+  padding: 10px 0 8px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  background: radial-gradient(120% 90% at 50% 16%, rgba(139, 233, 255, .11), rgba(255, 255, 255, .02) 64%, transparent);
+}
+.egg-stage svg { width: 112px; height: 112px; display: block; }
+.egg-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 7px;
+  padding: 0 4px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.egg-caption b {
+  font-size: 11px;
+  color: var(--text);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.egg-caption span { white-space: nowrap; }
+.egg-caption-dot { opacity: .45; }
+.egg-strip {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  margin: 10px 0 2px;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+.egg-strip::-webkit-scrollbar { display: none; }
+.egg-tile {
+  flex: 0 0 70px;
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  padding: 6px 4px 5px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .04);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.egg-tile-art { width: 42px; height: 42px; display: grid; place-items: center; }
+.egg-tile-art svg { width: 100%; height: 100%; display: block; }
+.egg-tile-name {
+  font-size: 8.5px;
+  line-height: 1.25;
+  color: var(--muted);
+  text-align: center;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.egg-tile.on {
+  border-color: var(--gold);
+  background: linear-gradient(140deg, rgba(255, 209, 102, .16), rgba(255, 255, 255, .03));
+}
+.egg-tile.on .egg-tile-name { color: var(--text); }
+.egg-pattern-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
+.egg-pattern {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 6px 3px 5px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .04);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.egg-pattern-art { width: 34px; height: 34px; }
+.egg-pattern-art svg { width: 100%; height: 100%; display: block; }
+.egg-pattern-name {
+  font-size: 8px;
+  line-height: 1.2;
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.egg-pattern.on {
+  border-color: var(--gold);
+  color: var(--text);
+  background: linear-gradient(140deg, rgba(255, 209, 102, .16), rgba(255, 255, 255, .03));
+}
+.egg-palette-name { margin-left: 6px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.decor-palettes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 26px);
+  gap: 8px;
+  margin: 6px 0 2px;
+  justify-content: start;
+}
+.egg-decor-card .decor-swatch { width: 26px; height: 26px; position: relative; cursor: pointer; }
+.egg-decor-card .decor-swatch.on { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 209, 102, .18); }
+.egg-decor-card .decor-swatch.on::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid #1b1420;
+  border-bottom: 2px solid #1b1420;
+  transform: rotate(-45deg) translate(1px, -1px);
+}
 .vault-combo-box {
   max-height: 300px;
   max-height: min(36dvh, 300px);

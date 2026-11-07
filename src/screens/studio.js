@@ -67,10 +67,10 @@ function openStudioSheet(opts = {}) {
     <div class="section-title"><h2>Egg decorator</h2><span data-egg-note>paint a waiting shell</span></div>
     <div class="card egg-decor-card">
       <div class="egg-decor-art" data-egg-preview></div>
-      <div class="style-picker" data-egg-choices style="margin-top:8px"></div>
+      <div class="egg-strip" data-egg-choices></div>
       <div class="tiny muted studio-mini-title">Shell pattern</div>
-      <div class="style-picker" data-egg-patterns></div>
-      <div class="tiny muted studio-mini-title">Shell colour</div>
+      <div class="egg-pattern-grid" data-egg-patterns></div>
+      <div class="tiny muted studio-mini-title">Shell colour<span class="egg-palette-name" data-egg-palette-name></span></div>
       <div class="decor-palettes" data-egg-palettes></div>
     </div>
 
@@ -599,18 +599,33 @@ function openStudioSheet(opts = {}) {
         const pattern = egg.pattern || 'spots';
         const palette = egg.palette || 'native';
         if (note) note.textContent = '40 coins per repaint';
-        art.innerHTML = `${eggSVG({ ...egg, pattern, palette }, { progress: egg.hatch || 20 })}
-          <div class="tiny muted" style="text-align:center;margin-top:4px">${esc(displayName(egg))} · ${Math.round(egg.hatch || 0)}% · ${esc(PATTERNS[pattern].name)} · ${esc(PALETTES[palette]?.name || 'Native')}</div>`;
+        const paletteName = root.querySelector('[data-egg-palette-name]');
+        if (paletteName) paletteName.textContent = PALETTES[palette]?.name || 'Native';
+        art.innerHTML = `
+          <div class="egg-stage">${eggSVG({ ...egg, pattern, palette }, { progress: egg.hatch || 20 })}</div>
+          <div class="egg-caption">
+            <b>${esc(displayName(egg))}</b>
+            <span class="egg-caption-dot">·</span><span>${Math.round(egg.hatch || 0)}%</span>
+            <span class="egg-caption-dot">·</span><span>${esc(PATTERNS[pattern].name)}</span>
+            <span class="egg-caption-dot">·</span><span>${esc(PALETTES[palette]?.name || 'Native')}</span>
+          </div>`;
+        // Thumbnails of the actual shells, so ten waiting eggs read at a glance
+        // instead of ten identical cards with a long name each.
         choices.innerHTML = list.map((e) => `
-          <button class="style-opt ${e.id === egg.id ? 'on' : ''}" data-egg-choice="${e.id}">
-            <span class="sw" style="background:${resolvePalette(e).body}"></span>${esc(displayName(e))}
+          <button class="egg-tile ${e.id === egg.id ? 'on' : ''}" data-egg-choice="${e.id}"
+            title="${esc(displayName(e))}" aria-pressed="${e.id === egg.id}">
+            <span class="egg-tile-art">${eggSVG({ ...e, id: e.id + '-tile' }, { progress: e.hatch || 0 })}</span>
+            <span class="egg-tile-name">${esc(displayName(e))}</span>
           </button>`).join('');
         pats.innerHTML = PATTERN_KEYS.map((k) => `
-          <button class="style-opt ${pattern === k ? 'on' : ''}" data-egg-pattern="${k}">
-            <span class="sw acc">${PATTERNS[k].icon}</span>${PATTERNS[k].name}
+          <button class="egg-pattern ${pattern === k ? 'on' : ''}" data-egg-pattern="${k}"
+            title="${esc(PATTERNS[k].name)}" aria-pressed="${pattern === k}">
+            <span class="egg-pattern-art">${eggSVG({ ...egg, id: egg.id + '-p-' + k, pattern: k, palette }, { progress: 0 })}</span>
+            <span class="egg-pattern-name">${esc(PATTERNS[k].name)}</span>
           </button>`).join('');
         pals.innerHTML = PALETTE_KEYS.map((k) => `
           <button class="decor-swatch ${palette === k ? 'on' : ''}" data-egg-palette="${k}"
+            aria-label="${esc(PALETTES[k]?.name || k)}" aria-pressed="${palette === k}"
             title="${esc(PALETTES[k]?.name || k)}" style="--sw:${resolvePalette({ ...egg, palette: k }).body}"></button>`).join('');
 
         const repaint = (patchIn) => {
