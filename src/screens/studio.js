@@ -251,6 +251,7 @@ function openStudioSheet(opts = {}) {
   `;
 
   const { overlay, close } = openSheet({
+    key: 'studio',
     title: 'Studio',
     sub: 'Paint a sprite, change the mood of the whole game, name your little world.',
     body,
@@ -1274,8 +1275,9 @@ function openStudioSheet(opts = {}) {
           titlePreview.onclick = () => {
             if (typeof showBootLoading !== 'function') return;
             Sfx.click();
-            try { App.closeSheet(); } catch (e) { /* no sheet open */ }
-            document.querySelectorAll('.overlay').forEach((o) => o.classList.add('hidden'));
+            /* This button is inside the studio sheet, so close it for real —
+               hiding overlays left an invisible copy of the studio behind. */
+            close();
             /* One run through the opening: the title splash hands over to the
                Hollow loading screen, exactly as the app opens. */
             showBootLoading(() => {

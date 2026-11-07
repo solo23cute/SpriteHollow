@@ -25,6 +25,7 @@ function openEggGiftPicker(onPick, opts = {}) {
   };
   const listHTML = (rows) => rows.slice(0, limit).map(row).join('') || '<p class="tiny muted">No sprite matches that search.</p>';
   const { close } = openSheet({
+    key: 'egg-gift',
     title: '🥚 Choose any sprite egg',
     sub: opts.sub || 'Search all species. Your gift egg arrives warm and ready to hatch in the Nest.',
     body: `<input id="egg-gift-search" class="egg-picker-search" placeholder="Search name, meme, type, or habitat" aria-label="Search sprites">

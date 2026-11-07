@@ -272,6 +272,7 @@ function nestScreen(root) {
     }
     let chosen = list[0].id;
     openSheet({
+      key: 'egg-decorator',
       title: '🎨 Egg Shell Decorator',
       sub: 'Paint a waiting egg. 40 coins per change, and the shell keeps the new look.',
       body: '<div data-decor-body></div>',

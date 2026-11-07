@@ -80,9 +80,27 @@ function closeAllOverlays() {
   while (overlayStack.length) closeTopOverlay();
 }
 
-function buildOverlay(inner, { center = false, dismissible = true, onClose } = {}) {
+/* A sheet can be opened from several places, so it opts into a key: opening it
+   again replaces the copy already on screen instead of leaving an unreachable
+   one underneath. Different sheets still stack the way the flows expect. */
+function closeSheetByKey(key) {
+  if (!key) return;
+  for (let i = overlayStack.length - 1; i >= 0; i--) {
+    const el = overlayStack[i];
+    if (!el.dataset || el.dataset.sheetKey !== key) continue;
+    if (typeof el._closeCleanup === 'function') {
+      try { el._closeCleanup(); } catch (err) { console.error(err); }
+    } else {
+      el.remove();
+    }
+  }
+}
+
+function buildOverlay(inner, { center = false, dismissible = true, onClose, key = '' } = {}) {
+  if (key) closeSheetByKey(key);
   const overlay = document.createElement('div');
   overlay.className = `overlay${center ? ' center' : ''}`;
+  if (key) overlay.dataset.sheetKey = key;
   overlay.innerHTML = inner;
   portalRoot().appendChild(overlay);
   overlayStack.push(overlay);
@@ -107,7 +125,7 @@ function buildOverlay(inner, { center = false, dismissible = true, onClose } = {
   return { overlay, close };
 }
 
-function openSheet({ title, sub = '', body = '', onMount, dismissible = true, onClose }) {
+function openSheet({ title, sub = '', body = '', onMount, dismissible = true, onClose, key = '' }) {
   const inner = `<div class="sheet" onclick="event.stopPropagation()">
     <div class="sheet-handle"></div>
     <div class="between" style="align-items:flex-start">
@@ -116,7 +134,7 @@ function openSheet({ title, sub = '', body = '', onMount, dismissible = true, on
     </div>
     <div class="sheet-body">${body}</div>
   </div>`;
-  const { overlay, close } = buildOverlay(inner, { dismissible, onClose });
+  const { overlay, close } = buildOverlay(inner, { dismissible, onClose, key });
   overlay.querySelector('.sheet')?.addEventListener('click', (e) => e.stopPropagation());
   if (onMount) onMount(overlay, close);
   return { overlay, close };
