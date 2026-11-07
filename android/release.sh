@@ -256,6 +256,11 @@ else
   echo "==> Smoke gate skipped (--no-smoke)"
 fi
 
+# Keep a version-stamped copy beside the canonical APK, matching the archives
+# already sitting next to it; the ignore rule keeps it out of the commit.
+echo "==> Archiving SpriteHollow-v$VERSION-release.apk"
+cp -f "$ROOT/SpriteHollow-release.apk" "$ROOT/SpriteHollow-v$VERSION-release.apk"
+
 echo "==> Committing and tagging $TAG"
 git add -A
 BODY="Includes SpriteHollow-release.apk (versionCode $NEXT_CODE) and refreshed web assets."
