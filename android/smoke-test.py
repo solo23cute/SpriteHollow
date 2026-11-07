@@ -286,6 +286,7 @@ BOOT_LOADING_JS = (
     " load: !!document.querySelector('.load-screen'),"
     " line: ((document.querySelector('[data-load-line]') || {}).textContent || '').trim(),"
     " topbar: !!document.querySelector('.topbar'),"
+    " cards: document.querySelectorAll('.load-screen').length,"
     " sheets: document.querySelectorAll('.sheet').length"
     " }))()"
 )
@@ -532,6 +533,8 @@ def verdict(name, data):
                 bad.append('splash never reached the Hollow loading card')
             if not (loading.get('line') or '').strip():
                 bad.append('loading card has no status line')
+            if (loading.get('maxCards') or 0) > 1:
+                bad.append('loading screen stacked twice')
             if not loading.get('topbar'):
                 bad.append('app shell not rebuilt after the splash')
             after = data.get('after') or {}
@@ -854,11 +857,18 @@ def main():
                         break
                     time.sleep(0.25)
                 data['loading'] = c.eval(BOOT_LOADING_JS)
-                c.eval("document.querySelector('.load-screen')?.click()")
-                for _ in range(40):
-                    if not c.eval("!!document.querySelector('.load-screen')"):
+                # The splash hands over to a held loading card; dismiss every card
+                # that is up and record the most that ever stacked, so a duplicate
+                # hand-over is reported rather than the run merely timing out.
+                top = 0
+                for _ in range(24):
+                    cards_now = c.eval("document.querySelectorAll('.load-screen').length")
+                    top = max(top, cards_now)
+                    if not cards_now:
                         break
-                    time.sleep(0.25)
+                    c.eval("document.querySelector('.load-screen').click()")
+                    time.sleep(0.3)
+                data['loading']['maxCards'] = top
                 time.sleep(0.4)
                 data['after'] = c.eval(BOOT_AFTER_JS)
         else:

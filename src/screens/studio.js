@@ -1283,6 +1283,10 @@ function openStudioSheet(opts = {}) {
             showBootLoading(() => {
               try {
                 if (typeof renderShell === 'function') renderShell();
+                /* This button owns the loading screen, so stand on the tab first:
+                   App.go replays it on a tab change and would stack a second card
+                   under the held one. */
+                App.tab = 'hollow';
                 App.go('hollow');
               } catch (e) {
                 if (typeof renderShell === 'function') renderShell();
