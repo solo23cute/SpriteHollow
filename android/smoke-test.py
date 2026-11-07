@@ -457,6 +457,26 @@ def find_adb():
     return None
 
 
+def wake_device(adb):
+    """Keep the display awake for the whole run.
+
+    A sleeping screen stops the WebView's animation frames, so the boot splash
+    stays on "Waking the Hollow" forever and its tap-to-continue never fires;
+    the gate then blames the splash for what is really a dark screen. release.sh
+    does this for the gate, but a direct run needs it just as much.
+    """
+    if not adb:
+        return
+    for cmd in (['shell', 'svc', 'power', 'stayon', 'true'],
+                ['shell', 'settings', 'put', 'system', 'screen_off_timeout', '1800000'],
+                ['shell', 'input', 'keyevent', 'KEYCODE_WAKEUP'],
+                ['shell', 'wm', 'dismiss-keyguard']):
+        try:
+            subprocess.run([adb] + cmd, capture_output=True, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+
 def open_socket(adb, port):
     if adb:
         pid = subprocess.run([adb, 'shell', 'pidof', PACKAGE],
@@ -807,6 +827,7 @@ def main():
         sys.exit('Unknown screen(s): %s. Choose from %s.' % (', '.join(unknown), ', '.join(ORDER)))
 
     adb = find_adb()
+    wake_device(adb)
     c = open_socket(adb, args.port)
     c.call('Runtime.enable')
     c.call('Log.enable')
