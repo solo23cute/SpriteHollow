@@ -218,7 +218,7 @@ if [ "$RUN_SMOKE" = 1 ]; then
         sleep 2
       done
       if python android/smoke-test.py --width "${size%x*}" --height "${size#*x}" \
-        --shots "$SHOT_DIR/s" >"$SIZE_LOG" 2>&1; then
+        --shots "$SHOT_DIR/s" --home-variants >"$SIZE_LOG" 2>&1; then
         passed=1
         break
       fi

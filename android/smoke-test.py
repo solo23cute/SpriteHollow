@@ -331,7 +331,7 @@ FREEZE_JS = (
     " s.asleep = false;"
     " state.world = { ...(state.world || {}), weather: 'clear', season: 'spring', climate: 'temperate' };"
     " state.gift = null;"
-    " try { timePhase = () => ({ key: 'day', label: 'Day', icon: 'Sun' }); } catch (e) {}"
+    " try { timePhase = () => window.__shPhase || { key: 'day', label: 'Day', icon: '' }; } catch (e) {}"
     " if (!document.getElementById('sh-freeze')) {"
     "   const style = document.createElement('style');"
     "   style.id = 'sh-freeze';"
@@ -359,7 +359,7 @@ PIN_COUNTDOWN_JS = (
 MASK_JS = (
     "(() => {"
     " const selectors = ['[data-needs]', '[data-hollow-summary]', '[data-mood]',"
-    "   '[data-weather]', '[data-world]', '[data-gift-chip]', '[data-stage]'];"
+    "   '[data-weather]', '[data-world]', '[data-gift-chip]', '[data-whisper]', __EXTRA__];"
     " const rects = [];"
     " selectors.forEach((sel) => {"
     "   const el = document.querySelector(sel);"
@@ -370,6 +370,38 @@ MASK_JS = (
     "     Math.ceil(b.width), Math.ceil(b.height)]);"
     " });"
     " return rects;"
+    " })()"
+)
+
+
+WEATHERS = ['clear', 'sun', 'heat', 'rain', 'storm', 'snow', 'frost', 'fog',
+            'petals', 'leaves', 'breeze']
+PHASES = ['dawn', 'day', 'dusk', 'night']
+# Every weather at midday, then the remaining phases under clear skies.
+HOME_VARIANTS = ([(w, 'day') for w in WEATHERS]
+                 + [(w, p) for w in ('clear',) for p in PHASES if p != 'day'])
+
+VARIANT_JS = (
+    "(() => {"
+    " if (typeof state !== 'object') return 'no-state';"
+    " window.__shPhase = { key: '%(phase)s', label: '%(phase)s', icon: '' };"
+    " state.world = { ...(state.world || {}), weather: '%(weather)s',"
+    "   season: 'spring', climate: 'temperate' };"
+    " state.gift = null;"
+    " try { App.go('hollow'); } catch (e) {}"
+    " return 'applied';"
+    " })()"
+)
+
+# Roaming sprites pick random spots, so pin them for the variant captures.
+PIN_ACTORS_JS = (
+    "(() => {"
+    " const nodes = [...document.querySelectorAll('[data-actors] > *')];"
+    " nodes.forEach((n) => {"
+    "   n.style.animation = 'none'; n.style.transition = 'none';"
+    "   n.style.left = '50%'; n.style.top = '62%';"
+    " });"
+    " return nodes.length;"
     " })()"
 )
 
@@ -388,6 +420,8 @@ def main():
                     help='do not fail on console errors')
     ap.add_argument('--no-freeze', action='store_true',
                     help='leave live game state alone instead of pinning it for the shots')
+    ap.add_argument('--home-variants', action='store_true',
+                    help='also capture home under every weather and day phase')
     args = ap.parse_args()
 
     if not args.no_shots:
@@ -446,7 +480,8 @@ def main():
                 time.sleep(0.3)
             data = c.eval(js)
         if name == 'home':
-            masks['home|%dx%d' % (args.width, args.height)] = c.eval(MASK_JS)
+            masks['home|%dx%d' % (args.width, args.height)] = c.eval(
+                MASK_JS.replace('__EXTRA__', "'[data-stage]'"))
         shot = None
         if not args.no_shots:
             path = '%s-%s-%dx%d.png' % (args.shots, name, args.width, args.height)
@@ -456,6 +491,28 @@ def main():
         if name == 'studio':
             c.eval("try{App.closeSheet()}catch(e){};"
                    "document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
+
+    # Weather and day phase are frozen for the main capture so it stays
+    # comparable, which would leave those layers untested; sweep them instead and
+    # compare each variant against the same variant of the previous release.
+    if args.home_variants and 'home' in wanted:
+        for weather, phase in HOME_VARIANTS:
+            name = 'home-%s-%s' % (weather, phase)
+            c.label = name
+            c.eval(VARIANT_JS % {'weather': weather, 'phase': phase})
+            time.sleep(0.9)
+            c.eval(PIN_ACTORS_JS)
+            c.eval(PIN_COUNTDOWN_JS)
+            time.sleep(0.3)
+            # The particle layer is randomly placed every render, so mask it;
+            # the stage itself is compared so a broken weather style shows up.
+            masks['%s|%dx%d' % (name, args.width, args.height)] = c.eval(
+                MASK_JS.replace('__EXTRA__', "'[data-weather-fx]'"))
+            shot = None
+            if not args.no_shots:
+                shot = c.shot('%s-%s-%dx%d.png' % (args.shots, name, args.width, args.height))
+            print('%-18s %s%s' % (name, weather + '/' + phase,
+                                  ' (%d bytes)' % shot if shot else ''))
 
     c.call('Emulation.clearDeviceMetricsOverride')
     if not args.no_shots and masks:

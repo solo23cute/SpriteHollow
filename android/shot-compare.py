@@ -27,7 +27,8 @@ try:
 except ImportError:
     sys.exit('Pillow is required: pip install pillow')
 
-NAME_RE = re.compile(r'-([a-z]+)-(\d+x\d+)\.png$', re.I)
+# Variant captures are named home-<weather>-<phase>, so hyphens belong to the name.
+NAME_RE = re.compile(r'-([a-z0-9-]+?)-(\d+x\d+)\.png$', re.I)
 THUMB_WIDTH = 240
 PIXEL_DELTA = 24
 
