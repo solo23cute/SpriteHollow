@@ -1,6 +1,6 @@
 ## Release builds
 
-- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.57` / `versionCode 185` as of the newest entry below).
+- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.58` / `versionCode 186` as of the newest entry below).
 - **Per-version archives stay local.** `SpriteHollow-v<version>-release.apk` files are matched by `.gitignore` (`SpriteHollow-v*-release.apk`) and are never pushed, so each release does not add roughly 850 KB of superseded binaries to history. The `v4.5.1`, `v4.7.1` and `v4.9.8` archives predate that rule and are still tracked; delete them deliberately if you want one policy everywhere.
 - **Root-level QA screenshots are ignored too** (`/*.png` in `.gitignore`). Captures taken while testing sit at the repo root and stay local; shipped art lives under `assets/` and `src/`.
 - **Releases are tagged** `v<versionName>` (for example `v4.9.46`) at the commit that holds the matching `SpriteHollow-release.apk`, so the source and the binary can be checked out together. Rename a mistaken tag on both ends (`git tag -d <tag>` and `git push origin :refs/tags/<tag>`) before creating the new one.
