@@ -261,6 +261,9 @@ fi
 echo "==> Archiving SpriteHollow-v$VERSION-release.apk"
 cp -f "$ROOT/SpriteHollow-release.apk" "$ROOT/SpriteHollow-v$VERSION-release.apk"
 
+echo "==> Refreshing the APK archive manifest"
+python android/apk-manifest.py
+
 echo "==> Committing and tagging $TAG"
 git add -A
 BODY="Includes SpriteHollow-release.apk (versionCode $NEXT_CODE) and refreshed web assets."
