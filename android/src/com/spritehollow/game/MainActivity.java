@@ -2,6 +2,7 @@ package com.spritehollow.game;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.os.Build;
@@ -20,6 +21,7 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private VoiceBridge voice;
+    private AuthBridge auth;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -55,6 +57,10 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(voice, "Voice");
         NotifyBridge.ensureChannel(this);
         webView.addJavascriptInterface(new NotifyBridge(this), "Notifier");
+        // Google's web sign-in is blocked inside a WebView; this bridge runs the
+        // account picker natively and returns only an ID token to the page.
+        auth = new AuthBridge(this, webView);
+        webView.addJavascriptInterface(auth, "HollowAuth");
         if (Build.VERSION.SDK_INT >= 33 && !NotifyBridge.allowed(this)) {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4109);
         }
@@ -73,6 +79,12 @@ public class MainActivity extends Activity {
             "(function(){try{var h=window.closeTopLayer?window.closeTopLayer():false;if(!h){location.href='spritehollow://exit';}}catch(e){location.href='spritehollow://exit';}})()",
             null
         );
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (auth != null && auth.handleActivityResult(requestCode, data)) return;
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     @Override

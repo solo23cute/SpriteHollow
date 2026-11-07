@@ -53,8 +53,13 @@ if [ "$ALLOW_DIRTY" != 1 ] && [ -n "$(git status --porcelain)" ]; then
 fi
 
 CHANGED_LIST="$(mktemp)"
-FILES="src/util.js android/AndroidManifest.xml android/build.sh index.html README.md"
-restore_files() { git checkout -- $FILES 2>/dev/null || true; }
+FILES="src/util.js android/AndroidManifest.xml android/build.sh android/app/build.gradle.kts index.html README.md"
+# Restore one path at a time: a single untracked or missing path makes the
+# whole multi-path checkout fail, which once left a dry run's version bump in
+# place across every tracked file.
+restore_files() {
+  for f in $FILES; do git checkout -- "$f" 2>/dev/null || true; done
+}
 trap 'rm -f "$CHANGED_LIST"' EXIT
 
 echo "==> Bumping $PREV_VERSION/$PREV_CODE to $VERSION/$NEXT_CODE"
@@ -77,6 +82,8 @@ sub('android/AndroidManifest.xml', r'android:versionCode="\d+"', 'android:versio
 sub('android/AndroidManifest.xml', r'android:versionName="[0-9.]+"', 'android:versionName="%s"' % version)
 sub('android/build.sh', r'--version-code \d+', '--version-code %s' % code)
 sub('android/build.sh', r'--version-name [0-9.]+', '--version-name %s' % version)
+sub('android/app/build.gradle.kts', r'versionCode = \d+', 'versionCode = %s' % code)
+sub('android/app/build.gradle.kts', r'versionName = "[0-9.]+"', 'versionName = "%s"' % version)
 sub('README.md', r'`versionName [0-9.]+` / `versionCode \d+`', '`versionName %s` / `versionCode %s`' % (version, code))
 PY
 
@@ -151,7 +158,7 @@ if [ "$DRY_RUN" = 1 ]; then
 fi
 
 echo "==> Building SpriteHollow-release.apk"
-SKIP_SMOKE=1 bash android/build.sh "$ROOT/SpriteHollow-release.apk"
+SKIP_SMOKE=1 bash android/gradle-build.sh "$ROOT/SpriteHollow-release.apk"
 
 # The committed APK is what ships, so ask the binary what it is before anything
 # else runs. A build that silently kept the previous version must not reach the

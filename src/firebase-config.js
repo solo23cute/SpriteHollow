@@ -22,6 +22,10 @@
 
    Until a config is filled in, the Save backup screen explains that Cloud
    Sync is not set up and save codes keep working as before.
+
+   The Android app signs in natively (Google blocks its web popup inside a
+   WebView), so it also needs googleClientId: the Web client ID shown under
+   Authentication -> Google -> Web SDK configuration. Browsers ignore it.
 */
 
 window.SPRITE_HOLLOW_FIREBASE = null;
@@ -33,6 +37,8 @@ window.SPRITE_HOLLOW_FIREBASE = {
   projectId: "YOUR_PROJECT",
   storageBucket: "YOUR_PROJECT.appspot.com",
   messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  appId: "YOUR_APP_ID",
+  // Android app only: Authentication -> Google -> Web SDK configuration.
+  googleClientId: "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com"
 };
 */

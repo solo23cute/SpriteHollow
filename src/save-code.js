@@ -158,6 +158,7 @@ function openCloudSetup() {
   "projectId": "your-project",
   "appId": "…"
 }' style="width:100%;min-height:168px;padding:12px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.5;outline:none;resize:vertical"></textarea>
+        <input data-cloud-client-id aria-label="Google Web client ID" placeholder="Web client ID — …apps.googleusercontent.com (Android app only)" spellcheck="false" style="width:100%;margin-top:8px;padding:10px 12px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);font-size:11px;outline:none">
         <p class="tiny muted" data-cloud-config-status style="margin:8px 2px 0;line-height:1.5"></p>
       </div>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
@@ -165,7 +166,7 @@ function openCloudSetup() {
         <button class="btn btn-soft btn-sm" data-cloud-config-save>Save only</button>
         <button class="btn btn-ghost btn-sm" data-cloud-config-remove>Forget</button>
       </div>
-      <p class="tiny muted" style="margin:8px 2px 0;line-height:1.5">Google blocks sign-in inside the Android app's embedded browser — use Chrome there, or keep using save codes. The test opens a Google window on this device.</p>`,
+      <p class="tiny muted" style="margin:8px 2px 0;line-height:1.5">In the Android app the Google account picker opens natively; in a browser the test opens a Google window. Save codes still work without any of this.</p>`,
     onMount: (root) => {
       const input = root.querySelector('[data-cloud-config-input]');
       const status = root.querySelector('[data-cloud-config-status]');
@@ -173,6 +174,9 @@ function openCloudSetup() {
       const saveBtn = root.querySelector('[data-cloud-config-save]');
       const removeBtn = root.querySelector('[data-cloud-config-remove]');
       input.value = cloudConfigText();
+      const clientInput = root.querySelector('[data-cloud-client-id]');
+      const existing = cloudConfig();
+      if (clientInput && existing && existing.googleClientId) clientInput.value = existing.googleClientId;
       const backToSave = () => setTimeout(() => {
         close();
         setTimeout(() => {
@@ -183,6 +187,8 @@ function openCloudSetup() {
       const persist = () => {
         const parsed = parseCloudConfigText(input.value);
         if (parsed.error) { status.textContent = parsed.error; return false; }
+        const clientId = clientInput ? clientInput.value.trim() : '';
+        if (clientId) parsed.config.googleClientId = clientId;
         try { saveCloudConfig(parsed.config); return true; }
         catch (err) { status.textContent = err.message; return false; }
       };

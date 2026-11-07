@@ -35,7 +35,9 @@ function cloudNormalizeConfig(raw) {
     projectId: raw.projectId,
     appId: raw.appId,
     storageBucket: raw.storageBucket,
-    messagingSenderId: raw.messagingSenderId
+    messagingSenderId: raw.messagingSenderId,
+    // Only used by the Android shell's native Google sign-in.
+    googleClientId: raw.googleClientId
   };
   const missing = ['apiKey', 'authDomain', 'projectId', 'appId'].filter((key) => typeof cfg[key] !== 'string' || !cfg[key].trim());
   if (missing.length) return { error: `That config is missing ${missing.join(', ')}. Paste the whole firebaseConfig block from Firebase.` };
@@ -222,8 +224,65 @@ function onCloudAuthChange(fn) {
   return () => { cloudListeners = cloudListeners.filter((listener) => listener !== fn); };
 }
 
+/* The Android shell exposes HollowAuth because Google refuses its JS popup in a
+   WebView. Native sign-in returns a Google ID token, which Firebase exchanges
+   for a normal session, so everything after sign-in is unchanged. */
+function cloudNativeAuth() {
+  try {
+    if (typeof window.HollowAuth !== 'undefined' && window.HollowAuth && typeof window.HollowAuth.signIn === 'function') {
+      return window.HollowAuth;
+    }
+  } catch (err) {
+    console.warn('Native sign-in bridge unavailable', err);
+  }
+  return null;
+}
+
+function cloudGoogleClientId() {
+  const cfg = cloudConfig() || {};
+  return String(cfg.googleClientId || window.SPRITE_HOLLOW_GOOGLE_CLIENT_ID || '').trim();
+}
+
+function nativeGoogleIdToken(clientId) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (error, token) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { delete window.__hollowAuthResult; } catch (err) { /* ignore */ }
+      if (error) reject(new Error(error));
+      else if (!token) reject(new Error('Google sign-in did not return a token.'));
+      else resolve(token);
+    };
+    const timer = setTimeout(() => finish('Google sign-in timed out. Try again.'), 180000);
+    window.__hollowAuthResult = (token, error) => finish(error || '', String(token || ''));
+    try {
+      window.HollowAuth.signIn(clientId);
+    } catch (err) {
+      finish('Could not start Google sign-in on this device.');
+    }
+  });
+}
+
 async function signInCloudUser() {
   await initCloudSync();
+  if (cloudNativeAuth()) {
+    const clientId = cloudGoogleClientId();
+    if (!clientId) {
+      throw new Error('Add the Web client ID from Firebase → Authentication → Google → Web SDK configuration to your cloud config, then try again.');
+    }
+    const idToken = await nativeGoogleIdToken(clientId);
+    try {
+      const credential = firebase.auth.GoogleAuthProvider.credential(idToken);
+      const result = await firebase.auth().signInWithCredential(credential);
+      cloudUser = (result && result.user) || firebase.auth().currentUser;
+      return cloudUser;
+    } catch (err) {
+      console.error('Cloud sign-in with the Google token failed', err);
+      throw new Error(cloudFriendlyError(err));
+    }
+  }
   if (cloudEmbeddedBrowser()) {
     throw new Error('Google blocks sign-in inside embedded app browsers. Open Sprite Hollow in Chrome or Safari — or move your Hollow with a save code.');
   }
