@@ -267,9 +267,6 @@ fi
 echo "==> Archiving SpriteHollow-v$VERSION-release.apk"
 cp -f "$ROOT/SpriteHollow-release.apk" "$ROOT/SpriteHollow-v$VERSION-release.apk"
 
-echo "==> Refreshing the APK archive manifest"
-python android/apk-manifest.py
-
 echo "==> Committing and tagging $TAG"
 # Checked again on the file that git is about to record, not just after the build.
 python android/verify-apk.py "$ROOT/SpriteHollow-release.apk" "$VERSION" "$NEXT_CODE"
@@ -280,6 +277,15 @@ if [ -n "$SUMMARY" ]; then
 else
   git commit -q -m "Release $VERSION" -m "$BODY"
 fi
+# The manifest can only point at the commit that holds a version once that
+# commit exists, so refresh it against the one just made and fold it in before
+# the tag records the result; otherwise every release would ship a manifest
+# calling its own APK "no commit on record".
+echo "==> Refreshing the APK archive manifest"
+python android/apk-manifest.py
+git add SpriteHollow-apk-archive.md SpriteHollow-apk-archive.sha256
+git commit -q --amend --no-edit
+
 TAG_NOTE="$(printf 'Sprite Hollow %s (versionCode %s)\n\n%s\n\nIncludes SpriteHollow-release.apk.' "$VERSION" "$NEXT_CODE" "${SUMMARY:-Release build}")"
 git tag -a "$TAG" -m "$TAG_NOTE"
 
