@@ -250,7 +250,60 @@ SCREENS = {
     'foods': ('foods', '.food-card', FOODS_JS, ('pill',)),
     'collection': ('collection', '.sprite-card', COLLECTION_JS, ('pill',)),
 }
-ORDER = ['home', 'nest', 'roster', 'foods', 'studio', 'collection', 'wheel']
+ORDER = ['home', 'nest', 'roster', 'foods', 'studio', 'collection', 'wheel', 'boot']
+
+
+# The studio's title preview replays the app's own opening. It has to close the
+# studio sheet for real — the old code only hid overlays, which left an invisible
+# copy behind — and then hand over to the Hollow loading card.
+BOOT_PREVIEW_JS = (
+    "(() => {"
+    " const preview = document.querySelector('[data-title-preview]');"
+    " if (!preview) return { missing: true };"
+    " const hiddenBefore = document.querySelectorAll('.overlay.hidden').length;"
+    " const sheetsBefore = document.querySelectorAll('.sheet').length;"
+    " preview.click();"
+    " const boot = document.querySelector('.boot-screen');"
+    " return {"
+    "   missing: false,"
+    "   sheets: document.querySelectorAll('.sheet').length,"
+    "   sheetsBefore: sheetsBefore,"
+    "   hiddenBefore: hiddenBefore,"
+    "   overlays: document.querySelectorAll('.overlay').length,"
+    "   hidden: document.querySelectorAll('.overlay.hidden').length,"
+    "   boot: !!boot,"
+    "   hold: !!(boot && boot.classList.contains('is-hold')),"
+    "   hint: ((document.querySelector('.boot-hint') || {}).textContent || '').trim(),"
+    "   title: ((document.querySelector('.boot-title') || {}).textContent || '').trim(),"
+    "   version: ((document.querySelector('.boot-version') || {}).textContent || '').trim()"
+    " };"
+    " })()"
+)
+
+BOOT_LOADING_JS = (
+    "(() => ({"
+    " boot: !!document.querySelector('.boot-screen'),"
+    " load: !!document.querySelector('.load-screen'),"
+    " line: ((document.querySelector('[data-load-line]') || {}).textContent || '').trim(),"
+    " topbar: !!document.querySelector('.topbar'),"
+    " sheets: document.querySelectorAll('.sheet').length"
+    " }))()"
+)
+
+BOOT_AFTER_JS = (
+    "(() => ({"
+    " boot: !!document.querySelector('.boot-screen'),"
+    " load: !!document.querySelector('.load-screen'),"
+    " sheets: document.querySelectorAll('.sheet').length,"
+    " overlays: document.querySelectorAll('.overlay').length,"
+    " visible: document.querySelectorAll('.overlay:not(.hidden)').length,"
+    " hidden: document.querySelectorAll('.overlay.hidden').length,"
+    " topbar: !!document.querySelector('.topbar'),"
+    " hollow: !!document.querySelector('.screen.is-hollow'),"
+    " tab: typeof App !== 'undefined' ? App.tab : null,"
+    " noHScroll: document.documentElement.scrollWidth <= window.innerWidth + 1"
+    " }))()"
+)
 
 
 class CDP:
@@ -460,6 +513,38 @@ def verdict(name, data):
             # behind, every later selector reads a stale copy of the page.
             if (data.get('sheets') or 0) > 1:
                 bad.append('leftover sheets on the page')
+    elif name == 'boot':
+        if data.get('missing'):
+            bad.append('title preview button missing')
+        else:
+            if data.get('sheets'):
+                bad.append('studio sheet left behind the splash')
+            if (data.get('hidden') or 0) > (data.get('hiddenBefore') or 0):
+                bad.append('overlays hidden instead of closed')
+            if not data.get('boot'):
+                bad.append('title preview did not show the boot splash')
+            if not data.get('hold'):
+                bad.append('boot splash is not waiting for a tap')
+            if not data.get('ready'):
+                bad.append('boot splash never reached its ready state')
+            loading = data.get('loading') or {}
+            if not loading.get('load'):
+                bad.append('splash never reached the Hollow loading card')
+            if not (loading.get('line') or '').strip():
+                bad.append('loading card has no status line')
+            if not loading.get('topbar'):
+                bad.append('app shell not rebuilt after the splash')
+            after = data.get('after') or {}
+            if after.get('boot') or after.get('load'):
+                bad.append('splash still on screen after tapping through')
+            if after.get('sheets'):
+                bad.append('sheet left behind after the replay')
+            if after.get('visible'):
+                bad.append('overlays still on screen after the replay')
+            if not after.get('hollow') or after.get('tab') != 'hollow':
+                bad.append('replay did not land on the Hollow')
+            if after.get('noHScroll') is False:
+                bad.append('document scrolls sideways after the replay')
     if name == 'collection' and not data.get('artCentred'):
         bad.append('sprite art off centre')
     return bad
@@ -707,6 +792,7 @@ def main():
     masks = {}
     for name in wanted:
         c.label = name
+        shot = None
         if name == 'studio':
             print('egg seed:', c.eval(STUDIO_EGG_ADD_JS))
             c.eval("document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click())")
@@ -735,6 +821,46 @@ def main():
             print('wheel frame:', json.dumps(c.eval(WHEEL_FRAME_JS)))
             time.sleep(0.7)
             data = c.eval(WHEEL_JS)
+        elif name == 'boot':
+            # The studio's title preview replays the app's own opening sequence,
+            # so walk it the way a player does: the splash, the Hollow loading
+            # card, then the landing screen — with nothing left behind.
+            c.eval("document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click())")
+            c.eval("openStudioSheet()")
+            for _ in range(60):
+                if c.eval("!!document.querySelector('[data-title-preview]')"):
+                    break
+                time.sleep(0.4)
+            time.sleep(0.5)
+            data = c.eval(BOOT_PREVIEW_JS)
+            # The splash's star sky is placed at random on every render, like the
+            # home particle layer, so settle it on Ready and drop the sky before the
+            # capture; otherwise the release comparison reports false drift.
+            data['ready'] = False
+            for _ in range(24):
+                line = c.eval("(document.querySelector('[data-boot-line]')||{}).textContent||''") or ''
+                if line.startswith('Ready'):
+                    data['ready'] = True
+                    break
+                time.sleep(0.25)
+            c.eval("document.querySelector('.boot-sky')?.remove()")
+            if not data.get('missing') and not args.no_shots:
+                shot = c.shot('%s-%s-%dx%d.png' % (args.shots, name, args.width, args.height))
+            if not data.get('missing'):
+                # Both screens wait for a tap, so tap them like a player would.
+                c.eval("document.querySelector('.boot-screen')?.click()")
+                for _ in range(48):
+                    if c.eval("!!document.querySelector('.load-screen')"):
+                        break
+                    time.sleep(0.25)
+                data['loading'] = c.eval(BOOT_LOADING_JS)
+                c.eval("document.querySelector('.load-screen')?.click()")
+                for _ in range(40):
+                    if not c.eval("!!document.querySelector('.load-screen')"):
+                        break
+                    time.sleep(0.25)
+                time.sleep(0.4)
+                data['after'] = c.eval(BOOT_AFTER_JS)
         else:
             screen, sel, js, _ = SCREENS[name]
             c.eval("App.go('%s')" % screen)
@@ -750,8 +876,7 @@ def main():
         if name == 'home':
             masks['home|%dx%d' % (args.width, args.height)] = c.eval(
                 MASK_JS.replace('__EXTRA__', "'[data-stage]'"))
-        shot = None
-        if not args.no_shots:
+        if not args.no_shots and shot is None:
             path = '%s-%s-%dx%d.png' % (args.shots, name, args.width, args.height)
             shot = c.shot(path)
         print('%-10s %s%s' % (name, json.dumps(data), ' (%d bytes)' % shot if shot else ''))
