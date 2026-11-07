@@ -406,6 +406,88 @@ PIN_ACTORS_JS = (
 )
 
 
+VARIANT_PAUSE = 0.35        # breathe between variant captures
+VARIANT_SETTLE = 0.8        # let the repaint land before measuring
+VARIANT_RETRY_PAUSE = 2.0   # back off before touching a stalled channel
+VARIANT_ATTEMPTS = 3
+SHOT_TIMEOUT = 45
+
+
+def wait_for_app(c, seconds=25):
+    for _ in range(int(seconds / 0.5)):
+        try:
+            if c.eval("!!document.querySelector('.topbar')", timeout=10):
+                return True
+        except (TimeoutError, ConnectionError, RuntimeError, OSError):
+            return False
+        time.sleep(0.5)
+    return False
+
+
+def restart_app(adb):
+    if not adb:
+        return
+    try:
+        subprocess.run([adb, 'shell', 'am', 'force-stop', PACKAGE], capture_output=True, timeout=30)
+        subprocess.run([adb, 'shell', 'am', 'start', '-n', PACKAGE + '/.MainActivity'],
+                       capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return
+    time.sleep(6)
+
+
+def reconnect(c, adb, port, width, height, restart=True):
+    """Fresh devtools socket after a stall, carrying the console events over."""
+    try:
+        c.sock.close()
+    except OSError:
+        pass
+    if restart:
+        restart_app(adb)
+    fresh = open_socket(adb, port)
+    fresh.call('Runtime.enable')
+    fresh.call('Log.enable')
+    fresh.events = c.events + fresh.events
+    fresh.label = c.label
+    wait_for_app(fresh)
+    # A new session and a reloaded page both forget these, so put them back.
+    fresh.call('Emulation.setDeviceMetricsOverride',
+               {'width': width, 'height': height, 'deviceScaleFactor': 1, 'mobile': True})
+    try:
+        fresh.eval(FREEZE_JS, timeout=20)
+        fresh.eval("document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))",
+                   timeout=20)
+    except (TimeoutError, ConnectionError, RuntimeError, OSError):
+        pass
+    time.sleep(0.6)
+    return fresh
+
+
+def capture_variant(c, adb, port, width, height, name, weather, phase, shot_path):
+    """Apply one variant and capture it, recovering instead of dying on a stall."""
+    for attempt in range(1, VARIANT_ATTEMPTS + 1):
+        try:
+            c.eval(VARIANT_JS % {'weather': weather, 'phase': phase}, timeout=30)
+            time.sleep(VARIANT_SETTLE)
+            c.eval(PIN_ACTORS_JS, timeout=20)
+            c.eval(PIN_COUNTDOWN_JS, timeout=20)
+            time.sleep(VARIANT_PAUSE)
+            # The particle layer is randomly placed every render, so mask it; the
+            # stage itself is compared so a broken weather style still shows up.
+            rects = c.eval(MASK_JS.replace('__EXTRA__', "'[data-weather-fx]'"), timeout=20)
+            shot = None if shot_path is None else c.shot(shot_path, timeout=SHOT_TIMEOUT)
+            return rects, shot, c
+        except (TimeoutError, ConnectionError, RuntimeError, OSError) as err:
+            print('    %s stalled (%s); attempt %d of %d'
+                  % (name, err.__class__.__name__, attempt, VARIANT_ATTEMPTS))
+            if attempt == VARIANT_ATTEMPTS:
+                return None, None, c
+            time.sleep(VARIANT_RETRY_PAUSE)
+            # A fresh socket alone rarely frees a wedged WebView, so restart it.
+            c = reconnect(c, adb, port, width, height, restart=True)
+    return None, None, c
+
+
 def main():
     ap = argparse.ArgumentParser(description='Smoke-test the Sprite Hollow app UI.')
     ap.add_argument('--width', type=int, default=DEFAULT_WIDTH)
@@ -434,7 +516,8 @@ def main():
     if unknown:
         sys.exit('Unknown screen(s): %s. Choose from %s.' % (', '.join(unknown), ', '.join(ORDER)))
 
-    c = open_socket(find_adb(), args.port)
+    adb = find_adb()
+    c = open_socket(adb, args.port)
     c.call('Runtime.enable')
     c.call('Log.enable')
     c.call('Log.clear')
@@ -499,20 +582,20 @@ def main():
         for weather, phase in HOME_VARIANTS:
             name = 'home-%s-%s' % (weather, phase)
             c.label = name
-            c.eval(VARIANT_JS % {'weather': weather, 'phase': phase})
-            time.sleep(0.9)
-            c.eval(PIN_ACTORS_JS)
-            c.eval(PIN_COUNTDOWN_JS)
-            time.sleep(0.3)
-            # The particle layer is randomly placed every render, so mask it;
-            # the stage itself is compared so a broken weather style shows up.
-            masks['%s|%dx%d' % (name, args.width, args.height)] = c.eval(
-                MASK_JS.replace('__EXTRA__', "'[data-weather-fx]'"))
-            shot = None
+            shot_path = None
             if not args.no_shots:
-                shot = c.shot('%s-%s-%dx%d.png' % (args.shots, name, args.width, args.height))
+                shot_path = '%s-%s-%dx%d.png' % (args.shots, name, args.width, args.height)
+            rects, shot, c = capture_variant(c, adb, args.port, args.width, args.height,
+                                             name, weather, phase, shot_path)
+            if rects is None:
+                print('Variant %s could not be captured in %d attempts; the sweep would '
+                      'leave a gap in the comparison, so the run fails.' % (name, VARIANT_ATTEMPTS),
+                      file=sys.stderr)
+                return 1
+            masks['%s|%dx%d' % (name, args.width, args.height)] = rects
             print('%-18s %s%s' % (name, weather + '/' + phase,
                                   ' (%d bytes)' % shot if shot else ''))
+            time.sleep(VARIANT_PAUSE)
 
     c.call('Emulation.clearDeviceMetricsOverride')
     if not args.no_shots and masks:
