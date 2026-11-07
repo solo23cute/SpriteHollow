@@ -187,11 +187,14 @@ function openBubblePopGame() {
 
   function spawn() {
     const size = rand(26, 56);
+    // Positions are pixels inside the field. A vh offset measured the screen
+    // instead, so every bubble started below the field's bottom edge.
+    const height = field.clientHeight || 420;
     const bubble = {
       size,
       x: rand(5, 86),
-      y: 104,
-      speed: rand(15, 31),
+      y: height - size,
+      speed: (innerHeight || height) * rand(0.15, 0.31),
       points: size > 46 ? 3 : size > 36 ? 2 : 1,
       el: document.createElement('button'),
     };
@@ -242,8 +245,8 @@ function openBubblePopGame() {
     }
     bubbles.slice().forEach((bubble) => {
       bubble.y -= bubble.speed * dt;
-      bubble.el.style.transform = `translate(-50%, ${bubble.y}vh)`;
-      if (bubble.y < -8) {
+      bubble.el.style.transform = `translate(-50%, ${bubble.y}px)`;
+      if (bubble.y < -bubble.size - 8) {
         removeBubble(bubble);
         combo = 0;
       }
