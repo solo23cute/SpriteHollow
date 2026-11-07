@@ -352,6 +352,9 @@ class CDP:
         self.mid = 0
         self.events = []
         self.label = 'startup'
+        # Filled by Page.screencastFrame while a screencast is running; stills
+        # are too slow to catch a short animation mid-flight.
+        self.frames = []
 
     def _frame(self, op, payload):
         head = bytearray([0x80 | op])
@@ -425,6 +428,17 @@ class CDP:
             entry = params.get('entry') or {}
             if entry.get('level') in ('error', 'warning'):
                 self.events.append((self.label, 'log', str(entry.get('text'))[:300]))
+        elif method == 'Page.screencastFrame':
+            metadata = params.get('metadata') or {}
+            data = params.get('data')
+            if data:
+                self.frames.append({'t': time.time(), 'ts': metadata.get('timestamp'), 'data': data})
+            session = params.get('sessionId')
+            if session is not None:
+                # Chrome pauses the stream until every frame is acknowledged.
+                self.mid += 1
+                self._frame(1, json.dumps({'id': self.mid, 'method': 'Page.screencastFrameAck',
+                                           'params': {'sessionId': session}}).encode())
 
     def eval(self, expr, timeout=60):
         res = self.call('Runtime.evaluate',
@@ -439,6 +453,21 @@ class CDP:
         with open(path, 'wb') as fh:
             fh.write(base64.b64decode(res['data']))
         return os.path.getsize(path)
+
+    def screencast_pump(self, seconds, interval=0.03):
+        """Drain screencast frames for a while.
+
+        Frames only arrive while the devtools socket is being read, and _record
+        collects and acknowledges them as a side effect of any call. Cheap
+        evaluate calls keep the reader moving without blocking on the page.
+        """
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            try:
+                self.eval('document.title', timeout=10)
+            except (TimeoutError, ConnectionError, RuntimeError, OSError):
+                pass
+            time.sleep(interval)
 
 
 def find_adb():
