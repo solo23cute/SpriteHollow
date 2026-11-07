@@ -24,6 +24,12 @@ public class MainActivity extends Activity {
     private WebView webView;
     private VoiceBridge voice;
     private AuthBridge auth;
+    /* System chrome, in CSS pixels, handed to the page as its --safe-* vars. */
+    private int safeLeft;
+    private int safeTop;
+    private int safeRight;
+    private int safeBottom;
+    private boolean safeKnown;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -62,11 +68,19 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && !NotifyBridge.allowed(this)) {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4109);
         }
-        webView.setWebViewClient(new AssetClient(this, HOST, getAssets()));
+        webView.setWebViewClient(new AssetClient(this, HOST, getAssets()) {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                // A reload clears the inline custom properties; put them back.
+                pushSafeCss();
+            }
+        });
         setContentView(webView);
         // The insets controller needs the window's decor view, so immersive mode
         // starts only once the content view exists.
         applyImmersive();
+        applySafeInsets();
         webView.loadUrl(START_URL);
     }
 
@@ -104,6 +118,90 @@ public class MainActivity extends Activity {
                     | View.SYSTEM_UI_FLAG_FULLSCREEN
                     | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         }
+    }
+
+    /* Android's WebView resolves env(safe-area-inset-*) to zero even with a
+       cutout, so the shell measures the cutout and any visible bars itself and
+       writes them to the page's --safe-* variables. */
+    private void applySafeInsets() {
+        getWindow().getDecorView().setOnApplyWindowInsetsListener((view, insets) -> {
+            int left = 0;
+            int top = 0;
+            int right = 0;
+            int bottom = 0;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets chrome = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                left = chrome.left;
+                top = chrome.top;
+                right = chrome.right;
+                bottom = chrome.bottom;
+            } else {
+                left = insets.getSystemWindowInsetLeft();
+                top = insets.getSystemWindowInsetTop();
+                right = insets.getSystemWindowInsetRight();
+                bottom = insets.getSystemWindowInsetBottom();
+                if (Build.VERSION.SDK_INT >= 28) {
+                    android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                    if (cutout != null) {
+                        left = Math.max(left, cutout.getSafeInsetLeft());
+                        top = Math.max(top, cutout.getSafeInsetTop());
+                        right = Math.max(right, cutout.getSafeInsetRight());
+                        bottom = Math.max(bottom, cutout.getSafeInsetBottom());
+                    }
+                }
+            }
+            /* The decor normally fits the window, so a cutout has already
+               pushed the WebView below or beside it. Only the part of an inset
+               the page does not already clear is worth handing over, or the
+               bars would pad a second time. */
+            int[] viewOrigin = new int[2];
+            int[] webOrigin = new int[2];
+            view.getLocationOnScreen(viewOrigin);
+            webView.getLocationOnScreen(webOrigin);
+            int usedLeft = Math.max(0, webOrigin[0] - viewOrigin[0]);
+            int usedTop = Math.max(0, webOrigin[1] - viewOrigin[1]);
+            int usedRight = Math.max(0, view.getWidth() - usedLeft - webView.getWidth());
+            int usedBottom = Math.max(0, view.getHeight() - usedTop - webView.getHeight());
+
+            float density = getResources().getDisplayMetrics().density;
+            if (density <= 0f) density = 1f;
+            setSafeInsets(
+                Math.round(slack(left, usedLeft) / density),
+                Math.round(slack(top, usedTop) / density),
+                Math.round(slack(right, usedRight) / density),
+                Math.round(slack(bottom, usedBottom) / density));
+            return insets;
+        });
+        getWindow().getDecorView().requestApplyInsets();
+    }
+
+    private static int slack(int inset, int alreadyCleared) {
+        return Math.max(0, inset - alreadyCleared);
+    }
+
+    private void setSafeInsets(int left, int top, int right, int bottom) {
+        boolean changed = !safeKnown
+            || left != safeLeft || top != safeTop || right != safeRight || bottom != safeBottom;
+        safeLeft = left;
+        safeTop = top;
+        safeRight = right;
+        safeBottom = bottom;
+        safeKnown = true;
+        if (changed) pushSafeCss();
+    }
+
+    private void pushSafeCss() {
+        if (webView == null) return;
+        String js = "(function(){var s=document.documentElement.style;"
+            + "s.setProperty('--safe-l','" + safeLeft + "px');"
+            + "s.setProperty('--safe-t','" + safeTop + "px');"
+            + "s.setProperty('--safe-r','" + safeRight + "px');"
+            + "s.setProperty('--safe-b','" + safeBottom + "px');"
+            + "})();";
+        webView.post(() -> {
+            if (webView != null) webView.evaluateJavascript(js, null);
+        });
     }
 
     @Override
