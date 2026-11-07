@@ -28,7 +28,9 @@ const Voice = {
   },
 
   supported() {
-    return !!this.native || (typeof window !== 'undefined' && 'speechSynthesis' in window);
+    /* Headless shells expose speechSynthesis without a working utterance
+       constructor, so check both before promising a voice. */
+    return !!this.native || (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function');
   },
 
   speak(text, opts = {}) {
@@ -52,7 +54,7 @@ const Voice = {
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = (typeof I18N_LANGUAGES !== 'undefined' && I18N_LANGUAGES[uiLang()]?.tag) || 'en-US';
         utterance.rate = Number.isFinite(opts.rate) ? opts.rate : (type === 'male' ? 0.96 : 1.0);
-        utterance.pitch = type === 'male' ? 0.8 : 1.12;
+        utterance.pitch = Number.isFinite(opts.pitch) ? opts.pitch : (type === 'male' ? 0.8 : 1.12);
         utterance.volume = 0.95;
         window.speechSynthesis.speak(utterance);
         return true;
@@ -68,6 +70,41 @@ const Voice = {
       if (this.native && this.native.stop) this.native.stop();
       else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     } catch { /* ignore */ }
+  },
+
+  spriteEnabled() {
+    return typeof state === 'undefined' || !state.theme || state.theme.spriteVoice !== false;
+  },
+
+  /* Every sprite gets its own small voice: element sets the base pitch, the
+     personality nudges rate and pitch, so two sprites never sound identical. */
+  spriteTone(s) {
+    const seedText = `${s?.element || 'bloom'}|${s?.personality || 'sunny'}`;
+    let hash = 2166136261;
+    for (let i = 0; i < seedText.length; i += 1) {
+      hash ^= seedText.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const el = ELEMENTS[s?.element] || ELEMENTS.bloom;
+    const luminance = (() => {
+      const m = String(el?.primary || '').replace('#', '');
+      if (!/^[0-9a-f]{6}$/i.test(m)) return 0.5;
+      const n = parseInt(m, 16);
+      return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    })();
+    /* The element name carries most of the pitch so two species with similar
+       palettes still sound apart; palette brightness only nudges it. */
+    const nameSpread = ((hash >>> 7) % 100) / 100; // 0..1
+    const base = 0.92 + nameSpread * 0.72 + (luminance - 0.5) * 0.18;
+    const wobble = ((hash >>> 0) % 100) / 100; // 0..1
+    const rate = { sunny: 1.08, grump: 0.94, shy: 1.02, bold: 1.06, goofy: 1.12, dreamy: 0.92, sassy: 1.04 }[s?.personality] || 1;
+    return { pitch: Math.min(1.9, Math.max(0.7, base + wobble * 0.3)), rate: Math.min(1.2, Math.max(0.85, rate + (wobble - 0.5) * 0.06)) };
+  },
+
+  spriteSpeak(s, text, opts = {}) {
+    if (!s || !text || !this.spriteEnabled() || !this.supported()) return false;
+    const tone = this.spriteTone(s);
+    return this.speak(text, { ...opts, pitch: tone.pitch, rate: tone.rate });
   },
 
   actionFor(need) {

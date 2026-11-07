@@ -953,6 +953,7 @@ function openGame(kind) {
   else if (kind === 'petquest') openPetAdventureGame();
   else if (kind === 'maze') openMazeGame();
   else if (kind === 'tower') openTowerGame();
+  else if (typeof CLASSIC_GAME_KEYS !== 'undefined' && CLASSIC_GAME_KEYS.includes(kind)) openClassicGame(kind);
   else if (typeof CASH_GAME_KEYS !== 'undefined' && CASH_GAME_KEYS.includes(kind)) openCashGame(kind);
   else if (kind === 'kitchen') openKitchenGame();
   else if (kind === 'smoothie') openSmoothieGame();

@@ -119,6 +119,7 @@ const Sfx = {
       gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       osc.connect(gain).connect(this.ctx.destination);
+      if (this._capture) this._capture.push({ osc, gain });
       osc.start(t0);
       osc.stop(t0 + dur + 0.02);
       this._lastAt = Date.now();
@@ -184,6 +185,67 @@ const Sfx = {
   error() { this.tone(190, 0.15, 'sawtooth', 0.025); if (typeof Captions !== 'undefined') Captions.sound('gentle error buzz'); },
   win() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.24, 'sine', 0.045, i * 0.11)); if (typeof Captions !== 'undefined') Captions.sound('victory fanfare'); },
   tick() { this.tone(1200, 0.03, 'square', 0.015); },
+  /* Evolution cue: a soft rising gather, a shimmer that tightens and climbs,
+     a rising swell, then an impact chord exactly on the morph beat (45% of the
+     sequence) and sparkles resolving into the result panel. All synthesized, so
+     it stays tiny and works offline. */
+  evolution(durationMs = 2400) {
+    if (!this.enabled()) return;
+    this.init();
+    if (!this.ctx) return;
+    /* A new evolution replaces any cue still scheduled, and the nodes are kept
+       so skipping the animation can cut the rest instead of letting the
+       impact and sparkles land over the result screen. */
+    this.stopEvolution();
+    const nodes = [];
+    this._capture = nodes;
+    const total = Math.max(0.3, durationMs / 1000);
+    const morph = total * 0.45;
+    /* Gather: three soft notes opening up. */
+    [262, 330, 392].forEach((freq, i) => this.tone(freq, 0.34, 'sine', 0.02, i * Math.min(0.16, morph * 0.18), 14));
+    /* Charge: ticks that quicken and climb toward the beat. */
+    let at = Math.min(0.1, morph * 0.2);
+    let gap = 0.15;
+    for (let i = 0; i < 22 && at < morph - 0.06; i += 1) {
+      const progress = Math.min(1, at / Math.max(0.01, morph));
+      this.tone(760 + progress * 940, 0.05, 'triangle', 0.011 + progress * 0.01, at, 130);
+      at += gap;
+      gap = Math.max(0.05, gap * 0.87);
+    }
+    /* Swell under the last third, so the beat has something to land on. */
+    this.tone(138, morph * 0.82, 'sine', 0.045, 0.02, 190);
+    /* Impact: sub drop plus a bright chord on the morph. */
+    this.tone(320, Math.min(0.6, total * 0.3), 'sawtooth', 0.028, morph, -250);
+    [523, 659, 784, 1046].forEach((freq, i) => this.tone(freq, 0.32, 'triangle', 0.03, morph + i * 0.014));
+    /* Resolution: sparkles climbing into the result panel. */
+    const tail = Math.max(0.24, total - morph);
+    [0.16, 0.32, 0.48, 0.64].forEach((portion, i) => {
+      this.tone(1046 + i * 150, 0.22, 'sine', 0.018, morph + tail * portion, 45);
+    });
+    this._capture = null;
+    this._evolutionNodes = nodes;
+    if (typeof Captions !== 'undefined') Captions.sound('evolution builds to a bright chord');
+  },
+  /* Fade out and stop whatever is left of the evolution cue. Safe to call when
+     nothing is playing, and safe to call twice. */
+  stopEvolution() {
+    this._capture = null;
+    const nodes = this._evolutionNodes || [];
+    this._evolutionNodes = null;
+    if (!nodes.length || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    nodes.forEach(({ osc, gain }) => {
+      try {
+        if (gain && gain.gain) {
+          const level = Math.max(0.0001, gain.gain.value || 0.0001);
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(level, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+        }
+        if (osc) osc.stop(now + 0.05);
+      } catch { /* the node already finished */ }
+    });
+  },
   /* Soft bubble pop — the blip any button makes when nothing louder fired. */
   tap() {
     this.tone(360, 0.05, 'sine', 0.03, 0, 240);

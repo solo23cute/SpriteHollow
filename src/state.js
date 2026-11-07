@@ -113,7 +113,7 @@ function freshState() {
     coins: 160,
     sprites: [],
     activeId: null,
-    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', title: 'Sprite Hollow', tagline: 'A tiny creature sanctuary', titleBackdrop: 'theme', titleColor1: '#1b1740', titleColor2: '#0b0a16', titleAngle: 145, titleImage: '', titleDim: 45, sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true, musicVolume: 65, weatherVolume: 45, reminders: true },
+    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', title: 'Sprite Hollow', tagline: 'A tiny creature sanctuary', titleBackdrop: 'theme', titleColor1: '#1b1740', titleColor2: '#0b0a16', titleAngle: 145, titleImage: '', titleDim: 45, sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true, musicVolume: 65, weatherVolume: 45, reminders: true, spriteVoice: true },
     world: { climate: 'temperate', weather: null },
     wardrobe: [],
     customClothes: [],
@@ -144,6 +144,7 @@ function freshState() {
     houseTints: {},
     houseTintStrengths: {},
     customGuardians: [],
+    geneDesigns: [],
     vaultDoors: [],
     guardiansBeaten: {},
     gift: null,
@@ -271,6 +272,14 @@ function loadState() {
     merged.customClothes = (Array.isArray(parsed.customClothes) ? parsed.customClothes : []).map(normalizeCustomCloth);
     merged.customScenes = (Array.isArray(parsed.customScenes) ? parsed.customScenes : []).map(normalizeCustomScene);
     merged.customScenes.forEach(registerCustomScene);
+    /* Gene-lab species are rebuilt before sprites are normalised: a saved
+       sprite whose element is missing would fall back to Bloom and lose its
+       whole look. */
+    merged.geneDesigns = (Array.isArray(parsed.geneDesigns) ? parsed.geneDesigns : [])
+      .map((design) => (typeof normalizeGeneDesign === 'function' ? normalizeGeneDesign(design) : null))
+      .filter(Boolean)
+      .slice(0, typeof GENE_DESIGN_LIMIT === 'number' ? GENE_DESIGN_LIMIT : 12);
+    if (typeof syncGeneDesigns === 'function') syncGeneDesigns(merged.geneDesigns);
     if (!SCENES[merged.theme.scene]) merged.theme.scene = 'grove';
     merged.stats = { ...base.stats, ...(parsed.stats || {}) };
     merged.checkin = { ...base.checkin, ...(parsed.checkin || {}) };
@@ -459,6 +468,7 @@ function saveState(immediate = false) {
   const write = () => {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      if (typeof mirrorActiveSaveSlot === 'function') mirrorActiveSaveSlot();
     } catch (err) {
       console.warn('Could not save', err);
     }

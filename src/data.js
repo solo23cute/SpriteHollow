@@ -1224,6 +1224,28 @@ const BREEDS = {
     desc: 'Wide, squashy, and made for a nap at any hour.',
   },
 };
+Object.assign(BREEDS, {
+  cushion: {
+    name: 'Cushion', kicker: 'Sofa breed', icon: '🛋️', perk: 'Bond grows 30% faster', bondMod: 1.3,
+    desc: 'Wide, soft and shaped for two: the Hollow’s favourite place to sit.',
+  },
+  urchin: {
+    name: 'Urchin', kicker: 'Reef breed', icon: '🌊', perk: 'Energy fades 30% slower', energyMod: 0.7,
+    desc: 'Round with a hedge of soft spikes and a very calm opinion about tides.',
+  },
+  lantern: {
+    name: 'Lantern', kicker: 'Hearth breed', icon: '🏮', perk: 'Earns 14% more XP', xpMod: 1.14,
+    desc: 'A hanging little lamp-body that glows brighter the happier it gets.',
+  },
+  caterpillar: {
+    name: 'Caterpillar', kicker: 'Meadow breed', icon: '🐛', perk: 'Hunger fades 28% slower', hungerMod: 0.72,
+    desc: 'A long, patient stack of segments that moves in one happy ripple.',
+  },
+  cloudlet: {
+    name: 'Cloudlet', kicker: 'Sky breed', icon: '☁️', perk: 'Joy fades 30% slower', joyMod: 0.7,
+    desc: 'A small weather system that decided to be a pet instead.',
+  },
+});
 const BREED_KEYS = Object.keys(BREEDS);
 
 const PALETTES = {

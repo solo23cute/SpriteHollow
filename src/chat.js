@@ -7,7 +7,34 @@ const CHAT_QUICK = [
   'What should we do?',
   'Are you hungry?',
   'You look cute',
+  'Tell me a story',
+  'What do you dream about?',
+  'Sing me something',
+  'What is your favourite food?',
+  'Boop',
 ];
+
+/* One flavour line per element, so a splice or a rare species has its own
+   voice even when the personality bank runs dry. */
+const ELEMENT_CHATTER = {
+  bloom: 'I keep finding petals in my ears. I’m not removing them. They’re mine now.',
+  ember: 'I sneezed and melted a snowman. We don’t talk about it.',
+  tide: 'I hum when I’m happy. It sounds like a kettle. A nice kettle.',
+  gale: 'I tried to hold a leaf. The leaf had other plans.',
+  frost: 'I am not cold. Everyone else is just alarmingly warm.',
+  volt: 'I static-shocked myself twice today. Both times were funny.',
+  dusk: 'I like the bit of the evening when everything goes quiet and purple.',
+  radiant: 'I was told I glow. I’ve decided to believe it.',
+};
+
+function elementChatter(s) {
+  const el = s && s.element;
+  if (!el) return '';
+  if (ELEMENT_CHATTER[el]) return ELEMENT_CHATTER[el];
+  const base = ELEMENTS[el]?.geneBase;
+  if (base && ELEMENT_CHATTER[base]) return ELEMENT_CHATTER[base];
+  return '';
+}
 
 function nameOf(s) { return displayName(s); }
 
@@ -67,6 +94,25 @@ const PERSONA_TONE = {
   },
 };
 
+function storyLine(s) {
+  const el = elementOf(s);
+  return one([
+    `Once, before the Hollow had paths, a ${el.name.toLowerCase()} sprite found a door in a tree. It opened it. Inside was another tree. I think about that a lot.`,
+    `I was a very small egg in a very big nest. Then you showed up. That’s the whole story. It’s a good one.`,
+    `There was a storm, and a lantern, and a stranger who turned out to be three sprites in a coat. Classic.`,
+    `I once followed a beetle for a whole afternoon. It went nowhere. Best day of my life.`,
+  ]);
+}
+
+function dreamLine(s) {
+  return one([
+    'Floating sandwiches. Always sandwiches. Sometimes a hat.',
+    'I dream I’m a very large cloud and everyone naps on me.',
+    'A doorway made of warm light. I never go through. I just like it.',
+    'I dream in smells. Mostly honey. Some moss.',
+  ]);
+}
+
 function toneLine(s, key) {
   const bank = PERSONA_TONE[s.personality]?.[key] || PERSONA_TONE.sunny[key];
   return one(bank);
@@ -121,6 +167,7 @@ function chatReply(s, text) {
     return toneLine(s, 'love') + (s.bond > 75 ? ' I mean it.' : '');
   }
   if (/\b(hungry|starving|food|eat|snack|berry|feed)\b/.test(t)) {
+    if (/\b(favourite|favorite|best)\b/.test(t)) return `That’s easy: ${el.likes}. If you ever want to be my favourite person forever, that’s the currency.`;
     if (hungry) return one([
       `YES. Please. Anything. A berry, a cloud, a nice rock. I’m not picky.`,
       `I’m so hungry I could eat a whole sunbeam. Do you have ${el.likes}?`,
@@ -202,6 +249,11 @@ function chatReply(s, text) {
     ]);
   }
   if (/\b(dance|sing|song|music)\b/.test(t)) {
+    if (/\b(sing|hum|note|voice)\b/.test(t)) {
+      const sung = one(['*hums four notes with tremendous confidence* Okay. That’s the whole song.', 'My song is one note long. It has a bridge. The bridge is also the note.', 'I only know the chorus. I have been singing it for nine months.']);
+      if (typeof Voice !== 'undefined' && Voice.spriteSpeak) Voice.spriteSpeak(s, sung);
+      return sung;
+    }
     return one([
       `The ${el.name.toLowerCase()} dance is mostly wiggling with confidence. I can teach you.`,
       'I sing one note. It’s the best note. You’ll love it. You may also hate it.',
@@ -226,6 +278,50 @@ function chatReply(s, text) {
   }
 
   addBondOnChat(s);
+  if (/\b(story|tale|once upon|tell me about the old days)\b/.test(t)) {
+    addBondOnChat(s);
+    return storyLine(s);
+  }
+  if (/\b(dream|dreams|dreaming)\b/.test(t)) {
+    return s.asleep ? 'I’m in one right now. It’s got you in it. And a sandwich.' : dreamLine(s);
+  }
+  if (/\b(favourite food|favorite food|what do you eat|best food)\b/.test(t)) {
+    return `That’s easy: ${el.likes}. If you ever want to be my favourite person forever, that’s the currency.`;
+  }
+  if (/\b(boop|poke|tap)\b/.test(t)) {
+    addBondOnChat(s);
+    return one(['…boop received. Boop returned, with interest.', 'I have been booped. I am changed. Do it again.', 'You booped the snoot. That’s legally a promise now.']);
+  }
+  if (/\b(high five|high-five|fist bump|hug)\b/.test(t)) {
+    addBondOnChat(s);
+    return one(['*tiny hand, enormous commitment* — got it.', 'Hug accepted. Hold on, I’m not done. …Okay, now I’m done.', 'Up top! I had to jump. Worth it.']);
+  }
+  if (/\b(secret|tell me a secret|confess)\b/.test(t)) {
+    return one([
+      'I sometimes sit in your chair when you’re gone. It smells like you.',
+      'I named a rock. Its name is Gerald. Gerald is doing well.',
+      'I’m a little scared of the dark, so I sing. Badly. It helps.',
+    ]);
+  }
+  if (/\b(what should we name|name a|name it)\b/.test(t)) {
+    const ideas = ['Moss', 'Pip', 'Juniper', 'Biscuit', 'Wren', 'Tansy', 'Nook', 'Sprout', 'Comet', 'Mallow'];
+    return `Ooh. ${pick(ideas)}. Or ${pick(ideas)}. I’m very good at this.`;
+  }
+  if (/\b(weather|rain|snow|sunny|storm|season)\b/.test(t)) {
+    return one([
+      `I like ${state.world?.weather || 'the quiet weather'}. It makes the Hollow feel like it’s breathing.`,
+      'When it rains I sit by the window and judge the drops. Some are faster. They know.',
+      'Snow is just cold confetti if you think about it. I think about it a lot.',
+    ]);
+  }
+  if (/\b(sing|hum|note|voice)\b/.test(t)) {
+    if (typeof Voice !== 'undefined' && Voice.spriteSpeak) Voice.spriteSpeak(s, 'Mmm-hmm-hm. That is the song. That is all of the song.');
+    return one(['*hums four notes with tremendous confidence*', 'My song is one note long. It has a bridge. The bridge is also the note.']);
+  }
+  if (/\b(friend|lonely|together|play with me)\b/.test(t)) {
+    addBondOnChat(s);
+    return one(['You’re my favourite. The others are also my favourite. Don’t tell them I said that first.', 'I have a rock friend named Gerald, but you’re better. Slightly better. Don’t tell Gerald.']);
+  }
   const fallback = [
     `Huh. I don’t know that one. Tell me more?`,
     `I’m going to nod like I understood that. …Okay, I didn’t.`,
@@ -233,7 +329,8 @@ function chatReply(s, text) {
     `That’s a big thought. Can I think about it while we sit?`,
     `Interesting! I also have no idea. But I’m interested.`,
   ];
-  return one(fallback) + (note && chance(0.5) ? ` ${note}` : '');
+  const flavour = elementChatter(s);
+  return one(fallback) + (flavour && chance(0.45) ? ` ${flavour}` : '') + (note && chance(0.5) ? ` ${note}` : '');
 }
 
 function addBondOnChat(s) {

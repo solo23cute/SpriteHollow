@@ -49,6 +49,13 @@ function openStudioSheet(opts = {}) {
 
   const body = `
     <div data-preview-wrap></div>
+    <div class="card gene-lab-entry">
+      <div>
+        <b>🧬 Gene Lab</b>
+        <span class="tiny muted" style="display:block;margin-top:2px">Splice two species into a brand-new one and keep it in your Hollow.</span>
+      </div>
+      <button class="btn btn-primary btn-sm" type="button" data-gene-lab>Open lab</button>
+    </div>
     <div class="studio-sprite-search">
       <input class="type-search" type="search" data-studio-search placeholder="Find a sprite by name or type…" aria-label="Find a sprite" autocomplete="off">
       <button class="studio-search-clear" type="button" data-studio-clear aria-label="Clear search" hidden>${icon('close')}</button>
@@ -217,6 +224,7 @@ function openStudioSheet(opts = {}) {
     <div class="section-title"><h2>Game feel</h2></div>
     <div>
       <div class="toggle-row"><div><h4>Sound effects</h4><p>Little synths for pets, coins and games.</p></div><button class="switch" data-toggle="sound" aria-label="Toggle sound"></button></div>
+      <div class="toggle-row"><div><h4>Sprite voices</h4><p>Give each sprite its own small voice in chats, pitched by type and personality.</p></div><button class="switch" data-toggle="spriteVoice" aria-label="Toggle sprite voices"></button></div>
       <div class="toggle-row"><div><h4>Music volume</h4><p>The Hollow's slow chord loop. <b data-vol-val="musicVolume">${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}" data-vol="musicVolume" aria-label="Music volume"></div>
       <div class="toggle-row"><div><h4>Weather volume</h4><p>Rain, wind and snow beds. <b data-vol-val="weatherVolume">${Number.isFinite(state.theme.weatherVolume) ? state.theme.weatherVolume : 45}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.weatherVolume) ? state.theme.weatherVolume : 45}" data-vol="weatherVolume" aria-label="Weather volume"></div>
       <div class="toggle-row"><div><h4>System reminders</h4><p>Care and check-in nudges while the app is closed.</p></div><button class="switch" data-toggle="reminders" aria-label="Toggle system reminders"></button></div>
@@ -243,6 +251,7 @@ function openStudioSheet(opts = {}) {
     <div class="divider" style="margin:18px 0"></div>
     <button class="btn btn-soft btn-block" data-tour-replay style="margin-bottom:10px">🧭 Replay induction tour</button>
     <button class="btn btn-soft btn-block" data-save-backup style="margin-bottom:10px">💾 Save backup &amp; restore</button>
+    <button class="btn btn-soft btn-block" data-save-slots style="margin-bottom:10px">🗂️ Hollow slots · switch saves</button>
     <button class="btn btn-ghost btn-block" data-reset style="color:var(--bad);border-color:color-mix(in srgb, var(--bad) 35%, transparent)">
       ${icon('trash')} Start a brand-new Hollow
     </button>
@@ -257,6 +266,10 @@ function openStudioSheet(opts = {}) {
     body,
     onMount: (root, close) => {
       const getTarget = () => (targetId ? findSprite(targetId) : activeSprite());
+      root.querySelector('[data-gene-lab]')?.addEventListener('click', () => {
+        close();
+        setTimeout(() => { if (typeof openGeneLab === 'function') openGeneLab(); }, 60);
+      });
       /* The id of the wardrobe outfit loaded into the maker, or null while it is
          making a new one. */
       let editingClothId = null;

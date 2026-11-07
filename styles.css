@@ -3683,3 +3683,185 @@ svg { shape-rendering: geometricPrecision; }
 .pet-tile.open { background: rgba(255, 255, 255, .05); }
 .pet-tile.treasure { box-shadow: inset 0 0 18px rgba(255, 209, 102, .35); border-color: rgba(255, 209, 102, .5); }
 .pet-tile.thorn { background: rgba(201, 69, 92, .3); border-color: rgba(255, 138, 146, .45); }
+
+/* ---------- gene lab ---------- */
+.gene-lab-entry { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; margin-top:10px; }
+.gene-lab-entry b { font-size:14px; }
+.gene-preview { display:flex; flex-direction:column; align-items:center; gap:5px; padding:10px; border-radius:18px; border:1px solid var(--line); background:radial-gradient(circle at 50% 32%, rgba(139,233,255,.15), transparent 72%); }
+.gene-preview-art { width:134px; height:134px; }
+.gene-preview-name { font-weight:900; font-size:15px; }
+.gene-parents { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+.gene-parents label { display:flex; flex-direction:column; gap:4px; font-size:9.5px; font-weight:900; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
+.gene-parents select { width:100%; padding:9px 10px; border-radius:11px; border:1px solid var(--line); background:rgba(12,9,24,.72); color:var(--text); font:inherit; font-size:12px; }
+.gene-slot { margin-top:10px; }
+.gene-slot-label { display:flex; align-items:baseline; gap:6px; font-size:9.5px; font-weight:900; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
+.gene-slot-label span { font-size:11.5px; letter-spacing:0; text-transform:none; color:var(--text); font-weight:700; }
+.gene-slot-row { display:flex; gap:5px; overflow-x:auto; padding:6px 2px 4px; scrollbar-width:thin; }
+.gene-chip { flex:0 0 auto; width:34px; height:34px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--text); font-size:15px; line-height:1; cursor:pointer; }
+.gene-chip.on { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 24%, transparent); }
+.gene-colors { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:8px; }
+.gene-color { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:9.5px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.gene-color input { width:100%; height:34px; padding:2px; border:1px solid var(--line); border-radius:10px; background:none; }
+.gene-name { width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:rgba(12,9,24,.72); color:var(--text); font:inherit; font-size:13px; }
+.gene-cost { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 0 8px; }
+.gene-saved-card { display:flex; gap:10px; padding:10px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.03); margin-top:8px; }
+.gene-saved-art { width:64px; height:64px; flex:0 0 64px; }
+.gene-saved-copy { display:flex; flex-direction:column; min-width:0; }
+
+/* ---------- evolution theatre: full screen ---------- */
+/* The transformation is a scene, not a card: the overlay and its panel take the
+   whole viewport, with the old and new silhouettes scaled to the screen. */
+.overlay.overlay-evo { padding: 0; align-items: stretch; justify-content: stretch; }
+.overlay.overlay-evo .evo-seq {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 28px) 20px calc(env(safe-area-inset-bottom, 0px) + 28px);
+}
+.overlay.overlay-evo .evo-seq-art { width: min(62vw, 320px); height: min(62vw, 320px); margin: 16px auto 10px; }
+.overlay.overlay-evo .evo-seq-old svg,
+.overlay.overlay-evo .evo-seq-new svg { width: min(52vw, 268px); height: min(52vw, 268px); }
+.overlay.overlay-evo .evo-seq-title { font-size: clamp(22px, 5.5vw, 32px); margin-top: 8px; }
+.overlay.overlay-evo .evo-seq-sub { font-size: 14px; margin-bottom: 20px; }
+.overlay.overlay-evo .evo-seq-bar { width: min(560px, 100%); height: 12px; }
+.overlay.overlay-evo .evo-seq-phase { width: min(560px, 100%); font-size: 12.5px; margin-top: 8px; }
+.overlay.overlay-evo [data-evo-skip] { width: min(420px, 100%); margin-top: 18px; }
+/* The result panel keeps a readable column inside the full-screen stage. */
+.overlay.overlay-evo .evo-result-head,
+.overlay.overlay-evo .evo-pop { width: min(600px, 100%); margin-inline: auto; }
+.overlay.overlay-evo .evo-result-head h2 { font-size: clamp(20px, 4.6vw, 27px); }
+.overlay.overlay-evo .evo-result-head .sub { font-size: 13px; }
+.overlay.overlay-evo .evo-pop-art { width: min(58vw, 300px); height: min(58vw, 300px); }
+.overlay.overlay-evo .evo-pop-art svg { width: min(48vw, 250px); height: min(48vw, 250px); }
+.overlay.overlay-evo .evo-pop-ladder { margin-top: 16px; }
+.overlay.overlay-evo .evo-pop-note { font-size: 12.5px; }
+.overlay.overlay-evo [data-evo-pop-ok] { width: min(420px, 100%); margin-inline: auto; }
+
+/* ---------- evolution theatre: cinematic layers ---------- */
+/* The panel is full screen now, so the stage gets atmosphere: a species-tinted
+   aura, slow rotating rays, drifting motes, then a flash and screen-wide burst
+   on the morph beat that ends in the new silhouette settling. */
+.overlay.overlay-evo .evo-seq.is-live { position: relative; overflow: hidden; isolation: isolate; }
+.overlay.overlay-evo .evo-seq > :not(.evo-seq-aura):not(.evo-seq-rays):not(.evo-seq-motes):not(.evo-seq-flash) { position: relative; z-index: 2; }
+.overlay.overlay-evo .evo-seq-aura {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(60% 46% at 50% 46%, color-mix(in srgb, var(--evo-glow, #8b7bff) 26%, transparent), transparent 72%),
+    radial-gradient(120% 90% at 50% 110%, rgba(139, 123, 255, .16), transparent 62%);
+  animation: evo-cine-aura var(--evo-duration, 2400ms) ease-out both;
+}
+.overlay.overlay-evo .evo-seq-rays {
+  position: absolute; left: 50%; top: 46%; z-index: 0; pointer-events: none;
+  width: 170vmax; height: 170vmax; margin: -85vmax 0 0 -85vmax;
+  opacity: 0;
+  background: repeating-conic-gradient(from 0deg,
+    color-mix(in srgb, var(--evo-glow, #8b7bff) 40%, transparent) 0deg 5deg,
+    transparent 5deg 16deg);
+  -webkit-mask-image: radial-gradient(closest-side, rgba(0, 0, 0, .9), rgba(0, 0, 0, .55) 46%, transparent 78%);
+  mask-image: radial-gradient(closest-side, rgba(0, 0, 0, .9), rgba(0, 0, 0, .55) 46%, transparent 78%);
+  animation: evo-cine-idle-rays var(--evo-duration, 2400ms) linear both;
+}
+.overlay.overlay-evo .evo-seq-motes { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.overlay.overlay-evo .evo-seq-motes i {
+  position: absolute; left: var(--x); top: var(--y);
+  width: 7px; height: 7px; border-radius: 50%;
+  transform: scale(var(--s)); opacity: 0;
+  background: radial-gradient(circle, #fff, color-mix(in srgb, var(--evo-glow, #8b7bff) 70%, transparent) 60%, transparent 72%);
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--evo-glow, #8b7bff) 55%, transparent);
+  animation: evo-cine-mote 1.9s ease-in-out infinite;
+  animation-delay: var(--d);
+}
+.overlay.overlay-evo .evo-seq-flash {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 46%, #fff 0%, color-mix(in srgb, var(--evo-glow, #8b7bff) 78%, #fff) 26%, transparent 62%);
+}
+.overlay.overlay-evo .evo-seq-halo {
+  position: absolute; inset: -14%; border-radius: 50%; pointer-events: none; opacity: 0;
+  border: 2px solid color-mix(in srgb, var(--evo-glow, #8b7bff) 60%, #fff);
+  box-shadow: 0 0 40px 8px color-mix(in srgb, var(--evo-glow, #8b7bff) 45%, transparent);
+}
+.overlay.overlay-evo .evo-arrow { display: inline-block; color: #ffd166; animation: evo-cine-arrow 1.6s ease-in-out infinite; }
+/* The morph beat: everything that lands at ~45% of the run hangs off .is-morph,
+   which the sequence already sets, so it stays in step with the sprite swap. */
+.overlay.overlay-evo .evo-seq.is-morph .evo-seq-flash { animation: evo-cine-flash 1.15s ease-out both; }
+.overlay.overlay-evo .evo-seq.is-morph .evo-seq-rays { animation: evo-cine-rays 1.9s cubic-bezier(.2, .7, .3, 1) both; }
+.overlay.overlay-evo .evo-seq.is-morph .evo-seq-halo { animation: evo-cine-burst 1.5s ease-out both; }
+.overlay.overlay-evo .evo-seq.is-morph .evo-seq-art { animation: evo-halo-pulse 1.15s ease-out both, evo-cine-push 1.6s cubic-bezier(.2, .75, .3, 1) both; }
+.overlay.overlay-evo .evo-seq.is-morph .evo-seq-new { animation: evo-cine-new 1.05s cubic-bezier(.18, .85, .28, 1) both .3s; }
+/* Result screen: a slow ray wheel and halo behind the settled sprite. */
+.overlay.overlay-evo .evo-pop-art::before {
+  content: ''; position: absolute; inset: -28%; border-radius: 50%; pointer-events: none; z-index: 0;
+  background: repeating-conic-gradient(from 0deg,
+    color-mix(in srgb, var(--evo-glow, #8b7bff) 34%, transparent) 0deg 4deg,
+    transparent 4deg 15deg);
+  -webkit-mask-image: radial-gradient(closest-side, rgba(0, 0, 0, .85), transparent 72%);
+  mask-image: radial-gradient(closest-side, rgba(0, 0, 0, .85), transparent 72%);
+  animation: evo-cine-spin 16s linear infinite;
+}
+@keyframes evo-cine-aura {
+  0% { opacity: 0; transform: scale(.94); }
+  22% { opacity: .55; }
+  46% { opacity: .9; }
+  56% { opacity: 1; }
+  100% { opacity: .8; transform: scale(1.04); }
+}
+@keyframes evo-cine-idle-rays {
+  0% { opacity: 0; transform: rotate(0deg) scale(.86); }
+  30% { opacity: .1; }
+  46% { opacity: .2; }
+  100% { opacity: .12; transform: rotate(24deg) scale(.94); }
+}
+@keyframes evo-cine-rays {
+  0% { opacity: .12; transform: rotate(0deg) scale(.9); }
+  26% { opacity: .6; }
+  100% { opacity: 0; transform: rotate(120deg) scale(1.5); }
+}
+@keyframes evo-cine-flash {
+  0% { opacity: 0; }
+  10% { opacity: .85; }
+  28% { opacity: .45; }
+  100% { opacity: 0; }
+}
+@keyframes evo-cine-burst {
+  0% { opacity: .95; transform: scale(.55); }
+  40% { opacity: .8; transform: scale(1.25); }
+  100% { opacity: 0; transform: scale(1.75); }
+}
+@keyframes evo-cine-push {
+  0% { transform: scale(1); }
+  34% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+@keyframes evo-cine-new {
+  0% { opacity: 0; transform: scale(.58) rotate(-6deg); filter: brightness(2.2) blur(4px); }
+  52% { opacity: 1; transform: scale(1.13) rotate(1deg); filter: brightness(1.4) blur(0); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); filter: none; }
+}
+@keyframes evo-cine-mote {
+  0%, 100% { opacity: 0; transform: translateY(6px) scale(var(--s)); }
+  40% { opacity: .9; transform: translateY(-10px) scale(calc(var(--s) * 1.25)); }
+  70% { opacity: .35; transform: translateY(-22px) scale(var(--s)); }
+}
+@keyframes evo-cine-arrow { 0%, 100% { transform: translateX(0); opacity: .8; } 50% { transform: translateX(4px); opacity: 1; } }
+@keyframes evo-cine-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* Respect reduced motion: keep the tint and the reveal, drop the moving layers. */
+@media (prefers-reduced-motion: reduce) {
+  .overlay.overlay-evo .evo-seq-rays,
+  .overlay.overlay-evo .evo-seq-motes i,
+  .overlay.overlay-evo .evo-seq-flash,
+  .overlay.overlay-evo .evo-seq-halo,
+  .overlay.overlay-evo .evo-seq.is-morph .evo-seq-art,
+  .overlay.overlay-evo .evo-seq.is-morph .evo-seq-new { animation: none !important; }
+  .overlay.overlay-evo .evo-pop-art::before { animation: none; opacity: .35; }
+}
+body.reduce-motion .overlay.overlay-evo .evo-seq-rays,
+body.reduce-motion .overlay.overlay-evo .evo-seq-motes i,
+body.reduce-motion .overlay.overlay-evo .evo-seq-flash,
+body.reduce-motion .overlay.overlay-evo .evo-seq.is-morph .evo-seq-new { animation: none !important; }

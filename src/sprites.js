@@ -64,6 +64,13 @@ function elementOf(sprite) {
 }
 
 function bodyPath(breed) {
+  /* Wave of extra silhouettes: soft cushion, spiked urchin, hanging lantern,
+     long caterpillar and a small cloudlet. */
+  if (breed === 'cushion') return 'M60 34c26 0 42 12 42 27 0 16-17 25-42 25S18 77 18 61c0-15 16-27 42-27Z';
+  if (breed === 'urchin') return 'M60 24c6 0 9 5 12 10 5 1 11-2 14 3 3 6-2 11-2 16 0 5 6 9 3 15-3 6-9 3-14 5-4 2-6 8-12 8-7 0-9-6-13-8-5-2-11 1-14-5-3-6 3-10 3-15 0-5-5-10-2-16 3-5 9-2 14-3 3-5 6-10 11-10Z';
+  if (breed === 'lantern') return 'M60 20c5 0 7 4 8 9 12 4 20 16 20 30 0 19-12 31-28 31S32 78 32 59c0-14 8-26 20-30 1-5 3-9 8-9Z';
+  if (breed === 'caterpillar') return 'M44 30c9 0 14 8 16 16 7-2 13 3 13 10 0 6-4 10-9 11 1 9-5 15-13 15-11 0-19-9-19-20 0-4 1-7 2-10-6-3-8-9-5-15 3-5 9-7 15-7Z';
+  if (breed === 'cloudlet') return 'M60 30c8 0 13 5 15 12 9 1 15 8 15 16 0 10-9 17-20 17H50c-11 0-20-7-20-17 0-8 6-15 15-16 2-7 7-12 15-12Z';
   switch (breed) {
     case 'sprig':
       return 'M60 22c17 0 29 15 29 34 0 24-12 42-29 42S31 80 31 56c0-19 12-34 29-34Z';
@@ -154,6 +161,14 @@ const EAR_STYLES = {
   frill: { name: 'Frill', icon: '🦎' },
   gill: { name: 'Gills', icon: '🫧' },
 };
+Object.assign(EAR_STYLES, {
+  axolotl: { name: 'Axolotl frills', icon: '🦎' },
+  goat: { name: 'Goat ears', icon: '🐐' },
+  seal: { name: 'Seal nubs', icon: '🦭' },
+  tulip: { name: 'Tulip cups', icon: '🌷' },
+  coral: { name: 'Coral', icon: '🪸' },
+  wing: { name: 'Wing tufts', icon: '🪽' },
+});
 const EAR_STYLE_KEYS = Object.keys(EAR_STYLES);
 
 const ARM_STYLES = {
@@ -179,6 +194,12 @@ const LEG_STYLES = {
   hopper: { name: 'Hopper', icon: '🐇' },
   flipper: { name: 'Flippers', icon: '🐟' },
 };
+Object.assign(LEG_STYLES, {
+  wheel: { name: 'Roller wheels', icon: '🛼' },
+  crab: { name: 'Crab legs', icon: '🦀' },
+  stilt: { name: 'Stilts', icon: '🥢' },
+  slipper: { name: 'Slippers', icon: '🩴' },
+});
 const LEG_STYLE_KEYS = Object.keys(LEG_STYLES);
 
 const EYE_STYLES = {
@@ -200,6 +221,14 @@ const EYE_STYLES = {
   teary: { name: 'Teary', icon: '💧' },
   cross: { name: 'Dizzy', icon: '✖' },
 };
+Object.assign(EYE_STYLES, {
+  galaxy: { name: 'Galaxy', icon: '🌌' },
+  flame: { name: 'Flame', icon: '🔥' },
+  lens: { name: 'Lens', icon: '🔭' },
+  half: { name: 'Half-lidded', icon: '😐' },
+  cat: { name: 'Cat', icon: '🐈' },
+  void: { name: 'Void', icon: '🕳️' },
+});
 const EYE_STYLE_KEYS = Object.keys(EYE_STYLES);
 
 /* Noses sit between the eyes and the mouth, so they read on every expression. */
@@ -247,6 +276,12 @@ function eyeMarkup(expr, baby, delay, style = 'classic', c = { accent: '#8be9ff'
     if (style === 'lashes') return `<g class="b-eye" style="animation-delay:${delay}s"><ellipse cx="${x}" cy="60" rx="${rx}" ry="${ry}" fill="#1d1734"/><circle cx="${x + 2}" cy="56.6" r="${baby ? 2.9 : 2.4}" fill="#ffffff"/><path d="M${x - 8} 52.5l-3.4-2.6M${x - 4} 50.6l-2-3.2M${x + 4} 50.6l2-3.2" stroke="#1d1734" stroke-width="1.5" stroke-linecap="round" fill="none"/></g>`;
     if (style === 'pixel') return `<g class="b-eye" style="animation-delay:${delay}s" fill="#1d1734"><rect x="${x - 6}" y="55" width="5" height="5"/><rect x="${x + 1}" y="55" width="5" height="5"/><rect x="${x - 2}" y="59" width="5" height="5"/><rect x="${x - 6}" y="63" width="5" height="3"/><rect x="${x + 1}" y="62" width="5" height="3"/></g>`;
     if (style === 'teary') return `<g class="b-eye" style="animation-delay:${delay}s"><ellipse cx="${x}" cy="60" rx="${rx + 1}" ry="${ry + 1}" fill="#ffffff"/><ellipse cx="${x}" cy="60.6" rx="${rx - 1.4}" ry="${ry - 1.2}" fill="#1d1734"/><circle cx="${x + 2}" cy="56" r="${baby ? 3 : 2.4}" fill="#ffffff"/><path d="M${x + 4} 66c-1.8 3 0 5.4 2 5.4s3.8-2.4 2-5.4Z" fill="${c.accent}" opacity=".75"/></g>`;
+    if (style === 'galaxy') return `<g><circle cx="${x}" cy="60" r="${ry + 2.4}" fill="#131a3a"/><circle cx="${x}" cy="60" r="${ry + 2.4}" fill="none" stroke="${c.accent}" stroke-width="1.4" opacity=".8"/><circle cx="${x - 2}" cy="57" r="1.2" fill="#ffffff"/><circle cx="${x + 3}" cy="61" r=".9" fill="${c.accent}"/><circle cx="${x}" cy="64" r=".7" fill="#ffffff" opacity=".8"/></g>`;
+    if (style === 'flame') return `<g><ellipse cx="${x}" cy="60" rx="${rx}" ry="${ry}" fill="#1d1734"/><path d="M${x} 53c3.4 4 5 6.4 5 9.2 0 3.4-2.6 6-5 6s-5-2.6-5-6c0-2.8 1.6-5.2 5-9.2Z" fill="${c.accent}"/><circle cx="${x + 1.6}" cy="62" r="1.6" fill="#fff6cc"/></g>`;
+    if (style === 'lens') return `<g><circle cx="${x}" cy="60" r="${ry + 2.6}" fill="#ffffff"/><circle cx="${x}" cy="60" r="${ry + 1.4}" fill="none" stroke="${c.deep}" stroke-width="1.8"/><circle cx="${x}" cy="60" r="${ry - 1.2}" fill="#1d1734"/><circle cx="${x + 2}" cy="56.4" r="2.2" fill="#ffffff"/></g>`;
+    if (style === 'half') return `<g><ellipse cx="${x}" cy="61" rx="${rx + 1}" ry="${ry}" fill="#1d1734"/><path d="M${x - 8} 56h16" stroke="${c.body}" stroke-width="4.6" stroke-linecap="round"/><circle cx="${x + 2}" cy="62.4" r="2" fill="#ffffff"/></g>`;
+    if (style === 'cat') return `<g><path d="M${x - 8} 60q8-8 16 0-8 8-16 0Z" fill="#1d1734"/><ellipse cx="${x}" cy="60" rx="1.5" ry="5" fill="${c.accent}"/><circle cx="${x + 3}" cy="57.4" r="1.1" fill="#ffffff"/></g>`;
+    if (style === 'void') return `<g><circle cx="${x}" cy="60" r="${ry + 2.2}" fill="#07050c"/><circle cx="${x}" cy="60" r="${ry + 2.2}" fill="none" stroke="${c.accent}" stroke-width="1.2" opacity=".7"/><circle cx="${x - 3}" cy="57" r=".9" fill="#ffffff" opacity=".8"/><circle cx="${x + 3}" cy="63" r=".8" fill="${c.accent}"/></g>`;
     if (style === 'cross') return `<g class="b-eye" style="animation-delay:${delay}s" stroke="#1d1734" stroke-width="3" stroke-linecap="round"><path d="M${x - 6} 54l12 12M${x + 6} 54l-12 12"/></g>`;
     const sparkle = style === 'sparkle' ? `<path d="M${x + 6} 49.5l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9Z" fill="#fff6cc"/>` : '';
     return `
@@ -264,7 +299,7 @@ function eyeMarkup(expr, baby, delay, style = 'classic', c = { accent: '#8be9ff'
       <path d="M42 55.5l-2.5-2M78 55.5l2.5-2" stroke="#1d1734" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;
   }
   if (expr === 'happy' || expr === 'eat') {
-    if (['star', 'heart', 'wide', 'sparkle', 'anime', 'teary', 'pixel', 'lashes', 'dot', 'cross'].includes(style)) return `${eye(47)}${eye(73)}`;
+    if (['star', 'heart', 'wide', 'sparkle', 'anime', 'teary', 'pixel', 'lashes', 'dot', 'cross', 'galaxy', 'flame', 'lens', 'half', 'cat', 'void'].includes(style)) return `${eye(47)}${eye(73)}`;
     return `
       <path d="M40 61q7 -9 14 0" stroke="#1d1734" stroke-width="3.5" fill="none" stroke-linecap="round"/>
       <path d="M66 61q7 -9 14 0" stroke="#1d1734" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
@@ -1716,6 +1751,46 @@ function elementFeature(sprite, c) {
 
 function earMarkup(style, c) {
   if (!style || style === 'breed') return '';
+  if (style === 'axolotl') {
+    return `<g stroke="${c.deep}" stroke-width="1.1" fill="${c.accent}">
+      <path d="M40 42c-9-2-13-7-12-12 5 1 8 4 10 8Z"/><path d="M38 50c-10 1-15-2-16-7 5-1 9 1 12 4Z"/><path d="M40 58c-8 3-13 1-15-3 4-2 8-1 11 1Z"/>
+      <path d="M80 42c9-2 13-7 12-12-5 1-8 4-10 8Z"/><path d="M82 50c10 1 15-2 16-7-5-1-9 1-12 4Z"/><path d="M80 58c8 3 13 1 15-3-4-2-8-1-11 1Z"/>
+    </g>`;
+  }
+  if (style === 'goat') {
+    return `<g stroke="${c.deep}" stroke-width="1.1">
+      <path d="M41 44c-13 2-20 10-17 17 6 1 12-3 18-9Z" fill="${c.body}"/>
+      <path d="M79 44c13 2 20 10 17 17-6 1-12-3-18-9Z" fill="${c.body}"/>
+      <path d="M32 52c3 3 5 6 6 9M88 52c-3 3-5 6-6 9" stroke="${c.light}" stroke-width="1.5" fill="none" opacity=".7"/>
+    </g>`;
+  }
+  if (style === 'seal') {
+    return `<g stroke="${c.deep}" stroke-width="1.1">
+      <circle cx="42" cy="43" r="5" fill="${c.body}"/><circle cx="78" cy="43" r="5" fill="${c.body}"/>
+      <circle cx="42" cy="43" r="2" fill="${c.light}" opacity=".7"/><circle cx="78" cy="43" r="2" fill="${c.light}" opacity=".7"/>
+    </g>`;
+  }
+  if (style === 'tulip') {
+    return `<g stroke="${c.deep}" stroke-width="1.1">
+      <path d="M43 40c-4-9-1-15 5-15 2 4 2 10 1 15Z" fill="${c.accent}"/>
+      <path d="M50 39c-1-10 2-16 8-16 2 5 0 11-3 16Z" fill="${c.light}"/>
+      <path d="M68 39c3-10 6-15 11-13-1 6-4 11-7 14Z" fill="${c.accent}"/>
+    </g>`;
+  }
+  if (style === 'coral') {
+    return `<g stroke="${c.deep}" stroke-width="1.1" fill="none" stroke-linecap="round">
+      <path d="M42 42V25m0 6-7-8m7 12 7-9" stroke="${c.accent}" stroke-width="3"/>
+      <path d="M78 42V25m0 6 7-8m-7 12-7-9" stroke="${c.accent}" stroke-width="3"/>
+      <circle cx="35" cy="16" r="2.2" fill="${c.light}" stroke="none"/><circle cx="85" cy="16" r="2.2" fill="${c.light}" stroke="none"/>
+    </g>`;
+  }
+  if (style === 'wing') {
+    return `<g stroke="${c.deep}" stroke-width="1.1" opacity=".95">
+      <path d="M42 44C29 38 21 41 19 50c6 5 14 5 23 1Z" fill="${c.light}"/>
+      <path d="M78 44c13-6 21-3 23 6-6 5-14 5-23 1Z" fill="${c.light}"/>
+      <path d="M28 43c4 1 7 3 9 6M92 43c-4 1-7 3-9 6" stroke="${c.accent}" stroke-width="1.4" fill="none"/>
+    </g>`;
+  }
   const body = c.body;
   const deep = c.deep;
   const inner = c.light;
@@ -1989,6 +2064,28 @@ function armMarkup(style, c) {
 function legMarkup(style, breed, c) {
   if (!style || style === 'breed') return feetMarkup(breed, c);
   const stroke = `stroke="${c.deep}" stroke-width="1.1"`;
+  if (style === 'wheel') {
+    return `<g>
+      <g class="b-leg-l"><circle cx="46" cy="98" r="8" fill="${c.deep}"/><circle cx="46" cy="98" r="3.4" fill="${c.light}"/><circle cx="46" cy="98" r="8" fill="none" stroke="${c.accent}" stroke-width="1.6"/></g>
+      <g class="b-leg-r"><circle cx="74" cy="98" r="8" fill="${c.deep}"/><circle cx="74" cy="98" r="3.4" fill="${c.light}"/><circle cx="74" cy="98" r="8" fill="none" stroke="${c.accent}" stroke-width="1.6"/></g>
+    </g>`;
+  }
+  if (style === 'crab') {
+    const legs = (dir) => [-8, 0, 8].map((dy, i) => `<path d="M60 ${92 + dy * 0.6}${dir > 0 ? 'h' : 'H'}${60 + dir * (16 + i * 5)}l${dir * 7} ${8 - i * 3}" fill="none" stroke="${c.deep}" stroke-width="2.2" stroke-linecap="round"/>`).join('');
+    return `<g>${legs(-1)}${legs(1)}</g>`;
+  }
+  if (style === 'stilt') {
+    return `<g stroke="${c.deep}" stroke-width="1.1" fill="${c.body}">
+      <g class="b-leg-l"><rect x="44" y="82" width="4" height="22" rx="2"/><ellipse cx="44" cy="104" rx="6.4" ry="3.2" fill="${c.accent}"/></g>
+      <g class="b-leg-r"><rect x="72" y="82" width="4" height="22" rx="2"/><ellipse cx="76" cy="104" rx="6.4" ry="3.2" fill="${c.accent}"/></g>
+    </g>`;
+  }
+  if (style === 'slipper') {
+    return `<g stroke="${c.deep}" stroke-width="1.1">
+      <g class="b-leg-l"><ellipse cx="45" cy="98" rx="11" ry="6.4" fill="${c.light}"/><circle cx="35" cy="95" r="3.2" fill="${c.accent}" stroke="none"/></g>
+      <g class="b-leg-r"><ellipse cx="75" cy="98" rx="11" ry="6.4" fill="${c.light}"/><circle cx="85" cy="95" r="3.2" fill="${c.accent}" stroke="none"/></g>
+    </g>`;
+  }
   if (style === 'stub') {
     return `<g fill="${c.deep}" opacity=".95">
       <ellipse class="b-leg-l" cx="47" cy="99" rx="9.4" ry="6.2"/>

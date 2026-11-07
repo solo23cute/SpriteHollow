@@ -1,0 +1,120 @@
+/* Second event rotation: four more weekend events and their event-only species.
+   Species are registered exactly like data-events.js does it, then the new keys
+   join EVENT_KEYS so the weekend gift and egg pools can roll them. */
+
+const EVENT_SPECIES_EXTRA = {
+  lanterncarp: {
+    name: 'Lantern Carp', primary: '#ffb347', light: '#fff0d6', deep: '#8a4a12', accent: '#ff5e8a',
+    trait: 'Glowing — carries a paper lantern that never goes out.', likes: 'Moon Cake',
+    blurb: 'A slow, warm carp who swims through festival weekend air as if it were water.',
+    greeting: 'Follow the light. It knows the way to the snacks.',
+  },
+  frostferret: {
+    name: 'Frost Ferret', primary: '#c2e8f5', light: '#f0fbff', deep: '#3f6f80', accent: '#b69cff',
+    trait: 'Brisk — leaves little snowflakes wherever it argues.', likes: 'Berry Fizz',
+    blurb: 'A long, quick ferret who arrives with the cold snap and steals exactly one mitten.',
+    greeting: 'I took your mitten. I am keeping it. We are friends now.',
+  },
+  honeydrone: {
+    name: 'Honey Drone', primary: '#ffd166', light: '#fff7d6', deep: '#7a5a14', accent: '#8fe07a',
+    trait: 'Busy — hums a different note for every flower it remembers.', likes: 'Honeycomb Cake',
+    blurb: 'A tiny round drone who shows up for the blossom weekend and refuses to stop working.',
+    greeting: 'Hive business. Very important. Also, hello.',
+  },
+  embercub: {
+    name: 'Ember Cub', primary: '#ff8a5c', light: '#ffdfd0', deep: '#6b2a0a', accent: '#ffd166',
+    trait: 'Cozy — radiates exactly enough heat for two.', likes: 'Butter Potato',
+    blurb: 'A round little cub with a furnace for a heart who arrives when the nights turn long.',
+    greeting: 'Sit here. You are cold. I have decided you are cold.',
+  },
+};
+
+const EVENT_GENES_EXTRA = {
+  lanterncarp: ['Lantern Light', '🏮', 'Gifts arrive 20% sooner and +10% XP.', { giftSpeed: 1.2, xp: 1.1 }],
+  frostferret: ['Cold Snap', '❄️', 'Needs fade 20% slower and games pay +2 coins.', { needSlow: 0.8, gameCoins: 2 }],
+  honeydrone: ['Hive Ledger', '🍯', 'Tasks and check-ins pay +20% coins.', { taskCoins: 2, coins: 1.1 }],
+  embercub: ['Hearth Glow', '🔥', 'Bond +15% and cold-weather needs fade slower.', { bond: 1.15, energyDecay: 0.9 }],
+};
+
+const EVENT_PRICES_EXTRA = { lanterncarp: 255, frostferret: 250, honeydrone: 245, embercub: 260 };
+const EVENT_HOMES_EXTRA = {
+  lanterncarp: ['sakura', 'tide'],
+  frostferret: ['frost', 'starlit'],
+  honeydrone: ['grove', 'sakura'],
+  embercub: ['ember', 'mycelium'],
+};
+const EVENT_HYBRIDS_EXTRA = {
+  'lanterncarp+honeydrone': 'Lantern Hive',
+  'frostferret+embercub': 'Thaw Cub',
+  'meteorpup+embercub': 'Campfire Trail',
+  'auroraowl+frostferret': 'Polar Ferret',
+  'confettigoat+honeydrone': 'Party Hive',
+  'lanterncarp+festivalfox': 'Parade Lantern',
+};
+
+Object.entries(EVENT_SPECIES_EXTRA).forEach(([key, meta]) => {
+  if (ELEMENTS[key]) return;
+  const gene = EVENT_GENES_EXTRA[key] || ['Special Guest', '✨', 'XP +10%.', { xp: 1.1 }];
+  ELEMENTS[key] = {
+    name: meta.name,
+    primary: meta.primary,
+    light: meta.light,
+    deep: meta.deep,
+    accent: meta.accent,
+    trait: meta.trait,
+    blurb: meta.blurb,
+    greeting: meta.greeting,
+    likes: meta.likes,
+    eventOnly: true,
+    admin: false,
+  };
+  GENE_POWERS[key] = { name: gene[0], icon: gene[1], desc: gene[2], effect: gene[3] };
+  TITAN_NAMES[key] = `${meta.name} Titan`;
+  NAME_START[key] = [meta.name.split(' ')[0], 'Event', 'Weekend', 'Festival'];
+  TYPE_EGG_BASE_PRICE[key] = EVENT_PRICES_EXTRA[key] || 250;
+  TYPE_EGG_PRICE[key] = Math.round((EVENT_PRICES_EXTRA[key] || 250) * 0.9);
+  (EVENT_HOMES_EXTRA[key] || ['starlit']).forEach((scene) => {
+    if (SCENES[scene] && !SCENES[scene].species.includes(key)) SCENES[scene].species.push(key);
+  });
+  if (!ELEMENT_KEYS.includes(key)) ELEMENT_KEYS.push(key);
+  if (typeof EVENT_KEYS !== 'undefined' && !EVENT_KEYS.includes(key)) EVENT_KEYS.push(key);
+});
+
+Object.assign(HYBRID_NAMES, EVENT_HYBRIDS_EXTRA);
+
+if (typeof WEEKEND_ADMIN_EVENTS !== 'undefined') {
+  WEEKEND_ADMIN_EVENTS.push(
+    {
+      key: 'lantern-weekend', name: 'Lantern Weekend', icon: '🏮', color: '#ffb347',
+      blurb: 'Paper lanterns over the Hollow: faster gifts, festival coins, and a Lantern Carp egg.',
+      xpMult: 1.3, coins: 340, egg: 'lanterncarp',
+    },
+    {
+      key: 'first-snow', name: 'First Snow Weekend', icon: '❄️', color: '#c2e8f5',
+      blurb: 'The first snow of the season: slower needs, richer trails, and a Frost Ferret egg.',
+      xpMult: 1.32, coins: 350, egg: 'frostferret',
+    },
+    {
+      key: 'blossom-weekend', name: 'Blossom Weekend', icon: '🌸', color: '#ffd166',
+      blurb: 'The grove blooms early: task coins, extra XP, and a Honey Drone egg.',
+      xpMult: 1.28, coins: 330, egg: 'honeydrone',
+    },
+    {
+      key: 'long-night', name: 'Long Night Weekend', icon: '🔥', color: '#ff8a5c',
+      blurb: 'The longest night of the season: warm rewards, slower needs, and an Ember Cub egg.',
+      xpMult: 1.4, coins: 360, egg: 'embercub',
+    },
+  );
+}
+
+/* A short festival calendar the Hollow can show outside the admin weekends. */
+const HOLLOW_FESTIVALS = [
+  { key: 'lantern-festival', name: 'Lantern Festival', icon: '🏮', month: 2, color: '#ffb347', species: 'lanterncarp' },
+  { key: 'first-snow-fest', name: 'First Snow Festival', icon: '❄️', month: 11, color: '#c2e8f5', species: 'frostferret' },
+  { key: 'blossom-fest', name: 'Blossom Festival', icon: '🌸', month: 3, color: '#ffd166', species: 'honeydrone' },
+  { key: 'hearth-fest', name: 'Hearth Festival', icon: '🔥', month: 0, color: '#ff8a5c', species: 'embercub' },
+];
+
+function festivalForMonth(date = new Date()) {
+  return HOLLOW_FESTIVALS.find((festival) => festival.month === date.getMonth()) || null;
+}

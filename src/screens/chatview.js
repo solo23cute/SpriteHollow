@@ -117,6 +117,7 @@ function openChatView(spriteId) {
     const id = setTimeout(() => {
       typingBubble.remove();
       addBubble('sprite', reply);
+      if (typeof Voice !== 'undefined' && Voice.spriteSpeak) Voice.spriteSpeak(sprite, reply);
       setTyping(false);
       Sfx.pop();
       if (result.coins) coinFly(overlay.querySelector('[data-chat-close]'), result.coins);
@@ -130,7 +131,9 @@ function openChatView(spriteId) {
     setTyping(true);
     const id = setTimeout(() => {
       greet.remove();
-      addBubble('sprite', chatGreeting(sprite));
+      const greeting = chatGreeting(sprite);
+      addBubble('sprite', greeting);
+      if (typeof Voice !== 'undefined' && Voice.spriteSpeak) Voice.spriteSpeak(sprite, greeting);
       setTyping(false);
       Sfx.pop();
     }, 600);

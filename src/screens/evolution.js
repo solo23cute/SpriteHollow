@@ -117,15 +117,30 @@ function runEvolutionSequence(opts) {
   const fast = document.body.classList.contains('reduce-motion');
   const duration = fast ? 420 : 2400;
 
-  const inner = `<div class="evo-seq" style="--evo-glow:${el.primary}">
+  /* Motes are laid out in the JS so the golden-angle spread stays even at any
+     screen size; CSS only animates them. */
+  const motes = Array.from({ length: 14 }, (_, i) => {
+    const angle = i * 137.508 * (Math.PI / 180);
+    const radius = 28 + (i % 4) * 9;
+    const x = (50 + Math.cos(angle) * radius).toFixed(1);
+    const y = (52 + Math.sin(angle) * radius * 0.8).toFixed(1);
+    return `<i style="--x:${x}%;--y:${y}%;--d:${(i * 149) % 1500}ms;--s:${(0.6 + (i % 5) * 0.16).toFixed(2)}"></i>`;
+  }).join('');
+
+  const inner = `<div class="evo-seq is-live" style="--evo-glow:${el.primary};--evo-duration:${duration}ms">
+    <div class="evo-seq-aura" aria-hidden="true"></div>
+    <div class="evo-seq-rays" aria-hidden="true"></div>
+    <div class="evo-seq-motes" aria-hidden="true">${motes}</div>
+    <div class="evo-seq-flash" aria-hidden="true"></div>
     <div class="evo-seq-kicker">Evolution in progress</div>
     <div class="evo-seq-art">
+      <span class="evo-seq-halo" aria-hidden="true"></span>
       <span class="evo-seq-ring"></span>
       <span class="evo-seq-old" data-evo-old>${spriteSVG(before, { expr: 'idle' })}</span>
       <span class="evo-seq-new" data-evo-new>${spriteSVG(after, { expr: 'happy' })}</span>
     </div>
     <h2 class="evo-seq-title">${esc(displayName(s))}</h2>
-    <div class="evo-seq-sub">${esc(fromLabel)} → <b>${esc(toLabel)}</b></div>
+    <div class="evo-seq-sub">${esc(fromLabel)} <b class="evo-arrow">→</b> <b>${esc(toLabel)}</b></div>
     <div class="evo-seq-bar"><i data-evo-fill></i></div>
     <div class="evo-seq-phase"><span data-evo-phase>${esc(EVO_PHASES[0])}</span><b data-evo-pct>0%</b></div>
     <button class="btn btn-ghost btn-block" data-evo-skip style="margin-top:10px">Skip animation</button>
@@ -139,6 +154,8 @@ function runEvolutionSequence(opts) {
       setTimeout(evoDrain, 140);
     },
   });
+  overlay.classList.add('overlay-evo');
+  if (typeof Sfx !== 'undefined' && Sfx.evolution) Sfx.evolution(duration);
   const box = overlay.querySelector('.evo-seq');
   const fill = overlay.querySelector('[data-evo-fill]');
   const pctEl = overlay.querySelector('[data-evo-pct]');
@@ -151,6 +168,8 @@ function runEvolutionSequence(opts) {
     if (finished) return;
     finished = true;
     if (timer) clearTimeout(timer);
+    /* Skipping cuts the rest of the cue; the result fanfare plays next. */
+    if (typeof Sfx !== 'undefined' && Sfx.stopEvolution) Sfx.stopEvolution();
     if (!box) return close();
     box.classList.add('is-result');
     box.innerHTML = isStage ? stageResultHTML(s, toStage) : formResultHTML(s, opts.form);
