@@ -62,6 +62,7 @@ function classicClock(shell, seconds, total, onEnd) {
 /* ---------------- ICE FISHING ---------------- */
 function openIceFishGame() {
   const shell = gameOverlayShell('icefish');
+  shell.board.classList.add('classic-board');
   const { board } = shell;
   board.innerHTML = `<div class="ice-scene">
       <div class="ice-sky" aria-hidden="true"><span>❄</span><span>❄</span><span>❄</span></div>
@@ -166,6 +167,7 @@ function openIceFishGame() {
 /* ---------------- BUBBLE POP ---------------- */
 function openBubblePopGame() {
   const shell = gameOverlayShell('bubble');
+  shell.board.classList.add('classic-board');
   const { board } = shell;
   board.innerHTML = `<div class="bubble-field" data-bubble-field></div>
     <div class="tiny muted bubble-note" data-bubble-note>Pop the drifting bubbles — big ones are worth three.</div>${gameMiniSprite()}`;
@@ -272,6 +274,7 @@ function openBubblePopGame() {
 /* ---------------- SNOWSLIDE RUN ---------------- */
 function openSnowslideGame() {
   const shell = gameOverlayShell('snowslide');
+  shell.board.classList.add('classic-board');
   const { board } = shell;
   board.innerHTML = `<div class="slide-track" data-slide-track>
       <div class="slide-lane" style="left:33.3%"></div>

@@ -451,9 +451,12 @@ html, body, #app, .shell, .screen { max-width: 100%; }
 .tour-card { width: 100%; max-width: 720px; margin-inline: auto; }
 .modal { text-align: left; }
 .modal .actions { width: 100%; max-width: 720px; margin-inline: auto; }
-/* Mini-games cover the whole screen, including the safe areas. */
-.game-overlay { position: fixed; inset: 0; z-index: 96; }
-.game-overlay .game-board { border-radius: 0; }
+/* Mini-games cover the whole screen: the board runs edge to edge and only the
+   top and bottom bars keep room for the system insets. */
+.game-overlay { position: fixed; inset: 0; z-index: 96; padding: 0; }
+.game-overlay .game-top { padding: calc(10px + var(--safe-t)) 14px 6px; }
+.game-overlay .game-foot { padding: 8px 14px calc(10px + var(--safe-b)); }
+.game-overlay .game-board { margin: 0; border-radius: 0; border-left: 0; border-right: 0; max-height: none; }
 
 /* The boot splash paints itself with the player's theme and loading pattern. */
 .boot-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

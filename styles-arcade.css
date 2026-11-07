@@ -346,6 +346,17 @@
 .bubble-dot span { display:block; width:100%; height:100%; border-radius:50%; }
 .bubble-dot.pop { transform:translate(-50%, 0) scale(1.5); opacity:0; transition:transform .16s ease, opacity .16s ease; }
 .bubble-note { text-align:center; margin-top:6px; }
+/* The classic wave's board stacks its stages in a column so the play area
+   stretches to the full board instead of stopping at its min-height. */
+.game-board.classic-board { display:flex; flex-direction:column; gap:8px; padding:8px; }
+.game-board.classic-board > .ice-scene,
+.game-board.classic-board > .bubble-field,
+.game-board.classic-board > .slide-track { flex:1 1 auto; min-height:0; }
+.game-board.classic-board > .ice-strike,
+.game-board.classic-board > .ice-catch,
+.game-board.classic-board > .slide-controls { flex:none; }
+.game-board.classic-board > .slide-controls { margin-top:0; }
+.game-board.classic-board .game-pet-mini { position:absolute; right:4px; bottom:0; width:64px; height:64px; opacity:.85; pointer-events:none; }
 .slide-track { position:relative; flex:1; min-height:240px; overflow:hidden; border-radius:16px; background:linear-gradient(180deg,#0b2a3a,#123a4a 55%,#1b5d5a); }
 .slide-lane { position:absolute; top:0; bottom:0; width:1px; background:rgba(214,246,255,.16); }
 .slide-runner { position:absolute; bottom:5%; transform:translateX(-50%); font-size:34px; filter:drop-shadow(0 4px 6px rgba(0,0,0,.4)); transition:left .12s ease; }
