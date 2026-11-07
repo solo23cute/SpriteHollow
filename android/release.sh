@@ -87,11 +87,14 @@ if [ -n "$PREV_TAG" ]; then
 else
   git ls-files > "$CHANGED_LIST"
 fi
-python - "$VERSION" "$CHANGED_LIST" "$PREV_VERSION" <<'PY'
+# The list arrives on stdin: a POSIX /tmp path from mktemp does not exist for
+# the Windows python that would otherwise be asked to open it, which aborted
+# the release right after the version files had already been rewritten.
+python - "$VERSION" "$PREV_VERSION" < "$CHANGED_LIST" <<'PY'
 import io, re, sys
 
-version, changed_path, prev_version = sys.argv[1], sys.argv[2], sys.argv[3]
-changed = set(io.open(changed_path, encoding='utf-8').read().split())
+version, prev_version = sys.argv[1], sys.argv[2]
+changed = set(sys.stdin.read().split())
 path = 'index.html'
 html = io.open(path, encoding='utf-8').read()
 
