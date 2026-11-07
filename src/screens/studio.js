@@ -5,6 +5,41 @@ const DYE_PRESETS = [
   '#c9a227', '#1d1734', '#6c7bd9', '#f2687e', '#7fe0c8', '#8b5fbf', '#ff8a3d', '#f0b429', '#4a4d5c', '#7affd8',
 ];
 
+/* The sprite colour wheel works in HSL while dyes are stored as hex, so these
+   convert between the two. Kept local to Studio rather than in util.js. */
+function wheelHslRgb(h, s, l) {
+  const hue = ((h % 360) + 360) % 360;
+  const sat = Math.min(100, Math.max(0, s)) / 100;
+  const lum = Math.min(100, Math.max(0, l)) / 100;
+  const a = sat * Math.min(lum, 1 - lum);
+  const f = (n) => {
+    const k = (n + hue / 30) % 12;
+    return lum - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+  };
+  return { r: f(0) * 255, g: f(8) * 255, b: f(4) * 255 };
+}
+function wheelHslHex(h, s, l) {
+  return rgbToHex(wheelHslRgb(h, s, l));
+}
+function wheelHexHsl(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  const R = r / 255, G = g / 255, B = b / 255;
+  const max = Math.max(R, G, B);
+  const min = Math.min(R, G, B);
+  const d = max - min;
+  let h = 0;
+  if (d) {
+    if (max === R) h = ((G - B) / d) % 6;
+    else if (max === G) h = (B - R) / d + 2;
+    else h = (R - G) / d + 4;
+    h *= 60;
+  }
+  if (h < 0) h += 360;
+  const l = (max + min) / 2;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  return { h, s: s * 100, l: l * 100 };
+}
+
 let studioSpriteQuery = '';
 let studioTypeFilter = '';
 
@@ -110,9 +145,25 @@ function openStudioSheet(opts = {}) {
     <div class="section-title"><h2>UI theme</h2><span>colours & glow</span></div>
     <div class="theme-grid" data-themes></div>
 
-    <div class="section-title"><h2>Personaliser</h2><span>fonts &amp; your own UI colours</span></div>
+    <div class="section-title"><h2>Personaliser</h2><span>sprite colours, fonts &amp; UI colours</span></div>
     <div class="card custom-maker personaliser-card">
       <div class="font-picker" data-fonts></div>
+      <div class="wheel-block" data-wheel-block>
+        <div class="tiny muted studio-mini-title">Sprite colours<span class="wheel-slot-name" data-wheel-slot-name></span></div>
+        <div class="wheel-row">
+          <div class="wheel-wrap">
+            <canvas class="color-wheel" data-color-wheel width="132" height="132" tabindex="0" role="slider"
+              aria-label="Sprite colour wheel — arrow keys pick a colour, Enter applies it"></canvas>
+            <span class="wheel-dot" data-wheel-dot></span>
+          </div>
+          <div class="wheel-side">
+            <div class="wheel-slots" data-wheel-slots></div>
+            <label class="wheel-light"><span>Light</span><input type="range" min="10" max="90" step="1" value="58" data-wheel-light aria-label="Colour lightness"></label>
+            <div class="wheel-readout"><span class="wheel-chip" data-wheel-chip></span><b data-wheel-hex></b></div>
+            <button class="btn btn-ghost btn-sm btn-block" type="button" data-wheel-all aria-pressed="false">Dye all five: off</button>
+          </div>
+        </div>
+      </div>
       <div class="custom-maker-row dye-fields" style="margin-top:9px">
         <label class="color-field"><input type="color" data-ui-color="accent"><span class="cf-meta"><b>Accent</b><i data-ui-hex="accent"></i></span></label>
         <label class="color-field"><input type="color" data-ui-color="accent2"><span class="cf-meta"><b>Second</b><i data-ui-hex="accent2"></i></span></label>
@@ -398,6 +449,221 @@ function openStudioSheet(opts = {}) {
         }
         paintPreview();
       };
+      // --- Sprite colour wheel -------------------------------------------------
+      // The personaliser edits the same five dye colours as the Custom dye row,
+      // but with a hue/saturation wheel: pick a slot, point at a colour, release.
+      const WHEEL_SLOTS = [['body', 'Body'], ['light', 'Light'], ['deep', 'Deep'], ['accent', 'Accent'], ['belly', 'Belly']];
+      let wheelSlot = 'body';
+      let wheelAll = false;
+      let wheelHue = 280;
+      let wheelSat = 55;
+      let wheelLight = 58;
+      let wheelTargetId = null;
+      let wheelDrawnLight = null;
+      let wheelTimer = 0;
+
+      const wheelTarget = () => {
+        const look = getTarget();
+        return look && look.stage !== 'egg' ? look : null;
+      };
+
+      const drawWheel = () => {
+        const canvas = root.querySelector('[data-color-wheel]');
+        if (!canvas || wheelDrawnLight === wheelLight) return;
+        wheelDrawnLight = wheelLight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const px = Math.round(132 * dpr);
+        if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const R = px / 2;
+        const img = ctx.createImageData(px, px);
+        for (let y = 0; y < px; y += 1) {
+          for (let x = 0; x < px; x += 1) {
+            const dx = x - R + 0.5;
+            const dy = y - R + 0.5;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const i = (y * px + x) * 4;
+            if (dist > R - 0.5) { img.data[i + 3] = 0; continue; }
+            const hue = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+            const rgb = wheelHslRgb(hue, Math.min(1, dist / R) * 100, wheelLight);
+            img.data[i] = rgb.r;
+            img.data[i + 1] = rgb.g;
+            img.data[i + 2] = rgb.b;
+            img.data[i + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      };
+
+      const wheelHex = () => wheelHslHex(wheelHue, wheelSat, wheelLight);
+
+      // One hue can fill all five slots using the same ramp as the dye presets.
+      const wheelPatch = (hex) => (wheelAll
+        ? {
+          body: hex,
+          light: mix(hex, '#ffffff', 0.62),
+          deep: mix(hex, '#000000', 0.42),
+          accent: mix(hex, '#ffd166', 0.5),
+          belly: mix(hex, '#ffffff', 0.8),
+        }
+        : { [wheelSlot]: hex });
+
+      const commitWheel = () => {
+        const look = wheelTarget();
+        if (!look || !root.isConnected) return;
+        Actions.customize(look.id, {
+          palette: 'custom',
+          // Merge from the stored colours, not resolvePalette: that one lifts
+          // dark shades for display, so writing it back would recolour the
+          // slots the pick was not meant to touch.
+          custom: { ...basePalette(look), ...wheelPatch(wheelHex()) },
+        });
+        paint();
+      };
+
+      const queueWheel = () => {
+        if (wheelTimer) return;
+        wheelTimer = setTimeout(() => { wheelTimer = 0; commitWheel(); }, 120);
+      };
+
+      const paintWheel = () => {
+        const look = wheelTarget();
+        const pal = look ? resolvePalette(look) : null;
+        if (look && look.id !== wheelTargetId) {
+          wheelTargetId = look.id;
+          const hsl = wheelHexHsl(pal.body);
+          wheelHue = hsl.h;
+          wheelSat = clamp(hsl.s, 0, 100);
+          wheelLight = Math.round(clamp(hsl.l, 10, 90));
+          drawWheel();
+        }
+        const hex = wheelHex();
+        const slots = root.querySelector('[data-wheel-slots]');
+        if (slots) {
+          slots.innerHTML = WHEEL_SLOTS.map(([key, label]) => `
+            <button class="wheel-slot ${wheelSlot === key ? 'on' : ''}" type="button" data-wheel-slot="${key}"
+              aria-pressed="${wheelSlot === key}"><span class="wheel-swatch" style="background:${pal ? pal[key] : '#4a4d5c'}"></span>${label}</button>`).join('');
+          slots.querySelectorAll('[data-wheel-slot]').forEach((b) => {
+            b.addEventListener('click', () => {
+              wheelSlot = b.dataset.wheelSlot;
+              const look = wheelTarget();
+              if (look) {
+                const hsl = wheelHexHsl(resolvePalette(look)[wheelSlot] || '#8b7bff');
+                wheelHue = hsl.h;
+                wheelSat = clamp(hsl.s, 0, 100);
+                wheelLight = Math.round(clamp(hsl.l, 10, 90));
+                drawWheel();
+              }
+              paintWheel();
+              Sfx.click();
+            });
+          });
+        }
+        const name = root.querySelector('[data-wheel-slot-name]');
+        if (name) name.textContent = wheelAll ? ' · all five' : ` · ${WHEEL_SLOTS.find((s) => s[0] === wheelSlot)[1]}`;
+        const light = root.querySelector('[data-wheel-light]');
+        if (light && Number(light.value) !== wheelLight) light.value = String(wheelLight);
+        const chip = root.querySelector('[data-wheel-chip]');
+        if (chip) chip.style.background = hex;
+        const out = root.querySelector('[data-wheel-hex]');
+        if (out) out.textContent = look ? hex.toUpperCase() : 'Pick a grown sprite';
+        const dot = root.querySelector('[data-wheel-dot]');
+        const wrapEl = root.querySelector('.wheel-wrap');
+        if (dot && wrapEl) {
+          const R = wrapEl.getBoundingClientRect().width / 2;
+          const rad = (wheelHue * Math.PI) / 180;
+          const dist = (wheelSat / 100) * R;
+          dot.style.left = `${R + Math.cos(rad) * dist}px`;
+          dot.style.top = `${R + Math.sin(rad) * dist}px`;
+          dot.style.background = hex;
+        }
+        const all = root.querySelector('[data-wheel-all]');
+        if (all) {
+          all.setAttribute('aria-pressed', String(wheelAll));
+          all.textContent = wheelAll ? 'Dye all five: on' : 'Dye all five: off';
+          all.classList.toggle('on', wheelAll);
+        }
+        const canvas = root.querySelector('[data-color-wheel]');
+        if (canvas) canvas.setAttribute('aria-valuetext', look ? `${hex} for the ${wheelSlot} colour` : 'No grown sprite selected');
+      };
+
+      const bindWheel = () => {
+        const canvas = root.querySelector('[data-color-wheel]');
+        if (!canvas || canvas.dataset.bound) return;
+        canvas.dataset.bound = '1';
+        drawWheel();
+        const pick = (event) => {
+          const b = canvas.getBoundingClientRect();
+          const R = b.width / 2;
+          if (!R) return;
+          const dx = event.clientX - b.left - R;
+          const dy = event.clientY - b.top - R;
+          const dist = Math.min(R, Math.sqrt(dx * dx + dy * dy));
+          wheelHue = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+          wheelSat = (dist / R) * 100;
+          paintWheel();
+          queueWheel();
+        };
+        canvas.addEventListener('pointerdown', (event) => {
+          if (event.button) return;
+          if (!wheelTarget()) return;
+          try { canvas.setPointerCapture?.(event.pointerId); } catch (err) { /* pointer already gone */ }
+          pick(event);
+        });
+        canvas.addEventListener('pointermove', (event) => {
+          if (!canvas.hasPointerCapture?.(event.pointerId)) return;
+          pick(event);
+        });
+        canvas.addEventListener('pointerup', (event) => {
+          if (!canvas.hasPointerCapture?.(event.pointerId)) return;
+          try { canvas.releasePointerCapture?.(event.pointerId); } catch (err) { /* already released */ }
+          pick(event);
+          clearTimeout(wheelTimer);
+          wheelTimer = 0;
+          commitWheel();
+        });
+        canvas.addEventListener('keydown', (event) => {
+          const step = event.shiftKey ? 10 : 3;
+          let handled = true;
+          if (event.key === 'ArrowLeft') wheelHue = (wheelHue - step + 360) % 360;
+          else if (event.key === 'ArrowRight') wheelHue = (wheelHue + step) % 360;
+          else if (event.key === 'ArrowUp') wheelSat = Math.min(100, wheelSat + step);
+          else if (event.key === 'ArrowDown') wheelSat = Math.max(0, wheelSat - step);
+          else handled = false;
+          if (!handled) return;
+          event.preventDefault();
+          paintWheel();
+          queueWheel();
+        });
+        const light = root.querySelector('[data-wheel-light]');
+        if (light) {
+          light.addEventListener('input', () => {
+            wheelLight = Number(light.value);
+            drawWheel();
+            paintWheel();
+            queueWheel();
+          });
+          light.addEventListener('change', () => {
+            clearTimeout(wheelTimer);
+            wheelTimer = 0;
+            commitWheel();
+          });
+        }
+        const all = root.querySelector('[data-wheel-all]');
+        if (all) {
+          all.addEventListener('click', () => {
+            wheelAll = !wheelAll;
+            paintWheel();
+            Sfx.click();
+          });
+        }
+        canvas.addEventListener('blur', () => {
+          clearTimeout(wheelTimer);
+          wheelTimer = 0;
+        });
+      };
+
       const paintCustomSections = () => {
         const t = getTarget();
         const clothWrap = root.querySelector('[data-custom-clothes]');
@@ -647,6 +913,8 @@ function openStudioSheet(opts = {}) {
 
       const paint = () => {
         paintCustomSections();
+        bindWheel();
+        paintWheel();
         root.querySelectorAll('[data-climate]').forEach((b) => b.classList.toggle('on', b.dataset.climate === (state.world?.climate || 'temperate')));
         const voiceKey = state.theme.voice === false ? 'off' : (state.theme.voiceType === 'male' ? 'male' : 'female');
         root.querySelectorAll('[data-voice]').forEach((b) => b.classList.toggle('on', b.dataset.voice === voiceKey));
