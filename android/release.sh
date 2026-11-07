@@ -150,6 +150,12 @@ fi
 echo "==> Building SpriteHollow-release.apk"
 SKIP_SMOKE=1 bash android/build.sh "$ROOT/SpriteHollow-release.apk"
 
+# The committed APK is what ships, so ask the binary what it is before anything
+# else runs. A build that silently kept the previous version must not reach the
+# commit, the tag, or the archive.
+echo "==> Checking the built APK's version"
+python android/verify-apk.py "$ROOT/SpriteHollow-release.apk" "$VERSION" "$NEXT_CODE"
+
 if [ "$RUN_SMOKE" = 1 ]; then
   echo "==> Smoke gate"
   SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}}"
@@ -265,6 +271,8 @@ echo "==> Refreshing the APK archive manifest"
 python android/apk-manifest.py
 
 echo "==> Committing and tagging $TAG"
+# Checked again on the file that git is about to record, not just after the build.
+python android/verify-apk.py "$ROOT/SpriteHollow-release.apk" "$VERSION" "$NEXT_CODE"
 git add -A
 BODY="Includes SpriteHollow-release.apk (versionCode $NEXT_CODE) and refreshed web assets."
 if [ -n "$SUMMARY" ]; then
