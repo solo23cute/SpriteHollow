@@ -114,11 +114,11 @@ and what can actually be proven about each one.
 | 4.9.47 | 175 | 950 769 | `bca044bfec85f63e…` | 068e6bbfd | APK in commit |
 | 4.9.48 | 176 | 950 769 | `ed3c7b84ec6e3f38…` | 134c388b2 | APK in commit |
 | 4.9.49 | 177 | 950 769 | `70f639e13d34fc79…` | b8ba8b467 | APK in commit |
-| 4.9.50 | 178 | 950 769 | `20fad995c67d4bbf…` | - | no commit on record |
+| 4.9.50 | 178 | 950 769 | `20fad995c67d4bbf…` | 649dd886e | APK in commit |
 
 ## Totals
 
-- APK in commit: 39
+- APK in commit: 40
 - bump commit, versionCode matches: 2
 - bump commit, versionCode differs: 0
-- no commit on record: 57
+- no commit on record: 56
