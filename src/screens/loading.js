@@ -45,7 +45,9 @@ function showHollowLoading(opts = {}) {
     <div class="load-tip">${scene.emoji || '🌿'} ${esc(scene.name || 'Your Hollow')} · ${esc(name)} is on the way</div>
   </div>`;
 
-  const { overlay, close } = buildOverlay(inner, { center: true, dismissible: false });
+  /* One loading screen at a time: the key closes any card already up, so a
+     second call replaces it instead of stacking a duplicate nobody can reach. */
+  const { overlay, close } = buildOverlay(inner, { center: true, dismissible: false, key: 'hollow-loading' });
   /* The loading screen is the whole screen, so size it from the overlay box
      inline; no sheet or card rule can shrink it. */
   const screen = overlay.querySelector('.load-screen');
