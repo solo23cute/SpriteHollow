@@ -1245,6 +1245,10 @@ Object.assign(BREEDS, {
     name: 'Cloudlet', kicker: 'Sky breed', icon: '☁️', perk: 'Joy fades 30% slower', joyMod: 0.7,
     desc: 'A small weather system that decided to be a pet instead.',
   },
+  floof: {
+    name: 'Floof', kicker: 'Fluff breed', icon: '🫧', perk: 'Joy fades 30% slower', joyMod: 0.7,
+    desc: 'A round, tufty ball of softness with a curl on top and feet you can barely see.',
+  },
 });
 const BREED_KEYS = Object.keys(BREEDS);
 

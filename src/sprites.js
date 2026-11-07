@@ -71,6 +71,7 @@ function bodyPath(breed) {
   if (breed === 'lantern') return 'M60 20c5 0 7 4 8 9 12 4 20 16 20 30 0 19-12 31-28 31S32 78 32 59c0-14 8-26 20-30 1-5 3-9 8-9Z';
   if (breed === 'caterpillar') return 'M44 30c9 0 14 8 16 16 7-2 13 3 13 10 0 6-4 10-9 11 1 9-5 15-13 15-11 0-19-9-19-20 0-4 1-7 2-10-6-3-8-9-5-15 3-5 9-7 15-7Z';
   if (breed === 'cloudlet') return 'M60 30c8 0 13 5 15 12 9 1 15 8 15 16 0 10-9 17-20 17H50c-11 0-20-7-20-17 0-8 6-15 15-16 2-7 7-12 15-12Z';
+  if (breed === 'floof') return 'M60 24c5 0 9 3 11 8 7-2 13 2 14 9 2 6-3 10-2 15 1 5 6 9 3 15-3 6-9 4-12 8-4 4-5 10-12 10s-9-6-12-10c-3-4-9-2-12-8-3-6 2-10 3-15 1-5-4-9-2-15 1-7 7-11 14-9 2-5 6-8 11-8Z';
   switch (breed) {
     case 'sprig':
       return 'M60 22c17 0 29 15 29 34 0 24-12 42-29 42S31 80 31 56c0-19 12-34 29-34Z';
@@ -1992,6 +1993,14 @@ function breedMarkup(sprite, c) {
       <path d="M60 24c-4-7-1-12 4-11 4 1 5 6 2 9Z" fill="${c.light}"/>
       <path d="M50 25c-6-4-10-1-9 4 1 4 5 5 8 2Z" fill="${c.light}" opacity=".9"/>
       <path d="M70 25c6-4 10-1 9 4-1 4-5 5-8 2Z" fill="${c.light}" opacity=".9"/>`;
+  }
+  if (b === 'floof') {
+    return `
+      <path d="M60 24c-4-7 0-12 5-11 4 1 4 6 1 9" stroke="${c.light}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M30 55c-8-3-13 4-10 10 2 5 8 6 12 2" fill="${c.light}" opacity=".4"/>
+      <path d="M90 55c8-3 13 4 10 10-2 5-8 6-12 2" fill="${c.light}" opacity=".4"/>
+      <path d="M41 88c-2 5 1 8 5 8s6-3 6-7" fill="${c.light}" opacity=".32"/>
+      <path d="M79 88c2 5-1 8-5 8s-6-3-6-7" fill="${c.light}" opacity=".32"/>`;
   }
   return '';
 }
