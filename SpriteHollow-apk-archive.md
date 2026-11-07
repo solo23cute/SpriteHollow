@@ -7,125 +7,139 @@ and what can actually be proven about each one.
 105 builds, 89.0 MB in total. Checksums are verifiable with
 `sha256sum -c SpriteHollow-apk-archive.sha256`.
 
-- `APK in commit`: a commit contains an APK whose own badging reports this version.
-- `bump commit, versionCode matches`: the version bump exists but no committed APK carries it, and this
-  archive’s versionCode agrees with the manifest at that commit, so the
-  binary is consistent with that release.
-- `bump commit, versionCode differs`: same situation but the numbers disagree, so the archive is
-  mislabelled or from another build.
-- `no commit on record`: predates this repository’s history; provenance unknown.
+- `APK in commit`: a commit holds this exact binary, so the archive is that release.
+- `APK in commit, another binary`: the commit holds an APK reporting this version, but built
+  differently. The version is confirmed there; the bytes are not.
+- `bump commit, versionCode matches`: no committed APK carries the version, but the commit
+  that set it agrees on the versionCode, so the binary is consistent with
+  that release.
+- `bump commit, versionCode differs`: same situation but the numbers disagree, so the archive
+  is mislabelled or from another build.
+- `no commit on record`: nothing in this repository records the version. History begins
+  at commit `c4d4691` with `APP_VERSION` already set to 4.7.2, so every
+  archive stamped below it was built before the project was imported.
+  4.7.3 through 4.9.7 were built while `src/util.js` still read 4.7.2,
+  and its next change jumps to 4.9.8, so no commit ever set those either.
+  Neither group can be resolved from git.
 
-| Version | versionCode | Size | SHA-256 | Source commit | Provenance |
-| --- | --- | --- | --- | --- | --- |
-| 4.4.0 | 79 | 806 008 | `554f80b0c347c1a9…` | - | no commit on record |
-| 4.4.1 | 79 | 806 008 | `554f80b0c347c1a9…` | - | no commit on record |
-| 4.5.1 | 79 | 806 008 | `554f80b0c347c1a9…` | - | no commit on record |
-| 4.6.1 | 82 | 839 300 | `a58eef71774c4101…` | - | no commit on record |
-| 4.6.2 | 83 | 839 300 | `4341d526387e5ad6…` | - | no commit on record |
-| 4.6.3 | 84 | 839 300 | `2b5f574ad94c27fe…` | - | no commit on record |
-| 4.6.4 | 85 | 839 300 | `8af8e250075bdedb…` | - | no commit on record |
-| 4.6.5 | 86 | 839 300 | `78f63c348860ab80…` | - | no commit on record |
-| 4.6.6 | 87 | 839 300 | `a865ad2affb831c8…` | - | no commit on record |
-| 4.7.0 | 88 | 843 396 | `41acae2c0e6ca274…` | - | no commit on record |
-| 4.7.1 | 89 | 843 396 | `658442928671e0f9…` | c4d4691da | APK in commit |
-| 4.7.2 | 90 | 843 396 | `dd7301b535b1ed99…` | c4d4691da | bump commit, versionCode matches |
-| 4.7.3 | 91 | 843 396 | `392664d3116476ce…` | - | no commit on record |
-| 4.7.4 | 92 | 847 492 | `96e5e6d0af392ee7…` | - | no commit on record |
-| 4.7.5 | 93 | 847 492 | `442744f83a680f95…` | - | no commit on record |
-| 4.7.6 | 94 | 847 492 | `af803a7fa9708cce…` | - | no commit on record |
-| 4.7.7 | 95 | 847 492 | `c0fc486108c3d941…` | - | no commit on record |
-| 4.7.8 | 96 | 847 492 | `df743e29c84e54de…` | - | no commit on record |
-| 4.7.9 | 97 | 847 492 | `923c876a1f670ea5…` | - | no commit on record |
-| 4.7.10 | 98 | 847 492 | `3eed47e1178e406e…` | - | no commit on record |
-| 4.7.11 | 99 | 851 664 | `477df004ed30221a…` | - | no commit on record |
-| 4.7.12 | 100 | 851 664 | `2587426f5ad3fbea…` | - | no commit on record |
-| 4.7.13 | 101 | 851 664 | `3496e3675d72e5e5…` | - | no commit on record |
-| 4.7.14 | 102 | 851 664 | `5bf90d4e52922290…` | - | no commit on record |
-| 4.7.15 | 103 | 851 664 | `2073ffe9743c4ba4…` | - | no commit on record |
-| 4.7.16 | 104 | 851 664 | `9f480a45a8ea098b…` | - | no commit on record |
-| 4.7.17 | 105 | 851 664 | `95f32b296650ffec…` | - | no commit on record |
-| 4.7.18 | 106 | 851 664 | `a5428738ed13f6fb…` | - | no commit on record |
-| 4.7.19 | 107 | 851 664 | `5c03ed464bf318c4…` | - | no commit on record |
-| 4.7.20 | 108 | 851 664 | `157adb40f02d459f…` | - | no commit on record |
-| 4.7.21 | 109 | 851 664 | `a34848f876aa56b1…` | - | no commit on record |
-| 4.7.22 | 110 | 855 760 | `e4837c63058524ea…` | - | no commit on record |
-| 4.7.23 | 111 | 855 760 | `c0a26b26c715a7da…` | - | no commit on record |
-| 4.7.24 | 112 | 855 760 | `c8c62d5b565971b9…` | - | no commit on record |
-| 4.7.25 | 113 | 855 760 | `86d370c4edd6833a…` | - | no commit on record |
-| 4.7.26 | 114 | 855 760 | `eec23b5849e145f5…` | - | no commit on record |
-| 4.7.27 | 115 | 855 760 | `c132bcbc34b68644…` | - | no commit on record |
-| 4.7.28 | 116 | 855 760 | `f99639419b5b8d0d…` | - | no commit on record |
-| 4.7.29 | 117 | 855 760 | `ecefeab153ea5449…` | - | no commit on record |
-| 4.8.0 | 118 | 863 952 | `0c40cf7432d0a4b6…` | - | no commit on record |
-| 4.8.1 | 119 | 863 952 | `dbf0bf3006cd62ff…` | - | no commit on record |
-| 4.8.2 | 120 | 863 952 | `5970fecd9b9444fe…` | - | no commit on record |
-| 4.8.3 | 121 | 863 952 | `217b5ab97b037c39…` | - | no commit on record |
-| 4.8.4 | 122 | 863 952 | `26205251fbdc1ace…` | - | no commit on record |
-| 4.8.5 | 123 | 863 952 | `6a14589ad711992e…` | - | no commit on record |
-| 4.8.6 | 124 | 863 952 | `70d92f9d88c89d1c…` | - | no commit on record |
-| 4.8.7 | 125 | 863 952 | `431864d95c624c7c…` | - | no commit on record |
-| 4.8.8 | 126 | 863 952 | `291b4743d60fc2e6…` | - | no commit on record |
-| 4.8.9 | 127 | 868 048 | `75660745763eb741…` | - | no commit on record |
-| 4.8.10 | 128 | 863 952 | `af13b752100d0c45…` | - | no commit on record |
-| 4.9.0 | 129 | 868 048 | `9be21921f73caed7…` | - | no commit on record |
-| 4.9.1 | 130 | 868 048 | `493ae5ce8edca327…` | - | no commit on record |
-| 4.9.2 | 131 | 868 048 | `bedcecfd0b75a025…` | - | no commit on record |
-| 4.9.3 | 132 | 868 048 | `0e9738ac92f6c3b2…` | - | no commit on record |
-| 4.9.4 | 133 | 868 127 | `acad5f291f2b9493…` | - | no commit on record |
-| 4.9.5 | 134 | 872 223 | `7953cedcf5a06ff8…` | - | no commit on record |
-| 4.9.6 | 135 | 872 223 | `16d1804aa1ced44e…` | - | no commit on record |
-| 4.9.7 | 136 | 872 223 | `aa4c17b5cd4caf46…` | - | no commit on record |
-| 4.9.8 | 137 | 872 223 | `0e737790178d62a0…` | 0b4318443 | APK in commit |
-| 4.9.9 | 138 | 888 806 | `4246f11c2d745742…` | f31d37119 | APK in commit |
-| 4.9.10 | 139 | 888 806 | `add7cd668d123014…` | d23570496 | bump commit, versionCode matches |
-| 4.9.11 | 140 | 901 094 | `8431c1a836b4325e…` | 42b25506b | APK in commit |
-| 4.9.12 | 141 | 901 094 | `17d4293d73b3557e…` | d578749e0 | APK in commit |
-| 4.9.13 | 142 | 901 094 | `196a49f633c2d4bb…` | cc905947b | APK in commit |
-| 4.9.14 | 143 | 901 094 | `fadad99520194fe4…` | 88e2ea369 | APK in commit |
-| 4.9.15 | 144 | 905 190 | `d3cbd54da8285600…` | 57f4ce44d | APK in commit |
-| 4.9.16 | 145 | 909 286 | `1084459fdbdc796d…` | 07f4b84c5 | APK in commit |
-| 4.9.17 | 146 | 913 536 | `b704df0d8b518aac…` | ba1aa6e30 | APK in commit |
-| 4.9.18 | 147 | 921 882 | `d55d8b993cfa854d…` | 3220f7455 | APK in commit |
-| 4.9.20 | 148 | 926 054 | `52fcf758e0f82502…` | fe8c65861 | APK in commit |
-| 4.9.21 | 149 | 926 054 | `434aebd16d1f6b56…` | 26dbf3f8c | APK in commit |
-| 4.9.22 | 150 | 926 054 | `4500143b5edcfc43…` | b228e7d13 | APK in commit |
-| 4.9.23 | 151 | 930 150 | `645cd1aef2b8bc02…` | bfc768576 | APK in commit |
-| 4.9.24 | 152 | 930 150 | `333b4cffb41387ec…` | 410e25931 | APK in commit |
-| 4.9.25 | 153 | 930 150 | `6b377087810cd63d…` | 98f13356c | APK in commit |
-| 4.9.26 | 154 | 930 150 | `a0f1bfd355e6c77c…` | 8fc278709 | APK in commit |
-| 4.9.27 | 155 | 930 150 | `f71212dcd6a5c29d…` | 796fc54c7 | APK in commit |
-| 4.9.28 | 156 | 930 150 | `021bc55c8c4edf08…` | 8d16d9001 | APK in commit |
-| 4.9.29 | 157 | 934 246 | `9bb4ec054ba0306d…` | 4974439bc | APK in commit |
-| 4.9.30 | 158 | 934 315 | `30fbb2072078dd29…` | 6781dbf74 | APK in commit |
-| 4.9.31 | 159 | 934 315 | `992eafc615457e73…` | 786f7f305 | APK in commit |
-| 4.9.32 | 160 | 938 481 | `0ff0ef1149cc30d9…` | 64e1acfb4 | APK in commit |
-| 4.9.33 | 161 | 938 481 | `0a77a1ab3d3001f9…` | b59c1884b | APK in commit |
-| 4.9.34 | 162 | 942 577 | `792ddb1269a8b7fd…` | 5646ce4d4 | APK in commit |
-| 4.9.35 | 163 | 946 673 | `b4f59786c62e47cb…` | fa53d71bd | APK in commit |
-| 4.9.36 | 164 | 946 673 | `390e0b75e59051e0…` | 99eebb94f | APK in commit |
-| 4.9.37 | 165 | 946 673 | `263491f78b2e58d8…` | 256955d4d | APK in commit |
-| 4.9.39 | 167 | 950 769 | `536adb6148fc59ce…` | 3c83e5fa2 | APK in commit |
-| 4.9.40 | 168 | 954 865 | `01c4f794489dc740…` | d4f68496c | APK in commit |
-| 4.9.41 | 169 | 954 865 | `bee0cf998aacefde…` | 3584e60c4 | APK in commit |
-| 4.9.42 | 170 | 954 865 | `8d96d7ebb24d6def…` | ec468b29c | APK in commit |
-| 4.9.43 | 171 | 954 865 | `bee2515fa9650143…` | fe588d3ca | APK in commit |
-| 4.9.44 | 172 | 954 865 | `687eb051304ce019…` | dcf3f87d4 | APK in commit |
-| 4.9.46 | 174 | 958 961 | `33c74143b6a20721…` | 1e1cc1e03 | APK in commit |
-| 4.9.47 | 175 | 950 769 | `bca044bfec85f63e…` | 068e6bbfd | APK in commit |
-| 4.9.48 | 176 | 950 769 | `ed3c7b84ec6e3f38…` | 134c388b2 | APK in commit |
-| 4.9.49 | 177 | 950 769 | `70f639e13d34fc79…` | b8ba8b467 | APK in commit |
-| 4.9.50 | 178 | 950 769 | `20fad995c67d4bbf…` | 649dd886e | APK in commit |
-| 4.9.51 | 179 | 954 865 | `6d4174051bbb986c…` | 354973a00 | APK in commit |
-| 4.9.52 | 180 | 958 961 | `d9893315c49d8838…` | c8ba8ea75 | APK in commit |
-| 4.9.53 | 181 | 958 961 | `c8a33175c67b9ae6…` | 684b860a8 | APK in commit |
-| 4.9.54 | 182 | 958 961 | `86112636f5320270…` | 7716d52c7 | APK in commit |
-| 4.9.55 | 183 | 958 961 | `0cf67c0c83da09a9…` | 8aba16fe8 | APK in commit |
-| 4.9.56 | 184 | 958 961 | `5aa55c7c293d3679…` | 790574a7b | APK in commit |
-| 4.9.57 | 185 | 958 961 | `64ea314dcee6b36e…` | 1e77c4bb7 | APK in commit |
+`Built` is the newest timestamp inside the APK's own zip entries: written
+by the build rather than by git, so it orders events without proving a
+commit. A `same binary as ...` note means two filenames hold identical
+bytes, so at most one of those labels is a separate build.
+
+| Version | versionCode | Size | SHA-256 | Source commit | Provenance | Built |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4.4.0 | 79 | 806 008 | `554f80b0c347c1a9…` | - | no commit on record (same binary as 4.4.1, 4.5.1) | 2026-11-04 18:10 |
+| 4.4.1 | 79 | 806 008 | `554f80b0c347c1a9…` | - | no commit on record (same binary as 4.4.0, 4.5.1) | 2026-11-04 18:10 |
+| 4.5.1 | 79 | 806 008 | `554f80b0c347c1a9…` | - | no commit on record (same binary as 4.4.0, 4.4.1) | 2026-11-04 18:10 |
+| 4.6.1 | 82 | 839 300 | `a58eef71774c4101…` | - | no commit on record | 2026-11-05 00:08 |
+| 4.6.2 | 83 | 839 300 | `4341d526387e5ad6…` | - | no commit on record | 2026-11-05 00:28 |
+| 4.6.3 | 84 | 839 300 | `2b5f574ad94c27fe…` | - | no commit on record | 2026-11-05 00:47 |
+| 4.6.4 | 85 | 839 300 | `8af8e250075bdedb…` | - | no commit on record | 2026-11-05 01:28 |
+| 4.6.5 | 86 | 839 300 | `78f63c348860ab80…` | - | no commit on record | 2026-11-05 01:36 |
+| 4.6.6 | 87 | 839 300 | `a865ad2affb831c8…` | - | no commit on record | 2026-11-05 01:50 |
+| 4.7.0 | 88 | 843 396 | `41acae2c0e6ca274…` | - | no commit on record | 2026-11-05 02:02 |
+| 4.7.1 | 89 | 843 396 | `658442928671e0f9…` | c4d4691da | APK in commit, another binary | 2026-11-05 02:25 |
+| 4.7.2 | 90 | 843 396 | `dd7301b535b1ed99…` | c4d4691da | bump commit, versionCode matches | 2026-11-05 09:37 |
+| 4.7.3 | 91 | 843 396 | `392664d3116476ce…` | - | no commit on record | 2026-11-05 10:19 |
+| 4.7.4 | 92 | 847 492 | `96e5e6d0af392ee7…` | - | no commit on record | 2026-11-05 10:28 |
+| 4.7.5 | 93 | 847 492 | `442744f83a680f95…` | - | no commit on record | 2026-11-05 10:36 |
+| 4.7.6 | 94 | 847 492 | `af803a7fa9708cce…` | - | no commit on record | 2026-11-05 10:51 |
+| 4.7.7 | 95 | 847 492 | `c0fc486108c3d941…` | - | no commit on record | 2026-11-05 11:45 |
+| 4.7.8 | 96 | 847 492 | `df743e29c84e54de…` | - | no commit on record | 2026-11-05 12:51 |
+| 4.7.9 | 97 | 847 492 | `923c876a1f670ea5…` | - | no commit on record | 2026-11-05 13:52 |
+| 4.7.10 | 98 | 847 492 | `3eed47e1178e406e…` | - | no commit on record | 2026-11-05 14:10 |
+| 4.7.11 | 99 | 851 664 | `477df004ed30221a…` | - | no commit on record | 2026-11-05 14:17 |
+| 4.7.12 | 100 | 851 664 | `2587426f5ad3fbea…` | - | no commit on record | 2026-11-05 14:21 |
+| 4.7.13 | 101 | 851 664 | `3496e3675d72e5e5…` | - | no commit on record | 2026-11-05 14:24 |
+| 4.7.14 | 102 | 851 664 | `5bf90d4e52922290…` | - | no commit on record | 2026-11-05 14:39 |
+| 4.7.15 | 103 | 851 664 | `2073ffe9743c4ba4…` | - | no commit on record | 2026-11-05 14:42 |
+| 4.7.16 | 104 | 851 664 | `9f480a45a8ea098b…` | - | no commit on record | 2026-11-05 14:43 |
+| 4.7.17 | 105 | 851 664 | `95f32b296650ffec…` | - | no commit on record | 2026-11-05 14:44 |
+| 4.7.18 | 106 | 851 664 | `a5428738ed13f6fb…` | - | no commit on record | 2026-11-05 14:45 |
+| 4.7.19 | 107 | 851 664 | `5c03ed464bf318c4…` | - | no commit on record | 2026-11-05 14:50 |
+| 4.7.20 | 108 | 851 664 | `157adb40f02d459f…` | - | no commit on record | 2026-11-05 14:53 |
+| 4.7.21 | 109 | 851 664 | `a34848f876aa56b1…` | - | no commit on record | 2026-11-05 14:56 |
+| 4.7.22 | 110 | 855 760 | `e4837c63058524ea…` | - | no commit on record | 2026-11-05 14:59 |
+| 4.7.23 | 111 | 855 760 | `c0a26b26c715a7da…` | - | no commit on record | 2026-11-05 15:01 |
+| 4.7.24 | 112 | 855 760 | `c8c62d5b565971b9…` | - | no commit on record | 2026-11-05 15:04 |
+| 4.7.25 | 113 | 855 760 | `86d370c4edd6833a…` | - | no commit on record | 2026-11-05 15:08 |
+| 4.7.26 | 114 | 855 760 | `eec23b5849e145f5…` | - | no commit on record | 2026-11-05 15:09 |
+| 4.7.27 | 115 | 855 760 | `c132bcbc34b68644…` | - | no commit on record | 2026-11-05 15:12 |
+| 4.7.28 | 116 | 855 760 | `f99639419b5b8d0d…` | - | no commit on record | 2026-11-05 15:20 |
+| 4.7.29 | 117 | 855 760 | `ecefeab153ea5449…` | - | no commit on record | 2026-11-05 15:21 |
+| 4.8.0 | 118 | 863 952 | `0c40cf7432d0a4b6…` | - | no commit on record | 2026-11-05 15:27 |
+| 4.8.1 | 119 | 863 952 | `dbf0bf3006cd62ff…` | - | no commit on record | 2026-11-05 15:27 |
+| 4.8.2 | 120 | 863 952 | `5970fecd9b9444fe…` | - | no commit on record | 2026-11-05 15:28 |
+| 4.8.3 | 121 | 863 952 | `217b5ab97b037c39…` | - | no commit on record | 2026-11-05 15:31 |
+| 4.8.4 | 122 | 863 952 | `26205251fbdc1ace…` | - | no commit on record | 2026-11-05 15:35 |
+| 4.8.5 | 123 | 863 952 | `6a14589ad711992e…` | - | no commit on record | 2026-11-05 15:36 |
+| 4.8.6 | 124 | 863 952 | `70d92f9d88c89d1c…` | - | no commit on record | 2026-11-05 15:37 |
+| 4.8.7 | 125 | 863 952 | `431864d95c624c7c…` | - | no commit on record | 2026-11-05 15:38 |
+| 4.8.8 | 126 | 863 952 | `291b4743d60fc2e6…` | - | no commit on record | 2026-11-05 15:40 |
+| 4.8.9 | 127 | 868 048 | `75660745763eb741…` | - | no commit on record | 2026-11-05 15:41 |
+| 4.8.10 | 128 | 863 952 | `af13b752100d0c45…` | - | no commit on record | 2026-11-05 15:43 |
+| 4.9.0 | 129 | 868 048 | `9be21921f73caed7…` | - | no commit on record | 2026-11-05 15:45 |
+| 4.9.1 | 130 | 868 048 | `493ae5ce8edca327…` | - | no commit on record | 2026-11-05 15:45 |
+| 4.9.2 | 131 | 868 048 | `bedcecfd0b75a025…` | - | no commit on record | 2026-11-05 15:46 |
+| 4.9.3 | 132 | 868 048 | `0e9738ac92f6c3b2…` | - | no commit on record | 2026-11-05 15:47 |
+| 4.9.4 | 133 | 868 127 | `acad5f291f2b9493…` | - | no commit on record | 2026-11-05 17:00 |
+| 4.9.5 | 134 | 872 223 | `7953cedcf5a06ff8…` | - | no commit on record | 2026-11-05 17:03 |
+| 4.9.6 | 135 | 872 223 | `16d1804aa1ced44e…` | - | no commit on record | 2026-11-05 17:04 |
+| 4.9.7 | 136 | 872 223 | `aa4c17b5cd4caf46…` | - | no commit on record | 2026-11-05 17:05 |
+| 4.9.8 | 137 | 872 223 | `0e737790178d62a0…` | 0b4318443 | APK in commit | 2026-11-05 17:05 |
+| 4.9.9 | 138 | 888 806 | `4246f11c2d745742…` | f31d37119 | APK in commit | 2026-11-05 21:19 |
+| 4.9.10 | 139 | 888 806 | `add7cd668d123014…` | d23570496 | bump commit, versionCode matches | 2026-11-06 18:13 |
+| 4.9.11 | 140 | 901 094 | `8431c1a836b4325e…` | 42b25506b | APK in commit | 2026-11-06 02:33 |
+| 4.9.12 | 141 | 901 094 | `17d4293d73b3557e…` | d578749e0 | APK in commit | 2026-11-06 02:41 |
+| 4.9.13 | 142 | 901 094 | `196a49f633c2d4bb…` | cc905947b | APK in commit | 2026-11-06 03:17 |
+| 4.9.14 | 143 | 901 094 | `fadad99520194fe4…` | 88e2ea369 | APK in commit | 2026-11-06 03:22 |
+| 4.9.15 | 144 | 905 190 | `d3cbd54da8285600…` | 57f4ce44d | APK in commit | 2026-11-06 03:36 |
+| 4.9.16 | 145 | 909 286 | `1084459fdbdc796d…` | 07f4b84c5 | APK in commit | 2026-11-06 04:41 |
+| 4.9.17 | 146 | 913 536 | `b704df0d8b518aac…` | ba1aa6e30 | APK in commit | 2026-11-06 04:55 |
+| 4.9.18 | 147 | 921 882 | `d55d8b993cfa854d…` | 3220f7455 | APK in commit | 2026-11-06 05:09 |
+| 4.9.20 | 148 | 926 054 | `52fcf758e0f82502…` | fe8c65861 | APK in commit | 2026-11-06 05:19 |
+| 4.9.21 | 149 | 926 054 | `434aebd16d1f6b56…` | 26dbf3f8c | APK in commit | 2026-11-06 05:27 |
+| 4.9.22 | 150 | 926 054 | `4500143b5edcfc43…` | b228e7d13 | APK in commit | 2026-11-06 05:35 |
+| 4.9.23 | 151 | 930 150 | `645cd1aef2b8bc02…` | bfc768576 | APK in commit | 2026-11-06 05:56 |
+| 4.9.24 | 152 | 930 150 | `333b4cffb41387ec…` | 410e25931 | APK in commit | 2026-11-06 08:00 |
+| 4.9.25 | 153 | 930 150 | `6b377087810cd63d…` | 98f13356c | APK in commit | 2026-11-06 08:20 |
+| 4.9.26 | 154 | 930 150 | `a0f1bfd355e6c77c…` | 8fc278709 | APK in commit | 2026-11-06 08:29 |
+| 4.9.27 | 155 | 930 150 | `f71212dcd6a5c29d…` | 796fc54c7 | APK in commit | 2026-11-06 08:40 |
+| 4.9.28 | 156 | 930 150 | `021bc55c8c4edf08…` | 8d16d9001 | APK in commit | 2026-11-06 08:52 |
+| 4.9.29 | 157 | 934 246 | `9bb4ec054ba0306d…` | 4974439bc | APK in commit | 2026-11-06 09:01 |
+| 4.9.30 | 158 | 934 315 | `30fbb2072078dd29…` | 6781dbf74 | APK in commit | 2026-11-06 09:35 |
+| 4.9.31 | 159 | 934 315 | `992eafc615457e73…` | 786f7f305 | APK in commit | 2026-11-06 09:47 |
+| 4.9.32 | 160 | 938 481 | `0ff0ef1149cc30d9…` | 64e1acfb4 | APK in commit | 2026-11-06 10:01 |
+| 4.9.33 | 161 | 938 481 | `0a77a1ab3d3001f9…` | b59c1884b | APK in commit | 2026-11-06 10:17 |
+| 4.9.34 | 162 | 942 577 | `792ddb1269a8b7fd…` | 5646ce4d4 | APK in commit | 2026-11-06 10:35 |
+| 4.9.35 | 163 | 946 673 | `b4f59786c62e47cb…` | fa53d71bd | APK in commit | 2026-11-06 10:46 |
+| 4.9.36 | 164 | 946 673 | `390e0b75e59051e0…` | 99eebb94f | APK in commit | 2026-11-06 11:00 |
+| 4.9.37 | 165 | 946 673 | `263491f78b2e58d8…` | 256955d4d | APK in commit | 2026-11-06 11:41 |
+| 4.9.39 | 167 | 950 769 | `536adb6148fc59ce…` | 3c83e5fa2 | APK in commit | 2026-11-06 12:27 |
+| 4.9.40 | 168 | 954 865 | `01c4f794489dc740…` | d4f68496c | APK in commit | 2026-11-06 13:00 |
+| 4.9.41 | 169 | 954 865 | `bee0cf998aacefde…` | 3584e60c4 | APK in commit | 2026-11-06 14:33 |
+| 4.9.42 | 170 | 954 865 | `8d96d7ebb24d6def…` | ec468b29c | APK in commit | 2026-11-06 14:47 |
+| 4.9.43 | 171 | 954 865 | `bee2515fa9650143…` | fe588d3ca | APK in commit | 2026-11-06 14:57 |
+| 4.9.44 | 172 | 954 865 | `687eb051304ce019…` | dcf3f87d4 | APK in commit | 2026-11-06 15:07 |
+| 4.9.46 | 174 | 958 961 | `33c74143b6a20721…` | 1e1cc1e03 | APK in commit | 2026-11-06 15:32 |
+| 4.9.47 | 175 | 950 769 | `bca044bfec85f63e…` | 068e6bbfd | APK in commit | 2026-11-06 16:54 |
+| 4.9.48 | 176 | 950 769 | `ed3c7b84ec6e3f38…` | 134c388b2 | APK in commit | 2026-11-06 17:15 |
+| 4.9.49 | 177 | 950 769 | `70f639e13d34fc79…` | b8ba8b467 | APK in commit | 2026-11-06 17:39 |
+| 4.9.50 | 178 | 950 769 | `20fad995c67d4bbf…` | 649dd886e | APK in commit | 2026-11-06 18:30 |
+| 4.9.51 | 179 | 954 865 | `6d4174051bbb986c…` | 354973a00 | APK in commit | 2026-11-06 19:51 |
+| 4.9.52 | 180 | 958 961 | `d9893315c49d8838…` | c8ba8ea75 | APK in commit | 2026-11-06 20:28 |
+| 4.9.53 | 181 | 958 961 | `c8a33175c67b9ae6…` | 684b860a8 | APK in commit | 2026-11-06 20:40 |
+| 4.9.54 | 182 | 958 961 | `86112636f5320270…` | 7716d52c7 | APK in commit | 2026-11-06 21:07 |
+| 4.9.55 | 183 | 958 961 | `0cf67c0c83da09a9…` | 8aba16fe8 | APK in commit | 2026-11-06 21:30 |
+| 4.9.56 | 184 | 958 961 | `5aa55c7c293d3679…` | 790574a7b | APK in commit | 2026-11-06 21:40 |
+| 4.9.57 | 185 | 958 961 | `64ea314dcee6b36e…` | c206dd010 | APK in commit | 2026-11-07 06:42 |
 
 ## Totals
 
-- APK in commit: 47
+- APK in commit: 46
+- APK in commit, another binary: 1
 - bump commit, versionCode matches: 2
 - bump commit, versionCode differs: 0
 - no commit on record: 56
+- one binary under 3 names: 4.4.0, 4.4.1, 4.5.1
