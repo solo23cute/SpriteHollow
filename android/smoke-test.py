@@ -280,6 +280,31 @@ BOOT_PREVIEW_JS = (
     " })()"
 )
 
+# A loader pattern previews the Hollow loading screen without closing the sheet,
+# so two quick picks exercise the same double-overlay path the title preview had.
+BOOT_LOADER_JS = (
+    "(() => {"
+    # The app also puts data-loader on <body> for the theme, so read the picker.
+    " const wrap = document.querySelector('[data-loaders]');"
+    " const btns = wrap ? [...wrap.querySelectorAll('[data-loader]')] : [];"
+    " if (!btns.length) return { missing: true, buttons: 0 };"
+    " const before = String((state.theme || {}).loader || '');"
+    " const other = btns.find(b => b.dataset.loader !== before) || btns[btns.length - 1];"
+    " btns[0].click();"
+    # The first click rebuilds the picker, so ask the live wrap for the other one.
+    " const pick = document.querySelector('[data-loaders] [data-loader=' + other.dataset.loader + ']');"
+    " (pick || other).click();"
+    " return {"
+    "   missing: false,"
+    "   buttons: document.querySelectorAll('[data-loaders] [data-loader]').length,"
+    "   before,"
+    "   after: String((state.theme || {}).loader || ''),"
+    "   cards: document.querySelectorAll('.load-screen').length,"
+    "   sheets: document.querySelectorAll('.sheet').length"
+    " };"
+    " })()"
+)
+
 BOOT_LOADING_JS = (
     "(() => ({"
     " boot: !!document.querySelector('.boot-screen'),"
@@ -528,6 +553,18 @@ def verdict(name, data):
                 bad.append('boot splash is not waiting for a tap')
             if not data.get('ready'):
                 bad.append('boot splash never reached its ready state')
+            loader = data.get('loader') or {}
+            if loader.get('missing'):
+                bad.append('loader patterns missing from the personaliser')
+            else:
+                if (loader.get('cards') or 0) > 1 or (loader.get('cardsLater') or 0) > 1:
+                    bad.append('loading screen stacked on a loader preview')
+                if (loader.get('sheets') or 0) != 1:
+                    bad.append('loader preview closed the studio sheet')
+                # A selector that silently matches nothing would make this pass
+                # vacuously, so the pick has to change the chosen pattern.
+                if not loader.get('after') or loader.get('after') == loader.get('before'):
+                    bad.append('loader preview did not take effect')
             loading = data.get('loading') or {}
             if not loading.get('load'):
                 bad.append('splash never reached the Hollow loading card')
@@ -835,7 +872,21 @@ def main():
                     break
                 time.sleep(0.4)
             time.sleep(0.5)
+            # Two loader patterns picked back to back must leave one card, not two.
+            saved_loader = c.eval("(state.theme || {}).loader || ''")
+            loader = c.eval(BOOT_LOADER_JS)
+            time.sleep(0.35)
+            loader['cardsLater'] = c.eval("document.querySelectorAll('.load-screen').length")
+            for _ in range(24):
+                if not c.eval("!!document.querySelector('.load-screen')"):
+                    break
+                time.sleep(0.25)
+            if saved_loader:
+                c.eval("try { Actions.setTheme({ loader: %s });"
+                       " if (typeof applyTheme === 'function') applyTheme(); } catch (e) {}"
+                       % json.dumps(saved_loader))
             data = c.eval(BOOT_PREVIEW_JS)
+            data['loader'] = loader
             # The splash's star sky is placed at random on every render, like the
             # home particle layer, so settle it on Ready and drop the sky before the
             # capture; otherwise the release comparison reports false drift.
