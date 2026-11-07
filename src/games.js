@@ -23,6 +23,7 @@ function gameOverlayShell(kind) {
         <div class="tiny muted">${info.tag}</div>
       </div>
       <button class="icon-btn layout-toggle" data-layout-toggle aria-label="Layout debug" title="Layout debug">⤢</button>
+      <button class="icon-btn" data-fullscreen aria-label="Fullscreen" title="Fullscreen">⛶</button>
       <div class="gstat"><b data-score>0</b><span>Score</span></div>
     </div>
     <div class="game-board" data-board></div>
@@ -42,6 +43,40 @@ function gameOverlayShell(kind) {
   });
   let closed = false;
   let cleanup = [];
+  /* Fullscreen lives in the shared shell, so every mini game gets it. */
+  const fsBtn = wrap.querySelector('[data-fullscreen]');
+  const fsActive = () => document.fullscreenElement === wrap || document.webkitFullscreenElement === wrap;
+  const syncFs = () => {
+    const on = fsActive();
+    fsBtn.classList.toggle('on', on);
+    fsBtn.textContent = on ? '⤡' : '⛶';
+    fsBtn.setAttribute('aria-label', on ? 'Leave fullscreen' : 'Fullscreen');
+  };
+  if (!(wrap.requestFullscreen || wrap.webkitRequestFullscreen)) fsBtn.style.display = 'none';
+  fsBtn.addEventListener('click', () => {
+    try {
+      if (fsActive()) {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else if (wrap.requestFullscreen) {
+        wrap.requestFullscreen().catch(() => toast('This device would not go fullscreen.', '⛶'));
+      } else if (wrap.webkitRequestFullscreen) {
+        wrap.webkitRequestFullscreen();
+      }
+    } catch { toast('This device would not go fullscreen.', '⛶'); }
+  });
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  cleanup.push(() => {
+    document.removeEventListener('fullscreenchange', syncFs);
+    document.removeEventListener('webkitfullscreenchange', syncFs);
+    if (fsActive()) {
+      try {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch { /* ignore */ }
+    }
+  });
   const close = () => {
     if (closed) return;
     closed = true;
@@ -919,5 +954,11 @@ function openGame(kind) {
   else if (kind === 'maze') openMazeGame();
   else if (kind === 'tower') openTowerGame();
   else if (typeof CASH_GAME_KEYS !== 'undefined' && CASH_GAME_KEYS.includes(kind)) openCashGame(kind);
+  else if (kind === 'kitchen') openKitchenGame();
+  else if (kind === 'smoothie') openSmoothieGame();
+  else if (kind === 'musicjam') openMusicJamGame();
+  else if (kind === 'eggarcade') openEggArcadeGame();
+  else if (kind === 'barrage') openBarrageGame();
+  else if (kind === 'spa') openSpaGame();
   else if (typeof openSeasonalGame === 'function') openSeasonalGame(kind);
 }

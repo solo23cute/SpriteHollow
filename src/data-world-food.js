@@ -114,7 +114,25 @@ const WORLD_FOODS = {
   anzac: { id: 'anzac', name: 'Anzac Biscuit', emoji: '🍪', price: 7, hunger: 14, joy: 16, energy: 4, xp: 8, desc: '+14 food · +16 joy', cat: 'treat', region: 'oceania' },
   kumara: { id: 'kumara', name: 'Kumara Mash', emoji: '🍠', price: 8, hunger: 24, joy: 8, energy: 6, xp: 8, desc: '+24 food · +8 rest', cat: 'veg', region: 'oceania' },
   snag: { id: 'snag', name: 'Sausage Sizzle', emoji: '🌭', price: 12, hunger: 34, joy: 10, clean: -2, xp: 11, desc: '+34 food · +10 joy', cat: 'meat', region: 'oceania' },
-  kiwifruit: { id: 'kiwifruit', name: 'Kiwi Fruit', emoji: '🥝', price: 5, hunger: 20, joy: 6, clean: 4, xp: 6, desc: '+20 food · +6 joy', cat: 'produce', region: 'oceania' },
+  kiwifruit: { id: 'kiwifruit', name: 'Kiwi Fruit', emoji: '🥝', price: 5, hunger: 20, joy: 6, clean: 4, xp: 6, desc: '+20 food · +6 joy', cat: 'produce', region: 'oceania' },  nyamachoma: { id: 'nyamachoma', name: 'Nyama Choma', emoji: '🍖', price: 17, hunger: 46, joy: 12, energy: 6, xp: 15, desc: '+46 food · +12 joy', cat: 'meat', region: 'africa' },
+  chapati: { id: 'chapati', name: 'Chapati', emoji: '🫓', price: 8, hunger: 24, joy: 10, energy: 8, xp: 9, desc: '+24 food · +10 joy', cat: 'meal', region: 'africa' },
+  mandazi: { id: 'mandazi', name: 'Mandazi', emoji: '🍩', price: 7, hunger: 14, joy: 20, xp: 8, desc: '+14 food · +20 joy', cat: 'dessert', region: 'africa' },
+  tonkotsu: { id: 'tonkotsu', name: 'Tonkotsu Ramen', emoji: '🍜', price: 18, hunger: 54, joy: 12, energy: 10, xp: 16, desc: '+54 food · +12 joy', cat: 'meal', region: 'asia' },
+  onigiri: { id: 'onigiri', name: 'Onigiri', emoji: '🍙', price: 7, hunger: 22, joy: 10, energy: 6, xp: 8, desc: '+22 food · +10 joy', cat: 'meal', region: 'asia' },
+  bubbletea: { id: 'bubbletea', name: 'Bubble Tea', emoji: '🧋', price: 9, energy: 20, joy: 22, clean: 2, xp: 10, desc: '+20 rest · +22 joy', cat: 'drink', region: 'asia' },
+  musakhan: { id: 'musakhan', name: 'Musakhan', emoji: '🍗', price: 17, hunger: 50, joy: 10, energy: 6, xp: 15, desc: '+50 food · +10 joy', cat: 'meal', region: 'middleeast' },
+  labneh: { id: 'labneh', name: 'Labneh Bowl', emoji: '🥣', price: 8, hunger: 20, joy: 10, clean: 6, xp: 7, desc: '+20 food · +10 joy', cat: 'veg', region: 'middleeast' },
+  margherita: { id: 'margherita', name: 'Margherita Pizza', emoji: '🍕', price: 16, hunger: 50, joy: 14, energy: 8, xp: 14, desc: '+50 food · +14 joy', cat: 'meal', region: 'europe' },
+  gelato: { id: 'gelato', name: 'Gelato', emoji: '🍨', price: 9, hunger: 18, joy: 24, clean: -2, xp: 10, desc: '+18 food · +24 joy', cat: 'dessert', region: 'europe' },
+  raclette: { id: 'raclette', name: 'Raclette', emoji: '🧀', price: 18, hunger: 52, joy: 12, energy: 8, xp: 16, desc: '+52 food · +12 joy', cat: 'meal', region: 'europe' },
+  tacos: { id: 'tacos', name: 'Tacos al Pastor', emoji: '🌮', price: 13, hunger: 40, joy: 14, energy: 6, xp: 12, desc: '+40 food · +14 joy', cat: 'meal', region: 'latin' },
+  horchata: { id: 'horchata', name: 'Horchata', emoji: '🥛', price: 7, energy: 18, joy: 16, clean: 4, xp: 8, desc: '+18 rest · +16 joy', cat: 'drink', region: 'latin' },
+  tresleches: { id: 'tresleches', name: 'Tres Leches', emoji: '🍰', price: 10, hunger: 24, joy: 26, xp: 11, desc: '+24 food · +26 joy', cat: 'dessert', region: 'latin' },
+  philly: { id: 'philly', name: 'Philly Cheesesteak', emoji: '🥖', price: 15, hunger: 46, joy: 12, energy: 6, xp: 13, desc: '+46 food · +12 joy', cat: 'meal', region: 'northamerica' },
+  smores: { id: 'smores', name: "S'mores", emoji: '🍫', price: 6, hunger: 12, joy: 20, xp: 7, desc: '+12 food · +20 joy', cat: 'treat', region: 'northamerica' },
+  patty: { id: 'patty', name: 'Jamaican Beef Patty', emoji: '🥟', price: 9, hunger: 28, joy: 14, xp: 9, desc: '+28 food · +14 joy', cat: 'treat', region: 'caribbean' },
+  cocobread: { id: 'cocobread', name: 'Coconut Bread', emoji: '🍞', price: 10, hunger: 28, joy: 16, energy: 6, xp: 10, desc: '+28 food · +16 joy', cat: 'meal', region: 'caribbean' },
+  hokeypokey: { id: 'hokeypokey', name: 'Hokey Pokey', emoji: '🍦', price: 9, hunger: 18, joy: 24, xp: 10, desc: '+18 food · +24 joy', cat: 'dessert', region: 'oceania' },
 };
 
 const WORLD_FOOD_KEYS = Object.keys(WORLD_FOODS);
@@ -151,7 +169,14 @@ const WORLD_FOOD_DIET = {
   meatpieaus: { path: 'hearty', gain: 2 }, pavlova: { path: 'sweet', gain: 2 }, lamington: { path: 'sweet', gain: 2 },
   hangi: { path: 'hearty', gain: 2 }, kokoda: { path: 'wild', gain: 1 }, fairybread: { path: 'sweet', gain: 2 },
   barramundi: { path: 'wild', gain: 1 }, damper: { path: 'hearty', gain: 1 }, anzac: { path: 'hearty', gain: 1 },
-  kumara: { path: 'hearty', gain: 1 }, snag: { path: 'hearty', gain: 2 }, kiwifruit: { path: 'wild', gain: 1 },
+  kumara: { path: 'hearty', gain: 1 }, snag: { path: 'hearty', gain: 2 }, kiwifruit: { path: 'wild', gain: 1 },  nyamachoma: { path: 'hearty', gain: 2 }, chapati: { path: 'hearty', gain: 1 }, mandazi: { path: 'sweet', gain: 2 },
+  tonkotsu: { path: 'hearty', gain: 2 }, onigiri: { path: 'hearty', gain: 1 }, bubbletea: { path: 'sweet', gain: 1 },
+  musakhan: { path: 'hearty', gain: 2 }, labneh: { path: 'wild', gain: 1 },
+  margherita: { path: 'hearty', gain: 2 }, gelato: { path: 'sweet', gain: 2 }, raclette: { path: 'hearty', gain: 2 },
+  tacos: { path: 'hearty', gain: 2 }, horchata: { path: 'sweet', gain: 1 }, tresleches: { path: 'sweet', gain: 2 },
+  philly: { path: 'hearty', gain: 2 }, smores: { path: 'sweet', gain: 2 },
+  patty: { path: 'hearty', gain: 1 }, cocobread: { path: 'hearty', gain: 1 },
+  hokeypokey: { path: 'sweet', gain: 2 },
 };
 
 Object.assign(FOODS, WORLD_FOODS);

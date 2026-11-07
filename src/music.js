@@ -107,3 +107,35 @@ const WeatherSound = {
     this.key = null;
   },
 };
+/* The arcade bed: a fast pentatonic arpeggio over a pumping bass, started while
+   a rhythm game runs. Synthesized, so it ships no audio files. */
+Object.assign(Music, {
+  hypeTimer: null,
+  hypeStep: 0,
+  startHype() {
+    if (this.hypeTimer || !this.enabled()) return;
+    if (typeof Sfx === 'undefined' || typeof Sfx.tone !== 'function') return;
+    Sfx.init();
+    if (!Sfx.ctx) return;
+    this.stop();
+    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+    const bass = [130.81, 146.83, 164.81, 196];
+    const play = () => {
+      if (!this.enabled()) return this.stopHype();
+      const vol = Math.max(0.4, this.volume());
+      const step = this.hypeStep++;
+      const note = scale[(step * 3) % scale.length];
+      Sfx.tone(note, 0.14, 'triangle', 0.03 * vol);
+      Sfx.tone(note / 2, 0.1, 'square', 0.008 * vol, 0.02);
+      Sfx.tone(bass[Math.floor(step / 4) % bass.length], 0.24, 'sawtooth', 0.014 * vol);
+      if (step % 4 === 0) Sfx.tone(64, 0.16, 'sine', 0.05 * vol);
+      if (step % 4 === 2) Sfx.tone(2400, 0.04, 'square', 0.012 * vol);
+    };
+    play();
+    this.hypeTimer = setInterval(play, 200);
+  },
+  stopHype() {
+    if (this.hypeTimer) clearInterval(this.hypeTimer);
+    this.hypeTimer = null;
+  },
+});

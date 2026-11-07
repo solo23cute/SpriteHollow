@@ -864,7 +864,7 @@ const WIKI_GUIDES = [
     summary: `${FOOD_KEYS.length - 1} market foods, the gift-only Starpath Feast, ${SNACK_KEYS.length} free snacks, and warm clothes.`,
     body: () => `<p class="wiki-lede">The feed sheet has two food sources: the <b>market</b>, where you spend coins, and the <b>pantry</b>, where bought food waits.</p>
       <h3>Market & pantry</h3>
-      <p>The guide lists <b>${FOOD_KEYS.length} foods</b> across seven categories: <b>produce, meat, vegetables, drinks, desserts, meals, and treats</b>. ${FOOD_KEYS.length - 1} are market stock; the extra entry is the arcade-only <b>Starpath Feast</b>. Feeding from the pantry consumes the item and builds diet affinities toward evolution. The <b>World Kitchen</b> guide groups 96 of them by region, while the <b>Anime & Trainer Kitchen</b> covers the newest menu.</p>
+      <p>The guide lists <b>${FOOD_KEYS.length} foods</b> across seven categories: <b>produce, meat, vegetables, drinks, desserts, meals, and treats</b>. ${FOOD_KEYS.length - 1} are market stock; the extra entry is the arcade-only <b>Starpath Feast</b>. Feeding from the pantry consumes the item and builds diet affinities toward evolution. The <b>World Kitchen</b> guide groups ${WORLD_FOOD_KEYS.length} of them by region, while the <b>Anime & Trainer Kitchen</b> covers the newest menu.</p>
       <p>The <b>Starpath Feast</b> comes from arcade bonus gifts and month gifts. It advances the active sprite to its next growth milestone (5, 10, 100, 250, 500, or 1,000) and is not sold in the market.</p>
       <p>The full <b>Food &amp; snacks</b> guide lives on the Sprites screen. It lists every item with its effects, diet affinity, source, pantry count, and monthly-crate lock status.</p>
       <h3>Snacks</h3>

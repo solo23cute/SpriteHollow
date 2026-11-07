@@ -1981,6 +1981,34 @@ const Actions = {
     };
   },
 
+  claimPassTier({ coins = 0, xp = 0, joy = 0, food = 0, snack = 0, feast = 0 } = {}) {
+    const s = activeSprite();
+    const payout = Math.max(0, Math.floor(Number(coins) || 0));
+    addCoinsRaw(payout);
+    const foods = [];
+    const availableFoods = typeof unlockedFoodKeys === 'function' ? unlockedFoodKeys() : (typeof FOOD_KEYS !== 'undefined' ? FOOD_KEYS : []);
+    for (let i = 0; i < (Number(food) || 0) && availableFoods.length; i += 1) {
+      const key = pick(availableFoods);
+      if (key) { addFoodRaw(key, 1); foods.push(key); }
+    }
+    const snacks = [];
+    if (typeof SNACK_KEYS !== 'undefined' && SNACK_KEYS.length) {
+      for (let i = 0; i < (Number(snack) || 0); i += 1) {
+        const key = pick(SNACK_KEYS);
+        addSnackRaw(key, 1);
+        snacks.push(key);
+      }
+    }
+    const feasts = Math.max(0, Math.floor(Number(feast) || 0));
+    if (feasts && typeof STARPATH_FOOD_ID !== 'undefined') addFoodRaw(STARPATH_FOOD_ID, feasts);
+    if (s) {
+      s.needs.joy = clamp(s.needs.joy + Math.max(0, Number(joy) || 0));
+      if (xp) addXpRaw(s, Math.max(1, Number(xp) || 0) * 4);
+    }
+    commit('passTier', { coins: payout, foods, snacks, feasts });
+    return { coins: payout, foods, snacks, feasts };
+  },
+
   finishWalk({ route = 'walk', score = 0, distance = 0, coins = 0, xp = 0, bond = 0, joy = 12, giftTokens = 0 } = {}) {
     const s = activeSprite();
     if (!s || s.stage === 'egg') return { ok: false, reason: 'sprite' };

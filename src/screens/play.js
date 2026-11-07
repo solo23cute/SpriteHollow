@@ -116,6 +116,7 @@ function playScreen(root) {
       </div>
       <div class="arcade-bar"><i style="width:${Math.round(((careTokens % careEvery) / careEvery) * 100)}%"></i></div>
     </div>
+    ${typeof battlePassHTML === 'function' ? battlePassHTML() : ''}
     <div class="arcade-hub">
       <div class="between" style="align-items:flex-start">
         <div>
@@ -191,6 +192,24 @@ function playScreen(root) {
     if (res.feast) message += ` · 🌟 ${FOODS[STARPATH_FOOD_ID].name}`;
     toast(message, '🎁');
     App.refresh();
+  });
+
+  root.querySelectorAll('[data-pass-claim]').forEach((btn) => {
+    btn.addEventListener('click', (event) => {
+      const res = claimBattlePassTier(Number(btn.dataset.passClaim));
+      if (!res.ok) {
+        toast(res.reason === 'claimed'
+          ? 'That tier is already claimed.'
+          : `Play ${Math.max(0, (res.need || 0) - (res.played || 0))} more games to unlock this tier.`, '🎟️');
+        return;
+      }
+      Sfx.win();
+      burstOn(event.currentTarget, ['🎟️', '🪙', '✨'], 9);
+      let message = `+${res.payout.coins} coins · ${res.tier.label}`;
+      if (res.payout.feasts) message += ` · 🌟 ${res.payout.feasts} Starpath Feast`;
+      toast(message, '🎟️');
+      App.refresh();
+    });
   });
 
   root.querySelectorAll('[data-month-gift]').forEach((btn) => {

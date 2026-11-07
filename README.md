@@ -1,6 +1,6 @@
 ## Release builds
 
-- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.59` / `versionCode 187` as of the newest entry below).
+- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.60` / `versionCode 188` as of the newest entry below).
 - **Per-version archives stay local.** `SpriteHollow-v<version>-release.apk` files are matched by `.gitignore` (`SpriteHollow-v*-release.apk`) and are never pushed, so each release does not add roughly 850 KB of superseded binaries to history. The `v4.5.1`, `v4.7.1` and `v4.9.8` archives predate that rule and are still tracked; delete them deliberately if you want one policy everywhere.
 - **Root-level QA screenshots are ignored too** (`/*.png` in `.gitignore`). Captures taken while testing sit at the repo root and stay local; shipped art lives under `assets/` and `src/`.
 - **Releases are tagged** `v<versionName>` (for example `v4.9.46`) at the commit that holds the matching `SpriteHollow-release.apk`, so the source and the binary can be checked out together. Rename a mistaken tag on both ends (`git tag -d <tag>` and `git push origin :refs/tags/<tag>`) before creating the new one.
@@ -20,6 +20,8 @@
 `android/smoke-test.py` automates that list against the running app: it navigates the WebView over its devtools socket, reads the same boxes, saves one screenshot per screen and exits non-zero on a clip. `python android/smoke-test.py` checks every screen at phone size; `--width 800 --height 1280 --screens home,nest,studio` checks tablet metrics, and `--shots` changes the screenshot prefix. The studio pass adds a waiting egg and scrolls the sheet to the egg decorator, so the card sits inside the visual gate instead of above it, and fails the run if the card is unframed or empty. A `wheel` pass frames the personaliser and checks its colour wheel canvas, five slots, hex readout and marker; short screens skip it, because the compact personaliser hides the wheel there. A `boot` pass replays the studio's title preview, tapping through the splash and the Hollow loading card, and fails if the studio sheet is left behind, if the splash stops waiting for a tap, or if the app does not land back on the Hollow. It also picks two loader patterns back to back, which must leave one loading card rather than two.
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
+
+## 4.9.60 Add food, rhythm and arcade mini games with a weekly battle pass, fullscreen and 19 world dishes
 
 ## 4.9.59 Keep saves local with Cloud Sync switched off
 

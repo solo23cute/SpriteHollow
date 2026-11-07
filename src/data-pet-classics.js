@@ -130,6 +130,7 @@ if (typeof ELEMENT_KEYS !== 'undefined') ELEMENT_KEYS.push(...Object.keys(PET_CL
 /* Every virtual-pet mini-game, grouped in the Activities hub. Keep this list in
    one place so the menu, the tag rows, and the classic list stay in sync. */
 const PET_GAME_KEYS = [
+  'spa',
   'surfer', 'candydrop', 'talkecho', 'genehatch',
   'flappypet', 'petpairs', 'petclean', 'petslice',
   'eggsort', 'nestdefense', 'eggpaint', 'eggtap',
