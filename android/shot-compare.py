@@ -17,12 +17,13 @@ removed screens never fail the limit: those are deliberate content changes.
 import base64
 import html
 import io
+import json
 import os
 import re
 import sys
 
 try:
-    from PIL import Image, ImageChops
+    from PIL import Image, ImageChops, ImageDraw
 except ImportError:
     sys.exit('Pillow is required: pip install pillow')
 
@@ -82,8 +83,37 @@ def thumbnail(img):
     return img.resize((THUMB_WIDTH, height), Image.LANCZOS)
 
 
-def differences(before, after):
+def load_masks(directory):
+    """Volatile rectangles recorded by smoke-test.py, keyed (size, screen)."""
+    masks = {}
+    for name in sorted(os.listdir(directory)):
+        if not name.endswith('-mask.json'):
+            continue
+        try:
+            with open(os.path.join(directory, name), encoding='utf-8') as handle:
+                data = json.load(handle)
+        except (OSError, ValueError):
+            continue
+        for key, rects in (data or {}).items():
+            screen, _, size = str(key).partition('|')
+            masks.setdefault((size, screen), []).extend(r for r in rects if len(r) == 4)
+    return masks
+
+
+def masked(img, rects):
+    """Paint live-state regions flat so they cannot count as drift."""
+    if not rects:
+        return img
+    img = img.convert('RGB').copy()
+    draw = ImageDraw.Draw(img)
+    for x, y, width, height in rects:
+        draw.rectangle([x, y, x + width - 1, y + height - 1], fill=(20, 16, 25))
+    return img
+
+
+def differences(before, after, rects=()):
     """Changed-pixel percentage plus an image marking where it changed."""
+    before, after = masked(before, rects), masked(after, rects)
     if after.size != before.size:
         after = after.resize(before.size, Image.LANCZOS)
     delta = ImageChops.difference(before.convert('RGB'), after.convert('RGB')).convert('L')
@@ -121,12 +151,14 @@ def main():
     out_dir = options.get('out') or os.path.join('qa', 'compare', '%s-vs-%s' % (before_label, after_label))
 
     before, after = index_archive(before_dir), index_archive(after_dir)
+    mask_before, mask_after = load_masks(before_dir), load_masks(after_dir)
     if not before or not after:
         sys.exit('No captures found in %s or %s' % (before_dir, after_dir))
     os.makedirs(out_dir, exist_ok=True)
 
     articles = {}
     changes = []
+    ignored = 0
     counts = {'changed': 0, 'added': 0, 'removed': 0, 'same': 0}
     for key in sorted(set(before) | set(after)):
         size, screen = key
@@ -138,12 +170,17 @@ def main():
             state, badge = 'removed', 'removed'
         else:
             with Image.open(before[key]) as a_img, Image.open(after[key]) as b_img:
-                percent, highlight = differences(a_img, b_img)
+                # Either side may carry the mask; the geometry is shared per size.
+                rects = mask_after.get(key) or mask_before.get(key) or []
+                percent, highlight = differences(a_img, b_img, rects)
+                ignored += len(rects)
                 parts.append(figure(a_img, before_label, '%s %s' % (before_label, screen)))
                 parts.append(figure(b_img, after_label, '%s %s' % (after_label, screen)))
                 marked = thumbnail(highlight)
             state = 'changed' if percent >= threshold else 'same'
             badge = 'unchanged' if state == 'same' else 'changed · %.2f%%' % percent
+            if rects:
+                badge += ' · %d live region%s ignored' % (len(rects), '' if len(rects) == 1 else 's')
             if state == 'changed':
                 parts.append(figure(marked, 'differences', 'differences %s' % screen))
         if key not in before:
@@ -190,9 +227,10 @@ def main():
     with open(out, 'w', encoding='utf-8', newline='\n') as handle:
         handle.write(page)
     peak = max([percent for _, _, _, percent in changes if percent is not None] or [0.0])
-    print('%s (%d compared, %d changed, %d added, %d removed, peak %.2f%%, %d KB)'
+    print('%s (%d compared, %d changed, %d added, %d removed, peak %.2f%%, %d KB%s)'
           % (out, counts['changed'] + counts['same'], counts['changed'], counts['added'],
-             counts['removed'], peak, os.path.getsize(out) // 1024))
+             counts['removed'], peak, os.path.getsize(out) // 1024,
+             ', %d live region%s ignored' % (ignored, '' if ignored == 1 else 's') if ignored else ''))
 
     limit = options.get('fail-over')
     if limit in (None, ''):

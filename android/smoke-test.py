@@ -319,6 +319,61 @@ SEED_JS = (
 )
 
 
+# Home renders live state (needs drain, weather cycles, sprites roam, the daily
+# countdown ticks), so two captures of an unchanged build differ. Freeze what can
+# be frozen, and let the comparison mask the regions that stay volatile.
+FREEZE_JS = (
+    "(() => {"
+    " if (typeof state !== 'object') return 'no-state';"
+    " const s = (state.sprites || []).find(x => x.id === state.activeId) || (state.sprites || [])[0];"
+    " if (!s) return 'no-sprite';"
+    " s.needs = { hunger: 80, energy: 80, joy: 80, clean: 80 };"
+    " s.asleep = false;"
+    " state.world = { ...(state.world || {}), weather: 'clear', season: 'spring', climate: 'temperate' };"
+    " state.gift = null;"
+    " try { timePhase = () => ({ key: 'day', label: 'Day', icon: 'Sun' }); } catch (e) {}"
+    " if (!document.getElementById('sh-freeze')) {"
+    "   const style = document.createElement('style');"
+    "   style.id = 'sh-freeze';"
+    "   style.textContent = '*,*::before,*::after{animation:none!important;"
+    "transition:none!important}';"
+    "   document.head.appendChild(style);"
+    " }"
+    " try { App.go('hollow'); } catch (e) {}"
+    " return 'frozen';"
+    " })()"
+)
+
+# The reset countdown only repaints on a timer, so pin its text after the render.
+PIN_COUNTDOWN_JS = (
+    "(() => {"
+    " const stats = document.querySelectorAll('[data-hollow-summary] .hs-stat');"
+    " if (stats.length < 2) return 'no-summary';"
+    " stats[1].innerHTML = '<b>\u23f3 12h 0m</b> to daily reset';"
+    " return 'pinned';"
+    " })()"
+)
+
+# Exact rectangles of the live-state regions, measured in the page rather than
+# guessed as fractions of the image, so the comparison can skip just these.
+MASK_JS = (
+    "(() => {"
+    " const selectors = ['[data-needs]', '[data-hollow-summary]', '[data-mood]',"
+    "   '[data-weather]', '[data-world]', '[data-gift-chip]', '[data-stage]'];"
+    " const rects = [];"
+    " selectors.forEach((sel) => {"
+    "   const el = document.querySelector(sel);"
+    "   if (!el) return;"
+    "   const b = el.getBoundingClientRect();"
+    "   if (b.width < 1 || b.height < 1) return;"
+    "   rects.push([Math.max(0, Math.floor(b.x)), Math.max(0, Math.floor(b.y)),"
+    "     Math.ceil(b.width), Math.ceil(b.height)]);"
+    " });"
+    " return rects;"
+    " })()"
+)
+
+
 def main():
     ap = argparse.ArgumentParser(description='Smoke-test the Sprite Hollow app UI.')
     ap.add_argument('--width', type=int, default=DEFAULT_WIDTH)
@@ -331,6 +386,8 @@ def main():
     ap.add_argument('--no-shots', action='store_true')
     ap.add_argument('--ignore-console', action='store_true',
                     help='do not fail on console errors')
+    ap.add_argument('--no-freeze', action='store_true',
+                    help='leave live game state alone instead of pinning it for the shots')
     args = ap.parse_args()
 
     if not args.no_shots:
@@ -361,8 +418,11 @@ def main():
            {'width': args.width, 'height': args.height, 'deviceScaleFactor': 1, 'mobile': True})
     c.eval("document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
     print('viewport: %dx%d' % (args.width, args.height))
+    if not args.no_freeze:
+        print('freeze:', c.eval(FREEZE_JS))
 
     results = []
+    masks = {}
     for name in wanted:
         c.label = name
         if name == 'studio':
@@ -381,7 +441,12 @@ def main():
                     break
                 time.sleep(0.4)
             time.sleep(1.3)
+            if name == 'home' and not args.no_freeze:
+                c.eval(PIN_COUNTDOWN_JS)
+                time.sleep(0.3)
             data = c.eval(js)
+        if name == 'home':
+            masks['home|%dx%d' % (args.width, args.height)] = c.eval(MASK_JS)
         shot = None
         if not args.no_shots:
             path = '%s-%s-%dx%d.png' % (args.shots, name, args.width, args.height)
@@ -393,6 +458,20 @@ def main():
                    "document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
 
     c.call('Emulation.clearDeviceMetricsOverride')
+    if not args.no_shots and masks:
+        # The release gate runs once per size into the same prefix, so merge
+        # rather than overwrite: every size needs its own mask to be compared.
+        path = '%s-mask.json' % args.shots
+        merged = {}
+        if os.path.exists(path):
+            try:
+                with open(path, encoding='utf-8') as fh:
+                    merged = json.load(fh) or {}
+            except (OSError, ValueError):
+                merged = {}
+        merged.update(masks)
+        with open(path, 'w', encoding='utf-8') as fh:
+            json.dump(merged, fh, indent=1, sort_keys=True)
 
     print('\n== console errors ==')
     if c.events:
