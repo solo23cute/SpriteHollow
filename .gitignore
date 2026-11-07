@@ -3,6 +3,18 @@ android/assets/
 android/debug.keystore
 android/release.keystore
 android/release-key.properties
+
+# Firebase Admin service-account keys grant full project access (they bypass
+# Firestore rules), so they must never be committed. The console names
+# downloads <project>-firebase-adminsdk-<hash>.json; keep the common local
+# names covered too. Note this is NOT google-services.json, which is the
+# public client config and is tracked on purpose.
+*-firebase-adminsdk-*.json
+*adminsdk*.json
+serviceAccountKey.json
+service-account-key.json
+serviceAccount.json
+service-account.json
 *.idsig
 apk-*.png
 apk-check*.png
