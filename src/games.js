@@ -118,88 +118,149 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0 }) {
 function openCatchGame() {
   const shell = gameOverlayShell('catch');
   const { board } = shell;
-  board.innerHTML = `<div class="game-msg"><div><h3>Catch the treats!</h3><p>Tap snacks before they land. Avoid pebbles.</p></div></div>
-    <div class="catch-zone"></div>${gameMiniSprite()}`;
-  const zone = board.querySelector('.catch-zone');
+  board.innerHTML = `<div class="game-msg"><div><h3>Catch the treats!</h3><p>Slide the basket under the snacks. Chained catches are worth more.</p></div></div>
+    <div class="catch-zone" data-catch-zone></div>
+    <div class="catch-basket" data-catch-basket aria-hidden="true"><span>🧺</span></div>
+    <div class="catch-move">
+      <button class="catch-arrow" type="button" data-catch-left aria-label="Move the basket left">◀</button>
+      <span class="tiny muted" data-catch-combo>Combo ×1</span>
+      <button class="catch-arrow" type="button" data-catch-right aria-label="Move the basket right">▶</button>
+    </div>${gameMiniSprite()}`;
+  const zone = board.querySelector('[data-catch-zone]');
+  const basket = board.querySelector('[data-catch-basket]');
+  const comboEl = board.querySelector('[data-catch-combo]');
   const treats = ['🍓', '🍯', '🍭', '🍰', '🍒', '🥝'];
   const bombs = ['🪨', '🌰', '🦴'];
+  const DURATION = 20000;
+  const CATCH_LINE = 84;
+  const HALF_WIDTH = 12;
   let score = 0;
   let running = true;
   let items = [];
   let lastSpawn = 0;
   let startedAt = performance.now();
-  const DURATION = 20000;
-  const stateObj = { score };
+  let basketX = 50;
+  let targetX = 50;
+  let combo = 0;
+  let longest = 0;
+  let raf = 0;
+  let last = performance.now();
 
   setTimeout(() => {
     const msg = board.querySelector('.game-msg');
     if (msg) msg.remove();
-  }, 1300);
+  }, 1600);
+
+  function multiplier() {
+    return Math.min(4, 1 + Math.floor(combo / 2));
+  }
+
+  function paintCombo() {
+    comboEl.textContent = `Combo ×${multiplier()}`;
+    comboEl.classList.toggle('hot', combo >= 4);
+  }
+
+  function nudge(delta) {
+    targetX = Math.max(8, Math.min(92, targetX + delta));
+  }
+
+  function point(clientX) {
+    const rect = board.getBoundingClientRect();
+    if (!rect.width) return;
+    targetX = Math.max(8, Math.min(92, ((clientX - rect.left) / rect.width) * 100));
+  }
+
+  function pop(text, x, y, tone) {
+    const float = document.createElement('div');
+    float.className = `float-score catch-float ${tone || ''}`;
+    float.style.left = `${x}%`;
+    float.style.top = `${y}%`;
+    float.textContent = text;
+    board.appendChild(float);
+    setTimeout(() => float.remove(), 800);
+  }
+
+  function collect(item) {
+    if (item.dead) return;
+    item.dead = true;
+    combo += 1;
+    longest = Math.max(longest, combo);
+    const points = multiplier();
+    score += points;
+    Sfx.coin();
+    pop(`+${points}`, item.x, item.y, 'good');
+    item.el.style.transform = 'translate(-50%, -50%) scale(1.4)';
+    item.el.style.opacity = '0';
+    setTimeout(() => item.el.remove(), 240);
+    paintCombo();
+    shell.scoreEl.textContent = score;
+  }
+
+  function bust(item) {
+    item.dead = true;
+    score = Math.max(0, score - 2);
+    combo = 0;
+    paintCombo();
+    Sfx.error();
+    tapHaptic(20);
+    pop('-2', item.x, item.y, 'bad');
+    basket.classList.add('shaken');
+    setTimeout(() => basket.classList.remove('shaken'), 320);
+    item.el.remove();
+    shell.scoreEl.textContent = score;
+  }
 
   function spawn() {
-    const isBomb = score >= 4 && chance(0.22);
+    const isBomb = score >= 3 && chance(0.26);
     const el = document.createElement('button');
     el.className = `falling${isBomb ? ' bomb' : ''}`;
     el.type = 'button';
     el.textContent = isBomb ? pick(bombs) : pick(treats);
-    el.style.left = `${rand(12, 88)}%`;
+    const x = rand(12, 88);
+    el.style.left = `${x}%`;
     el.style.top = '-8%';
-    const item = { el, y: -8, speed: rand(24, 36), bomb: isBomb, dead: false };
-    el.addEventListener('pointerdown', (ev) => {
-      ev.stopPropagation();
-      if (!running || item.dead) return;
-      item.dead = true;
-      if (item.bomb) {
-        score = Math.max(0, score - 2);
-        Sfx.error();
-        el.classList.add('pop-bad');
-        const float = document.createElement('div');
-        float.className = 'float-score';
-        float.style.left = el.style.left;
-        float.style.top = `${item.y}%`;
-        float.style.color = '#ff7597';
-        float.textContent = '-2';
-        board.appendChild(float);
-        setTimeout(() => float.remove(), 800);
-        setTimeout(() => el.remove(), 220);
-      } else {
-        score += 1;
-        Sfx.tick();
-        el.style.transform = 'translate(-50%, -50%) scale(1.4)';
-        el.style.opacity = '0';
-        const float = document.createElement('div');
-        float.className = 'float-score';
-        float.style.left = el.style.left;
-        float.style.top = `${item.y}%`;
-        float.textContent = '+1';
-        board.appendChild(float);
-        setTimeout(() => float.remove(), 800);
-        setTimeout(() => el.remove(), 260);
-      }
-      shell.scoreEl.textContent = score;
+    const item = { el, x, y: -8, speed: rand(24, 36), drift: rand(-5, 5), bomb: isBomb, dead: false };
+    el.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!running || item.dead || item.bomb) return;
+      collect(item);
     });
     zone.appendChild(el);
     items.push(item);
     lastSpawn = performance.now();
   }
 
-  let raf = 0;
-  let last = performance.now();
   function loop(now) {
     if (!running) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (now - lastSpawn > Math.max(320, 650 - score * 18)) spawn();
+    basketX += (targetX - basketX) * Math.min(1, dt * 14);
+    basket.style.left = `${basketX}%`;
+    if (now - lastSpawn > Math.max(340, 700 - score * 16)) spawn();
     items.forEach((item) => {
       if (item.dead) return;
       item.y += item.speed * dt;
+      item.x = Math.max(8, Math.min(92, item.x + item.drift * dt));
       item.el.style.top = `${item.y}%`;
-      if (item.y > 100) {
-        item.dead = true;
-        item.el.remove();
+      item.el.style.left = `${item.x}%`;
+      if (item.y >= CATCH_LINE) {
+        if (Math.abs(item.x - basketX) <= HALF_WIDTH) {
+          if (item.bomb) bust(item);
+          else collect(item);
+        } else if (item.bomb) {
+          item.dead = true;
+          item.el.remove();
+        } else {
+          item.dead = true;
+          combo = 0;
+          paintCombo();
+          pop('miss', item.x, CATCH_LINE, 'bad');
+          item.el.remove();
+        }
       }
     });
-    items = items.filter((i) => !i.dead);
+    items = items.filter((item) => !item.dead);
     const left = Math.max(0, DURATION - (now - startedAt));
     shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
     shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
@@ -211,24 +272,43 @@ function openCatchGame() {
     }
     raf = requestAnimationFrame(loop);
   }
+
+  function finish() {
+    const coins = Math.min(90, 8 + score * 3);
+    const xp = 10 + score * 2;
+    showGameResult(shell, {
+      kind: 'catch', score, coins, xp, perfect: Math.max(0, longest - 1),
+      blurb: score >= 24 ? 'Basket legend!' : score >= 14 ? 'Great catching!' : score > 0 ? 'Not bad!' : 'The treats won this time.',
+    });
+  }
+
+  zone.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    point(event.clientX);
+  });
+  zone.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'mouse') point(event.clientX);
+  });
+  board.querySelector('[data-catch-left]').addEventListener('click', () => nudge(-9));
+  board.querySelector('[data-catch-right]').addEventListener('click', () => nudge(9));
+  const onKey = (event) => {
+    if (!running) return;
+    if (event.key === 'ArrowLeft' || event.key === 'a') { nudge(-8); event.preventDefault(); }
+    else if (event.key === 'ArrowRight' || event.key === 'd') { nudge(8); event.preventDefault(); }
+  };
+  document.addEventListener('keydown', onKey);
+
+  paintCombo();
   raf = requestAnimationFrame((t) => {
     startedAt = t;
     last = t;
     loop(t);
   });
-
-  function finish() {
-    const coins = Math.min(70, 8 + score * 3);
-    const xp = 10 + score * 2;
-    showGameResult(shell, {
-      kind: 'catch', score, coins, xp,
-      blurb: score >= 18 ? 'Snack legend!' : score >= 10 ? 'Great catching!' : score > 0 ? 'Not bad!' : 'The treats won this time.',
-    });
-  }
   shell.addCleanup(() => {
     running = false;
     cancelAnimationFrame(raf);
-    items.forEach((i) => i.el.remove());
+    document.removeEventListener('keydown', onKey);
+    items.forEach((item) => item.el.remove());
   });
 }
 
@@ -237,29 +317,32 @@ function openPulseGame() {
   const shell = gameOverlayShell('pulse');
   const { board } = shell;
   const TARGET = 62;
+  const ROUNDS = 8;
   board.innerHTML = `<div class="pulse-wrap">
       <div class="pulse-ring" style="width:${TARGET * 2}px;height:${TARGET * 2}px"></div>
       <div class="pulse-fill" data-fill></div>
       <div class="pulse-core" style="width:30px;height:30px"></div>
       <div class="pulse-label" data-label>Get ready…</div>
-      <div class="pulse-tap" data-taps>Tap anywhere</div>
+      <div class="pulse-judge" data-judge aria-live="polite"></div>
+      <div class="pulse-tap" data-taps>Tap or press Space</div>
     </div>${gameMiniSprite()}`;
   const fill = board.querySelector('[data-fill]');
   const label = board.querySelector('[data-label]');
+  const judge = board.querySelector('[data-judge]');
   const tapsEl = board.querySelector('[data-taps]');
+  const PERFECT = ['PERFECT!!', 'PERFECT!!', 'PERFECT!!'];
+  const GREAT = ['GREAT!', 'GREAT!'];
   let round = 0;
   let score = 0;
-  const ROUNDS = 8;
   let running = true;
   let radius = 132;
   let shrinking = false;
-  let shrankAt = 0;
   let raf = 0;
   let paused = false;
   let last = 0;
-  let bonus = 0;
-
-  const PRAISE = ['Perfect!', 'Beautiful.', 'Right on.', 'Chef’s kiss.', 'So smooth.'];
+  let combo = 0;
+  let bestCombo = 0;
+  let perfects = 0;
 
   function setRing(r) {
     radius = r;
@@ -267,13 +350,17 @@ function openPulseGame() {
     fill.style.height = `${r * 2}px`;
   }
 
+  function showJudge(text, tone) {
+    judge.textContent = text;
+    judge.className = `pulse-judge ${tone}`;
+  }
+
   function startRound() {
     if (!running) return;
     paused = false;
     shrinking = true;
     setRing(132);
-    shrankAt = performance.now();
-    tapsEl.textContent = 'Tap!';
+    tapsEl.textContent = 'Tap or press Space';
     label.textContent = `Pulse ${round + 1} / ${ROUNDS}`;
     last = performance.now();
     cancelAnimationFrame(raf);
@@ -290,8 +377,10 @@ function openPulseGame() {
       if (next <= 18) {
         shrinking = false;
         paused = true;
-        label.textContent = 'Missed!';
-        tapsEl.textContent = 'Too slow';
+        combo = 0;
+        label.textContent = `Pulse ${round + 1} / ${ROUNDS}`;
+        showJudge('MISS', 'miss');
+        tapsEl.textContent = 'Too slow — combo lost';
         Sfx.error();
         setTimeout(nextRound, 550);
         return;
@@ -303,30 +392,39 @@ function openPulseGame() {
   function tap() {
     if (!running || paused || !shrinking) return;
     const diff = Math.abs(radius - TARGET);
-    let points = 0;
-    let text = '';
+    let base = 0;
+    let tone = 'miss';
+    let text = 'MISS';
     if (diff <= 8) {
-      points = 3;
-      bonus += 1;
-      text = pick(PRAISE);
+      base = 3;
+      tone = 'perfect';
+      text = pick(PERFECT);
+      perfects += 1;
+      combo += 1;
       Sfx.coin();
     } else if (diff <= 18) {
-      points = 2;
-      text = 'Good!';
+      base = 2;
+      tone = 'great';
+      text = pick(GREAT);
+      combo += 1;
       Sfx.click();
     } else if (diff <= 30) {
-      points = 1;
-      text = 'Close';
+      base = 1;
+      tone = 'good';
+      text = 'GOOD';
+      combo = 0;
       Sfx.tick();
     } else {
-      points = 0;
-      text = 'Way off';
+      combo = 0;
       Sfx.error();
     }
+    bestCombo = Math.max(bestCombo, combo);
+    const mult = 1 + Math.min(3, Math.floor(combo / 2));
+    const points = base * mult;
     score += points;
     shell.scoreEl.textContent = score;
-    label.textContent = text;
-    tapsEl.textContent = `+${points}`;
+    showJudge(text, tone);
+    tapsEl.textContent = points ? `+${points}${mult > 1 ? ` · ×${mult}` : ''}` : 'Off the ring';
     shrinking = false;
     paused = true;
     setTimeout(nextRound, 420);
@@ -342,6 +440,13 @@ function openPulseGame() {
     startRound();
   }
 
+  const onKey = (event) => {
+    if (event.code === 'Space' || event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      tap();
+    }
+  };
+  document.addEventListener('keydown', onKey);
   board.addEventListener('pointerdown', tap);
 
   function finish() {
@@ -350,8 +455,8 @@ function openPulseGame() {
     const coins = Math.min(70, 8 + score * 3);
     const xp = 10 + score * 2;
     showGameResult(shell, {
-      kind: 'pulse', score, coins, xp, perfect: bonus,
-      blurb: bonus >= 5 ? 'Timing wizard!' : bonus >= 2 ? 'Locked in!' : 'Keep practicing!',
+      kind: 'pulse', score, coins, xp, perfect: perfects,
+      blurb: perfects >= 5 ? 'Timing wizard!' : bestCombo >= 3 ? 'Locked in!' : 'Keep practicing!',
     });
   }
 
@@ -359,6 +464,7 @@ function openPulseGame() {
   shell.addCleanup(() => {
     running = false;
     cancelAnimationFrame(raf);
+    document.removeEventListener('keydown', onKey);
   });
 }
 
@@ -650,89 +756,130 @@ function openMatchGame() {
 function openDigGame() {
   const shell = gameOverlayShell('dig');
   const { board } = shell;
-  board.innerHTML = `<div class="nectar-grid">
-      ${Array.from({ length: 12 }, (_, i) => `<button class="nectar-pad" data-pad="${i}" aria-label="Buried treasure"></button>`).join('')}
+  const SIZE = 4;
+  const CELLS = SIZE * SIZE;
+  board.innerHTML = `<div class="dig-wrap">
+      <div class="dig-hud">
+        <span data-dig-hearts class="dig-hearts">💛💛💛</span>
+        <span class="tiny muted" data-dig-bank>Banked 0</span>
+      </div>
+      <div class="dig-grid" data-dig-grid></div>
+      <button class="btn btn-gold btn-block" type="button" data-dig-cash>💰 Cash out</button>
+      <div class="tiny muted dig-hint">Numbers count the bombs touching a tile. Three hearts: cash out before the last one goes.</div>
     </div>${gameMiniSprite()}`;
-  const pads = [...board.querySelectorAll('.nectar-pad')];
-  const timers = new Set();
+  const grid = board.querySelector('[data-dig-grid]');
+  const heartsEl = board.querySelector('[data-dig-hearts]');
+  const bankEl = board.querySelector('[data-dig-bank]');
+  const cashBtn = board.querySelector('[data-dig-cash]');
+  const DURATION = 45;
   let score = 0;
+  let hearts = 3;
   let running = true;
-  let remaining = 20;
+  let remaining = DURATION;
+  let opened = 0;
+  let clock = 0;
 
-  function clearPad(pad) {
-    if (pad._digTimer) clearTimeout(pad._digTimer);
-    pad._digTimer = null;
-    pad.className = 'nectar-pad';
-    pad.textContent = '';
-    delete pad.dataset.kind;
-  }
+  const kinds = [];
+  for (let i = 0; i < 4; i++) kinds.push('bomb');
+  for (let i = 0; i < 3; i++) kinds.push('gem');
+  for (let i = 0; i < 3; i++) kinds.push('key');
+  while (kinds.length < CELLS) kinds.push('coin');
+  const layout = shuffle(kinds);
+  const bombs = new Set();
+  layout.forEach((kind, index) => { if (kind === 'bomb') bombs.add(index); });
 
-  function spawn() {
-    if (!running) return;
-    const idle = pads.filter((p) => !p.dataset.kind);
-    for (let n = 0; n < 3 && idle.length; n++) {
-      const index = randInt(0, idle.length - 1);
-      const pad = idle.splice(index, 1)[0];
-      const roll = Math.random();
-      const kind = score >= 6 && roll < 0.2 ? 'bomb' : roll > 0.9 ? 'gem' : 'coin';
-      pad.dataset.kind = kind;
-      pad.textContent = kind === 'bomb' ? '💣' : kind === 'gem' ? '💎' : '🪙';
-      pad.style.fontSize = '22px';
-      pad._digTimer = setTimeout(() => { if (running) clearPad(pad); }, rand(780, 1250));
-    }
-  }
-
-  pads.forEach((pad) => {
-    pad.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      if (!running || !pad.dataset.kind) return;
-      if (pad.dataset.kind === 'bomb') {
-        score = Math.max(0, score - 2);
-        Sfx.error();
-        tapHaptic(20);
-      } else if (pad.dataset.kind === 'gem') {
-        score += 3;
-        Sfx.win();
-        burstOn(pad, ['💎', '✨', '🪙'], 5);
-      } else {
-        score += 1;
-        Sfx.coin();
-        burstOn(pad, ['🪙', '✨'], 3);
+  function neighbours(index) {
+    const x = index % SIZE;
+    const y = Math.floor(index / SIZE);
+    const out = [];
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue;
+        out.push(ny * SIZE + nx);
       }
-      shell.scoreEl.textContent = score;
-      clearPad(pad);
+    }
+    return out;
+  }
+
+  function bombNeighbours(index) {
+    return neighbours(index).filter((near) => bombs.has(near)).length;
+  }
+
+  grid.innerHTML = layout.map((_, index) => `<button class="dig-tile" type="button" data-dig="${index}" aria-label="Dig tile ${index + 1}"></button>`).join('');
+  const tiles = [...grid.querySelectorAll('[data-dig]')];
+
+  function paintHud() {
+    heartsEl.textContent = '💛'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, 3 - hearts));
+    bankEl.textContent = `Banked ${score}`;
+    shell.scoreEl.textContent = score;
+  }
+
+  function reveal(tile, index) {
+    tile.classList.add('dug');
+    tile.disabled = true;
+    opened += 1;
+    const kind = layout[index];
+    if (kind === 'bomb') {
+      hearts -= 1;
+      tile.classList.add('boom');
+      tile.textContent = '💥';
+      Sfx.error();
+      tapHaptic(24);
+      paintHud();
+      if (hearts <= 0) finish('The last heart popped. Everything you banked is yours.');
+      return;
+    }
+    const value = kind === 'gem' ? 3 : kind === 'key' ? 2 : 1;
+    score += value;
+    tile.classList.add(kind);
+    tile.innerHTML = `<span class="dig-icon">${kind === 'gem' ? '💎' : kind === 'key' ? '🗝️' : '🪙'}</span><span class="dig-radar">${bombNeighbours(index)}</span>`;
+    if (kind === 'gem') Sfx.win();
+    else Sfx.coin();
+    paintHud();
+    if (opened >= CELLS - 1) finish('Every safe tile is turned over. Masterful.');
+  }
+
+  tiles.forEach((tile) => {
+    tile.addEventListener('click', () => {
+      if (!running || tile.classList.contains('dug')) return;
+      reveal(tile, Number(tile.dataset.dig));
     });
   });
 
-  const spawnTimer = setInterval(spawn, 520);
-  const clock = setInterval(() => {
+  function finish(blurb) {
+    if (!running) return;
+    running = false;
+    clearInterval(clock);
+    tiles.forEach((tile) => { tile.disabled = true; });
+    cashBtn.disabled = true;
+    const coins = Math.min(100, 10 + score * 5);
+    const xp = 10 + score * 3;
+    showGameResult(shell, { kind: 'dig', score, coins, xp, blurb });
+  }
+
+  cashBtn.addEventListener('click', () => {
+    if (!running) return;
+    Sfx.coin();
+    finish(score > 0 ? 'You cashed out with the chest still full.' : 'You cashed out before finding anything.');
+  });
+
+  shell.timerEl.textContent = `${DURATION}s`;
+  shell.timerBar.style.width = '100%';
+  paintHud();
+  clock = setInterval(() => {
     if (!running) return;
     remaining = Math.max(0, remaining - 0.1);
     shell.timerEl.textContent = `${Math.ceil(remaining)}s`;
-    shell.timerBar.style.width = `${(remaining / 20) * 100}%`;
-    if (remaining <= 0) finish();
+    shell.timerBar.style.width = `${(remaining / DURATION) * 100}%`;
+    if (remaining <= 0) finish('The lamp burned out. You kept what you banked.');
   }, 100);
-  timers.add(spawnTimer);
-  timers.add(clock);
-  spawn();
-
-  function finish() {
-    if (!running) return;
-    running = false;
-    timers.forEach(clearInterval);
-    pads.forEach(clearPad);
-    const coins = Math.min(85, 10 + score * 4);
-    const xp = 10 + score * 2;
-    showGameResult(shell, {
-      kind: 'dig', score, coins, xp,
-      blurb: score >= 24 ? 'Buried treasure legend!' : score >= 12 ? 'A rich haul!' : score >= 5 ? 'Pocket full of coins!' : 'The chest was empty.',
-    });
-  }
 
   shell.addCleanup(() => {
     running = false;
-    timers.forEach(clearInterval);
-    pads.forEach(clearPad);
+    clearInterval(clock);
   });
 }
 
@@ -767,6 +914,8 @@ function openGame(kind) {
   else if (kind === 'duel') openHollowDuelGame();
   else if (kind === 'guardian') openGuardianDuel(state.theme && SCENES[state.theme.scene] ? state.theme.scene : 'grove', null, { practice: true });
   else if (kind === 'beat') openBeatGame();
+  else if (kind === 'race') openRaceGame();
+  else if (kind === 'petquest') openPetAdventureGame();
   else if (kind === 'maze') openMazeGame();
   else if (kind === 'tower') openTowerGame();
   else if (typeof CASH_GAME_KEYS !== 'undefined' && CASH_GAME_KEYS.includes(kind)) openCashGame(kind);

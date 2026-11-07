@@ -159,3 +159,26 @@
 .duel-pick-copy span { font-size: 9.5px; color: var(--muted); }
 .duel-pick .go { color: var(--muted); font-size: 16px; line-height: 1; }
 .duel-rival { background: radial-gradient(circle at 50% 40%, rgba(255, 138, 92, .26), rgba(255, 255, 255, .035)); filter: drop-shadow(0 0 14px rgba(255, 138, 92, .2)); }
+
+/* ---------- zombie spells ---------- */
+.zombie-spells { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding-top: 7px; }
+.zombie-spells .btn { padding: 8px 6px; font-size: 10px; }
+.zombie-spells b { font-weight: 900; color: var(--gold); }
+.zombie-lane.frozen { background: linear-gradient(180deg, rgba(120, 210, 255, .16), rgba(120, 210, 255, .04)); }
+.zombie-lane.frozen::before { content: "❄️"; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); font-size: 26px; opacity: .45; }
+.zombie-shot { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); color: #ffd166; font-size: 20px; animation: zombieShot .3s ease forwards; pointer-events: none; }
+@keyframes zombieShot { from { opacity: 1; transform: translate(-50%, 40%) scale(.7); } to { opacity: 0; transform: translate(-50%, -60%) scale(1.5); } }
+.zombie-blast { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 40px; animation: zombieHit .46s ease forwards; pointer-events: none; }
+
+/* ---------- duel super, telegraph, ultimate ---------- */
+.duel-telegraph { position: absolute; top: -4px; transform: translateY(-100%); font-size: 20px; opacity: 0; transition: opacity .16s ease; animation: warnPulse .6s infinite; }
+.duel-telegraph.parried { filter: drop-shadow(0 0 12px rgba(255, 209, 102, .9)); }
+@keyframes warnPulse { 50% { transform: translateY(-100%) scale(1.18); } }
+.duel-fighter.enemy { position: relative; }
+.duel-super { position: relative; height: 15px; border-radius: 99px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .12); background: rgba(0, 0, 0, .26); }
+.duel-super i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #8b7bff, #8be9ff, #ffd166); transition: width .25s; }
+.duel-super span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 8px; font-weight: 900; letter-spacing: .06em; color: rgba(255, 255, 255, .82); text-transform: uppercase; }
+.duel-ult { padding: 9px; font-size: 11px; opacity: .55; }
+.duel-ult.ready { opacity: 1; box-shadow: 0 0 0 2px rgba(255, 209, 102, .3), 0 0 22px rgba(255, 209, 102, .35); animation: warnPulse 1.4s infinite; }
+.duel-flash { animation: duelFlash .42s ease; }
+@keyframes duelFlash { 40% { filter: brightness(1.7) saturate(1.3); } }

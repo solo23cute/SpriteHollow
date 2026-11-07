@@ -182,6 +182,11 @@ async function ensureCloudSdk() {
     });
   }
   try {
+    try {
+      await firebase.firestore().enablePersistence({ synchronizeTabs: true });
+    } catch (err) {
+      /* Already enabled, or another tab owns the cache: offline writes still queue. */
+    }
     await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
   } catch (err) {
     console.warn('Cloud persistence unavailable', err);
@@ -262,7 +267,7 @@ async function uploadSaveToCloud(saveData) {
     email: user.email || '',
     name: user.displayName || '',
     version: typeof APP_VERSION === 'string' ? APP_VERSION : '',
-    updatedAtLocal: new Date().toISOString()
+    updatedAtLocal: new Date(Number(state && state.savedAt) || Date.now()).toISOString()
   }, { merge: true });
   return true;
 }
@@ -276,4 +281,104 @@ async function downloadSaveFromCloud() {
   const data = doc.data() || {};
   if (!data.saveData) throw new Error('That cloud save is empty.');
   return JSON.parse(data.saveData);
+}
+
+/* ---------- offline-first automatic backup ----------
+   Every local save marks the Hollow dirty and a debounced upload follows. A
+   failed upload (offline, tab hidden, flaky network) stays pending and is
+   retried when connectivity, visibility, or sign-in returns. Firestore's own
+   persistence keeps the write queued even if the tab closes first. */
+const CLOUD_AUTO_KEY = 'sprite-hollow.cloud-auto.v1';
+const CLOUD_PENDING_KEY = 'sprite-hollow.cloud-pending.v1';
+const CLOUD_LOCAL_BACKUP_KEY = 'sprite-hollow.cloud-backup.v1';
+let cloudBackupTimer = 0;
+let cloudSyncing = false;
+
+function cloudAutoEnabled() {
+  try { return localStorage.getItem(CLOUD_AUTO_KEY) !== 'off'; } catch (err) { return true; }
+}
+
+function setCloudAuto(on) {
+  try { localStorage.setItem(CLOUD_AUTO_KEY, on ? 'on' : 'off'); } catch (err) { console.warn(err); }
+}
+
+function cloudHasPending() {
+  try { return localStorage.getItem(CLOUD_PENDING_KEY) === '1'; } catch (err) { return false; }
+}
+
+function setCloudPending(on) {
+  try {
+    if (on) localStorage.setItem(CLOUD_PENDING_KEY, '1');
+    else localStorage.removeItem(CLOUD_PENDING_KEY);
+  } catch (err) { console.warn(err); }
+  document.dispatchEvent(new CustomEvent('cloud-pending-changed'));
+}
+
+function scheduleCloudBackup() {
+  if (!cloudAutoEnabled() || !cloudConfigured() || !getCloudUser()) return;
+  setCloudPending(true);
+  clearTimeout(cloudBackupTimer);
+  cloudBackupTimer = setTimeout(() => { flushCloudBackup(); }, 2500);
+}
+
+async function flushCloudBackup(force = false) {
+  if (cloudSyncing) return false;
+  if (!cloudConfigured() || !getCloudUser()) return false;
+  if (!force && typeof navigator !== 'undefined' && navigator.onLine === false) {
+    setCloudPending(true);
+    return false;
+  }
+  cloudSyncing = true;
+  try {
+    await uploadSaveToCloud(state);
+    setCloudPending(false);
+    document.dispatchEvent(new CustomEvent('cloud-synced', { detail: { at: Date.now() } }));
+    return true;
+  } catch (err) {
+    console.warn('Cloud backup failed — queued for the next connection', err);
+    setCloudPending(true);
+    return false;
+  } finally {
+    cloudSyncing = false;
+  }
+}
+
+/* Newest save wins, and the copy that loses is kept on this device so an
+   accidental overwrite is still recoverable. */
+async function cloudSyncNow() {
+  await initCloudSync();
+  const user = getCloudUser() || (typeof firebase !== 'undefined' ? firebase.auth().currentUser : null);
+  if (!user) return { action: 'signed-out' };
+  const local = Number(state && state.savedAt) || 0;
+  const doc = await firebase.firestore().collection('hollow_saves').doc(user.uid).get();
+  if (!doc.exists) {
+    const ok = await flushCloudBackup(true);
+    return { action: ok ? 'uploaded' : 'failed' };
+  }
+  const data = doc.data() || {};
+  const remoteStamp = Date.parse(data.updatedAtLocal || '') || 0;
+  if (remoteStamp > local + 1500 && data.saveData) {
+    try { localStorage.setItem(CLOUD_LOCAL_BACKUP_KEY, JSON.stringify(state)); } catch (err) { console.warn(err); }
+    const parsed = JSON.parse(data.saveData);
+    const applied = typeof applySaveCode === 'function' ? await applySaveCode(parsed) : false;
+    if (applied) {
+      setCloudPending(false);
+      return { action: 'restored', remoteStamp };
+    }
+    return { action: 'conflict' };
+  }
+  if (local > remoteStamp + 1500 || !data.saveData) {
+    const ok = await flushCloudBackup(true);
+    return { action: ok ? 'uploaded' : 'failed' };
+  }
+  setCloudPending(false);
+  return { action: 'in-sync' };
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => { if (cloudHasPending()) flushCloudBackup(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && cloudHasPending()) flushCloudBackup();
+  });
+  onCloudAuthChange((user) => { if (user && cloudHasPending()) flushCloudBackup(); });
 }

@@ -2,7 +2,7 @@
 
 const TOUR_STEPS = [
   {
-    icon: '🏡', kicker: 'YOUR HOLLOW',
+    key: 'hollow', icon: '🏡', kicker: 'YOUR HOLLOW',
     title: 'This is home base',
     text: 'This is your home base. Tap your active sprite to pet them, then use the care dock along the bottom to Feed, Play, Walk, Rub Belly, Throw Ball, Play Catch, Bathe, Nap, Bed, and Talk. Food, Rest, Joy, and Clean fade in real time, even while the app is closed.',
     points: [
@@ -12,7 +12,7 @@ const TOUR_STEPS = [
     tip: 'Tap the sprite first. Petting is free, builds bond, and has a short cooldown.',
   },
   {
-    icon: '🥾', kicker: 'CARE & TRAIL WALKS',
+    key: 'care', icon: '🥾', kicker: 'CARE & TRAIL WALKS',
     title: 'Care first, then go wandering',
     text: 'Care is the daily loop: Feed, Play, Walk, Rub Belly, Throw Ball, Play Catch, Bathe, Nap, Bed, and Talk. Belly rubs build Joy and bond. Throw Ball and Play Catch open a five-catch fetch game that pays coins, XP, bond, and fills the Care Package meter. Bed opens the bedroom sheet for tuck-ins and the dream journal. Walk takes your active sprite outside to Jog, Run, and every route, while Activities has Hoop Shot and Goal Kick. Needs fade in real time, so check the four bars before a long activity.',
     points: [
@@ -25,7 +25,7 @@ const TOUR_STEPS = [
     tip: 'If a need is under 20, care for it before moving. Jog and Run are faster and pay more; both sports pay food and build toward gifts.',
   },
   {
-    icon: '🥚', kicker: 'THE NEST',
+    key: 'nest', icon: '🥚', kicker: 'THE NEST',
     title: 'Warm, hatch, and merge',
     text: 'Open the Nest to hatch, merge, or visit the Secret Vault. Tap an egg to warm it until the shell cracks, then hatch the baby into your collection. Type eggs always hatch one chosen species, while wild eggs roll a random element. The Vault button shows every unlocked secret and its possible children.',
     points: [
@@ -36,7 +36,7 @@ const TOUR_STEPS = [
     tip: 'Start with a 45-coin Wild Egg, or save for a type egg when you want an exact species.',
   },
   {
-    icon: '💛', kicker: 'SPRITES & GROWTH',
+    key: 'growth', icon: '💛', kicker: 'SPRITES & GROWTH',
     title: 'Raise them to level 1,000',
     text: `Everything you do together grants XP. Feeding, games, chats, baths, naps, trails, and petting all count, and matching the habitat multiplies the gain. Sprites grow through the ${STAGE_ORDER.length} age tiers from Baby at level 1 to Sensei at level 1,000.`,
     points: [
@@ -50,7 +50,7 @@ const TOUR_STEPS = [
     tip: 'Retired sprites still count for Vault progress and can merge. A Rebirth Meal starts their next life with permanent bonuses.',
   },
   {
-    icon: '📚', kicker: 'COLLECTION & FOOD',
+    key: 'collection', icon: '📚', kicker: 'COLLECTION & FOOD',
     title: 'Every species and every snack',
     text: 'Collection holds every species you have met, and Types is the full encyclopedia with type eggs, rarity, genes, and Titans. Food and Snacks lists the market, pantry, snacks, and every diet effect.',
     points: [
@@ -70,7 +70,7 @@ const TOUR_STEPS = [
     tip: 'Use the search on Types to find a species, then open its card for its egg, habitat, and hybrids.',
   },
   {
-    icon: '🤲', kicker: 'CARE-DOCK GAMES',
+    key: 'dock', icon: '🤲', kicker: 'CARE-DOCK GAMES',
     title: 'Rub, throw, and play catch',
     text: 'The care dock now has three more ways to connect. Rub Belly raises Joy and bond with a short cooldown. Throw Ball and Play Catch open a five-catch fetch game: tap the moving ball, watch the catch meter fill, and finish for coins, XP, bond, and credit toward games and Care Packages. Walk is still the trail button, and Play still opens the full Activities hub.',
     points: [
@@ -81,7 +81,7 @@ const TOUR_STEPS = [
     tip: 'If the ball feels too fast, watch the yellow glow and tap anywhere on the ball. Every catch pauses it for a moment.',
   },
   {
-    icon: '🦄', kicker: 'NEW COLLECTIONS',
+    key: 'newcollections', icon: '🦄', kicker: 'NEW COLLECTIONS',
     title: 'Ponies, TV, medicine, four realms, and Keyblades',
     text: `Five new collections live in the Nest. There are ${PONY_TOTAL} My Little Pony friends, ${TV_LEGACY_TOTAL} TV Legends, ${MEDICAL_TOTAL} medical-TV signatures, ${REALM_TOTAL} horror/light/darkness sprites, and ${KH_TOTAL} Kingdom Hearts characters. The widening wave adds 50 background ponies, 10 royal leaders, 15 extended Care Bears, full-show TV casts, and the Disney worlds of Kingdom Hearts. Every one has a gene, Titan, type egg, habitat, named hybrid, Wiki file, and original procedural art.`,
     points: [
@@ -95,7 +95,7 @@ const TOUR_STEPS = [
     tip: 'Open the Wiki Roster browser to filter ponies by family, TV by show, and Keyblade characters by world. Every card opens its species file.',
   },
   {
-    icon: '✨', kicker: 'FORMS, COSTUMES & VARIANTS',
+    key: 'forms', icon: '✨', kicker: 'FORMS, COSTUMES & VARIANTS',
     title: 'Every form has a home',
     text: `The roster now has ${BASE_ROSTER_KEYS.length} Base forms, ${TRICK_OR_TREAT_KEYS.length} Trick-or-Treat costumes, and ${VARIANT_KEYS.length.toLocaleString()} variant-tier sprites, including ${variantFamilyKeys('hacker').length} Hacker forms. Every one is a real type egg with its own gene, Titan, homes, and a place in the Wiki.`,
     points: [
@@ -108,7 +108,7 @@ const TOUR_STEPS = [
     tip: 'Search Types for Base, Trick or Treat, Hacker, or Secret, or open the Forms & variants guide in the Wiki.',
   },
   {
-    icon: '🧭', kicker: 'TYPE BIOMES',
+    key: 'biomes', icon: '🧭', kicker: 'TYPE BIOMES',
     title: 'Eighteen homes for eighteen types',
     text: 'Every one of the eighteen standard types has a dedicated biome with its own sky, ground, weather, and guardian. Studio now separates Core habitats, Type biomes, and Custom biomes so all 18 are visible and selectable. Matching species earn 50% more XP there, and visitors still get a small bonus.',
     points: [
@@ -120,7 +120,7 @@ const TOUR_STEPS = [
     tip: 'Switching habitats and climates is free. Try a new home whenever you like.',
   },
   {
-    icon: '🗺️', kicker: 'DISTRICT QUESTS & GUARDIANS',
+    key: 'districts', icon: '🗺️', kicker: 'DISTRICT QUESTS & GUARDIANS',
     title: 'Short quests, quick guardian bouts',
     text: `Every GTA district and exotic biome has a three-step story line, and every step now takes one action. Travel is free, win one game, look after a sprite once, then face the guardian. The finale is a free 40-second duel: each Strike deals 22–30 damage, so most guardians yield in about four hits.`,
     points: [
@@ -132,7 +132,7 @@ const TOUR_STEPS = [
     tip: 'Open Today → District quests, or the quest card in the Biome Atlas. The guardian finale is free, so a timeout only means another round.',
   },
   {
-    icon: '🎮', kicker: 'CLASSIC GAMES',
+    key: 'games', icon: '🎮', kicker: 'CLASSIC GAMES',
     title: 'Nineteen games, five trails, and two sports',
     text: 'Play has nineteen touch games: nine Hollow classics, three Arcade challenges, five trail activities, and two sports — Hoop Shot basketball and Goal Kick soccer. Four classics are open from the start; Jog is open immediately, and the faster routes unlock as you walk. Every completed game pays coins and XP to your active sprite, plus joy and bond. Trails can pay pantry food, and both sports always do.',
     points: [
@@ -156,7 +156,7 @@ const TOUR_STEPS = [
     tip: 'Games pay more when the active sprite is rare. Trails add extra bond and a Trail Gift every three outings; both sports pay food and a Sport Gift every two games. Common or Uncommon sprites also make normal gifts arrive 25% sooner.',
   },
   {
-    icon: '🏟️', kicker: 'ARCADE CHALLENGES',
+    key: 'arcade', icon: '🏟️', kicker: 'ARCADE CHALLENGES',
     title: 'Three games with a bonus track',
     text: 'The other three games are Arcade challenges. They are always open, and their coins fill bonus gifts and the monthly prize track as well as your normal wallet.',
     points: [
@@ -167,7 +167,7 @@ const TOUR_STEPS = [
     tip: 'Every 5,000 Arcade coins fills a bonus gift. Every third gift and the higher month tiers include a Starpath Feast that advances one growth stage.',
   },
   {
-    icon: '📅', kicker: 'TODAY & WEATHER',
+    key: 'today', icon: '📅', kicker: 'TODAY & WEATHER',
     title: 'Check in, quest, and collect',
     text: 'Today runs the Hollow calendar. Check in during the morning, afternoon, evening, and night windows for coins, snacks, and streak progress. Quests and goals pay extra for things you already do.',
     points: [
@@ -179,7 +179,7 @@ const TOUR_STEPS = [
     tip: 'The first check-in of the day keeps the daily streak alive and stocks a pantry food.',
   },
   {
-    icon: '🦸', kicker: 'HEROES & VILLAINS',
+    key: 'heroes', icon: '🦸', kicker: 'HEROES & VILLAINS',
     title: 'Sixty-one signatures from both multiverses',
     text: 'A sixty-one-character hero wave lives in the Nest: twenty-eight heroes, twenty-one villains, and twelve anti-heroes, split into thirty-two Marvel, twenty-two DC, and seven Beyond Marvel and DC characters. Deadpool and Gwenpool are in the Marvel set, and classic Spider-Man is listed alongside them.',
     points: [
@@ -190,7 +190,7 @@ const TOUR_STEPS = [
     tip: 'Species articles show Publisher and Role in the infobox, plus a button back to the wave guide.',
   },
   {
-    icon: '🔐', kicker: 'SECRETS & EXOTICS',
+    key: 'secrets', icon: '🔐', kicker: 'SECRETS & EXOTICS',
     title: 'Some doors are not in the Nest',
     text: `${SECRET_SPECIES.length} secret sprites are not sold in the Nest. Open the Vault from the Nest to see every unlocked keeper, its parent types, named hybrids, and a possible-child preview. Milestone doors, twelve monthly keepers, and eight twice-weekly relays are tracked there. Exotic guardians are different: they can hatch from their type eggs. A further ${SECRET_VARIANT_BASE_KEYS.length.toLocaleString()} Secret variants are purchasable type eggs; they do not need a Vault door.`,
     points: [
@@ -206,7 +206,7 @@ const TOUR_STEPS = [
     tip: 'The vault tracks every clue, so open it whenever a milestone feels close.',
   },
   {
-    icon: '🎨', kicker: 'STUDIO & PERSONALISER',
+    key: 'studio', icon: '🎨', kicker: 'STUDIO & PERSONALISER',
     title: 'Make the Hollow yours',
     text: 'Studio is where you paint a sprite and restyle the whole app. Pick any grown sprite, choose a body type, then shape its head, add a set of ears, and swap its eyes. Dye it with five colour fields or a preset, dress it in a named outfit, and finish with an accessory and pattern. Lower down, the personaliser changes the UI font and your own accent, second accent, backdrop, and panel colours.',
     points: [
@@ -221,7 +221,7 @@ const TOUR_STEPS = [
     tip: 'Everything in Studio is cosmetic and free. Custom colours and outfits never change XP, bond, rarity, or merge results.',
   },
   {
-    icon: '🏁', kicker: 'READY',
+    key: 'ready', icon: '🏁', kicker: 'READY',
     title: 'That is the whole Hollow',
     text: 'That is the whole Hollow. Hatch a sprite, keep their needs happy, take them walking or to the sports court, rub a belly or play fetch, play the games, visit the Vault, check in daily, and fill the encyclopedia. The Wiki holds every rule and every species file if you forget a detail.',
     points: [
@@ -238,6 +238,7 @@ function tourLiveStep() {
   const tiers = STAGE_ORDER.map((stage) => `${STAGE_LABELS[stage]} ${STAGE_LEVEL[stage]}`).join(' · ');
   const waves = collectionWaves();
   return {
+    key: 'live',
     icon: '🥋',
     kicker: 'EVOLUTION & CODEX',
     title: `${STAGE_ORDER.length} age tiers, ${ELEMENT_KEYS.length.toLocaleString()} sprites`,
@@ -261,10 +262,122 @@ function tourLiveStep() {
 
 TOUR_STEPS.splice(Math.max(0, TOUR_STEPS.length - 1), 0, tourLiveStep());
 
+/* Showcase steps. Each card renders live vector art from the real species data,
+   so a new sprite wave updates the tour without hand-drawn screenshots. */
+const TOUR_EXTRA_STEPS = [
+  {
+    key: 'minigames', icon: '🎯', kicker: 'REAL MINI-GAMES',
+    title: 'Three games that play back',
+    text: 'Treat Catch, Pulse Match, and Coin Dig are not tap-the-big-button counters any more. Each one has real controls, its own failure state, and a skill curve you can feel.',
+    showcase: [
+      { icon: '🧺', label: 'Treat Catch', text: 'A basket you slide under the falling snacks. Chain catches for ×2, ×3, and ×4.', controls: ['Drag', '◀ ▶', '← →'] },
+      { icon: '🎯', label: 'Pulse Match', text: 'Shrinking rings with PERFECT!!, GREAT!, GOOD, and MISS windows. Combos stack multipliers.', controls: ['Tap', 'Space'] },
+      { icon: '🪙', label: 'Coin Dig', text: 'A 4×4 dig with radar numbers, three hearts, and a Cash Out button that banks before a bomb.', controls: ['Tap', '💰'] },
+    ],
+    points: [
+      'Missing a treat breaks the chain, so steady beats greedy.',
+      'Pulse Match counts a perfect within eight pixels of the target ring.',
+      'Coin Dig radar numbers count the bombs touching that tile: 0, 1, or 2.',
+    ],
+    tip: 'Every game still pays coins, XP, joy, and bond to your active sprite when you collect the result.',
+  },
+  {
+    key: 'duels', icon: '⚔️', kicker: 'ARCADE & ACTION DUELS',
+    title: 'Freeze, parry, and finish',
+    text: 'The arcade challenges have spells and counters. Zombie Siege gives you a freeze spell and a cherry bomb; Hollow Duel gives you a telegraph, a parry stun, and a Super gauge.',
+    showcase: [
+      { icon: '❄️', label: 'Freeze', text: 'Zombie Siege: four seconds of frozen lanes, on an eight-second cooldown.', controls: ['F'] },
+      { icon: '🍒', label: 'Cherry Bomb', text: 'Clears the lane holding the most zombies. One per run.', controls: ['B'] },
+      { icon: '⚡', label: 'Perfect Parry', text: 'Guard within half a second of the ⚠️ and the foe is stunned for 2.2 seconds.', controls: ['Guard'] },
+      { icon: '🌟', label: 'Ultimate', text: 'A full Super gauge unleashes 75 damage in one finisher.', controls: ['Super 100%'] },
+    ],
+    points: [
+      'Strikes during a stun deal double damage, so parry first and swing second.',
+      'Lanes fire with [1] [2] [3], and the frontmost zombie in that lane takes the hit.',
+      'Zombie Siege pays extra for hearts you keep; Hollow Duel pays for perfects and parries.',
+    ],
+    tip: 'Open Play → Arcade, pick a card, and the controls are always written under the board.',
+  },
+  {
+    key: 'fortnite', icon: '🪂', kicker: 'FORTNITE ACROSS ALL CHAPTERS',
+    title: 'Five chapters, one family',
+    text: `The Fortnite Legacy roster carries ${FORTNITE_LEGACY_TOTAL} headliners from Chapter 1 through Chapter 5 and the current pass. Every one has original vector art built from its palette, plus a gene, Titan, and type egg.`,
+    showcase: [
+      { element: 'fn_classicpeely', icon: '🍌', label: 'Peely', text: 'Chapter 1 · Season 8' },
+      { element: 'fn_drift', icon: '🕶️', label: 'Drift', text: 'Chapter 1 · Season 5' },
+      { element: 'fn_blackknight', icon: '🛡️', label: 'Black Knight', text: 'Chapter 1 · Season 2' },
+      { element: 'fn_rippley', icon: '🫧', label: 'Rippley', text: 'Chapter 2 · Season 1' },
+      { element: 'fn_peelverine', icon: '🍌', label: 'Peelverine', text: 'Chapter 5 · Season 4' },
+    ],
+    points: [
+      'Chapter 2 brings the spy years: Skye, Brutus, Jules, Kit, and Mancake.',
+      'Chapter 3 and 4 cross over with Doom Slayer, Geralt, Optimus Prime, and Peter Griffin.',
+      'Chapter 5 is the mythic chapter: Zeus, Hades, Midas, Sub-Zero, Big Dill, and Peelverine.',
+      'Collect eight Legacy species for the Season Keeper in the Secret Vault.',
+    ],
+    tip: 'Every card here is live art from the same roster the Nest sells, not an illustration.',
+  },
+  {
+    key: 'screen', icon: '📐', kicker: 'FITS ANY SCREEN',
+    title: 'From a small phone to a desktop',
+    text: 'The layout is fluid. Cards reflow, the care dock stays reachable, and the same save works everywhere, from a 320-pixel phone to a wide desktop window.',
+    showcase: [
+      { icon: '📱', label: 'Compact phone', text: '320–430 px: single-column collection, stacked care dock, thumb-sized buttons.', device: true },
+      { icon: '📲', label: 'Tablet & foldable', text: '680–860 px: wider card grids, two-up rosters, and room for the game board.', device: true },
+      { icon: '🖥️', label: 'Desktop', text: '1024 px and up: auto-fill grids, centred sheets, and full keyboard control.', device: true },
+    ],
+    points: [
+      'Collection and roster grids use auto-fill, so the column count follows the window.',
+      'Every control is a real button, so Tab and Enter work on desktop and a screen reader can name it.',
+      'Vector art scales without blurring on high-density displays.',
+    ],
+    tip: 'Rotate the device or resize the window; nothing is cut off and no control moves out of reach.',
+  },
+  {
+    key: 'favorites', icon: '⭐', kicker: 'FAVORITES & CODEX',
+    title: 'Keep the ones you love close',
+    text: 'Mark favorites to keep them at the top of the collection, then read their full species file in the Codex and the Wiki. Every game, trail, and sport still pays the active sprite, so a favorite can be the one you raise.',
+    points: [
+      'Favorites sort first in Sprites, and the roster remembers the order you set.',
+      'The Codex holds the 12-tier type ladder, genes, Titans, and every habitat.',
+      'Wiki articles open from any card and link back to their wave guide.',
+    ],
+    tip: 'Search Sprites by name, element, secret, or exotic to find a favorite fast.',
+  },
+];
+
+(function insertShowcaseSteps() {
+  const at = TOUR_STEPS.findIndex((step) => step.key === 'studio');
+  const index = at >= 0 ? at : Math.max(0, TOUR_STEPS.length - 1);
+  TOUR_STEPS.splice(index, 0, ...TOUR_EXTRA_STEPS);
+})();
+
 function tourSentenceParts(text) {
   return (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text])
     .map((sentence) => sentence.trim())
     .filter(Boolean);
+}
+
+function tourShowcaseArt(entry) {
+  if (entry.element) {
+    try {
+      if (typeof ELEMENTS !== 'undefined' && ELEMENTS[entry.element] && typeof spriteSVG === 'function') {
+        return `<span class="ts-art">${spriteSVG({ element: entry.element, stage: 'adult', level: 24, joy: 80 }, { expr: 'happy' })}</span>`;
+      }
+    } catch (err) { /* fall back to the emoji below */ }
+  }
+  return `<span class="ts-art ts-emoji">${entry.icon || '✦'}</span>`;
+}
+
+function tourShowcaseHTML(step) {
+  if (!step.showcase || !step.showcase.length) return '';
+  const cards = step.showcase.map((entry) => `<div class="ts-card${entry.device ? ' ts-device' : ''}">
+      ${tourShowcaseArt(entry)}
+      <b>${entry.label}</b>
+      <span>${entry.text}</span>
+      ${entry.controls ? `<em class="ts-controls">${entry.controls.map((key) => `<kbd>${key}</kbd>`).join('')}</em>` : ''}
+    </div>`).join('');
+  return `<div class="tour-showcase" role="list">${cards}</div>`;
 }
 
 function startTour({ fromStudio = false } = {}) {
@@ -362,7 +475,7 @@ function startTour({ fromStudio = false } = {}) {
 
   function paint() {
     stopSpeech();
-    const step = tourStepText(TOUR_STEPS[index], index);
+    const step = tourStepText(TOUR_STEPS[index]);
     const last = index === TOUR_STEPS.length - 1;
     const sentences = tourSentenceParts(step.text);
     body.innerHTML = `<div class="tour-card">
@@ -377,6 +490,7 @@ function startTour({ fromStudio = false } = {}) {
       </div>
       <h3 data-tour-say>${step.title}</h3>
       <p class="tour-text">${sentences.map((sentence) => `<span class="tour-sentence" data-tour-say>${sentence}</span>`).join(' ')}</p>
+      ${tourShowcaseHTML(step)}
       <div class="tour-points">${(step.points || []).map((point) => `<div class="tour-point"><span>✦</span><span data-tour-say>${point}</span></div>`).join('')}</div>
       <div class="tour-tip"><span>✦</span><span data-tour-say>${step.tip}</span></div>
       <div class="tour-voice">

@@ -192,11 +192,18 @@ function openZombieSiegeGame() {
           <span class="zombie-gate">🏮</span>
         </div>`).join('')}
       </div>
-      <div class="tiny muted zombie-tip">Tap a zombie before it reaches the lantern.</div>
+      <div class="zombie-spells">
+        <button class="btn btn-soft btn-sm" type="button" data-freeze>❄️ Freeze <b data-freeze-cd></b></button>
+        <button class="btn btn-soft btn-sm" type="button" data-bomb>💥 Cherry Bomb</button>
+      </div>
+      <div class="tiny muted zombie-tip">Tap a zombie, tap a lane, or press [1] [2] [3] to fire.</div>
     </div>${gameMiniSprite()}`;
   const lanes = [...board.querySelectorAll('[data-lane]')];
   const heartsEl = board.querySelector('[data-hearts]');
   const waveEl = board.querySelector('[data-wave]');
+  const freezeBtn = board.querySelector('[data-freeze]');
+  const freezeCd = board.querySelector('[data-freeze-cd]');
+  const bombBtn = board.querySelector('[data-bomb]');
   const zombies = [];
   let score = 0;
   let hearts = 3;
@@ -206,12 +213,19 @@ function openZombieSiegeGame() {
   let lastSpawn = 0;
   let raf = 0;
   let last = performance.now();
+  let freezeCooldown = 0;
+  let frozenUntil = 0;
+  let bombUsed = false;
   const faces = ['🧟', '🧟‍♂️', '🧟‍♀️'];
 
   function updateHud() {
     heartsEl.textContent = '💛'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, 3 - hearts));
     shell.scoreEl.textContent = score;
     waveEl.textContent = `Wave ${1 + Math.floor(score / 7)}`;
+    freezeBtn.disabled = freezeCooldown > 0 || frozenUntil > performance.now();
+    freezeCd.textContent = freezeCooldown > 0 ? `${Math.ceil(freezeCooldown)}s` : frozenUntil > performance.now() ? '❄️' : '';
+    bombBtn.disabled = bombUsed;
+    bombBtn.style.opacity = bombUsed ? '.5' : '';
   }
 
   function spawnZombie() {
@@ -226,21 +240,77 @@ function openZombieSiegeGame() {
     el.textContent = pick(faces);
     el.style.left = `${rand(16, 82)}%`;
     el.style.top = '-14%';
-    const zombie = { el, lane, y: -14, speed: rand(10, 15) + Math.min(9, score * 0.28), dead: false, hit: false };
+    const zombie = { el, lane, y: -14, speed: rand(10, 15) + Math.min(9, score * 0.28), dead: false };
     el.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       event.stopPropagation();
       if (!running || zombie.dead) return;
-      zombie.dead = true;
-      score += 1;
-      Sfx.coin();
-      burstOn(el, ['💥', '✨', '🧟'], 5);
-      el.classList.add('zap');
-      setTimeout(() => el.remove(), 220);
-      updateHud();
+      kill(zombie);
     });
     lane.appendChild(el);
     zombies.push(zombie);
+  }
+
+  function kill(zombie) {
+    if (zombie.dead) return;
+    zombie.dead = true;
+    score += 1;
+    Sfx.coin();
+    burstOn(zombie.el, ['💥', '✨', '🧟'], 5);
+    zombie.el.classList.add('zap');
+    setTimeout(() => zombie.el.remove(), 220);
+    updateHud();
+  }
+
+  function shootLane(index) {
+    if (!running) return;
+    const lane = lanes[index];
+    if (!lane) return;
+    const targets = zombies.filter((z) => z.lane === lane && !z.dead).sort((a, b) => b.y - a.y);
+    Sfx.tick();
+    const shot = document.createElement('span');
+    shot.className = 'zombie-shot';
+    shot.textContent = '✦';
+    lane.appendChild(shot);
+    setTimeout(() => shot.remove(), 300);
+    if (targets[0]) kill(targets[0]);
+  }
+
+  function castFreeze() {
+    if (!running || freezeCooldown > 0) return;
+    freezeCooldown = 8;
+    frozenUntil = performance.now() + 4000;
+    Sfx.tone(880, 0.3, 'sine', 0.05, 0, -300);
+    lanes.forEach((lane) => lane.classList.add('frozen'));
+    shell.hintEl.textContent = 'Frozen solid for four seconds.';
+    updateHud();
+  }
+
+  function cherryBomb() {
+    if (!running || bombUsed) return;
+    bombUsed = true;
+    const counts = lanes.map((lane) => zombies.filter((z) => z.lane === lane && !z.dead).length);
+    const best = counts.indexOf(Math.max(0, ...counts));
+    const lane = lanes[best];
+    let cleared = 0;
+    zombies.forEach((zombie) => {
+      if (zombie.lane !== lane || zombie.dead) return;
+      zombie.dead = true;
+      score += 1;
+      cleared += 1;
+      burstOn(zombie.el, ['💥', '🍒', '✨'], 6);
+      zombie.el.remove();
+    });
+    Sfx.win();
+    if (lane) {
+      const flash = document.createElement('span');
+      flash.className = 'zombie-blast';
+      flash.textContent = '🍒';
+      lane.appendChild(flash);
+      setTimeout(() => flash.remove(), 460);
+    }
+    shell.hintEl.textContent = cleared ? `Cherry Bomb cleared ${cleared} zombie${cleared === 1 ? '' : 's'}.` : 'Cherry Bomb cleared an empty lane.';
+    updateHud();
   }
 
   function hurt() {
@@ -261,15 +331,20 @@ function openZombieSiegeGame() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     remaining = Math.max(0, remaining - dt);
+    freezeCooldown = Math.max(0, freezeCooldown - dt);
+    const frozen = now < frozenUntil;
+    if (frozen) lanes.forEach((lane) => lane.classList.add('frozen'));
+    else lanes.forEach((lane) => lane.classList.remove('frozen'));
     shell.timerEl.textContent = `${Math.ceil(remaining)}s`;
     shell.timerBar.style.width = `${(remaining / 30) * 100}%`;
+    if (freezeCooldown > 0 || frozen || bombUsed) updateHud();
     spawnClock += dt * 1000;
-    if (now - lastSpawn > Math.max(380, 760 - score * 17) && spawnClock > 200) {
+    if (!frozen && now - lastSpawn > Math.max(380, 760 - score * 17) && spawnClock > 200) {
       spawnZombie();
       lastSpawn = now;
     }
     zombies.forEach((zombie) => {
-      if (zombie.dead) return;
+      if (zombie.dead || frozen) return;
       zombie.y += zombie.speed * dt;
       zombie.el.style.top = `${zombie.y}%`;
       if (zombie.y >= 87) {
@@ -289,7 +364,7 @@ function openZombieSiegeGame() {
     cancelAnimationFrame(raf);
     zombies.forEach((z) => z.el.remove());
     zombies.length = 0;
-    const coins = Math.min(135, 15 + score * 4 + hearts * 8);
+    const coins = Math.min(150, 15 + score * 4 + hearts * 8);
     const xp = Math.min(80, 12 + score * 2);
     showGameResult(shell, {
       kind: 'zombie', score, coins, xp,
@@ -297,9 +372,25 @@ function openZombieSiegeGame() {
     });
   }
 
+  const onKey = (event) => {
+    if (!running) return;
+    if (event.key === '1') shootLane(0);
+    else if (event.key === '2') shootLane(1);
+    else if (event.key === '3') shootLane(2);
+    else if (event.key.toLowerCase() === 'f') castFreeze();
+    else if (event.key.toLowerCase() === 'b') cherryBomb();
+  };
+  document.addEventListener('keydown', onKey);
+  lanes.forEach((lane, index) => {
+    lane.addEventListener('pointerdown', () => shootLane(index));
+  });
+  freezeBtn.addEventListener('click', castFreeze);
+  bombBtn.addEventListener('click', cherryBomb);
+
   shell.addCleanup(() => {
     running = false;
     cancelAnimationFrame(raf);
+    document.removeEventListener('keydown', onKey);
     zombies.forEach((z) => z.el.remove());
   });
 
@@ -386,6 +477,7 @@ function openHollowDuelGame(opts = {}) {
         </div>
         <span class="duel-vs">VS</span>
         <div class="duel-fighter enemy">
+          <span class="duel-telegraph" data-telegraph aria-hidden="true">⚠️</span>
           <span class="duel-label">${esc(oppName)}</span>
           ${oppArt}
           <span class="duel-bar"><i data-enemy-bar style="width:100%"></i></span>
@@ -396,11 +488,13 @@ function openHollowDuelGame(opts = {}) {
         <span class="duel-marker" data-marker></span>
       </div>
       <div class="duel-status" data-duel-status>Find the green window.</div>
+      <div class="duel-super"><i data-super style="width:0%"></i><span data-super-label>Super 0%</span></div>
       <div class="duel-actions">
         <button class="btn btn-gold" data-strike>Strike</button>
         <button class="btn btn-soft" data-guard>Guard</button>
       </div>
-      <div class="tiny muted" style="text-align:center;margin-top:7px">Perfect center = 2 damage · block attacks with Guard</div>
+      <button class="btn btn-primary duel-ult" type="button" data-ultimate disabled>🌟 Ultimate Finisher</button>
+      <div class="tiny muted" style="text-align:center;margin-top:5px">Perfect strikes charge the Super. Guard just before ⚠️ lands for a parry stun.</div>
     </div>`;
     const marker = board.querySelector('[data-marker]');
     const status = board.querySelector('[data-duel-status]');
@@ -408,23 +502,40 @@ function openHollowDuelGame(opts = {}) {
     const heartsEl = board.querySelector('[data-player-hearts]');
     const strikeBtn = board.querySelector('[data-strike]');
     const guardBtn = board.querySelector('[data-guard]');
+    const telegraph = board.querySelector('[data-telegraph]');
+    const superBar = board.querySelector('[data-super]');
+    const superLabel = board.querySelector('[data-super-label]');
+    const ultBtn = board.querySelector('[data-ultimate]');
+    const ENEMY_MAX = 100;
     let position = 12;
     let direction = 1;
-    let enemyHp = 4;
+    let enemyHp = ENEMY_MAX;
     let playerHp = 3;
     let score = 0;
     let perfects = 0;
+    let parries = 0;
     let blocks = 0;
+    let superGauge = 0;
     let last = performance.now();
     let elapsed = 0;
     let nextEnemy = 4.2;
     let guardUntil = 0;
+    let guardAt = 0;
     let strikeCooldown = 0;
+    let stunUntil = 0;
 
     function updateHud() {
       shell.scoreEl.textContent = score;
-      enemyBar.style.width = `${Math.max(0, (enemyHp / 4) * 100)}%`;
+      enemyBar.style.width = `${Math.max(0, (enemyHp / ENEMY_MAX) * 100)}%`;
       heartsEl.textContent = '💛'.repeat(Math.max(0, playerHp)) + '🖤'.repeat(Math.max(0, 3 - playerHp));
+      superBar.style.width = `${Math.min(100, superGauge)}%`;
+      superLabel.textContent = superGauge >= 100 ? 'Super ready' : `Super ${Math.floor(superGauge)}%`;
+      ultBtn.disabled = superGauge < 100 || !running;
+      ultBtn.classList.toggle('ready', superGauge >= 100);
+    }
+
+    function charge(amount) {
+      superGauge = Math.min(100, superGauge + amount);
     }
 
     function pulse(text, tone = 'normal') {
@@ -433,23 +544,31 @@ function openHollowDuelGame(opts = {}) {
       setTimeout(() => { if (running) status.className = 'duel-status'; }, 650);
     }
 
+    function damage(amount) {
+      const stunned = performance.now() < stunUntil;
+      enemyHp -= stunned ? amount * 2 : amount;
+      if (enemyHp <= 0) finish(true);
+    }
+
     function strike() {
       if (!running || strikeCooldown > 0) return;
       strikeCooldown = 0.28;
       const dist = Math.abs(position - 50);
       if (dist <= 6) {
-        enemyHp -= 2;
         perfects += 1;
         score += 12;
-        pulse('Perfect strike! ⚡', 'good');
+        charge(16);
+        pulse(performance.now() < stunUntil ? 'Stunned perfect strike! ⚡' : 'Perfect strike! ⚡', 'good');
         Sfx.win();
         burstOn(strikeBtn, ['⚡', '💥', '✨'], 7);
+        damage(26);
       } else if (dist <= 18) {
-        enemyHp -= 1;
         score += 6;
+        charge(8);
         pulse('Solid hit!', 'good');
         Sfx.pop();
         burstOn(strikeBtn, ['💥', '✨'], 4);
+        damage(14);
       } else {
         playerHp -= 1;
         pulse(`Whiff! ${oppName} counters.`, 'bad');
@@ -458,17 +577,58 @@ function openHollowDuelGame(opts = {}) {
       }
       guardUntil = 0;
       updateHud();
-      if (enemyHp <= 0) finish(true);
-      else if (playerHp <= 0) finish(false);
+      if (playerHp <= 0) finish(false);
     }
 
     function guard() {
       if (!running) return;
-      guardUntil = performance.now() + 1400;
-      pulse('Guard up — brace for the next hit.', 'guard');
+      guardUntil = performance.now() + 900;
+      guardAt = performance.now();
+      pulse('Guard up — brace for the strike.', 'guard');
       guardBtn.classList.add('guarding');
       setTimeout(() => guardBtn.classList.remove('guarding'), 750);
       Sfx.tick();
+    }
+
+    function ultimate() {
+      if (!running || superGauge < 100) return;
+      superGauge = 0;
+      pulse('🌟 ULTIMATE FINISHER!', 'good');
+      Sfx.win();
+      burstOn(ultBtn, ['🌟', '⚡', '💥'], 12);
+      board.querySelector('.duel-stage')?.classList.add('duel-flash');
+      setTimeout(() => board.querySelector('.duel-stage')?.classList.remove('duel-flash'), 420);
+      damage(75);
+      updateHud();
+    }
+
+    function enemyAttack(now) {
+      const parried = now - guardAt <= 560 && guardAt > 0;
+      if (parried) {
+        parries += 1;
+        score += 10;
+        charge(22);
+        stunUntil = now + 2200;
+        pulse('⚡ PERFECT PARRY! Stunned!', 'good');
+        Sfx.coin();
+        telegraph.classList.add('parried');
+        setTimeout(() => telegraph.classList.remove('parried'), 400);
+      } else if (now < guardUntil) {
+        blocks += 1;
+        score += 4;
+        charge(10);
+        pulse('Blocked! Beautiful footwork.', 'guard');
+        Sfx.coin();
+      } else {
+        playerHp -= 1;
+        pulse(`${oppName} lands a heavy hit!`, 'bad');
+        Sfx.error();
+        tapHaptic(24);
+      }
+      guardAt = 0;
+      updateHud();
+      nextEnemy = 4.2;
+      if (playerHp <= 0) finish(false);
     }
 
     function draw(now) {
@@ -484,23 +644,18 @@ function openHollowDuelGame(opts = {}) {
       const remaining = Math.max(0, 60 - elapsed);
       shell.timerEl.textContent = `${Math.ceil(remaining)}s`;
       shell.timerBar.style.width = `${(remaining / 60) * 100}%`;
-      nextEnemy -= dt;
-      if (nextEnemy <= 1.4 && nextEnemy > 0) status.textContent = `Incoming in ${nextEnemy.toFixed(1)}s — Guard!`;
-      if (nextEnemy <= 0) {
-        if (now < guardUntil) {
-          blocks += 1;
-          score += 4;
-          pulse('Blocked! Beautiful footwork.', 'guard');
-          Sfx.coin();
-        } else {
-          playerHp -= 1;
-          pulse(`${oppName} lands a hit!`, 'bad');
-          Sfx.error();
-          tapHaptic(24);
+      const stunned = now < stunUntil;
+      telegraph.style.opacity = stunned ? '0' : '0';
+      if (!stunned) {
+        nextEnemy -= dt;
+        if (nextEnemy <= 0.8) {
+          telegraph.style.opacity = '1';
+          status.textContent = `⚠️ Incoming — guard now!`;
         }
-        updateHud();
-        nextEnemy = 4.2;
-        if (playerHp <= 0) finish(false);
+        if (nextEnemy <= 0) enemyAttack(now);
+      } else {
+        telegraph.style.opacity = '0';
+        if (status.textContent.indexOf('PARRY') < 0) status.textContent = 'Stunned — strike twice as hard!';
       }
       if (remaining <= 0) finish(enemyHp <= 0);
       if (running) raf = requestAnimationFrame(draw);
@@ -510,16 +665,17 @@ function openHollowDuelGame(opts = {}) {
       if (!running) return;
       running = false;
       cancelAnimationFrame(raf);
-      const coins = won ? Math.min(155, 50 + score * 2 + playerHp * 12) : Math.min(60, 12 + score);
-      const xp = won ? Math.min(90, 20 + score * 2) : Math.min(35, 8 + score);
+      const coins = won ? Math.min(170, 50 + score * 2 + playerHp * 12) : Math.min(60, 12 + score);
+      const xp = won ? Math.min(95, 20 + score * 2) : Math.min(35, 8 + score);
       showGameResult(shell, {
-        kind: 'duel', score, coins, xp, perfect: perfects,
+        kind: 'duel', score, coins, xp, perfect: perfects + parries,
         blurb: won ? `${oppName} yields. Victory!` : `${oppName} wins this round. The Hollow is proud.`,
       });
     }
 
     strikeBtn.addEventListener('click', strike);
     guardBtn.addEventListener('click', guard);
+    ultBtn.addEventListener('click', ultimate);
     updateHud();
     raf = requestAnimationFrame((now) => {
       last = now;

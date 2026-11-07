@@ -256,9 +256,98 @@ const TOUR_I18N = {
   ],
 };
 
+/* The translated tour arrays are positional, but the tour itself inserts live and
+   showcase steps at runtime, so the two lists drifted apart. Match them by key
+   instead: each TOUR_STEPS entry names itself and every translation is looked up
+   by that name, which keeps a step's text attached to the step it describes. */
+const TOUR_I18N_KEYS = ['hollow', 'care', 'nest', 'growth', 'collection', 'dock', 'newcollections', 'biomes', 'games', 'arcade', 'today', 'heroes', 'secrets', 'studio', 'ready'];
+
+const TOUR_KEYED = {};
+Object.keys(TOUR_I18N).forEach((lang) => {
+  const map = {};
+  TOUR_I18N[lang].forEach((entry, i) => {
+    const key = TOUR_I18N_KEYS[i];
+    if (key) map[key] = entry;
+  });
+  TOUR_KEYED[lang] = map;
+});
+
+const TOUR_I18N_EXTRA = {
+  es: {
+    minigames: {
+      kicker: 'MINIJUEGOS REALES', title: 'Tres juegos que responden',
+      text: 'Atrapa Golosinas, Pulso Perfecto y Cava Monedas ya no son contadores. Cada uno tiene controles reales, su propia forma de fallar y una curva de habilidad que se nota.',
+      points: ['Atrapa Golosinas se juega con una cesta que deslizas bajo los dulces; encadenar capturas da ×2, ×3 y ×4.', 'Pulso Perfecto tiene ventanas PERFECT!!, GREAT!, GOOD y MISS, y los combos suman multiplicador.', 'Cava Monedas es un tablero de 4×4 con números de radar, tres corazones y un botón Cobrar.'],
+      tip: 'Fallar un dulce rompe la cadena, así que la constancia gana a la avaricia.',
+    },
+    duels: {
+      kicker: 'ARCADE Y DUELOS', title: 'Congela, bloquea y remata',
+      text: 'Los desafíos Arcade tienen hechizos y contragolpes. Asedio Zombi da un hechizo de congelación y una bomba de cereza; el Duelo del Hogar da un aviso ⚠️, un parry con aturdimiento y una barra de Súper.',
+      points: ['❄️ Congelar detiene los carriles cuatro segundos, con ocho de recarga.', '🍒 La Bomba de Cereza limpia el carril con más zombis y solo se puede usar una vez.', 'Guarda justo cuando aparezca ⚠️: el parry aturde 2,2 segundos y los golpes hacen el doble de daño.', 'Con la barra al 100 %, el Remate Definitivo hace 75 de daño.'],
+      tip: 'Abre Jugar → Arcade; los controles siempre aparecen bajo el tablero.',
+    },
+    fortnite: {
+      kicker: 'FORTNITE EN TODOS LOS CAPÍTULOS', title: 'Cinco capítulos, una familia',
+      text: 'El reparto Legacy de Fortnite reúne a sus protagonistas desde el Capítulo 1 hasta el 5 y el pase actual. Cada uno tiene arte vectorial original hecho desde su paleta, además de gen, Titán y huevo de tipo.',
+      points: ['El Capítulo 2 trae los años de espías: Skye, Brutus, Jules, Kit y Mancake.', 'Los Capítulos 3 y 4 cruzan con Doom Slayer, Geralt, Optimus Prime y Peter Griffin.', 'El Capítulo 5 es el mítico: Zeus, Hades, Midas, Sub-Zero, Big Dill y Peelverine.', 'Reúne ocho especies Legacy para el Guardián de Temporada en la Bóveda.'],
+      tip: 'Cada tarjeta es arte real del mismo reparto que vende el Nido.',
+    },
+    screen: {
+      kicker: 'SE ADAPTA A TU PANTALLA', title: 'De un móvil pequeño a un escritorio',
+      text: 'El diseño es fluido. Las tarjetas se reacomodan, la barra de cuidados queda siempre al alcance y la misma partida funciona en todo, desde un móvil de 320 píxeles hasta una ventana de escritorio.',
+      points: ['Móvil compacto, 320–430 px: colección en una columna y botones del tamaño de un pulgar.', 'Tableta y plegable, 680–860 px: rejillas más anchas y reparto a dos columnas.', 'Escritorio, 1024 px o más: rejillas auto-fill, hojas centradas y control total por teclado.'],
+      tip: 'Gira el dispositivo o cambia el tamaño de la ventana: nada se corta.',
+    },
+    favorites: {
+      kicker: 'FAVORITOS Y CÓDEX', title: 'Ten cerca a los que quieres',
+      text: 'Marca favoritos para que queden arriba en la colección y lee su ficha completa en el Códice y la Wiki. Cada juego, ruta y deporte sigue pagando al sprite activo, así que un favorito puede ser el que críes.',
+      points: ['Los favoritos se ordenan primero en Sprites.', 'El Códice guarda la escalera de 12 rangos, genes, Titanes y cada hábitat.', 'Los artículos de la Wiki abren desde cualquier tarjeta y vuelven a su guía.'],
+      tip: 'Busca en Sprites por nombre, elemento, secreto o exótico.',
+    },
+  },
+  fr: {
+    minigames: {
+      kicker: 'VRAIS MINI-JEUX', title: 'Trois jeux qui répondent',
+      text: 'Attraper les friandises, Pulse Parfait et Creuser des pièces ne sont plus des compteurs. Chacun a de vrais contrôles, sa propre façon d’échouer et une vraie courbe de skill.',
+      points: ['Attraper les friandises se joue avec un panier à faire glisser sous les en-cas ; enchaîner donne ×2, ×3 et ×4.', 'Pulse Parfait propose les fenêtres PERFECT!!, GREAT!, GOOD et MISS, et les combos montent le multiplicateur.', 'Creuser des pièces est une grille 4×4 avec radar, trois cœurs et un bouton Encaisser.'],
+      tip: 'Rater une friandise casse la chaîne : la régularité bat la gourmandise.',
+    },
+    duels: {
+      kicker: 'ARCADE ET DUELS', title: 'Geler, parer et achever',
+      text: 'Les défis Arcade ont des sorts et des contres. Le Siège Zombie offre un gel et une bombe cerise ; le Duel du Foyer offre un avertissement ⚠️, une parade étourdissante et une jauge de Super.',
+      points: ['❄️ Geler fige les couloirs quatre secondes, avec huit secondes de recharge.', '🍒 La Bombe Cerise vide le couloir le plus rempli, une seule fois par partie.', 'Gardez au moment du ⚠️ : la parade étourdit 2,2 secondes et les coups font double dégât.', 'À 100 %, le Coup Final inflige 75 dégâts.'],
+      tip: 'Ouvrez Jouer → Arcade : les contrôles sont toujours écrits sous le plateau.',
+    },
+    fortnite: {
+      kicker: 'FORTNITE, TOUS CHAPITRES', title: 'Cinq chapitres, une famille',
+      text: 'Le casting Legacy de Fortnite réunit ses têtes d’affiche du chapitre 1 au chapitre 5 et de la passe actuelle. Chacun a un art vectoriel original tiré de sa palette, un gène, un Titan et un œuf de type.',
+      points: ['Le chapitre 2 apporte les années espionnes : Skye, Brutus, Jules, Kit et Mancake.', 'Les chapitres 3 et 4 croisent Doom Slayer, Geralt, Optimus Prime et Peter Griffin.', 'Le chapitre 5 est mythique : Zeus, Hadès, Midas, Sub-Zero, Big Dill et Peelverine.', 'Réunissez huit espèces Legacy pour le Gardien de Saison dans le Coffre.'],
+      tip: 'Chaque carte est l’art réel du même casting que vend le Nid.',
+    },
+    screen: {
+      kicker: 'TOUS LES ÉCRANS', title: 'Du petit téléphone au bureau',
+      text: 'La mise en page est fluide. Les cartes se réorganisent, la barre de soins reste accessible et la même sauvegarde fonctionne partout, d’un téléphone de 320 pixels à une grande fenêtre.',
+      points: ['Téléphone compact, 320–430 px : collection sur une colonne et boutons au pouce.', 'Tablette et pliable, 680–860 px : grilles plus larges et distribution en deux colonnes.', 'Bureau, 1024 px et plus : grilles auto-fill, feuilles centrées et clavier complet.'],
+      tip: 'Tournez l’appareil ou redimensionnez : rien n’est coupé.',
+    },
+    favorites: {
+      kicker: 'FAVORIS ET CODEX', title: 'Gardez vos préférés près de vous',
+      text: 'Marquez des favoris pour les garder en haut de la collection, puis lisez leur fiche complète dans le Codex et le Wiki. Chaque jeu, sentier et sport paie toujours le sprite actif.',
+      points: ['Les favoris passent en premier dans Sprites.', 'Le Codex garde l’échelle des 12 rangs, les gènes, les Titans et chaque habitat.', 'Les articles du Wiki s’ouvrent depuis chaque carte et reviennent à leur guide.'],
+      tip: 'Cherchez dans Sprites par nom, élément, secret ou exotique.',
+    },
+  },
+};
+
+Object.keys(TOUR_I18N_EXTRA).forEach((lang) => {
+  if (!TOUR_KEYED[lang]) TOUR_KEYED[lang] = {};
+  Object.assign(TOUR_KEYED[lang], TOUR_I18N_EXTRA[lang]);
+});
+
 function tourStepText(step, index) {
   const lang = uiLang();
-  const local = TOUR_I18N[lang] && TOUR_I18N[lang][index];
+  const byKey = step && step.key && TOUR_KEYED[lang] ? TOUR_KEYED[lang][step.key] : null;
+  const local = byKey || (TOUR_I18N[lang] && !step.key ? TOUR_I18N[lang][index] : null);
   if (!local) return step;
   return { ...step, ...local, points: local.points || step.points };
 }

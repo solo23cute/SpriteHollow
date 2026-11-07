@@ -463,6 +463,8 @@ function saveState(immediate = false) {
       console.warn('Could not save', err);
     }
   };
+  state.savedAt = Date.now();
+  if (typeof scheduleCloudBackup === 'function') scheduleCloudBackup();
   if (immediate) write();
   else saveTimer = setTimeout(write, 160);
 }

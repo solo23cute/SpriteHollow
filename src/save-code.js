@@ -251,7 +251,8 @@ function openSaveBackup() {
         <button class="btn btn-soft btn-sm" data-cloud-setup>Cloud setup</button>
         <button class="btn btn-ghost btn-sm" data-cloud-signout hidden>Sign out</button>
       </div>
-      <p class="tiny muted" data-cloud-note style="margin:8px 2px 0;line-height:1.5">Sign in with Google to sync your Hollow to the cloud and restore it across devices or uninstalls.</p>`,
+      <p class="tiny muted" data-cloud-note style="margin:8px 2px 0;line-height:1.5">Sign in with Google to sync your Hollow to the cloud and restore it across devices or uninstalls.</p>
+      <div class="toggle-row"><div><h4>Auto-sync</h4><p>Back up after every change, and retry when the internet returns.</p></div><button class="switch" data-cloud-auto aria-label="Toggle cloud auto-sync" aria-pressed="true"></button></div>`,
     onMount: (root) => {
       const out = root.querySelector('[data-save-code]');
       const copyBtn = root.querySelector('[data-save-copy]');
@@ -332,6 +333,19 @@ function openSaveBackup() {
         signoutBtn.hidden = !signedIn;
       };
 
+      const autoBtn = root.querySelector('[data-cloud-auto]');
+      const paintAuto = () => {
+        if (!autoBtn) return;
+        autoBtn.classList.toggle('on', cloudAutoEnabled());
+        autoBtn.setAttribute('aria-pressed', cloudAutoEnabled() ? 'true' : 'false');
+      };
+      paintAuto();
+      autoBtn?.addEventListener('click', () => {
+        setCloudAuto(!cloudAutoEnabled());
+        paintAuto();
+        toast(cloudAutoEnabled() ? 'Cloud auto-sync is on.' : 'Cloud auto-sync is off. Use Sync to Cloud whenever you want a backup.', '☁️');
+      });
+
       renderCloudState(getCloudUser());
       document.addEventListener('cloud-config-changed', () => {
         if (!root.isConnected) return;
@@ -348,6 +362,15 @@ function openSaveBackup() {
           .then(() => renderCloudState(getCloudUser()))
           .catch((err) => { cloudNote.textContent = err.message || 'Cloud Sync could not start.'; });
         onCloudAuthChange(renderCloudState);
+        document.addEventListener('cloud-pending-changed', () => {
+          if (!root.isConnected) return;
+          cloudNote.textContent = cloudHasPending()
+            ? 'Saved on this device — waiting for the cloud.'
+            : 'Cloud save is up to date.';
+        });
+        document.addEventListener('cloud-synced', () => {
+          if (root.isConnected) cloudStatus.textContent = cloudUser?.email || 'synced';
+        });
       }
 
       signinBtn.addEventListener('click', async () => {
@@ -362,6 +385,19 @@ function openSaveBackup() {
           }
           renderCloudState(user);
           cloudNote.textContent = `Signed in as ${user.email || user.displayName || 'your Google account'}. Sync or restore whenever you like.`;
+          try {
+            const result = await cloudSyncNow();
+            const labels = {
+              uploaded: 'Hollow uploaded to the cloud.',
+              restored: 'A newer cloud save was restored on this device.',
+              'in-sync': 'The cloud save already matches this device.',
+              'signed-out': 'Sign-in did not finish.',
+              failed: 'Cloud sync will retry when the connection returns.',
+            };
+            cloudNote.textContent = labels[result.action] || 'Cloud sync checked.';
+          } catch (err) {
+            cloudNote.textContent = err.message || 'Cloud sync check failed.';
+          }
           toast('Signed in to Cloud Sync.', '☁️');
         } catch (err) {
           cloudStatus.textContent = cloudConfigured() ? 'not signed in' : 'not set up';
@@ -384,7 +420,8 @@ function openSaveBackup() {
         try {
           uploadBtn.disabled = true;
           cloudStatus.textContent = 'syncing...';
-          await uploadSaveToCloud(state);
+          const ok = await flushCloudBackup(true);
+          if (!ok) throw new Error('Cloud sync failed — the Hollow stays safe on this device.');
           cloudStatus.textContent = cloudUser?.email || 'synced';
           cloudNote.textContent = 'Hollow successfully backed up to cloud!';
           toast('Saved to cloud successfully!', '☁️💾');
