@@ -75,6 +75,18 @@ function openStudioSheet(opts = {}) {
     <div class="section-title"><h2>Head shape</h2><span>silhouette</span></div>
     <div class="style-picker" data-heads></div>
 
+    <div class="section-title"><h2>Body type</h2><span>swap the outline, keep the breed</span></div>
+    <div class="style-picker" data-shapes></div>
+
+    <div class="section-title"><h2>Hair</h2><span>wavy, curly or raggedy</span></div>
+    <div class="style-picker" data-hair></div>
+
+    <div class="section-title"><h2>Hats &amp; crowns</h2><span>worn over the hair</span></div>
+    <div class="style-picker" data-hats></div>
+
+    <div class="section-title"><h2>Scarves &amp; bows</h2><span>around the neck</span></div>
+    <div class="style-picker" data-scarves></div>
+
     <div class="section-title"><h2>Ears</h2><span>an extra set, on top of the breed</span></div>
     <div class="style-picker" data-ears></div>
 
@@ -1039,6 +1051,30 @@ function openStudioSheet(opts = {}) {
           <button class="style-opt ${(t.head || 'breed') === k ? 'on' : ''}" data-head="${k}">${HEAD_SHAPES[k].name}</button>`).join('');
         root.querySelectorAll('[data-head]').forEach((b) => {
           b.addEventListener('click', () => { Actions.customize(t.id, { head: b.dataset.head }); paint(); Sfx.pop(); });
+        });
+
+        root.querySelector('[data-shapes]').innerHTML = BODY_SHAPE_KEYS.map((k) => `
+          <button class="style-opt ${(t.shape || 'breed') === k ? 'on' : ''}" data-shape="${k}"><span class="sw acc">${BODY_SHAPES[k].icon}</span>${BODY_SHAPES[k].name}</button>`).join('');
+        root.querySelectorAll('[data-shape]').forEach((b) => {
+          b.addEventListener('click', () => { Actions.customize(t.id, { shape: b.dataset.shape }); paint(); Sfx.pop(); });
+        });
+
+        root.querySelector('[data-hair]').innerHTML = HAIR_STYLE_KEYS.map((k) => `
+          <button class="style-opt ${(t.hair || 'none') === k ? 'on' : ''}" data-hair-style="${k}"><span class="sw acc">${HAIR_STYLES[k].icon}</span>${HAIR_STYLES[k].name}</button>`).join('');
+        root.querySelectorAll('[data-hair-style]').forEach((b) => {
+          b.addEventListener('click', () => { Actions.customize(t.id, { hair: b.dataset.hairStyle }); paint(); Sfx.pop(); });
+        });
+
+        root.querySelector('[data-hats]').innerHTML = HAT_STYLE_KEYS.map((k) => `
+          <button class="style-opt ${(t.hat || 'none') === k ? 'on' : ''}" data-hat-key="${k}"><span class="sw acc">${HAT_STYLES[k].icon}</span>${HAT_STYLES[k].name}</button>`).join('');
+        root.querySelectorAll('[data-hat-key]').forEach((b) => {
+          b.addEventListener('click', () => { Actions.customize(t.id, { hat: b.dataset.hatKey }); paint(); Sfx.pop(); });
+        });
+
+        root.querySelector('[data-scarves]').innerHTML = SCARF_STYLE_KEYS.map((k) => `
+          <button class="style-opt ${(t.scarf || 'none') === k ? 'on' : ''}" data-scarf-key="${k}"><span class="sw acc">${SCARF_STYLES[k].icon}</span>${SCARF_STYLES[k].name}</button>`).join('');
+        root.querySelectorAll('[data-scarf-key]').forEach((b) => {
+          b.addEventListener('click', () => { Actions.customize(t.id, { scarf: b.dataset.scarfKey }); paint(); Sfx.pop(); });
         });
 
         root.querySelector('[data-ears]').innerHTML = EAR_STYLE_KEYS.map((k) => `

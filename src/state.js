@@ -194,7 +194,11 @@ function normalizeSprite(raw) {
     palette: s.palette || 'native',
     custom: s.custom && typeof s.custom === 'object' ? s.custom : null,
     head: typeof HEAD_SHAPES !== 'undefined' && HEAD_SHAPES[s.head] ? s.head : 'breed',
+    shape: typeof BODY_SHAPES !== 'undefined' && BODY_SHAPES[s.shape] ? s.shape : 'breed',
     ears: typeof EAR_STYLES !== 'undefined' && EAR_STYLES[s.ears] ? s.ears : 'breed',
+    hair: typeof HAIR_STYLES !== 'undefined' && HAIR_STYLES[s.hair] ? s.hair : 'none',
+    hat: typeof HAT_STYLES !== 'undefined' && HAT_STYLES[s.hat] ? s.hat : 'none',
+    scarf: typeof SCARF_STYLES !== 'undefined' && SCARF_STYLES[s.scarf] ? s.scarf : 'none',
     arms: typeof ARM_STYLES !== 'undefined' && ARM_STYLES[s.arms] ? s.arms : 'nub',
     legs: typeof LEG_STYLES !== 'undefined' && LEG_STYLES[s.legs] ? s.legs : 'breed',
     eyes: typeof EYE_STYLES !== 'undefined' && EYE_STYLES[s.eyes] ? s.eyes : 'classic',
@@ -2650,7 +2654,11 @@ const Actions = {
       if (s.custom) s.palette = 'custom';
     }
     if (patch.head && typeof HEAD_SHAPES !== 'undefined' && HEAD_SHAPES[patch.head]) s.head = patch.head;
+    if (patch.shape && typeof BODY_SHAPES !== 'undefined' && BODY_SHAPES[patch.shape]) s.shape = patch.shape;
     if (patch.ears && typeof EAR_STYLES !== 'undefined' && EAR_STYLES[patch.ears]) s.ears = patch.ears;
+    if (patch.hair && typeof HAIR_STYLES !== 'undefined' && HAIR_STYLES[patch.hair]) s.hair = patch.hair;
+    if (patch.hat && typeof HAT_STYLES !== 'undefined' && HAT_STYLES[patch.hat]) s.hat = patch.hat;
+    if (patch.scarf && typeof SCARF_STYLES !== 'undefined' && SCARF_STYLES[patch.scarf]) s.scarf = patch.scarf;
     if (patch.arms && typeof ARM_STYLES !== 'undefined' && ARM_STYLES[patch.arms]) s.arms = patch.arms;
     if (patch.legs && typeof LEG_STYLES !== 'undefined' && LEG_STYLES[patch.legs]) s.legs = patch.legs;
     if (patch.eyes && typeof EYE_STYLES !== 'undefined' && EYE_STYLES[patch.eyes]) s.eyes = patch.eyes;

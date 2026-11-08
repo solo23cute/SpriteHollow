@@ -72,6 +72,7 @@ function bodyPath(breed) {
   if (breed === 'caterpillar') return 'M44 30c9 0 14 8 16 16 7-2 13 3 13 10 0 6-4 10-9 11 1 9-5 15-13 15-11 0-19-9-19-20 0-4 1-7 2-10-6-3-8-9-5-15 3-5 9-7 15-7Z';
   if (breed === 'cloudlet') return 'M60 30c8 0 13 5 15 12 9 1 15 8 15 16 0 10-9 17-20 17H50c-11 0-20-7-20-17 0-8 6-15 15-16 2-7 7-12 15-12Z';
   if (breed === 'floof') return 'M60 24c5 0 9 3 11 8 7-2 13 2 14 9 2 6-3 10-2 15 1 5 6 9 3 15-3 6-9 4-12 8-4 4-5 10-12 10s-9-6-12-10c-3-4-9-2-12-8-3-6 2-10 3-15 1-5-4-9-2-15 1-7 7-11 14-9 2-5 6-8 11-8Z';
+  if (breed === 'ragfluff') return 'M60 24c6 0 9 4 13 6 5-3 10 0 12 5 3 5 8 7 9 12 1 6-3 10-3 15 0 6 4 10 1 15-3 5-8 4-11 8-3 4-6 10-12 10s-9-6-12-10c-3-4-8-3-11-8-3-5 1-9 1-15 0-5-4-9-3-15 1-5 6-7 9-12 2-5 7-8 12-5 4-2 7-6 13-6Z';
   switch (breed) {
     case 'sprig':
       return 'M60 22c17 0 29 15 29 34 0 24-12 42-29 42S31 80 31 56c0-19 12-34 29-34Z';
@@ -142,6 +143,75 @@ const HEAD_SHAPES = {
 };
 const HEAD_SHAPE_KEYS = Object.keys(HEAD_SHAPES);
 
+/* Original body silhouettes, drawn here rather than borrowed from another
+   game's cast. A sprite keeps its breed colours, markings and face; the shape
+   only decides the outline they sit in. Every path covers the face region
+   (roughly x 34-86, y 40-84) so eyes, mouth and cheeks stay inside it. */
+const BODY_SHAPES = {
+  breed: { name: 'Breed', icon: '🧬', path: null },
+  puff: {
+    name: 'Puffball', icon: '☁️',
+    path: 'M60 24c8 0 13 5 17 10 6-2 13 0 16 6 3 5 2 10 4 15 2 6 4 12 0 17-4 5-10 4-13 9-3 5-9 8-15 8H51c-6 0-12-3-15-8-3-5-9-4-13-9-4-5-2-11 0-17 2-5 1-10 4-15 3-6 10-8 16-6 4-5 9-10 17-10Z',
+  },
+  bean: {
+    name: 'Bean', icon: '🫘',
+    path: 'M60 22c14 0 24 11 24 27 0 10-5 15-5 22 0 16-8 26-19 26s-19-10-19-26c0-7-5-12-5-22 0-16 10-27 24-27Z',
+  },
+  slab: {
+    name: 'Slab', icon: '🧱',
+    path: 'M52 26h16c12 0 20 8 20 20v22c0 12-8 20-20 20H52c-12 0-20-8-20-20V46c0-12 8-20 20-20Z',
+  },
+  drop: {
+    name: 'Teardrop', icon: '💧',
+    path: 'M60 20c5 0 8 5 11 12 5 11 17 20 17 34 0 15-12 24-28 24S32 81 32 66c0-14 12-23 17-34 3-7 6-12 11-12Z',
+  },
+  dumpling: {
+    name: 'Dumpling', icon: '🥟',
+    path: 'M60 28c22 0 38 14 38 30 0 13-8 21-20 24-6 1-12 3-18 3s-12-2-18-3c-12-3-20-11-20-24 0-16 16-30 38-30Z',
+  },
+  pebble: {
+    name: 'Pebble', icon: '🪨',
+    path: 'M60 24c19 0 33 12 33 28 0 9-3 15-9 20-6 5-15 8-24 8s-18-3-24-8c-6-5-9-11-9-20 0-16 14-28 33-28Z',
+  },
+  cushion: {
+    name: 'Cushion', icon: '🛋️',
+    path: 'M36 40c6-6 16-9 24-9s18 3 24 9c5 5 8 12 8 20 0 10-5 17-13 21-6 3-12 5-19 5s-13-2-19-5c-8-4-13-11-13-21 0-8 3-15 8-20Z',
+  },
+  /* Fluff-family silhouettes. These are the puffle-type bodies: rounded,
+     fur-edged outlines with no visible neck, drawn from scratch so every
+     variant reads as its own creature rather than a recolour. */
+  cloudpuff: {
+    name: 'Cloudpuff', icon: '🌥️',
+    path: 'M60 22c9 0 15 4 19 10 7-3 15 1 17 8 2 6-1 11-4 15 4 5 4 12 0 17-4 6-11 6-15 10-4 4-10 8-17 8s-13-4-17-8c-4-4-11-4-15-10-4-5-4-12 0-17-3-4-6-9-4-15 2-7 10-11 17-8 4-6 10-10 19-10Z',
+  },
+  pompom: {
+    name: 'Pom-pom', icon: '⚪',
+    path: 'M60 22c6 0 10 3 13 7 5-3 12-1 14 4 3 4 1 9 3 12 5 2 8 8 5 13-2 4-7 5-9 8 0 6-5 11-11 11-3 0-6-1-8-3-2 3-5 5-9 5s-7-2-9-5c-2 2-5 3-8 3-6 0-11-5-11-11-2-3-7-4-9-8-3-5 0-11 5-13 2-3 0-8 3-12 2-5 9-7 14-4 3-4 7-7 13-7Z',
+  },
+  shaggy: {
+    name: 'Shaggy', icon: '🐑',
+    path: 'M60 24c5-1 8 3 12 4 5-2 10 1 11 6 1 4 6 6 7 10 1 5-3 8-3 12 0 5 3 9 1 13-2 5-8 4-10 8-2 4-7 8-13 8s-11-4-13-8c-2-4-8-3-10-8-2-4 1-8 1-13 0-4-4-7-3-12 1-4 6-6 7-10 1-5 6-8 11-6 4-1 7-5 12-4Z',
+  },
+  longfur: {
+    name: 'Long fur', icon: '🧸',
+    path: 'M60 20c12 0 21 9 23 20 2 10 8 18 8 28 0 16-13 26-31 26S29 84 29 68c0-10 6-18 8-28 2-11 11-20 23-20Z',
+  },
+  dandelion: {
+    name: 'Dandelion', icon: '🌼',
+    path: 'M60 22c11 0 19 7 21 16 2 7 8 12 8 20 0 12-9 20-20 22-4 1-6 3-9 3s-5-2-9-3c-11-2-20-10-20-22 0-8 6-13 8-20 2-9 10-16 21-16Z',
+  },
+  muff: {
+    name: 'Muff', icon: '🍡',
+    path: 'M40 34c5-6 12-9 20-9s15 3 20 9c4 3 8 3 11 7 2 4 0 8-2 11 2 4 2 9 0 13-3 5-9 4-12 8-3 4-10 6-17 6s-14-2-17-6c-3-4-9-3-12-8-2-4-2-9 0-13-2-3-4-7-2-11 3-4 7-4 11-7Z',
+  },
+};
+const BODY_SHAPE_KEYS = Object.keys(BODY_SHAPES);
+
+function bodyPathFor(sprite) {
+  const shape = BODY_SHAPES[sprite && sprite.shape];
+  return (shape && shape.path) || bodyPath(sprite && sprite.breed);
+}
+
 const EAR_STYLES = {
   breed: { name: 'Breed ears', icon: '🧬' },
   pointy: { name: 'Pointy', icon: '🐱' },
@@ -169,6 +239,8 @@ Object.assign(EAR_STYLES, {
   tulip: { name: 'Tulip cups', icon: '🌷' },
   coral: { name: 'Coral', icon: '🪸' },
   wing: { name: 'Wing tufts', icon: '🪽' },
+  tuft: { name: 'Puff tufts', icon: '☁️' },
+  petal: { name: 'Petal crown', icon: '🌼' },
 });
 const EAR_STYLE_KEYS = Object.keys(EAR_STYLES);
 
@@ -229,8 +301,112 @@ Object.assign(EYE_STYLES, {
   half: { name: 'Half-lidded', icon: '😐' },
   cat: { name: 'Cat', icon: '🐈' },
   void: { name: 'Void', icon: '🕳️' },
+  gleam: { name: 'Gleam', icon: '✦' },
 });
 const EYE_STYLE_KEYS = Object.keys(EYE_STYLES);
+
+/* Hair sits on the crown, in front of the body outline and behind the eyes, so
+   it never covers the face. Every style is drawn for this game. */
+const HAIR_STYLES = {
+  none: { name: 'No hair', icon: '—' },
+  waves: { name: 'Wavy fringe', icon: '🌊' },
+  curls: { name: 'Curly mop', icon: '🌀' },
+  rag: { name: 'Ragged mop', icon: '🧵' },
+  long: { name: 'Long waves', icon: '🎐' },
+  spikes: { name: 'Spiky', icon: '⚡' },
+  bob: { name: 'Bob', icon: '💇' },
+  /* Fur styles for the fluff bodies: sculpted tufts rather than hairstyles. */
+  crest: { name: 'Crest tuft', icon: '🌾' },
+  tufts: { name: 'Little tufts', icon: '🌱' },
+  fringe: { name: 'Side fringe', icon: '🍃' },
+  mane: { name: 'Long mane', icon: '🦁' },
+  ruff: { name: 'Fluff ruff', icon: '🧣' },
+  topknot: { name: 'Top knot', icon: '🎀' },
+};
+const HAIR_STYLE_KEYS = Object.keys(HAIR_STYLES);
+
+function hairMarkup(style, c) {
+  if (!style || style === 'none') return '';
+  const edge = `stroke="${c.deep}" stroke-width="1" stroke-linejoin="round"`;
+  if (style === 'waves') {
+    return `<g fill="${c.body}" ${edge}>
+      <path d="M33 52c0-15 11-25 27-25s27 10 27 25c-5-5-8 0-12-3-4-3-7 3-12-1-5-4-8 2-12-2-4-4-7 2-11 0-3-2-5 2-7 6Z"/>
+      <path d="M38 42c5-6 12-9 22-9" stroke="${c.light}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".7"/>
+      <path d="M36 50c6-3 10 1 14-2M64 48c5-3 9 1 14-1" stroke="${c.light}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".55"/>
+    </g>`;
+  }
+  if (style === 'curls') {
+    return `<g fill="${c.body}" ${edge}>
+      <circle cx="40" cy="37" r="9"/><circle cx="52" cy="30" r="8"/><circle cx="60" cy="28" r="9"/>
+      <circle cx="68" cy="30" r="8"/><circle cx="80" cy="37" r="9"/>
+      <circle cx="46" cy="33" r="2.4" fill="${c.light}" stroke="none" opacity=".75"/>
+      <circle cx="66" cy="31" r="2" fill="${c.light}" stroke="none" opacity=".65"/>
+    </g>`;
+  }
+  if (style === 'rag') {
+    return `<g fill="${c.body}" ${edge}>
+      <path d="M33 50c0-14 11-24 27-24s27 10 27 24l-6 7-5-9-6 10-5-10-5 10-5-10-6 10-6-9-5 7Z"/>
+      <path d="M42 38l-3 9M54 32l-2 10M66 32l2 10M78 38l3 9" stroke="${c.light}" stroke-width="1.6" fill="none" opacity=".5" stroke-linecap="round"/>
+    </g>`;
+  }
+  if (style === 'long') {
+    return `<g fill="${c.body}" ${edge}>
+      <path d="M33 50c0-15 11-25 27-25s27 10 27 25v33c-4 4-9 0-9-6V53c-5-5-11-8-18-8s-13 3-18 8v24c0 6-5 10-9 6Z"/>
+      <path d="M40 44c4-5 10-8 20-8" stroke="${c.light}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".6"/>
+    </g>`;
+  }
+  if (style === 'spikes') {
+    return `<g fill="${c.body}" ${edge}>
+      <path d="M32 53c2-9 5-13 9-15l2 9 6-15 5 11 7-15 6 14 6-12 5 13 4-9c4 4 5 10 5 19-6-4-10 0-14-3-4-3-8 2-12-1-4-3-8 2-12 0-4-2-8 3-12 4Z"/>
+    </g>`;
+  }
+  if (style === 'bob') {
+    return `<g fill="${c.body}" ${edge}>
+      <path d="M32 51c0-15 12-25 28-25s28 10 28 25v11c-3 2-6 0-7-4-4-7-11-10-21-10s-17 3-21 10c-1 4-4 6-7 4Z"/>
+      <path d="M40 44c6-5 12-7 20-7s14 2 20 7" stroke="${c.light}" stroke-width="2.2" fill="none" opacity=".55" stroke-linecap="round"/>
+    </g>`;
+  }
+  if (style === 'crest') {
+    return `<g fill="${c.body}" ${edge}>
+      <path d="M52 34c-4-9 0-17 7-19 4-1 7 1 7 4 0 3-3 4-5 5-4 2-6 6-5 10Z"/>
+      <path d="M66 29c1-6 6-10 11-8 3 1 4 4 3 6-1 2-4 2-6 2-3 0-5 2-6 5Z"/>
+      <path d="M56 30c-1-5 1-9 4-11" stroke="${c.light}" stroke-width="1.8" fill="none" opacity=".6" stroke-linecap="round"/>
+    </g>`;
+  }
+  if (style === 'tufts') {
+    return `<g fill="${c.body}" ${edge}>
+      <path d="M34 46c-4-7-2-13 4-14 3-1 5 1 5 4 0 2-2 3-3 5-2 2-2 4-1 6Z"/>
+      <path d="M53 34c-4-9-1-15 6-15 4 0 6 2 6 5 0 3-3 4-5 5-2 2-3 4-2 6Z"/>
+      <path d="M74 42c-3-7-1-12 4-13 3-1 5 1 5 4 0 2-2 3-3 5-1 1-1 3 0 5Z"/>
+    </g>`;
+  }
+  if (style === 'fringe') {
+    return `<g fill="${c.body}" ${edge}>
+      <path d="M34 52c0-16 12-27 28-26 9 1 15 4 19 9-9-1-15 2-19 7-3 4-6 6-10 5-5-1-9 1-11 5-2 3-4 4-7 0Z"/>
+      <path d="M42 41c7-7 15-10 24-9" stroke="${c.light}" stroke-width="2.4" fill="none" opacity=".55" stroke-linecap="round"/>
+    </g>`;
+  }
+  if (style === 'mane') {
+    return `<g fill="${c.body}" ${edge}>
+      <path d="M33 42c-5 13-4 24 2 33-6 5-10 13-8 20 4 1 8-2 9-6 1-4 3-7 6-9 1 5 4 9 8 11-2-6-3-12-2-18-3-9-6-19-5-31Z"/>
+      <path d="M87 42c5 13 4 24-2 33 6 5 10 13 8 20-4 1-8-2-9-6-1-4-3-7-6-9-1 5-4 9-8 11 2-6 3-12 2-18 3-9 6-19 5-31Z"/>
+      <path d="M38 54c-2 8-1 15 2 21M82 54c2 8 1 15-2 21" stroke="${c.light}" stroke-width="1.6" fill="none" opacity=".45" stroke-linecap="round"/>
+    </g>`;
+  }
+  if (style === 'ruff') {
+    return `<g fill="${c.body}" ${edge}>
+      <path d="M41 79c-6-3-7-11-1-14 3-1 6 0 8 3 1-6 5-10 10-10-2-4 1-8 5-8s7 4 5 8c5 0 9 4 10 10 2-3 5-4 8-3 6 3 5 11-1 14-8 6-17 9-22 9s-14-3-22-9Z"/>
+      <path d="M40 76c7 5 14 7 20 7s13-2 20-7" stroke="${c.light}" stroke-width="1.7" fill="none" opacity=".5" stroke-linecap="round"/>
+    </g>`;
+  }
+  if (style === 'topknot') {
+    return `<g fill="${c.body}" ${edge}>
+      <path d="M52 30c-2-8 2-14 8-14s10 6 8 14c-2 4-4 6-8 6s-6-2-8-6Z"/>
+      <rect x="48" y="28" width="24" height="5" rx="2.5" fill="${c.accent}" stroke="none"/>
+    </g>`;
+  }
+  return '';
+}
 
 /* Noses sit between the eyes and the mouth, so they read on every expression. */
 const NOSE_STYLES = {
@@ -254,6 +430,103 @@ function noseMarkup(style, c) {
   if (style === 'beak') return `<path d="M53 68h14l-7 7Z" fill="${c.accent}" stroke="${c.deep}" stroke-width=".9" stroke-linejoin="round"/>`;
   if (style === 'whisker') return `<g stroke="${c.deep}" stroke-width="1" fill="none" opacity=".8" stroke-linecap="round"><path d="M52 68.5 40 66M52 71l-12 .4M68 68.5 80 66M68 71l12 .4"/><ellipse cx="60" cy="69.6" rx="2.4" ry="1.8" fill="${c.accent}" stroke="none"/></g>`;
   if (style === 'gem') return `<path d="M60 65l4.2 4.4L60 74.6 55.8 69.4Z" fill="${c.accent}" stroke="${c.deep}" stroke-width=".8"/>`;
+  return '';
+}
+
+/* Wearables: original headwear and neckwear, drawn over hair and body so any
+   breed, body type or hairstyle can carry them. */
+const HAT_STYLES = {
+  none: { name: 'No hat', icon: '—' },
+  crown: { name: 'Crown', icon: '👑' },
+  beanie: { name: 'Beanie', icon: '🧶' },
+  bow: { name: 'Bow', icon: '🎀' },
+  headphones: { name: 'Headphones', icon: '🎧' },
+  cap: { name: 'Cap', icon: '🧢' },
+  wizard: { name: 'Wizard hat', icon: '🧙' },
+};
+const HAT_STYLE_KEYS = Object.keys(HAT_STYLES);
+
+function hatMarkup(style, c) {
+  if (!style || style === 'none') return '';
+  if (style === 'crown') {
+    return `<g stroke="${c.deep}" stroke-width="1.1">
+      <path d="M44 36l-4-16 10 7 10-11 10 11 10-7-4 16Z" fill="${c.accent}"/>
+      <rect x="44" y="35" width="32" height="6" rx="2.6" fill="${c.light}"/>
+      <circle cx="60" cy="30" r="2.6" fill="${c.light}"/><circle cx="49" cy="33" r="1.8" fill="${c.light}"/><circle cx="71" cy="33" r="1.8" fill="${c.light}"/>
+    </g>`;
+  }
+  if (style === 'beanie') {
+    return `<g stroke="${c.deep}" stroke-width="1.1">
+      <path d="M40 34c0-9 9-15 20-15s20 6 20 15Z" fill="${c.accent}"/>
+      <rect x="38" y="32" width="44" height="7" rx="3.5" fill="${c.light}"/>
+      <circle cx="60" cy="14" r="5" fill="${c.light}"/>
+      <path d="M46 34c0-6 4-10 9-12" stroke="${c.deep}" stroke-width="1" fill="none" opacity=".4"/>
+    </g>`;
+  }
+  if (style === 'bow') {
+    return `<g transform="rotate(-12 44 30)" stroke="${c.deep}" stroke-width="1.1">
+      <path d="M44 30c-9-7-15-2-15 0s6 7 15 0Z" fill="${c.accent}"/>
+      <path d="M44 30c9-7 15-2 15 0s-6 7-15 0Z" fill="${c.accent}"/>
+      <circle cx="44" cy="30" r="3.4" fill="${c.light}"/>
+    </g>`;
+  }
+  if (style === 'headphones') {
+    return `<g fill="none" stroke="${c.deep}" stroke-width="4" stroke-linecap="round">
+      <path d="M32 50c0-16 12-27 28-27s28 11 28 27"/>
+    </g>
+    <g stroke="${c.deep}" stroke-width="1.1">
+      <rect x="26" y="44" width="11" height="17" rx="5.5" fill="${c.accent}"/>
+      <rect x="83" y="44" width="11" height="17" rx="5.5" fill="${c.accent}"/>
+      <circle cx="31.5" cy="52.5" r="2" fill="${c.light}" stroke="none"/><circle cx="88.5" cy="52.5" r="2" fill="${c.light}" stroke="none"/>
+    </g>`;
+  }
+  if (style === 'cap') {
+    return `<g stroke="${c.deep}" stroke-width="1.1">
+      <path d="M38 36c0-10 10-17 22-17s22 7 22 17Z" fill="${c.accent}"/>
+      <path d="M60 36h24c5 0 8 3 8 6H60Z" fill="${c.light}"/>
+      <circle cx="60" cy="19" r="2.4" fill="${c.light}"/>
+    </g>`;
+  }
+  if (style === 'wizard') {
+    return `<g stroke="${c.deep}" stroke-width="1.1">
+      <path d="M60 6l16 30H44Z" fill="${c.accent}"/>
+      <path d="M39 36h42" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="55" cy="24" r="1.7" fill="${c.light}"/><circle cx="65" cy="31" r="1.3" fill="${c.light}"/>
+    </g>`;
+  }
+  return '';
+}
+
+const SCARF_STYLES = {
+  none: { name: 'None', icon: '—' },
+  scarf: { name: 'Scarf', icon: '🧣' },
+  bandana: { name: 'Bandana', icon: '🔺' },
+  bowtie: { name: 'Bow tie', icon: '🎗️' },
+};
+const SCARF_STYLE_KEYS = Object.keys(SCARF_STYLES);
+
+function scarfMarkup(style, c) {
+  if (!style || style === 'none') return '';
+  if (style === 'scarf') {
+    return `<g stroke="${c.deep}" stroke-width="1">
+      <path d="M38 84c0-5 9-8 22-8s22 3 22 8-9 8-22 8-22-3-22-8Z" fill="${c.accent}"/>
+      <path d="M73 88l7 15-10 2-5-14Z" fill="${c.accent}"/>
+      <path d="M52 90c5 2 11 2 16 0" stroke="${c.light}" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </g>`;
+  }
+  if (style === 'bandana') {
+    return `<g stroke="${c.deep}" stroke-width="1">
+      <path d="M38 86c0-4 10-6 22-6s22 2 22 6-10 6-22 6-22-2-22-6Z" fill="${c.accent}"/>
+      <path d="M60 92l7 12H53Z" fill="${c.accent}"/>
+    </g>`;
+  }
+  if (style === 'bowtie') {
+    return `<g stroke="${c.deep}" stroke-width="1">
+      <path d="M44 87l14 5-14 5Z" fill="${c.accent}"/>
+      <path d="M76 87l-14 5 14 5Z" fill="${c.accent}"/>
+      <circle cx="60" cy="92" r="3" fill="${c.light}"/>
+    </g>`;
+  }
   return '';
 }
 
@@ -284,6 +557,7 @@ function eyeMarkup(expr, baby, delay, style = 'classic', c = { accent: '#8be9ff'
     if (style === 'cat') return `<g><path d="M${x - 8} 60q8-8 16 0-8 8-16 0Z" fill="#1d1734"/><ellipse cx="${x}" cy="60" rx="1.5" ry="5" fill="${c.accent}"/><circle cx="${x + 3}" cy="57.4" r="1.1" fill="#ffffff"/></g>`;
     if (style === 'void') return `<g><circle cx="${x}" cy="60" r="${ry + 2.2}" fill="#07050c"/><circle cx="${x}" cy="60" r="${ry + 2.2}" fill="none" stroke="${c.accent}" stroke-width="1.2" opacity=".7"/><circle cx="${x - 3}" cy="57" r=".9" fill="#ffffff" opacity=".8"/><circle cx="${x + 3}" cy="63" r=".8" fill="${c.accent}"/></g>`;
     if (style === 'cross') return `<g class="b-eye" style="animation-delay:${delay}s" stroke="#1d1734" stroke-width="3" stroke-linecap="round"><path d="M${x - 6} 54l12 12M${x + 6} 54l-12 12"/></g>`;
+    if (style === 'gleam') return `<g class="b-eye" style="animation-delay:${delay}s"><ellipse cx="${x}" cy="60" rx="${rx + 1.2}" ry="${ry + 1.2}" fill="#1d1734"/><path d="M${x - 5} 58.5a6 6 0 0 1 9-3.5" stroke="${c.accent}" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="${x + 2.6}" cy="63.6" r="1.6" fill="#ffffff" opacity=".9"/></g>`;
     const sparkle = style === 'sparkle' ? `<path d="M${x + 6} 49.5l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9Z" fill="#fff6cc"/>` : '';
     return `
     <g class="b-eye" style="animation-delay:${delay}s">
@@ -300,7 +574,7 @@ function eyeMarkup(expr, baby, delay, style = 'classic', c = { accent: '#8be9ff'
       <path d="M42 55.5l-2.5-2M78 55.5l2.5-2" stroke="#1d1734" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;
   }
   if (expr === 'happy' || expr === 'eat') {
-    if (['star', 'heart', 'wide', 'sparkle', 'anime', 'teary', 'pixel', 'lashes', 'dot', 'cross', 'galaxy', 'flame', 'lens', 'half', 'cat', 'void'].includes(style)) return `${eye(47)}${eye(73)}`;
+    if (['star', 'heart', 'wide', 'sparkle', 'anime', 'teary', 'pixel', 'lashes', 'dot', 'cross', 'galaxy', 'flame', 'lens', 'half', 'cat', 'void', 'gleam'].includes(style)) return `${eye(47)}${eye(73)}`;
     return `
       <path d="M40 61q7 -9 14 0" stroke="#1d1734" stroke-width="3.5" fill="none" stroke-linecap="round"/>
       <path d="M66 61q7 -9 14 0" stroke="#1d1734" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
@@ -1792,6 +2066,20 @@ function earMarkup(style, c) {
       <path d="M28 43c4 1 7 3 9 6M92 43c-4 1-7 3-9 6" stroke="${c.accent}" stroke-width="1.4" fill="none"/>
     </g>`;
   }
+  if (style === 'tuft') {
+    return `<g stroke="${c.deep}" stroke-width="1.1" fill="${c.body}">
+      <circle cx="42" cy="40" r="8"/><circle cx="31" cy="34" r="5.6"/><circle cx="51" cy="33" r="5"/>
+      <circle cx="78" cy="40" r="8"/><circle cx="89" cy="34" r="5.6"/><circle cx="69" cy="33" r="5"/>
+      <circle cx="36" cy="37" r="2.4" fill="${c.light}" stroke="none" opacity=".8"/>
+      <circle cx="84" cy="37" r="2.4" fill="${c.light}" stroke="none" opacity=".8"/>
+    </g>`;
+  }
+  if (style === 'petal') {
+    const petals = [[60, 20], [43, 27], [77, 27], [37, 41], [83, 41]]
+      .map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="6.4" ry="8.4" fill="${c.accent}" stroke="${c.deep}" stroke-width="1" transform="rotate(${x === 60 ? 0 : x < 60 ? -28 : 28} ${x} ${y})"/>`)
+      .join('');
+    return `<g>${petals}<circle cx="60" cy="33" r="5" fill="${c.light}" stroke="${c.deep}" stroke-width="1"/></g>`;
+  }
   const body = c.body;
   const deep = c.deep;
   const inner = c.light;
@@ -2001,6 +2289,15 @@ function breedMarkup(sprite, c) {
       <path d="M90 55c8-3 13 4 10 10-2 5-8 6-12 2" fill="${c.light}" opacity=".4"/>
       <path d="M41 88c-2 5 1 8 5 8s6-3 6-7" fill="${c.light}" opacity=".32"/>
       <path d="M79 88c2 5-1 8-5 8s-6-3-6-7" fill="${c.light}" opacity=".32"/>`;
+  }
+  if (b === 'ragfluff') {
+    return `
+      <path d="M60 22c-3-6-9-8-12-4 3 1 5 4 6 7Z" fill="${c.light}"/>
+      <path d="M50 24c-7-4-13-2-14 3 4-1 7 1 9 4Z" fill="${c.light}" opacity=".85"/>
+      <path d="M70 24c7-4 13-2 14 3-4-1-7 1-9 4Z" fill="${c.light}" opacity=".85"/>
+      <path d="M44 82c8 4 24 4 32 0" stroke="${c.accent}" stroke-width="3" fill="none" opacity=".28" stroke-linecap="round"/>
+      <path d="M46 88c7 3 21 3 28 0" stroke="${c.accent}" stroke-width="2.4" fill="none" opacity=".22" stroke-linecap="round"/>
+    `;
   }
   return '';
 }
@@ -2868,7 +3165,7 @@ function spriteSVG(sprite, opts = {}) {
   const arms = armMarkup(sprite.arms || 'nub', c);
   const legs = legMarkup(sprite.legs || 'breed', sprite.breed, c);
   const accessory = accessoryMarkup(sprite.accessory || 'none', c);
-  const body = bodyPath(sprite.breed);
+  const body = bodyPathFor(sprite);
   const ears = earMarkup(sprite.ears || 'breed', c);
   const head = HEAD_SHAPES[sprite.head] || HEAD_SHAPES.breed;
   const headDrop = Number(head.dy) || 0;
@@ -2902,6 +3199,8 @@ function spriteSVG(sprite, opts = {}) {
         <path d="${body}" fill="none" stroke="${c.deep}" stroke-width="1.2" opacity=".22"/>
       </g>
       ${arms}
+      ${hairMarkup(sprite.hair || 'none', c)}
+      ${scarfMarkup(sprite.scarf || 'none', c)}
       <ellipse cx="38" cy="72" rx="6.4" ry="3.6" fill="#ff8fb2" opacity=".4"/>
       <ellipse cx="82" cy="72" rx="6.4" ry="3.6" fill="#ff8fb2" opacity=".4"/>
       ${eyes}
@@ -2912,6 +3211,7 @@ function spriteSVG(sprite, opts = {}) {
       ${shinyMarkup(sprite, c, clipId)}
       ${formMarkup(sprite, c, 'front')}
       ${customOutfitMarkup(sprite, c, clipId)}
+      ${hatMarkup(sprite.hat || 'none', c)}
       ${accessory}
       ${sparkle}
       </g>

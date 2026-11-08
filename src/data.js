@@ -1249,6 +1249,10 @@ Object.assign(BREEDS, {
     name: 'Floof', kicker: 'Fluff breed', icon: '🫧', perk: 'Joy fades 30% slower', joyMod: 0.7,
     desc: 'A round, tufty ball of softness with a curl on top and feet you can barely see.',
   },
+  ragfluff: {
+    name: 'Ragfluff', kicker: 'Ragged breed', icon: '🧵', perk: 'Joy fades 26% slower', joyMod: 0.74,
+    desc: 'A round fluff with a raggedy crown of tufts and soft stripes brushed through its coat.',
+  },
 });
 const BREED_KEYS = Object.keys(BREEDS);
 
