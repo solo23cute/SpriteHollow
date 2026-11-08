@@ -68,8 +68,8 @@ android {
         applicationId = "com.spritehollow.game"
         minSdk = 26
         targetSdk = 34
-        versionCode = 192
-        versionName = "4.9.64"
+        versionCode = 193
+        versionName = "4.9.65"
     }
 
     compileOptions {
