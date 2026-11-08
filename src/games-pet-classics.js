@@ -280,6 +280,28 @@ function openTalkEchoGame() {
   });
 }
 
+/* The Hatchery's own creature. The screen used to end with gameMiniSprite(),
+   which paints the player's active pet, so it showed an unrelated sprite.
+   This little dragon belongs to the game and appears when the egg opens. */
+function geneHatchlingArt() {
+  const body = '#7c4dff';
+  const light = '#c9b6ff';
+  const deep = '#2b1a6b';
+  const gold = '#ffd700';
+  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A newly hatched dragon">
+    <ellipse cx="60" cy="104" rx="24" ry="5" fill="#000" opacity=".22"/>
+    <path d="M60 34c18 0 30 13 30 30 0 16-13 26-30 26S30 80 30 64c0-17 12-30 30-30Z" fill="${body}" stroke="${deep}" stroke-width="1.4"/>
+    <path d="M38 42c-8-10-6-18 2-18 5 0 8 6 9 12Z" fill="${light}" stroke="${deep}" stroke-width="1.2"/>
+    <path d="M82 42c8-10 6-18-2-18-5 0-8 6-9 12Z" fill="${light}" stroke="${deep}" stroke-width="1.2"/>
+    <path d="M60 26l6 10H54Z" fill="${gold}" stroke="${deep}" stroke-width="1.2"/>
+    <ellipse cx="50" cy="62" rx="6" ry="8" fill="#1d1734"/><ellipse cx="70" cy="62" rx="6" ry="8" fill="#1d1734"/>
+    <circle cx="52" cy="59" r="2.2" fill="#fff"/><circle cx="72" cy="59" r="2.2" fill="#fff"/>
+    <path d="M52 80c5 4 11 4 16 0" stroke="${deep}" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M30 74c-6 2-9 7-8 12 5 1 9-2 11-6Z" fill="${light}" opacity=".7"/>
+    <path d="M90 74c6 2 9 7 8 12-5 1-9-2-11-6Z" fill="${light}" opacity=".7"/>
+  </svg>`;
+}
+
 /* ---------------- 4. GENE HATCHERY (Dragon Hatch / OviPets style) ---------------- */
 function openGeneHatchGame() {
   const shell = gameOverlayShell('genehatch');
@@ -289,7 +311,8 @@ function openGeneHatchGame() {
       <div style="font-size:64px;margin:16px 0;cursor:pointer" data-egg>🥚</div>
       <p class="muted small" data-hatch-info>Tap the genetic egg 10 times to warm and hatch it!</p>
       <div class="arcade-bar" style="margin:12px 0"><i data-hatch-progress style="width:0%"></i></div>
-    </div>${gameMiniSprite()}`;
+      <div data-hatchling style="width:86px;margin:10px auto 0"></div>
+    </div>`;
 
   const eggEl = board.querySelector('[data-egg]');
   const infoEl = board.querySelector('[data-hatch-info]');
@@ -313,6 +336,8 @@ function openGeneHatchGame() {
       Sfx.hatch();
       eggEl.textContent = '🐲';
       infoEl.textContent = 'A rare Genetic Dragon hatched!';
+      const hatchlingEl = board.querySelector('[data-hatchling]');
+      if (hatchlingEl) hatchlingEl.innerHTML = geneHatchlingArt();
       burstOn(eggEl, ['🐉', '✨', '🌟'], 12);
 
       setTimeout(() => {
