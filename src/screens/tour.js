@@ -344,6 +344,18 @@ const TOUR_EXTRA_STEPS = [
     ],
     tip: 'Search Sprites by name, element, secret, or exotic to find a favorite fast.',
   },
+  {
+    key: 'pufffamilies', icon: '🫧', kicker: 'PUFF FAMILIES',
+    title: 'One tap, a whole family look',
+    text: 'Puff families are round-bodied breeds with their own fur, temperament and favorite food. Studio now has one-tap presets: choose a family and the round body, breed, fur style and dye are applied together. Frozen puffs only warm under the Chill Stone, and the Nest can also switch its heat off. Fire demon puffs and frost angel puffs are friendly, colourful and love company.',
+    points: [
+      'Presets sit above the body shape picker in Studio, and every slider stays editable afterwards.',
+      'Frozen puff eggs only warm under the Chill Stone. Heat off is a free Nest button for any egg.',
+      'Every breed has its own favorite food, likes, dislikes and behavior. The favorite food gives extra Joy and bond.',
+      'The Gene Lab is free, and every formed dragon type from the Dragon Nest is kept in Collection permanently.',
+    ],
+    tip: 'Open any sprite to read its breed temperament card: behavior, favorite food, likes and dislikes.',
+  },
 ];
 
 (function insertShowcaseSteps() {

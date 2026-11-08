@@ -1274,8 +1274,62 @@ Object.assign(BREEDS, {
     name: 'Angel Puff', kicker: 'Halo breed', icon: '😇', perk: 'Joy fades 32% slower', joyMod: 0.68,
     desc: 'A round puff under a floating halo, with soft wings it only uses for naps.',
   },
+  frozenpuff: {
+    name: 'Frozen Puff', kicker: 'Rime breed', icon: '🧊', perk: 'Energy fades 30% slower', energyMod: 0.7,
+    desc: 'A round puff of packed frost that only warms under the Chill Stone.',
+  },
+  firedemonpuff: {
+    name: 'Fire Demon Puff', kicker: 'Hearth demon breed', icon: '🔥', perk: 'Earns 14% more XP', xpMod: 1.14,
+    desc: 'A friendly ember puff with soft horns and a warm glow it shares on cold nights.',
+  },
+  frozenangelpuff: {
+    name: 'Frost Angel Puff', kicker: 'Glacier choir breed', icon: '❄️', perk: 'Joy fades 34% slower', joyMod: 0.66,
+    desc: 'A gentle frost puff with ice-clear wings and a halo of hanging snowflakes.',
+  },
+  pufflet: {
+    name: 'Pufflet', kicker: 'Down breed', icon: '🫧', perk: 'Bond grows 20% faster', bondMod: 1.2,
+    desc: 'A palm-sized round puff that follows footsteps and hums to itself.',
+  },
+  mudpuff: {
+    name: 'Mudpuff', kicker: 'Marsh breed', icon: '🪴', perk: 'Hunger fades 26% slower', hungerMod: 0.74,
+    desc: 'A round puff with damp fur and a small sprout that grows when it is happy.',
+  },
+  sparkpuff: {
+    name: 'Sparkpuff', kicker: 'Static breed', icon: '⚡', perk: 'Earns 10% more XP', xpMod: 1.1,
+    desc: 'A round puff that crackles softly and lights up when someone walks in.',
+  },
 });
 const BREED_KEYS = Object.keys(BREEDS);
+
+/* Puffs that only warm under the Chill Stone instead of a heat source. */
+const COLD_HATCH_BREEDS = ['frozenpuff', 'frozenangelpuff'];
+
+/* The six dragon types the Dragon Nest can form; saved in the collection. */
+const DRAGON_NEST_TYPES = [
+  { key: 'ember', icon: '🔥', name: 'Ember Dragon' },
+  { key: 'tide', icon: '💧', name: 'Tide Dragon' },
+  { key: 'bloom', icon: '🌿', name: 'Bloom Dragon' },
+  { key: 'dusk', icon: '🌙', name: 'Dusk Dragon' },
+  { key: 'spark', icon: '⚡', name: 'Spark Dragon' },
+  { key: 'frost', icon: '❄️', name: 'Frost Dragon' },
+];
+
+/* What each puff family likes, avoids, eats first, and how it behaves. */
+const BREED_TRAITS = {
+  floof: { favorite: 'pop', likes: 'warm laps, sunbeams', dislikes: 'cold floors, loud rooms', behavior: 'Settles on whoever is sitting still and purrs in their lap.' },
+  ragfluff: { favorite: 'soup', likes: 'soft blankets, quiet corners', dislikes: 'brushes, baths', behavior: 'Drags one blanket everywhere and arranges it into a nest.' },
+  werewolfpuff: { favorite: 'drumstick', likes: 'moonlight, howling', dislikes: 'baths, closed doors', behavior: 'Circles the Hollow at dusk and howls at the moon.' },
+  zombiepuff: { favorite: 'feast', likes: 'slow shuffles, snacks', dislikes: 'fast music, alarms', behavior: 'Shuffles toward the pantry and forgets why it went there.' },
+  vampirepuff: { favorite: 'feast', likes: 'velvet, night air', dislikes: 'garlic, bright sun', behavior: 'Bows politely, then naps upside down for hours.' },
+  demonpuff: { favorite: 'drumstick', likes: 'campfires, warm stones', dislikes: 'rain, cold baths', behavior: 'Sits as close to the fire as it can and gloats about it.' },
+  angelpuff: { favorite: 'nectar', likes: 'clouds, quiet singing', dislikes: 'mud, shouting', behavior: 'Hovers just above the ground and hums to nervous sprites.' },
+  frozenpuff: { favorite: 'nectar', likes: 'snow, window frost', dislikes: 'heat lamps, sand', behavior: 'Leaves tiny frost footprints and naps wherever it is coldest.' },
+  firedemonpuff: { favorite: 'drumstick', likes: 'warm hearths, friends', dislikes: 'cold nights, swimming', behavior: 'Friendly to everyone and warms cold hands without being asked.' },
+  frozenangelpuff: { favorite: 'nectar', likes: 'snowfall, calm friends', dislikes: 'fog, loud storms', behavior: 'Drifts down beside anyone who is upset and leaves a snowflake.' },
+  pufflet: { favorite: 'pop', likes: 'following feet, songs', dislikes: 'being alone, rain', behavior: 'Follows one step behind and hums the whole way.' },
+  mudpuff: { favorite: 'berry', likes: 'puddles, sprouting', dislikes: 'dry air, baths', behavior: 'Sits in puddles and grows a new sprout when it is happy.' },
+  sparkpuff: { favorite: 'pop', likes: 'storms, tin roofs', dislikes: 'still air, plastic', behavior: 'Crackles when it is excited and lights the room at night.' },
+};
 
 const PALETTES = {
   native: { name: 'Native', body: null, light: null, deep: null, accent: null, belly: null },
@@ -1293,6 +1347,12 @@ const PALETTES = {
   lavender: { name: 'Lavender Haze', body: '#b8a6e8', light: '#e9e2ff', deep: '#5a467a', accent: '#ffb3d1', belly: '#f6f1ff' },
   charcoal: { name: 'Charcoal', body: '#5a5668', light: '#b8b4c8', deep: '#22202c', accent: '#8be9ff', belly: '#e8e6f0' },
   rosegold: { name: 'Rose Gold', body: '#e8a58f', light: '#ffe3d8', deep: '#8a4a3a', accent: '#ffd166', belly: '#fff1ea' },
+  glacier: { name: 'Glacier', body: '#b8e6f0', light: '#eafcff', deep: '#3a6a7a', accent: '#8be9ff', belly: '#f7ffff' },
+  hellfire: { name: 'Hellfire', body: '#ff6b4a', light: '#ffc7a8', deep: '#7a1f12', accent: '#ffd166', belly: '#ffe4d6' },
+  vineglow: { name: 'Vineglow', body: '#6fbf73', light: '#d8ffd6', deep: '#27502c', accent: '#e9ff6b', belly: '#f0fff0' },
+  stormgrey: { name: 'Storm Grey', body: '#8a93a8', light: '#d6dbe8', deep: '#394050', accent: '#8be9ff', belly: '#eef1f7' },
+  quartzrose: { name: 'Quartz Rose', body: '#efc0d2', light: '#fff0f6', deep: '#7a3f57', accent: '#b69cff', belly: '#fff7fa' },
+  abyssal: { name: 'Abyssal', body: '#3a3f78', light: '#8f96d8', deep: '#15162e', accent: '#7affd8', belly: '#c9ceed' },
   mintchip: { name: 'Mint Chip', body: '#8fe0c0', light: '#e2fff4', deep: '#2f6b56', accent: '#ff9ec7', belly: '#f2fffa' },
   bubblegum: { name: 'Bubblegum', body: '#ff9ec7', light: '#ffe6f2', deep: '#8a2f56', accent: '#8be9ff', belly: '#fff2f8' },
   warmsand: { name: 'Warm Sand', body: '#e0c48f', light: '#fff3d6', deep: '#7a5a2a', accent: '#5ad6b8', belly: '#fffaf0' },

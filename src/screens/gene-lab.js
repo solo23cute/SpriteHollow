@@ -69,7 +69,7 @@ function openGeneLab() {
   openSheet({
     key: 'gene-lab',
     title: '🧬 Gene Lab',
-    sub: `Splice two species into one and keep it. A new species costs ${GENE_BLUEPRINT_COST} coins and is saved with your Hollow, so it is still yours after a reload or a save export.`,
+    sub: 'Splice two species into one and keep it. Splicing is free, and a new species is saved with your Hollow, so it is still yours after a reload or a save export.',
     body,
     onMount: (root, closeSheet) => {
       const slotsWrap = root.querySelector('[data-gene-slots]');
@@ -108,14 +108,12 @@ function openGeneLab() {
 
         const limitReached = (state.geneDesigns || []).length >= GENE_DESIGN_LIMIT;
         const createBtn = root.querySelector('[data-gene-create]');
-        createBtn.textContent = `Create species · ${GENE_BLUEPRINT_COST} 🪙`;
-        createBtn.disabled = state.coins < GENE_BLUEPRINT_COST || limitReached;
+        createBtn.textContent = 'Create species · Free';
+        createBtn.disabled = limitReached;
         root.querySelector('[data-gene-coins]').textContent = `${state.coins} 🪙`;
         root.querySelector('[data-gene-cost-note]').textContent = limitReached
           ? `The lab is full (${GENE_DESIGN_LIMIT} species). Forget one below to make room.`
-          : state.coins < GENE_BLUEPRINT_COST
-            ? `You need ${GENE_BLUEPRINT_COST - state.coins} more coins to splice a new species.`
-            : 'Saved to this Hollow · appears in Collection, Nest and breeding like any species.';
+          : 'Free to splice · saved to this Hollow · appears in Collection, Nest and breeding like any species.';
 
         const designs = state.geneDesigns || [];
         root.querySelector('[data-gene-saved-note]').textContent = `${designs.length} of ${GENE_DESIGN_LIMIT} kept`;

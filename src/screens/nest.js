@@ -251,7 +251,12 @@ function nestScreen(root) {
       if (now[key]) {
         Actions.setIncubator(key);
         Sfx.click();
-        toast(`${INCUBATOR_TYPES[key].icon} ${INCUBATOR_TYPES[key].name} is warming the Nest.`, INCUBATOR_TYPES[key].icon);
+        const switched = INCUBATOR_TYPES[key];
+        toast(key === 'off'
+          ? '⭕ The heat is off — eggs will warm at their own slow pace.'
+          : key === 'chill'
+            ? '❄️ The Chill Stone is cooling the Nest. Frozen eggs warm here.'
+            : `${switched.icon} ${switched.name} is warming the Nest.`, switched.icon);
       } else {
         const res = Actions.unlockIncubator(key);
         if (res.ok) {

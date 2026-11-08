@@ -8,8 +8,8 @@
    colours, and a short name survive. */
 
 const GENE_DESIGN_LIMIT = 12;
-const GENE_BLUEPRINT_COST = 180;
-const GENE_RESUMMON_COST = 90;
+const GENE_BLUEPRINT_COST = 0;
+const GENE_RESUMMON_COST = 0;
 const GENE_NAME_MAX = 24;
 const GENE_HEX_RE = /^#[0-9a-f]{6}$/i;
 const GENE_KEY_RE = /^gene_[a-z0-9]{4,24}$/;

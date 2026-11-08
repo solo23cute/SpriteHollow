@@ -1686,11 +1686,19 @@ const Actions = {
     state.stats.feeds += 1;
     Sfx.eat();
     if (food.clean && food.clean < 0) toast('A little messy, but worth it.', '🍲');
+    const traits = typeof BREED_TRAITS !== 'undefined' ? BREED_TRAITS[s.breed] : null;
+    const loved = !!(traits && traits.favorite === foodId);
+    if (loved) {
+      s.needs.joy = clamp(s.needs.joy + 8);
+      addBondRaw(s, 3);
+      addXpRaw(s, 6);
+      toast(`${displayName(s)} loves ${food.name}!`, '💛');
+    }
     if (diet && diet.before < EVOLUTION_AFFINITY && diet.after >= EVOLUTION_AFFINITY && s.level >= EVOLUTION_LEVEL && !s.form) {
       toast(`${displayName(s)} is ready to evolve! Check their details.`, '🧬');
     }
     commit('feed', { spriteId: id, foodId });
-    return { ok: true, food, diet, candy };
+    return { ok: true, food, diet, candy, loved };
   },
 
   buyFoodStock(foodId) {
@@ -2169,7 +2177,14 @@ const Actions = {
   warmEgg(id, amount) {
     const s = findSprite(id);
     if (!s || s.stage !== 'egg' || s.hatch >= 100) return { ok: false };
-    const boost = typeof activeIncubator === 'function' ? (activeIncubator()?.speedMult || 1) : 1;
+    const inc = typeof activeIncubator === 'function' ? activeIncubator() : null;
+    /* Frozen breeds only warm under the Chill Stone; a heat source stalls them. */
+    if (typeof COLD_HATCH_BREEDS !== 'undefined' && COLD_HATCH_BREEDS.includes(s.breed) && inc && inc.key !== 'chill') {
+      toast(`${BREEDS[s.breed]?.name || 'This egg'} only warms under the Chill Stone.`, '❄️');
+      Sfx.error();
+      return { ok: false, reason: 'cold' };
+    }
+    const boost = inc ? (inc.speedMult || 1) : 1;
     const gain = Math.min(75, Math.round((amount ?? randInt(7, 12)) * boost));
     s.hatch = clamp(s.hatch + gain);
     bump('warms');
@@ -2636,6 +2651,17 @@ const Actions = {
     if (typeof celebrateFormEvolution === 'function') setTimeout(() => celebrateFormEvolution(s, form), 320);
     commit('evolve', { spriteId: s.id, form: form.id });
     return { ok: true, form, sprite: s };
+  },
+
+  /* The six Dragon Nest forms are permanent collection entries, so progress
+     survives closing the mini game or reloading the Hollow. */
+  recordDragonType(key) {
+    if (!Array.isArray(state.stats.dragonTypes)) state.stats.dragonTypes = [];
+    if (!key || state.stats.dragonTypes.includes(key)) return { ok: true, isNew: false };
+    state.stats.dragonTypes.push(key);
+    addCoinsRaw(15);
+    commit('dragonType', { key });
+    return { ok: true, isNew: true };
   },
 
   customize(id, patch) {

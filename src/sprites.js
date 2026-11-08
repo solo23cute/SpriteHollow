@@ -75,8 +75,8 @@ function bodyPath(breed) {
   if (breed === 'ragfluff') return 'M60 24c6 0 9 4 13 6 5-3 10 0 12 5 3 5 8 7 9 12 1 6-3 10-3 15 0 6 4 10 1 15-3 5-8 4-11 8-3 4-6 10-12 10s-9-6-12-10c-3-4-8-3-11-8-3-5 1-9 1-15 0-5-4-9-3-15 1-5 6-7 9-12 2-5 7-8 12-5 4-2 7-6 13-6Z';
   /* The puff breeds are deliberately round: one shared silhouette, told apart
      by ears, horns, halos and fur instead of body shape. */
-  if (breed === 'werewolfpuff' || breed === 'zombiepuff' || breed === 'vampirepuff'
-    || breed === 'demonpuff' || breed === 'angelpuff') {
+  if (['werewolfpuff', 'zombiepuff', 'vampirepuff', 'demonpuff', 'angelpuff', 'frozenpuff',
+    'firedemonpuff', 'frozenangelpuff', 'pufflet', 'mudpuff', 'sparkpuff'].includes(breed)) {
     return 'M60 24c20 0 36 16 36 38S80 102 60 102 24 84 24 62 40 24 60 24Z';
   }
   switch (breed) {
@@ -2234,6 +2234,49 @@ function earMarkup(style, c) {
 
 function breedMarkup(sprite, c) {
   const b = sprite.breed;
+  if (b === 'frozenpuff') {
+    return `
+      <path d="M60 26l3 8 8-3-4 8 7 4-8 2 2 8-8-4-4 7-4-7-8 4 2-8-8-2 7-4-4-8 8 3Z" fill="${c.light}" opacity=".5"/>
+      <path d="M32 44l7 5M88 44l-7 5M34 76l7-5M86 76l-7-5" stroke="${c.light}" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+      <path d="M60 30c-2-4 0-7 3-7s4 4 1 7" stroke="${c.accent}" stroke-width="1.6" fill="none" opacity=".8"/>`;
+  }
+  if (b === 'firedemonpuff') {
+    return `
+      <path d="M42 27c-4-7-1-12 4-12 4 1 5 6 4 10Z" fill="${c.deep}"/>
+      <path d="M78 27c4-7 1-12-4-12-4 1-5 6-4 10Z" fill="${c.deep}"/>
+      <path d="M32 82c-8 5-11 12-8 17 5 0 9-5 11-11Z" fill="${c.accent}" opacity=".8"/>
+      <path d="M88 82c8 5 11 12 8 17-5 0-9-5-11-11Z" fill="${c.accent}" opacity=".8"/>
+      <path d="M50 42l6 3M70 42l-6 3" stroke="${c.deep}" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>`;
+  }
+  if (b === 'frozenangelpuff') {
+    return `
+      <ellipse cx="60" cy="21" rx="19" ry="5" fill="none" stroke="${c.accent}" stroke-width="2.6" opacity=".9"/>
+      <path d="M28 48c-11-8-18 0-13 9 4 6 11 4 14-2Z" fill="${c.light}" opacity=".85"/>
+      <path d="M92 48c11-8 18 0 13 9-4 6-11 4-14-2Z" fill="${c.light}" opacity=".85"/>
+      <path d="M44 30l3 5M76 30l-3 5M60 12l2 5M40 20l4 3M80 20l-4 3" stroke="${c.light}" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>`;
+  }
+  if (b === 'pufflet') {
+    return `
+      <path d="M60 26c-4-6-1-10 3-10 5 0 6 5 3 9" fill="${c.light}" opacity=".9"/>
+      <circle cx="46" cy="72" r="3" fill="${c.light}" opacity=".55"/>
+      <circle cx="74" cy="72" r="3" fill="${c.light}" opacity=".55"/>
+      <path d="M34 58c3 3 7 4 10 2M86 58c-3 3-7 4-10 2" stroke="${c.light}" stroke-width="1.4" fill="none" opacity=".6"/>`;
+  }
+  if (b === 'mudpuff') {
+    return `
+      <path d="M60 27c0-7 4-11 8-11-1 5 2 7 4 10" fill="${c.accent}" opacity=".9"/>
+      <path d="M64 24c4-3 8-2 10 1" stroke="${c.accent}" stroke-width="1.4" fill="none"/>
+      <path d="M36 80c-2 6 0 9 3 11M84 80c2 6 0 9-3 11" stroke="${c.deep}" stroke-width="1.6" fill="none" opacity=".5" stroke-linecap="round"/>
+      <circle cx="48" cy="68" r="2.2" fill="${c.deep}" opacity=".35"/>
+      <circle cx="70" cy="72" r="2.6" fill="${c.deep}" opacity=".35"/>`;
+  }
+  if (b === 'sparkpuff') {
+    return `
+      <path d="M60 26V16M60 16l-5-5M60 16l6-5" stroke="${c.accent}" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="60" cy="13" r="3.4" fill="${c.accent}"/>
+      <path d="M90 52l8-4-4 8 7 1-9 6" stroke="${c.accent}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".9"/>
+      <path d="M30 52l-8-4 4 8-7 1 9 6" stroke="${c.accent}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".9"/>`;
+  }
   if (b === 'sprig') {
     return `
       <path d="M33 47c-11-8-18 1-13 9 4 7 12 3 15-3Z" fill="${c.accent}" opacity=".9"/>

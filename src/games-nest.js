@@ -535,7 +535,7 @@ function openDragonNestGame() {
     showGameResult(shell, {
       kind: 'dragonnest', score,
       coins: Math.min(95, 14 + score * 2), xp: 22 + score * 2,
-      blurb: blurb || `${formed.size} of ${TYPES.length} dragon types formed.`,
+      blurb: blurb || `${formed.size} of ${TYPES.length} dragon types formed — saved in Collection.`,
     });
   };
 
@@ -549,7 +549,12 @@ function openDragonNestGame() {
     if (match) {
       revealed = revealed.filter((r) => r !== match);
       score += 10;
-      if (!formed.has(type.key)) { formed.add(type.key); score += 5; }
+      if (!formed.has(type.key)) {
+        formed.add(type.key);
+        score += 5;
+        /* Formed types are permanent collection entries, not game-local state. */
+        if (typeof Actions !== 'undefined' && Actions.recordDragonType) Actions.recordDragonType(type.key);
+      }
       shell.scoreEl.textContent = score;
       drawSet();
       burstOn(btn, ['🐉', '✨'], 6);

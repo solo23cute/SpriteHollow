@@ -1053,6 +1053,42 @@ function openStudioSheet(opts = {}) {
           b.addEventListener('click', () => { Actions.customize(t.id, { head: b.dataset.head }); paint(); Sfx.pop(); });
         });
 
+        /* One tap sets the round puff body, a puff breed and a matching fur
+           style together, so a whole family look takes a single press. */
+        const PUFF_PRESETS = [
+          { key: 'classic', label: 'Classic puff', icon: '🫧', breed: 'floof', hair: 'crest', palette: 'native' },
+          { key: 'ragfluff', label: 'Rag fluff', icon: '🧸', breed: 'ragfluff', hair: 'tufts', palette: 'native' },
+          { key: 'frozen', label: 'Frozen puff', icon: '🧊', breed: 'frozenpuff', hair: 'tufts', palette: 'glacier' },
+          { key: 'firedemon', label: 'Fire demon', icon: '🔥', breed: 'firedemonpuff', hair: 'crest', palette: 'hellfire' },
+          { key: 'frostangel', label: 'Frost angel', icon: '❄️', breed: 'frozenangelpuff', hair: 'topknot', palette: 'quartzrose' },
+          { key: 'moonpuff', label: 'Moon puff', icon: '🌙', breed: 'angelpuff', hair: 'topknot', palette: 'abyssal' },
+          { key: 'marsh', label: 'Marsh puff', icon: '🪴', breed: 'mudpuff', hair: 'crest', palette: 'vineglow' },
+          { key: 'spark', label: 'Spark puff', icon: '⚡', breed: 'sparkpuff', hair: 'tufts', palette: 'stormgrey' },
+        ];
+        let presetBox = root.querySelector('[data-puff-presets]');
+        if (!presetBox) {
+          presetBox = document.createElement('div');
+          presetBox.className = 'style-picker';
+          presetBox.setAttribute('data-puff-presets', '1');
+          presetBox.style.marginBottom = '8px';
+          const shapes = root.querySelector('[data-shapes]');
+          if (shapes && shapes.parentNode) shapes.parentNode.insertBefore(presetBox, shapes);
+        }
+        if (presetBox) {
+          presetBox.innerHTML = PUFF_PRESETS.map((p) => `
+            <button class="style-opt" data-puff-preset="${p.key}"><span class="sw acc">${p.icon}</span>${p.label}</button>`).join('');
+          presetBox.querySelectorAll('[data-puff-preset]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const p = PUFF_PRESETS.find((x) => x.key === b.dataset.puffPreset);
+              if (!p) return;
+              Actions.customize(t.id, { shape: 'round', breed: p.breed, hair: p.hair, palette: p.palette });
+              paint();
+              Sfx.pop();
+              toast(`${p.icon} ${p.label} preset applied.`, p.icon);
+            });
+          });
+        }
+
         root.querySelector('[data-shapes]').innerHTML = BODY_SHAPE_KEYS.map((k) => `
           <button class="style-opt ${(t.shape || 'breed') === k ? 'on' : ''}" data-shape="${k}"><span class="sw acc">${BODY_SHAPES[k].icon}</span>${BODY_SHAPES[k].name}</button>`).join('');
         root.querySelectorAll('[data-shape]').forEach((b) => {

@@ -237,6 +237,41 @@ const VIDEO_GAME_LEGEND_GROUPS = ['fnaf', 'mario', 'spore', 'zelda', 'videogame'
 
 const WIKI_GUIDES = [
   {
+    id: 'pufffamilies',
+    icon: '🫧',
+    title: 'Puff families',
+    summary: 'Thirteen round puff breeds with temperament and favorite food, one-tap Studio presets, cold hatching, the free Gene Lab, and the six saved dragon types.',
+    body: () => {
+      const puffs = ['floof', 'ragfluff', 'werewolfpuff', 'zombiepuff', 'vampirepuff', 'demonpuff', 'angelpuff', 'frozenpuff', 'firedemonpuff', 'frozenangelpuff', 'pufflet', 'mudpuff', 'sparkpuff']
+        .filter((key) => typeof BREEDS !== 'undefined' && BREEDS[key]);
+      const cold = typeof COLD_HATCH_BREEDS !== 'undefined'
+        ? COLD_HATCH_BREEDS.filter((key) => BREEDS[key]).map((key) => BREEDS[key].name).join(' and ')
+        : 'Frozen Puff and Frost Angel Puff';
+      const rows = puffs.map((key) => {
+        const breed = BREEDS[key];
+        const traits = typeof BREED_TRAITS !== 'undefined' ? BREED_TRAITS[key] : null;
+        const fav = traits && typeof FOODS !== 'undefined' && FOODS[traits.favorite] ? FOODS[traits.favorite].name : null;
+        return `<li><b>${breed.icon || '🫧'} ${esc(breed.name)}</b> — ${esc(breed.perk || '')}${traits ? `. ${esc(traits.behavior)} Likes ${esc(traits.likes)}; avoids ${esc(traits.dislikes)}.${fav ? ` Favorite food: ${esc(fav)}.` : ''}` : ''}</li>`;
+      }).join('');
+      const types = typeof DRAGON_NEST_TYPES !== 'undefined' ? DRAGON_NEST_TYPES.map((t) => `${t.icon} ${t.name}`).join(', ') : '';
+      return `<p class="wiki-lede"><b>${puffs.length} puff breeds</b> share one deliberately round silhouette and are told apart by fur, horns, halos and markings. Every puff also has a temperament: a favorite food, likes, dislikes and its own behavior.</p>
+        <h3>One-tap presets</h3>
+        <p>Studio lists puff family presets above the body picker. One press applies the round body, the breed, a matching fur style and a dye together; every slider stays editable afterwards.</p>
+        <h3>Favorite food, likes and dislikes</h3>
+        <p>Open any sprite to read its temperament card. Feeding the favorite food of its breed restores extra Joy, bond and XP.</p>
+        <ul>${rows}</ul>
+        <h3>Cold hatching</h3>
+        <p>${esc(cold)} eggs only warm under the <b>❄️ Chill Stone</b> in the Nest. Any heat source stalls them, so switch the stone before warming. The Nest also has a free <b>⭕ Heat off</b> button that stops warmth entirely for eggs you would rather keep slow.</p>
+        <h3>Free Gene Lab</h3>
+        <p>Splicing in the Gene Lab costs nothing now. A saved species still appears in Collection, the Nest and breeding like any other.</p>
+        <h3>Dragon types</h3>
+        <p>The Dragon Nest forms six types — ${esc(types)}. Each formed type is saved in <b>Collection → Dragon types</b> permanently, even after the mini game closes.</p>
+        <div class="wiki-hybrid-list">
+          <button class="wiki-link" data-wiki-action="studio"><b>🎨 Open Studio</b><span>Apply a puff family preset.</span></button>
+        </div>`;
+    },
+  },
+  {
     id: 'makeityours',
     icon: '🎨',
     title: 'Make it yours',

@@ -6,6 +6,7 @@ function collectionScreen(root) {
   /* Only offer filters for elements you actually own. */
   const owned = new Set(state.sprites.map((s) => s.element));
   const elKeys = ['all', ...ELEMENT_KEYS.filter((k) => owned.has(k))];
+  const dragonFound = Array.isArray(state.stats && state.stats.dragonTypes) ? state.stats.dragonTypes : [];
 
   root.innerHTML = `
     <div class="screen-head">
@@ -27,6 +28,16 @@ function collectionScreen(root) {
     <div class="collection-grid" data-grid></div>
     <div data-eggs></div>
     <div data-retired></div>
+    <div class="section-title"><h2>Dragon types</h2><span>${dragonFound.length} of ${DRAGON_NEST_TYPES.length} formed</span></div>
+    <div class="card" style="padding:12px;margin-bottom:12px">
+      <p class="tiny muted" style="margin:0 0 9px">Every dragon formed in the Dragon Nest is kept here permanently, even after the mini game closes or the app restarts.</p>
+      <div class="style-picker">
+        ${DRAGON_NEST_TYPES.map((t) => {
+          const found = dragonFound.includes(t.key);
+          return `<span class="chip" style="${found ? '' : 'opacity:.45'}">${found ? t.icon : '🥚'} ${found ? esc(t.name) : '???'}</span>`;
+        }).join('')}
+      </div>
+    </div>
     <div class="section-title"><h2>Hollow notes</h2></div>
     <div class="card" style="padding:13px;font-size:11.5px;line-height:1.6;color:var(--muted)">
       Sprites are born from eggs and grow through <b style="color:var(--text)">${['Egg', ...STAGE_ORDER.map((stage) => STAGE_LABELS[stage])].join(' → ')}</b>. Retirement unlocks at <b style="color:var(--text)">${STAGE_LABELS.elder} level ${STAGE_LEVEL.elder}</b>, and the level cap is <b style="color:var(--text)">${MAX_LEVEL.toLocaleString()}</b>. Open any sprite to see its next stage and the exact level it needs.
@@ -192,6 +203,21 @@ function openSpriteDetail(id) {
         ${combo ? `<span class="chip chip-mut">✦ ${esc(combo.name)}</span>` : s.mutation ? `<span class="chip chip-mut">✦ ${esc(s.mutation)}</span>` : ''}
       </div>
     </div>
+    ${(() => {
+      const traits = breed && typeof BREED_TRAITS !== 'undefined' ? BREED_TRAITS[s.breed] : null;
+      if (!traits) return '';
+      const fav = typeof FOODS !== 'undefined' && FOODS[traits.favorite] ? FOODS[traits.favorite] : null;
+      return `<div class="card" style="padding:12px;margin-top:12px">
+        <div class="tiny muted" style="font-weight:800;letter-spacing:.08em">${esc(breed.name).toUpperCase()} TEMPERAMENT</div>
+        <p style="margin:7px 0 0;font-size:12px;line-height:1.55">${esc(traits.behavior)}</p>
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:9px">
+          ${fav ? `<span class="chip">${fav.icon || '🍽'} Favorite: ${esc(fav.name)}</span>` : ''}
+          <span class="chip">💚 Likes ${esc(traits.likes)}</span>
+          <span class="chip">🚫 Dislikes ${esc(traits.dislikes)}</span>
+        </div>
+        <p class="tiny muted" style="margin:8px 0 0">Feeding the favorite food restores extra Joy and bond.</p>
+      </div>`;
+    })()}
     ${s.retired ? `<div class="card" style="padding:10px;margin-top:10px;font-size:11px;line-height:1.55;color:var(--muted)">🏡 <b style="color:var(--text)">Retired.</b> Needs are paused and XP is off. Petting, feeding, and visits still work.</div>` : ''}
     ${s.stage === 'egg' ? `
       <div class="card" style="padding:12px;margin-top:14px">
