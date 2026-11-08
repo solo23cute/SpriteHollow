@@ -927,11 +927,113 @@ function openSausageRunGame() {
   });
 }
 
+/* ---------------- 6. CART SURFER ---------------- */
+const CARTSURFER_INFO = {
+  cartsurfer: { title: 'Cart Surfer', icon: '🛒', tag: 'Lane run', desc: 'Swap rails to scoop coins and dodge crates. Three hits ends the ride.', g1: '#ff8a3a', g2: '#ffd166' },
+};
+if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, CARTSURFER_INFO);
+
+function openCartSurferGame() {
+  const shell = gameOverlayShell('cartsurfer');
+  const { board } = shell;
+  board.innerHTML = `<div data-track style="position:relative;height:100%;min-height:300px;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#2a1d3f,#171029 55%,#0d0a18)">
+      <div style="position:absolute;inset:40% 0 0 0;background:repeating-linear-gradient(90deg,transparent 0 32%,rgba(255,255,255,.07) 32% 33%)"></div>
+      <div data-cart style="position:absolute;bottom:52px;left:50%;transform:translateX(-50%);font-size:36px;transition:left .1s">🛒</div>
+      <div data-hits style="position:absolute;left:12px;top:10px;font-size:12px;color:#ffd166">hits 0 / 3</div>
+      <div style="position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12px">
+        <button data-left style="width:72px;height:38px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:16px" aria-label="Move left">◀</button>
+        <button data-right style="width:72px;height:38px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:16px" aria-label="Move right">▶</button>
+      </div>
+    </div>`;
+  const track = board.querySelector('[data-track]');
+  const cart = board.querySelector('[data-cart]');
+  const hitsEl = board.querySelector('[data-hits]');
+  const LANES = [22, 50, 78];
+  const DURATION = 22000;
+  let lane = 1;
+  let hits = 0;
+  let coins = 0;
+  let running = true;
+  let startedAt = performance.now();
+  let raf = 0;
+  let last = 0;
+  let spawnAt = 0;
+  let items = [];
+
+  const move = (dir) => {
+    if (!running) return;
+    lane = Math.max(0, Math.min(LANES.length - 1, lane + dir));
+    cart.style.left = `${LANES[lane]}%`;
+    Sfx.click();
+  };
+  board.querySelector('[data-left]').addEventListener('click', () => move(-1));
+  board.querySelector('[data-right]').addEventListener('click', () => move(1));
+
+  const spawn = () => {
+    const isCoin = Math.random() < 0.6;
+    const laneIdx = Math.floor(rand(0, LANES.length));
+    const el = document.createElement('div');
+    el.textContent = isCoin ? '🪙' : pick(['🧊', '📦', '🛢️']);
+    el.style.cssText = `position:absolute;left:104%;bottom:${44 + Math.round(rand(0, 46))}px;font-size:24px;transition:left .05s linear`;
+    track.appendChild(el);
+    items.push({ el, coin: isCoin, lane: laneIdx, x: 104 });
+  };
+
+  const finish = (crashed) => {
+    if (!running) return;
+    running = false;
+    items.forEach((it) => it.el.remove());
+    items = [];
+    showGameResult(shell, {
+      kind: 'cartsurfer', score: coins,
+      coins: Math.min(90, 12 + coins * 3), xp: 18 + coins * 3,
+      blurb: crashed ? `The cart tipped over after ${coins} coins.` : 'A clean run down the whole track!',
+    });
+  };
+
+  const loop = (t) => {
+    if (!running) return;
+    const dt = last ? Math.min(70, t - last) : 16;
+    last = t;
+    const left = Math.max(0, DURATION - (t - startedAt));
+    if (left <= 0) return finish(false);
+    if (t - spawnAt > 640) { spawnAt = t; spawn(); }
+    items.forEach((it) => {
+      it.x -= dt * 0.058;
+      it.el.style.left = `${it.x}%`;
+      if (!it.done && it.x <= 26 && it.x >= 14 && it.lane === lane) {
+        it.done = true;
+        if (it.coin) {
+          coins += 1;
+          Sfx.coin();
+          burstOn(it.el, ['✨'], 3);
+        } else {
+          hits += 1;
+          hitsEl.textContent = `hits ${hits} / 3`;
+          Sfx.error();
+          burstOn(it.el, ['💥'], 4);
+        }
+        it.el.remove();
+      }
+      if (it.x < -10) { it.done = true; it.el.remove(); }
+    });
+    items = items.filter((it) => !it.done);
+    shell.scoreEl.textContent = coins;
+    shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
+    shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
+    if (hits >= 3) return finish(true);
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame((t) => { startedAt = t; loop(t); });
+  shell.addCleanup(() => { running = false; cancelAnimationFrame(raf); items.forEach((it) => it.el.remove()); });
+}
+
 /* Hook openGame for all 5 new arcade & mobile hit mini-games */
 if (typeof openGame !== 'undefined') {
   const prevOpenGameArcadeHits = window.openGame;
   window.openGame = function (kind) {
-    if (kind === 'paperio') openPaperIoGame();
+    if (kind === 'cartsurfer') openCartSurferGame();
+    else if (kind === 'paperio') openPaperIoGame();
     else if (kind === 'galaxia') openGalaxiaGame();
     else if (kind === 'cookierun') openCookieRunGame();
     else if (kind === 'dancingroad') openDancingRoadGame();

@@ -488,10 +488,120 @@ function openEmberRushGame() {
   shell.addCleanup(() => { running = false; clearInterval(spawner); cancelAnimationFrame(raf); });
 }
 
+/* ---------------- 7. DRAGON NEST ---------------- */
+const DRAGONNEST_INFO = {
+  dragonnest: { title: 'Dragon Nest', icon: '🐉', tag: 'Form every type', desc: 'Match two eggs of a type to form its dragon — collect all six!', g1: '#7c4dff', g2: '#ffd700' },
+};
+if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, DRAGONNEST_INFO);
+
+function openDragonNestGame() {
+  const shell = gameOverlayShell('dragonnest');
+  const { board } = shell;
+  const TYPES = [
+    { key: 'ember', icon: '🔥', name: 'Ember' },
+    { key: 'tide', icon: '💧', name: 'Tide' },
+    { key: 'bloom', icon: '🌿', name: 'Bloom' },
+    { key: 'dusk', icon: '🌙', name: 'Dusk' },
+    { key: 'spark', icon: '⚡', name: 'Spark' },
+    { key: 'frost', icon: '❄️', name: 'Frost' },
+  ];
+  board.innerHTML = `<div style="position:relative;height:100%;min-height:300px;padding:10px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 8%,#2b1a5e,#120d26 72%)">
+      <div data-set style="text-align:center;font-size:11px;color:#cfc2ff">formed 0 / 6 types</div>
+      <div data-eggs style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"></div>
+      <div data-formed style="position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:22px;letter-spacing:4px"></div>
+    </div>`;
+  const eggsEl = board.querySelector('[data-eggs]');
+  const setEl = board.querySelector('[data-set]');
+  const formedEl = board.querySelector('[data-formed]');
+  const deck = TYPES.slice();
+  while (deck.length < 9) deck.push(pick(TYPES));
+  deck.sort(() => Math.random() - 0.5);
+  const formed = new Set();
+  const DURATION = 30000;
+  let score = 0;
+  let revealed = [];
+  let running = true;
+  let startedAt = performance.now();
+  let raf = 0;
+
+  const drawSet = () => {
+    setEl.textContent = `formed ${formed.size} / ${TYPES.length} types`;
+    formedEl.textContent = TYPES.filter((t) => formed.has(t.key)).map((t) => t.icon).join('');
+  };
+
+  const finish = (blurb) => {
+    if (!running) return;
+    running = false;
+    showGameResult(shell, {
+      kind: 'dragonnest', score,
+      coins: Math.min(95, 14 + score * 2), xp: 22 + score * 2,
+      blurb: blurb || `${formed.size} of ${TYPES.length} dragon types formed.`,
+    });
+  };
+
+  const reveal = (btn, type) => {
+    if (!running || btn.dataset.open) return;
+    btn.dataset.open = '1';
+    btn.textContent = type.icon;
+    btn.style.background = 'linear-gradient(180deg,#5b43b8,#33246b)';
+    Sfx.pop();
+    const match = revealed.find((r) => r.key === type.key && r.btn.isConnected);
+    if (match) {
+      revealed = revealed.filter((r) => r !== match);
+      score += 10;
+      if (!formed.has(type.key)) { formed.add(type.key); score += 5; }
+      shell.scoreEl.textContent = score;
+      drawSet();
+      burstOn(btn, ['🐉', '✨'], 6);
+      burstOn(match.btn, ['🐉', '✨'], 6);
+      setTimeout(() => { btn.remove(); match.btn.remove(); }, 180);
+      if (formed.size === TYPES.length) {
+        score += 20;
+        shell.scoreEl.textContent = score;
+        finish('A Great Dragon formed out of all six types!');
+      }
+      return;
+    }
+    revealed.push({ key: type.key, btn });
+    if (revealed.length > 6) {
+      const old = revealed.shift();
+      if (old.btn.isConnected) {
+        old.btn.textContent = '🥚';
+        delete old.btn.dataset.open;
+        old.btn.style.background = 'linear-gradient(180deg,#3a2a72,#22184a)';
+      }
+    }
+  };
+
+  deck.forEach((type) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Dragon egg');
+    btn.dataset.type = type.key;
+    btn.style.cssText = 'position:relative;aspect-ratio:1/1;border:0;border-radius:14px;background:linear-gradient(180deg,#3a2a72,#22184a);color:#fff;font-size:26px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)';
+    btn.textContent = '🥚';
+    btn.addEventListener('click', () => reveal(btn, type));
+    eggsEl.appendChild(btn);
+  });
+  drawSet();
+
+  const loop = (t) => {
+    if (!running) return;
+    const left = Math.max(0, DURATION - (t - startedAt));
+    shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
+    shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
+    if (left <= 0) return finish();
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame((t) => { startedAt = t; loop(t); });
+  shell.addCleanup(() => { running = false; cancelAnimationFrame(raf); });
+}
+
 if (typeof openGame !== 'undefined') {
   const prevOpenGame = window.openGame;
   window.openGame = function (kind) {
-    if (kind === 'eggsort') openEggSortGame();
+    if (kind === 'dragonnest') openDragonNestGame();
+    else if (kind === 'eggsort') openEggSortGame();
     else if (kind === 'nestdefense') openNestDefenseGame();
     else if (kind === 'eggpaint') openEggPaintGame();
     else if (kind === 'eggtap') openEggTapGame();

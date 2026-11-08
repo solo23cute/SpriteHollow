@@ -86,6 +86,7 @@ function nestScreen(root) {
     { key: 'shellshine', icon: '✨', name: 'Shell Shine', tag: 'Catch the sparkle', tint: '#ffd166' },
     { key: 'emberrush', icon: '🪔', name: 'Incubator Rush', tag: 'Bank hatch warmth', tint: '#ff8a3a' },
     { key: 'decorate', icon: '🖌️', name: 'Shell Painting', tag: 'Keep a new look', tint: '#8fe07a' },
+    { key: 'dragonnest', icon: '🐉', name: 'Dragon Nest', tag: 'Form every type', tint: '#7c4dff' },
   ];
   const activityBox = root.querySelector('[data-nest-activities]');
   activityBox.innerHTML = NEST_ACTIVITIES.map((a) => `<button class="nest-activity" data-nest-activity="${a.key}" style="--tint:${a.tint}" title="${a.tag}">

@@ -73,6 +73,12 @@ function bodyPath(breed) {
   if (breed === 'cloudlet') return 'M60 30c8 0 13 5 15 12 9 1 15 8 15 16 0 10-9 17-20 17H50c-11 0-20-7-20-17 0-8 6-15 15-16 2-7 7-12 15-12Z';
   if (breed === 'floof') return 'M60 24c5 0 9 3 11 8 7-2 13 2 14 9 2 6-3 10-2 15 1 5 6 9 3 15-3 6-9 4-12 8-4 4-5 10-12 10s-9-6-12-10c-3-4-9-2-12-8-3-6 2-10 3-15 1-5-4-9-2-15 1-7 7-11 14-9 2-5 6-8 11-8Z';
   if (breed === 'ragfluff') return 'M60 24c6 0 9 4 13 6 5-3 10 0 12 5 3 5 8 7 9 12 1 6-3 10-3 15 0 6 4 10 1 15-3 5-8 4-11 8-3 4-6 10-12 10s-9-6-12-10c-3-4-8-3-11-8-3-5 1-9 1-15 0-5-4-9-3-15 1-5 6-7 9-12 2-5 7-8 12-5 4-2 7-6 13-6Z';
+  /* The puff breeds are deliberately round: one shared silhouette, told apart
+     by ears, horns, halos and fur instead of body shape. */
+  if (breed === 'werewolfpuff' || breed === 'zombiepuff' || breed === 'vampirepuff'
+    || breed === 'demonpuff' || breed === 'angelpuff') {
+    return 'M60 24c20 0 36 16 36 38S80 102 60 102 24 84 24 62 40 24 60 24Z';
+  }
   switch (breed) {
     case 'sprig':
       return 'M60 22c17 0 29 15 29 34 0 24-12 42-29 42S31 80 31 56c0-19 12-34 29-34Z';
@@ -203,6 +209,27 @@ const BODY_SHAPES = {
   muff: {
     name: 'Muff', icon: '🍡',
     path: 'M40 34c5-6 12-9 20-9s15 3 20 9c4 3 8 3 11 7 2 4 0 8-2 11 2 4 2 9 0 13-3 5-9 4-12 8-3 4-10 6-17 6s-14-2-17-6c-3-4-9-3-12-8-2-4-2-9 0-13-2-3-4-7-2-11 3-4 7-4 11-7Z',
+  },
+  /* Round family and creature silhouettes. */
+  round: {
+    name: 'Round puff', icon: '🟣',
+    path: 'M60 24c20 0 36 16 36 38S80 102 60 102 24 84 24 62 40 24 60 24Z',
+  },
+  bigball: {
+    name: 'Big puffball', icon: '⚪',
+    path: 'M60 18c24 0 42 19 42 43s-18 43-42 43-42-19-42-43S36 18 60 18Z',
+  },
+  ghost: {
+    name: 'Ghost', icon: '👻',
+    path: 'M60 22c18 0 32 14 32 33v28c0 6-6 8-9 4-3-3-6-3-9 1-3 4-7 4-10 0-3-4-6-4-9 0-3 4-7 4-10-1-2-3-4-3-8-1-3 4-9 2-9-4V55c0-19 14-33 32-33Z',
+  },
+  dragon: {
+    name: 'Dragon', icon: '🐉',
+    path: 'M60 24c9 0 15 4 20 11 6 2 11 8 12 16 2 10 2 19 0 27-3 11-15 20-32 20S31 89 28 78c-2-8-2-17 0-27 1-8 6-14 12-16 5-7 11-11 20-11Z',
+  },
+  penguin: {
+    name: 'Penguin', icon: '🐧',
+    path: 'M60 22c15 0 26 13 27 32 1 16 1 30-1 39-3 10-13 15-26 15s-23-5-26-15c-2-9-2-23-1-39 1-19 12-32 27-32Z',
   },
 };
 const BODY_SHAPE_KEYS = Object.keys(BODY_SHAPES);
@@ -2226,6 +2253,41 @@ function breedMarkup(sprite, c) {
   }
   if (b === 'puff') {
     return `<path d="M60 27c-3-5 1-9 6-8 4 1 4 6 1 8" stroke="${c.light}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  }
+  if (b === 'werewolfpuff') {
+    return `
+      <path d="M40 32c-6-10-4-16 2-15 5 1 7 7 7 13Z" fill="${c.body}" stroke="${c.deep}" stroke-width="1.1"/>
+      <path d="M80 32c6-10 4-16-2-15-5 1-7 7-7 13Z" fill="${c.body}" stroke="${c.deep}" stroke-width="1.1"/>
+      <path d="M44 30c-3-5-2-8 1-8 3 1 3 4 3 7Z" fill="${c.deep}" opacity=".55"/>
+      <path d="M76 30c3-5 2-8-1-8-3 1-3 4-3 7Z" fill="${c.deep}" opacity=".55"/>
+      <path d="M36 58c6-4 10-1 12 3M84 58c-6-4-10-1-12 3" stroke="${c.light}" stroke-width="1.6" fill="none" opacity=".55" stroke-linecap="round"/>`;
+  }
+  if (b === 'zombiepuff') {
+    return `
+      <path d="M70 44c8-1 12 4 11 9-1 5-6 8-11 7Z" fill="${c.light}" opacity=".45" stroke="${c.deep}" stroke-width="1"/>
+      <path d="M72 48l2 2M72 53l4 1M74 58l2 2" stroke="${c.deep}" stroke-width="1.1" stroke-linecap="round" opacity=".7"/>
+      <path d="M40 34c-4-6-2-10 2-10 3 0 4 4 4 8Z" fill="${c.body}" stroke="${c.deep}" stroke-width="1"/>`;
+  }
+  if (b === 'vampirepuff') {
+    return `
+      <path d="M30 60c6-6 14-9 30-9s24 3 30 9c2 3 1 7-2 8-18 6-38 6-56 0-3-1-4-5-2-8Z" fill="${c.deep}" opacity=".75"/>
+      <path d="M36 62c8 4 16 6 24 6s16-2 24-6" stroke="${c.accent}" stroke-width="1.4" fill="none" opacity=".6"/>
+      <path d="M52 84l3 6 3-6M62 84l3 6 3-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M60 26c-4-6-2-11 3-11 4 0 5 5 3 8" fill="${c.body}" stroke="${c.deep}" stroke-width="1"/>`;
+  }
+  if (b === 'demonpuff') {
+    return `
+      <path d="M42 28c-3-7 0-12 4-12 4 1 5 6 4 10Z" fill="${c.deep}"/>
+      <path d="M78 28c3-7 0-12-4-12-4 1-5 6-4 10Z" fill="${c.deep}"/>
+      <path d="M92 78c10 4 14 10 12 16-6 1-11-3-14-9Z" fill="${c.deep}" opacity=".85"/>
+      <path d="M60 34c-3-4-1-8 3-8s6 4 3 8" stroke="${c.accent}" stroke-width="1.6" fill="none" opacity=".7"/>`;
+  }
+  if (b === 'angelpuff') {
+    return `
+      <ellipse cx="60" cy="18" rx="15" ry="4.5" fill="none" stroke="${c.accent}" stroke-width="3" opacity=".9"/>
+      <path d="M24 62c-10-4-16-12-14-20 8 0 14 6 18 13Z" fill="${c.light}" opacity=".8" stroke="${c.deep}" stroke-width="1"/>
+      <path d="M96 62c10-4 16-12 14-20-8 0-14 6-18 13Z" fill="${c.light}" opacity=".8" stroke="${c.deep}" stroke-width="1"/>
+      <path d="M44 88c5 3 11 3 16 0" stroke="${c.light}" stroke-width="1.6" fill="none" opacity=".6"/>`;
   }
   if (b === 'wisp') {
     return `

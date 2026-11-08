@@ -135,6 +135,7 @@ const PET_GAME_KEYS = [
   'flappypet', 'petpairs', 'petclean', 'petslice',
   'eggsort', 'nestdefense', 'eggpaint', 'eggtap',
   'petfetch', 'petgroom', 'petdance',
+  'roundup', 'dragonnest',
 ];
 if (typeof SCENES !== 'undefined') {
   Object.entries(PET_CLASSICS_HABITATS).forEach(([key, scenes]) => {

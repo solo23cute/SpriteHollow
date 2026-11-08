@@ -291,10 +291,87 @@ function openSnackSliceGame() {
   shell.addCleanup(() => { running = false; cancelAnimationFrame(raf); items.forEach((i) => i.el.remove()); });
 }
 
+/* ---------------- 5. ROUND UP ---------------- */
+const ROUNDUP_INFO = {
+  roundup: { title: 'Round Up', icon: '🟣', tag: 'Tap & herd', desc: 'Tap the rolling puffs to pen them before they bounce away!', g1: '#b69cff', g2: '#5ad6ff' },
+};
+if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, ROUNDUP_INFO);
+
+function openRoundUpGame() {
+  const shell = gameOverlayShell('roundup');
+  const { board } = shell;
+  board.innerHTML = `<div data-field style="position:relative;height:100%;min-height:280px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 30% 18%,#2b2350,#140f2b 72%)">
+      <div data-pen style="position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:150px;height:52px;border:2px dashed rgba(182,156,255,.55);border-radius:26px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#cfc2ff">pen 0</div>
+    </div>`;
+  const field = board.querySelector('[data-field]');
+  const pen = board.querySelector('[data-pen]');
+  const DURATION = 20000;
+  const COLORS = ['#b69cff', '#5ad6ff', '#8fe07a', '#ffd166', '#ff9ec7'];
+  let score = 0;
+  let running = true;
+  let startedAt = performance.now();
+  let raf = 0;
+
+  const spawn = () => {
+    if (!running) return;
+    const puff = document.createElement('button');
+    puff.type = 'button';
+    puff.setAttribute('aria-label', 'Round up this puff');
+    puff.dataset.puff = '1';
+    const tint = pick(COLORS);
+    puff.style.cssText = `position:absolute;left:${rand(5, 82)}%;top:${rand(5, 70)}%;width:46px;height:46px;border:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,${tint});box-shadow:0 8px 16px rgba(0,0,0,.35);cursor:pointer;transition:transform .16s ease-out,opacity .16s`;
+    puff.addEventListener('click', () => {
+      if (!running || puff.dataset.done) return;
+      puff.dataset.done = '1';
+      score += 1;
+      shell.scoreEl.textContent = score;
+      pen.textContent = `pen ${score}`;
+      Sfx.pop();
+      burstOn(puff, ['✨'], 3);
+      puff.style.transform = 'scale(.2)';
+      puff.style.opacity = '0';
+      setTimeout(() => puff.remove(), 200);
+    });
+    field.appendChild(puff);
+    setTimeout(() => {
+      if (puff.dataset.done) return;
+      puff.style.opacity = '0';
+      setTimeout(() => puff.remove(), 200);
+    }, 2400);
+  };
+
+  const timer = setInterval(spawn, 620);
+  for (let i = 0; i < 3; i += 1) spawn();
+
+  const finish = () => {
+    if (!running) return;
+    running = false;
+    clearInterval(timer);
+    field.querySelectorAll('[data-puff]').forEach((el) => el.remove());
+    showGameResult(shell, {
+      kind: 'roundup', score,
+      coins: Math.min(80, 12 + score * 2), xp: 16 + score * 2,
+      blurb: score >= 18 ? 'Every puff penned — the roundest herd in the Hollow!' : 'The pen is warm and the puffs are sleepy.',
+    });
+  };
+
+  const loop = (t) => {
+    if (!running) return;
+    const left = Math.max(0, DURATION - (t - startedAt));
+    shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
+    shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
+    if (left <= 0) return finish();
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame((t) => { startedAt = t; loop(t); });
+  shell.addCleanup(() => { running = false; clearInterval(timer); cancelAnimationFrame(raf); });
+}
+
 if (typeof openGame !== 'undefined') {
   const prevOpenGame2 = window.openGame;
   window.openGame = function (kind) {
-    if (kind === 'flappypet') openFlappyPetGame();
+    if (kind === 'roundup') openRoundUpGame();
+    else if (kind === 'flappypet') openFlappyPetGame();
     else if (kind === 'petpairs') openPetPairsGame();
     else if (kind === 'petclean') openPetCleanGame();
     else if (kind === 'petslice') openSnackSliceGame();

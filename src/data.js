@@ -1253,6 +1253,27 @@ Object.assign(BREEDS, {
     name: 'Ragfluff', kicker: 'Ragged breed', icon: '🧵', perk: 'Joy fades 26% slower', joyMod: 0.74,
     desc: 'A round fluff with a raggedy crown of tufts and soft stripes brushed through its coat.',
   },
+  /* Round puff breeds: same round fluff body, different temperaments. */
+  werewolfpuff: {
+    name: 'Werewolf Puff', kicker: 'Howl breed', icon: '🐺', perk: 'Energy fades 28% slower', energyMod: 0.72,
+    desc: 'A round puff with tufted wolf ears and a moonlit howl it practises at dusk.',
+  },
+  zombiepuff: {
+    name: 'Zombie Puff', kicker: 'Stitched breed', icon: '🧟', perk: 'Hunger fades 30% slower', hungerMod: 0.7,
+    desc: 'A round puff held together by tidy stitches, always shuffling toward a snack.',
+  },
+  vampirepuff: {
+    name: 'Vampire Puff', kicker: 'Velvet breed', icon: '🧛', perk: 'Bond grows 24% faster', bondMod: 1.24,
+    desc: 'A round puff in a velvet collar with two small fangs and impeccable manners.',
+  },
+  demonpuff: {
+    name: 'Demon Puff', kicker: 'Ember breed', icon: '😈', perk: 'Earns 12% more XP', xpMod: 1.12,
+    desc: 'A round puff with warm little horns and a tail that flicks when it is pleased.',
+  },
+  angelpuff: {
+    name: 'Angel Puff', kicker: 'Halo breed', icon: '😇', perk: 'Joy fades 32% slower', joyMod: 0.68,
+    desc: 'A round puff under a floating halo, with soft wings it only uses for naps.',
+  },
 });
 const BREED_KEYS = Object.keys(BREEDS);
 
