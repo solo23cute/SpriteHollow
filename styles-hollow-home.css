@@ -610,3 +610,66 @@ html, body, #app, .shell, .screen { max-width: 100%; }
 .load-screen.is-short .load-tagline,
 .load-screen.is-short .load-tip { display: none; }
 .load-screen.is-short .load-bar { margin: 2px auto; }
+
+/* ---------- Screen fit for every Android size ---------- */
+/* Samsung and other Android browsers inflate text after a rotation unless the
+   page opts out; the app runs its own type scale. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* Short landscape (phones, foldables, small tablets): the game bars give the
+   board as much height as they can while still clearing the safe area. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .game-overlay .game-top { padding-top: calc(6px + var(--safe-t)); padding-bottom: 4px; }
+  .game-overlay .game-top h2 { font-size: 15px; }
+  .game-overlay .game-top .tiny { display: none; }
+  .game-overlay .game-foot { padding-top: 5px; padding-bottom: calc(6px + var(--safe-b)); }
+  .game-overlay .gstat b { font-size: 17px; }
+}
+
+/* Small phones, 320-360 dp wide: trim the gutters so nothing clips. */
+@media (max-width: 360px) {
+  .game-overlay .game-top { padding-left: calc(10px + var(--safe-l)); padding-right: calc(10px + var(--safe-r)); gap: 6px; }
+  .game-overlay .game-top h2 { font-size: 15px; }
+  .game-overlay .game-foot { padding-left: calc(10px + var(--safe-l)); padding-right: calc(10px + var(--safe-r)); }
+  .sh-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .quest-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Tablets and foldables: spend the extra width on more columns rather than
+   stretching a phone layout across the panel. */
+@media (min-width: 600px) {
+  .sh-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .sh-house-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .collection-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr)); }
+  .quest-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .guardian-grid { grid-template-columns: repeat(4, 1fr); }
+  .theme-swatches { grid-template-columns: repeat(6, 1fr); }
+  .homes-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+}
+
+@media (min-width: 900px) {
+  .sh-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  .collection-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+}
+
+/* ---------- sheets and dialogs fit the panel on every device ---------- */
+/* A sheet owns the whole panel and scrolls only its body, so tall menus reach
+   the bottom instead of clipping. Insets come from the shell bridge because
+   Android reports env(safe-area-inset-*) as zero. */
+.overlay, .overlay.center { height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; }
+.sheet, .modal {
+  height: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: calc(14px + var(--safe-t));
+  padding-right: calc(16px + var(--safe-r));
+  padding-bottom: calc(20px + var(--safe-b));
+  padding-left: calc(16px + var(--safe-l));
+}
+.sheet > .between, .modal > .between { flex: 0 0 auto; }
+.sheet-body, .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 4px; }
+@media (max-width: 380px) {
+  .sheet, .modal { padding-left: calc(12px + var(--safe-l)); padding-right: calc(12px + var(--safe-r)); }
+}
