@@ -63,6 +63,7 @@ function openTimingSport(kind) {
 
   const paintCount = () => {
     count.textContent = `${attempts} / ${info.shots} ${unit}s · ${score} points`;
+    shell.scoreEl.textContent = score;
   };
 
   function finish() {

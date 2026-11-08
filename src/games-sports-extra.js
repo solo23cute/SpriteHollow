@@ -88,6 +88,7 @@ function openTennisGame(kind = 'tennis') {
 
   function paintCount() {
     count.textContent = `${swings} / ${info.shots} returns · ${score} points`;
+    shell.scoreEl.textContent = score;
   }
 
   function finish() {
@@ -197,6 +198,7 @@ function openBowlingGame(kind = 'bowling') {
 
   function countPaint() {
     count.textContent = `Frame ${Math.min(info.shots, frames + 1)} / ${info.shots} · ${score} pins`;
+    shell.scoreEl.textContent = score;
   }
 
   function loop(now) {
@@ -342,6 +344,7 @@ function openHomerunGame(kind = 'homerun') {
 
   function paintCount() {
     count.textContent = `${swings} / ${info.shots} swings · ${score} points`;
+    shell.scoreEl.textContent = score;
   }
 
   function finish() {
@@ -486,6 +489,7 @@ function openVolleyGame(kind = 'volley') {
 
   function paintCount() {
     count.textContent = `${touches} / ${info.shots} touches · rally ${rally}`;
+    shell.scoreEl.textContent = score;
   }
 
   function finish() {
