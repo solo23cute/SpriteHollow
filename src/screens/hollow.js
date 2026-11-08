@@ -581,7 +581,8 @@ function hollowScreen(root) {
     ['hunger', 'energy', 'joy', 'clean'].forEach((k) => {
       const v = Math.round(s.needs[k]);
       root.querySelector(`[data-need-val="${k}"]`).textContent = v;
-      root.querySelector(`[data-need-bar="${k}"]`).style.width = `${v}%`;
+      const bar = root.querySelector(`[data-need-bar="${k}"]`);
+      if (bar) bar.style.width = `${v}%`;
     });
     paintSummary(s);
     const napLabel = root.querySelector('[data-nap-label]');

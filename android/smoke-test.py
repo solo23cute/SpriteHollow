@@ -82,7 +82,7 @@ FOODS_JS = (
 
 STUDIO_JS = (
     "(() => {" + HELPERS +
-    " const sh=R('.sheet'), body=document.querySelector('.sheet');"
+    " const sh=R('.sheet'), body=document.querySelector('.sheet-body')||document.querySelector('.sheet');"
     " const opts=[...document.querySelectorAll('.style-opt')].map(e=>e.getBoundingClientRect());"
     " const rowsY=[...new Set(opts.map(b=>Math.round(b.y)))];"
     " const h2=document.querySelector('.sheet .section-title h2');"
@@ -103,7 +103,11 @@ STUDIO_JS = (
     " eggTiles:document.querySelectorAll('.sheet .egg-tile').length,"
     " eggPatterns:document.querySelectorAll('.sheet .egg-pattern').length,"
     " eggSwatches:document.querySelectorAll('.sheet [data-egg-palette]').length,"
-    " bodyScrolls:!!body && body.scrollHeight>body.clientHeight, noHScroll:NOH()}; })()"
+    # Overflow alone does not prove the body scrolls, so try a real scroll and
+    # put it back before the screenshot is taken.
+    " bodyScrolls:(()=>{if(!body)return false;const b=body.scrollTop;"
+    " body.scrollTop=b+80;const moved=body.scrollTop>b;body.scrollTop=b;"
+    " return moved; })(), noHScroll:NOH()}; })()"
 )
 
 # The egg decorator only paints when a shell is waiting, and the seed above
