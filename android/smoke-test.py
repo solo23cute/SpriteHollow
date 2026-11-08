@@ -427,7 +427,20 @@ class CDP:
             details = params.get('exceptionDetails') or {}
             exc = details.get('exception') or {}
             text = exc.get('description') or details.get('text') or 'uncaught exception'
-            self.events.append((self.label, 'exception', str(text).splitlines()[0][:300]))
+            # Keep the top frames: a bare message cannot point at the line that
+            # threw, which is what a release gate needs to report.
+            trace = details.get('stackTrace') or exc.get('stackTrace') or {}
+            where = ' < '.join(
+                '%s:%s' % ((f.get('url') or '?').rsplit('/', 1)[-1],
+                           (f.get('lineNumber') or 0) + 1)
+                for f in (trace.get('callFrames') or [])[:3])
+            note = str(text).splitlines()[0][:300]
+            if not where:
+                # Scripts injected through evaluateJavascript often carry no
+                # frames, so fall back to the details' own url/line.
+                url = str(details.get('url') or '').rsplit('/', 1)[-1] or '?'
+                where = '%s:%s' % (url, (details.get('lineNumber') or 0) + 1)
+            self.events.append((self.label, 'exception', note + ' @ ' + where))
         elif method == 'Log.entryAdded':
             entry = params.get('entry') or {}
             if entry.get('level') in ('error', 'warning'):

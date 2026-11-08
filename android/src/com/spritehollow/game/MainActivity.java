@@ -193,7 +193,10 @@ public class MainActivity extends Activity {
 
     private void pushSafeCss() {
         if (webView == null) return;
-        String js = "(function(){var s=document.documentElement.style;"
+        /* Insets can arrive before the WebView has a document, where
+           documentElement is still null; skip that push and let the
+           onPageFinished pass write the variables instead. */
+        String js = "(function(){var d=document.documentElement;if(!d||!d.style)return;var s=d.style;"
             + "s.setProperty('--safe-l','" + safeLeft + "px');"
             + "s.setProperty('--safe-t','" + safeTop + "px');"
             + "s.setProperty('--safe-r','" + safeRight + "px');"
