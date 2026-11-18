@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-18T17:17:27.144692+00:00",
+  "generated_at": "2026-11-18T17:38:10.864594+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -568,6 +568,14 @@
       "tag": "<script src=\"src/second-flight-panels.js?v=1\"></script>"
     },
     {
+      "src": "src/hollow-compass-search.js?v=1",
+      "tag": "<script src=\"src/hollow-compass-search.js?v=1\"></script>"
+    },
+    {
+      "src": "src/weekly-challenge.js?v=1",
+      "tag": "<script src=\"src/weekly-challenge.js?v=1\"></script>"
+    },
+    {
       "src": "src/save-schema.js?v=5",
       "tag": "<script src=\"src/save-schema.js?v=5\"></script>"
     },
@@ -948,10 +956,6 @@
       "tag": "<script src=\"src/hollow-compass-ui.js?v=2\"></script>"
     },
     {
-      "src": "src/hollow-compass-search.js?v=2",
-      "tag": "<script src=\"src/hollow-compass-search.js?v=2\"></script>"
-    },
-    {
       "src": "src/sprite-detail.js?v=3",
       "tag": "<script src=\"src/sprite-detail.js?v=3\"></script>"
     },
@@ -967,15 +971,15 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 3846984,
-      "sha256": "ad50d5fe9f96bf4087843010bd2060536539f4f122351ca39d10c26a114c4506",
-      "version": "ad50d5fe9f"
+      "bytes": 3853365,
+      "sha256": "3e05c49bc10efb50e7bae3f6b5ecf8a34e3b8268adb56a9425e9f83d5a54eb5d",
+      "version": "3e05c49bc1"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
-      "bytes": 170554,
-      "sha256": "97c664448aad3bd766a3f0453dd8bae79faa609f4986232cccf1e50971aa8106",
-      "version": "97c664448a"
+      "bytes": 170648,
+      "sha256": "5956da27ba2950c36010e63f661f79e4f4daf8853155daddd17d8132f78f839a",
+      "version": "5956da27ba"
     },
     "studio": {
       "path": "src/boot/route-studio.min.js",
@@ -1117,17 +1121,19 @@
     "src/constellation-routes.js?v=3": "305ad2b91594125e3d59a550409ea159888a415309efe6c92818c7064a49badf",
     "src/constellation-panels.js?v=2": "ecf1c728f2efbf7d04e09e5815d16a19b9c2f3da960b5b44d80dd44dd76c38c3",
     "src/data-first-flight.js?v=1": "0fedc27866305c358807c07d5230f15ff5b02b89eced15d7fd180e2d6d7900ee",
-    "src/first-flight.js?v=1": "81748e3fa54d9b11fb4cd97759b99088fa36c0f9201dcbd16284fa46f461435c",
+    "src/first-flight.js?v=1": "9ecf61c26178357f824073c9c8452097196c0c54ab4e42c568f63a6bac4e30dd",
     "src/first-flight-funnel.js?v=1": "9489c94ba116d7202137df217f8fd63636d637a487fbc4cd7a0a6a27da9f2420",
     "src/first-flight-panels.js?v=2": "fb5fc6b707c7f8d626bc5fbc4236f977b101e0fd94f281b7d5c0fda176b06a5f",
     "src/second-flight.js?v=1": "3a56ed8491a4a95bf611b2b6cc4804028cabfd8e17a86670e3b8319c855d6f58",
     "src/second-flight-panels.js?v=1": "21c1ced366726eee07457e3b40279c4d3823fd136543c45ea29471b57085349a",
+    "src/hollow-compass-search.js?v=1": "f4d5771f60c7d708319769da1cbd381369b96f2d76ea8ca55567e8c91b1709d2",
+    "src/weekly-challenge.js?v=1": "693626920f8acc5a9196549a1039740bc114e90f61a9c5eda2b7817f6234cb95",
     "src/save-schema.js?v=5": "49f44226de3aaf25704f83491ab1e0713d67a10637a60ac974d2bf19eb587b8b",
     "src/save-integrity.js?v=8": "e65535fffe9b43ec7690b6f629add2d14d4c31bd666e376fbcffb7e4dc19c6e7",
     "src/save-compare.js?v=4": "ab7dde9464798d45b19de09e3fca68531e29dbacdafaebd5df0ecce24794d594",
     "src/bond-chapters.js?v=2": "ec20072226f6883886534a0900efbcfb761c2b3a591f26e9ad7e3e6a5b9924bc",
     "src/coin-bank.js?v=1": "56545cd858fcd1c31dee503782b038d0681930c230113aad6bd97b9242cbdc6f",
-    "src/state.js?v=4.11.39": "0d13569ea337911ebd7257ed03294e26a1f700f54959b9be17c861a7c2af4fe1",
+    "src/state.js?v=4.11.39": "d2d2b8c47972b21cce02cf0465d74a91d70c0e7b93a60ba9534b74da715e66f0",
     "src/save-code.js?v=4.9.16": "74e5739482e6239c21b7e6cd63f362b767084a5120af0e753f20f2808059b1fb",
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
     "src/save-conflict.js?v=1": "f4a2afe4674f08c841a4e9f3863e6af19efc583404c4c2f471922206e403f408",
@@ -1177,7 +1183,7 @@
     "src/screens/nest.js?v=4.9.65.46": "bb23edff65c288a5e1e24b842bbddeedec436e061d44858f47a725d25bc1336e",
     "src/screens/summon.js?v=15": "b8b8929496a4bcbe0b294da2e06103fd9be23ce63f3f05b07d42895f78ed5b29",
     "src/daily-wheel.js?v=1": "9903c0b04e765e72f8edaf281da8782fbe616169f51b2d092cdc6cbd1c0a9f80",
-    "src/screens/play.js?v=4.9.23": "ff315aec801b122fe3e1a92f74e01d8f97f690ea326b1daf8e4693da5cd599cc",
+    "src/screens/play.js?v=4.9.23": "5505e4e7baf9028afb1c9fd4b07b4727a72a8955aec44238fe6e5e2de55e674b",
     "src/screens/egggift.js?v=4.9.70": "f40ca23d9095bcb774568c6cc44e3e45d1dda73ef3350eccc48d97a6d4a12020",
     "src/screens/evolution.js?v=4.9.80": "d8c520b510ab0422873bda2e574d11a74cb3619924b103a74dbb43ce715aab53",
     "src/screens/loading.js?v=4.9.67": "601ccf0708a0cfa1fa639397d06a5c3137dcd81252bd9ed7f7cf4f86dce794bf",
@@ -1196,14 +1202,14 @@
     "src/screens/hatch.js?v=85": "6f182a47c134f10f4db8312e0a8bfff320eafe872b8b4fe2a19eb128b7380b1c",
     "src/screens/intro.js": "47c57a667bd79f5cf10e152d327b1d3b23cd727a51d162dd2a94d8a46aa83b6f",
     "src/screens/gender.js?v=81": "22bc48d5e1ea84c954a4e13fd4e50358f98b0334e8859d487518a4a5b285171b",
-    "src/screens/codex.js?v=4.8.12": "27c1927b37c2c7dbb30663f0543d0d81db99e8fa5ce199a36721e0357e9d5cc5",
+    "src/screens/codex.js?v=4.8.12": "8aeeff9e86278ae1361312868f5923a15a4292143cd0320748f3fa7e6f8546b3",
     "src/screens/biomes.js?v=4.8.1": "ff6e8187f1e5ab334a195aa2e8d04319682ed528ae72ff36373cf7b5464fa31d",
     "src/data-animal-puffles.js?v=21": "271a34b4ffce52b64bd239bb5a9b6af46722eb0553a6e5e18bbcc6ac48878c56",
     "src/data-fashion-sets.js?v=10": "510224d5e84d622c5462d0371262148f48d0ca8d848d8b33b467a88a1e9a37ad",
     "src/data-sprite-puffle-turtles.js?v=11": "eec6a2f057ab668e7d0c96452f24adf120e763f78d42aff5e69bdcc8330a6a80",
     "src/eternal-harmony-card.js?v=4": "b7330a9b0e74bcdbe78025c2d58c63ce2b3902f91bf63fdebc52b2a41a674fd0",
     "src/screens/wardrobe.js?v=27": "68a86f5fa63433c97b3c924e9c994ebfeb0a4f6f00baad5e66615113b1def411",
-    "src/screens/wiki.js?v=2026.11.32": "d9dc639c6e144787598110258908805cb6cf685b44608342fafb2dc615a1a172",
+    "src/screens/wiki.js?v=2026.11.32": "49ee4916326d877dc2d9c002224ba14b5bb70c2874a7131c157906786ff7b14d",
     "src/screens/roster.js?v=73": "7c8f3c78e5c494941f27f2e0965927cd71d48392a613ea651bca2eab1bbaf908",
     "src/wiki-catalog.js": "24f532f3181f3ef8cf5b818b0be2c803482cec2b55f83c2ab1855e69117ce132",
     "src/wiki-extras.js?v=2026.11.16": "2812c02e2bda1db21f3a9afaeecb503e71b45312e86b9012ee359e3db56491b6",
@@ -1217,7 +1223,6 @@
     "src/data-species-families.js?v=9": "dc94c0645aeda8c94765498017ae3e203188671886d47c2fb1f5855500ea27cd",
     "src/hollow-compass.js?v=2": "f5be070469b7d95a4d6aedc841fcd206cdad683a94b14b65cf9572f3d85fb032",
     "src/hollow-compass-ui.js?v=2": "0b8378f0d89aa6eed084698122942460a7c5f631dc1a71568bdb46138d1fabd4",
-    "src/hollow-compass-search.js?v=2": "f4d5771f60c7d708319769da1cbd381369b96f2d76ea8ca55567e8c91b1709d2",
     "src/sprite-detail.js?v=3": "a0e4633649db849b148d1d4c1b5fcbac86007d00e917fd887dd54bb09be13641",
     "src/wishlist.js?v=1": "bc62469eda0abce774c0fe1894cf8a1ebe85096abbef5506e9197a24f2a60644",
     "src/main.js?v=4.10.7": "e54e3354b6d60fe9672d4e20669900a22d8df84c15d879784a155d28971f3ece"
