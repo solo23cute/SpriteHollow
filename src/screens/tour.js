@@ -444,6 +444,24 @@ function tourShowcaseHTML(step) {
   return `<div class="tour-showcase" role="list">${cards}</div>`;
 }
 
+/* One tutorial at a time. The induction tour owns the first-session screen, so
+   the Hollow's First Flight card hides while it is open -- including a replay
+   started from the Studio, where the tour is already marked seen. The event
+   lets the card repaint on open and again once the sheet closes. */
+let tourSheetOpen = false;
+
+function tourSheetVisible() {
+  return tourSheetOpen;
+}
+
+function setTourSheetVisible(open) {
+  if (tourSheetOpen === !!open) return;
+  tourSheetOpen = !!open;
+  if (typeof document !== 'undefined' && typeof CustomEvent === 'function') {
+    document.dispatchEvent(new CustomEvent('tour-visibility', { detail: { open: tourSheetOpen } }));
+  }
+}
+
 function startTour({ fromStudio = false } = {}) {
   let index = 0;
   let settled = false;
@@ -460,12 +478,14 @@ function startTour({ fromStudio = false } = {}) {
     body: '<div data-tour-body></div>',
     onClose: () => {
       stopSpeech();
+      setTourSheetVisible(false);
       if (!settled) {
         settled = true;
         if (typeof Actions.markTourSeen === 'function') Actions.markTourSeen();
       }
     },
   });
+  setTourSheetVisible(true);
 
   const body = overlay.querySelector('[data-tour-body]');
 

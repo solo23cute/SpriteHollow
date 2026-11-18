@@ -9,8 +9,10 @@ async function runFirstFlightTourGateTest() {
   const card = () => document.querySelector('[data-flight-card] .flight-card');
 
   try {
-    /* This test drives the finish/skip actions directly. Stop the normal
+    /* This test drives the finish/skip actions directly. Keep the real tour
+       reachable for the Studio replay check below, then stop the normal
        post-boot tour timer so its overlay cannot cover the card under test. */
+    const realStartTour = window.startTour;
     window.startTour = () => {};
 
     for (let attempt = 0; attempt < 120 && !document.querySelector('[data-flight-card]'); attempt += 1) {
@@ -35,6 +37,17 @@ async function runFirstFlightTourGateTest() {
     Actions.markTourSeen();
     check('skipping the tour marks it seen', state.seen.tour === true);
     check('skipping the tour repaints the card immediately', !!card());
+
+    /* A Studio replay happens with the tour already seen, so the gate has to
+       follow the open sheet rather than the save. */
+    const replay = realStartTour({ fromStudio: true });
+    await sleep(120);
+    check('the Studio replay opens the tour sheet', !!document.querySelector('.overlay .tour-card'));
+    check('the card hides while the replay tour is open', !card());
+    replay.close();
+    await sleep(120);
+    check('the card comes back when the replay tour closes', !!card());
+    check('closing the replay leaves the tour marked seen', state.seen.tour === true);
 
     return { pass: checks.every((entry) => entry.ok), checks };
   } catch (err) {

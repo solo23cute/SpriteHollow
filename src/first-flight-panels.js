@@ -10,6 +10,9 @@ function flightPanelProgress() {
      tutorial out of sight until that tour has been finished, skipped, or
      dismissed; completing its action commits state and repaints this card. */
   if (typeof state === 'undefined' || !state.seen || !state.seen.tour) return null;
+  /* A Studio replay is already marked seen, so it needs its own guard: while
+     the tour sheet is open this card stays hidden and comes back on close. */
+  if (typeof tourSheetVisible === 'function' && tourSheetVisible()) return null;
   return typeof FirstFlight !== 'undefined' ? FirstFlight.progressFromSave(state) : null;
 }
 
@@ -95,7 +98,14 @@ function mountFlightCard(root, { completionOnly = false } = {}) {
   };
   paint();
   const unsubscribe = subscribeState(paint);
-  return () => unsubscribe();
+  /* Opening or closing the tour does not always commit state (a replay leaves
+     the save untouched), so the card follows the tour's own event. */
+  const onTourVisibility = () => paint();
+  if (typeof document !== 'undefined') document.addEventListener('tour-visibility', onTourVisibility);
+  return () => {
+    unsubscribe();
+    if (typeof document !== 'undefined') document.removeEventListener('tour-visibility', onTourVisibility);
+  };
 }
 
 function flightStepRowHTML(step, progress) {

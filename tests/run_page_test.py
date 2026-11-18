@@ -276,13 +276,20 @@ def run_realtime(url, label, timeout):
             client = DevToolsSocket(socket_url)
             client.call('Page.enable')
             client.call('Page.navigate', {'url': url})
+            # Pages publish on #out or on <html>; look in both so a page that
+            # only stamps documentElement still reports here.
             expression = (
                 "(() => { const out = document.getElementById('out');"
-                " return out && out.dataset ? (out.dataset.resultB64 || '') : ''; })()"
+                " const own = out && out.dataset ? (out.dataset.resultB64 || '') : '';"
+                " return own || document.documentElement.getAttribute('data-result-b64') || ''; })()"
             )
             while time.time() < deadline:
                 try:
-                    response = client.call('Runtime.evaluate', {'expression': expression, 'returnByValue': True})
+                    response = client.call(
+                        'Runtime.evaluate',
+                        {'expression': expression, 'returnByValue': True},
+                        timeout=max(1, min(10, deadline - time.time())),
+                    )
                     value = (response.get('result') or {}).get('value')
                     if isinstance(value, str) and value:
                         result = report_from_payload(value)
