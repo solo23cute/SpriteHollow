@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>New phone handoff regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'new phone handoff regression',
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof SaveHandoff !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now() - 86400000,
+        savedAt: Date.now(),
+        hollowName: 'Handoff Hollow',
+        coins: 1500,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 4, merges: 1, games: 0, baths: 0 },
+        flight: { startedAt: Date.now() - 60000, claimed: true, giftClaimed: true, fusionId: null },
+        activeId: 'handoff-ember',
+        sprites: [
+          {
+            id: 'handoff-ember',
+            name: 'Ember',
+            element: 'ember',
+            stage: 'baby',
+            breed: 'puff',
+            level: 5,
+            xp: 0,
+            gen: 0,
+            hatch: 100,
+            born: 1,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+          },
+          {
+            id: 'handoff-frost',
+            name: 'Frost',
+            element: 'frost',
+            stage: 'baby',
+            breed: 'puff',
+            level: 4,
+            xp: 0,
+            gen: 0,
+            hatch: 100,
+            born: 2,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+          },
+          {
+            id: 'handoff-water',
+            name: 'Water',
+            element: 'water',
+            stage: 'baby',
+            breed: 'puff',
+            level: 3,
+            xp: 0,
+            gen: 0,
+            hatch: 100,
+            born: 3,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+          },
+          {
+            id: 'handoff-egg',
+            name: 'Egg',
+            element: 'normal',
+            stage: 'egg',
+            breed: 'puff',
+            level: 1,
+            xp: 0,
+            gen: 0,
+            hatch: 30,
+            born: 4,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+          },
+        ],
+      },
+      script: 'new-phone-handoff.test.js',
+      run: 'runNewPhoneHandoffTest',
+    });
+  </script>
+</body>
+</html>

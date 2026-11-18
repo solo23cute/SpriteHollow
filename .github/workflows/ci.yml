@@ -61,6 +61,7 @@ jobs:
             tests/run_lazy_grid_sheet_test.py
             tests/run_lazy_grid_virtual_test.py
             tests/run_lazy_grid_virtual_fallback_test.py
+            tests/run_new_phone_handoff_test.py
             tests/run_nest_queue_test.py
             tests/run_puffle_photo_sync_test.py
             tests/run_resident_home_test.py

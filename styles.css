@@ -6324,6 +6324,20 @@ body.reduce-motion .starlane-lane.is-lit span, body.reduce-motion .portal-pair-c
 .flight-card .flight-count { font-size:10px; color:var(--muted,#98a3b3); }
 .flight-card .flight-title { font-size:14px; line-height:1.25; }
 .flight-card .flight-blurb { margin:0; font-size:11px; line-height:1.45; color:var(--muted,#98a3b3); }
+
+/* ---------- New phone handoff ---------- */
+.handoff-tabs { display:flex; gap:6px; margin:0 0 10px; }
+.handoff-tab { flex:1; padding:8px 10px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--muted,#98a3b3); font-size:11px; font-weight:700; }
+.handoff-tab.is-on { border-color:rgba(139,233,255,.55); background:rgba(139,233,255,.14); color:var(--text); }
+.handoff-step b { font-size:13px; }
+.handoff-preview { padding:11px 12px; border-radius:16px; border:1px solid rgba(139,233,255,.32); background:rgba(139,233,255,.07); }
+.handoff-facts { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; margin-top:8px; }
+.handoff-facts div { display:grid; gap:1px; padding:6px 8px; border-radius:11px; background:rgba(255,255,255,.05); text-align:center; }
+.handoff-facts b { font-size:14px; }
+.handoff-facts span { font-size:9px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted,#98a3b3); }
+.handoff-code-wrap summary { list-style:none; }
+.handoff-code-wrap summary::-webkit-details-marker { display:none; }
+.handoff-card { border-color:rgba(139,233,255,.35); background:linear-gradient(180deg, rgba(139,233,255,.10), rgba(255,209,102,.05)); }
 .flight-rail { display:flex; gap:4px; margin-top:2px; }
 .flight-rail i { flex:1; height:5px; border-radius:999px; background:rgba(255,255,255,.14); }
 .flight-rail i.is-done { background:var(--gold,#ffd166); }

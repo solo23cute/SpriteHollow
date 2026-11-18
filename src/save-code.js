@@ -186,6 +186,7 @@ function openSaveBackup() {
 
       <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
         <button class="btn btn-soft btn-sm" data-open-health>🩺 Hollow Health</button>
+        <button class="btn btn-soft btn-sm" data-save-handoff>📲 New phone</button>
       </div>
 
       <div class="section-title"><h2>Back up</h2><span data-save-size>packing…</span></div>
@@ -252,6 +253,14 @@ function openSaveBackup() {
           restoreBtn.disabled = false;
         }
       });
+
+      const handoffBtn = root.querySelector('[data-save-handoff]');
+      if (handoffBtn) {
+        handoffBtn.addEventListener('click', () => {
+          close();
+          if (typeof openSaveHandoff === 'function') setTimeout(() => openSaveHandoff({ mode: 'send' }), 160);
+        });
+      }
 
       const healthBtn = root.querySelector('[data-open-health]');
       if (healthBtn) {

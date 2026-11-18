@@ -85,6 +85,7 @@ function openHollowHealth() {
         const info = SaveIntegrity.health();
         const last = info.lastLoad;
         const status = healthStatusLine(last);
+        const handoff = typeof SaveHandoff !== 'undefined' ? SaveHandoff.read() : null;
         body.innerHTML = `
           <div class="card health-status ${status.tone}" style="padding:12px">
             <div class="between"><b>${status.tone === 'ok' ? 'Save looks healthy' : 'Needs attention'}</b>
@@ -102,9 +103,13 @@ function openHollowHealth() {
           <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
             <button class="btn btn-primary btn-sm" data-health-point>Save a restore point</button>
             <button class="btn btn-soft btn-sm" data-health-codes>Save &amp; restore codes</button>
+            <button class="btn btn-soft btn-sm" data-health-handoff>📲 New phone</button>
             ${info.bytes > 3 * 1024 * 1024 ? '<button class="btn btn-ghost btn-sm" data-health-room>Free space</button>' : ''}
           </div>
           <p class="tiny muted" style="margin:8px 2px 0;line-height:1.5">A restore point is a copy you make now. Backups rotate automatically every few minutes as you play, and the three newest are kept.</p>
+          <p class="tiny muted" style="margin:6px 2px 0;line-height:1.5">${handoff && handoff.lastExportAt
+            ? `Last save copy sent ${healthWhen(handoff.lastExportAt)}.`
+            : 'No save copy has left this device yet. A new-phone handoff is the copy that survives a lost, wiped or replaced phone.'}</p>
 
           <div class="section-title health-section"><h2>Restore points</h2><span>${info.restorePoints.length} of ${SaveIntegrity.RESTORE_LIMIT}</span></div>
           ${healthRows(info.restorePoints, 'restore')}
@@ -177,6 +182,11 @@ function openHollowHealth() {
         if (event.target.closest('[data-health-codes]')) {
           close();
           if (typeof openSaveBackup === 'function') setTimeout(() => openSaveBackup(), 160);
+          return;
+        }
+        if (event.target.closest('[data-health-handoff]')) {
+          close();
+          if (typeof openSaveHandoff === 'function') setTimeout(() => openSaveHandoff({ mode: 'send' }), 160);
           return;
         }
         if (event.target.closest('[data-health-room]')) {
