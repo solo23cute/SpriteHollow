@@ -493,6 +493,20 @@ input { user-select: text; -webkit-user-select: text; }
 .compass-copy b { font-size: 12px; font-weight: 800; }
 .compass-copy small { font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compass-go { flex: none; font-size: 8.5px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+
+/* ---------- Weekly challenge ---------- */
+.weekly-challenge {
+  padding: 13px; margin-bottom: 14px;
+  border-color: rgba(139, 233, 255, .28);
+  background: linear-gradient(135deg, rgba(139, 233, 255, .08), rgba(255, 209, 102, .05));
+}
+.weekly-medals { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.weekly-medal {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .04);
+  font-size: 10px; font-weight: 800; color: var(--muted);
+}
+.weekly-medal.is-earned { color: var(--text); border-color: var(--gold); background: rgba(255, 209, 102, .12); }
 .resident-filter-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; }
 .resident-field { display: grid; gap: 3px; min-width: 0; }
 .resident-field > span { padding-left: 2px; font-size: 8px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }

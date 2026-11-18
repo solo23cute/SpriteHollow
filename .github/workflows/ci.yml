@@ -70,6 +70,7 @@ jobs:
             tests/run_starter_egg_buy_test.py
             tests/run_task_hatch_xp_test.py
             tests/run_type_egg_family_test.py
+            tests/run_weekly_challenge_test.py
 
             # Build checks
             tests/run_boot_bundle_test.py

@@ -276,6 +276,9 @@ function freshState() {
     /* Second Flight: the one path picked after First Flight is claimed. Only
        the pick and the dismissal are stored; the action is derived. */
     flight2: { picked: null, dismissed: false, startedAt: 0 },
+    /* Weekly challenge: the week key and the local best only. Medals are
+       derived, so nothing here can claim a score it did not earn. */
+    challenge: { week: '', best: 0 },
     /* First Flight: the guided first session. Only flags and the start stamp
        are stored; which step is next is always derived from the save. */
     flight: {
@@ -549,6 +552,7 @@ function hydrateSave(parsed) {
        so an established save never receives the tutorial. */
     merged.flight = typeof FirstFlight !== 'undefined' ? FirstFlight.sanitize(parsed.flight) : Object.assign({}, base.flight);
     merged.flight2 = typeof SecondFlight !== 'undefined' ? SecondFlight.sanitize(parsed.flight2) : Object.assign({}, base.flight2);
+    merged.challenge = typeof WeeklyChallenge !== 'undefined' ? WeeklyChallenge.sanitize(parsed.challenge) : Object.assign({}, base.challenge);
     if (!parsed.flight && parsed.started) {
       merged.flight.migrated = true;
     }
@@ -2687,6 +2691,15 @@ const Actions = {
     addCoinsRaw(payout);
     state.stats.games += 1;
     state.stats.bestGame = Math.max(state.stats.bestGame || 0, score);
+    /* The weekly challenge only listens to its own game, and only raises its
+       best inside the current week. */
+    if (typeof WeeklyChallenge !== 'undefined') {
+      const weekly = WeeklyChallenge.progressFromSave(state);
+      if (weekly.game === game) {
+        const earned = WeeklyChallenge.recordFor(state.challenge, score);
+        if (earned.best > weekly.best) state.challenge = earned;
+      }
+    }
     const careGift = grantCarePackageRaw(s);
 
     const pantryFoods = [];

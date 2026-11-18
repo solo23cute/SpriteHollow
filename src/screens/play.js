@@ -86,6 +86,25 @@ function playScreen(root) {
     </div>`;
   }).join('');
 
+  /* The weekly challenge reuses the score Treat Catch already reports, so the
+     card only has to show the stored best and the derived medal. */
+  const weekly = typeof WeeklyChallenge !== 'undefined' ? WeeklyChallenge.progressFromSave(state) : null;
+  const weeklyCardHTML = !weekly ? '' : `<div class="card weekly-challenge" data-weekly-card>
+      <div class="between" style="align-items:flex-start;gap:8px">
+        <div><div class="arcade-kicker">🧺 Weekly challenge</div><h3 style="margin:3px 0 5px">${esc(weekly.title)}</h3></div>
+        <span class="chip">${esc(weekly.week)}</span>
+      </div>
+      <div class="weekly-medals">${weekly.medals.map((medal) => `<span class="weekly-medal ${weekly.best >= medal.score ? 'is-earned' : ''}">${medal.icon} ${medal.label} · ${medal.score}</span>`).join('')}</div>
+      <p class="tiny muted" style="line-height:1.5;margin:7px 0 0">${weekly.best
+        ? `Your best this week: <b style="color:var(--text)">${weekly.best}</b> points${weekly.medal ? ` · ${weekly.medal.icon} ${weekly.medal.label}` : ''}.`
+        : 'No score yet this week. One 20-second run sets your best.'}${weekly.nextMedal ? ` Next: ${weekly.nextMedal.icon} ${weekly.nextMedal.label} at ${weekly.nextMedal.score}.` : ' Every medal earned this week.'}</p>
+      <div class="row" style="gap:8px;margin-top:9px;flex-wrap:wrap">
+        <button class="btn btn-primary btn-sm" data-weekly-play>Play ${esc(weekly.title)}</button>
+        <button class="btn btn-ghost btn-sm" data-weekly-share ${weekly.best ? '' : 'disabled'}>Share result</button>
+      </div>
+      <p class="tiny muted" style="margin:6px 0 0">Scores stay on this device and reset on Monday.</p>
+    </div>`;
+
   root.innerHTML = `
     <div class="screen-head">
       <div><div class="eyebrow">Play together</div><h1>Activities</h1><p>${Object.keys(GAME_INFO).length} games and trails. Coins, XP, bonds, and gifts.</p></div>
@@ -94,6 +113,7 @@ function playScreen(root) {
     <div class="game-group-label"><b>Daily bonus</b><span>Free once a day · separate from arcade games</span></div>
     ${typeof wheelHubHTML === 'function' ? wheelHubHTML() : ''}
     <div data-play-pet></div>
+    ${weeklyCardHTML}
     <div class="card" style="padding:12px;margin-bottom:14px;display:flex;gap:10px;align-items:center;border-color:rgba(255,158,199,.3);background:linear-gradient(135deg,rgba(255,158,199,.08),rgba(139,123,255,.05))">
       <span style="font-size:24px">🏠</span>
       <span style="flex:1;min-width:0"><b style="font-size:12.5px">Home</b><br><span class="tiny muted">Rest, eat, earn coins, and play one on one in their own room.</span></span>
@@ -181,6 +201,15 @@ function playScreen(root) {
   });
 
   root.querySelector('[data-play-senthome]')?.addEventListener('click', () => { Sfx.click(); App.go('senthome'); });
+
+  root.querySelector('[data-weekly-play]')?.addEventListener('click', () => {
+    Sfx.click();
+    App.startGame(WeeklyChallenge.CHALLENGE.game);
+  });
+  root.querySelector('[data-weekly-share]')?.addEventListener('click', () => {
+    Sfx.click();
+    WeeklyChallenge.share();
+  });
 
   root.querySelector('[data-open-wheel]')?.addEventListener('click', () => {
     Sfx.tick();
