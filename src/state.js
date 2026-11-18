@@ -1752,16 +1752,13 @@ function canGainXp(s) {
   return !!s && s.stage !== 'egg' && !s.retired && s.level < MAX_LEVEL;
 }
 /* Tasks and games should move both halves of the next fusion forward, not just
-   whichever sprite happens to be active. A partner that is still working
-   toward level 3 is preferred, then the closest eligible sprite. */
+   whichever sprite happens to be active. The partner is the sprite closest to
+   the level 3 merge gate; once nothing is below 3 there is no pair left to
+   raise, so the award is not split. */
 function mergePartnerFor(primary) {
   if (!primary) return null;
-  const candidates = state.sprites.filter((s) => s !== primary && canGainXp(s));
-  candidates.sort((a, b) => {
-    const aReady = a.level >= 3 ? 1 : 0;
-    const bReady = b.level >= 3 ? 1 : 0;
-    return aReady - bReady || b.level - a.level || b.xp - a.xp;
-  });
+  const candidates = state.sprites.filter((s) => s !== primary && canGainXp(s) && s.level < 3);
+  candidates.sort((a, b) => b.level - a.level || b.xp - a.xp);
   return candidates[0] || null;
 }
 /* Tasks, games, and hatch rewards should not be lost just because the active
@@ -1775,19 +1772,19 @@ function xpRecipient(preferred = null) {
   }
   return candidates.find((s) => s && s.stage === 'egg') || null;
 }
-/* Half of a task or game award follows the other merge partner. The primary
-   keeps the remainder, and an only-egg Hollow still banks the full reward on
-   that egg for hatching. */
+/* Half of a task, game, walk, or sport award follows the other merge partner.
+   The primary keeps the remainder, an only-egg Hollow still banks the full
+   reward on that egg for hatching, and the primary's level-ups are returned
+   for the result toast. */
 function awardXpWithPartner(preferred, amount) {
   const primary = xpRecipient(preferred);
-  if (!primary) return { primary: null, partner: null, primaryXp: 0, partnerXp: 0 };
+  if (!primary) return 0;
   const total = Math.max(0, Number(amount) || 0);
   const partner = mergePartnerFor(primary);
   const partnerXp = partner ? Math.floor(total / 2) : 0;
-  const primaryXp = total - partnerXp;
-  addXpRaw(primary, primaryXp);
-  if (partner && partnerXp > 0) addXpRaw(partner, partnerXp);
-  return { primary, partner, primaryXp, partnerXp };
+  const ups = addXpRaw(primary, total - partnerXp);
+  if (partnerXp > 0) addXpRaw(partner, partnerXp);
+  return ups;
 }
 function addXpRaw(s, amount) {
   if (!s) return 0;
@@ -2804,7 +2801,7 @@ const Actions = {
     addBondRaw(s, bondGain);
     const trailXpMult = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('trailXp', s) : 1;
     const trailXp = Math.max(1, Math.round((Number(xp) || 1) * trailXpMult));
-    const ups = addXpRaw(s, trailXp);
+    const ups = awardXpWithPartner(s, trailXp);
     addCoinsRaw(payout);
     const trail = rollTrailBonus(s, info, payout);
     const forage = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('forage', s) : 1;
@@ -2853,7 +2850,8 @@ const Actions = {
     s.needs.hunger = clamp(s.needs.hunger - 3);
     s.needs.clean = clamp(s.needs.clean - 3);
     addBondRaw(s, bondGain);
-    const ups = addXpRaw(s, Math.max(1, Number(xp) || 1));
+    const sportXp = Math.max(1, Number(xp) || 1);
+    const ups = awardXpWithPartner(s, sportXp);
     addCoinsRaw(payout);
     const sports = (Number(state.stats.sports) || 0) + 1;
     state.stats.sports = sports;
@@ -2877,7 +2875,7 @@ const Actions = {
     const careGift = grantCarePackageRaw(s);
     commit('sport', { game, score, sports, gift: !!gift, careGift: !!careGift });
     return {
-      ok: true, sprite: s, coins: payout, xp: Math.max(1, Number(xp) || 1), bond: bondGain,
+      ok: true, sprite: s, coins: payout, xp: sportXp, bond: bondGain,
       foodKey, gift, sports, leveled: ups, rarityBonus: reward.rarityBonus, careGift,
     };
   },
@@ -3231,7 +3229,8 @@ const Actions = {
     if (snackKey) addSnackRaw(snackKey, reward.snacks);
     flight.claimed = true;
     Sfx.win();
-    toast('First Flight complete · +' + reward.coins + ' coins', '🕊️');
+    const snackName = snackKey && typeof SNACKS !== 'undefined' && SNACKS[snackKey] ? SNACKS[snackKey].name : '';
+    toast('First Flight complete · +' + reward.coins + ' coins' + (snackName ? ' · ' + snackName : ''), '🕊️');
     commit('flightClaim', { coins: reward.coins, snack: snackKey });
     return { ok: true, coins: reward.coins, snackKey };
   },

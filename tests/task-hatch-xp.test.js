@@ -1,6 +1,10 @@
 /* Runs inside the real game frame. Covers the XP routing traps: task and game
    rewards going only to the active sprite, task XP being dropped when the only
-   sprite is an egg, and hatch XP going to the wrong sprite. */
+   sprite is an egg, hatch XP going to the wrong sprite, and shared task and
+   game XP actually carrying both merge parents to the level 3 that First
+   Flight's pair step needs. The split only applies while a sprite is still
+   below the level 3 merge gate, half goes to the sprite closest to it, and
+   walks and sports share it the same way as tasks and games. */
 
 async function runTaskHatchXpTest() {
   const checks = [];
@@ -45,6 +49,75 @@ async function runTaskHatchXpTest() {
       partner.level > gamePartnerLevel || partner.xp > gamePartnerBefore,
       `${gamePartnerBefore} -> ${partner.xp}`);
 
+    /* The First Flight "get both to level 3" step must be reachable from the
+       shared task and game XP alone. If the partner only gains a token amount
+       the pair cannot merge and the tutorial dead-ends, so assert the actual
+       level, not just a rising XP number. */
+    state.activeId = grown.id;
+    /* Leave the last daily task unclaimed: the only-egg check below needs one. */
+    const reservedTask = state.daily.tasks[state.daily.tasks.length - 1];
+    state.daily.tasks.forEach((task) => {
+      if (task.claimed || task === reservedTask) return;
+      state.daily.counters[task.stat] = task.goal;
+      Actions.claimTask(task.id);
+    });
+    for (let round = 0; round < 8 && (grown.level < 3 || partner.level < 3); round += 1) {
+      Actions.finishGame({ game: 'catch', score: 40, coins: 0, xp: 25, joy: 0 });
+    }
+    check('shared task and game XP lift the starter to level 3',
+      grown.level >= 3,
+      `level ${grown.level} · ${grown.xp} XP`);
+    check('shared task and game XP lift the merge partner to level 3',
+      partner.level >= 3,
+      `level ${partner.level} · ${partner.xp} XP`);
+    const pairStep = FirstFlight.progressFromSave(state).steps.find((step) => step.id === 'level_pair');
+    check('both level 3 sprites satisfy the First Flight pair step',
+      !!(pairStep && pairStep.done),
+      pairStep ? `done ${pairStep.done}` : 'missing step');
+    const mergePreview = Actions.previewMerge(grown.id, partner.id);
+    check('the merge preview accepts the leveled pair',
+      !mergePreview.error,
+      mergePreview.error || 'ready to merge');
+
+    /* Scope: sharing only raises a pair still climbing to the gate. With every
+       sprite at level 3+, there is no merge partner left to carry. */
+    const gatePartnerXp = partner.xp;
+    const gatePartnerLevel = partner.level;
+    awardXpWithPartner(grown, 40);
+    check('a pair already at the merge gate keeps the award on the primary',
+      partner.level === gatePartnerLevel && partner.xp === gatePartnerXp,
+      `${gatePartnerLevel} · ${gatePartnerXp} -> ${partner.level} · ${partner.xp}`);
+
+    /* Ordering: among several candidates, half follows the closest to level 3. */
+    const near = { id: 'xp-near', name: 'Near', element: 'normal', stage: 'baby', breed: 'puff', level: 2, xp: 10, gen: 0, hatch: 100, born: 1, needs: { hunger: 70, energy: 70, joy: 70, clean: 70 } };
+    const far = { id: 'xp-far', name: 'Far', element: 'normal', stage: 'baby', breed: 'puff', level: 1, xp: 10, gen: 0, hatch: 100, born: 1, needs: { hunger: 70, energy: 70, joy: 70, clean: 70 } };
+    state.sprites.push(near, far);
+    const nearBefore = near.xp;
+    const farBefore = far.xp;
+    awardXpWithPartner(grown, 40);
+    check('the split prefers the sprite closest to level 3',
+      (near.level > 2 || near.xp > nearBefore) && far.level === 1 && far.xp === farBefore,
+      `near ${near.level} · ${near.xp}, far ${far.level} · ${far.xp}`);
+    state.sprites = state.sprites.filter((s) => s !== near && s !== far);
+
+    /* Walk and sport sessions are game paths too; half must follow the same
+       merge partner so a trail or sport run cannot leave it behind. */
+    const walkMate = { id: 'xp-walk', name: 'Walk Mate', element: 'normal', stage: 'baby', breed: 'puff', level: 1, xp: 0, gen: 0, hatch: 100, born: 1, needs: { hunger: 70, energy: 70, joy: 70, clean: 70 } };
+    state.sprites.push(walkMate);
+    const walk = Actions.finishWalk({ route: 'walk', score: 20, distance: 120, xp: 40 });
+    check('walk XP also reaches the merge partner',
+      walk.ok && (walkMate.level > 1 || walkMate.xp > 0),
+      walk.ok ? `${walkMate.level} · ${walkMate.xp}` : walk.reason);
+    state.sprites = state.sprites.filter((s) => s !== walkMate);
+
+    const sportMate = { id: 'xp-sport', name: 'Sport Mate', element: 'normal', stage: 'baby', breed: 'puff', level: 1, xp: 0, gen: 0, hatch: 100, born: 1, needs: { hunger: 70, energy: 70, joy: 70, clean: 70 } };
+    state.sprites.push(sportMate);
+    const sport = Actions.finishSport({ game: 'hoop', score: 40, xp: 40 });
+    check('sport XP also reaches the merge partner',
+      sport.ok && (sportMate.level > 1 || sportMate.xp > 0),
+      sport.ok ? `${sportMate.level} · ${sportMate.xp}` : sport.reason);
+    state.sprites = state.sprites.filter((s) => s !== sportMate);
+
     /* Hatch XP belongs to the new hatchling even when another sprite is active. */
     const grownXpAtHatch = grown.xp;
     state.activeId = grown.id;
@@ -59,7 +132,7 @@ async function runTaskHatchXpTest() {
     /* With no grown sprite, task XP is banked on the egg and applied on hatch. */
     state.sprites = [secondEgg];
     state.activeId = null;
-    const secondTask = state.daily.tasks[1];
+    const secondTask = reservedTask;
     state.daily.counters[secondTask.stat] = secondTask.goal;
     const secondClaim = Actions.claimTask(secondTask.id);
     const queued = Math.max(0, Number(secondEgg.pendingXp) || 0);

@@ -21,7 +21,7 @@
     }),
     Object.freeze({
       id: 'care_once', index: 1, title: 'Say hello',
-      blurb: 'Pet, feed, bathe, or chat with your new sprite in the Hollow.',
+      blurb: 'Pet, feed, bathe, chat, or tuck your sprite in for the night.',
       cta: 'Go to the Hollow', target: 'hollow',
     }),
     Object.freeze({
@@ -36,7 +36,7 @@
     }),
     Object.freeze({
       id: 'level_pair', index: 4, title: 'Get both to level 3',
-      blurb: 'Care, games, and tasks all grant XP. Level 3 unlocks merging.',
+      blurb: 'Care XP goes to one sprite. Task and game XP is shared with your merge partner, so both reach level 3 together.',
       cta: 'Play a sprite game', target: 'play',
     }),
     Object.freeze({
@@ -73,13 +73,30 @@
   }
 
   function careCount(stats) {
-    return num(stats.pets) + num(stats.feeds) + num(stats.baths) + num(stats.chats) + num(stats.rubs);
+    return num(stats.pets) + num(stats.feeds) + num(stats.baths) + num(stats.chats)
+      + num(stats.rubs) + num(stats.naps);
   }
 
   /* The first pair that can merge: two grown sprites at level 3 or better. */
   function mergePair(save) {
     const ready = grownSprites(save).filter((s) => num(s.level) >= 3);
     return ready.length >= 2 ? ready.slice(0, 2) : null;
+  }
+
+  /* The two sprites closest to the level 3 gate, for the pair step's progress
+     chips. Grown sprites only; level, then XP, decide the order. */
+  function pairProgress(save) {
+    return grownSprites(save)
+      .slice()
+      .sort((a, b) => num(b.level) - num(a.level) || num(b.xp) - num(a.xp))
+      .slice(0, 2)
+      .map((s) => ({
+        id: s.id,
+        name: typeof s.name === 'string' ? s.name : '',
+        element: s.element,
+        level: num(s.level),
+        xp: num(s.xp),
+      }));
   }
 
   function stepDone(save, id) {
@@ -149,6 +166,7 @@
     STEPS,
     REWARD,
     mergePair,
+    pairProgress,
     progressFromSave,
     revealedSteps,
     sanitize,

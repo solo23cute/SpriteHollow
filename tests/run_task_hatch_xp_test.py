@@ -2,9 +2,10 @@
 """Task, game, and hatch XP regression.
 
 Boots the real game with a disposable save and checks that task and game XP
-share with the other merge partner, task XP can fall through an egg active
-sprite and queues on an only egg, and hatch XP belongs to the hatchling rather
-than the active sprite.
+share with the other merge partner, that the shared XP actually carries both
+parents to level 3 so First Flight's pair step can complete, that task XP can
+fall through an egg active sprite and queues on an only egg, and that hatch XP
+belongs to the hatchling rather than the active sprite.
 
     python tests/run_task_hatch_xp_test.py
     python tests/run_task_hatch_xp_test.py --timeout 120
