@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-18T13:25:32.326343+00:00",
+  "generated_at": "2026-11-18T17:10:20.700984+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -560,6 +560,14 @@
       "tag": "<script src=\"src/first-flight-panels.js?v=2\"></script>"
     },
     {
+      "src": "src/second-flight.js?v=1",
+      "tag": "<script src=\"src/second-flight.js?v=1\"></script>"
+    },
+    {
+      "src": "src/second-flight-panels.js?v=1",
+      "tag": "<script src=\"src/second-flight-panels.js?v=1\"></script>"
+    },
+    {
       "src": "src/save-schema.js?v=5",
       "tag": "<script src=\"src/save-schema.js?v=5\"></script>"
     },
@@ -947,9 +955,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 3813204,
-      "sha256": "b172a8f24fccbcd3f8e327143fa73e30fb25091a1b67fe1c481e4dfb491ea443",
-      "version": "b172a8f24f"
+      "bytes": 3821763,
+      "sha256": "570e6f3b3da16cb7ea34630fec990988d2b6e0dab917242785acb95a5ded2e29",
+      "version": "570e6f3b3d"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1099,13 +1107,15 @@
     "src/data-first-flight.js?v=1": "0fedc27866305c358807c07d5230f15ff5b02b89eced15d7fd180e2d6d7900ee",
     "src/first-flight.js?v=1": "81748e3fa54d9b11fb4cd97759b99088fa36c0f9201dcbd16284fa46f461435c",
     "src/first-flight-funnel.js?v=1": "9489c94ba116d7202137df217f8fd63636d637a487fbc4cd7a0a6a27da9f2420",
-    "src/first-flight-panels.js?v=2": "cf74bbf49d94d98e43d1f91362f61aee47ea3469bfc130839fcca5fbecfb1c9a",
+    "src/first-flight-panels.js?v=2": "fb5fc6b707c7f8d626bc5fbc4236f977b101e0fd94f281b7d5c0fda176b06a5f",
+    "src/second-flight.js?v=1": "3a56ed8491a4a95bf611b2b6cc4804028cabfd8e17a86670e3b8319c855d6f58",
+    "src/second-flight-panels.js?v=1": "21c1ced366726eee07457e3b40279c4d3823fd136543c45ea29471b57085349a",
     "src/save-schema.js?v=5": "49f44226de3aaf25704f83491ab1e0713d67a10637a60ac974d2bf19eb587b8b",
     "src/save-integrity.js?v=8": "e65535fffe9b43ec7690b6f629add2d14d4c31bd666e376fbcffb7e4dc19c6e7",
     "src/save-compare.js?v=4": "ab7dde9464798d45b19de09e3fca68531e29dbacdafaebd5df0ecce24794d594",
     "src/bond-chapters.js?v=2": "ec20072226f6883886534a0900efbcfb761c2b3a591f26e9ad7e3e6a5b9924bc",
     "src/coin-bank.js?v=1": "56545cd858fcd1c31dee503782b038d0681930c230113aad6bd97b9242cbdc6f",
-    "src/state.js?v=4.11.39": "8f556c3ccecd35d0d01913faab1ff1563c6137bf2c3e109a84f0f802d92743e0",
+    "src/state.js?v=4.11.39": "0d13569ea337911ebd7257ed03294e26a1f700f54959b9be17c861a7c2af4fe1",
     "src/save-code.js?v=4.9.16": "a4f3104cfc59e1ea730dd6bc16c0b88b80fc5418f76d2bf95f0c94af6e708f32",
     "src/save-conflict.js?v=1": "f4a2afe4674f08c841a4e9f3863e6af19efc583404c4c2f471922206e403f408",
     "src/save-slots.js?v=7": "f63de55330c5edafd5fc7f9a586a091035d095e0f37f4bb0d17f601db1783c04",
@@ -1142,7 +1152,7 @@
     "src/games-sim-music.js?v=81": "8175e9571c06900d981f63c307c785a0b00fcc5b4a81a680c3f2995786e51895",
     "src/screens/world-evolution.js?v=84": "95b4eea8af3cd1d24d8ac687bbef03d349f3b275f90bd7ba62e6ab7a846206c3",
     "src/screens/bonds.js?v=75": "480da002fc7560ee849422575481e3e008b4ecec8116a0507338853879bef220",
-    "src/screens/hollow.js?v=4.9.60": "a48ed13be447ada50b232210285bc07e140423b0e33886852d725a987a1e31ea",
+    "src/screens/hollow.js?v=4.9.60": "ced169ebbf4d550d17a10bd78444b90cac078aa606b2b3d7310b5a9cb721b0a0",
     "src/data-ability-paths.js?v=2": "36fcf76fce23a950de4b628767a55a780e2e1fe33c6a2d04efa695e71d373f18",
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
     "src/data-personality.js?v=5": "a8633b9f2e253cdc92cbcd84a2bb75482a97ddd4acf803c12e94e743a491192e",
@@ -1188,7 +1198,7 @@
     "src/wiki-medical.js?v=1": "55956d4fe4a37d69355f000d5492b773dea492e6cc380310334c373b7b9b2746",
     "src/wiki-multiverse.js": "d48df9f30b55d8e31f2e26486430984be673405039678111b78be356fda43536",
     "src/screens/breeding.js?v=84": "992d5efc4db0deff18f0625561d36e621fe2a89f97fca669d3e626304edbd8ab",
-    "src/screens/tour.js?v=2026.11.16": "c47d71cda6330649cd8135145659628746bab59f5e8f476c6ef12945d8a1abb9",
+    "src/screens/tour.js?v=2026.11.16": "d6b9cebb9e43d769e09415258b37fa2df1d4c4f9d6a82addb064515b289cf0fa",
     "src/data-rarity-economy.js?v=8": "e590751f2188c2af5a899367aa7cce7b407df6ab53e86c627523efaca8649a52",
     "src/data-species-families.js?v=9": "dc94c0645aeda8c94765498017ae3e203188671886d47c2fb1f5855500ea27cd",
     "src/hollow-compass.js?v=2": "f5be070469b7d95a4d6aedc841fcd206cdad683a94b14b65cf9572f3d85fb032",
