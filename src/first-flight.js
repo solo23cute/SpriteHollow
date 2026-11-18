@@ -5,6 +5,10 @@
    step is derived from the save, so progress survives reloads and cannot be
    advanced by a stray click. */
 
+/* The merge gate, shared with state.js: the merge action, the XP partner and
+   this model all read the same number. */
+const MERGE_LEVEL = 3;
+
 (function (root) {
   'use strict';
 
@@ -77,10 +81,16 @@
       + num(stats.rubs) + num(stats.naps);
   }
 
-  /* The first pair that can merge: two grown sprites at level 3 or better. */
+  /* The first pair that can merge: two grown sprites at the gate or better. */
   function mergePair(save) {
-    const ready = grownSprites(save).filter((s) => num(s.level) >= 3);
+    const ready = grownSprites(save).filter((s) => num(s.level) >= MERGE_LEVEL);
     return ready.length >= 2 ? ready.slice(0, 2) : null;
+  }
+
+  /* Closest to the merge gate first: level, then XP. state.js sorts its XP
+     partner with this too, so the partner and the pair chips cannot disagree. */
+  function gateOrder(a, b) {
+    return num(b.level) - num(a.level) || num(b.xp) - num(a.xp);
   }
 
   /* The two sprites closest to the level 3 gate, for the pair step's progress
@@ -88,7 +98,7 @@
   function pairProgress(save) {
     return grownSprites(save)
       .slice()
-      .sort((a, b) => num(b.level) - num(a.level) || num(b.xp) - num(a.xp))
+      .sort(gateOrder)
       .slice(0, 2)
       .map((s) => ({
         id: s.id,
@@ -163,9 +173,11 @@
 
   root.FirstFlight = Object.freeze({
     GIFT_EGG_HATCH,
+    MERGE_LEVEL,
     STEPS,
     REWARD,
     mergePair,
+    gateOrder,
     pairProgress,
     progressFromSave,
     revealedSteps,

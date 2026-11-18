@@ -245,6 +245,8 @@ function freshState() {
     furnitureFavorites: [],
     roomTheme: 'honey',
     typeEggSort: 'cheapest',
+    /* Per family id: how many completion milestones have been claimed. */
+    familyClaims: {},
     wishlist: [],
     houseTints: {},
     houseTintStrengths: {},
@@ -500,6 +502,9 @@ function hydrateSave(parsed) {
     merged.theme = { ...base.theme, ...(parsed.theme || {}) };
     merged.typeEggSort = ['cheapest', 'rarest', 'name', 'missing-first'].includes(merged.typeEggSort)
       ? merged.typeEggSort : 'cheapest';
+    merged.familyClaims = typeof FamilyCompletion !== 'undefined'
+      ? FamilyCompletion.sanitizeClaims(merged.familyClaims)
+      : {};
     merged.theme.voiceType = ['female', 'male'].includes(merged.theme.voiceType) ? merged.theme.voiceType : 'female';
     merged.theme.language = ['en', 'es', 'fr'].includes(merged.theme.language) ? merged.theme.language : 'en';
     merged.theme.captions = merged.theme.captions !== false;
@@ -1753,12 +1758,11 @@ function canGainXp(s) {
 }
 /* Tasks and games should move both halves of the next fusion forward, not just
    whichever sprite happens to be active. The partner is the sprite closest to
-   the level 3 merge gate; once nothing is below 3 there is no pair left to
+   the MERGE_LEVEL merge gate; once nothing is below it there is no pair left to
    raise, so the award is not split. */
 function mergePartnerFor(primary) {
-  if (!primary) return null;
-  const candidates = state.sprites.filter((s) => s !== primary && canGainXp(s) && s.level < 3);
-  candidates.sort((a, b) => b.level - a.level || b.xp - a.xp);
+  const candidates = state.sprites.filter((s) => s !== primary && canGainXp(s) && s.level < MERGE_LEVEL);
+  candidates.sort(FirstFlight.gateOrder);
   return candidates[0] || null;
 }
 /* Tasks, games, and hatch rewards should not be lost just because the active
@@ -3110,7 +3114,7 @@ const Actions = {
     const bEgg = b.stage === 'egg';
     if (aEgg !== bEgg) return { error: 'Merge two eggs or two hatched sprites.' };
     const eggMerge = aEgg && bEgg;
-    if (!eggMerge && (a.level < 3 || b.level < 3)) return { error: 'Both sprites must be level 3 to merge.' };
+    if (!eggMerge && (a.level < MERGE_LEVEL || b.level < MERGE_LEVEL)) return { error: 'Both sprites must be level 3 to merge.' };
     if (!eggMerge && (restLeft(a) > 0 || restLeft(b) > 0)) return { error: 'One of them is still resting.' };
     /* First Flight waives the first fusion fee and guarantees its hybrid. */
     const waived = !eggMerge && firstFlightMergeWaived();
@@ -3233,6 +3237,23 @@ const Actions = {
     toast('First Flight complete · +' + reward.coins + ' coins' + (snackName ? ' · ' + snackName : ''), '🕊️');
     commit('flightClaim', { coins: reward.coins, snack: snackKey });
     return { ok: true, coins: reward.coins, snackKey };
+  },
+
+  claimFamilyMilestone(familyId) {
+    const family = typeof SPECIES_FAMILY_GROUPS !== 'undefined'
+      ? SPECIES_FAMILY_GROUPS.find((entry) => entry.id === familyId)
+      : null;
+    if (!family) return { ok: false, reason: 'family' };
+    if (typeof FamilyCompletion === 'undefined') return { ok: false, reason: 'unavailable' };
+    if (!state.familyClaims || typeof state.familyClaims !== 'object') state.familyClaims = {};
+    const res = FamilyCompletion.claim(family, state.sprites, state.familyClaims);
+    if (!res.ok) return res;
+    addCoinsRaw(res.coins);
+    state.familyClaims[family.id] = Math.max(0, Number(state.familyClaims[family.id]) || 0) + 1;
+    Sfx.coin();
+    toast(`${family.label} milestone · +${res.coins} coins`, '🧬');
+    commit('familyMilestone', { familyId: family.id, index: res.index, coins: res.coins });
+    return res;
   },
 
   /* ---------------- Second Flight ---------------- */
