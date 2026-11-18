@@ -94,11 +94,9 @@ async function runTypeEggFamilyTest() {
       for (const chip of showChips) {
         const box = chip.getBoundingClientRect();
         const name = textOf(chip);
-        /* Label widths depend on the platform's font: Linux Chrome renders the
-           coins emoji a couple of pixels wider than Windows, which spills into
-           the chip's padding without clipping the text. Only a genuinely
-           squeezed label is a failure. */
-        if (chip.scrollWidth > chip.clientWidth + 4) {
+        /* The two-column small-width row leaves every chip room for its emoji
+           and label, so even Linux Chrome's wider glyphs must fit outright. */
+        if (chip.scrollWidth > chip.clientWidth + 1) {
           problems.push(`${width}px clipped chip "${name}" ${chip.scrollWidth}/${chip.clientWidth}`);
         }
         if (box.left < showGroupBox.left - 0.5 || box.right > showGroupBox.right + 0.5) {

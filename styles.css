@@ -3,8 +3,12 @@
    ============================================================ */
 
 :root {
-  --accent: #8b7bff;
-  --accent-2: #ff7ac8;
+  /* Brand palette: Sprite Purple, Crystal Cyan, Gold. Everything else reads
+     these, so the identity moves from one place. */
+  --sprite-purple: #7c5cff;
+  --crystal-cyan: #5ce1e6;
+  --accent: var(--sprite-purple);
+  --accent-2: var(--crystal-cyan);
   --bg: #0b0a16;
   --bg-2: #14112b;
   --panel: rgba(30, 26, 57, 0.72);
@@ -651,9 +655,11 @@ input { user-select: text; -webkit-user-select: text; }
   position: relative;
   padding: 9px 9px 10px;
   border-radius: 19px;
+  /* A rarity wash sits under the element glow, so a card reads as its tier at
+     a glance while the sprite's own element still lights the top edge. */
   background:
     radial-gradient(140% 90% at 50% 0%, color-mix(in srgb, var(--card-accent, var(--accent)) 26%, transparent), transparent 70%),
-    linear-gradient(170deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+    linear-gradient(170deg, color-mix(in srgb, var(--rarity, transparent) var(--rarity-wash, 15%), rgba(255, 255, 255, 0.08)), color-mix(in srgb, var(--rarity, transparent) 6%, rgba(255, 255, 255, 0.02)));
   border: 1px solid var(--line);
   overflow: hidden;
   transition: transform 0.16s, border-color 0.2s;
@@ -678,7 +684,7 @@ input { user-select: text; -webkit-user-select: text; }
 .sprite-card.is-dark {
   background:
     radial-gradient(140% 90% at 50% 0%, rgba(255, 255, 255, .16), transparent 72%),
-    linear-gradient(170deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .04));
+    linear-gradient(170deg, color-mix(in srgb, var(--rarity, transparent) var(--rarity-wash, 18%), rgba(255, 255, 255, .12)), color-mix(in srgb, var(--rarity, transparent) 8%, rgba(255, 255, 255, .04)));
 }
 .sprite-card.is-dark .sc-art svg { filter: drop-shadow(0 0 9px rgba(255, 255, 255, .34)) drop-shadow(0 6px 8px rgba(0, 0, 0, .3)) brightness(1.22); }
 .active-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--good); box-shadow: 0 0 8px var(--good); }
@@ -920,11 +926,12 @@ input { user-select: text; -webkit-user-select: text; }
 .type-rarity.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 @media (max-width: 430px) {
   /* Touch controls are where the Nest runs out of room first: enlarge the hit
-     targets and give ownership its own three-column row. */
+     targets and give ownership its own two-column row, so each chip keeps room
+     for its emoji and label instead of spilling into its padding. */
   .type-filter-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .type-family-toggle { width: 100%; justify-content: center; min-height: 38px; }
   .type-sort { width: 100%; min-height: 38px; }
-  .type-owned { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .type-owned { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .type-owned-btn { min-height: 34px; justify-content: center; padding: 0 7px; }
   .type-filter-label { min-height: 34px; }
   .chip.type-rarity { min-height: 34px; padding: 6px 10px; }
@@ -5135,6 +5142,10 @@ body.reduce-motion .overlay.overlay-evo .evo-seq.is-morph .evo-seq-new { animati
 }
 .sprite-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--rarity-gradient, var(--rarity)); opacity: .9; pointer-events: none; }
 .sprite-card::after { content: ""; position: absolute; inset: 4px; border: 1px solid color-mix(in srgb, var(--rarity, var(--line)) 22%, transparent); border-radius: 15px; pointer-events: none; opacity: .5; }
+/* The higher tiers read louder: the same wash, stepped up. */
+.sprite-card[data-rarity="legendary"], .sprite-card[data-rarity="mythic"],
+.sprite-card[data-rarity="divine"], .sprite-card[data-rarity="secret"],
+.sprite-card[data-rarity="celestial"], .sprite-card[data-rarity="creator"] { --rarity-wash: 27%; }
 .sprite-card .chip-tier { background: color-mix(in srgb, var(--tier, var(--rarity)) 18%, rgba(255, 255, 255, .04)); border-color: color-mix(in srgb, var(--tier, var(--rarity)) 50%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--tier, var(--rarity)) 18%, transparent); }
 .sprite-card.is-ascended { border-color: #FFF4C4; box-shadow: 0 0 0 1px #FFF4C4cc, 0 0 0 4px color-mix(in srgb, #FFF4C4 18%, transparent), 0 14px 32px rgba(0, 0, 0, .34); }
 .sprite-card.is-ascended::before { height: 4px; background: conic-gradient(from 0deg, #FFF4C4, #FFD166, #FF8FD6, #8B7BFF, #6FD6FF, #FFF4C4); }
