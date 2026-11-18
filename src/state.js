@@ -3114,7 +3114,7 @@ const Actions = {
     const bEgg = b.stage === 'egg';
     if (aEgg !== bEgg) return { error: 'Merge two eggs or two hatched sprites.' };
     const eggMerge = aEgg && bEgg;
-    if (!eggMerge && (a.level < MERGE_LEVEL || b.level < MERGE_LEVEL)) return { error: 'Both sprites must be level 3 to merge.' };
+    if (!eggMerge && (a.level < MERGE_LEVEL || b.level < MERGE_LEVEL)) return { error: `Both sprites must be level ${MERGE_LEVEL} to merge.` };
     if (!eggMerge && (restLeft(a) > 0 || restLeft(b) > 0)) return { error: 'One of them is still resting.' };
     /* First Flight waives the first fusion fee and guarantees its hybrid. */
     const waived = !eggMerge && firstFlightMergeWaived();

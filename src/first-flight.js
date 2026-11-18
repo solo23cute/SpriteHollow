@@ -39,8 +39,8 @@ const MERGE_LEVEL = 3;
       cta: 'Warm the gift egg', target: 'nest',
     }),
     Object.freeze({
-      id: 'level_pair', index: 4, title: 'Get both to level 3',
-      blurb: 'Care XP goes to one sprite. Task and game XP is shared with your merge partner, so both reach level 3 together.',
+      id: 'level_pair', index: 4, title: `Get both to level ${MERGE_LEVEL}`,
+      blurb: `Care XP goes to one sprite. Task and game XP is shared with your merge partner, so both reach level ${MERGE_LEVEL} together.`,
       cta: 'Play a sprite game', target: 'play',
     }),
     Object.freeze({
@@ -93,7 +93,7 @@ const MERGE_LEVEL = 3;
     return num(b.level) - num(a.level) || num(b.xp) - num(a.xp);
   }
 
-  /* The two sprites closest to the level 3 gate, for the pair step's progress
+  /* The two sprites closest to the merge gate, for the pair step's progress
      chips. Grown sprites only; level, then XP, decide the order. */
   function pairProgress(save) {
     return grownSprites(save)
