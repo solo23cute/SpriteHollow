@@ -5,13 +5,15 @@ function playScreen(root) {
   const rarityChip = (s) => {
     const key = spriteRarityKey(s);
     const rarity = TYPE_EGG_RARITIES[key];
-    const bonus = spriteRarityBonus(s);
+    const paid = typeof gamePayoutCeiling === 'function' ? gamePayoutCeiling(key) : GAME_COIN_CAP;
     const gift = ['common', 'uncommon'].includes(key) ? ' · gifts +25%' : '';
-    return `<span class="chip play-rarity-chip">${rarity.name}${bonus ? ` · +${bonus.toLocaleString()} / game` : ''}${gift}</span>`;
+    return `<span class="chip play-rarity-chip">${rarity.name} · 🪙 up to ${paid} / game${gift}</span>`;
   };
   const rarityPayouts = RARITY_TIER_ORDER.map((key) => {
     const gift = ['common', 'uncommon'].includes(key) ? ' · gifts +25%' : '';
-    return `<span class="chip">${TYPE_EGG_RARITIES[key].name} +${RARITY_COIN_BONUS[key].toLocaleString()}${gift}</span>`;
+    const nominal = RARITY_COIN_BONUS[key] || 0;
+    const paid = typeof gamePayoutCeiling === 'function' ? gamePayoutCeiling(key) : GAME_COIN_CAP;
+    return `<span class="chip">${TYPE_EGG_RARITIES[key].name} +${nominal.toLocaleString()} listed → ${paid} paid${gift}</span>`;
   }).join('');
 
   const cardFor = (key) => {
@@ -40,7 +42,7 @@ function playScreen(root) {
       <span style="flex:1;min-width:0">
         <h3>${gameTitle}${kindTag ? ` <span class="arcade-tag">${kindTag}</span>` : ''}</h3>
         <p>${locked ? lockText : gameDesc}</p>
-        <span class="g-meta"><span class="chip">${gameTag}</span><span class="chip">🪙 coins</span><span class="chip">⭐ XP</span>${sport ? '<span class="chip">🍲 food</span><span class="chip">🎁 sport gift</span>' : trail ? '<span class="chip">💗 extra bond</span><span class="chip">🎁 trail gift</span><span class="chip">🎲 tier · evolve · coins</span>' : ''}${arcade ? '<span class="chip">🎁 bonus track</span>' : ''}${waveChip ? `<span class="chip">${waveChip}</span>` : ''}${locked ? `<span class="chip">🔒 ${need} ${trail ? 'walks' : 'check-ins'}</span>` : ''}</span>
+        <span class="g-meta"><span class="chip">${gameTag}</span><span class="chip">🪙 ${GAME_COIN_BASE}–${GAME_COIN_CAP} coins</span><span class="chip">⭐ XP</span>${sport ? '<span class="chip">🍲 food</span><span class="chip">🎁 sport gift</span>' : trail ? '<span class="chip">💗 extra bond</span><span class="chip">🎁 trail gift</span><span class="chip">🎲 tier · evolve · coins</span>' : ''}${arcade ? '<span class="chip">🎁 bonus track</span>' : ''}${waveChip ? `<span class="chip">${waveChip}</span>` : ''}${locked ? `<span class="chip">🔒 ${need} ${trail ? 'walks' : 'check-ins'}</span>` : ''}</span>
       </span>
       <span class="go">${icon(locked ? 'lock' : 'chevron')}</span>
     </button>`;
@@ -165,8 +167,8 @@ function playScreen(root) {
     ${typeof achievementsPanelHTML === 'function' ? achievementsPanelHTML() : ''}
     <div class="section-title"><h2>Play smart</h2></div>
     <div class="card" style="padding:13px;font-size:11.5px;line-height:1.65;color:var(--muted)">
-      <div class="row" style="gap:8px;margin-bottom:6px"><b style="color:var(--text)">Rewards scale with score — and rarity.</b></div>
-      Every completed game pays its normal score coins and XP, then adds the active sprite's rarity bonus: <b>Common +1,500</b>, <b>Uncommon +1,500</b>, <b>Rare +2,700</b>, <b>Epic +4,000</b>, <b>Legendary +6,750</b>, <b>Mythic +10,000</b>, <b>Secret +13,500</b>, <b>Exotic +18,000</b>, or <b>Master +25,000</b>. Common and Uncommon sprites also make gifts arrive <b>25% sooner</b>. Special combos, mutations, and shinies earn the normal payout plus their species' rarity bonus. Feeding, bathing and naps keep their needs high so they stay in the mood to play.
+      <div class="row" style="gap:8px;margin-bottom:6px"><b style="color:var(--text)">Rewards scale with score — then stop at the cap.</b></div>
+      Every completed game pays <b>${GAME_COIN_BASE} coins + ${GAME_COIN_SCORE_VALUE} per point</b>, and the whole payout is capped at <b>${GAME_COIN_CAP} coins</b>. Rarity, gene, phase, holiday, and outfit bonuses are added <i>before</i> that cap, so every tier today pays the same <b>${GAME_COIN_CAP}</b> coins. The nominal rarity bonus in the list below is a table value, not extra on top of the cap. Common and Uncommon sprites still make gifts arrive <b>25% sooner</b>, and feeding, bathing, and naps keep needs high enough to play.
       <div class="row" style="gap:5px;margin-top:9px;flex-wrap:wrap">${rarityPayouts}</div>
       <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
         ${Object.entries(GAME_INFO).filter(([, g]) => g && g.title).map(([, g]) => `<span class="chip">${g.icon || '🎮'} ${g.title} = ${(g.tag || 'Arcade').toLowerCase()}</span>`).join('')}

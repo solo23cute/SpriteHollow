@@ -1304,6 +1304,13 @@ function gameCoinPayout(baseCoins = 0) {
   payout = Math.min(GAME_COIN_CAP, Math.max(0, payout));
   return { payout, effectCoins, rarityBonus, holiday, weekly, outfit };
 }
+/* The nominal rarity bonus is much larger than GAME_COIN_CAP, so every payout
+   above the base lands on the cap. UI copy quotes this ceiling instead of the
+   raw table, so the advertised payout is one the game can actually pay. */
+function gamePayoutCeiling(rarityKey = 'common') {
+  return Math.min(GAME_COIN_CAP, gameCoinBase(0) + rarityCoinBonus(rarityKey, 0));
+}
+
 function formOf(s) {
   return s?.form ? EVOLUTION_FORMS[s.form] || null : null;
 }

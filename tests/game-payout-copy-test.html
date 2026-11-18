@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Game payout copy audit</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'game payout copy audit',
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof gamePayoutCeiling !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 1, merges: 0, games: 0, baths: 0 },
+        activeId: 'payout-pip',
+        sprites: [{
+          id: 'payout-pip',
+          name: 'Pip',
+          element: 'bloom',
+          stage: 'baby',
+          breed: 'puff',
+          level: 3,
+          xp: 0,
+          gen: 0,
+          hatch: 100,
+          born: 1,
+          rarityBoost: 99,
+          needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+        }],
+      },
+      script: 'game-payout-copy.test.js',
+      run: 'runGamePayoutCopyTest',
+    });
+  </script>
+</body>
+</html>

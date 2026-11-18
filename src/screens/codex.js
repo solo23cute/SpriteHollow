@@ -250,7 +250,7 @@ function codexScreen(root) {
     return `<div class="finish-card apex-card" style="--apex:${tier.color}">
       <span class="apex-symbol">✦</span>
       <b>${tier.name}</b>
-      <span>+${RARITY_COIN_BONUS[key].toLocaleString()} / game</span>
+      <span>+${(RARITY_COIN_BONUS[key] || 0).toLocaleString()} nominal · ${typeof gamePayoutCeiling === 'function' ? gamePayoutCeiling(key) : GAME_COIN_CAP} paid</span>
       <span class="tiny muted">Trail rank ${RARITY_TIER_ORDER.indexOf(key) + 1} of ${RARITY_TIER_ORDER.length}</span>
     </div>`;
   }).join('');
