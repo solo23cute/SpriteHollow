@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-18T17:59:44.512902+00:00",
+  "generated_at": "2026-11-18T18:08:54.879732+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -975,9 +975,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 3865221,
-      "sha256": "a86b63cd4f026429aa1f5cbe817b097153273f907d84a92af8ea368f07cf005d",
-      "version": "a86b63cd4f"
+      "bytes": 3865260,
+      "sha256": "568eb9b97e9d14e9dfb46aac6e1896401a634640d02051e34bacc513c0560c0a",
+      "version": "568eb9b97e"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1125,7 +1125,7 @@
     "src/constellation-routes.js?v=3": "305ad2b91594125e3d59a550409ea159888a415309efe6c92818c7064a49badf",
     "src/constellation-panels.js?v=2": "ecf1c728f2efbf7d04e09e5815d16a19b9c2f3da960b5b44d80dd44dd76c38c3",
     "src/data-first-flight.js?v=1": "0fedc27866305c358807c07d5230f15ff5b02b89eced15d7fd180e2d6d7900ee",
-    "src/first-flight.js?v=1": "0db9ef80aa1c1568ff37907b764d91f709a8bf2519b9833ec6528bd03a3c7234",
+    "src/first-flight.js?v=1": "995840125b827debf667111528419a337ab1053f8b8f68826dba7b6e8aeeef99",
     "src/first-flight-funnel.js?v=1": "d6a486cb1403ec98a9ce57524ff967f275ace3e263f1d55464fa9c2be4b6d078",
     "src/first-flight-panels.js?v=2": "73996f0cb809bfe27f58d0a805bdf636b982796eb9689c6fcb0d42c0dee135ba",
     "src/second-flight.js?v=1": "3a56ed8491a4a95bf611b2b6cc4804028cabfd8e17a86670e3b8319c855d6f58",
@@ -1138,7 +1138,7 @@
     "src/bond-chapters.js?v=2": "ec20072226f6883886534a0900efbcfb761c2b3a591f26e9ad7e3e6a5b9924bc",
     "src/coin-bank.js?v=1": "56545cd858fcd1c31dee503782b038d0681930c230113aad6bd97b9242cbdc6f",
     "src/family-completion.js?v=1": "50a71d9ab6626925ac874e711eb9e951d118c0a180232bf62447792a101c045a",
-    "src/state.js?v=4.11.39": "a95472ed2dac5a0382f0465b1933f173e0e98f3e8f3e69ace140badc25f988c4",
+    "src/state.js?v=4.11.39": "e6d78fa2da7bbcb651d9eabd16f479ad9567ab7a613ad05c063e08c6f163c0e4",
     "src/save-code.js?v=4.9.16": "74e5739482e6239c21b7e6cd63f362b767084a5120af0e753f20f2808059b1fb",
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
     "src/save-conflict.js?v=1": "f4a2afe4674f08c841a4e9f3863e6af19efc583404c4c2f471922206e403f408",
