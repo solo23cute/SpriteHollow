@@ -225,12 +225,12 @@ const PUFFLE_TYPE_HYBRIDS = {
   'puffle_volt+volt': 'Sparkpuff',
   'puffle_frost+frost': 'Rimepuff',
   'puffle_terra+earth': 'Mossrock Puffle',
-  'puffle_cosmic+cosmic': 'Starpuff',
-  'puffle_lunar+lunar': 'Moonpuff',
-  'puffle_solar+solar': 'Sunpuff',
+  'puffle_cosmic+radiant': 'Starpuff',
+  'puffle_lunar+dusk': 'Moonpuff',
+  'puffle_solar+radiant': 'Sunpuff',
   'puffle_floral+bloom': 'Petal Puff',
   'puffle_magma+ember': 'Lavapuff',
-  'puffle_aether+celestial': 'Prism Puff',
+  'puffle_aether+gale': 'Prism Puff',
   'puffle_hollow+shadow': 'Voidpuff',
 };
 

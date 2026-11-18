@@ -76,7 +76,7 @@ const EVENT_HYBRIDS_EXTRA = {
   'lanterncarp+festivalfox': 'Parade Lantern',
   'orbitotter+lanterncarp': 'Ring Lantern',
   'solarmoth+honeydrone': 'Sun Hive',
-  'crystalfawn+geodebear': 'Prism Den',
+  'crystalfawn+crystal': 'Prism Den',
 };
 
 Object.entries(EVENT_SPECIES_EXTRA).forEach(([key, meta]) => {

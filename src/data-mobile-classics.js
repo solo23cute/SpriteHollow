@@ -154,20 +154,20 @@ const MOBILE_CLASSICS_PRICES = {
 };
 
 const MOBILE_CLASSICS_HYBRIDS = {
-  'templerun+savanna': 'Jungle Runner',
-  'eightball+night': 'Billiard Cue',
-  'mariorun+sugar': 'Star Jumper',
-  'jumanji+grove': 'Safari Explorer',
-  'candyrun+sugar': 'Sugar Runner',
+  'templerun+ember': 'Jungle Runner',
+  'eightball+dusk': 'Billiard Cue',
+  'mariorun+candy': 'Star Jumper',
+  'jumanji+bloom': 'Safari Explorer',
+  'candyrun+candy': 'Sugar Runner',
   'mergedragon+crystal': 'Starlight Merge',
   'dragoncity+ember': 'Flame Island Dragon',
   'monsterlegend+ember': 'Arena Brawler',
-  'snakeio+neon': 'Cyber Slither',
+  'snakeio+volt': 'Cyber Slither',
   'unocard+dream': 'Wild Draw 4',
   'angrybird+ember': 'Red Launcher',
-  'plantzombie+grove': 'Lawn Peashooter',
+  'plantzombie+bloom': 'Lawn Peashooter',
   'fruitninja+tide': 'Watermelon Slicer',
-  'angrygran+neon': 'City Granny',
+  'angrygran+volt': 'City Granny',
 };
 
 const MOBILE_CLASSICS_HABITATS = {

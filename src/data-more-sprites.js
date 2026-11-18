@@ -105,12 +105,12 @@ const MORE_SPRITE_PRICES = {
 
 const MORE_SPRITE_HYBRIDS = {
   'koi+tide': 'Pondrunner',
-  'night+owlet': 'Moonwatch',
-  'grove+tortoise': 'Mossback',
+  'dusk+owlet': 'Moonwatch',
+  'bloom+tortoise': 'Mossback',
   'dream+jellyfish': 'Starlit Bell',
-  'grove+honeybee': 'Clover Hive',
+  'bloom+honeybee': 'Clover Hive',
   'seahorse+tide': 'Coralcurl',
-  'aurora+bluebird': 'Skyhymn',
+  'gale+bluebird': 'Skyhymn',
   'ember+ladybug': 'Emberspot',
   'pufferfish+tide': 'Reefbloat',
 };

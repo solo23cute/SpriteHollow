@@ -154,20 +154,20 @@ const GAME_SPRITE_PRICES = {
 };
 
 const GAME_SPRITE_HYBRIDS = {
-  'arcadebot+neon': 'Synthwave',
+  'arcadebot+volt': 'Synthwave',
   'questknight+ember': 'Dragon Slayer',
-  'blasterzombie+night': 'Night Ops',
+  'blasterzombie+dusk': 'Night Ops',
   'brawler+crystal': 'Iron Fist',
-  'speedracer+savanna': 'Dune Buggy',
-  'pixeljumper+grove': 'Forest Jumper',
-  'blockmaster+aurora': 'Prism Grid',
+  'speedracer+ember': 'Dune Buggy',
+  'pixeljumper+bloom': 'Forest Jumper',
+  'blockmaster+gale': 'Prism Grid',
   'tactician+dream': 'Mind Realm',
-  'cozybuilder+sugar': 'Candy Cottage',
+  'cozybuilder+candy': 'Candy Cottage',
   'cubebuilder+ember': 'Magma Block',
-  'beatdancer+neon': 'Cyber Beat',
-  'deckmaster+night': 'Shadow Duelist',
-  'shadowfright+night': 'Abyssal Terror',
-  'championstar+savanna': 'Golden Trophy',
+  'beatdancer+volt': 'Cyber Beat',
+  'deckmaster+dusk': 'Shadow Duelist',
+  'shadowfright+dusk': 'Abyssal Terror',
+  'championstar+ember': 'Golden Trophy',
 };
 
 const GAME_SPRITE_HABITATS = {

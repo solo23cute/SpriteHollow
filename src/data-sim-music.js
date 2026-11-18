@@ -57,9 +57,9 @@ const SIM_MUSIC_PRICES = {
 };
 
 const SIM_MUSIC_HYBRIDS = {
-  'lifesim+sugar': 'Home Sim Baker',
+  'lifesim+candy': 'Home Sim Baker',
   'magictiles+crystal': 'Starlight Pianist',
-  'rollingball+neon': 'Neon Slope Roller',
+  'rollingball+volt': 'Neon Slope Roller',
   'taptiles+ember': 'Rapid Fire Tapper',
 };
 

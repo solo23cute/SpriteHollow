@@ -106,6 +106,7 @@ const HYBRID_SPECIALS = [
   {
     key: 'origin-nexus', name: 'Origin Nexus Puffle', tier: 'creator',
     parents: ['Fire', 'Water', 'Nature', 'Electric', 'Ice', 'Wind', 'Earth', 'Poison', 'Metal', 'Crystal', 'Light', 'Shadow'],
+    parts: ['crystal', 'dusk', 'radiant'],
     look: 'Galaxy fur, rainbow crystal wings, floating elemental crowns, constellation eyes, orbiting elemental spirits, and a reality-shaping aura.',
     prompt: 'Origin Nexus Puffle, ultimate Sprite Hollow creator creature, combines Fire, Water, Nature, Electric, Ice, Wind, Earth, Poison, Metal, Crystal, Light and Shadow powers, enormous rainbow crystal wings, galaxy fur, constellation eyes, floating elemental crowns, cosmic aura, celestial guardian, legendary fantasy mascot, collectible RPG creature, Disney-Pixar-inspired style, magical lighting, highly detailed fur, vibrant colors, premium mobile game artwork, 8K, no empty space.',
   },
@@ -245,12 +246,12 @@ if (typeof HYBRID_NAMES !== 'undefined') {
 
 /* Celestial fusions join the existing three-parent tribrid recipes. */
 if (typeof TRIBRID_RECIPES !== 'undefined' && typeof TRIBRID_NAMES !== 'undefined' && typeof TRIBRID_BY_KEY !== 'undefined') {
-  HYBRID_SPECIALS.filter((entry) => entry.tier === 'celestial' && Array.isArray(entry.parts)).forEach((entry) => {
+  HYBRID_SPECIALS.filter((entry) => (entry.tier === 'celestial' || entry.tier === 'creator') && Array.isArray(entry.parts)).forEach((entry) => {
     const parts = [...entry.parts].sort();
     const key = parts.join('+');
     TRIBRID_RECIPES.push({ parts, name: entry.name });
     TRIBRID_NAMES[key] = entry.name;
-    TRIBRID_BY_KEY[key] = { name: entry.name, parents: parts, rarity: 'celestial' };
+    TRIBRID_BY_KEY[key] = { name: entry.name, parents: parts, rarity: entry.tier };
   });
 }
 

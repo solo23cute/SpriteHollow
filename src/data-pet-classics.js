@@ -94,13 +94,13 @@ const PET_CLASSICS_PRICES = {
 };
 
 const PET_CLASSICS_HYBRIDS = {
-  'talkingcat+night': 'Moon Opera',
-  'poublob+sugar': 'Pancake Blob',
+  'talkingcat+dusk': 'Moon Opera',
+  'poublob+candy': 'Pancake Blob',
   'omnomfrog+tide': 'Sugar Frog',
-  'tamagotchi+neon': 'Digital Pixel',
+  'tamagotchi+volt': 'Digital Pixel',
   'ovipetdragon+ember': 'Inferno Dragon',
-  'gingerfox+grove': 'Forest Kit',
-  'subwaysurfer+neon': 'Hoverboard Surfer',
+  'gingerfox+bloom': 'Forest Kit',
+  'subwaysurfer+volt': 'Hoverboard Surfer',
   'booalien+dream': 'Starlit Boo',
 };
 

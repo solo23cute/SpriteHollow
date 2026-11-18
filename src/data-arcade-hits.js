@@ -68,9 +68,9 @@ const ARCADE_HITS_PRICES = {
 };
 
 const ARCADE_HITS_HYBRIDS = {
-  'paperio+neon': 'Neon Origami',
-  'galaxia+night': 'Deep Space Corsair',
-  'cookierun+sugar': 'Rainbow Gingerbread',
+  'paperio+volt': 'Neon Origami',
+  'galaxia+dusk': 'Deep Space Corsair',
+  'cookierun+candy': 'Rainbow Gingerbread',
   'dancingroad+crystal': 'Harmonic Roller',
   'sausagerun+ember': 'Grillmaster Sausage',
 };
