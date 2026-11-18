@@ -174,6 +174,7 @@ function renderShell() {
         <div class="top-actions">
           <div class="coin-pill" data-coin-pill>${icon('coin')}<span data-coins>${state.coins}</span></div>
           <button class="icon-btn layout-toggle" data-layout-app-toggle aria-label="Layout debug" title="Layout debug">⤢</button>
+          <button class="icon-btn" data-compass-search aria-label="Search the Hollow" title="Hollow Compass search">${icon('search')}</button>
           <button class="icon-btn" data-studio-btn aria-label="Open Studio">${icon('palette')}</button>
         </div>
       </header>
@@ -195,6 +196,7 @@ function renderShell() {
   });
   App.setTabWaiting(!App.ready);
   app.querySelector('[data-layout-app-toggle]').addEventListener('click', () => toggleLayoutDebug());
+  app.querySelector('[data-compass-search]').addEventListener('click', () => openHollowCompassSearch());
   app.querySelector('[data-studio-btn]').addEventListener('click', () => App.openStudio());
   if (typeof setLayoutDebug === 'function') setLayoutDebug(layoutDebugEnabled());
   app.querySelector('[data-settings-btn]').addEventListener('click', () => App.openStudio());

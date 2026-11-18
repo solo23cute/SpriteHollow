@@ -475,6 +475,24 @@ input { user-select: text; -webkit-user-select: text; }
   color: var(--text); font: inherit; font-size: 12px; outline: none;
 }
 .resident-search input::placeholder { color: var(--muted); }
+
+/* ---------- Hollow Compass ---------- */
+.compass { display: grid; gap: 8px; }
+.compass-results { display: grid; gap: 6px; }
+.compass-row {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 10px;
+  border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05);
+  color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.compass-row:active { background: rgba(255, 255, 255, .09); }
+.compass-icon {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px;
+  border-radius: 9px; background: rgba(255, 255, 255, .07); font-size: 14px;
+}
+.compass-copy { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; }
+.compass-copy b { font-size: 12px; font-weight: 800; }
+.compass-copy small { font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compass-go { flex: none; font-size: 8.5px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
 .resident-filter-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; }
 .resident-field { display: grid; gap: 3px; min-width: 0; }
 .resident-field > span { padding-left: 2px; font-size: 8px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
