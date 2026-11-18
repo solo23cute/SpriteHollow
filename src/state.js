@@ -4,6 +4,26 @@ const SAVE_KEY = 'sprite-hollow.save.v2';
 const MAX_LEVEL = 10000;
 const TRAVEL_COINS = 10;
 const SEASON_CHARGE_GOAL = 3;
+/* Phase 0 economy values live in data-first-flight.js so the booted-frame
+   regression and the runtime cannot drift apart. */
+const FF_RULES = typeof FIRST_FLIGHT_RULES !== 'undefined' ? FIRST_FLIGHT_RULES : Object.freeze({
+  STARTING_COINS: 215,
+  GAME_COIN_BASE: 100,
+  GAME_COIN_SCORE_VALUE: 10,
+  GAME_COIN_CAP: 200,
+  BATH_XP: 8,
+  BATH_COINS: 3,
+  BATH_COOLDOWN_MS: 20000,
+  WALK_TARGET_COINS: 200,
+});
+const STARTING_COINS = FF_RULES.STARTING_COINS;
+const GAME_COIN_BASE = FF_RULES.GAME_COIN_BASE;
+const GAME_COIN_SCORE_VALUE = FF_RULES.GAME_COIN_SCORE_VALUE;
+const GAME_COIN_CAP = FF_RULES.GAME_COIN_CAP;
+const GAME_COIN_BASE_CAP = GAME_COIN_CAP;
+const BATH_XP = FF_RULES.BATH_XP;
+const BATH_COINS = FF_RULES.BATH_COINS;
+const BATH_COOLDOWN_MS = FF_RULES.BATH_COOLDOWN_MS;
 
 const CUSTOM_CLOTH_STYLES = {
   cape: { name: 'Cape', icon: '🦸' },
@@ -67,6 +87,81 @@ function normalizeCustomCloth(raw) {
   };
 }
 
+function normalizeLook(raw) {
+  const l = raw && typeof raw === 'object' ? raw : {};
+  const name = String(l.name || '').trim().slice(0, 28);
+  const colors = l.colors && typeof l.colors === 'object' ? l.colors : {};
+  return {
+    id: String(l.id || uid('look')).replace(/[^a-zA-Z0-9_-]/g, '') || uid('look'),
+    name: name || 'Saved look',
+    setId: String(l.setId || '').trim().slice(0, 40) || null,
+    pieces: Array.isArray(l.pieces) ? l.pieces.filter((piece) => typeof piece === 'string').slice(0, 16) : [],
+    spriteId: l.spriteId ? String(l.spriteId) : null,
+    style: CUSTOM_CLOTH_STYLES[l.style] ? l.style : 'cape',
+    pattern: CUSTOM_CLOTH_PATTERNS[l.pattern] ? l.pattern : 'plain',
+    colors: {
+      primary: safeHexColor(colors.primary, '#ffb3d1'),
+      secondary: safeHexColor(colors.secondary, '#ffd166'),
+      glow: safeHexColor(colors.glow, '#bde8ff'),
+      particle: safeHexColor(colors.particle, '#ffe58a'),
+    },
+    effects: Array.isArray(l.effects) ? l.effects.filter((e) => typeof e === 'string').slice(0, 12) : [],
+    scene: typeof l.scene === 'string' && SCENES[l.scene] ? l.scene : null,
+    weather: typeof l.weather === 'string' ? l.weather : null,
+    photo: l.photo && typeof l.photo === 'object' ? {
+      pose: String(l.photo.pose || 'Happy').slice(0, 20),
+      filter: String(l.photo.filter || 'Soft glow').slice(0, 20),
+      time: String(l.photo.time || 'Golden hour').slice(0, 20),
+      background: String(l.photo.background || 'Verdant Hollow').slice(0, 30),
+    } : null,
+    puffle: normalizePuffleLook(l.puffle),
+    createdAt: Number(l.createdAt) || Date.now(),
+  };
+}
+
+/* The Puffle half of a matching look: which collection is worn, the cloth that
+   draws it, the pieces the wardrobe should tick, and the shared effects. */
+function normalizePuffleLook(raw) {
+  const p = raw && typeof raw === 'object' ? raw : null;
+  if (!p) return null;
+  const colors = p.colors && typeof p.colors === 'object' ? p.colors : {};
+  return {
+    setId: String(p.setId || '').trim().slice(0, 40) || null,
+    name: String(p.name || '').trim().slice(0, 28) || 'Pufflea look',
+    clothId: p.clothId ? String(p.clothId) : null,
+    style: CUSTOM_CLOTH_STYLES[p.style] ? p.style : 'cape',
+    pattern: CUSTOM_CLOTH_PATTERNS[p.pattern] ? p.pattern : 'plain',
+    colors: {
+      primary: safeHexColor(colors.primary, '#ffb3d1'),
+      secondary: safeHexColor(colors.secondary, '#ffd166'),
+    },
+    effects: Array.isArray(p.effects) ? p.effects.filter((e) => typeof e === 'string').slice(0, 12) : [],
+    pieces: Array.isArray(p.pieces) ? p.pieces.filter((piece) => typeof piece === 'string').slice(0, 16) : [],
+    at: Number(p.at) || 0,
+  };
+}
+
+/* A worn collection or a mixed look; the piece list is what lets a mix keep
+   its score (and therefore its seasonal bonus) across a reload. */
+function normalizeWardrobeLook(raw) {
+  const w = raw && typeof raw === 'object' ? raw : null;
+  if (!w) return null;
+  const colors = w.colors && typeof w.colors === 'object' ? w.colors : {};
+  return {
+    setId: String(w.setId || '').trim().slice(0, 40) || null,
+    pieces: Array.isArray(w.pieces) ? w.pieces.filter((piece) => typeof piece === 'string').slice(0, 16) : [],
+    colors: {
+      primary: safeHexColor(colors.primary, '#ffb3d1'),
+      secondary: safeHexColor(colors.secondary, '#ffd166'),
+      glow: safeHexColor(colors.glow, '#bde8ff'),
+      particle: safeHexColor(colors.particle, '#ffe58a'),
+    },
+    effects: Array.isArray(w.effects) ? w.effects.filter((effect) => typeof effect === 'string').slice(0, 12) : [],
+    photo: w.photo && typeof w.photo === 'object' ? w.photo : null,
+    at: Number(w.at) || 0,
+  };
+}
+
 function normalizeCustomScene(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const name = String(s.name || '').trim().slice(0, 28);
@@ -110,19 +205,22 @@ function freshState() {
     started: false,
     createdAt: Date.now(),
     hollowName: 'Mosslight Hollow',
-    coins: 160,
+    coins: STARTING_COINS,
     sprites: [],
     activeId: null,
-    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', title: 'Sprite Hollow', tagline: 'A tiny creature sanctuary', titleBackdrop: 'theme', titleColor1: '#1b1740', titleColor2: '#0b0a16', titleAngle: 145, titleImage: '', titleDim: 45, sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true, musicVolume: 65, weatherVolume: 45, reminders: true, spriteVoice: true },
-    world: { climate: 'temperate', weather: null },
+    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', title: 'Sprite Hollow', tagline: 'A tiny creature sanctuary', titleBackdrop: 'theme', titleColor1: '#1b1740', titleColor2: '#0b0a16', titleAngle: 145, titleImage: '', titleDim: 45, sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true, fluff: 'soft', elementFx: 'soft', motion: 'full', musicVolume: 65, weatherVolume: 45, speciesFacades: true, summonVolume: 100, reminders: true, spriteVoice: true, coldHatch: true, summonCovers: false },
+    world: { climate: 'temperate', weather: null, eventPreset: null, badges: [] },
     wardrobe: [],
     customClothes: [],
+    looks: [],
     customScenes: [],
     foodUnlocks: [],
+    cafeRecipes: [],
     daily: null,
     weekly: null,
     monthly: null,
     weeklyEvents: { weekKey: null, claims: [] },
+    waveGames: {},
     arcade: { coins: 0, bonusClaims: 0, monthKey: null, monthCoins: 0, monthClaims: [] },
     checkin: {
       last: null, streak: 0,
@@ -132,15 +230,22 @@ function freshState() {
       yearKey: null, yearDays: 0, yearSlots: 0, yearClaims: [], yearStreak: 0,
       monthCrateKey: null,
     },
-    inventory: { snacks: {}, foods: {} },
+    inventory: { snacks: { water: 5 }, foods: {} },
     unlockedScenes: SCENE_KEYS.filter((k) => SCENES[k].unlocked),
     homes: {},
     houses: {},
+    storyShelf: [],
     homeUpgrades: {},
+    leafHomes: {},
+    speciesHomes: {},
     biomeQuests: {},
     seasonCharge: { points: 0, eggs: 0 },
     roomLayout: {},
+    roomPresets: [],
+    furnitureFavorites: [],
     roomTheme: 'honey',
+    typeEggSort: 'cheapest',
+    wishlist: [],
     houseTints: {},
     houseTintStrengths: {},
     customGuardians: [],
@@ -149,6 +254,9 @@ function freshState() {
     guardiansBeaten: {},
     gift: null,
     care: { tokens: 0, gifts: 0 },
+    /* The Daily Wheel: today's free spin and paid allowance, plus lifetime
+       winnings. Reset hands over a new wheel; the coins stay banked. */
+    wheel: { day: null, free: false, paid: 0, won: 0, lifetime: 0 },
     journal: [],
     stats: {
       pets: 0, feeds: 0, baths: 0, naps: 0, chats: 0, games: 0,
@@ -161,7 +269,21 @@ function freshState() {
     },
     seen: { intro: false, tour: false },
     secretUnlocks: [],
+    /* Finishes are permanent account-wide unlocks once a hatched sprite has
+       carried one. Applying a finish never consumes it or its ownership. */
+    finishUnlocks: [],
     codeRedeems: {},
+    /* First Flight: the guided first session. Only flags and the start stamp
+       are stored; which step is next is always derived from the save. */
+    flight: {
+      startedAt: 0,
+      claimed: false,
+      skipped: false,
+      migrated: false,
+      giftClaimed: false,
+      fusionId: null,
+      waiverUsed: false,
+    },
     biomesVisited: [],
     eggGift: null,
     holidayGift: null,
@@ -191,25 +313,44 @@ function normalizeSprite(raw) {
     hybrid: s.hybrid || null,
     hybridParents: s.hybridParents || null,
     breed: BREEDS[s.breed] ? s.breed : 'puff',
+    skin: typeof s.skin === 'string' && s.skin ? s.skin : null,
     palette: s.palette || 'native',
     custom: s.custom && typeof s.custom === 'object' ? s.custom : null,
     head: typeof HEAD_SHAPES !== 'undefined' && HEAD_SHAPES[s.head] ? s.head : 'breed',
     shape: typeof BODY_SHAPES !== 'undefined' && BODY_SHAPES[s.shape] ? s.shape : 'breed',
     ears: typeof EAR_STYLES !== 'undefined' && EAR_STYLES[s.ears] ? s.ears : 'breed',
     hair: typeof HAIR_STYLES !== 'undefined' && HAIR_STYLES[s.hair] ? s.hair : 'none',
+    fur: typeof FUR_STYLES !== 'undefined' && FUR_STYLES[s.fur] ? s.fur : 'puffle',
+    furTip: typeof s.furTip === 'string' && /^#[0-9a-f]{6}$/i.test(s.furTip) ? s.furTip : null,
+    furAccent: typeof s.furAccent === 'string' && /^#[0-9a-f]{6}$/i.test(s.furAccent) ? s.furAccent : null,
+    furCover: Number.isFinite(Number(s.furCover)) ? Math.round(clamp(Number(s.furCover), 0, 100)) : (typeof FUR_COVER_DEFAULT !== 'undefined' ? FUR_COVER_DEFAULT : 65),
+    wings: typeof WING_STYLES !== 'undefined' && WING_STYLES[s.wings] ? s.wings : null,
+    wingColor: typeof s.wingColor === 'string' && /^#[0-9a-f]{6}$/i.test(s.wingColor) ? s.wingColor : null,
+    hue: Number.isFinite(Number(s.hue)) ? ((Math.round(Number(s.hue)) % 360) + 360) % 360 : 0,
     hat: typeof HAT_STYLES !== 'undefined' && HAT_STYLES[s.hat] ? s.hat : 'none',
     scarf: typeof SCARF_STYLES !== 'undefined' && SCARF_STYLES[s.scarf] ? s.scarf : 'none',
     arms: typeof ARM_STYLES !== 'undefined' && ARM_STYLES[s.arms] ? s.arms : 'nub',
     legs: typeof LEG_STYLES !== 'undefined' && LEG_STYLES[s.legs] ? s.legs : 'breed',
-    eyes: typeof EYE_STYLES !== 'undefined' && EYE_STYLES[s.eyes] ? s.eyes : 'classic',
+    eyes: s.eyes === 'breed' || (typeof EYE_STYLES !== 'undefined' && EYE_STYLES[s.eyes]) ? s.eyes : 'breed',
+    mouth: typeof MOUTH_STYLES !== 'undefined' && MOUTH_STYLES[s.mouth] ? s.mouth : 'breed',
+    iris: typeof s.iris === 'string' && /^#[0-9a-f]{6}$/i.test(s.iris) ? s.iris : null,
+    faceCustom: !!s.faceCustom,
     nose: typeof NOSE_STYLES !== 'undefined' && NOSE_STYLES[s.nose] ? s.nose : 'none',
     pattern: PATTERNS[s.pattern] ? s.pattern : 'plain',
     accessory: ACCESSORIES[s.accessory] ? s.accessory : 'none',
     outfit: typeof s.outfit === 'string' && s.outfit ? s.outfit : null,
+    wardrobeLook: normalizeWardrobeLook(s.wardrobeLook),
+    puffleOutfit: typeof s.puffleOutfit === 'string' && s.puffleOutfit ? s.puffleOutfit : null,
+    puffleWardrobeLook: normalizePuffleLook(s.puffleWardrobeLook),
     personality: PERSONALITIES[s.personality] ? s.personality : 'sunny',
     gender: GENDERS[s.gender] ? s.gender : genderFromId(s.id),
     mutation: s.mutation || null,
-    variant: FINISHES[s.variant] ? s.variant : null,
+    variant: FINISHES[s.variant] ? s.variant
+      : FINISHES[ELEMENTS[s.element]?.forcedVariant] ? ELEMENTS[s.element].forcedVariant
+      : null,
+    /* The picked puffle style survives a reload; an unknown key is dropped so
+       the species' own elemental style shows instead. */
+    puffleVariant: typeof s.puffleVariant === 'string' && typeof window !== 'undefined' && window.LUMI_PUFFLE_VARIANTS && window.LUMI_PUFFLE_VARIANTS[s.puffleVariant] ? s.puffleVariant : null,
     shiny: !!s.shiny,
     size: SIZES[s.size] ? s.size : 'standard',
     diet: {
@@ -221,6 +362,12 @@ function normalizeSprite(raw) {
     sugar: Math.min(2, Math.max(0, Number(s.sugar) || 0)),
     rarityBoost: Math.max(0, Math.min(RARITY_BOOST_MAX, Math.floor(Number(s.rarityBoost) || 0))),
     form: EVOLUTION_FORMS[s.form] ? s.form : null,
+    /* A picked ability branch outlives reloads; a malformed pick is dropped so
+       the sprite simply offers the choice again. */
+    abilityPath: s.abilityPath && typeof s.abilityPath === 'object' && typeof s.abilityPath.branch === 'string'
+      ? { element: typeof s.abilityPath.element === 'string' ? s.abilityPath.element : null, branch: s.abilityPath.branch, at: Number(s.abilityPath.at) || 0 }
+      : null,
+    creatorPath: typeof s.creatorPath === 'string' && CREATOR_PATHS.some((path) => path.key === s.creatorPath) ? s.creatorPath : null,
     special: COMBOS.some((c) => c.id === s.special) ? s.special : null,
     evolvedAt: Number(s.evolvedAt) || 0,
     stage: s.stage === 'egg' ? 'egg' : stageForLevel(level),
@@ -245,6 +392,8 @@ function normalizeSprite(raw) {
       : null,
     lastPet: Number(s.lastPet) || 0,
     lastChatReward: Number(s.lastChatReward) || 0,
+    lastBath: Number(s.lastBath) || 0,
+    pendingXp: Math.max(0, Number(s.pendingXp) || 0),
     restUntil: Number(s.restUntil) || 0,
     lineage: s.lineage || null,
     starter: !!s.starter,
@@ -259,17 +408,107 @@ function normalizeSprite(raw) {
   };
 }
 
-function loadState() {
+/* A missing live key is only a first run when there is no other copy on this
+   device. A slot or recovery copy means the live save vanished after a failed
+   switch/write, so boot must recover instead of adopting a fresh Hollow. */
+function hasBootRecoveryCopy() {
+  try {
+    const index = Number(localStorage.getItem('sprite-hollow.slot.active'));
+    if (index >= 1 && index <= 4) {
+      if (localStorage.getItem(`sprite-hollow.slot.${index}`)) return true;
+    }
+  } catch (err) { /* unavailable storage is handled by the caller */ }
+  return typeof SaveIntegrity !== 'undefined'
+    && typeof SaveIntegrity.hasRecoverableCopy === 'function'
+    && SaveIntegrity.hasRecoverableCopy();
+}
+
+/* Inspect the live save without hydrating it or writing anything.
+
+   Boot needs to know whether the bytes are readable before it calls saveState()
+   for the first time. Keeping this step pure means a damaged save is never
+   overwritten by the fresh fallback state just because boot needed a state
+   object to render its first screen. Hydration is a separate step below. */
+function inspectStoredSave(raw) {
+  let source = raw;
+  let readError = null;
+  if (arguments.length === 0) {
+    try { source = localStorage.getItem(SAVE_KEY); } catch (err) { readError = err; }
+  }
+  const info = {
+    raw: typeof source === 'string' ? source : '',
+    ok: true,
+    empty: !source,
+    status: 'empty',
+    message: '',
+    warnings: [],
+    save: null,
+    at: Date.now(),
+  };
+  if (readError) {
+    return Object.assign(info, {
+      ok: false,
+      status: 'storage-unavailable',
+      message: readError && readError.message ? readError.message : 'storage access is blocked',
+    });
+  }
+  if (!source) {
+    if (arguments.length === 0 && hasBootRecoveryCopy()) {
+      return Object.assign(info, {
+        ok: false,
+        status: 'missing-live-save',
+        message: 'No live save was found, but another copy is still on this device.',
+      });
+    }
+    return info;
+  }
+
+  /* SaveSchema is the only parse boundary. It checks JSON, the v2 envelope and
+     the required shape; boot does not need a second, weaker parser above it. */
+  const parsed = SaveSchema.parse(source);
+  if (!parsed.ok) {
+    return Object.assign(info, {
+      ok: false,
+      empty: false,
+      status: parsed.status,
+      message: parsed.error,
+      warnings: (parsed.warnings || []).slice(0, 8),
+    });
+  }
+  return Object.assign(info, {
+    empty: false,
+    save: parsed.save,
+    status: parsed.status,
+    warnings: parsed.warnings.slice(0, 8),
+  });
+}
+
+function hydrateSave(parsed) {
   const base = freshState();
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return base;
-    const parsed = JSON.parse(raw);
+    if (!parsed) return base;
     const merged = { ...base, ...parsed };
+    /* Collection Constellations no longer mint rewards. Drop the retired
+       claims map so an older save loses it on the next write. */
+    delete merged.constellationClaims;
     merged.theme = { ...base.theme, ...(parsed.theme || {}) };
+    merged.typeEggSort = ['cheapest', 'rarest', 'name', 'missing-first'].includes(merged.typeEggSort)
+      ? merged.typeEggSort : 'cheapest';
     merged.theme.voiceType = ['female', 'male'].includes(merged.theme.voiceType) ? merged.theme.voiceType : 'female';
     merged.theme.language = ['en', 'es', 'fr'].includes(merged.theme.language) ? merged.theme.language : 'en';
     merged.theme.captions = merged.theme.captions !== false;
+    if (typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.titleImageLimit === 'function'
+        && typeof merged.theme.titleImage === 'string'
+        && merged.theme.titleImage.length > SaveIntegrity.titleImageLimit().maxStoredChars) {
+      /* Older builds accepted a 900 KB image. It cannot fit the retained-copy
+         budget, so keep the Hollow but drop the image with a one-time notice. */
+      merged.theme.titleImage = '';
+      if (merged.theme.titleBackdrop === 'image') merged.theme.titleBackdrop = 'theme';
+      titleImageDropped = true;
+    }
+    if (!['off', 'soft', 'strong'].includes(merged.theme.fluff)) merged.theme.fluff = 'soft';
+    if (!['off', 'soft', 'full'].includes(merged.theme.elementFx)) merged.theme.elementFx = 'soft';
+    if (!['full', 'calm'].includes(merged.theme.motion)) merged.theme.motion = 'full';
     if (typeof UI_FONTS !== 'undefined' && !UI_FONTS[merged.theme.font]) merged.theme.font = 'rounded';
     if (typeof THEME_GLOWS !== 'undefined' && !THEME_GLOWS[merged.theme.glow]) merged.theme.glow = 'soft';
     if (typeof THEME_LOADERS !== 'undefined' && !THEME_LOADERS[merged.theme.loader]) merged.theme.loader = 'stars';
@@ -286,6 +525,14 @@ function loadState() {
     if (typeof syncGeneDesigns === 'function') syncGeneDesigns(merged.geneDesigns);
     if (!SCENES[merged.theme.scene]) merged.theme.scene = 'grove';
     merged.stats = { ...base.stats, ...(parsed.stats || {}) };
+    const savedWheel = parsed.wheel && typeof parsed.wheel === 'object' ? parsed.wheel : {};
+    merged.wheel = {
+      day: typeof savedWheel.day === 'string' ? savedWheel.day : null,
+      free: !!savedWheel.free,
+      paid: Math.max(0, Math.floor(Number(savedWheel.paid) || 0)),
+      won: Math.max(0, Math.floor(Number(savedWheel.won) || 0)),
+      lifetime: Math.max(0, Math.floor(Number(savedWheel.lifetime) || 0)),
+    };
     merged.checkin = { ...base.checkin, ...(parsed.checkin || {}) };
     merged.checkin.slots = Array.isArray(parsed.checkin?.slots) ? parsed.checkin.slots : [];
     merged.checkin.weekClaims = Array.isArray(parsed.checkin?.weekClaims) ? parsed.checkin.weekClaims : [];
@@ -295,8 +542,16 @@ function loadState() {
     merged.secretUnlocks = Array.from(new Set((Array.isArray(parsed.secretUnlocks) ? parsed.secretUnlocks : [])
       .filter((k) => SECRET_SPECIES_META[k])));
     merged.codeRedeems = parsed.codeRedeems && typeof parsed.codeRedeems === 'object' ? parsed.codeRedeems : {};
+    /* First Flight is additive. A Hollow that predates it is marked migrated
+       so an established save never receives the tutorial. */
+    merged.flight = typeof FirstFlight !== 'undefined' ? FirstFlight.sanitize(parsed.flight) : Object.assign({}, base.flight);
+    if (!parsed.flight && parsed.started) {
+      merged.flight.migrated = true;
+    }
     merged.biomesVisited = Array.from(new Set((Array.isArray(parsed.biomesVisited) ? parsed.biomesVisited : [])
       .filter((k) => isTypeBiomeScene(k))));
+    merged.wishlist = Array.from(new Set((Array.isArray(parsed.wishlist) ? parsed.wishlist : [])
+      .filter((key) => typeof key === 'string' && ELEMENTS[key]))).slice(0, typeof WISHLIST_LIMIT === 'number' ? WISHLIST_LIMIT : 12);
     merged.eggGift = parsed.eggGift && typeof parsed.eggGift === 'object' && parsed.eggGift.date
       ? { date: String(parsed.eggGift.date), key: ELEMENTS[parsed.eggGift.key] ? parsed.eggGift.key : null }
       : null;
@@ -318,10 +573,51 @@ function loadState() {
       snacks: { ...(parsed.inventory?.snacks || {}) },
       foods: { ...(parsed.inventory?.foods || {}) },
     };
+    /* Cafe recipes are permanent. Old saves predate the recipe field, so their
+       existing cafe access is grandfathered instead of suddenly market-locked. */
+    const savedCafeRecipes = Array.isArray(parsed.cafeRecipes) ? parsed.cafeRecipes : null;
+    const legacyCafeRecipes = savedCafeRecipes === null && parsed.started
+      && typeof CAFE_RECIPE_FOODS !== 'undefined' ? CAFE_RECIPE_FOODS : [];
+    const stockedCafeRecipes = typeof CAFE_RECIPE_BY_FOOD !== 'undefined'
+      ? Object.keys(merged.inventory.foods).filter((key) => merged.inventory.foods[key] > 0 && CAFE_RECIPE_BY_FOOD[key])
+      : [];
+    merged.cafeRecipes = Array.from(new Set([
+      ...(savedCafeRecipes || []),
+      ...legacyCafeRecipes,
+      ...stockedCafeRecipes,
+    ])).filter((key) => typeof CAFE_RECIPE_BY_FOOD === 'undefined' || CAFE_RECIPE_BY_FOOD[key]);
+    merged.waveGames = {};
+    Object.entries(parsed.waveGames && typeof parsed.waveGames === 'object' ? parsed.waveGames : {}).forEach(([kind, raw]) => {
+      if (typeof GAME_INFO !== 'undefined' && !GAME_INFO[kind]) return;
+      if (!raw || typeof raw !== 'object') return;
+      const plays = Math.max(0, Math.floor(Number(raw.plays) || 0));
+      const best = Math.max(0, Number(raw.best) || 0);
+      if (Object.prototype.hasOwnProperty.call(raw, 'plays') || Object.prototype.hasOwnProperty.call(raw, 'best')) {
+        merged.waveGames[kind] = { plays, best };
+      }
+    });
+    /* Water is a staple rather than a rare drop: every save keeps a bottle or
+       three in the pantry so the drink clip is always reachable. */
+    merged.inventory.snacks.water = Math.max(3, Number(merged.inventory.snacks.water) || 0);
     merged.world = {
       climate: CLIMATES[parsed.world?.climate] ? parsed.world.climate : 'temperate',
-      weather: WEATHERS[parsed.world?.weather] ? parsed.world.weather : null,
+      /* "off" is a sky choice, not a separate switch. Legacy weatherOff flags
+         are folded into this field by SaveSchema before hydration. */
+      weather: parsed.world?.weather === 'off'
+        ? 'off'
+        : WEATHERS[parsed.world?.weather] ? parsed.world.weather : null,
       season: SEASONS[parsed.world?.season] ? parsed.world.season : null,
+      eventPreset: EVENT_PRESETS[parsed.world?.eventPreset] ? parsed.world.eventPreset : null,
+      /* Event badges are keepsakes: they outlive the preset that earned them. */
+      badges: (Array.isArray(parsed.world?.badges) ? parsed.world.badges : [])
+        .filter((badge) => badge && EVENT_PRESETS[badge.key])
+        .map((badge) => ({
+          key: badge.key,
+          count: Math.max(1, Math.min(9999, Number(badge.count) || 1)),
+          first: Number(badge.first) || 0,
+          last: Number(badge.last) || 0,
+        }))
+        .slice(0, EVENT_PRESET_KEYS.length),
     };
     merged.homes = {};
     Object.entries(parsed.homes && typeof parsed.homes === 'object' ? parsed.homes : {}).forEach(([spriteId, sceneKey]) => {
@@ -344,10 +640,31 @@ function loadState() {
         formedAt: Number(house.formedAt) || Date.now(),
       };
     });
+    merged.storyShelf = typeof BondChapters !== 'undefined'
+      ? BondChapters.normalizeShelf(parsed.storyShelf)
+      : [];
     merged.homeUpgrades = {};
     Object.entries(parsed.homeUpgrades && typeof parsed.homeUpgrades === 'object' ? parsed.homeUpgrades : {}).forEach(([id, on]) => {
-      if (on && /^[a-z][a-zA-Z0-9]{1,24}$/.test(id)) merged.homeUpgrades[id] = true;
+      if (on && /^[a-z][a-zA-Z0-9_]{1,30}$/.test(id)) merged.homeUpgrades[id] = true;
     });
+    merged.speciesHomes = {};
+    Object.entries(parsed.speciesHomes && typeof parsed.speciesHomes === 'object' ? parsed.speciesHomes : {}).forEach(([spriteId, raw]) => {
+      if (!raw || typeof raw !== 'object') return;
+      const taps = {};
+      Object.entries(raw.taps && typeof raw.taps === 'object' ? raw.taps : {}).forEach(([key, value]) => {
+        if (/^[a-z][a-zA-Z0-9]{1,20}$/.test(key)) taps[key] = Math.max(0, Number(value) || 0);
+      });
+      merged.speciesHomes[spriteId] = {
+        tier: typeof raw.tier === 'string' && /^[a-z][a-zA-Z0-9]{1,20}$/.test(raw.tier) ? raw.tier : 'sapling',
+        taps,
+      };
+    });
+    /* Legacy leaf-home cooldowns are folded into speciesHomes by
+       SaveSchema normalization before this hydration step. */
+    merged.leafHomes = {};
+    merged.furnitureFavorites = Array.isArray(parsed.furnitureFavorites)
+      ? Array.from(new Set(parsed.furnitureFavorites.filter((id) => typeof id === 'string' && /^[a-z][a-zA-Z0-9_]{1,24}$/.test(id))))
+      : [];
     merged.guardiansBeaten = {};
     Object.entries(parsed.guardiansBeaten && typeof parsed.guardiansBeaten === 'object' ? parsed.guardiansBeaten : {}).forEach(([id, count]) => {
       if (!ELEMENTS[id]) return;
@@ -373,13 +690,33 @@ function loadState() {
     if (typeof syncCustomGuardians === 'function') syncCustomGuardians(merged.customGuardians);
     merged.roomLayout = {};
     Object.entries(parsed.roomLayout && typeof parsed.roomLayout === 'object' ? parsed.roomLayout : {}).forEach(([id, raw]) => {
-      if (!raw || typeof raw !== 'object' || !/^[a-z][a-zA-Z0-9]{1,24}$/.test(id)) return;
+      if (!raw || typeof raw !== 'object' || !/^[a-z][a-zA-Z0-9_]{1,30}$/.test(id)) return;
       merged.roomLayout[id] = {
         spot: Math.max(0, Math.min(2, Math.floor(Number(raw.spot) || 0))),
         hidden: !!raw.hidden,
       };
     });
+    merged.roomPresets = [];
+    (Array.isArray(parsed.roomPresets) ? parsed.roomPresets : []).slice(0, 8).forEach((raw) => {
+      if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !/^preset_[a-z0-9]{4,20}$/.test(raw.id)) return;
+      if (merged.roomPresets.some((preset) => preset.id === raw.id)) return;
+      const layout = {};
+      Object.entries(raw.layout && typeof raw.layout === 'object' ? raw.layout : {}).forEach(([pieceId, piece]) => {
+        if (!/^[a-z][a-zA-Z0-9_]{1,30}$/.test(pieceId) || !piece || typeof piece !== 'object') return;
+        layout[pieceId] = {
+          spot: Math.max(0, Math.min(2, Math.floor(Number(piece.spot) || 0))),
+          hidden: !!piece.hidden,
+        };
+      });
+      merged.roomPresets.push({
+        id: raw.id,
+        name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 24) : 'Layout',
+        savedAt: Math.max(0, Number(raw.savedAt) || 0),
+        layout,
+      });
+    });
     merged.wardrobe = Array.from(new Set((Array.isArray(parsed.wardrobe) ? parsed.wardrobe : []).filter((k) => ACCESSORIES[k]?.price)));
+    merged.looks = (Array.isArray(parsed.looks) ? parsed.looks : []).map(normalizeLook).slice(0, 40);
     merged.biomeQuests = {};
     Object.entries(parsed.biomeQuests && typeof parsed.biomeQuests === 'object' ? parsed.biomeQuests : {}).forEach(([sceneKey, raw]) => {
       if (typeof BIOME_QUESTS === 'undefined' || !BIOME_QUESTS[sceneKey] || !raw || typeof raw !== 'object') return;
@@ -442,9 +779,26 @@ function loadState() {
         cycles: Math.max(1, Number(e.cycles) || 1),
       }));
     merged.sprites = Array.isArray(parsed.sprites) ? parsed.sprites.map(normalizeSprite) : [];
+    /* Finish ownership is permanent, and older saves did not store it. Seed it
+       from every hatched sprite so existing collections keep their shells. */
+    merged.finishUnlocks = Array.from(new Set([
+      ...(Array.isArray(parsed.finishUnlocks) ? parsed.finishUnlocks : []),
+      ...merged.sprites
+        .filter((sprite) => sprite.stage !== 'egg' && FINISHES[sprite.variant])
+        .map((sprite) => sprite.variant),
+    ])).filter((key) => FINISHES[key]);
+    /* Sheet skins are also kept in their own map, so the art comes back even if a
+       save path ever drops the per-sprite field. */
+    if (merged.lumiSkins && typeof merged.lumiSkins === 'object') {
+      merged.sprites.forEach((sprite) => {
+        const form = String(merged.lumiSkins[sprite.id] || '').replace(/^lumi:/, '');
+        if (form) sprite.skin = `lumi:${form}`;
+      });
+    }
     const outfitIds = new Set(merged.customClothes.map((cloth) => cloth.id));
     merged.sprites.forEach((sprite) => {
       if (sprite.outfit && !outfitIds.has(sprite.outfit)) sprite.outfit = null;
+      if (sprite.puffleOutfit && !outfitIds.has(sprite.puffleOutfit)) sprite.puffleOutfit = null;
     });
     merged.activeId = merged.sprites.some((s) => s.id === merged.activeId && s.stage !== 'egg' && !s.retired)
       ? merged.activeId
@@ -456,12 +810,167 @@ function loadState() {
   }
 }
 
-const state = loadState();
+function loadState(raw) {
+  const inspected = arguments.length ? inspectStoredSave(raw) : inspectStoredSave();
+  return inspected.ok ? hydrateSave(inspected.save) : freshState();
+}
+
 let saveTimer = null;
 /* Set while a restored save is loading, so the pagehide/beforeunload writers
-   do not put the old Hollow back over the one that was just imported. */
+   do not put the old Hollow back over the one that was just imported. Boot also
+   sets this before rendering a recovery screen, which keeps every automatic
+   save, slot mirror and cloud flush away from the bytes the player is trying
+   to recover. */
 let saveLocked = false;
 function lockSaves() { saveLocked = true; }
+function savesLocked() { return saveLocked; }
+
+const bootSaveInspection = inspectStoredSave();
+if (!bootSaveInspection.ok) lockSaves();
+let titleImageDropped = false;
+const state = bootSaveInspection.ok ? hydrateSave(bootSaveInspection.save) : freshState();
+
+/* A deleted, damaged or missing save starts a new Hollow, but the wallet lives
+   outside the save: the coins the keeper already earned come back with it.
+   A healthy save simply refreshes the bank to its current balance. */
+let coinBankRestored = 0;
+if (typeof CoinBank !== 'undefined') {
+  if (bootSaveInspection.ok && !bootSaveInspection.empty) {
+    CoinBank.keep(state.coins);
+  } else {
+    const opening = CoinBank.openingCoins(state.coins);
+    if (opening > state.coins) {
+      state.coins = opening;
+      coinBankRestored = opening;
+    }
+    CoinBank.keep(state.coins);
+  }
+}
+
+/* Backfill chapters for old saves that already had a bonded house but no
+   story shelf. New fields stay optional, so older saves load unchanged. */
+if (typeof BondChapters !== 'undefined') syncHouseStories();
+
+function houseStorySource(house) {
+  const members = (house && Array.isArray(house.members) ? house.members : [])
+    .map((id) => findSprite(id))
+    .filter((sprite) => sprite && sprite.stage !== 'egg')
+    .map((sprite) => displayName(sprite));
+  const fallbackName = members.join(' & ');
+  return {
+    houseId: house && house.id,
+    houseName: house && house.name ? house.name : fallbackName,
+    members,
+    bond: Math.max(0, Number(house && house.bond) || 0),
+  };
+}
+
+/* Record any newly crossed chapter on the additive shelf. Returns only the
+   entries added by this call so the caller can announce them. */
+function syncHouseStory(house) {
+  if (typeof BondChapters === 'undefined' || !house || !house.id) return [];
+  const existing = new Set((state.storyShelf || []).map((entry) => entry.key));
+  const merged = BondChapters.mergeEntries(state.storyShelf, houseStorySource(house), Date.now());
+  const added = merged.filter((entry) => !existing.has(entry.key));
+  state.storyShelf = merged;
+  return added;
+}
+
+function syncHouseStories() {
+  const added = [];
+  Object.values(state.houses || {}).forEach((house) => {
+    added.push(...syncHouseStory(house));
+  });
+  return added;
+}
+
+/* Ultra and dream coats are earned, not picked freely: the Hollow hands them
+   over once a keeper has done enough hands-on care. */
+const FUR_UNLOCK_RULES = {
+  ultra: { stat: 'rubs', need: 25, blurb: 'Rub 25 bellies' },
+  dream: { stat: 'naps', need: 60, blurb: 'Nap 60 times' },
+};
+
+function furUnlockInfo(key) {
+  const rule = FUR_UNLOCK_RULES[key];
+  if (!rule) return { unlocked: true, have: 0, need: 0, blurb: '' };
+  const have = Math.max(0, Number(state.stats && state.stats[rule.stat]) || 0);
+  return { unlocked: have >= rule.need, have, need: rule.need, blurb: rule.blurb };
+}
+
+function furUnlocked(key) { return furUnlockInfo(key).unlocked; }
+
+/* Award the earned coats exactly once, with a celebration the first time the
+   milestone is crossed. The seen flags live on the save as furUnlockSeen. */
+function grantFurUnlocks() {
+  if (!state.furUnlockSeen || typeof state.furUnlockSeen !== 'object' || Array.isArray(state.furUnlockSeen)) state.furUnlockSeen = {};
+  const gained = [];
+  Object.keys(FUR_UNLOCK_RULES).forEach((key) => {
+    const info = furUnlockInfo(key);
+    if (info.unlocked && !state.furUnlockSeen[key]) {
+      state.furUnlockSeen[key] = true;
+      gained.push({ key, ...info });
+    }
+  });
+  if (!gained.length) return gained;
+  commit('furUnlock', { keys: gained.map((g) => g.key) });
+  if (typeof celebrateFurUnlock === 'function') gained.forEach((g) => celebrateFurUnlock(g));
+  return gained;
+}
+/* A failed live or slot write blocks the visible save state until a later
+   write actually lands. Keep an in-memory copy as well as the persisted
+   health record: a full disk can make the health record unwritable too. */
+let saveBlockedInfo = null;
+function setSaveBlocked(status, message) {
+  const copy = typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.blockedState === 'function'
+    ? SaveIntegrity.blockedState({ status, message })
+    : null;
+  saveBlockedInfo = Object.assign({ at: Date.now() }, copy || { status, message: message || 'saving is blocked' });
+  if (typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.setLastLoad === 'function') {
+    SaveIntegrity.setLastLoad({ status, message: message || 'saving is blocked' });
+  }
+  if (typeof refreshSaveBlockedNotice === 'function') refreshSaveBlockedNotice();
+}
+function clearSaveBlocked(...statuses) {
+  const targets = statuses.length ? statuses : SaveIntegrity.BLOCKED_STATUSES;
+  if (saveBlockedInfo && targets.includes(saveBlockedInfo.status)) saveBlockedInfo = null;
+  if (typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.lastLoad === 'function') {
+    const last = SaveIntegrity.lastLoad();
+    if (last && targets.includes(last.status)) SaveIntegrity.setLastLoad({ status: 'ok', message: '' });
+  }
+  if (typeof refreshSaveBlockedNotice === 'function') refreshSaveBlockedNotice();
+}
+function currentSaveBlocked() {
+  if (saveBlockedInfo) return saveBlockedInfo;
+  if (typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.blockedState === 'function') {
+    return SaveIntegrity.blockedState();
+  }
+  return null;
+}
+
+/* A failed live write is cleared once a later write lands. Slot failures are
+   recorded by save-slots.js and deliberately left visible there. */
+function markSaveWriteHealthy() {
+  clearSaveBlocked('write-failed', 'cloud-restore-blocked');
+}
+function syncFinishUnlocks() {
+  if (typeof state === 'undefined' || !state) return [];
+  const table = typeof FINISHES !== 'undefined' ? FINISHES : null;
+  if (!table) return [];
+  const unlocked = new Set((Array.isArray(state.finishUnlocks) ? state.finishUnlocks : [])
+    .filter((key) => table[key]));
+  (state.sprites || []).forEach((sprite) => {
+    if (sprite && sprite.stage !== 'egg' && table[sprite.variant]) unlocked.add(sprite.variant);
+  });
+  state.finishUnlocks = Array.from(unlocked);
+  return state.finishUnlocks;
+}
+
+function finishIsOwned(key) {
+  if (typeof FINISHES === 'undefined' || !FINISHES[key]) return false;
+  syncFinishUnlocks();
+  return Array.isArray(state.finishUnlocks) && state.finishUnlocks.includes(key);
+}
 
 function saveState(immediate = false) {
   if (saveLocked) return;
@@ -470,14 +979,36 @@ function saveState(immediate = false) {
     saveTimer = null;
   }
   const write = () => {
+    if (saveLocked) return;
+    const payload = JSON.stringify(state);
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-      if (typeof mirrorActiveSaveSlot === 'function') mirrorActiveSaveSlot();
+      /* Snapshot the save that is about to be replaced before overwriting it.
+         Hand autoBackup a lazy reader so a throttled rotation does not read,
+         parse, migrate, or validate the previous payload. */
+      if (typeof SaveIntegrity !== 'undefined') {
+        SaveIntegrity.autoBackup(() => localStorage.getItem(SAVE_KEY));
+      }
+      localStorage.setItem(SAVE_KEY, payload);
+      markSaveWriteHealthy();
+      if (typeof mirrorActiveSaveSlot === 'function') mirrorActiveSaveSlot(payload);
     } catch (err) {
+      /* Out of room: drop the oldest recovery copy and try once more. */
+      if (typeof SaveIntegrity !== 'undefined' && SaveIntegrity.makeRoom()) {
+        try {
+          localStorage.setItem(SAVE_KEY, payload);
+          markSaveWriteHealthy();
+          if (typeof mirrorActiveSaveSlot === 'function') mirrorActiveSaveSlot(payload);
+          return;
+        } catch (retryErr) { /* fall through to the warning below */ }
+      }
+      setSaveBlocked('write-failed', err && err.message ? err.message : 'storage is full');
       console.warn('Could not save', err);
     }
   };
   state.savedAt = Date.now();
+  /* Every scheduled save refreshes the wallet record too, so a save that is
+     deleted later still hands the earned coins back on the next boot. */
+  if (typeof CoinBank !== 'undefined') CoinBank.keep(state.coins);
   if (typeof scheduleCloudBackup === 'function') scheduleCloudBackup();
   if (immediate) write();
   else saveTimer = setTimeout(write, 160);
@@ -489,10 +1020,32 @@ function subscribeState(fn) {
   return () => stateListeners.delete(fn);
 }
 function commit(type = 'change', detail = {}) {
+  syncFinishUnlocks();
   saveState();
+  /* Actions settle coins immediately; mirror them into the bank now so a save
+     deleted a moment later still restores the exact wallet. */
+  if (typeof CoinBank !== 'undefined') CoinBank.keep(state.coins);
+  if (typeof FirstFlightFunnel !== 'undefined') {
+    try { FirstFlightFunnel.sync(state); } catch (err) { console.warn('First Flight funnel event failed', err); }
+  }
   stateListeners.forEach((fn) => {
     try { fn({ type, ...detail }); } catch (err) { console.error(err); }
   });
+}
+
+/* ---------------- first flight ---------------- */
+/* The step list lives in src/first-flight.js and reads the save, so progress
+   cannot be faked by a click. These helpers only persist the small set of flags
+   the model needs. */
+function firstFlightData() {
+  return state.flight && typeof state.flight === 'object' ? state.flight : null;
+}
+function firstFlightProgress() {
+  return typeof FirstFlight !== 'undefined' ? FirstFlight.progressFromSave(state) : null;
+}
+function firstFlightMergeWaived() {
+  const flight = firstFlightData();
+  return !!flight && !!flight.startedAt && !flight.migrated && !flight.skipped && !flight.claimed && !flight.waiverUsed;
 }
 
 /* ---------------- derived helpers ---------------- */
@@ -720,9 +1273,13 @@ function rollSize() {
 function specialCombo(s) {
   return s?.special ? COMBOS.find((c) => c.id === s.special) || null : null;
 }
+function gameCoinBase(baseCoins = 0) {
+  const score = Math.max(0, Number(baseCoins) || 0);
+  return Math.min(GAME_COIN_BASE_CAP, GAME_COIN_BASE + score * GAME_COIN_SCORE_VALUE);
+}
 function gameCoinPayout(baseCoins = 0) {
   const s = activeSprite();
-  let payout = 5000 + Math.max(0, Number(baseCoins) || 0) * 10;
+  let payout = gameCoinBase(baseCoins);
   let effectCoins = 0;
   if (s) {
     const fx = spriteEffects(s);
@@ -734,8 +1291,10 @@ function gameCoinPayout(baseCoins = 0) {
   const rarityBonus = s ? spriteRarityBonus(s) : 0;
   const holiday = typeof holidayCoinMult === 'function' ? holidayCoinMult() : 1;
   const weekly = weeklyEventCoinMult();
-  payout = Math.round((payout + effectCoins + rarityBonus) * holiday * weekly);
-  return { payout, effectCoins, rarityBonus, holiday, weekly };
+  const outfit = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('gameCoins') : 1;
+  payout = Math.round((payout + effectCoins + rarityBonus) * holiday * weekly * outfit);
+  payout = Math.min(GAME_COIN_CAP, Math.max(0, payout));
+  return { payout, effectCoins, rarityBonus, holiday, weekly, outfit };
 }
 function formOf(s) {
   return s?.form ? EVOLUTION_FORMS[s.form] || null : null;
@@ -761,11 +1320,14 @@ function spriteEffects(s) {
     });
   };
   add(GENE_POWERS[s.element]?.effect);
+  add(typeof abilityEffectsFor === 'function' ? abilityEffectsFor(s) : {});
   add(HABITS[s.breed]?.effect);
   add(FINISHES[s.variant]?.effect);
   add(specialCombo(s)?.power.effect);
   add(formOf(s)?.power.effect);
   add(bondRankFor(s?.bond || 0).effect);
+  /* Personality + rolled skill: real multipliers on XP, bond and need decay. */
+  add(typeof window.spriteTraitMods === 'function' ? window.spriteTraitMods(s) : null);
   if (['common', 'uncommon'].includes(spriteRarityKey(s))) {
     merged.giftSpeed = (merged.giftSpeed || 1) * 1.25;
   }
@@ -832,7 +1394,9 @@ function foodTotal() {
   return FOOD_KEYS.reduce((n, key) => n + foodCount(key), 0);
 }
 function unlockedFoodKeys() {
-  return FOOD_KEYS.filter((k) => !FOODS[k].giftOnly && (!FOODS[k].monthly || (state.foodUnlocks || []).includes(k)));
+  return FOOD_KEYS.filter((k) => !FOODS[k].giftOnly
+    && (!FOODS[k].monthly || (state.foodUnlocks || []).includes(k))
+    && !(typeof cafeFoodLocked === 'function' && cafeFoodLocked(k)));
 }
 function candyMorphRaw(s, itemKey) {
   if (!s || s.stage === 'egg' || typeof CANDY_ITEMS === 'undefined' || !CANDY_ITEMS.includes(itemKey)) return null;
@@ -969,7 +1533,7 @@ function randomWildRaw({ rare = false, mythic = false } = {}) {
   const combo = rare && chance(0.55) ? pick(COMBOS) : null;
   const mutation = chance(rare ? 0.5 : 0.08) ? pick(MUTATIONS) : null;
   const variant = rollFinish(rare ? 0.4 : 0.12);
-  const element = pick(WILD_SPECIES);
+  const element = (window.wildSpeciesRoll ? window.wildSpeciesRoll() : pick(WILD_SPECIES));
   const size = mythic || (rare && chance(0.55)) ? 'large' : rollSize();
   const sprite = makeSprite({
     element,
@@ -1140,9 +1704,17 @@ function addCoinsRaw(n) {
   if (n > 0) state.stats.earned += n;
   else state.stats.spent += -n;
 }
+/* Undoing a purchase returns the coins without counting them as new earnings. */
+function refundCoinsRaw(n) {
+  const amount = Math.max(0, Number(n) || 0);
+  if (!amount) return;
+  state.coins = Math.max(0, state.coins + amount);
+  state.stats.spent = Math.max(0, (Number(state.stats.spent) || 0) - amount);
+}
 function addBondRaw(s, amount) {
   const mod = BREEDS[s.breed]?.bondMod || 1;
-  s.bond = clamp(s.bond + amount * mod * weeklyEventBondMult());
+  const outfit = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('bond', s) : 1;
+  s.bond = clamp(s.bond + amount * mod * weeklyEventBondMult() * outfit);
   if (s.bond >= 100) unlockSecret('heartkeeper');
 }
 /* A Starpath Feast is deliberately stage-based rather than a flat XP item. */
@@ -1161,8 +1733,54 @@ function stageFeastRaw(s) {
   return { ok: true, target, from, to: s.level };
 }
 
+function canGainXp(s) {
+  return !!s && s.stage !== 'egg' && !s.retired && s.level < MAX_LEVEL;
+}
+/* Tasks and games should move both halves of the next fusion forward, not just
+   whichever sprite happens to be active. A partner that is still working
+   toward level 3 is preferred, then the closest eligible sprite. */
+function mergePartnerFor(primary) {
+  if (!primary) return null;
+  const candidates = state.sprites.filter((s) => s !== primary && canGainXp(s));
+  candidates.sort((a, b) => {
+    const aReady = a.level >= 3 ? 1 : 0;
+    const bReady = b.level >= 3 ? 1 : 0;
+    return aReady - bReady || b.level - a.level || b.xp - a.xp;
+  });
+  return candidates[0] || null;
+}
+/* Tasks, games, and hatch rewards should not be lost just because the active
+   sprite is an egg, retired, or already at max level. Prefer the requested
+   sprite, then the active sprite, then any grown sprite. If the Hollow only
+   contains eggs, return an egg so addXpRaw can queue the reward for hatching. */
+function xpRecipient(preferred = null) {
+  const candidates = [preferred, findSprite(state.activeId), ...state.sprites];
+  for (const s of candidates) {
+    if (canGainXp(s)) return s;
+  }
+  return candidates.find((s) => s && s.stage === 'egg') || null;
+}
+/* Half of a task or game award follows the other merge partner. The primary
+   keeps the remainder, and an only-egg Hollow still banks the full reward on
+   that egg for hatching. */
+function awardXpWithPartner(preferred, amount) {
+  const primary = xpRecipient(preferred);
+  if (!primary) return { primary: null, partner: null, primaryXp: 0, partnerXp: 0 };
+  const total = Math.max(0, Number(amount) || 0);
+  const partner = mergePartnerFor(primary);
+  const partnerXp = partner ? Math.floor(total / 2) : 0;
+  const primaryXp = total - partnerXp;
+  addXpRaw(primary, primaryXp);
+  if (partner && partnerXp > 0) addXpRaw(partner, partnerXp);
+  return { primary, partner, primaryXp, partnerXp };
+}
 function addXpRaw(s, amount) {
-  if (!s || s.stage === 'egg' || s.retired) return 0;
+  if (!s) return 0;
+  if (s.stage === 'egg') {
+    s.pendingXp = Math.max(0, Number(s.pendingXp) || 0) + Math.max(0, Number(amount) || 0);
+    return 0;
+  }
+  if (s.retired) return 0;
   if (s.level >= MAX_LEVEL) {
     s.xp = 0;
     unlockSecret('summitspirit');
@@ -1241,10 +1859,19 @@ function shineChanceForHatch(s) {
   return clamp(p, 0, 0.2);
 }
 
-function buildChild(a, b) {
+function buildChild(a, b, eggMerge = false, why = null) {
+  /* Egg merges trade two shells for one hatched puffle of a new breed, so they
+     never inherit a parent breed and skip the egg stage entirely. */
+  const notes = why && typeof why === 'object' ? why : null;
+  const note = (key, value) => { if (notes) notes[key] = value; };
   const tri = typeof tribridFor === 'function' ? tribridFor(a, b) : null;
   const triChance = !!tri && chance(0.4);
-  const hybridName = triChance ? tri.name : hybridFor(a.element, b.element);
+  /* While the First Flight waiver is unspent, the first fusion always lands a
+     hybrid when the pair has one. The flag is consumed in completeMerge. */
+  const guaranteedHybrid = !eggMerge && firstFlightMergeWaived() && typeof hybridFor === 'function'
+    ? hybridFor(a.element, b.element)
+    : null;
+  const hybridName = guaranteedHybrid || (triChance ? tri.name : (typeof hybridRollFor === 'function' ? hybridRollFor(a.element, b.element) : hybridFor(a.element, b.element)));
   const mergeCount = state.stats.merges || 0;
   const comboChance = Math.min(0.34, 0.04 + mergeCount * 0.012);
   let combo = null;
@@ -1253,36 +1880,62 @@ function buildChild(a, b) {
     combo = COMBOS.find((c) => c.pair && [c.pair[0], c.pair[1]].sort().join('+') === pair)
       || pick(COMBOS.filter((c) => !c.pair));
   }
-  const useHybrid = triChance || (!!hybridName && (!!combo || chance(0.45)));
-  const element = chance(0.5) ? a.element : b.element;
+  const useHybrid = !!guaranteedHybrid || triChance || (!!hybridName && (!!combo || chance(0.45)));
+  const typeRoll = chance(0.5) ? 'a' : 'b';
+  const element = typeRoll === 'a' ? a.element : b.element;
+  note('type', { from: a.element === b.element ? 'both' : typeRoll, element });
   const pa = resolvePalette(a);
   const pb = resolvePalette(b);
   let palette = 'native';
   let custom = null;
   let mutation = null;
+  let paletteSource = { kind: 'native' };
   const mutationChance = 0.1 + (hybridName ? 0.08 : 0) + (a.mutation ? 0.04 : 0) + (b.mutation ? 0.04 : 0) + Math.min(0.06, mergeCount * 0.004);
   if (combo) {
     palette = combo.palette;
+    paletteSource = { kind: 'combo', combo: combo.name };
   } else if (chance(mutationChance)) {
     const m = pick(MUTATIONS);
     mutation = m.name;
     palette = m.palette;
+    paletteSource = { kind: 'mutation', mutation: m.name };
   } else if (chance(0.4)) {
     palette = 'custom';
     custom = blendPalettes(pa, pb);
+    paletteSource = { kind: 'blend' };
   } else if (chance(0.22)) {
-    palette = pick(['aurora', 'candy', 'matcha', 'deepsea', 'sunset', 'midnight', 'mono']);
+    const randomPalette = pick(['aurora', 'candy', 'matcha', 'deepsea', 'sunset', 'midnight', 'mono']);
+    palette = randomPalette;
+    paletteSource = { kind: 'random', palette: randomPalette };
   } else {
-    const parentPalette = chance(0.5) ? a.palette : b.palette;
+    const parentPaletteRoll = chance(0.5) ? 'a' : 'b';
+    const parentPalette = parentPaletteRoll === 'a' ? a.palette : b.palette;
+    const paletteFrom = a.palette === b.palette ? 'both' : parentPaletteRoll;
     if (parentPalette === 'custom') {
       palette = 'custom';
       custom = chance(0.5) ? { ...a.custom } : { ...b.custom };
+      paletteSource = { kind: 'parent', from: paletteFrom, custom: true };
     } else if (PALETTES[parentPalette]) {
       palette = parentPalette;
+      paletteSource = { kind: 'parent', from: paletteFrom };
     }
   }
-  let breed = chance(0.5) ? a.breed : b.breed;
-  if (chance(0.08)) breed = pick(BREED_KEYS);
+  note('palette', Object.assign({}, paletteSource, { palette }));
+  let breed;
+  if (eggMerge) {
+    const excluded = [a.breed, b.breed].filter(Boolean);
+    const pool = BREED_KEYS.filter((key) => !excluded.includes(key));
+    breed = pick(pool);
+    note('breed', { kind: 'new-egg-merge', breed, excluded, pool: pool.length });
+  } else {
+    const breedRoll = chance(0.5) ? 'a' : 'b';
+    breed = breedRoll === 'a' ? a.breed : b.breed;
+    note('breed', { kind: 'parent', from: a.breed === b.breed ? 'both' : breedRoll, breed });
+    if (chance(0.08)) {
+      breed = pick(BREED_KEYS);
+      note('breed', { kind: 'random', breed });
+    }
+  }
   const pattern = combo ? combo.pattern : chance(0.45) ? a.pattern : chance(0.72) ? b.pattern : pick(PATTERN_KEYS);
   const accessory = combo ? combo.accessory : chance(0.3) ? (chance(0.5) ? a.accessory : b.accessory) : 'none';
   const personality = chance(0.4) ? a.personality : chance(0.62) ? b.personality : pick(PERSONALITY_KEYS);
@@ -1292,6 +1945,9 @@ function buildChild(a, b) {
     ? (a.variant && b.variant ? (chance(0.5) ? a.variant : b.variant) : parentFinish)
     : rollFinish(0.07);
   const shiny = chance(shineChanceForMerge(a, b));
+  const newborn = eggMerge
+    ? { stage: 'baby', hatch: 100, bond: 12, needs: { hunger: 78, energy: 82, joy: 84, clean: 92 } }
+    : { stage: 'egg', hatch: 0, needs: { hunger: 72, energy: 76, joy: 74, clean: 90 } };
   const child = makeSprite({
     element,
     hybrid: useHybrid ? hybridName : null,
@@ -1306,14 +1962,18 @@ function buildChild(a, b) {
     variant,
     shiny,
     special: combo ? combo.id : null,
-    stage: 'egg',
     gen: Math.max(a.gen || 0, b.gen || 0) + 1,
     mutation,
-    hatch: 0,
+    rarityBoost: typeof window.rarityBreedShift === 'function' ? window.rarityBreedShift(a.element, b.element) : 0,
     lineage: [a.name || typeName(a), b.name || typeName(b)],
-    needs: { hunger: 72, energy: 76, joy: 74, clean: 90 },
+    ...newborn,
   });
   child.name = null;
+  if (guaranteedHybrid) child.firstFlightGuaranteed = true;
+  if (child.hybrid && typeof window.hybridRarityFor === 'function') {
+    const hybridInfo = window.hybridRarityFor(child.hybrid);
+    if (hybridInfo) child.hybridRarity = hybridInfo.tier.key;
+  }
   return child;
 }
 function mergeCost(a, b) {
@@ -1329,7 +1989,7 @@ function mergeOdds(a = null, b = null) {
   };
 }
 function makeSprite(opts = {}) {
-  const element = opts.element || pick(WILD_SPECIES);
+  const element = opts.element || (window.wildSpeciesRoll ? window.wildSpeciesRoll() : pick(WILD_SPECIES));
   const forcedFinish = ELEMENTS[element]?.forcedVariant;
   const variant = FINISHES[forcedFinish] ? forcedFinish : FINISHES[opts.variant] ? opts.variant : null;
   return {
@@ -1337,6 +1997,9 @@ function makeSprite(opts = {}) {
     name: opts.name || null,
     eggLabel: opts.eggLabel || null,
     element,
+    /* A species that names a puffle style wears it from birth, so every
+       elemental type keeps its own painted eyes. */
+    puffleVariant: opts.puffleVariant || (ELEMENTS[element] && ELEMENTS[element].puffleStyle) || null,
     hybrid: opts.hybrid || null,
     hybridParents: opts.hybridParents || null,
     breed: opts.breed || pick(BREED_KEYS),
@@ -1373,6 +2036,8 @@ function makeSprite(opts = {}) {
     sleepCycles: 0,
     lastPet: 0,
     lastChatReward: 0,
+    lastBath: 0,
+    pendingXp: 0,
     restUntil: 0,
     lineage: opts.lineage || null,
     starter: !!opts.starter,
@@ -1433,6 +2098,14 @@ function checkProgressSecrets() {
     const s = unlockSecret('elderkeeper');
     if (s) found.push(s);
   }
+  if (typeof guardianVaultTravels === 'function' && guardianVaultTravels() >= 100) {
+    const s = unlockSecret('vaultwanderer');
+    if (s) found.push(s);
+  }
+  if (typeof guardianVaultWins === 'function' && guardianVaultWins() >= 25) {
+    const s = unlockSecret('vaultchampion');
+    if (s) found.push(s);
+  }
   const collected = state.sprites.filter((s) => s.stage !== 'egg');
   const ownedWithFlag = (flag) => new Set(collected
     .filter((s) => ELEMENTS[s.element]?.[flag])
@@ -1461,7 +2134,7 @@ function rollEgg(tierId, opts = {}) {
       ? pick(['aurora', 'candy', 'matcha', 'deepsea', 'sunset', 'midnight'])
       : 'native';
   return makeSprite({
-    element: opts.element || pick(WILD_SPECIES),
+    element: opts.element || (window.wildSpeciesRoll ? window.wildSpeciesRoll() : pick(WILD_SPECIES)),
     eggLabel: opts.eggLabel || null,
     breed: pick(BREED_KEYS),
     palette,
@@ -1492,8 +2165,9 @@ function rollTrailBonus(s, info, payout) {
   const stageIndex = TRAIL_STAGE_ORDER.indexOf(s.stage);
   const canTier = tierIndex >= 0 && tierIndex < RARITY_TIER_ORDER.length - 1;
   const canEvolve = stageIndex >= 0 && stageIndex < TRAIL_STAGE_ORDER.length - 1 && !s.retired;
-  const evolveChance = Math.max(0, Number(info?.trailEvolveChance) || 0);
-  const tierChance = Math.max(0, Number(info?.trailTierChance) || 0);
+  const find = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('find', s) : 1;
+  const evolveChance = Math.min(1, Math.max(0, Number(info?.trailEvolveChance) || 0) * find);
+  const tierChance = Math.min(1, Math.max(0, Number(info?.trailTierChance) || 0) * find);
   const roll = Math.random();
   if (canEvolve && roll < evolveChance) {
     const fromStage = s.stage;
@@ -1515,12 +2189,59 @@ function rollTrailBonus(s, info, payout) {
   return { kind: 'coins', coins };
 }
 
+/* ---------------- egg actions ---------------- */
+/* Warm and hatch one egg without saving or playing feedback. The single-egg
+   and batch actions below both use these so their rules cannot drift apart. */
+function warmEggRaw(s, amount) {
+  if (!s || s.stage !== 'egg' || s.hatch >= 100) return { ok: false, reason: 'ready' };
+  const inc = typeof activeIncubator === 'function' ? activeIncubator() : null;
+  /* Frozen breeds only warm under the Chill Stone; a heat source stalls them. */
+  if (typeof coldHatchEnabled === 'function' && coldHatchEnabled()
+      && typeof COLD_HATCH_BREEDS !== 'undefined' && COLD_HATCH_BREEDS.includes(s.breed) && inc && inc.key !== 'chill') {
+    return { ok: false, reason: 'cold' };
+  }
+  const boost = inc ? (inc.speedMult || 1) : 1;
+  const gain = Math.min(75, Math.round((amount ?? randInt(7, 12)) * boost));
+  s.hatch = clamp(s.hatch + gain);
+  bump('warms');
+  const readyNow = s.hatch >= 100 && !s.readyAnnounced;
+  if (readyNow) s.readyAnnounced = true;
+  return { ok: true, hatch: s.hatch, readyNow };
+}
+
+function hatchEggRaw(s) {
+  if (!s || s.stage !== 'egg' || s.hatch < 100) return { ok: false, reason: 'not-ready' };
+  const pendingXp = Math.max(0, Number(s.pendingXp) || 0);
+  s.stage = 'baby';
+  s.level = 1;
+  s.xp = 0;
+  s.pendingXp = 0;
+  s.bond = 10;
+  s.born = Date.now();
+  s.needs = { hunger: 72, energy: 78, joy: 74, clean: 88 };
+  if (!s.name) s.name = makeName(s.element);
+  s.hatch = 100;
+  const wasShiny = !!s.shiny;
+  if (!wasShiny && chance(shineChanceForHatch(s))) {
+    s.shiny = true;
+    state.stats.shinies = (state.stats.shinies || 0) + 1;
+  }
+  if (!state.activeId) state.activeId = s.id;
+  addCoinsRaw(10);
+  /* Hatch XP belongs to the hatchling, not whichever sprite happened to be
+     active; any task XP banked while this was the only egg also lands now. */
+  addXpRaw(s, 20 + pendingXp);
+  bump('hatches');
+  state.stats.hatches += 1;
+  return { ok: true, sprite: s, newShine: !wasShiny && !!s.shiny };
+}
+
 /* ---------------- actions ---------------- */
 const Actions = {
   startGame(element, breed) {
     state.started = true;
     state.seen.intro = true;
-    state.coins = Math.max(160, Math.floor(Number(state.coins) || 0));
+    state.coins = Math.max(STARTING_COINS, Math.floor(Number(state.coins) || 0));
     const egg = makeSprite({
       element,
       breed,
@@ -1533,6 +2254,7 @@ const Actions = {
       personality: pick(['sunny', 'goofy', 'shy', 'dreamy']),
     });
     state.sprites.push(egg);
+    Actions.flightBegin();
     commit('start', { spriteId: egg.id });
     return egg;
   },
@@ -1705,6 +2427,9 @@ const Actions = {
     const food = FOODS[foodId];
     if (!food) return { ok: false, reason: 'missing' };
     if (food.giftOnly) return { ok: false, reason: 'gift-only' };
+    if (typeof cafeFoodLocked === 'function' && cafeFoodLocked(foodId)) {
+      return { ok: false, reason: 'recipe', recipe: typeof cafeRecipeForFood === 'function' ? cafeRecipeForFood(foodId) : null };
+    }
     if (state.coins < food.price) {
       toast('Not enough coins for that.', '🪙');
       Sfx.error();
@@ -1793,6 +2518,10 @@ const Actions = {
   bathe(id) {
     const s = findSprite(id);
     if (!s || s.stage === 'egg') return { ok: false };
+    const now = Date.now();
+    const cooldown = Math.max(0, BATH_COOLDOWN_MS - (now - (Number(s.lastBath) || 0)));
+    if (cooldown > 0) return { ok: true, cooled: true, cooldown, coins: 0, xp: 0 };
+    s.lastBath = now;
     if (s.asleep) {
       s.asleep = false;
       s.sleepUntil = 0;
@@ -1800,13 +2529,13 @@ const Actions = {
     s.needs.clean = clamp(s.needs.clean + 36);
     s.needs.joy = clamp(s.needs.joy + 5);
     addBondRaw(s, 2.5);
-    addXpRaw(s, 8);
-    addCoinsRaw(3);
+    addXpRaw(s, BATH_XP);
+    addCoinsRaw(BATH_COINS);
     bump('baths');
     state.stats.baths += 1;
     Sfx.bath();
     commit('bath', { spriteId: id });
-    return { ok: true };
+    return { ok: true, cooled: false, coins: BATH_COINS, xp: BATH_XP };
   },
 
   nap(id) {
@@ -1825,6 +2554,7 @@ const Actions = {
     Sfx.sleep();
     toast('Shhh… nap time for 30 seconds.', '😴');
     commit('nap', { spriteId: id });
+    grantFurUnlocks();
     return { ok: true };
   },
 
@@ -1848,6 +2578,7 @@ const Actions = {
     state.stats.rubs = (state.stats.rubs || 0) + 1;
     Sfx.purr();
     commit('rub', { spriteId: id, coins });
+    grantFurUnlocks();
     return { ok: true, coins };
   },
 
@@ -1947,7 +2678,7 @@ const Actions = {
       s.needs.joy = clamp(s.needs.joy + joy + 8);
       s.needs.energy = clamp(s.needs.energy - 2);
       addBondRaw(s, 10);
-      addXpRaw(s, boostedXp);
+      awardXpWithPartner(s, boostedXp);
     }
     addCoinsRaw(payout);
     state.stats.games += 1;
@@ -2047,10 +2778,13 @@ const Actions = {
     s.needs.hunger = clamp(s.needs.hunger - 2);
     s.needs.clean = clamp(s.needs.clean - 3);
     addBondRaw(s, bondGain);
-    const ups = addXpRaw(s, Math.max(1, Number(xp) || 1));
+    const trailXpMult = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('trailXp', s) : 1;
+    const trailXp = Math.max(1, Math.round((Number(xp) || 1) * trailXpMult));
+    const ups = addXpRaw(s, trailXp);
     addCoinsRaw(payout);
     const trail = rollTrailBonus(s, info, payout);
-    const foodChance = Math.max(0, Math.min(1, Number(info.foodChance) || 0));
+    const forage = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('forage', s) : 1;
+    const foodChance = Math.max(0, Math.min(1, (Number(info.foodChance) || 0) * forage));
     const foodKey = foodChance && chance(foodChance) ? pick(unlockedFoodKeys()) : null;
     if (foodKey) addFoodRaw(foodKey, 1);
     const walks = before + 1;
@@ -2077,7 +2811,7 @@ const Actions = {
     const careGift = grantCarePackageRaw(s);
     commit('walk', { route, distance: steps, walks, gift: !!gift, careGift: !!careGift });
     return {
-      ok: true, sprite: s, coins: payout, xp: Math.max(1, Number(xp) || 1), bond: bondGain,
+      ok: true, sprite: s, coins: payout, xp: trailXp, bond: bondGain,
       distance: steps, walks, foodKey, gift, unlocked, leveled: ups, rarityBonus: reward.rarityBonus, careGift, trail,
     };
   },
@@ -2176,52 +2910,64 @@ const Actions = {
 
   warmEgg(id, amount) {
     const s = findSprite(id);
-    if (!s || s.stage !== 'egg' || s.hatch >= 100) return { ok: false };
-    const inc = typeof activeIncubator === 'function' ? activeIncubator() : null;
-    /* Frozen breeds only warm under the Chill Stone; a heat source stalls them. */
-    if (typeof COLD_HATCH_BREEDS !== 'undefined' && COLD_HATCH_BREEDS.includes(s.breed) && inc && inc.key !== 'chill') {
-      toast(`${BREEDS[s.breed]?.name || 'This egg'} only warms under the Chill Stone.`, '❄️');
-      Sfx.error();
-      return { ok: false, reason: 'cold' };
+    const res = warmEggRaw(s, amount);
+    if (!res.ok) {
+      if (res.reason === 'cold') {
+        toast(`${BREEDS[s.breed]?.name || 'This egg'} only warms under the Chill Stone.`, '❄️');
+        Sfx.error();
+      }
+      return { ok: false, reason: res.reason };
     }
-    const boost = inc ? (inc.speedMult || 1) : 1;
-    const gain = Math.min(75, Math.round((amount ?? randInt(7, 12)) * boost));
-    s.hatch = clamp(s.hatch + gain);
-    bump('warms');
-    if (s.hatch >= 100 && !s.readyAnnounced) {
-      s.readyAnnounced = true;
+    if (res.readyNow) {
       toast('The egg is ready to hatch!', '🐣');
       Sfx.pop();
     }
     commit('egg', { spriteId: id });
-    return { ok: true, hatch: s.hatch };
+    return { ok: true, hatch: res.hatch };
+  },
+
+  /* Warm every waiting egg once. Cold eggs are reported instead of toasted one
+     by one, and the whole batch shares a single save/repaint. */
+  warmEggs(ids) {
+    const warmed = [];
+    const skipped = [];
+    [...new Set(Array.isArray(ids) ? ids : [])].forEach((id) => {
+      const s = findSprite(id);
+      const res = warmEggRaw(s);
+      if (res.ok) warmed.push({ id, hatch: res.hatch, readyNow: res.readyNow });
+      else if (s && s.stage === 'egg') skipped.push({ id, reason: res.reason });
+    });
+    if (warmed.length) commit('eggsWarmed', { spriteIds: warmed.map((entry) => entry.id) });
+    return { ok: warmed.length > 0, warmed, skipped, readyNow: warmed.filter((entry) => entry.readyNow).length };
   },
 
   hatchEgg(id) {
     const s = findSprite(id);
-    if (!s || s.stage !== 'egg' || s.hatch < 100) return { ok: false };
-    s.stage = 'baby';
-    s.level = 1;
-    s.xp = 0;
-    s.bond = 10;
-    s.born = Date.now();
-    s.needs = { hunger: 72, energy: 78, joy: 74, clean: 88 };
-    if (!s.name) s.name = makeName(s.element);
-    s.hatch = 100;
-    const wasShiny = !!s.shiny;
-    if (!wasShiny && chance(shineChanceForHatch(s))) {
-      s.shiny = true;
-      state.stats.shinies = (state.stats.shinies || 0) + 1;
-    }
-    if (!state.activeId) state.activeId = s.id;
-    addCoinsRaw(10);
-    addXpRaw(s, 20);
-    bump('hatches');
-    state.stats.hatches += 1;
+    const res = hatchEggRaw(s);
+    if (!res.ok) return res;
     checkProgressSecrets();
     Sfx.hatch();
     commit('hatch', { spriteId: s.id });
-    return { ok: true, sprite: s, newShine: !wasShiny && !!s.shiny };
+    return res;
+  },
+
+  /* Batch hatch deliberately skips the individual reveal overlay. Every egg
+     still goes through hatchEggRaw, keeps its own generated name, and survives
+     as an independent sprite; duplicates are never renamed or merged. */
+  hatchEggs(ids) {
+    const hatched = [];
+    const skipped = [];
+    [...new Set(Array.isArray(ids) ? ids : [])].forEach((id) => {
+      const s = findSprite(id);
+      const res = hatchEggRaw(s);
+      if (res.ok) hatched.push(res.sprite);
+      else if (s && s.stage === 'egg') skipped.push({ id, reason: res.reason });
+    });
+    if (!hatched.length) return { ok: false, hatched, skipped };
+    checkProgressSecrets();
+    Sfx.hatch();
+    commit('hatchBatch', { spriteIds: hatched.map((sprite) => sprite.id) });
+    return { ok: true, hatched, skipped };
   },
 
   buyEgg(tierId) {
@@ -2238,7 +2984,7 @@ const Actions = {
       : rollEgg(tierId);
     state.sprites.push(egg);
     commit('buyEgg', { spriteId: egg.id });
-    return { ok: true, egg };
+    return { ok: true, egg, price: tier.price };
   },
 
   buyTierEgg(tierKey) {
@@ -2265,7 +3011,7 @@ const Actions = {
     });
     state.sprites.push(egg);
     commit('buyEgg', { spriteId: egg.id, tier: tierKey });
-    return { ok: true, egg, tier: tierKey, boost };
+    return { ok: true, egg, tier: tierKey, boost, price: meta.price };
   },
 
   buyTypeEgg(elementKey, rankKey) {
@@ -2286,7 +3032,22 @@ const Actions = {
     });
     state.sprites.push(egg);
     commit('buyEgg', { spriteId: egg.id, tier: ranked ? rankKey : undefined });
-    return { ok: true, egg, tier: ranked ? rankKey : null };
+    return { ok: true, egg, price, tier: ranked ? rankKey : null };
+  },
+
+  undoEggPurchase(spriteIds, price) {
+    const ids = [...new Set((Array.isArray(spriteIds) ? spriteIds : [spriteIds]).filter(Boolean))];
+    if (!ids.length) return { ok: false, reason: 'missing' };
+    const eggs = ids.map((id) => findSprite(id));
+    if (eggs.some((egg) => !egg || egg.stage !== 'egg')) return { ok: false, reason: 'changed' };
+    const refund = Math.max(0, Number(price) || 0);
+    const remove = new Set(ids);
+    for (let i = state.sprites.length - 1; i >= 0; i -= 1) {
+      if (remove.has(state.sprites[i].id)) state.sprites.splice(i, 1);
+    }
+    refundCoinsRaw(refund);
+    commit('undoEggPurchase', { spriteIds: ids, coins: refund });
+    return { ok: true, spriteIds: ids, coins: refund };
   },
 
   buyTypeEggBulk(rankKey, size) {
@@ -2323,31 +3084,55 @@ const Actions = {
     const b = findSprite(bId);
     if (!a || !b) return { error: 'Pick two sprites first.' };
     if (a.id === b.id) return { error: 'Two different sprites, please.' };
-    if (a.stage === 'egg' || b.stage === 'egg') return { error: 'Eggs need to hatch before merging.' };
-    if (a.level < 3 || b.level < 3) return { error: 'Both sprites must be level 3 to merge.' };
-    if (restLeft(a) > 0 || restLeft(b) > 0) return { error: 'One of them is still resting.' };
-    const cost = mergeCost(a, b);
-    if (state.coins < cost) return { error: `You need ${cost} coins to merge.` };
-    const child = buildChild(a, b);
-    const twinChance = Math.min(0.38, 0.05 + (state.stats.merges || 0) * 0.015);
-    const twins = chance(twinChance);
-    const child2 = twins ? buildChild(a, b) : null;
-    return { error: null, cost, child, child2, twins, odds: mergeOdds(a, b), a, b };
+    const aEgg = a.stage === 'egg';
+    const bEgg = b.stage === 'egg';
+    if (aEgg !== bEgg) return { error: 'Merge two eggs or two hatched sprites.' };
+    const eggMerge = aEgg && bEgg;
+    if (!eggMerge && (a.level < 3 || b.level < 3)) return { error: 'Both sprites must be level 3 to merge.' };
+    if (!eggMerge && (restLeft(a) > 0 || restLeft(b) > 0)) return { error: 'One of them is still resting.' };
+    /* First Flight waives the first fusion fee and guarantees its hybrid. */
+    const waived = !eggMerge && firstFlightMergeWaived();
+    const cost = waived ? 0 : mergeCost(a, b);
+    if (!waived && state.coins < cost) return { error: `You need ${cost} coins to merge.` };
+    const why = {};
+    const child = buildChild(a, b, eggMerge, why);
+    const twins = !eggMerge && chance(Math.min(0.38, 0.05 + (state.stats.merges || 0) * 0.015));
+    let child2 = null;
+    let twinsWhy = null;
+    if (twins) {
+      twinsWhy = {};
+      child2 = buildChild(a, b, false, twinsWhy);
+    }
+    return { error: null, cost, waived, eggMerge, child, child2, twins, odds: mergeOdds(a, b), a, b, why, twinsWhy };
   },
 
   completeMerge(aId, bId, child, child2 = null) {
     const a = findSprite(aId);
     const b = findSprite(bId);
     if (!a || !b || !child) return { ok: false };
-    const cost = mergeCost(a, b);
-    if (state.coins < cost) return { ok: false, reason: 'coins' };
-    addCoinsRaw(-cost);
+    const eggMerge = a.stage === 'egg' && b.stage === 'egg';
+    const waived = !eggMerge && firstFlightMergeWaived();
+    const cost = waived ? 0 : mergeCost(a, b);
+    if (!waived && state.coins < cost) return { ok: false, reason: 'coins' };
+    if (cost) addCoinsRaw(-cost);
     state.sprites.push(child);
     if (child2) state.sprites.push(child2);
-    a.restUntil = Date.now() + 60000;
-    b.restUntil = Date.now() + 60000;
-    addXpRaw(a, 12);
-    addXpRaw(b, 12);
+    const flight = firstFlightData();
+    if (!eggMerge && flight && flight.startedAt && !flight.migrated && !flight.skipped && !flight.fusionId) {
+      flight.fusionId = child.id;
+    }
+    if (eggMerge) {
+      /* The two shells are spent on the summon. */
+      for (let i = state.sprites.length - 1; i >= 0; i -= 1) {
+        if (state.sprites[i].id === a.id || state.sprites[i].id === b.id) state.sprites.splice(i, 1);
+      }
+      if (!state.activeId || state.activeId === a.id || state.activeId === b.id) state.activeId = child.id;
+    } else {
+      a.restUntil = Date.now() + 60000;
+      b.restUntil = Date.now() + 60000;
+      addXpRaw(a, 12);
+      addXpRaw(b, 12);
+    }
     state.stats.merges += 1;
     if (child.shiny) state.stats.shinies = (state.stats.shinies || 0) + 1;
     if (child2?.shiny) state.stats.shinies = (state.stats.shinies || 0) + 1;
@@ -2355,9 +3140,76 @@ const Actions = {
     if (child.special) state.stats.specials = (state.stats.specials || 0) + 1;
     if (child2?.special) state.stats.specials = (state.stats.specials || 0) + 1;
     bump('merges');
+    if (flight && flight.startedAt && waived) flight.waiverUsed = true;
     Sfx.hatch();
     commit('merge', { spriteId: child.id, twins: !!child2 });
-    return { ok: true, child, child2, eggs: child2 ? [child, child2] : [child], cost };
+    return { ok: true, child, child2, eggMerge, eggs: child2 ? [child, child2] : [child], cost };
+  },
+
+  /* ---------------- First Flight ---------------- */
+  /* The gift egg removes the one purchase that could strand a new player:
+     the second sprite needed for a fusion is free and already half warm. */
+  flightGiftEgg() {
+    const flight = firstFlightData();
+    if (!flight) return { ok: false, reason: 'missing' };
+    if (flight.giftClaimed) return { ok: false, reason: 'claimed' };
+    if (!flight.startedAt || flight.migrated || flight.skipped) return { ok: false, reason: 'inactive' };
+    const starter = state.sprites.find((s) => s.starter) || null;
+    const roster = (SCENES[state.theme && state.theme.scene] && SCENES[state.theme.scene].species) || [];
+    /* Only ordinary, buyable species: a tutorial gift must never hand out a
+       secret or admin species. */
+    const pool = roster.filter((key) => ELEMENTS[key]
+      && key !== (starter && starter.element)
+      && !(typeof isSecretSpecies === 'function' && isSecretSpecies(key))
+      && key !== (typeof MASTER_CHEAT_SPECIES !== 'undefined' ? MASTER_CHEAT_SPECIES : null)
+      && !(typeof TYPE_EGG_PRICE !== 'undefined' && TYPE_EGG_PRICE[key] === undefined));
+    const element = pool.length ? pick(pool) : undefined;
+    const egg = rollEgg('common', { element, eggLabel: 'First Flight Gift Egg' });
+    egg.hatch = FirstFlight.GIFT_EGG_HATCH;
+    state.sprites.push(egg);
+    flight.giftClaimed = true;
+    Sfx.win();
+    toast('Your gift egg is waiting in the Nest · tap to warm it', '🎁');
+    commit('flightGift', { spriteId: egg.id, element: egg.element });
+    return { ok: true, egg, element: egg.element };
+  },
+
+  flightBegin() {
+    const flight = firstFlightData();
+    if (!flight) return { ok: false, reason: 'missing' };
+    if (flight.startedAt) return { ok: false, reason: 'started' };
+    const progress = firstFlightProgress();
+    if (!progress || !progress.eligible) return { ok: false, reason: 'ineligible' };
+    flight.startedAt = Date.now();
+    commit('flightBegin');
+    return { ok: true, progress: firstFlightProgress() };
+  },
+
+  flightSkip() {
+    const flight = firstFlightData();
+    if (!flight) return { ok: false, reason: 'missing' };
+    if (flight.skipped) return { ok: false, reason: 'skipped' };
+    flight.skipped = true;
+    commit('flightSkip');
+    return { ok: true };
+  },
+
+  flightClaim() {
+    const flight = firstFlightData();
+    if (!flight) return { ok: false, reason: 'missing' };
+    if (flight.claimed) return { ok: false, reason: 'claimed' };
+    const progress = firstFlightProgress();
+    if (!progress || !progress.done) return { ok: false, reason: 'incomplete' };
+    if (!progress.eligible) return { ok: false, reason: 'ineligible' };
+    const reward = FirstFlight.REWARD;
+    const snackKey = typeof SNACK_KEYS !== 'undefined' && SNACK_KEYS.length ? pick(SNACK_KEYS) : null;
+    addCoinsRaw(reward.coins);
+    if (snackKey) addSnackRaw(snackKey, reward.snacks);
+    flight.claimed = true;
+    Sfx.win();
+    toast('First Flight complete · +' + reward.coins + ' coins', '🕊️');
+    commit('flightClaim', { coins: reward.coins, snack: snackKey });
+    return { ok: true, coins: reward.coins, snackKey };
   },
 
   claimTask(taskId, period = 'daily') {
@@ -2368,13 +3220,13 @@ const Actions = {
     if (task.claimed) return { ok: false, reason: 'claimed' };
     if (periodCounter(task, period) < task.goal) return { ok: false, reason: 'progress' };
     task.claimed = true;
-    const s = activeSprite();
-    const bonusCoins = s ? (spriteEffects(s).taskCoins || 0) : 0;
+    const active = activeSprite();
+    const bonusCoins = active && active.stage !== 'egg' && !active.retired ? (spriteEffects(active).taskCoins || 0) : 0;
     const totalReward = task.reward + bonusCoins;
     addCoinsRaw(totalReward);
     state.stats.tasksClaimed = (state.stats.tasksClaimed || 0) + 1;
     if (state.stats.tasksClaimed >= 10) unlockSecret('taskkeeper');
-    if (s) addXpRaw(s, task.xp || 15);
+    awardXpWithPartner(active, task.xp || 15);
     Sfx.coin();
     toast(`${period === 'daily' ? 'Task' : period === 'weekly' ? 'Weekly goal' : 'Monthly quest'} complete +${totalReward} coins${bonusCoins ? ` · pony +${bonusCoins}` : ''}`, '✅');
     commit('task', { taskId, period, reward: totalReward, bonusCoins });
@@ -2408,7 +3260,7 @@ const Actions = {
     const s = activeSprite();
     const bonusCoins = s ? (spriteEffects(s).checkinCoins || 0) : 0;
     const baseReward = firstToday ? 20 + Math.min(streak, 7) * 5 : 8 + Math.min(streak, 7) * 2;
-    const reward = Math.round(baseReward * (holiday?.coinMult || 1) * weeklyEventCoinMult()) + bonusCoins;
+    const reward = Math.round(baseReward * (typeof holidayCoinMult === 'function' ? holidayCoinMult() : (holiday?.coinMult || 1)) * weeklyEventCoinMult()) + bonusCoins;
     addCoinsRaw(reward);
     if (s) addXpRaw(s, firstToday ? 12 : 5);
     const snackKey = chance(firstToday ? 0.45 : 0.3) ? pick(SNACK_KEYS) : null;
@@ -2586,7 +3438,7 @@ const Actions = {
     const egg = rollEgg('wild', { element: key, eggLabel: `${ELEMENTS[key].name} ${holiday.name} Egg` });
     egg.hatch = 40;
     state.sprites.push(egg);
-    const coins = Math.round(80 * (holiday.coinMult || 1)) + 40;
+    const coins = Math.round(80 * (typeof holidayCoinMult === 'function' ? holidayCoinMult() : (holiday.coinMult || 1))) + 40;
     addCoinsRaw(coins);
     const snack = pick(SNACK_KEYS);
     addSnackRaw(snack, 1);
@@ -2667,6 +3519,17 @@ const Actions = {
   customize(id, patch) {
     const s = findSprite(id);
     if (!s) return;
+    /* Puffle colour variant, from the exact palette table. */
+    if (patch.puffleVariant !== undefined) {
+      const key = String(patch.puffleVariant || 'common');
+      const known = typeof window !== 'undefined' && window.LUMI_PUFFLE_VARIANTS && window.LUMI_PUFFLE_VARIANTS[key];
+      s.puffleVariant = known ? key : 'common';
+    }
+    /* Wardrobe slot for the baked Lumi garment (0-2). */
+    if (patch.garment !== undefined) {
+      const slot = Number(patch.garment);
+      s.garment = Number.isInteger(slot) ? Math.max(0, Math.min(5, slot)) : 0;
+    }
     if (patch.palette && (PALETTES[patch.palette] || patch.palette === 'native' || patch.palette === 'custom')) {
       s.palette = patch.palette;
     }
@@ -2679,16 +3542,73 @@ const Actions = {
       s.custom = Object.keys(clean).length ? clean : null;
       if (s.custom) s.palette = 'custom';
     }
+    if (patch.fur !== undefined) {
+      if (patch.fur === null) delete s.fur;
+      else if (typeof FUR_STYLES !== 'undefined' && FUR_STYLES[patch.fur] && (typeof furUnlocked !== 'function' || furUnlocked(patch.fur))) s.fur = patch.fur;
+    }
+    if (patch.hue !== undefined) {
+      const hue = Math.round(Number(patch.hue));
+      if (Number.isFinite(hue)) s.hue = ((hue % 360) + 360) % 360;
+    }
     if (patch.head && typeof HEAD_SHAPES !== 'undefined' && HEAD_SHAPES[patch.head]) s.head = patch.head;
     if (patch.shape && typeof BODY_SHAPES !== 'undefined' && BODY_SHAPES[patch.shape]) s.shape = patch.shape;
     if (patch.ears && typeof EAR_STYLES !== 'undefined' && EAR_STYLES[patch.ears]) s.ears = patch.ears;
+    if (patch.wings !== undefined) {
+      if (patch.wings === null || patch.wings === 'breed') delete s.wings;
+      else if (typeof WING_STYLES !== 'undefined' && WING_STYLES[patch.wings]) s.wings = patch.wings;
+    }
+    if (patch.wingColor !== undefined) {
+      const wing = safeHexColor(patch.wingColor, null);
+      if (wing) s.wingColor = wing; else delete s.wingColor;
+    }
+    if (patch.furTip !== undefined) {
+      const fTip = safeHexColor(patch.furTip, null);
+      if (fTip) s.furTip = fTip; else delete s.furTip;
+    }
+    if (patch.furAccent !== undefined) {
+      const fAcc = safeHexColor(patch.furAccent, null);
+      if (fAcc) s.furAccent = fAcc; else delete s.furAccent;
+    }
+    if (patch.furCover !== undefined) {
+      const fCover = Number(patch.furCover);
+      if (Number.isFinite(fCover)) s.furCover = Math.round(clamp(fCover, 0, 100));
+    }
     if (patch.hair && typeof HAIR_STYLES !== 'undefined' && HAIR_STYLES[patch.hair]) s.hair = patch.hair;
     if (patch.hat && typeof HAT_STYLES !== 'undefined' && HAT_STYLES[patch.hat]) s.hat = patch.hat;
     if (patch.scarf && typeof SCARF_STYLES !== 'undefined' && SCARF_STYLES[patch.scarf]) s.scarf = patch.scarf;
     if (patch.arms && typeof ARM_STYLES !== 'undefined' && ARM_STYLES[patch.arms]) s.arms = patch.arms;
     if (patch.legs && typeof LEG_STYLES !== 'undefined' && LEG_STYLES[patch.legs]) s.legs = patch.legs;
-    if (patch.eyes && typeof EYE_STYLES !== 'undefined' && EYE_STYLES[patch.eyes]) s.eyes = patch.eyes;
+    if (patch.eyes !== undefined) {
+      if (patch.eyes === null || patch.eyes === 'breed') delete s.eyes;
+      else if (typeof EYE_STYLES !== 'undefined' && EYE_STYLES[patch.eyes]) s.eyes = patch.eyes;
+    }
+    if (patch.mouth !== undefined) {
+      if (patch.mouth === null || patch.mouth === 'breed') delete s.mouth;
+      else if (typeof MOUTH_STYLES !== 'undefined' && MOUTH_STYLES[patch.mouth]) s.mouth = patch.mouth;
+    }
+    if (patch.iris !== undefined) {
+      const iris = safeHexColor(patch.iris, null);
+      if (iris) s.iris = iris;
+      else delete s.iris;
+    }
+    /* A customized face gets its own generated sheet, so the chosen eyes,
+       mouth and iris are drawn instead of a baked face. Clearing all three
+       returns the pet to the painted atlas. */
+    if (patch.eyes !== undefined || patch.mouth !== undefined || patch.iris !== undefined) {
+      const hasEyes = s.eyes && s.eyes !== 'breed' && s.eyes !== 'classic' && typeof EYE_STYLES !== 'undefined' && !!EYE_STYLES[s.eyes];
+      const hasMouth = s.mouth && s.mouth !== 'breed';
+      if (hasEyes || hasMouth || s.iris) s.faceCustom = true;
+      else delete s.faceCustom;
+    }
     if (patch.nose && typeof NOSE_STYLES !== 'undefined' && NOSE_STYLES[patch.nose]) s.nose = patch.nose;
+    if (patch.skin !== undefined) {
+      const skin = String(patch.skin || '');
+      const form = skin.indexOf('lumi:') === 0 && typeof LUMI_SHEET_FORMS !== 'undefined' && LUMI_SHEET_FORMS[skin.slice(5)] ? skin.slice(5) : null;
+      s.skin = form ? `lumi:${form}` : null;
+      state.lumiSkins = state.lumiSkins && typeof state.lumiSkins === 'object' ? state.lumiSkins : {};
+      if (form) state.lumiSkins[s.id] = form;
+      else delete state.lumiSkins[s.id];
+    }
     if (patch.pattern && PATTERNS[patch.pattern]) s.pattern = patch.pattern;
     if (patch.accessory && ACCESSORIES[patch.accessory]) s.accessory = patch.accessory;
     if (patch.breed && BREEDS[patch.breed] && s.stage !== 'egg') s.breed = patch.breed;
@@ -2698,6 +3618,205 @@ const Actions = {
       s.hybridParents = null;
     }
     commit('customize', { spriteId: id });
+  },
+
+  /* Saves the family-sheet look on one sprite. Style and cosmetic use the same
+     per-sprite fields as the Studio; finish is guarded by the permanent
+     ownership rule above. */
+  applyPuffleLook(id, look = {}) {
+    const sprite = findSprite(id);
+    if (!sprite || sprite.stage === 'egg') return { ok: false, reason: 'sprite' };
+    const next = {};
+    if (look.puffleVariant !== undefined) {
+      const key = String(look.puffleVariant || '');
+      const table = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANTS : null;
+      if (!table || !table[key]) return { ok: false, reason: 'style' };
+      next.puffleVariant = key;
+    }
+    if (look.accessory !== undefined) {
+      const key = String(look.accessory || 'none');
+      if (key !== 'none' && !ACCESSORIES[key]) return { ok: false, reason: 'accessory' };
+      next.accessory = key;
+    }
+    if (look.finish !== undefined) {
+      const key = String(look.finish || '');
+      if (key && !FINISHES[key]) return { ok: false, reason: 'finish' };
+      const forced = ELEMENTS[sprite.element]?.forcedVariant;
+      const forcedFinish = forced && FINISHES[forced] ? forced : null;
+      if (forcedFinish && key !== forcedFinish) {
+        return { ok: false, reason: 'forced', finish: forcedFinish };
+      }
+      if (key && !finishIsOwned(key)) return { ok: false, reason: 'locked', finish: key };
+      next.variant = key || null;
+    }
+    Object.assign(sprite, next);
+    commit('puffleLook', { spriteId: id, ...next });
+    return { ok: true, sprite, look: { ...next } };
+  },
+
+  /* Wears a whole matching look: the custom outfit carries the set's colours,
+     while sprite.wardrobeLook remembers which collection and effects are on.
+     `target` dresses the Sprite, the Puffle or both; each half keeps its own
+     cloth and piece list, so a matching set really is two outfits. */
+  wearLook(data = {}) {
+    const sprite = findSprite(data.spriteId) || activeSprite();
+    if (!sprite || sprite.stage === 'egg') return { ok: false, reason: 'sprite' };
+    const target = data.target === 'puffle' || data.target === 'both' ? data.target : 'sprite';
+    const name = String(data.name || 'Look').trim().slice(0, 24) || 'Look';
+    const payload = {
+      name,
+      style: CUSTOM_CLOTH_STYLES[data.style] ? data.style : 'cape',
+      pattern: CUSTOM_CLOTH_PATTERNS[data.pattern] ? data.pattern : 'plain',
+      primary: safeHexColor(data.primary, '#8b7bff'),
+      secondary: safeHexColor(data.secondary, '#ffd166'),
+      stitch: 'medium',
+    };
+    let cloth = null;
+    if (target !== 'puffle') {
+      cloth = (state.customClothes || []).find((entry) => entry.name.toLowerCase() === name.toLowerCase()) || null;
+      if (cloth) {
+        const updated = Actions.updateCustomClothes(cloth.id, payload);
+        if (!updated.ok) return updated;
+        cloth = updated.cloth;
+      } else {
+        const made = Actions.addCustomClothes(payload);
+        if (!made.ok) return made;
+        cloth = made.cloth;
+      }
+      sprite.outfit = cloth.id;
+      sprite.wardrobeLook = {
+        setId: data.setId || null,
+        pieces: Array.isArray(data.pieces) ? data.pieces.filter((piece) => typeof piece === 'string').slice(0, 16) : [],
+        colors: {
+          primary: payload.primary,
+          secondary: payload.secondary,
+          glow: safeHexColor(data.glow, '#bde8ff'),
+          particle: safeHexColor(data.particle, '#ffe58a'),
+        },
+        effects: Array.isArray(data.effects) ? data.effects.slice(0, 12) : [],
+        photo: data.photo || null,
+        at: Date.now(),
+      };
+    }
+    let puffleCloth = null;
+    if (target !== 'sprite') {
+      const puffle = data.puffle && typeof data.puffle === 'object' ? data.puffle : {};
+      const puffleName = String(puffle.name || `${name} Pufflea`).trim().slice(0, 24) || `${name} Pufflea`;
+      const pufflePayload = {
+        name: puffleName,
+        style: CUSTOM_CLOTH_STYLES[puffle.style] ? puffle.style : payload.style,
+        pattern: CUSTOM_CLOTH_PATTERNS[puffle.pattern] ? puffle.pattern : payload.pattern,
+        primary: safeHexColor(puffle.primary, payload.secondary),
+        secondary: safeHexColor(puffle.secondary, payload.primary),
+        stitch: 'medium',
+      };
+      puffleCloth = (state.customClothes || []).find((entry) => entry.name.toLowerCase() === puffleName.toLowerCase()) || null;
+      if (puffleCloth) {
+        const updated = Actions.updateCustomClothes(puffleCloth.id, pufflePayload);
+        if (!updated.ok) return updated;
+        puffleCloth = updated.cloth;
+      } else {
+        const made = Actions.addCustomClothes(pufflePayload);
+        if (!made.ok) return made;
+        puffleCloth = made.cloth;
+      }
+      sprite.puffleOutfit = puffleCloth.id;
+      sprite.puffleWardrobeLook = normalizePuffleLook({
+        setId: data.setId || puffle.setId || null,
+        name: puffleName,
+        clothId: puffleCloth.id,
+        style: pufflePayload.style,
+        pattern: pufflePayload.pattern,
+        colors: {
+          primary: pufflePayload.primary,
+          secondary: pufflePayload.secondary,
+        },
+        effects: Array.isArray(puffle.effects) ? puffle.effects : data.effects,
+        pieces: Array.isArray(puffle.pieces) ? puffle.pieces : [],
+        at: Date.now(),
+      });
+    }
+    commit('wardrobeLook', { spriteId: sprite.id, clothId: cloth ? cloth.id : null, puffleClothId: puffleCloth ? puffleCloth.id : null, target });
+    return { ok: true, cloth, puffleCloth, spriteId: sprite.id, target };
+  },
+
+  saveLook(data = {}) {
+    const look = normalizeLook({ ...data, id: uid('look'), createdAt: Date.now() });
+    if (!look.name) return { ok: false, reason: 'name' };
+    state.looks = state.looks || [];
+    state.looks.unshift(look);
+    state.looks = state.looks.slice(0, 40);
+    commit('look', { id: look.id });
+    return { ok: true, look };
+  },
+
+  /* One tap: clothes, colours, effects and the home theme the look was saved in. */
+  applyLook(id) {
+    const look = (state.looks || []).find((entry) => entry.id === id);
+    if (!look) return { ok: false, reason: 'missing' };
+    /* A saved mixed look follows the builder's pair rule even when no Pufflea
+       pieces were saved: wearing it always replaces the companion's outfit,
+       so an older collection cannot remain on the other half. */
+    const mixed = look.setId === 'mixed';
+    const paired = !!look.puffle || mixed;
+    const worn = Actions.wearLook({
+      spriteId: look.spriteId || state.activeId,
+      name: look.name,
+      style: look.style,
+      pattern: look.pattern,
+      primary: look.colors.primary,
+      secondary: look.colors.secondary,
+      glow: look.colors.glow,
+      particle: look.colors.particle,
+      effects: look.effects,
+      setId: look.setId,
+      pieces: Array.isArray(look.pieces) ? look.pieces : [],
+      puffle: look.puffle ? {
+        name: look.puffle.name,
+        style: look.puffle.style,
+        pattern: look.puffle.pattern,
+        primary: look.puffle.colors.primary,
+        secondary: look.puffle.colors.secondary,
+        effects: look.puffle.effects,
+        pieces: look.puffle.pieces,
+        setId: look.puffle.setId,
+      } : mixed ? {
+        setId: 'mixed',
+        name: 'Mixed Pufflea',
+        style: look.style,
+        pattern: look.pattern,
+        primary: look.colors.secondary,
+        secondary: look.colors.primary,
+        effects: look.effects,
+        pieces: [],
+      } : null,
+      target: paired ? 'both' : 'sprite',
+      photo: look.photo,
+    });
+    if (!worn.ok) return worn;
+    /* A Sprite-only saved look still clears the companion's old wardrobe, so
+       applying it can never leave the pair split across collections. */
+    if (!paired) {
+      const paired = findSprite(worn.spriteId || look.spriteId || state.activeId) || activeSprite();
+      if (paired) {
+        paired.puffleOutfit = null;
+        paired.puffleWardrobeLook = null;
+      }
+    }
+    if (look.scene && SCENES[look.scene]) state.theme.scene = look.scene;
+    if (look.weather === 'off' || (look.weather && typeof WEATHERS !== 'undefined' && WEATHERS[look.weather])) {
+      state.world.weather = look.weather;
+    }
+    commit('lookApplied', { id: look.id, spriteId: worn.spriteId });
+    return { ok: true, look, ...worn };
+  },
+
+  deleteLook(id) {
+    const before = (state.looks || []).length;
+    state.looks = (state.looks || []).filter((look) => look.id !== id);
+    if (state.looks.length === before) return { ok: false, reason: 'missing' };
+    commit('look', { removed: id });
+    return { ok: true };
   },
 
   addCustomClothes(data = {}) {
@@ -2769,6 +3888,9 @@ const Actions = {
     if (!name) return { ok: false, reason: 'name' };
     const scene = normalizeCustomScene({ ...data, id: uid('scene') });
     registerCustomScene(scene);
+    /* The new scene joins the ring, so its two neighbour transitions are built
+       now rather than on the first travel into it. */
+    if (typeof syncSceneTransitions === 'function') syncSceneTransitions();
     state.customScenes = state.customScenes || [];
     state.customScenes.unshift(scene);
     state.unlockedScenes = Array.from(new Set([...(state.unlockedScenes || []), scene.id]));
@@ -2797,6 +3919,11 @@ const Actions = {
   },
 
   setTheme(patch) {
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'titleImage')
+        && typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.titleImageLimit === 'function'
+        && String(patch.titleImage || '').length > SaveIntegrity.titleImageLimit().maxStoredChars) {
+      return { ok: false, reason: 'title-image-too-large' };
+    }
     const previousScene = state.theme && state.theme.scene;
     let travelled = false;
     state.theme = { ...state.theme, ...patch };
@@ -2812,6 +3939,9 @@ const Actions = {
     if (travelled) {
       state.stats.travels = (Number(state.stats.travels) || 0) + 1;
       addCoinsRaw(TRAVEL_COINS);
+      if (previousScene && typeof queueSceneTransition === 'function') {
+        queueSceneTransition(previousScene, state.theme.scene);
+      }
     }
     commit('theme');
     if (travelled) return { ok: true, coins: TRAVEL_COINS, travels: state.stats.travels, scene: state.theme.scene };
@@ -3009,6 +4139,70 @@ const Actions = {
     return { ok: true, upgrade: up };
   },
 
+
+  buySpeciesHomeTier(spriteId, tierId) {
+    const s = findSprite(spriteId);
+    const def = typeof speciesHomeDef === 'function' ? speciesHomeDef(s && s.element) : null;
+    if (!s || !def) return { ok: false, reason: 'sprite' };
+    const index = def.tiers.findIndex((t) => t.id === tierId);
+    if (index < 0) return { ok: false, reason: 'missing' };
+    const rec = { tier: def.tiers[0].id, taps: {}, ...(state.speciesHomes?.[spriteId] || {}) };
+    if (def.tiers.findIndex((t) => t.id === rec.tier) < 0) rec.tier = def.tiers[0].id;
+    const owned = Math.max(0, def.tiers.findIndex((t) => t.id === rec.tier));
+    if (index <= owned) return { ok: false, reason: 'owned' };
+    if (index !== owned + 1) return { ok: false, reason: 'requires' };
+    const tier = def.tiers[index];
+    if (state.coins < tier.price) return { ok: false, reason: 'coins', need: tier.price - state.coins };
+    state.coins -= tier.price;
+    state.stats.spent = (state.stats.spent || 0) + tier.price;
+    state.speciesHomes = { ...(state.speciesHomes || {}), [spriteId]: { ...rec, tier: tier.id } };
+    commit('speciesHome', { spriteId, element: s.element, tier: tier.id, price: tier.price });
+    return { ok: true, tier };
+  },
+
+  tapSpeciesHome(spriteId, tapId) {
+    const s = findSprite(spriteId);
+    const def = typeof speciesHomeDef === 'function' ? speciesHomeDef(s && s.element) : null;
+    if (!s || !def) return { ok: false, reason: 'sprite' };
+    if (!s.atHome) return { ok: false, reason: 'home' };
+    const tap = def.taps[tapId];
+    if (!tap) return { ok: false, reason: 'missing' };
+    const rec = { tier: def.tiers[0].id, taps: {}, ...(state.speciesHomes?.[spriteId] || {}) };
+    rec.taps = { ...(rec.taps || {}) };
+    if (def.tiers.findIndex((t) => t.id === rec.tier) < 0) rec.tier = def.tiers[0].id;
+    const left = Math.max(0, (Number(rec.taps[tapId]) || 0) + tap.cooldown - Date.now());
+    if (left > 0) return { ok: false, reason: 'cooldown', wait: left };
+    const tier = def.tiers.find((t) => t.id === rec.tier) || def.tiers[0];
+    const garden = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('garden', s) : 1;
+    const coins = Math.round((Number(tier.tapCoins) || 10) * (tap.coins || 1) * garden);
+    addCoinsRaw(coins);
+    s.needs.hunger = clamp(s.needs.hunger + (tap.hunger || 0));
+    s.needs.joy = clamp(s.needs.joy + (tap.joy || 0));
+    if (tap.xp) addXpRaw(s, tap.xp);
+    addBondRaw(s, 1);
+    state.stats.games = (state.stats.games || 0) + 1;
+    rec.taps[tapId] = Date.now();
+    state.speciesHomes = { ...(state.speciesHomes || {}), [spriteId]: rec };
+    commit('speciesHomeTap', { spriteId, tapId, element: s.element, coins });
+    return { ok: true, coins, name: tap.name, hunger: tap.hunger || 0, joy: tap.joy || 0 };
+  },
+
+  /* Legacy entry points used by the first slice. */
+  buyLeafHomeTier(spriteId, tierId) { return this.buySpeciesHomeTier(spriteId, tierId); },
+  tapLeafHome(spriteId, tapId) { return this.tapSpeciesHome(spriteId, tapId); },
+
+  toggleFurnitureFavorite(id) {
+    if (typeof HOME_UPGRADES === 'undefined') return { ok: false, reason: 'missing' };
+    const free = typeof freeDecorPiece === 'function' ? freeDecorPiece(id) : null;
+    if (!HOME_UPGRADES[id] && !free) return { ok: false, reason: 'missing' };
+    const list = Array.isArray(state.furnitureFavorites) ? state.furnitureFavorites.slice() : [];
+    const at = list.indexOf(id);
+    if (at >= 0) list.splice(at, 1); else list.push(id);
+    state.furnitureFavorites = list;
+    commit('furnitureFavorite', { id, favorite: at < 0 });
+    return { ok: true, favorite: at < 0 };
+  },
+
   setRoomTheme(id) {
     if (typeof HOME_ROOM_THEME_KEYS === 'undefined' || !HOME_ROOM_THEME_KEYS.includes(id)) return { ok: false, reason: 'missing' };
     state.roomTheme = id;
@@ -3073,6 +4267,83 @@ const Actions = {
     return { ok: true, ...next };
   },
 
+  /* A preset snapshots every piece's spot and tucked-away state, so applying
+     one restores the whole room rather than merging into the current layout. */
+  saveRoomPreset(name, opts = {}) {
+    const layout = {};
+    Object.entries(state.roomLayout && typeof state.roomLayout === 'object' ? state.roomLayout : {}).forEach(([id, raw]) => {
+      if (!/^[a-z][a-zA-Z0-9_]{1,30}$/.test(id) || !raw || typeof raw !== 'object') return;
+      layout[id] = {
+        spot: Math.max(0, Math.min(2, Math.round(Number(raw.spot) || 0))),
+        hidden: !!raw.hidden,
+      };
+    });
+    if (!Object.keys(layout).length) return { ok: false, reason: 'empty' };
+    const presets = Array.isArray(state.roomPresets) ? state.roomPresets.slice() : [];
+    const trimmed = typeof name === 'string' ? name.trim().slice(0, 24) : '';
+    /* Overwriting keeps the slot (and its name) and swaps the snapshot, so a
+       room can be re-saved under an existing layout instead of running out of
+       the eight slots. */
+    const overwriteId = opts && typeof opts.overwriteId === 'string' ? opts.overwriteId : '';
+    if (overwriteId) {
+      const index = presets.findIndex((entry) => entry && entry.id === overwriteId);
+      if (index < 0) return { ok: false, reason: 'missing' };
+      const existing = presets[index];
+      const preset = { ...existing, name: trimmed || existing.name, savedAt: Date.now(), layout };
+      presets[index] = preset;
+      state.roomPresets = presets;
+      commit('roomPresetOverwrite', { id: preset.id, pieces: Object.keys(layout).length });
+      return { ok: true, preset, overwrote: true };
+    }
+    if (presets.length >= 8) return { ok: false, reason: 'full' };
+    const preset = {
+      id: `preset_${Date.now().toString(36)}`,
+      name: trimmed || `Layout ${presets.length + 1}`,
+      savedAt: Date.now(),
+      layout,
+    };
+    state.roomPresets = [...presets, preset];
+    commit('roomPresetSave', { id: preset.id, pieces: Object.keys(layout).length });
+    return { ok: true, preset };
+  },
+
+  renameRoomPreset(id, name) {
+    const trimmed = typeof name === 'string' ? name.trim().slice(0, 24) : '';
+    if (!trimmed) return { ok: false, reason: 'empty' };
+    const presets = Array.isArray(state.roomPresets) ? state.roomPresets.slice() : [];
+    const index = presets.findIndex((entry) => entry && entry.id === id);
+    if (index < 0) return { ok: false, reason: 'missing' };
+    presets[index] = { ...presets[index], name: trimmed };
+    state.roomPresets = presets;
+    commit('roomPresetRename', { id, name: trimmed });
+    return { ok: true, preset: presets[index] };
+  },
+
+  applyRoomPreset(id) {
+    const preset = (Array.isArray(state.roomPresets) ? state.roomPresets : []).find((entry) => entry && entry.id === id);
+    if (!preset) return { ok: false, reason: 'missing' };
+    const layout = {};
+    Object.entries(preset.layout && typeof preset.layout === 'object' ? preset.layout : {}).forEach(([pieceId, raw]) => {
+      if (!/^[a-z][a-zA-Z0-9_]{1,30}$/.test(pieceId) || !raw || typeof raw !== 'object') return;
+      layout[pieceId] = {
+        spot: Math.max(0, Math.min(2, Math.round(Number(raw.spot) || 0))),
+        hidden: !!raw.hidden,
+      };
+    });
+    state.roomLayout = layout;
+    commit('roomPresetApply', { id, pieces: Object.keys(layout).length });
+    return { ok: true, preset };
+  },
+
+  deleteRoomPreset(id) {
+    const presets = Array.isArray(state.roomPresets) ? state.roomPresets : [];
+    const next = presets.filter((entry) => entry && entry.id !== id);
+    if (next.length === presets.length) return { ok: false, reason: 'missing' };
+    state.roomPresets = next;
+    commit('roomPresetDelete', { id });
+    return { ok: true };
+  },
+
   housePlay(houseId, activity = 'chase', score = 0) {
     const house = state.houses && state.houses[houseId];
     if (!house) return { ok: false, reason: 'missing' };
@@ -3093,8 +4364,9 @@ const Actions = {
     const coins = 8 + Math.floor(hits / 2);
     addCoinsRaw(coins);
     state.stats.games = (Number(state.stats.games) || 0) + 1;
-    commit('houseBond', { houseId, activity, score: hits });
-    return { ok: true, bond: bondGain, coins, joy: 10, score: hits, names: members.map((m) => displayName(m)).join(' & ') };
+    const storyChapters = syncHouseStory(house);
+    commit('houseBond', { houseId, activity, score: hits, storyChapters: storyChapters.length });
+    return { ok: true, bond: bondGain, coins, joy: 10, score: hits, names: members.map((m) => displayName(m)).join(' & '), storyChapters };
   },
 
   claimBiomeQuest(sceneKey, opts = {}) {
@@ -3142,8 +4414,9 @@ const Actions = {
       m.needs.joy = clamp(m.needs.joy + 6);
     });
     addCoinsRaw(6);
-    commit('houseBond', { houseId });
-    return { ok: true, bond: 8, coins: 6, names: members.map((m) => displayName(m)).join(' & ') };
+    const storyChapters = syncHouseStory(house);
+    commit('houseBond', { houseId, storyChapters: storyChapters.length });
+    return { ok: true, bond: 8, coins: 6, names: members.map((m) => displayName(m)).join(' & '), storyChapters };
   },
 
   setClimate(key) {
@@ -3153,10 +4426,39 @@ const Actions = {
   },
 
   setWeather(key) {
-    const weather = key && WEATHERS[key] ? key : null;
-    state.world = { ...(state.world || {}), weather };
-    commit('world', { weather });
+    /* 'off' is a real choice, not Auto: it keeps the climate and season but
+       suppresses every weather effect until a sky is picked again. */
+    const weather = key === 'off' ? 'off' : key && WEATHERS[key] ? key : null;
+    /* Picking a sky by hand ends the event that was tinting the stage. */
+    state.world = { ...(state.world || {}), weather, eventPreset: null };
+    commit('world', { weather, eventPreset: null });
     return { ok: true, weather };
+  },
+
+  applyEventPreset(key) {
+    const preset = key && typeof EVENT_PRESETS !== 'undefined' ? EVENT_PRESETS[key] : null;
+    if (!preset) return { ok: false, reason: 'missing' };
+    /* Each press files the badge on the shelf; repeats bump the count instead
+       of adding a duplicate slot. */
+    const now = Date.now();
+    const badges = Array.isArray(state.world?.badges) ? state.world.badges.map((badge) => ({ ...badge })) : [];
+    const existing = badges.find((badge) => badge && badge.key === preset.key);
+    if (existing) {
+      existing.count = (Number(existing.count) || 1) + 1;
+      existing.last = now;
+      if (!existing.first) existing.first = now;
+    } else {
+      badges.push({ key: preset.key, count: 1, first: now, last: now });
+    }
+    state.world = { ...(state.world || {}), weather: preset.weather, eventPreset: preset.key, badges };
+    commit('world', { weather: preset.weather, eventPreset: preset.key, badges });
+    return { ok: true, preset, badge: badges.find((badge) => badge.key === preset.key) };
+  },
+
+  clearEventPreset() {
+    state.world = { ...(state.world || {}), eventPreset: null };
+    commit('world', { eventPreset: null });
+    return { ok: true };
   },
 
   setSeason(key) {
@@ -3170,13 +4472,28 @@ const Actions = {
     const inc = typeof INCUBATOR_TYPES !== 'undefined' ? INCUBATOR_TYPES[key] : null;
     if (!inc) return { ok: false, reason: 'missing' };
     const st = getIncubatorState();
-    if (st[key]) return { ok: true, already: true, key };
+    const previousActive = st.active;
+    if (st[key]) return { ok: true, already: true, key, cost: 0, previousActive };
     if (state.coins < (inc.cost || 0)) return { ok: false, reason: 'coins' };
     if (inc.cost) addCoinsRaw(-inc.cost);
     st[key] = true;
     st.active = key;
     commit('incubator', { key, cost: inc.cost || 0 });
-    return { ok: true, key };
+    return { ok: true, key, cost: inc.cost || 0, previousActive };
+  },
+
+  undoIncubatorPurchase(key, cost, previousActive) {
+    const inc = typeof INCUBATOR_TYPES !== 'undefined' ? INCUBATOR_TYPES[key] : null;
+    if (!inc) return { ok: false, reason: 'missing' };
+    const st = getIncubatorState();
+    if (!st[key]) return { ok: false, reason: 'changed' };
+    st[key] = false;
+    if (st.active === key) {
+      st.active = previousActive && INCUBATOR_TYPES[previousActive] && st[previousActive] ? previousActive : 'warm';
+    }
+    refundCoinsRaw(cost);
+    commit('undoIncubatorPurchase', { key, cost: Number(cost) || 0, active: st.active });
+    return { ok: true, key, coins: Number(cost) || 0 };
   },
 
   setIncubator(key) {
@@ -3289,7 +4606,15 @@ const Actions = {
      scratch (eggs, sprites, unlocks, streaks, journal), so the player picks a
      starter egg again with the coins they already earned still in their pocket. */
   reset() {
+    if (typeof savesLocked === 'function' && savesLocked()) {
+      if (typeof toast === 'function') toast('Finish save recovery before starting over.', '🩺');
+      return;
+    }
+    /* Lock the old Hollow's saves before reloading: pagehide/beforeunload would
+       otherwise write it back over the fresh save and undo the reset. */
+    if (typeof lockSaves === 'function') lockSaves();
     const banked = Math.max(0, Math.floor(Number(state.coins) || 0));
+    if (typeof CoinBank !== 'undefined') CoinBank.keep(banked);
     const fresh = freshState();
     fresh.coins = banked;
     state.coins = banked;
@@ -3406,6 +4731,7 @@ function tick(force = false) {
     const fx = spriteEffects(s);
     const wx = weatherEffects(s);
     const globalDecay = fx.decay || 1;
+    const comfort = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('comfort', s) : 1;
     if (s.asleep) {
       if (t >= (s.sleepUntil || 0)) {
         finishSleep(s);
@@ -3417,10 +4743,10 @@ function tick(force = false) {
       }
       return;
     }
-    s.needs.hunger = clamp(s.needs.hunger - 0.42 * min * (breed.hungerMod || 1) * (fx.hungerDecay || 1) * wx.hunger * globalDecay);
-    s.needs.energy = clamp(s.needs.energy - 0.3 * min * (breed.energyMod || 1) * (fx.energyDecay || 1) * wx.energy * globalDecay);
-    s.needs.joy = clamp(s.needs.joy - 0.38 * min * (breed.joyMod || 1) * (fx.joyDecay || 1) * wx.joy * globalDecay);
-    s.needs.clean = clamp(s.needs.clean - 0.2 * min * (breed.cleanMod || 1) * (fx.cleanDecay || 1) * wx.clean * globalDecay);
+    s.needs.hunger = clamp(s.needs.hunger - 0.42 * min * (breed.hungerMod || 1) * (fx.hungerDecay || 1) * wx.hunger * globalDecay * comfort);
+    s.needs.energy = clamp(s.needs.energy - 0.3 * min * (breed.energyMod || 1) * (fx.energyDecay || 1) * wx.energy * globalDecay * comfort);
+    s.needs.joy = clamp(s.needs.joy - 0.38 * min * (breed.joyMod || 1) * (fx.joyDecay || 1) * wx.joy * globalDecay * comfort);
+    s.needs.clean = clamp(s.needs.clean - 0.2 * min * (breed.cleanMod || 1) * (fx.cleanDecay || 1) * wx.clean * globalDecay * comfort);
     const avg = (s.needs.hunger + s.needs.energy + s.needs.joy + s.needs.clean) / 4;
     if (avg < 30) s.bond = clamp(s.bond - 0.04 * min);
     changed = true;
@@ -3441,6 +4767,11 @@ function tick(force = false) {
       const names = members.map((m) => displayName(m)).join(' & ');
       toast(`${names} share a house bond! +10 coins · house bond ${Math.floor(house.bond)}.`, '💞');
     }
+    const storyChapters = syncHouseStory(house);
+    if (storyChapters.length) {
+      const chapter = storyChapters[0];
+      toast(`📖 ${chapter.chapterName} unlocked for ${chapter.houseName}. ${chapter.keepsake.icon} ${chapter.keepsake.name} joins the Story shelf.`, '📖');
+    }
     changed = true;
   });
   if (woke.length && sec < 180) {
@@ -3458,5 +4789,11 @@ function tick(force = false) {
 
 function applyTheme() {
   setThemeVars(state.theme);
+  /* The calm setting is a document-level class so the CSS can stop the idle
+     bob, the drifting motes and the ambient orbs without touching the art. */
+  const calm = state.theme.motion === 'calm';
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.classList.toggle('reduce-motion', calm);
+  }
   if (typeof refreshBiomeAmbience === 'function') refreshBiomeAmbience();
 }

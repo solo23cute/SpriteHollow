@@ -177,7 +177,6 @@ function rosterScreen(root) {
   let activeTab = 0;
   let activeFilter = -1;
   let query = '';
-  let limit = 24;
 
   root.innerHTML = `
     <div class="screen-head">
@@ -206,7 +205,6 @@ function rosterScreen(root) {
     <div class="section-title"><h2 data-roster-title>Roster</h2><span data-roster-count></span></div>
     <div class="roster-grid" data-roster-grid></div>
     <div class="card empty-state roster-empty" data-roster-empty hidden></div>
-    <button class="btn btn-soft btn-block" data-roster-more hidden style="margin-top:12px"></button>
     <p class="tiny muted" style="text-align:center;margin:14px 4px 0;line-height:1.5">Tap any card for its gene, Titan, habitats, hybrids, and species article.</p>`;
 
   const tabsBox = root.querySelector('[data-roster-tabs]');
@@ -216,7 +214,11 @@ function rosterScreen(root) {
   const filterCount = root.querySelector('[data-roster-filter-count]');
   const grid = root.querySelector('[data-roster-grid]');
   const empty = root.querySelector('[data-roster-empty]');
-  const more = root.querySelector('[data-roster-more]');
+  const lazyGrid = new LazyGrid(grid, { batchSize: 24, rootMargin: '700px 0px' });
+  grid.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-roster-key]') : null;
+    if (button) openWikiArticle(button.dataset.rosterKey);
+  });
   const title = root.querySelector('[data-roster-title]');
   const count = root.querySelector('[data-roster-count]');
   const ownedEl = root.querySelector('[data-roster-owned]');
@@ -247,7 +249,7 @@ function rosterScreen(root) {
       pattern: 'plain', palette: 'native', accessory: 'none', name: el.name, level: 3, size: 'standard',
     };
     return `<button class="roster-card ${owned ? 'is-owned' : ''} ${active ? 'is-active' : ''}" data-roster-key="${key}" style="--rc:${el.primary}" aria-label="${esc(el.name)}${owned ? ', owned' : ''}">
-      <span class="rc-art">${spriteSVG(sample, { expr: 'happy' })}</span>
+      <span class="rc-art">${spriteSVG(sample, { expr: 'happy', still: true })}</span>
       <span class="rc-copy"><b>${esc(el.name)}</b><span class="rc-meta">${esc(tab.subtitle(el))}</span><span class="rc-gene">${power.icon} ${esc(power.name)}</span></span>
       ${owned ? '<span class="rc-state">✓ owned</span>' : ''}
     </button>`;
@@ -267,7 +269,6 @@ function rosterScreen(root) {
       return q.split(/\s+/).filter(Boolean).every((part) => haystack.includes(part));
     };
     const list = base.filter(matches);
-    const shown = list.slice(0, limit);
 
     tabsBox.innerHTML = tabs.map((item, index) => {
       const itemOwned = item.keys.filter((key) => owned.has(key)).length;
@@ -280,9 +281,13 @@ function rosterScreen(root) {
     search.placeholder = tab.hint;
     filterLabel.textContent = `Filter by ${tab.filterNoun}`;
     filterCount.textContent = `${tab.filters.length} ${tab.filterNoun === 'family' ? 'families' : `${tab.filterNoun}s`}`;
+    /* Families you already collect lead the strip; untouched families keep
+       their roster order behind them. */
+    const filterRows = tab.filters
+      .map((item, index) => ({ item, index, owned: item.keys.filter((key) => owned.has(key)).length }))
+      .sort((a, b) => b.owned - a.owned || a.index - b.index);
     filterBox.innerHTML = `<button class="chip roster-filter ${activeFilter < 0 ? 'on' : ''}" data-roster-filter="-1">${tab.allLabel} <b>${tab.showOwned ? `${tab.keys.filter((key) => owned.has(key)).length}/${tab.keys.length}` : tab.keys.length}</b></button>` +
-      tab.filters.map((item, index) => {
-        const filterOwned = item.keys.filter((key) => owned.has(key)).length;
+      filterRows.map(({ item, index, owned: filterOwned }) => {
         const shownCount = tab.showOwned ? `${filterOwned}/${item.keys.length}` : item.keys.length;
         return `<button class="chip roster-filter ${activeFilter === index ? 'on' : ''}" data-roster-filter="${index}">${item.icon} ${esc(item.label)} <b>${shownCount}</b></button>`;
       }).join('');
@@ -291,8 +296,7 @@ function rosterScreen(root) {
       showProgress.hidden = !tab.progressRows;
       if (tab.progressRows) {
         showProgress.innerHTML = `<div class="rsp-head"><b>${tab.label} show progress</b><span>${tab.keys.filter((key) => owned.has(key)).length} / ${tab.keys.length} owned</span></div>` +
-          tab.filters.map((item, index) => {
-            const filterOwned = item.keys.filter((key) => owned.has(key)).length;
+          filterRows.map(({ item, index, owned: filterOwned }) => {
             const pct = Math.round((filterOwned / Math.max(1, item.keys.length)) * 100);
             return `<button class="rsp-row ${activeFilter === index ? 'on' : ''}" data-roster-progress-filter="${index}">
               <span class="rsp-name">${item.icon} ${esc(item.label)}</span>
@@ -310,19 +314,15 @@ function rosterScreen(root) {
     totalEl.textContent = `${Math.round((ownedBase / Math.max(1, base.length)) * 100)}%`;
     progress.style.width = `${(ownedBase / Math.max(1, base.length)) * 100}%`;
 
-    grid.innerHTML = shown.map((key) => cardHTML(tab, key, owned.has(key))).join('');
+    lazyGrid.reset(list, (key) => cardHTML(tab, key, owned.has(key)));
     empty.hidden = list.length !== 0;
     empty.innerHTML = `<div style="font-size:30px">🫧</div><p>No ${tab.noun} match${q ? ` “${esc(query.trim())}”` : ' this filter'}.</p><button class="btn btn-soft btn-sm" data-roster-clear style="margin-top:10px">Clear search and filters</button>`;
-    const left = list.length - shown.length;
-    more.hidden = left <= 0;
-    more.textContent = left > 0 ? `Show ${Math.min(24, left)} more · ${left} left` : '';
 
     tabsBox.querySelectorAll('[data-roster-tab]').forEach((button) => {
       button.addEventListener('click', () => {
         activeTab = Number(button.dataset.rosterTab);
         activeFilter = -1;
         query = '';
-        limit = 24;
         search.value = '';
         paint();
         Sfx.click();
@@ -331,7 +331,6 @@ function rosterScreen(root) {
     filterBox.querySelectorAll('[data-roster-filter]').forEach((button) => {
       button.addEventListener('click', () => {
         activeFilter = Number(button.dataset.rosterFilter);
-        limit = 24;
         paint();
         Sfx.click();
       });
@@ -339,32 +338,23 @@ function rosterScreen(root) {
     showProgress.querySelectorAll('[data-roster-progress-filter]').forEach((button) => {
       button.addEventListener('click', () => {
         activeFilter = Number(button.dataset.rosterProgressFilter);
-        limit = 24;
         paint();
         Sfx.click();
       });
-    });
-    grid.querySelectorAll('[data-roster-key]').forEach((button) => {
-      button.addEventListener('click', () => openWikiArticle(button.dataset.rosterKey));
     });
     empty.querySelector('[data-roster-clear]')?.addEventListener('click', () => {
       activeFilter = -1;
       query = '';
       search.value = '';
-      limit = 24;
       paint();
     });
-    more.onclick = () => {
-      limit += 24;
-      paint();
-    };
   }
 
   root.querySelector('[data-roster-back]').addEventListener('click', () => App.go(App.rosterReturn || 'wiki'));
   search.addEventListener('input', () => {
     query = search.value;
-    limit = 24;
     paint();
   });
   paint();
+  return () => lazyGrid.clear();
 }

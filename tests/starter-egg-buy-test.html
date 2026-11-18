@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Starter egg purchase, hatch, and reload regression</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+    iframe { position: fixed; width: 1px; height: 1px; left: -10000px; top: -10000px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Starter egg purchase, hatch, and reload regression</h1>
+  <p>Boots the real game with a disposable save, buys the missing Splash starter egg, warms and hatches it, adopts it, then reloads from that same save and checks the hatch stuck: sprite present, no duplicate egg, starter step still Owned. The reload is the first save after hatching, so it must come from the real close path.</p>
+  <pre id="out">running…</pre>
+  <iframe id="game" title="Sprite Hollow starter egg test" aria-hidden="true" tabindex="-1"></iframe>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var frame = document.getElementById('game');
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var finish = function (result) {
+        var lines = (result.checks || []).map(function (check) {
+          return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = result.pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', encode(result));
+        document.title = result.pass ? 'PASS starter egg purchase and hatch' : 'FAIL starter egg purchase and hatch';
+      };
+      var fail = function (message) {
+        finish({ pass: false, checks: [{ name: 'starter egg purchase and hatch harness ran', ok: false, detail: message }] });
+      };
+
+      /* Wait for the iframe's own load event. Once it fires, the game scripts
+         have run and loading the test module is enough to start the phase. */
+      var loadFrame = function (src) {
+        return new Promise(function (resolve, reject) {
+          var timer = setTimeout(function () {
+            reject(new Error('frame did not finish loading ' + src + ' within 30s'));
+          }, 30000);
+          frame.addEventListener('load', function () {
+            clearTimeout(timer);
+            resolve();
+          }, { once: true });
+          frame.src = src;
+        });
+      };
+
+      var injectTest = function () {
+        return new Promise(function (resolve, reject) {
+          var script = frame.contentDocument.createElement('script');
+          script.src = '/tests/starter-egg-buy.test.js';
+          script.onload = resolve;
+          script.onerror = function () { reject(new Error('could not load starter-egg-buy.test.js')); };
+          frame.contentDocument.body.appendChild(script);
+        });
+      };
+
+      var runPhase = async function (src, testName, arg) {
+        await loadFrame(src);
+        await injectTest();
+        return frame.contentWindow[testName](arg);
+      };
+
+      try {
+        /* The runner uses a temporary browser profile, so this save is the only
+           one in localStorage. One owned starter-path species, enough coins to
+           buy the next; everything else is normal sprite defaults. */
+        localStorage.setItem('sprite-hollow.save.v2', JSON.stringify({
+          v: 2,
+          started: true,
+          createdAt: Date.now(),
+          coins: 500,
+          sprites: [
+            { id: 'regression-normal-starter', element: 'normal', stage: 'baby', level: 1, hatch: 100 },
+            { id: 'regression-frozen-starter', element: 'snow', breed: 'frozenpuff', stage: 'egg', hatch: 0, starter: true },
+          ],
+          activeId: 'regression-normal-starter',
+          /* The bought egg rolls a random breed, and frozen breeds refuse warm
+             taps unless the Nest is on the Chill Stone. That gate is not what
+             this test covers, so it is pinned off to keep warming deterministic. */
+          theme: { coldHatch: false },
+          seen: { intro: true, tour: true },
+          lastTick: Date.now(),
+        }));
+
+        var first = await runPhase('index.html', 'runStarterEggBuyTest');
+        if (!first.pass || !first.snapshot) {
+          finish(first);
+          return;
+        }
+
+        /* Reload from the same save: nothing but what was persisted can survive. */
+        var second = await runPhase('index.html?reload=1', 'runStarterEggPersistenceTest', first.snapshot);
+        var checks = (first.checks || []).concat(second.checks || []);
+        finish({ pass: checks.length > 0 && checks.every(function (check) { return check.ok; }), checks: checks });
+      } catch (err) {
+        fail(err && err.message ? err.message : String(err));
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -46,9 +46,21 @@ let studioTypeFilter = '';
 function openStudioSheet(opts = {}) {
   let targetId = opts.spriteId || state.activeId || grownSprites()[0]?.id || null;
   let unsub = null;
+  const imageLimit = typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.titleImageLimit === 'function'
+    ? SaveIntegrity.titleImageLimit()
+    : null;
+  const maxImageBytes = imageLimit ? imageLimit.maxBytes : 96 * 1024;
+  const maxImageLabel = `${Math.round(maxImageBytes / 1024)} KB`;
 
   const body = `
     <div data-preview-wrap></div>
+    <div class="card gene-lab-entry">
+      <div>
+        <b>👗 Seasonal Wardrobe</b>
+        <span class="tiny muted" style="display:block;margin-top:2px">Matching Sprite and Puffle sets, dyes, effects and saved looks.</span>
+      </div>
+      <button class="btn btn-primary btn-sm" type="button" data-wardrobe-open data-sprite-id="${targetId || ''}">Open wardrobe</button>
+    </div>
     <div class="card gene-lab-entry">
       <div>
         <b>🧬 Gene Lab</b>
@@ -75,8 +87,35 @@ function openStudioSheet(opts = {}) {
     <div class="section-title"><h2>Head shape</h2><span>silhouette</span></div>
     <div class="style-picker" data-heads></div>
 
-    <div class="section-title"><h2>Body type</h2><span>swap the outline, keep the breed</span></div>
+    <div class="section-title"><h2>Body type</h2><span>one shared round silhouette</span></div>
     <div class="style-picker" data-shapes></div>
+
+    <div class="section-title"><h2>Fur</h2><span>the puffle coat</span></div>
+    <div class="style-picker" data-furs></div>
+    <div class="fur-strip" data-fur-strip aria-label="Fur coat preview strip"></div>
+    <div class="fur-locks" data-fur-locks aria-label="Earned coat progress"></div>
+    <div class="card" style="margin:6px 0 10px;padding:10px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <input type="range" min="0" max="100" step="5" value="65" data-fur-cover aria-label="Fur coverage" style="flex:1 1 auto;min-width:0">
+        <b data-fur-cover-readout style="min-width:44px;text-align:right;font-size:12px">65%</b>
+      </div>
+      <p class="tiny muted" style="margin:6px 2px 0">Light coat to shaggy — how much of the body the fur fills.</p>
+    </div>
+    <div class="custom-maker-row" style="margin:8px 0 12px;align-items:center">
+      <label class="color-field"><input type="color" data-fur-tip><span class="cf-meta"><b>Fur tip</b><i data-fur-tip-hex></i></span></label>
+      <label class="color-field"><input type="color" data-fur-accent><span class="cf-meta"><b>Fur accent</b><i data-fur-accent-hex></i></span></label>
+      <button class="btn btn-ghost btn-sm" type="button" data-fur-reset>Palette fur</button>
+    </div>
+
+    <div class="section-title"><h2>Hue</h2><span>turn the whole colourway</span></div>
+    <div class="card custom-maker" style="padding:12px">
+      <div class="custom-maker-row" style="align-items:center">
+        <input type="range" min="0" max="359" step="1" value="0" data-hue-slider aria-label="Sprite hue" style="flex:1 1 auto;min-width:0">
+        <b data-hue-readout style="min-width:54px;text-align:right;font-size:12px">0°</b>
+      </div>
+      <p class="tiny muted" style="margin:6px 2px 0">Rotates every colour on this sprite, so its own palette and any custom dye both follow.</p>
+      <button class="btn btn-ghost btn-sm btn-block" type="button" data-hue-reset style="margin-top:8px">Reset hue</button>
+    </div>
 
     <div class="section-title"><h2>Hair</h2><span>wavy, curly or raggedy</span></div>
     <div class="style-picker" data-hair></div>
@@ -90,8 +129,26 @@ function openStudioSheet(opts = {}) {
     <div class="section-title"><h2>Ears</h2><span>an extra set, on top of the breed</span></div>
     <div class="style-picker" data-ears></div>
 
-    <div class="section-title"><h2>Eyes</h2></div>
+    <div class="section-title"><h2>Wings</h2><span>round wings · your own colour</span></div>
+    <div class="style-picker" data-wings></div>
+    <div class="custom-maker-row" style="margin:8px 0 12px;align-items:center">
+      <label class="color-field"><input type="color" data-wing-color><span class="cf-meta"><b>Wing colour</b><i data-wing-color-hex></i></span></label>
+      <button class="btn btn-ghost btn-sm" type="button" data-wing-reset>Palette wings</button>
+    </div>
+
+    <div class="section-title"><h2>Eyes</h2><span>shape, iris colour, or the rolled face</span></div>
     <div class="style-picker" data-eyes></div>
+    <div class="style-picker" data-iris-presets style="margin:0 0 10px"></div>
+    <div class="custom-maker-row" style="margin:2px 0 12px;align-items:center">
+      <label class="color-field"><input type="color" data-iris><span class="cf-meta"><b>Iris</b><i data-iris-hex></i></span></label>
+      <button class="btn btn-ghost btn-sm" type="button" data-face-reset>\u{1F3B2} Rolled face</button>
+    </div>
+
+    <div class="section-title"><h2>Mouth</h2><span>expression you choose</span></div>
+    <div class="style-picker" data-mouths></div>
+
+    <div class="section-title"><h2>Lumi sheet</h2><span>animated sprite-sheet skin</span></div>
+    <div class="style-picker" data-lumi-skins></div>
 
     <div class="section-title"><h2>Nose</h2><span>between the eyes and the mouth</span></div>
     <div class="style-picker" data-noses></div>
@@ -179,6 +236,7 @@ function openStudioSheet(opts = {}) {
             <div class="wheel-slots" data-wheel-slots></div>
             <label class="wheel-light"><span>Light</span><input type="range" min="10" max="90" step="1" value="58" data-wheel-light aria-label="Colour lightness"></label>
             <div class="wheel-readout"><span class="wheel-chip" data-wheel-chip></span><b data-wheel-hex></b></div>
+            <label class="wheel-hex"><span>Hex</span><input type="text" spellcheck="false" autocomplete="off" maxlength="80" placeholder="#RRGGBB or pasted colourway" data-wheel-input aria-label="Paste a hex colour or a copied colourway"></label>
             <button class="btn btn-ghost btn-sm btn-block" type="button" data-wheel-all aria-pressed="false">Dye all five: off</button>
           </div>
         </div>
@@ -236,9 +294,12 @@ function openStudioSheet(opts = {}) {
     <div class="section-title"><h2>Game feel</h2></div>
     <div>
       <div class="toggle-row"><div><h4>Sound effects</h4><p>Little synths for pets, coins and games.</p></div><button class="switch" data-toggle="sound" aria-label="Toggle sound"></button></div>
+      <div class="toggle-row"><div><h4>Cold hatching</h4><p>Frozen eggs need the ❄️ Chill Stone. Turn this off to let any incubator warm them.</p></div><button class="switch" data-toggle="coldHatch" aria-label="Toggle cold hatching"></button></div>
+      <div class="toggle-row"><div><h4>Duel status sounds</h4><p>Burn, poison, freeze, shields and cleanses call out during fights. <b data-duel-sound-note>On</b></p></div><span style="display:flex;gap:5px;align-items:center"><button class="btn btn-ghost btn-sm" type="button" data-duel-sound-test>Test</button><button class="switch" data-toggle="duelSounds" aria-label="Toggle duel status sounds"></button></span></div>
       <div class="toggle-row"><div><h4>Sprite voices</h4><p>Give each sprite its own small voice in chats, pitched by type and personality.</p></div><button class="switch" data-toggle="spriteVoice" aria-label="Toggle sprite voices"></button></div>
       <div class="toggle-row"><div><h4>Music volume</h4><p>The Hollow's slow chord loop. <b data-vol-val="musicVolume">${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}" data-vol="musicVolume" aria-label="Music volume"></div>
       <div class="toggle-row"><div><h4>Weather volume</h4><p>Rain, wind and snow beds. <b data-vol-val="weatherVolume">${Number.isFinite(state.theme.weatherVolume) ? state.theme.weatherVolume : 45}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.weatherVolume) ? state.theme.weatherVolume : 45}" data-vol="weatherVolume" aria-label="Weather volume"></div>
+      <div class="toggle-row"><div><h4>Summon cue volume</h4><p>Rarity fanfares when a summon lands. <b data-vol-val="summonVolume">${Number.isFinite(state.theme.summonVolume) ? state.theme.summonVolume : 100}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.summonVolume) ? state.theme.summonVolume : 100}" data-vol="summonVolume" aria-label="Summon cue volume"></div>
       <div class="toggle-row"><div><h4>System reminders</h4><p>Care and check-in nudges while the app is closed.</p></div><button class="switch" data-toggle="reminders" aria-label="Toggle system reminders"></button></div>
       <div class="style-picker" data-reminder-delay style="margin-top:8px"></div>
       <p class="tiny muted" data-reminder-note style="margin-top:6px"></p>
@@ -247,7 +308,16 @@ function openStudioSheet(opts = {}) {
       <button class="btn btn-ghost btn-block" data-reminder-test style="margin-top:6px">⏱️ Test in 1 minute</button>
       <div class="toggle-row"><div><h4>Motion</h4><p>Idle bouncing, particles and pops.</p></div><button class="switch" data-toggle="motion" aria-label="Toggle motion"></button></div>
       <div class="toggle-row"><div><h4>Haptics</h4><p>Gentle vibration on touch, where supported.</p></div><button class="switch" data-toggle="haptics" aria-label="Toggle haptics"></button></div>
+      <div class="toggle-row"><div><h4>Fur rim</h4><p>The soft, rounded fur edge on every sprite. Off is flattest and cheapest to paint.</p></div><span style="display:flex;gap:4px;flex:0 0 auto"><button class="chip" data-fluff="off">Off</button><button class="chip" data-fluff="soft">Soft</button><button class="chip" data-fluff="strong">Strong</button></span></div>
+      <div class="toggle-row"><div><h4>Element effects</h4><p>The fire, vine, bubble and spark particles that float around elemental sprites.</p></div><span style="display:flex;gap:4px;flex:0 0 auto"><button class="chip" data-fx-level="off">Off</button><button class="chip" data-fx-level="soft">Soft</button><button class="chip" data-fx-level="full">Full</button></span></div>
+      <div class="toggle-row"><div><h4>Idle motion</h4><p>Calm stops the sprite bob, the floating motes and the drifting particles. Everything else keeps working.</p></div><span style="display:flex;gap:4px;flex:0 0 auto"><button class="chip" data-motion="full">Full</button><button class="chip" data-motion="calm">Calm</button></span></div>
     </div>
+
+    <div class="section-title"><h2>Summon results</h2><span>how a big pull lands</span></div>
+    <div class="toggle-row"><div><h4>Tap-to-reveal big pulls</h4><p>25×, 50× and 100× pulls on phones start face down, so each card is turned over with a tap or the Reveal all button.</p></div><button class="switch" data-toggle="summonCovers" aria-label="Toggle tap-to-reveal covers"></button></div>
+    <div class="section-title"><h2>Rarity sound cues</h2><span>audition, free</span></div>
+    <p class="tiny muted" style="margin:-2px 2px 8px;line-height:1.5">Every summon tier has its own layered sting. Tap a row for just its opening hit, or ▶ Full to hear the whole arrangement. Nothing is pulled and no coins are spent.</p>
+    <div class="cue-lab" data-cue-lab></div>
 
     <div class="section-title"><h2>Voice</h2><span>spoken lines</span></div>
     <div class="style-picker" data-voice-picker></div>
@@ -264,6 +334,8 @@ function openStudioSheet(opts = {}) {
     <button class="btn btn-soft btn-block" data-tour-replay style="margin-bottom:10px">🧭 Replay induction tour</button>
     <button class="btn btn-soft btn-block" data-save-backup style="margin-bottom:10px">💾 Save backup &amp; restore</button>
     <button class="btn btn-soft btn-block" data-save-slots style="margin-bottom:10px">🗂️ Hollow slots · switch saves</button>
+    <button class="btn btn-soft btn-block" data-studio-health style="margin-bottom:10px">🩺 Hollow Health · check saves</button>
+    <button class="btn btn-soft btn-block" data-diagnostics style="margin-bottom:10px">🧰 Support diagnostics · export</button>
     <button class="btn btn-ghost btn-block" data-reset style="color:var(--bad);border-color:color-mix(in srgb, var(--bad) 35%, transparent)">
       ${icon('trash')} Start a brand-new Hollow
     </button>
@@ -275,9 +347,97 @@ function openStudioSheet(opts = {}) {
     key: 'studio',
     title: 'Studio',
     sub: 'Paint a sprite, change the mood of the whole game, name your little world.',
+    onClose: () => { if (typeof Sfx !== 'undefined' && typeof Sfx.stopSummonCue === 'function') Sfx.stopSummonCue(); },
     body,
     onMount: (root, close) => {
       const getTarget = () => (targetId ? findSprite(targetId) : activeSprite());
+      /* Cue lab: audition every rarity sting without pulling. The buttons own
+         the same engine the results screen uses, including the clean release. */
+      const cueLab = root.querySelector('[data-cue-lab]');
+      if (cueLab && typeof Sfx !== 'undefined' && typeof SUMMON_CUE_SPECS !== 'undefined') {
+        const cueOrder = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'divine', 'secret', 'celestial', 'creator'];
+        const cueTier = (key) => (typeof TYPE_EGG_RARITIES !== 'undefined' && TYPE_EGG_RARITIES[key] ? TYPE_EGG_RARITIES[key] : null);
+        cueLab.innerHTML = cueOrder.filter((key) => SUMMON_CUE_SPECS[key]).map((key) => {
+          const spec = SUMMON_CUE_SPECS[key];
+          const tier = cueTier(key);
+          const color = tier && tier.color ? tier.color : '#c9cdd2';
+          /* The row itself auditions only the opening hit; the Full button owns
+             the whole arrangement, so the two never fight over one tap. */
+          return `<div class="cue-lab-row" style="--rarity:${color}">
+            <button class="cue-lab-btn" type="button" data-cue-play="${key}" title="Opening hit only">
+              <span class="cl-icon">${tier && tier.icon ? tier.icon : '🎵'}</span>
+              <span class="cl-copy"><b>${esc(tier && tier.name ? tier.name : key)}</b><small>${spec.length}s · ${esc(spec.theme)}</small></span>
+              <span class="cl-play" aria-hidden="true">▶</span>
+            </button>
+            <button class="cue-full-btn" type="button" data-cue-full="${key}" aria-label="Play the full ${esc(key)} cue">▶ Full</button>
+          </div>`;
+        }).join('') + '<button class="btn btn-ghost btn-block" type="button" data-cue-stop style="margin-top:8px">⏹ Stop the cue</button>';
+        let playing = null;
+        const paintCue = (next) => {
+          playing = next;
+          cueLab.querySelectorAll('[data-cue-play]').forEach((button) => {
+            const on = !!next && next.mode === 'hit' && button.dataset.cuePlay === next.key;
+            button.classList.toggle('is-playing', on);
+            const mark = button.querySelector('.cl-play');
+            if (mark) mark.textContent = on ? '❚❚' : '▶';
+          });
+          cueLab.querySelectorAll('[data-cue-full]').forEach((button) => {
+            const on = !!next && next.mode === 'full' && button.dataset.cueFull === next.key;
+            button.classList.toggle('is-playing', on);
+            button.textContent = on ? '❚❚ Full' : '▶ Full';
+          });
+        };
+        const audition = (key, mode) => {
+          if (playing && playing.key === key && playing.mode === mode) {
+            Sfx.stopSummonCue();
+            paintCue(null);
+            return;
+          }
+          if (mode === 'hit' && typeof Sfx.summonCueOpening === 'function') Sfx.summonCueOpening(key);
+          else Sfx.summonCue(key);
+          paintCue({ key, mode });
+          const tier = cueTier(key);
+          const name = tier && tier.name ? tier.name : key;
+          const secs = mode === 'hit' && typeof Sfx.summonCueOpeningLength === 'function'
+            ? Sfx.summonCueOpeningLength(key)
+            : Sfx.summonCueLength(key);
+          toast(`${name} ${mode === 'hit' ? 'opening hit' : 'full cue'} · ${secs}s`, tier && tier.icon ? tier.icon : '🎵');
+        };
+        cueLab.querySelectorAll('[data-cue-play]').forEach((button) => {
+          button.addEventListener('click', () => audition(button.dataset.cuePlay, 'hit'));
+        });
+        cueLab.querySelectorAll('[data-cue-full]').forEach((button) => {
+          button.addEventListener('click', () => audition(button.dataset.cueFull, 'full'));
+        });
+        /* closeAllOverlays() removes the sheet without running onClose, so the
+           lab watches its own root and silences the cue when the sheet goes. */
+        const cueWatch = new MutationObserver(() => {
+          if (!document.body.contains(root)) {
+            if (typeof Sfx !== 'undefined') Sfx.stopSummonCue();
+            cueWatch.disconnect();
+          }
+        });
+        cueWatch.observe(document.body, { childList: true, subtree: true });
+        cueLab.querySelector('[data-cue-stop]')?.addEventListener('click', () => {
+          Sfx.stopSummonCue();
+          paintCue(null);
+        });
+      }
+      /* Duel status sounds have their own switch and a one-tap audition, so the
+         calls can be muted without losing pet, coin or menu sounds. */
+      const paintDuelSoundNote = () => {
+        const on = !state.theme || state.theme.duelSounds !== false;
+        root.querySelectorAll('[data-duel-sound-note]').forEach((note) => { note.textContent = on ? 'On' : 'Off'; });
+        const test = root.querySelector('[data-duel-sound-test]');
+        if (test) test.disabled = !on;
+      };
+      root.querySelector('[data-duel-sound-test]')?.addEventListener('click', () => {
+        if (typeof Sfx === 'undefined' || typeof Sfx.duelStatus !== 'function') return;
+        ['burn', 'freeze', 'poison', 'shield', 'cleanse'].forEach((kind, i) => setTimeout(() => Sfx.duelStatus(kind), i * 380));
+        toast('Status calls: burn, freeze, poison, shield, cleanse.', '🔊');
+      });
+      root.querySelector('[data-toggle="duelSounds"]')?.addEventListener('click', () => setTimeout(paintDuelSoundNote, 0));
+      paintDuelSoundNote();
       root.querySelector('[data-gene-lab]')?.addEventListener('click', () => {
         close();
         setTimeout(() => { if (typeof openGeneLab === 'function') openGeneLab(); }, 60);
@@ -487,6 +647,9 @@ function openStudioSheet(opts = {}) {
       let wheelTargetId = null;
       let wheelDrawnLight = null;
       let wheelTimer = 0;
+      /* Set only by the hex field: the exact pasted value, so the wheel's rounded
+         HSL state can't drift the colour a shade off what was typed. */
+      let wheelExact = null;
 
       const wheelTarget = () => {
         const look = getTarget();
@@ -556,6 +719,54 @@ function openStudioSheet(opts = {}) {
       const paintWheel = () => {
         const look = wheelTarget();
         const pal = look ? resolvePalette(look) : null;
+        /* A pasted hex — or a whole copied colourway like
+           "body #FD5D40 light #FDA353 …" — applies straight to the active slot. */
+        const hexInput = root.querySelector('[data-wheel-input]');
+        if (hexInput && !hexInput.dataset.bound) {
+          hexInput.dataset.bound = '1';
+          const applyHex = () => {
+            const raw = String(hexInput.value || '');
+            const SLOT_ORDER = ['body', 'light', 'deep', 'accent', 'belly'];
+            const norm = (h) => (h.charAt(0) === '#' ? h : `#${h}`).toLowerCase();
+            const all = [...raw.matchAll(/#?([0-9a-f]{6}|[0-9a-f]{3})\b/gi)].map((m) => norm(m[0]));
+            if (!all.length) { toast('Type a hex like #FF6B35.', '🎨'); return; }
+            const look = wheelTarget();
+            if (!look) { toast('Hatch a grown sprite first, then dye it.', '🎨'); return; }
+            /* A copied colourway arrives as "body #FD5D40 light #FDA353 …", so
+               labelled pairs let one paste dye every slot it names. */
+            const patch = {};
+            const labelled = [...raw.matchAll(/\b(body|light|deep|accent|belly)\b\s*[:=]?\s*(#?[0-9a-f]{6}|#?[0-9a-f]{3})\b/gi)];
+            if (labelled.length >= 2) {
+              labelled.forEach(([, slot, hex]) => { patch[slot.toLowerCase()] = norm(hex); });
+            } else if (all.length >= 2) {
+              all.slice(0, SLOT_ORDER.length).forEach((hex, i) => { patch[SLOT_ORDER[i]] = hex; });
+            }
+            const hex = all[0];
+            const hsl = wheelHexHsl(hex);
+            wheelHue = hsl.h;
+            wheelSat = clamp(hsl.s, 0, 100);
+            wheelLight = Math.round(clamp(hsl.l, 10, 90));
+            wheelExact = hex;
+            drawWheel();
+            paintWheel();
+            clearTimeout(wheelTimer);
+            wheelTimer = 0;
+            /* Commit the hexes as given: an HSL round trip rounds lightness and
+               would store a shade the player never asked for. */
+            Actions.customize(look.id, {
+              palette: 'custom',
+              custom: { ...basePalette(look), ...(Object.keys(patch).length ? patch : wheelPatch(hex)) },
+            });
+            paint();
+            Sfx.click();
+            const count = Object.keys(patch).length;
+            toast(count > 1 ? `${count} slots dyed from the pasted colourway.` : `${hex.toUpperCase()} applied to ${wheelSlot}.`, '🎨');
+          };
+          hexInput.addEventListener('change', applyHex);
+          hexInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') { event.preventDefault(); applyHex(); }
+          });
+        }
         if (look && look.id !== wheelTargetId) {
           wheelTargetId = look.id;
           const hsl = wheelHexHsl(pal.body);
@@ -572,6 +783,7 @@ function openStudioSheet(opts = {}) {
               aria-pressed="${wheelSlot === key}"><span class="wheel-swatch" style="background:${pal ? pal[key] : '#4a4d5c'}"></span>${label}</button>`).join('');
           slots.querySelectorAll('[data-wheel-slot]').forEach((b) => {
             b.addEventListener('click', () => {
+              wheelExact = null;
               wheelSlot = b.dataset.wheelSlot;
               const look = wheelTarget();
               if (look) {
@@ -594,6 +806,8 @@ function openStudioSheet(opts = {}) {
         if (chip) chip.style.background = hex;
         const out = root.querySelector('[data-wheel-hex]');
         if (out) out.textContent = look ? hex.toUpperCase() : 'Pick a grown sprite';
+        /* Keep the field in step with the wheel, but never fight someone typing. */
+        if (hexInput && document.activeElement !== hexInput) hexInput.value = look ? (wheelExact || hex).toUpperCase() : '';
         const dot = root.querySelector('[data-wheel-dot]');
         const wrapEl = root.querySelector('.wheel-wrap');
         if (dot && wrapEl) {
@@ -626,6 +840,7 @@ function openStudioSheet(opts = {}) {
           const dx = event.clientX - b.left - R;
           const dy = event.clientY - b.top - R;
           const dist = Math.min(R, Math.sqrt(dx * dx + dy * dy));
+          wheelExact = null;
           wheelHue = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
           wheelSat = (dist / R) * 100;
           paintWheel();
@@ -665,6 +880,7 @@ function openStudioSheet(opts = {}) {
         const light = root.querySelector('[data-wheel-light]');
         if (light) {
           light.addEventListener('input', () => {
+            wheelExact = null;
             wheelLight = Number(light.value);
             drawWheel();
             paintWheel();
@@ -679,6 +895,7 @@ function openStudioSheet(opts = {}) {
         const all = root.querySelector('[data-wheel-all]');
         if (all) {
           all.addEventListener('click', () => {
+            wheelExact = null;
             wheelAll = !wheelAll;
             paintWheel();
             Sfx.click();
@@ -833,9 +1050,14 @@ function openStudioSheet(opts = {}) {
         const filtering = !!(q || studioTypeFilter);
         if (clearBtn) clearBtn.hidden = !filtering;
         if (typeBox) {
-          const types = [...new Set(grownSprites().concat(eggs).map((s) => s.element))]
-            .filter((k) => ELEMENTS[k])
-            .sort((a, b) => ELEMENTS[a].name.localeCompare(ELEMENTS[b].name));
+          const typeCounts = new Map();
+          grownSprites().concat(eggs).forEach((s) => {
+            if (ELEMENTS[s.element]) typeCounts.set(s.element, (typeCounts.get(s.element) || 0) + 1);
+          });
+          /* Your most common sprite type is the most likely one to edit. */
+          const types = [...typeCounts.keys()]
+            .sort((a, b) => (typeCounts.get(b) || 0) - (typeCounts.get(a) || 0)
+              || ELEMENTS[a].name.localeCompare(ELEMENTS[b].name));
           typeBox.innerHTML = `<button class="studio-type ${studioTypeFilter ? '' : 'on'}" data-studio-type="">All</button>`
             + types.map((k) => `<button class="studio-type ${studioTypeFilter === k ? 'on' : ''}" data-studio-type="${k}">${ELEMENTS[k].icon || '●'} ${ELEMENTS[k].name}</button>`).join('');
           typeBox.querySelectorAll('[data-studio-type]').forEach((b) => {
@@ -1064,6 +1286,12 @@ function openStudioSheet(opts = {}) {
           { key: 'moonpuff', label: 'Moon puff', icon: '🌙', breed: 'angelpuff', hair: 'topknot', palette: 'abyssal' },
           { key: 'marsh', label: 'Marsh puff', icon: '🪴', breed: 'mudpuff', hair: 'crest', palette: 'vineglow' },
           { key: 'spark', label: 'Spark puff', icon: '⚡', breed: 'sparkpuff', hair: 'tufts', palette: 'stormgrey' },
+          { key: 'spritepuffle', label: 'Sprite Puffle', icon: '☁️', breed: 'floof', hair: 'tufts', palette: 'puffcloud', fur: 'puffle', furCover: 100 },
+          { key: 'ultrafluff', label: 'Ultra fluff', icon: '🌥️', breed: 'floof', hair: 'tufts', palette: 'puffcloud', fur: 'ultra', furCover: 100 },
+          { key: 'ancientdream', label: 'Ancient Dream', icon: '🌌', breed: 'floof', hair: 'topknot', palette: 'dreamcloud', fur: 'dream', furCover: 100 },
+          /* One preset per species file, so every sprite in the assets data is
+             one tap from being worn by the sprite in the Studio. */
+          ...(typeof spriteSpeciesPresets === 'function' ? spriteSpeciesPresets() : []),
         ];
         let presetBox = root.querySelector('[data-puff-presets]');
         if (!presetBox) {
@@ -1075,13 +1303,21 @@ function openStudioSheet(opts = {}) {
           if (shapes && shapes.parentNode) shapes.parentNode.insertBefore(presetBox, shapes);
         }
         if (presetBox) {
-          presetBox.innerHTML = PUFF_PRESETS.map((p) => `
-            <button class="style-opt" data-puff-preset="${p.key}"><span class="sw acc">${p.icon}</span>${p.label}</button>`).join('');
+          presetBox.innerHTML = PUFF_PRESETS.map((p) => {
+            const lock = p.fur ? (typeof furUnlockInfo === 'function' ? furUnlockInfo(p.fur) : { unlocked: true, have: 0, need: 0, blurb: '' }) : { unlocked: true };
+            return `<button class="style-opt${lock.unlocked ? '' : ' locked'}" data-puff-preset="${p.key}"${lock.unlocked ? '' : ` data-locked="1" title="${lock.blurb} · ${lock.have}/${lock.need}"`}><span class="sw acc">${lock.unlocked ? p.icon : '🔒'}</span>${p.label}</button>`;
+          }).join('');
           presetBox.querySelectorAll('[data-puff-preset]').forEach((b) => {
             b.addEventListener('click', () => {
               const p = PUFF_PRESETS.find((x) => x.key === b.dataset.puffPreset);
               if (!p) return;
-              Actions.customize(t.id, { shape: 'round', breed: p.breed, hair: p.hair, palette: p.palette });
+              const lock = p.fur ? (typeof furUnlockInfo === 'function' ? furUnlockInfo(p.fur) : { unlocked: true }) : { unlocked: true };
+              if (!lock.unlocked) {
+                toast(`${p.label} is earned: ${lock.blurb} first (${lock.have}/${lock.need}).`, '🔒');
+                Sfx.pop();
+                return;
+              }
+              Actions.customize(t.id, { shape: p.shape || 'round', breed: p.breed, hair: p.hair, palette: p.palette, fur: p.fur, furCover: p.furCover });
               paint();
               Sfx.pop();
               toast(`${p.icon} ${p.label} preset applied.`, p.icon);
@@ -1089,11 +1325,166 @@ function openStudioSheet(opts = {}) {
           });
         }
 
-        root.querySelector('[data-shapes]').innerHTML = BODY_SHAPE_KEYS.map((k) => `
-          <button class="style-opt ${(t.shape || 'breed') === k ? 'on' : ''}" data-shape="${k}"><span class="sw acc">${BODY_SHAPES[k].icon}</span>${BODY_SHAPES[k].name}</button>`).join('');
-        root.querySelectorAll('[data-shape]').forEach((b) => {
-          b.addEventListener('click', () => { Actions.customize(t.id, { shape: b.dataset.shape }); paint(); Sfx.pop(); });
+        root.querySelector('[data-shapes]').innerHTML = `<button class="style-opt on" type="button" aria-disabled="true"><span class="sw acc">${BODY_SHAPES.round.icon}</span>${BODY_SHAPES.round.name}</button>
+          <p class="tiny muted" style="grid-column:1/-1;margin:2px 0 0;line-height:1.45">Every Sprite and Sprite Puffle shares this round body. Family and breed colours, markings and fur still carry through.</p>`;
+
+        /* Ultra and Ancient Dream are earned coats: locked buttons show the
+           requirement instead of styling the pet. */
+        const furLock = (k) => (typeof furUnlockInfo === 'function' ? furUnlockInfo(k) : { unlocked: true, have: 0, need: 0, blurb: '' });
+        root.querySelector('[data-furs]').innerHTML = FUR_STYLE_KEYS.map((k) => {
+          const lock = furLock(k);
+          return `<button class="style-opt${lock.unlocked ? '' : ' locked'} ${(t.fur || 'puffle') === k ? 'on' : ''}" data-fur-style="${k}"${lock.unlocked ? '' : ` data-locked="1" title="${lock.blurb} · ${lock.have}/${lock.need}"`}><span class="sw acc">${lock.unlocked ? FUR_STYLES[k].icon : '🔒'}</span>${FUR_STYLES[k].name}</button>`;
+        }).join('');
+        root.querySelectorAll('[data-fur-style]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const info = furLock(b.dataset.furStyle);
+            if (!info.unlocked) {
+              toast(`${FUR_STYLES[b.dataset.furStyle].name} is earned: ${info.blurb} first (${info.have}/${info.need}).`, '🔒');
+              Sfx.pop();
+              return;
+            }
+            Actions.customize(t.id, { fur: b.dataset.furStyle }); paint(); Sfx.pop();
+          });
         });
+
+        const furStrip = root.querySelector('[data-fur-strip]');
+        if (furStrip) {
+          furStrip.innerHTML = FUR_STYLE_KEYS.map((k) => {
+            const lock = furLock(k);
+            return `<button class="fur-thumb${lock.unlocked ? '' : ' locked'} ${(t.fur || 'puffle') === k ? 'on' : ''}" type="button" data-fur-thumb="${k}" aria-label="${FUR_STYLES[k].name} fur" aria-pressed="${(t.fur || 'puffle') === k}"${lock.unlocked ? '' : ` data-locked="1" title="${lock.blurb} · ${lock.have}/${lock.need}"`}>
+              <span class="fur-thumb-art">${spriteSVG({ ...t, id: `${t.id}-fur-${k}`, fur: k }, { expr: 'happy', still: true })}</span>
+              <b>${lock.unlocked ? FUR_STYLES[k].name : `🔒 ${FUR_STYLES[k].name}`}</b>
+            </button>`;
+          }).join('');
+          furStrip.querySelectorAll('[data-fur-thumb]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const info = furLock(b.dataset.furThumb);
+              if (!info.unlocked) {
+                toast(`${FUR_STYLES[b.dataset.furThumb].name} is earned: ${info.blurb} first (${info.have}/${info.need}).`, '🔒');
+                Sfx.pop();
+                return;
+              }
+              Actions.customize(t.id, { fur: b.dataset.furThumb }); paint(); Sfx.pop();
+            });
+          });
+        }
+
+        /* Locked coats show how close the player is, using the same care
+           counters that grant them, so the goal sits where the coat lives
+           instead of only appearing in a toast. */
+        const furLocks = root.querySelector('[data-fur-locks]');
+        if (furLocks) {
+          const lockMeta = {
+            ultra: { icon: '☁️', unit: 'belly rub' },
+            dream: { icon: '🌌', unit: 'nap' },
+          };
+          const lockRows = ['ultra', 'dream']
+            .filter((k) => !furLock(k).unlocked)
+            .map((k) => {
+              const info = furLock(k);
+              const meta = lockMeta[k] || { icon: '🔒', unit: 'care action' };
+              const pct = Math.max(0, Math.min(100, Math.round((info.have / Math.max(1, info.need)) * 100)));
+              const unit = `${meta.unit}${meta.unit.endsWith('s') ? '' : 's'}`;
+              return `<div class="fur-lock-row" data-fur-lock="${k}">
+                  <span class="fur-lock-icon" aria-hidden="true">${meta.icon}</span>
+                  <div class="fur-lock-main">
+                    <div class="fur-lock-head"><b>${FUR_STYLES[k].name}</b><span>${info.have} / ${info.need} ${unit}</span></div>
+                    <div class="fur-lock-track" role="progressbar" aria-valuemin="0" aria-valuemax="${info.need}" aria-valuenow="${Math.min(info.have, info.need)}" aria-label="${FUR_STYLES[k].name} progress"><i style="width:${pct}%"></i></div>
+                    <span class="fur-lock-left">${Math.max(0, info.need - info.have)} more ${unit} to unlock</span>
+                  </div>
+                </div>`;
+            });
+          furLocks.innerHTML = lockRows.join('');
+          furLocks.hidden = !lockRows.length;
+        }
+
+        const furTipInput = root.querySelector('[data-fur-tip]');
+        const furTipHex = root.querySelector('[data-fur-tip-hex]');
+        const furAccentInput = root.querySelector('[data-fur-accent]');
+        const furAccentHex = root.querySelector('[data-fur-accent-hex]');
+        if (furTipInput) {
+          const pal = resolvePalette(t);
+          const tipValue = t.furTip || mix(pal.light, '#ffffff', 0.5);
+          const accentValue = t.furAccent || mix(pal.accent, pal.light, 0.38);
+          furTipInput.value = tipValue;
+          furAccentInput.value = accentValue;
+          if (furTipHex) furTipHex.textContent = String(tipValue).toUpperCase();
+          if (furAccentHex) furAccentHex.textContent = String(accentValue).toUpperCase();
+          furTipInput.onchange = () => { Actions.customize(t.id, { furTip: furTipInput.value }); paint(); Sfx.pop(); };
+          furAccentInput.onchange = () => { Actions.customize(t.id, { furAccent: furAccentInput.value }); paint(); Sfx.pop(); };
+        }
+        const furReset = root.querySelector('[data-fur-reset]');
+        if (furReset) furReset.onclick = () => { Actions.customize(t.id, { furTip: null, furAccent: null }); paint(); Sfx.pop(); };
+
+        const coverSlider = root.querySelector('[data-fur-cover]');
+        const coverOut = root.querySelector('[data-fur-cover-readout]');
+        if (coverSlider) {
+          const coverDefault = typeof FUR_COVER_DEFAULT !== 'undefined' ? FUR_COVER_DEFAULT : 65;
+          const coverValue = Number.isFinite(Number(t.furCover)) ? Number(t.furCover) : coverDefault;
+          coverSlider.value = String(coverValue);
+          const showCover = () => { if (coverOut) coverOut.textContent = `${coverSlider.value}%`; };
+          showCover();
+          /* Repaint only the artwork while dragging: the preview and the strip
+             thumbs are swapped in place, so the slider never leaves the finger
+             and the save is still written once, on release. */
+          let coverFrame = 0;
+          const liveCover = () => {
+            coverFrame = 0;
+            const value = Number(coverSlider.value);
+            const live = { ...t, furCover: value };
+            const previewWrap = root.querySelector('[data-preview-wrap]');
+            const oldSvg = previewWrap ? previewWrap.querySelector('svg') : null;
+            if (oldSvg) {
+              const holder = document.createElement('div');
+              holder.innerHTML = spriteSVG(live, { expr: 'happy' });
+              const next = holder.firstElementChild;
+              if (next) oldSvg.replaceWith(next);
+            }
+          };
+          coverSlider.oninput = () => {
+            showCover();
+            if (!coverFrame) coverFrame = requestAnimationFrame(liveCover);
+          };
+          coverSlider.onchange = () => {
+            if (coverFrame) { cancelAnimationFrame(coverFrame); coverFrame = 0; }
+            Actions.customize(t.id, { furCover: Number(coverSlider.value) });
+            paint();
+            Sfx.pop();
+          };
+        }
+
+        const hueSlider = root.querySelector('[data-hue-slider]');
+        const hueOut = root.querySelector('[data-hue-readout]');
+        if (hueSlider) {
+          hueSlider.value = String(Number(t.hue) || 0);
+          const showHue = () => { if (hueOut) hueOut.textContent = `${hueSlider.value}°`; };
+          showHue();
+          /* Same live pattern as fur coverage: swap the preview art each frame,
+             keep the slider node, and write the save once on release. */
+          let hueFrame = 0;
+          const liveHue = () => {
+            hueFrame = 0;
+            const wrap = root.querySelector('[data-preview-wrap]');
+            const oldSvg = wrap ? wrap.querySelector('svg') : null;
+            if (!oldSvg) return;
+            const holder = document.createElement('div');
+            holder.innerHTML = spriteSVG({ ...t, hue: Number(hueSlider.value) }, { expr: 'happy' });
+            const next = holder.firstElementChild;
+            if (next) oldSvg.replaceWith(next);
+          };
+          hueSlider.oninput = () => {
+            showHue();
+            if (!hueFrame) hueFrame = requestAnimationFrame(liveHue);
+          };
+          hueSlider.onchange = () => {
+            if (hueFrame) { cancelAnimationFrame(hueFrame); hueFrame = 0; }
+            Actions.customize(t.id, { hue: Number(hueSlider.value) });
+            paint();
+            Sfx.pop();
+          };
+        }
+        const hueReset = root.querySelector('[data-hue-reset]');
+        if (hueReset) hueReset.onclick = () => { Actions.customize(t.id, { hue: 0 }); paint(); Sfx.pop(); };
 
         root.querySelector('[data-hair]').innerHTML = HAIR_STYLE_KEYS.map((k) => `
           <button class="style-opt ${(t.hair || 'none') === k ? 'on' : ''}" data-hair-style="${k}"><span class="sw acc">${HAIR_STYLES[k].icon}</span>${HAIR_STYLES[k].name}</button>`).join('');
@@ -1107,6 +1498,64 @@ function openStudioSheet(opts = {}) {
           b.addEventListener('click', () => { Actions.customize(t.id, { hat: b.dataset.hatKey }); paint(); Sfx.pop(); });
         });
 
+        /* Lumi wardrobe: the garment is baked into the pet's sheet, so a pick
+           here swaps the sheet the sprite animates from. */
+        let garmentBox = root.querySelector('[data-lumi-garments]');
+        if (!garmentBox) {
+          garmentBox = document.createElement('div');
+          garmentBox.className = 'style-picker';
+          garmentBox.setAttribute('data-lumi-garments', '1');
+          garmentBox.style.marginBottom = '8px';
+          const hats = root.querySelector('[data-hats]');
+          if (hats && hats.parentNode) hats.parentNode.insertBefore(garmentBox, hats.nextSibling);
+        }
+        if (garmentBox) {
+          /* Slot names come from the generated wardrobe list, so a kit's six
+             garments are labelled with the clothes actually baked into them. */
+          const kitName = typeof lumiKitFor === 'function' ? lumiKitFor(t) : 'round';
+          const plan = (window.LUMI_WARDROBE && window.LUMI_WARDROBE[kitName]) || [
+            { slot: 0, name: 'Family look', icon: '🧵' },
+          ];
+          garmentBox.innerHTML = plan.map((g) => `
+            <button class="style-opt ${((t.garment | 0) === g.slot) ? 'on' : ''}" data-lumi-garment="${g.slot}"><span class="sw acc">${g.icon}</span>${g.name}</button>`).join('');
+          garmentBox.querySelectorAll('[data-lumi-garment]').forEach((b) => {
+            b.addEventListener('click', () => {
+              Actions.customize(t.id, { garment: Number(b.dataset.lumiGarment) });
+              paint();
+              Sfx.pop();
+            });
+          });
+        }
+
+        /* Puffle palettes: the exact colours from the art reference. */
+        let variantBox = root.querySelector('[data-puffle-variants]');
+        if (!variantBox) {
+          variantBox = document.createElement('div');
+          variantBox.className = 'style-picker';
+          variantBox.setAttribute('data-puffle-variants', '1');
+          variantBox.style.marginBottom = '8px';
+          const host = root.querySelector('[data-lumi-garments]');
+          if (host && host.parentNode) host.parentNode.insertBefore(variantBox, host.nextSibling);
+        }
+        if (variantBox && window.LUMI_PUFFLE_VARIANTS) {
+          const currentVariant = String((typeof window.lumiPuffleStyleOfSprite === 'function' ? window.lumiPuffleStyleOfSprite(t) : t.puffleVariant) || 'common');
+          const tierOf = (key) => (typeof window.lumiPuffleTierOf === 'function' ? window.lumiPuffleTierOf(key) : null);
+          variantBox.innerHTML = window.LUMI_PUFFLE_VARIANT_KEYS.map((key) => {
+            const v = window.LUMI_PUFFLE_VARIANTS[key];
+            const tier = tierOf(key);
+            const tip = tier ? `${v.name} · ${tier.name} — ${tier.motto}` : v.name;
+            const ring = tier ? `box-shadow:0 0 0 2px ${tier.color}66` : '';
+            return `<button class="style-opt ${currentVariant === key ? 'on' : ''}" data-puffle-variant="${key}" title="${esc(tip)}"><span class="sw" style="background:linear-gradient(135deg, ${v.primary}, ${v.secondary});${ring}"></span>${v.name.replace(' Puffle', '')}</button>`;
+          }).join('');
+          variantBox.querySelectorAll('[data-puffle-variant]').forEach((b) => {
+            b.addEventListener('click', () => {
+              Actions.customize(t.id, { puffleVariant: b.dataset.puffleVariant });
+              paint();
+              Sfx.pop();
+            });
+          });
+        }
+
         root.querySelector('[data-scarves]').innerHTML = SCARF_STYLE_KEYS.map((k) => `
           <button class="style-opt ${(t.scarf || 'none') === k ? 'on' : ''}" data-scarf-key="${k}"><span class="sw acc">${SCARF_STYLES[k].icon}</span>${SCARF_STYLES[k].name}</button>`).join('');
         root.querySelectorAll('[data-scarf-key]').forEach((b) => {
@@ -1119,11 +1568,81 @@ function openStudioSheet(opts = {}) {
           b.addEventListener('click', () => { Actions.customize(t.id, { ears: b.dataset.earStyle }); paint(); Sfx.pop(); });
         });
 
-        root.querySelector('[data-eyes]').innerHTML = EYE_STYLE_KEYS.map((k) => `
-          <button class="style-opt ${(t.eyes || 'classic') === k ? 'on' : ''}" data-eye-style="${k}"><span class="sw acc">${EYE_STYLES[k].icon}</span>${EYE_STYLES[k].name}</button>`).join('');
+        const chosenWings = t.wings && WING_STYLES[t.wings] ? t.wings : ((typeof starlitHasWings === 'function' ? starlitHasWings(t) : true) ? 'round' : 'none');
+        const wingBox = root.querySelector('[data-wings]');
+        if (wingBox) {
+          wingBox.innerHTML = WING_STYLE_KEYS.map((k) => `
+            <button class="style-opt ${chosenWings === k ? 'on' : ''}" data-wing-style="${k}"><span class="sw acc">${WING_STYLES[k].icon}</span>${WING_STYLES[k].name}</button>`).join('');
+          wingBox.querySelectorAll('[data-wing-style]').forEach((b) => {
+            b.addEventListener('click', () => {
+              Actions.customize(t.id, { wings: b.dataset.wingStyle });
+              paint();
+              Sfx.pop();
+            });
+          });
+        }
+        const wingColorInput = root.querySelector('[data-wing-color]');
+        const wingColorHex = root.querySelector('[data-wing-color-hex]');
+        if (wingColorInput) {
+          const pal = resolvePalette(t);
+          const currentWing = t.wingColor || pal.light;
+          wingColorInput.value = currentWing;
+          if (wingColorHex) wingColorHex.textContent = String(currentWing).toUpperCase();
+          wingColorInput.onchange = () => { Actions.customize(t.id, { wingColor: wingColorInput.value }); paint(); Sfx.pop(); };
+        }
+        const wingReset = root.querySelector('[data-wing-reset]');
+        if (wingReset) wingReset.onclick = () => { Actions.customize(t.id, { wingColor: null }); paint(); Sfx.pop(); };
+
+        const chosenEyes = t.eyes && EYE_STYLES[t.eyes] ? t.eyes : 'breed';
+        root.querySelector('[data-eyes]').innerHTML = `<button class="style-opt ${chosenEyes === 'breed' ? 'on' : ''}" data-eye-style="breed"><span class="sw acc">\u{1F3B2}</span>Rolled</button>` + EYE_STYLE_KEYS.map((k) => `
+          <button class="style-opt ${chosenEyes === k ? 'on' : ''}" data-eye-style="${k}"><span class="sw acc">${EYE_STYLES[k].icon}</span>${EYE_STYLES[k].name}</button>`).join('');
         root.querySelectorAll('[data-eye-style]').forEach((b) => {
           b.addEventListener('click', () => { Actions.customize(t.id, { eyes: b.dataset.eyeStyle }); paint(); Sfx.pop(); });
         });
+        /* Iris colour is its own choice, so a custom face survives a dye job. */
+        const faceRoll = spriteTraits(t);
+        const irisInput = root.querySelector('[data-iris]');
+        const irisHexOut = root.querySelector('[data-iris-hex]');
+        if (irisInput) {
+          irisInput.value = faceRoll.iris;
+          if (irisHexOut) irisHexOut.textContent = String(faceRoll.iris).toUpperCase();
+          irisInput.onchange = () => { Actions.customize(t.id, { iris: irisInput.value }); paint(); Sfx.pop(); };
+        }
+        const irisPresets = root.querySelector('[data-iris-presets]');
+        if (irisPresets) {
+          const swatches = ['#F2A33C', '#4FC3F7', '#8BC34A', '#FF6B9D', '#B388FF', '#FFD166', '#26C6DA', '#FF5252', '#66BB6A', '#AB47BC', '#FFA726', '#42A5F5'];
+          irisPresets.innerHTML = swatches.map((col) => `<button class="style-opt ${String(faceRoll.iris).toLowerCase() === col.toLowerCase() ? 'on' : ''}" data-iris-preset="${col}" title="Iris ${col}"><span class="sw" style="background:${col}"></span>${col.slice(1, 4)}</button>`).join('');
+          irisPresets.querySelectorAll('[data-iris-preset]').forEach((b) => {
+            b.addEventListener('click', () => { Actions.customize(t.id, { iris: b.dataset.irisPreset }); paint(); Sfx.pop(); });
+          });
+        }
+
+        const chosenMouth = t.mouth && MOUTH_STYLES[t.mouth] ? t.mouth : 'breed';
+        root.querySelector('[data-mouths]').innerHTML = MOUTH_STYLE_KEYS.map((k) => `
+          <button class="style-opt ${chosenMouth === k ? 'on' : ''}" data-mouth-style="${k}"><span class="sw acc">${MOUTH_STYLES[k].icon}</span>${MOUTH_STYLES[k].name}</button>`).join('');
+        root.querySelectorAll('[data-mouth-style]').forEach((b) => {
+          b.addEventListener('click', () => { Actions.customize(t.id, { mouth: b.dataset.mouthStyle }); paint(); Sfx.pop(); });
+        });
+        root.querySelector('[data-face-reset]').addEventListener('click', () => {
+          Actions.customize(t.id, { eyes: 'breed', mouth: 'breed', iris: null });
+          paint();
+          Sfx.pop();
+        });
+
+        // Lumi sheet skins: the pet animates from the pack's frame indices.
+        const lumiWrap = root.querySelector('[data-lumi-skins]');
+        if (lumiWrap && typeof SPRITE_SHEET !== 'undefined') {
+          const currentSkin = String(t.skin || '');
+          lumiWrap.innerHTML = `<button class="style-opt ${!currentSkin ? 'on' : ''}" data-lumi-skin="none"><span class="sw acc">✦</span>No sheet</button>` +
+            SPRITE_SHEET.keys.map((k) => `<button class="style-opt ${currentSkin === 'lumi:' + k ? 'on' : ''}" data-lumi-skin="lumi:${k}"><span class="sw acc">${SPRITE_SHEET.forms[k].icon}</span>${SPRITE_SHEET.forms[k].name}</button>`).join('');
+          lumiWrap.querySelectorAll('[data-lumi-skin]').forEach((b) => {
+            b.addEventListener('click', () => {
+              Actions.customize(t.id, { skin: b.dataset.lumiSkin === 'none' ? null : b.dataset.lumiSkin });
+              paint();
+              Sfx.pop();
+            });
+          });
+        }
 
         root.querySelector('[data-noses]').innerHTML = NOSE_STYLE_KEYS.map((k) => `
           <button class="style-opt ${(t.nose || 'none') === k ? 'on' : ''}" data-nose-style="${k}"><span class="sw acc">${NOSE_STYLES[k].icon}</span>${NOSE_STYLES[k].name}</button>`).join('');
@@ -1171,10 +1690,13 @@ function openStudioSheet(opts = {}) {
         root.querySelector('[data-dye-natural]').onclick = () => { Actions.customize(t.id, { palette: 'native' }); paint(); Sfx.pop(); };
 
         root.querySelectorAll('[data-toggle]').forEach((b) => {
-          const on = state.theme[b.dataset.toggle] !== false;
+          const on = b.dataset.toggle === 'summonCovers' ? state.theme.summonCovers === true : state.theme[b.dataset.toggle] !== false;
           b.classList.toggle('on', on);
         });
         root.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('on', b.dataset.theme === state.theme.ui));
+        root.querySelectorAll('[data-fluff]').forEach((b) => b.classList.toggle('on', (state.theme.fluff || 'soft') === b.dataset.fluff));
+        root.querySelectorAll('[data-fx-level]').forEach((b) => b.classList.toggle('on', (state.theme.elementFx || 'soft') === b.dataset.fxLevel));
+        root.querySelectorAll('[data-motion]').forEach((b) => b.classList.toggle('on', (state.theme.motion || 'full') === b.dataset.motion));
         root.querySelectorAll('[data-scene]').forEach((b) => b.classList.toggle('on', b.dataset.scene === state.theme.scene));
       };
 
@@ -1244,6 +1766,7 @@ function openStudioSheet(opts = {}) {
             <span class="studio-mini-title">Title backdrop</span>
             <div class="style-picker" data-backdrops aria-label="Title screen backdrop"></div>
             <div data-backdrop-panel></div>
+            <p class="tiny muted" data-title-image-limit>Max ${maxImageLabel} title image. The cap leaves room for the live save, slots, backups, restore points and quarantine.</p>
           </div>
           <div class="preview-row"><span class="preview-row-label">Title + loading screen</span><div class="preview-actions"><button class="btn btn-ghost btn-sm" type="button" data-title-preview aria-label="Preview the title and loading screens together">🖥 Preview both</button></div></div>`;
         grid.insertAdjacentElement('afterend', extras);
@@ -1278,6 +1801,8 @@ function openStudioSheet(opts = {}) {
             pendingFont = state.theme.font || 'rounded';
             pendingCustom = { ...(state.theme.custom || {}) };
             root.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('on', b.dataset.theme === state.theme.ui));
+        root.querySelectorAll('[data-fluff]').forEach((b) => b.classList.toggle('on', (state.theme.fluff || 'soft') === b.dataset.fluff));
+        root.querySelectorAll('[data-fx-level]').forEach((b) => b.classList.toggle('on', (state.theme.elementFx || 'soft') === b.dataset.fxLevel));
             renderPersonaliser();
             paintThemeExtras();
             paint();
@@ -1299,7 +1824,17 @@ function openStudioSheet(opts = {}) {
         const backdropPanel = root.querySelector('[data-backdrop-panel]');
         const backdropMode = state.theme.titleBackdrop || 'theme';
         const saveTheme = (patch) => {
-          try { Actions.setTheme(patch); } catch (e) { if (typeof toast === 'function') toast('That backdrop is too large to save on this device.', '🖼️'); }
+          try {
+            const result = Actions.setTheme(patch);
+            if (result && result.ok === false && result.reason === 'title-image-too-large') {
+              if (typeof toast === 'function') toast(`That image is over the ${maxImageLabel} saved-image limit. Choose a smaller one.`, '🖼️');
+              return false;
+            }
+            return result;
+          } catch (e) {
+            if (typeof toast === 'function') toast('That backdrop is too large to save on this device.', '🖼️');
+            return false;
+          }
         };
         if (backdropWrap) {
           backdropWrap.innerHTML = [['theme', 'Theme'], ['gradient', 'Gradient'], ['image', 'Image']]
@@ -1333,16 +1868,20 @@ function openStudioSheet(opts = {}) {
             <button class="btn btn-ghost btn-sm" type="button" data-timage-clear>Clear image</button>
           </div>
           <label class="backdrop-dim">Darken <input type="range" min="0" max="90" step="5" value="${Number(state.theme.titleDim) || 45}" data-tdim aria-label="Darken the title image"></label>
-          <p class="tiny muted">A photo or drawing behind the title. Images under 900 KB save on most devices.</p>
           ${state.theme.titleImage ? `<div class="backdrop-thumb" style="background-image:url(${JSON.stringify(state.theme.titleImage)})"></div>` : ''}`;
           const file = backdropPanel.querySelector('[data-timage]');
           if (file) file.onchange = () => {
             const picked = file.files && file.files[0];
             if (!picked) return;
-            if (picked.size > 900 * 1024) { toast('Pick an image under 900 KB so it saves on this device.', '🖼️'); return; }
+            if (picked.size > maxImageBytes) { toast(`Pick an image under ${maxImageLabel} so every saved copy fits on this device.`, '🖼️'); return; }
             const reader = new FileReader();
             reader.onload = () => {
-              saveTheme({ titleImage: String(reader.result || ''), titleBackdrop: 'image' });
+              const dataUrl = String(reader.result || '');
+              if (imageLimit && dataUrl.length > imageLimit.maxStoredChars) {
+                toast(`That image is over the ${maxImageLabel} saved-image limit after encoding.`, '🖼️');
+                return;
+              }
+              if (saveTheme({ titleImage: dataUrl, titleBackdrop: 'image' }) === false) return;
               paintThemeExtras();
               Sfx.click();
             };
@@ -1599,10 +2138,37 @@ function openStudioSheet(opts = {}) {
           Sfx.click();
         });
       });
+      root.querySelectorAll('[data-fluff]').forEach((b) => {
+        b.addEventListener('click', () => {
+          Actions.setTheme({ fluff: b.dataset.fluff });
+          applyTheme();
+          paint();
+          Sfx.click();
+          toast(`Fur rim ${b.dataset.fluff === 'off' ? 'off' : b.dataset.fluff}.`, '🧸');
+        });
+      });
+      root.querySelectorAll('[data-fx-level]').forEach((b) => {
+        b.addEventListener('click', () => {
+          Actions.setTheme({ elementFx: b.dataset.fxLevel });
+          applyTheme();
+          paint();
+          Sfx.click();
+          toast(b.dataset.fxLevel === 'off' ? 'Element effects off.' : `Element effects ${b.dataset.fxLevel}.`, '✨');
+        });
+      });
+      root.querySelectorAll('[data-motion]').forEach((b) => {
+        b.addEventListener('click', () => {
+          Actions.setTheme({ motion: b.dataset.motion });
+          applyTheme();
+          paint();
+          Sfx.click();
+          toast(b.dataset.motion === 'calm' ? 'Calm: idle motion stopped.' : 'Full motion.', '🌙');
+        });
+      });
       root.querySelectorAll('[data-toggle]').forEach((b) => {
         b.addEventListener('click', () => {
           const key = b.dataset.toggle;
-          const next = !(state.theme[key] !== false);
+          const next = key === 'summonCovers' ? state.theme[key] !== true : !(state.theme[key] !== false);
           Actions.setTheme({ [key]: next });
           applyTheme();
           paint();
@@ -1700,6 +2266,8 @@ function openStudioSheet(opts = {}) {
           pattern: pick(PATTERN_KEYS),
           accessory: pick(FREE_ACCESSORY_KEYS),
           breed: pick(BREED_KEYS),
+          fur: pick(FUR_STYLE_KEYS),
+          hue: pick([0, 0, 0, 30, 60, 90, 150, 210, 270, 330]),
         });
         paint();
         burstOn(root.querySelector('[data-randomize]'), ['🎨', '✨', '💛'], 6);
@@ -1717,6 +2285,14 @@ function openStudioSheet(opts = {}) {
       root.querySelector('[data-save-backup]').addEventListener('click', () => {
         close();
         setTimeout(() => openSaveBackup(), 180);
+      });
+      root.querySelector('[data-studio-health]').addEventListener('click', () => {
+        close();
+        if (typeof openHollowHealth === 'function') setTimeout(() => openHollowHealth(), 180);
+      });
+      root.querySelector('[data-diagnostics]').addEventListener('click', () => {
+        close();
+        if (typeof openDiagnosticsSheet === 'function') setTimeout(() => openDiagnosticsSheet(), 180);
       });
       root.querySelector('[data-reset]').addEventListener('click', async () => {
         const banked = Math.max(0, Math.floor(Number(state.coins) || 0));

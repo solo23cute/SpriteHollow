@@ -1,0 +1,54 @@
+{
+  "v": 2,
+  "started": true,
+  "createdAt": 1,
+  "coins": 600,
+  "sprites": [
+    {
+      "id": "starter",
+      "element": "bloom",
+      "stage": "baby",
+      "level": 3,
+      "starter": true
+    },
+    {
+      "id": "gift",
+      "element": "ember",
+      "stage": "baby",
+      "level": 3
+    },
+    {
+      "id": "fusion",
+      "element": "ember",
+      "stage": "baby",
+      "breed": "puff",
+      "level": 1,
+      "xp": 0,
+      "gen": 1,
+      "hatch": 100,
+      "born": 2,
+      "needs": {
+        "hunger": 72,
+        "energy": 76,
+        "joy": 74,
+        "clean": 90
+      }
+    }
+  ],
+  "stats": {
+    "hatches": 3,
+    "merges": 1,
+    "pets": 0,
+    "feeds": 0,
+    "baths": 35,
+    "chats": 0,
+    "rubs": 0
+  },
+  "flight": {
+    "startedAt": 1000,
+    "giftClaimed": true,
+    "waiverUsed": true,
+    "fusionId": "fusion",
+    "claimed": true
+  }
+}

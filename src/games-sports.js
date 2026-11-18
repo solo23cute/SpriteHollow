@@ -348,6 +348,7 @@ function showSportResult(shell, data) {
   result.className = 'game-result';
   result.innerHTML = `<div class="gr-inner">
       <div class="gr-emoji">${info.icon}</div>
+      <div class="gr-score" data-final-score><span>Final score</span><b>${(Number(data.score) || 0).toLocaleString('en-US')}</b></div>
       <h3>${heading}</h3>
       <p class="muted small">${displayName(activeSprite())} scored ${data.score} points with ${data.made} ${unit}${data.made === 1 ? '' : 's'}.</p>
       <div class="gr-rewards">

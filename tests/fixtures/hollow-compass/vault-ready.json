@@ -1,0 +1,7 @@
+{
+  "sprites": [],
+  "theme": { "scene": "grove" },
+  "stats": { "travels": 5 },
+  "vaultDoors": ["gv-1"],
+  "biomesVisited": ["grove"]
+}

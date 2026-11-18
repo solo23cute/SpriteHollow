@@ -48,12 +48,12 @@ const FLOOF_SPECIES = {
 };
 
 const FLOOF_GENES = {
-  mallowfloof: ['Cloud Nap', '☁️', 'Energy fades 20% slower and bond grows 10% faster.', { energyDecay: 0.8, bond: 1.1 }],
-  toastfloof: ['Warm Crumb', '🍞', 'Games pay +3 coins and gifts arrive 10% sooner.', { gameCoins: 3, giftSpeed: 1.1 }],
-  tidefloof: ['Bubble Bath', '🫧', 'Stays clean 25% longer and joy fades 10% slower.', { cleanMod: 0.75, joyMod: 0.9 }],
-  sproutfloof: ['Soft Moss', '🌿', 'XP gains +12% and pets build +15% bond.', { xp: 1.12, petBond: 1.15 }],
-  duskfloof: ['Moon Fluff', '🌙', 'Night games pay +4 coins and energy fades 15% slower.', { nightCoins: 4, energyDecay: 0.85 }],
-  snowfloof: ['Powder Puff', '❄️', 'Needs fade 15% slower and XP gains +10%.', { needSlow: 0.85, xp: 1.1 }],
+  mallowfloof: { name: 'Cloud Nap', icon: '☁️', desc: 'Energy fades 20% slower and bond grows 10% faster.', effect: { energyDecay: 0.8, petBond: 1.1 } },
+  toastfloof: { name: 'Warm Crumb', icon: '🍞', desc: 'Games pay +3 coins and gifts arrive 10% sooner.', effect: { gameCoins: 3, giftSpeed: 1.1 } },
+  tidefloof: { name: 'Bubble Bath', icon: '🫧', desc: 'Stays clean 25% longer and joy fades 10% slower.', effect: { cleanDecay: 0.75, joyDecay: 0.9 } },
+  sproutfloof: { name: 'Soft Moss', icon: '🌿', desc: 'XP gains +12% and pets build +15% bond.', effect: { xp: 1.12, petBond: 1.15 } },
+  duskfloof: { name: 'Moon Fluff', icon: '🌙', desc: 'Night games pay +4 coins and energy fades 15% slower.', effect: { nightCoins: 4, energyDecay: 0.85 } },
+  snowfloof: { name: 'Powder Puff', icon: '❄️', desc: 'Needs fade 15% slower and XP gains +10%.', effect: { decay: 0.85, xp: 1.1 } },
 };
 
 const FLOOF_TITANS = {

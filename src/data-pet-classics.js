@@ -144,3 +144,140 @@ if (typeof SCENES !== 'undefined') {
     });
   });
 }
+
+/* Extra virtual-pet additions: registered through the same maps
+   as the rest of this wave, so counts, eggs and homes pick them up. */
+const EXTRA_PET_CLASSICS_SPECIES = {
+  "neopetfaerie": {
+    "name": "Faerie Neopet",
+    "primary": "#c9a8ff",
+    "light": "#f4ecff",
+    "deep": "#3d2a6b",
+    "accent": "#8be9ff",
+    "trait": "Dreaming — spends its day planning a customisation it will never finish.",
+    "likes": "Moon Cake",
+    "blurb": "A soft pastel virtual pet with tiny wings and a long list of paint brushes it still wants.",
+    "greeting": "I found the perfect background. Now I need the perfect hat.",
+    "price": 260,
+    "homes": [
+      "dream",
+      "skyisles"
+    ],
+    "titan": "Faerie Brush",
+    "gene": {
+      "name": "Customise",
+      "icon": "🎨",
+      "desc": "+20% XP and gifts arrive 20% sooner.",
+      "effect": {
+        "xp": 1.2,
+        "giftSpeed": 1.2
+      }
+    }
+  },
+  "digipetegg": {
+    "name": "Digi Pet Egg",
+    "primary": "#8be9ff",
+    "light": "#e8fbff",
+    "deep": "#123a4a",
+    "accent": "#ffd166",
+    "trait": "Beeping — asks for a snack in three notes and never in words.",
+    "likes": "Star Cookie",
+    "blurb": "A keychain egg with a pixel face that beeps when it needs care and hums when it does not.",
+    "greeting": "Beep! Beep beep! (That means hello, and also snack.)",
+    "price": 230,
+    "homes": [
+      "neon",
+      "sugar"
+    ],
+    "titan": "Pocket Egg",
+    "gene": {
+      "name": "Pocket Care",
+      "icon": "🥚",
+      "desc": "Checks pay +5 coins and needs fade 12% slower.",
+      "effect": {
+        "checkinCoins": 5,
+        "decay": 0.88
+      }
+    }
+  },
+  "talkingpup": {
+    "name": "Talking Pup",
+    "primary": "#d9b06b",
+    "light": "#fff0d6",
+    "deep": "#5a3a12",
+    "accent": "#5ad6ff",
+    "trait": "Repeating — echoes your last word with enormous enthusiasm.",
+    "likes": "Honey Drop",
+    "blurb": "A chatty virtual pup who repeats everything back and genuinely believes it is helping.",
+    "greeting": "Hello! Hello! Hello! ...I am very good at this.",
+    "price": 220,
+    "homes": [
+      "grove",
+      "sugar"
+    ],
+    "titan": "Echo Pup",
+    "gene": {
+      "name": "Echo",
+      "icon": "🗣️",
+      "desc": "Chats pay +5 coins and bond builds 20% faster.",
+      "effect": {
+        "chatCoins": 5,
+        "petBond": 1.2
+      }
+    }
+  },
+  "runnerpanda": {
+    "name": "Runner Panda",
+    "primary": "#e8e8ee",
+    "light": "#ffffff",
+    "deep": "#2f2f3a",
+    "accent": "#7ee787",
+    "trait": "Dashing — treats every hallway as a downhill slope.",
+    "likes": "Trail Mix",
+    "blurb": "A parkour panda with sneakers, a headband, and no memory of ever slowing down.",
+    "greeting": "Jump, slide, jump! Try to keep up!",
+    "price": 225,
+    "homes": [
+      "neon",
+      "savanna"
+    ],
+    "titan": "Endless Runner",
+    "gene": {
+      "name": "Sprint",
+      "icon": "🏃",
+      "desc": "Games pay +5 coins and energy fades 20% slower.",
+      "effect": {
+        "gameCoins": 5,
+        "energyDecay": 0.8
+      }
+    }
+  }
+};
+
+Object.entries(EXTRA_PET_CLASSICS_SPECIES).forEach(([key, meta]) => {
+  ELEMENTS[key] = {
+    name: meta.name, primary: meta.primary, light: meta.light, deep: meta.deep,
+    accent: meta.accent, trait: meta.trait, blurb: meta.blurb, greeting: meta.greeting,
+    likes: meta.likes,
+  };
+  GENE_POWERS[key] = meta.gene;
+  TITAN_NAMES[key] = meta.titan;
+  TYPE_EGG_BASE_PRICE[key] = meta.price;
+  TYPE_EGG_PRICE[key] = discountedEggPrice(meta.price);
+  meta.homes.forEach((scene) => {
+    if (SCENES[scene] && !SCENES[scene].species.includes(key)) SCENES[scene].species.push(key);
+  });
+  ELEMENT_KEYS.push(key);
+  if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
+  if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(key)) WILD_SPECIES.push(key);
+});
+
+
+/* Named hybrids for the extra virtual-pet arrivals. */
+const EXTRA_PET_CLASSICS_HYBRIDS = {
+  'neopetfaerie+neopet': 'Faerie Paint',
+  'digipetegg+tamagotchi': 'Digital Egg',
+  'talkingpup+talkingcat': 'Talk Duo',
+  'runnerpanda+subwaysurfer': 'Endless Runner',
+};
+if (typeof HYBRID_NAMES !== 'undefined') Object.assign(HYBRID_NAMES, EXTRA_PET_CLASSICS_HYBRIDS);

@@ -1,0 +1,15 @@
+{
+  "v": 2,
+  "started": true,
+  "hollowName": "Fusion Shelf",
+  "sprites": [
+    { "id": "fusion-line", "element": "fire", "hybrid": "Lava Puffle", "stage": "baby" },
+    { "id": "fusion-combo", "element": "ember", "special": "steam-sovereign", "stage": "baby" },
+    { "id": "fusion-creator", "element": "ember", "hybrid": "Origin Nexus Puffle", "stage": "baby" },
+    { "id": "fusion-celestial", "element": "radiant", "hybrid": "Nova Puffle", "stage": "baby" },
+    { "id": "fusion-secret", "element": "hollowguide", "stage": "baby" },
+    { "id": "fusion-fallback", "element": "water", "special": "prismheart", "stage": "baby" },
+    { "id": "fusion-odd", "element": " bloom ", "stage": "baby" }
+  ],
+  "theme": {}
+}

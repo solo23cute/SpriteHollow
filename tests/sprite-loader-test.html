@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Sprite loader test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Sprite loader test</h1>
+  <p>Runs the real loader against <code>assets/sprite_hollow_broken_sprite.json</code>, which the runner drops into assets.</p>
+  <pre id="out">running…</pre>
+  <script>
+    /* The app supplies toast; the test page only needs the loader. */
+    window.toast = function () {};
+  </script>
+  <script src="src/sprite-abilities.js"></script>
+  <script src="src/sprite-data.js"></script>
+  <script src="tests/sprite-loader.test.js"></script>
+  <script>
+    runSpriteLoaderTest().then(function (result) {
+      var lines = result.checks.map(function (check) {
+        return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+      });
+      document.getElementById('out').innerHTML =
+        '<span class="' + (result.pass ? 'pass' : 'fail') + '">OVERALL: ' +
+        (result.pass ? 'PASS' : 'FAIL') + '</span>\n' + lines.join('\n');
+      /* The runner serves this page and records the result here. */
+      fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(function () {});
+    });
+  </script>
+</body>
+</html>

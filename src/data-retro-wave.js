@@ -169,6 +169,8 @@ const RETRO_HYBRIDS = {
   'auroradrake+lunarmoth': 'Night Aurora',
   'obsidiantortoise+cloudhamster': 'Stone Weather',
   'flossdancer+orangejustice': 'Double Victory',
+  'takethel+championstar': 'Victory Lap',
+  'llamabell+cozybuilder': 'Cozy Chime',
 };
 
 const RETRO_THEME_KEYS = Object.keys(RETRO_SPECIES).filter((key) => !ELEMENTS[key]);
@@ -204,3 +206,195 @@ RETRO_THEME_KEYS.forEach((key) => {
   if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
   if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(key)) WILD_SPECIES.push(key);
 });
+
+/* Extra retro, emote and legendary-pet additions: registered through the same maps
+   as the rest of this wave, so counts, eggs and homes pick them up. */
+const EXTRA_RETRO_SPECIES = {
+  "boomboxbear": {
+    "name": "Boombox Bear",
+    "primary": "#e8c07a",
+    "light": "#fff2d2",
+    "deep": "#5a3a0a",
+    "accent": "#ff7ac8",
+    "trait": "Bass-heavy — carries a stereo and a strong opinion about volume.",
+    "likes": "Berry Fizz",
+    "blurb": "A bear with a boombox on one shoulder and a mixtape for every possible mood.",
+    "greeting": "This one is for the Hollow. Turn it up.",
+    "price": 200,
+    "homes": [
+      "neon",
+      "memecore"
+    ],
+    "titan": "Boombox Sovereign",
+    "gene": {
+      "name": "Bass Drop",
+      "icon": "📻",
+      "desc": "Games pay +5 coins and joy +12%.",
+      "effect": {
+        "gameCoins": 5,
+        "joy": 1.12
+      }
+    }
+  },
+  "vaporwaveviper": {
+    "name": "Vaporwave Viper",
+    "primary": "#8fe3ff",
+    "light": "#eefbff",
+    "deep": "#1f3d6b",
+    "accent": "#ff8fc8",
+    "trait": "Aesthetic — everything it touches gains a sunset gradient.",
+    "likes": "Moon Cake",
+    "blurb": "A pastel snake that moves in smooth slow waves and leaves a soft grid behind it.",
+    "greeting": "A E S T H E T I C. Come sit in the gradient.",
+    "price": 205,
+    "homes": [
+      "dream",
+      "neon"
+    ],
+    "titan": "Vaporwave Sovereign",
+    "gene": {
+      "name": "Sunset Grid",
+      "icon": "🌅",
+      "desc": "+16% XP and gifts arrive 15% sooner.",
+      "effect": {
+        "xp": 1.16,
+        "giftSpeed": 1.15
+      }
+    }
+  },
+  "emotegremlin": {
+    "name": "Emote Gremlin",
+    "primary": "#b69cff",
+    "light": "#f0e9ff",
+    "deep": "#33204a",
+    "accent": "#ffd166",
+    "trait": "Expressive — has an emote for every emotion and three for winning.",
+    "likes": "Candy Apple",
+    "blurb": "A tiny purple gremlin that communicates entirely in dances and victory poses.",
+    "greeting": "GG! GG! Look at this one — it is called “well played”.",
+    "price": 175,
+    "homes": [
+      "memecore",
+      "neon"
+    ],
+    "titan": "Emote Prime",
+    "gene": {
+      "name": "Emote Chain",
+      "icon": "💃",
+      "desc": "Chats pay +4 coins and bond builds 20% faster.",
+      "effect": {
+        "chatCoins": 4,
+        "petBond": 1.2
+      }
+    }
+  },
+  "griddygremlin": {
+    "name": "Griddy Gremlin",
+    "primary": "#7ee787",
+    "light": "#e2ffe6",
+    "deep": "#1d4a24",
+    "accent": "#8be9ff",
+    "trait": "Celebrating — performs the same victory slide after every minor success.",
+    "likes": "Star Pop",
+    "blurb": "A grinning gremlin with a signature sidestep and absolutely no sense of occasion.",
+    "greeting": "We won! We won a snack! This calls for the move.",
+    "price": 170,
+    "homes": [
+      "memecore",
+      "neon"
+    ],
+    "titan": "Griddy Titan",
+    "gene": {
+      "name": "Victory Slide",
+      "icon": "🕺",
+      "desc": "Tasks pay +4 coins and joy fades 20% slower.",
+      "effect": {
+        "taskCoins": 4,
+        "joyDecay": 0.8
+      }
+    }
+  },
+  "cassettekitten": {
+    "name": "Cassette Kitten",
+    "primary": "#ffb35c",
+    "light": "#fff0d6",
+    "deep": "#5a3a08",
+    "accent": "#5ad6ff",
+    "trait": "Rewinding — insists on playing the B-side first.",
+    "likes": "Warm Milk",
+    "blurb": "A legendary pocket kitten with a cassette for a tail and a purr that hisses like tape.",
+    "greeting": "Side B is better. Trust me, I have listened to both.",
+    "price": 300,
+    "homes": [
+      "dream",
+      "neon"
+    ],
+    "titan": "Mixtape Kitten",
+    "gene": {
+      "name": "Side B",
+      "icon": "📼",
+      "desc": "+22% XP and gifts arrive 20% sooner.",
+      "effect": {
+        "xp": 1.22,
+        "giftSpeed": 1.2
+      }
+    }
+  },
+  "neonaxolotl": {
+    "name": "Neon Axolotl",
+    "primary": "#5ad6ff",
+    "light": "#e6fbff",
+    "deep": "#123a4a",
+    "accent": "#ff7ac8",
+    "trait": "Glowing — frills light up in time with the arcade cabinet.",
+    "likes": "Lemonade",
+    "blurb": "A legendary arcade axolotl that only hatches beside a humming cabinet at closing time.",
+    "greeting": "One more credit. Then we go home. Probably.",
+    "price": 310,
+    "homes": [
+      "neon",
+      "tide"
+    ],
+    "titan": "Neon Axolotl Prime",
+    "gene": {
+      "name": "High Score",
+      "icon": "🕹️",
+      "desc": "Games pay +8 coins and night games +3.",
+      "effect": {
+        "gameCoins": 8,
+        "nightCoins": 3
+      }
+    }
+  }
+};
+
+Object.entries(EXTRA_RETRO_SPECIES).forEach(([key, meta]) => {
+  ELEMENTS[key] = {
+    name: meta.name, primary: meta.primary, light: meta.light, deep: meta.deep,
+    accent: meta.accent, trait: meta.trait, blurb: meta.blurb, greeting: meta.greeting,
+    likes: meta.likes,
+  };
+  GENE_POWERS[key] = meta.gene;
+  TITAN_NAMES[key] = meta.titan;
+  NAME_START[key] = [meta.name.split(' ')[0], 'Retro', 'Arcade', 'Emote', 'Legend'];
+  TYPE_EGG_BASE_PRICE[key] = meta.price;
+  TYPE_EGG_PRICE[key] = discountedEggPrice(meta.price);
+  meta.homes.forEach((scene) => {
+    if (SCENES[scene] && !SCENES[scene].species.includes(key)) SCENES[scene].species.push(key);
+  });
+  RETRO_THEME_KEYS.push(key);
+  ELEMENT_KEYS.push(key);
+  if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
+  if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(key)) WILD_SPECIES.push(key);
+});
+
+/* Named hybrids for the extra retro, emote and legendary arrivals. */
+const EXTRA_RETRO_HYBRIDS = {
+  'boomboxbear+rubberhose': 'Boombox Toon',
+  'vaporwaveviper+flossdancer': 'Vapor Floss',
+  'emotegremlin+orangejustice': 'Emote Justice',
+  'griddygremlin+flossdancer': 'Griddy Floss',
+  'cassettekitten+frostkitten': 'Mixtape Kitten',
+  'neonaxolotl+tetromino': 'Neon Block',
+};
+if (typeof HYBRID_NAMES !== 'undefined') Object.assign(HYBRID_NAMES, EXTRA_RETRO_HYBRIDS);

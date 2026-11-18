@@ -1,6 +1,6 @@
 /* Type Biome Atlas and the Secret Vault. */
 
-function extraBiomeCards(activeScene) {
+function extraBiomeCards(activeScene, focusScene = null) {
   if (typeof EXTRA_BIOME_KEYS === 'undefined') return '';
   return EXTRA_BIOME_KEYS.map((key) => {
     const scene = SCENES[key];
@@ -11,7 +11,7 @@ function extraBiomeCards(activeScene) {
       id: `extra-${key}`, element: sampleKey, breed: 'puff', stage: 'sprite',
       palette: 'native', pattern: 'plain', accessory: 'none', name: scene.name, level: 3, size: 'standard',
     };
-    return `<button class="biome-card ${activeScene === key ? 'on' : ''}" data-biome-travel="${key}" style="--biome:${tint.b1};--biome-deep:${tint.b2}">
+    return `<button class="biome-card ${activeScene === key ? 'on' : ''} ${focusScene === key ? 'focus' : ''}" data-biome-travel="${key}" style="--biome:${tint.b1};--biome-deep:${tint.b2}">
       <span class="biome-card-top"><span class="biome-icon">${scene.emoji}</span><span>${esc(scene.habitat)}</span></span>
       <span class="biome-card-art">${spriteSVG(sample, { expr: 'happy' })}</span>
       <b>${esc(scene.name)}</b>
@@ -21,7 +21,7 @@ function extraBiomeCards(activeScene) {
   }).join('');
 }
 
-function exoticBiomeCards(activeScene) {
+function exoticBiomeCards(activeScene, focusScene = null) {
   if (typeof EXOTIC_BIOME_KEYS === 'undefined') return '';
   return EXOTIC_BIOME_KEYS.map((key) => {
     const scene = SCENES[key];
@@ -33,7 +33,7 @@ function exoticBiomeCards(activeScene) {
       id: `exotic-${key}`, element: speciesKey, breed: 'puff', stage: 'elder',
       palette: 'native', pattern: 'plain', accessory: 'none', name: meta.name || scene.name, level: 30, size: 'standard',
     };
-    return `<button class="biome-card ${activeScene === key ? 'on' : ''}" data-biome-travel="${key}" style="--biome:${tint.b1};--biome-deep:${tint.b2}">
+    return `<button class="biome-card ${activeScene === key ? 'on' : ''} ${focusScene === key ? 'focus' : ''}" data-biome-travel="${key}" style="--biome:${tint.b1};--biome-deep:${tint.b2}">
       <span class="biome-card-top"><span class="biome-icon">${scene.emoji}</span><span>${esc(scene.habitat)}</span></span>
       <span class="biome-card-art">${spriteSVG(sample, { expr: 'happy' })}</span>
       <b>${esc(scene.name)}</b>
@@ -44,12 +44,38 @@ function exoticBiomeCards(activeScene) {
   }).join('');
 }
 
-function openBiomeAtlas() {
+function compassBiomeCard(sceneKey, activeScene) {
+  const scene = SCENES[sceneKey];
+  if (!scene) return '';
+  const tint = sceneTint(sceneKey);
+  const sampleKey = (scene.species || [])[0] || 'bloom';
+  const sample = {
+    id: `compass-${sceneKey}`, element: sampleKey, breed: 'puff', stage: 'sprite',
+    palette: 'native', pattern: 'plain', accessory: 'none', name: scene.name, level: 3, size: 'standard',
+  };
+  return `<button class="biome-card focus ${activeScene === sceneKey ? 'on' : ''}" data-biome-travel="${sceneKey}" style="--biome:${tint.b1};--biome-deep:${tint.b2}">
+    <span class="biome-card-top"><span class="biome-icon">${scene.emoji}</span><span>Compass habitat</span></span>
+    <span class="biome-card-art">${spriteSVG(sample, { expr: 'happy' })}</span>
+    <b>${esc(scene.name)}</b>
+    <span class="biome-card-meta">${(scene.species || []).length.toLocaleString()} species · +${Math.round((scene.bonus || 0.46) * 100)}% XP</span>
+    <span class="biome-card-guardian">${esc(scene.habitat)}</span>
+  </button>`;
+}
+
+function openBiomeAtlas(focusScene = null) {
   const baseCount = typeof BASE_ROSTER_KEYS !== 'undefined' ? BASE_ROSTER_KEYS.length : 0;
   const trickCount = typeof TRICK_OR_TREAT_KEYS !== 'undefined' ? TRICK_OR_TREAT_KEYS.length : 0;
   const variantCount = typeof VARIANT_KEYS !== 'undefined' ? VARIANT_KEYS.length : 0;
   const visited = new Set(state.biomesVisited || []);
   const activeScene = state.theme.scene;
+  const listedScenes = new Set([
+    ...(typeof BIOME_SCENE_KEYS !== 'undefined' ? BIOME_SCENE_KEYS : []),
+    ...(typeof EXTRA_BIOME_KEYS !== 'undefined' ? EXTRA_BIOME_KEYS : []),
+    ...(typeof EXOTIC_BIOME_KEYS !== 'undefined' ? EXOTIC_BIOME_KEYS : []),
+  ]);
+  const extraFocusCard = focusScene && SCENES[focusScene] && !listedScenes.has(focusScene)
+    ? compassBiomeCard(focusScene, activeScene)
+    : '';
   const cards = BIOME_KEYS.map((type) => {
     const biome = TYPE_BIOMES[type];
     const palette = PDX_TYPES[type];
@@ -60,7 +86,7 @@ function openBiomeAtlas() {
       palette: 'native', pattern: 'plain', accessory: 'none', name: guardian.name, level: 3, size: 'standard',
     };
     const isVisited = visited.has(biome.key);
-    return `<button class="biome-card ${activeScene === biome.key ? 'on' : ''}" data-biome-travel="${biome.key}" style="--biome:${palette.primary};--biome-deep:${palette.deep}">
+    return `<button class="biome-card ${activeScene === biome.key ? 'on' : ''} ${focusScene === biome.key ? 'focus' : ''}" data-biome-travel="${biome.key}" style="--biome:${palette.primary};--biome-deep:${palette.deep}">
       <span class="biome-card-top"><span class="biome-icon">${scene.emoji}</span><span>${esc(palette.name)}</span>${isVisited ? '<span class="biome-visited">visited</span>' : ''}</span>
       <span class="biome-card-art">${spriteSVG(sample, { expr: 'happy' })}</span>
       <b>${esc(scene.name)}</b>
@@ -93,11 +119,12 @@ function openBiomeAtlas() {
         <span class="chip">${trickCount} costumes</span>
         <span class="chip">${variantCount.toLocaleString()} variants</span>
       </div>
+      ${extraFocusCard ? `<div class="section-title" style="margin-top:14px"><h2>Compass habitat</h2><span>focused destination</span></div><div class="biome-grid">${extraFocusCard}</div>` : ''}
       <div class="biome-grid">${cards}</div>
       <div class="section-title" style="margin-top:14px"><h2>Biome habitats</h2><span>${typeof EXTRA_BIOME_KEYS !== 'undefined' ? EXTRA_BIOME_KEYS.length : 0} more built-in scenes</span></div>
-      <div class="biome-grid">${extraBiomeCards(activeScene)}</div>
+      <div class="biome-grid">${extraBiomeCards(activeScene, focusScene)}</div>
       <div class="section-title" style="margin-top:14px"><h2>Hollow exotic biomes</h2><span>${typeof EXOTIC_BIOME_KEYS !== 'undefined' ? EXOTIC_BIOME_KEYS.length : 0} signature environments</span></div>
-      <div class="biome-grid">${exoticBiomeCards(activeScene)}</div>
+      <div class="biome-grid">${exoticBiomeCards(activeScene, focusScene)}</div>
       <div class="section-title" style="margin-top:14px"><h2>Hollow exotics</h2><span>${SPECIAL_EXOTIC_SPECIES.length} signatures</span></div>
       ${specialCards}
       <div class="section-title" style="margin-top:14px"><h2>🗺️ District quests</h2><span>${typeof BIOME_QUEST_KEYS !== 'undefined' ? BIOME_QUEST_KEYS.length : 0} one-action lines</span></div>
@@ -111,6 +138,14 @@ function openBiomeAtlas() {
         <button class="btn btn-soft btn-block" data-biome-forms style="margin-top:8px">✨ Open Forms &amp; variants</button>
       </div>`,
     onMount: (sheet, close) => {
+      if (focusScene && SCENES[focusScene]) {
+        const focused = sheet.querySelector(`[data-biome-travel="${focusScene}"]`);
+        if (focused) {
+          focused.classList.add('focus');
+          requestAnimationFrame(() => focused.scrollIntoView({ block: 'center' }));
+          toast(`${SCENES[focusScene].emoji} ${SCENES[focusScene].name} — tap to travel.`, '🧭');
+        }
+      }
       sheet.querySelectorAll('[data-biome-travel]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const key = btn.dataset.biomeTravel;

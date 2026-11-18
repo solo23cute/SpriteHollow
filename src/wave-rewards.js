@@ -50,6 +50,28 @@ function waveGameTitle(kind) {
   return (typeof GAME_INFO !== 'undefined' && GAME_INFO[kind] && GAME_INFO[kind].title) || 'Mini game';
 }
 
+function gameMedalTiers(kind) {
+  const tiers = typeof GAME_INFO !== 'undefined' && GAME_INFO[kind]
+    ? GAME_INFO[kind].medals : null;
+  return Array.isArray(tiers)
+    ? tiers.slice().sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0))
+    : [];
+}
+
+function gameMedalForScore(kind, score) {
+  const value = Math.max(0, Number(score) || 0);
+  return gameMedalTiers(kind).reduce((earned, tier) => (value >= tier.at ? tier : earned), null);
+}
+
+function gameNextMedal(kind, score) {
+  const value = Math.max(0, Number(score) || 0);
+  return gameMedalTiers(kind).find((tier) => value < tier.at) || null;
+}
+
+function gameMedalThresholdText(kind) {
+  return gameMedalTiers(kind).map((tier) => `${tier.icon}${tier.at}`).join(' · ');
+}
+
 function waveGameRecord(kind) {
   if (!state.waveGames || typeof state.waveGames !== 'object') state.waveGames = {};
   const rec = state.waveGames[kind];
@@ -75,6 +97,20 @@ function waveAchievementsFor(kind) {
   if (!state.waveAchievements || typeof state.waveAchievements !== 'object') state.waveAchievements = {};
   if (!Array.isArray(state.waveAchievements[kind])) state.waveAchievements[kind] = [];
   return state.waveAchievements[kind];
+}
+
+/* Cafe recipes are the first Club-game progression hook. A finished run teaches
+   one recipe, stocks one free serving, and opens the food in the market. */
+function grantCafeRecipe(kind) {
+  if (typeof cafeRecipeForGame !== 'function' || typeof FOODS === 'undefined') return null;
+  const recipe = cafeRecipeForGame(kind);
+  if (!recipe || !FOODS[recipe.food]) return null;
+  if (!Array.isArray(state.cafeRecipes)) state.cafeRecipes = [];
+  if (state.cafeRecipes.includes(recipe.food)) return null;
+  state.cafeRecipes.push(recipe.food);
+  if (typeof addFoodRaw === 'function') addFoodRaw(recipe.food, 1);
+  if (typeof saveState === 'function') saveState();
+  return recipe;
 }
 
 function waveRecordResult(kind, score) {
@@ -120,7 +156,18 @@ function waveRewardChips(kind, score) {
   const nextChip = next
     ? `<span class="chip">${next.icon} ${next.label} · ${next.plays ? `${rec.plays + 1}/${next.plays} plays` : `${best}/${next.at}`}</span>`
     : '<span class="chip">🏅 Every milestone earned</span>';
-  return `<span class="chip">🎁 ${daily.claimed ? 'Daily bonus claimed' : `+${WAVE_GAME_DAILY_BONUS.toLocaleString()} first game today`}</span><span class="chip">🏅 best ${best}</span>${nextChip}`;
+  const recipe = typeof cafeRecipeForGame === 'function' ? cafeRecipeForGame(kind) : null;
+  const recipeChip = recipe && typeof cafeRecipeUnlocked === 'function' && !cafeRecipeUnlocked(recipe.food)
+    ? `<span class="chip">☕ Recipe: ${FOODS[recipe.food].name}</span>`
+    : '';
+  const tiers = gameMedalTiers(kind);
+  const earnedMedal = gameMedalForScore(kind, best);
+  const nextMedal = gameNextMedal(kind, best);
+  const medalChip = tiers.length
+    ? `<span class="chip">${earnedMedal ? `${earnedMedal.icon} ${earnedMedal.label}` : `${tiers[0].icon} ${tiers[0].label} at ${tiers[0].at}`}${nextMedal ? ` · next ${nextMedal.icon} ${nextMedal.at}` : ' · all medals'}</span>`
+    : '';
+  const newBest = tiers.length > 0 && Number(score) > (Number(rec.best) || 0);
+  return `<span class="chip">🎁 ${daily.claimed ? 'Daily bonus claimed' : `+${WAVE_GAME_DAILY_BONUS.toLocaleString()} first game today`}</span><span class="chip">🏅 best ${best}</span>${newBest ? '<span class="chip">✨ New best</span>' : ''}${medalChip}${nextChip}${recipeChip}`;
 }
 
 function waveGameCardInfo(kind) {
@@ -129,7 +176,16 @@ function waveGameCardInfo(kind) {
   const daily = waveGameDaily(kind);
   const rec = state.waveGames && state.waveGames[kind];
   const bits = [];
+  const recipe = typeof cafeRecipeForGame === 'function' ? cafeRecipeForGame(kind) : null;
+  if (recipe) {
+    const food = FOODS[recipe.food];
+    bits.push(typeof cafeRecipeUnlocked === 'function' && cafeRecipeUnlocked(recipe.food)
+      ? `☕ ${food.name} recipe`
+      : `☕ recipe: ${food.name}`);
+  }
   if (rec && rec.best) bits.push(`🏅 best ${rec.best}`);
+  const medalThresholds = gameMedalThresholdText(kind);
+  if (medalThresholds) bits.push(medalThresholds);
   bits.push(daily.claimed ? '🎁 daily claimed' : `🎁 +${WAVE_GAME_DAILY_BONUS.toLocaleString()} today`);
   return bits.join(' · ');
 }
@@ -220,11 +276,15 @@ if (typeof Actions !== 'undefined' && typeof Actions.finishGame === 'function') 
     const result = baseFinishGame(opts);
     if (!waveGameShelf(opts.game)) return result;
     const extra = waveRecordResult(opts.game, opts.score);
+    const recipe = grantCafeRecipe(opts.game);
     if (extra && extra.unlocked.length && typeof toast === 'function') {
       extra.unlocked.forEach((a, i) => {
         setTimeout(() => toast(`🏅 ${a.label} — +${a.coins.toLocaleString()} coins`, a.icon), 240 + i * 280);
       });
     }
-    return result && typeof result === 'object' ? { ...result, wave: extra } : result;
+    if (recipe && typeof toast === 'function' && FOODS[recipe.food]) {
+      setTimeout(() => toast(`☕ Recipe unlocked: ${FOODS[recipe.food].name} — +1 free serving.`, '☕'), 420);
+    }
+    return result && typeof result === 'object' ? { ...result, wave: extra, recipe } : result;
   };
 }

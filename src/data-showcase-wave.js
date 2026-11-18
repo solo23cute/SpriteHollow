@@ -155,3 +155,167 @@ SHOWCASE_THEME_KEYS.forEach((key) => {
   if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
   if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(key)) WILD_SPECIES.push(key);
 });
+
+/* Extra games, TV and pet additions: registered through the same maps
+   as the rest of this wave, so counts, eggs and homes pick them up. */
+const EXTRA_SHOWCASE_SPECIES = {
+  "speedrunfox": {
+    "name": "Speedrun Fox",
+    "primary": "#ff8a3c",
+    "light": "#ffe6cc",
+    "deep": "#6b2f08",
+    "accent": "#5ad6ff",
+    "trait": "Optimal — takes the shortest route even when it is through a wall.",
+    "likes": "Star Pop",
+    "blurb": "A fox with a stopwatch, a route plan, and a personal record it will mention unprompted.",
+    "greeting": "Any% no glitches. Watch the frame count.",
+    "price": 210,
+    "homes": [
+      "neon",
+      "savanna"
+    ],
+    "titan": "Frame Perfect",
+    "gene": {
+      "name": "Frame Skip",
+      "icon": "⏱️",
+      "desc": "Games pay +6 coins and +12% XP.",
+      "effect": {
+        "gameCoins": 6,
+        "xp": 1.12
+      }
+    }
+  },
+  "bossrushbear": {
+    "name": "Boss Rush Bear",
+    "primary": "#a85a5a",
+    "light": "#f2d6d6",
+    "deep": "#4a1e1e",
+    "accent": "#ffd166",
+    "trait": "Relentless — treats every room as the penultimate boss.",
+    "likes": "Ember Steak",
+    "blurb": "A broad-shouldered bear with a gauntlet on one paw and a health bar for a mood ring.",
+    "greeting": "One more phase. There is always one more phase.",
+    "price": 215,
+    "homes": [
+      "ember",
+      "crystal"
+    ],
+    "titan": "Final Phase",
+    "gene": {
+      "name": "Second Wind",
+      "icon": "🔥",
+      "desc": "Energy fades 20% slower and games pay +3 coins.",
+      "effect": {
+        "energyDecay": 0.8,
+        "gameCoins": 3
+      }
+    }
+  },
+  "lootgoblin": {
+    "name": "Loot Goblin",
+    "primary": "#7ed957",
+    "light": "#eaffd6",
+    "deep": "#2a5a1e",
+    "accent": "#ffd166",
+    "trait": "Collecting — anything not nailed down is loot, and nails are negotiable.",
+    "likes": "Trail Mix",
+    "blurb": "A small green hoarder with a sack of common drops and a suspicious amount of confidence.",
+    "greeting": "Rare drop? No. But look at all this stuff.",
+    "price": 190,
+    "homes": [
+      "mycelium",
+      "memecore"
+    ],
+    "titan": "Loot Sovereign",
+    "gene": {
+      "name": "Drop Rate",
+      "icon": "🎁",
+      "desc": "Gifts arrive 25% sooner and coins +10%.",
+      "effect": {
+        "giftSpeed": 1.25,
+        "coins": 1.1
+      }
+    }
+  },
+  "sitcomcat": {
+    "name": "Sitcom Cat",
+    "primary": "#d9a86b",
+    "light": "#fff0d6",
+    "deep": "#5a3a12",
+    "accent": "#5ad6ff",
+    "trait": "Timing — pauses for a laugh that is not there.",
+    "likes": "Honeycomb Cake",
+    "blurb": "A TV cat who delivers one-liners to an invisible studio audience and waits for the applause.",
+    "greeting": "So no one told you life was gonna be this way. ...Anyone?",
+    "price": 195,
+    "homes": [
+      "sugar",
+      "dream"
+    ],
+    "titan": "Studio Sovereign",
+    "gene": {
+      "name": "Laugh Track",
+      "icon": "🎙️",
+      "desc": "Joy fades 25% slower and chats pay +3 coins.",
+      "effect": {
+        "joyDecay": 0.75,
+        "chatCoins": 3
+      }
+    }
+  },
+  "petrock": {
+    "name": "Pet Rock",
+    "primary": "#a8a29a",
+    "light": "#e6e2da",
+    "deep": "#4a463f",
+    "accent": "#8fe07a",
+    "trait": "Low maintenance — has needs, just never mentions them.",
+    "likes": "Warm Tea",
+    "blurb": "A perfectly ordinary rock with a tiny painted face and an unshakeable calm.",
+    "greeting": "... (It is very pleased to see you.)",
+    "price": 120,
+    "homes": [
+      "grove",
+      "memecore"
+    ],
+    "titan": "Stone Companion",
+    "gene": {
+      "name": "Steady Rock",
+      "icon": "🪨",
+      "desc": "All needs fade 15% slower.",
+      "effect": {
+        "decay": 0.85
+      }
+    }
+  }
+};
+
+Object.entries(EXTRA_SHOWCASE_SPECIES).forEach(([key, meta]) => {
+  ELEMENTS[key] = {
+    name: meta.name, primary: meta.primary, light: meta.light, deep: meta.deep,
+    accent: meta.accent, trait: meta.trait, blurb: meta.blurb, greeting: meta.greeting,
+    likes: meta.likes,
+  };
+  GENE_POWERS[key] = meta.gene;
+  TITAN_NAMES[key] = meta.titan;
+  NAME_START[key] = [meta.name.split(' ')[0], 'Theme', 'Show', 'Screen', 'Arcade', 'Pet'];
+  TYPE_EGG_BASE_PRICE[key] = meta.price;
+  TYPE_EGG_PRICE[key] = discountedEggPrice(meta.price);
+  meta.homes.forEach((scene) => {
+    if (SCENES[scene] && !SCENES[scene].species.includes(key)) SCENES[scene].species.push(key);
+  });
+  SHOWCASE_THEME_KEYS.push(key);
+  ELEMENT_KEYS.push(key);
+  if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
+  if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(key)) WILD_SPECIES.push(key);
+});
+
+/* Named hybrids for the extra showcase arrivals. */
+const EXTRA_SHOWCASE_HYBRIDS = {
+  'speedrunfox+roblox': 'Any% Fox',
+  'bossrushbear+kratos': 'Boss Rush Spartan',
+  'lootgoblin+neopet': 'Loot Paint',
+  'sitcomcat+furby': 'Laugh Track',
+  'petrock+grimace': 'Pet Rock Shake',
+};
+if (typeof HYBRID_NAMES !== 'undefined') Object.assign(HYBRID_NAMES, EXTRA_SHOWCASE_HYBRIDS);

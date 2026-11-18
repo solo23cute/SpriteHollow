@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Content audit</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+    iframe { position: fixed; width: 1px; height: 1px; left: -10000px; top: -10000px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Content audit</h1>
+  <p>Boots the real game in an off-screen frame, then checks evolution roots, eggs, chains, Titans, genes, and weather references.</p>
+  <pre id="out">running…</pre>
+  <iframe id="game" src="index.html" title="Sprite Hollow content under audit" aria-hidden="true" tabindex="-1"></iframe>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var frame = document.getElementById('game');
+      var sleep = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
+      var ready = false;
+      var lastError = null;
+      for (var attempt = 0; attempt < 150; attempt += 1) {
+        try {
+          if (frame.contentWindow
+            && frame.contentDocument.readyState === 'complete'
+            && frame.contentWindow.eval('typeof App !== "undefined" && typeof TYPE_EGG_SPECIES !== "undefined" && TYPE_EGG_SPECIES.length > 0')) {
+            ready = true;
+            break;
+          }
+        } catch (err) {
+          lastError = err;
+        }
+        await sleep(100);
+      }
+      /* Let boot's setTimeout price pass and the first state tick land. */
+      if (ready) await sleep(300);
+      if (!ready) {
+        lastError = lastError || new Error('game data did not load within 15s');
+      }
+      if (ready) {
+        await new Promise(function (resolve, reject) {
+          var script = frame.contentDocument.createElement('script');
+          script.src = '../tests/content-audit.test.js';
+          script.onload = resolve;
+          script.onerror = function () { reject(new Error('could not load content-audit.test.js')); };
+          frame.contentDocument.body.appendChild(script);
+        });
+      }
+      var result;
+      if (ready) {
+        result = frame.contentWindow.runContentAudit();
+      } else {
+        result = { pass: false, checks: [{ name: 'game boots for the content audit', ok: false, detail: lastError && lastError.message ? lastError.message : String(lastError) }] };
+      }
+      var lines = result.checks.map(function (check) {
+        return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+      });
+      out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+      out.className = result.pass ? 'pass' : 'fail';
+      out.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+      document.title = result.pass ? 'PASS content audit' : 'FAIL content audit';
+    })().catch(function (err) {
+      var out = document.getElementById('out');
+      out.textContent = 'OVERALL: FAIL\nERROR ' + (err && err.message ? err.message : String(err));
+      out.className = 'fail';
+      out.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify({
+        pass: false,
+        checks: [{ name: 'audit harness ran', ok: false, detail: err && err.message ? err.message : String(err) }]
+      })))));
+      document.title = 'FAIL content audit';
+    });
+  </script>
+</body>
+</html>

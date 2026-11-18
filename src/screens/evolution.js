@@ -50,12 +50,16 @@ function nextStageHint(s) {
 function stageResultHTML(s, to) {
   const el = ELEMENTS[s.element] || ELEMENTS.bloom;
   const toLabel = STAGE_LABELS[to] || 'Sprite';
+  const tier = typeof spriteRarity === 'function' ? spriteRarity(s) : null;
+  const ascended = to === 'sensei' || s.level >= MAX_LEVEL;
+  const frameElement = typeof elementFrameKey === 'function' ? (elementFrameKey(s.element) || '') : '';
+  const evoAnimation = typeof evolutionStageAnimationFor === 'function' ? evolutionStageAnimationFor(to) : null;
   return `<div class="evo-result-head">
       <span class="evo-result-kicker">Evolution complete</span>
       <h2>${esc(displayName(s))} is now a <b>${esc(toLabel)}</b>.</h2>
       <p class="sub">${esc(stageBonusLine(to))}</p>
     </div>
-    <div class="evo-pop">
+    <div class="evo-pop${ascended ? ' is-ascended' : ''}" data-rarity="${tier ? spriteRarityKey(s) : ''}" data-frame-element="${frameElement}" data-evo-anim="${evoAnimation ? evoAnimation.step : ''}" style="--evo-glow:${el.primary};--rarity:${tier ? tier.color : el.primary};--rarity-gradient:${tier ? (tier.gradient || tier.color) : el.primary};--rarity-glow:${tier ? (tier.frameGlow || tier.color) : el.primary}">
       <div class="evo-pop-art" style="--evo-glow:${el.primary}">
         <span class="evo-pop-burst">✨</span>
         ${spriteSVG(s, { expr: 'happy' })}
@@ -67,7 +71,9 @@ function stageResultHTML(s, to) {
           <span class="chip">${esc(typeName(s))}</span>
         </div>
       </div>
+      ${evoAnimation ? `<details class="rarity-frame-prompt" style="--rarity:${tier ? tier.color : el.primary}"><summary>🎬 ${evoAnimation.from} → ${evoAnimation.to} animation</summary><p>${esc(evoAnimation.animation)}</p><p>${esc(evoAnimation.prompt)}</p></details>` : ''}
       ${evolutionLadderHTML(to)}
+      ${typeof puffleEvolutionCardHTML === 'function' ? puffleEvolutionCardHTML(s) : ''}
       <div class="evo-pop-note">${nextStageHint(s)}</div>
       <button class="btn btn-primary btn-block" data-evo-pop-ok style="margin-top:12px">Keep growing</button>
     </div>`;
@@ -76,12 +82,15 @@ function stageResultHTML(s, to) {
 function formResultHTML(sprite, form) {
   const el = ELEMENTS[sprite.element] || ELEMENTS.bloom;
   const power = form.power || { icon: '🧬', name: 'New form', desc: 'A permanent new shape.' };
+  const tier = typeof spriteRarity === 'function' ? spriteRarity(sprite) : null;
+  const ascended = sprite.level >= MAX_LEVEL || sprite.stage === 'sensei';
+  const frameElement = typeof elementFrameKey === 'function' ? (elementFrameKey(sprite.element) || '') : '';
   return `<div class="evo-result-head">
       <span class="evo-result-kicker">Evolution complete</span>
       <h2>${form.icon || '🧬'} ${esc(formName(sprite))}</h2>
       <p class="sub">${esc(form.desc)}</p>
     </div>
-    <div class="evo-pop">
+    <div class="evo-pop${ascended ? ' is-ascended' : ''}" data-rarity="${tier ? spriteRarityKey(sprite) : ''}" data-frame-element="${frameElement}" style="--evo-glow:${el.primary};--rarity:${tier ? tier.color : el.primary};--rarity-gradient:${tier ? (tier.gradient || tier.color) : el.primary};--rarity-glow:${tier ? (tier.frameGlow || tier.color) : el.primary}">
       <div class="evo-pop-art" style="--evo-glow:${el.primary}">
         <span class="evo-pop-burst">🧬</span>
         ${spriteSVG(sprite, { expr: 'happy' })}
@@ -93,6 +102,7 @@ function formResultHTML(sprite, form) {
           <span class="chip">Permanent</span>
         </div>
       </div>
+      ${typeof puffleEvolutionCardHTML === 'function' ? puffleEvolutionCardHTML(sprite) : ''}
       <button class="btn btn-primary btn-block" data-evo-pop-ok style="margin-top:12px">Amazing</button>
     </div>`;
 }
@@ -112,6 +122,7 @@ function runEvolutionSequence(opts) {
   const toStage = isStage ? (opts.to || s.stage) : s.stage;
   const fromLabel = STAGE_LABELS[fromStage] || 'Egg';
   const toLabel = isStage ? (STAGE_LABELS[toStage] || 'Sprite') : (formName(s) || 'New form');
+  const evoAnimation = isStage && typeof evolutionStageAnimationFor === 'function' ? evolutionStageAnimationFor(toStage) : null;
   const before = isStage ? { ...s, stage: fromStage } : { ...s, form: null };
   const after = isStage ? { ...s, stage: toStage } : s;
   const fast = document.body.classList.contains('reduce-motion');
@@ -127,7 +138,7 @@ function runEvolutionSequence(opts) {
     return `<i style="--x:${x}%;--y:${y}%;--d:${(i * 149) % 1500}ms;--s:${(0.6 + (i % 5) * 0.16).toFixed(2)}"></i>`;
   }).join('');
 
-  const inner = `<div class="evo-seq is-live" style="--evo-glow:${el.primary};--evo-duration:${duration}ms">
+  const inner = `<div class="evo-seq is-live${evoAnimation ? ` evo-anim-${evoAnimation.step}` : ''}" data-evo-anim="${evoAnimation ? evoAnimation.step : ''}" style="--evo-glow:${el.primary};--evo-duration:${duration}ms">
     <div class="evo-seq-aura" aria-hidden="true"></div>
     <div class="evo-seq-rays" aria-hidden="true"></div>
     <div class="evo-seq-motes" aria-hidden="true">${motes}</div>

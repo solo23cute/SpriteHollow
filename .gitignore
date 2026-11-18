@@ -20,10 +20,23 @@ apk-*.png
 apk-check*.png
 
 # Archived per-version release builds and QA screenshots at the repo root.
-# Only the canonical SpriteHollow-release.apk is tracked; older builds and
-# screenshots stay on disk for reference without bloating the repository.
+# Release binaries are local build artifacts shipped through the release
+# page, never history: they stay on disk for reference without bloating the
+# repository or breaching GitHub's per-file push limit.
 SpriteHollow-v*-release.apk
+/SpriteHollow-release.apk
+# Non-shipping build outputs: the fallback shell and the old untrimmed name.
+/SpriteHollow.apk
+/SpriteHollow-fallback.apk
 /*.png
+!/icon.png
+/*.zip
+/qa/
+/screenshots/
+/qa-legwear.html
+
+# Generated 512px sprite pack: large local build output, never committed.
+assets/lumi/hi/
 __pycache__/
 
 # local probe logs
@@ -37,3 +50,8 @@ qa/compare/
 android/.gradle/
 android/app/build/
 android/local.properties
+# Generated previews, harnesses and logs
+.artifacts/
+# Stray jpeg-named preview drops at the repo root.
+/jpeg*.jpg
+/jpeg*.png

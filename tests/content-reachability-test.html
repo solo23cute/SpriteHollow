@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Content reachability test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Content reachability test</h1>
+  <p>Loads the game's shipped data scripts and checks hybrid pair/triad recipes, ELEMENTS keys, scene acquisition routes, and type-egg prices.</p>
+  <pre id="out">running…</pre>
+  <script>
+    (function () {
+      'use strict';
+
+      const out = document.getElementById('out');
+      const load = (src) => new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error(`could not load ${src}`));
+        document.head.appendChild(script);
+      });
+      const finish = (result) => {
+        const lines = (result.checks || []).map((check) =>
+          (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ` — ${check.detail}` : ''));
+        out.textContent = `OVERALL: ${result.pass ? 'PASS' : 'FAIL'}\n${lines.join('\n')}`;
+        out.className = result.pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+        document.title = result.pass ? 'PASS content reachability' : 'FAIL content reachability';
+      };
+      const dataScript = (src) => {
+        try {
+          return /^\/src\/(?:util|data(?:-[^/]+)?|lumi-palettes|lumi-elements)\.js$/.test(new URL(src, document.baseURI).pathname);
+        } catch (err) {
+          return false;
+        }
+      };
+
+      (async function () {
+        try {
+          const response = await fetch('index.html', { cache: 'no-store' });
+          if (!response.ok) throw new Error(`could not load index.html: HTTP ${response.status}`);
+          const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+          let sources = Array.from(doc.querySelectorAll('script[src]'))
+            .map((script) => script.getAttribute('src'))
+            .filter(dataScript);
+          /* index.html is bundled (see tools/boot-bundle.py), so the data
+             files are listed in the bundle manifest instead of as tags. */
+          if (!sources.length) {
+            const manifest = await fetch('tools/boot-bundle.json', { cache: 'no-store' });
+            if (manifest.ok) {
+              const meta = await manifest.json();
+              sources = (meta.scripts || []).map((entry) => entry.src).filter(dataScript);
+            }
+          }
+          if (!sources.some((src) => /(?:^|\/)src\/data\.js(?:\?|$)/.test(src))
+            || !sources.some((src) => /(?:^|\/)src\/data-hybrids\.js(?:\?|$)/.test(src))) {
+            throw new Error('index.html did not expose data.js and data-hybrids.js');
+          }
+          for (const src of sources) await load(src);
+          await load('tests/content-reachability.test.js');
+          finish(globalThis.runContentReachabilityTest());
+        } catch (err) {
+          finish({ pass: false, checks: [{ name: 'content reachability harness ran', ok: false, detail: err && err.message ? err.message : String(err) }] });
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>

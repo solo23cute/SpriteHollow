@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Resident and egg gift picker regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      const needs = { hunger: 80, energy: 80, joy: 80, clean: 80 };
+      const sprites = [];
+      for (let i = 1; i <= 85; i += 1) {
+        sprites.push({
+          id: `picker-bloom-${i}`,
+          name: `Bloom Resident ${String(i).padStart(2, '0')}`,
+          element: 'bloom',
+          stage: 'baby',
+          level: 3,
+          hatch: 100,
+          born: i,
+          atHome: false,
+          needs,
+        });
+      }
+      for (let i = 1; i <= 5; i += 1) {
+        sprites.push({
+          id: `picker-ember-${i}`,
+          name: `Ember Resident ${String(i).padStart(2, '0')}`,
+          element: 'ember',
+          stage: 'baby',
+          level: 3,
+          hatch: 100,
+          born: 100 + i,
+          atHome: true,
+          needs,
+        });
+      }
+
+      runGamePage({
+        label: 'resident and egg gift picker regression',
+        ready: 'typeof App !== "undefined" && typeof openEggGiftPicker === "function" && typeof LazyGrid === "function"',
+        requireEmptySave: true,
+        viewport: { width: 900, height: 700 },
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          hollowName: 'Picker Regression Hollow',
+          coins: 100,
+          sprites,
+          activeId: 'picker-bloom-50',
+          seen: { intro: true, tour: true },
+          lastTick: now,
+        },
+        script: 'resident-egggift-picker.test.js',
+        run: 'runResidentEggGiftPickerTest',
+      });
+    })();
+  </script>
+</body>
+</html>

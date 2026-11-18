@@ -90,6 +90,252 @@ function cryName(sprite) {
   const name = sprite && (sprite.name || (typeof displayName === 'function' ? displayName(sprite) : ''));
   return name || 'Sprite';
 }
+/* Rarity cue sheets. Every tier is a small synthesized arrangement rather than a
+   single blip, so the rarity is recognizable before the card finishes flipping.
+   Each layer is [generator, startAt, options]; the length is the arrangement's
+   full tail, read by the results screen and by tests. */
+const SUMMON_CUE_SPECS = {
+  common: {
+    length: 0.8, theme: 'Cute · Friendly · Soft', layers: [
+      ['bell', 0, { freq: 1046, dur: 0.42, vol: 0.028 }],
+      ['sparkle', 0.16, { count: 3, base: 1568, vol: 0.012, step: 0.11 }],
+      ['thump', 0.02, { freq: 220, dur: 0.16, vol: 0.012 }],
+    ],
+  },
+  uncommon: {
+    length: 1.2, theme: 'Nature · Discovery', layers: [
+      ['bell', 0, { freq: 659, dur: 0.5, vol: 0.026 }],
+      ['bell', 0.16, { freq: 880, dur: 0.5, vol: 0.024 }],
+      ['noise', 0.02, { dur: 0.5, vol: 0.012, freq: 3200, q: 0.7 }],
+      ['sparkle', 0.5, { count: 2, base: 1318, vol: 0.012, step: 0.14 }],
+    ],
+  },
+  rare: {
+    length: 1.8, theme: 'Crystal Discovery', layers: [
+      ['bell', 0, { freq: 1318, dur: 0.9, vol: 0.026 }],
+      ['bell', 0.28, { freq: 1760, dur: 0.8, vol: 0.02 }],
+      ['sparkle', 0.5, { count: 4, base: 1760, vol: 0.01, step: 0.12 }],
+      ['glide', 0.35, { from: 392, to: 988, dur: 1.2, type: 'triangle', vol: 0.016 }],
+    ],
+  },
+  epic: {
+    length: 2.5, theme: 'Power Awakening', layers: [
+      ['thump', 0, { freq: 110, dur: 0.9, vol: 0.03 }],
+      ['pad', 0.1, { freq: 196, dur: 2.2, vol: 0.014 }],
+      ['bell', 0.5, { freq: 784, dur: 0.9, vol: 0.022 }],
+      ['glide', 0.7, { from: 220, to: 784, dur: 1.5, type: 'sawtooth', vol: 0.016 }],
+      ['sparkle', 1.4, { count: 4, base: 1174, vol: 0.011, step: 0.14 }],
+    ],
+  },
+  legendary: {
+    length: 4, theme: 'Hero Arrival', layers: [
+      ['glide', 0, { from: 523, to: 659, dur: 0.5, type: 'sawtooth', vol: 0.02 }],
+      ['bell', 0.35, { freq: 784, dur: 0.8, vol: 0.026 }],
+      ['thump', 0.9, { freq: 82, dur: 1.1, vol: 0.04 }],
+      ['pad', 0.9, { freq: 261, dur: 3, vol: 0.018 }],
+      ['pad', 1, { freq: 329, dur: 2.9, vol: 0.014 }],
+      ['pad', 1.1, { freq: 392, dur: 2.8, vol: 0.014 }],
+      ['bell', 1.6, { freq: 1568, dur: 1.6, vol: 0.02 }],
+      ['sparkle', 2.2, { count: 6, base: 1568, vol: 0.011, step: 0.16 }],
+    ],
+  },
+  mythic: {
+    length: 6, theme: 'World-Changing Event', layers: [
+      ['thump', 0, { freq: 62, dur: 1.4, vol: 0.045 }],
+      ['noise', 0.2, { dur: 2.4, vol: 0.022, freq: 220, q: 0.6 }],
+      ['glide', 1.2, { from: 110, to: 220, dur: 2, type: 'sawtooth', vol: 0.018 }],
+      ['pad', 2.2, { freq: 146, dur: 3.6, vol: 0.02 }],
+      ['pad', 2.3, { freq: 220, dur: 3.5, vol: 0.016 }],
+      ['bell', 3.2, { freq: 880, dur: 2.2, vol: 0.024 }],
+      ['thump', 3.2, { freq: 74, dur: 1.2, vol: 0.035 }],
+      ['sparkle', 4.2, { count: 5, base: 1174, vol: 0.012, step: 0.18 }],
+    ],
+  },
+  divine: {
+    length: 8, theme: 'Heavenly Arrival', layers: [
+      ['pad', 0, { freq: 261, dur: 7.5, vol: 0.016, detune: 9 }],
+      ['pad', 0.2, { freq: 329, dur: 7.2, vol: 0.013, detune: 9 }],
+      ['pad', 0.4, { freq: 392, dur: 7, vol: 0.013, detune: 9 }],
+      ['bell', 0.8, { freq: 1568, dur: 2.4, vol: 0.02 }],
+      ['bell', 2.6, { freq: 2093, dur: 2.2, vol: 0.016 }],
+      ['thump', 4.4, { freq: 98, dur: 1.2, vol: 0.03 }],
+      ['pad', 4.4, { freq: 523, dur: 3.4, vol: 0.014 }],
+      ['sparkle', 5.4, { count: 8, base: 1568, vol: 0.01, step: 0.2 }],
+    ],
+  },
+  secret: {
+    length: 10, theme: 'Impossible Luck', layers: [
+      ['noise', 0, { dur: 1.6, vol: 0.014, freq: 5200, q: 3 }],
+      ['glide', 0.1, { from: 262, to: 2093, dur: 4, type: 'sawtooth', vol: 0.016 }],
+      ['bell', 1.2, { freq: 1244, dur: 1.4, vol: 0.02 }],
+      ['thump', 4.2, { freq: 88, dur: 1.4, vol: 0.04 }],
+      ['noise', 4.2, { dur: 1.2, vol: 0.024, freq: 1800, q: 1.2 }],
+      ['pad', 4.4, { freq: 294, dur: 5, vol: 0.016 }],
+      ['pad', 4.5, { freq: 440, dur: 4.9, vol: 0.014 }],
+      ['shimmer', 5.6, { count: 8, base: 1318, vol: 0.011, step: 0.45 }],
+    ],
+  },
+  celestial: {
+    length: 12, theme: 'Cosmic Wonder', layers: [
+      ['pad', 0, { freq: 65, dur: 11.5, vol: 0.02, detune: 5 }],
+      ['noise', 0, { dur: 10, vol: 0.006, freq: 6000, q: 0.5 }],
+      ['bell', 0.6, { freq: 1046, dur: 2.4, vol: 0.018 }],
+      ['bell', 2.4, { freq: 1318, dur: 2.2, vol: 0.016 }],
+      ['bell', 4.2, { freq: 1568, dur: 2.4, vol: 0.018 }],
+      ['pad', 3, { freq: 196, dur: 8, vol: 0.014 }],
+      ['pad', 3.2, { freq: 261, dur: 7.6, vol: 0.012 }],
+      ['thump', 7.4, { freq: 72, dur: 1.6, vol: 0.035 }],
+      ['sparkle', 8, { count: 10, base: 1318, vol: 0.01, step: 0.28 }],
+    ],
+  },
+  creator: {
+    length: 15, theme: 'Universe Creation', layers: [
+      ['thump', 0, { freq: 55, dur: 1.6, vol: 0.04 }],
+      ['thump', 0.9, { freq: 49, dur: 1.6, vol: 0.036 }],
+      ['thump', 1.8, { freq: 55, dur: 1.8, vol: 0.04 }],
+      ['pad', 0, { freq: 65, dur: 14, vol: 0.018, detune: 4 }],
+      ['glide', 2.4, { from: 82, to: 523, dur: 6, type: 'sawtooth', vol: 0.014 }],
+      ['bell', 3.4, { freq: 784, dur: 3, vol: 0.016 }],
+      ['pad', 5.2, { freq: 130, dur: 9, vol: 0.016 }],
+      ['pad', 5.4, { freq: 196, dur: 8.6, vol: 0.014 }],
+      ['pad', 5.6, { freq: 261, dur: 8.2, vol: 0.014 }],
+      ['thump', 6.4, { freq: 65, dur: 2, vol: 0.045 }],
+      ['noise', 6.4, { dur: 1.6, vol: 0.026, freq: 900, q: 0.8 }],
+      ['sparkle', 8.6, { count: 12, base: 1046, vol: 0.01, step: 0.34 }],
+      ['pad', 10, { freq: 523, dur: 4.6, vol: 0.014 }],
+      ['bell', 12, { freq: 1568, dur: 2.8, vol: 0.018 }],
+    ],
+  },
+};
+
+/* Furniture cues, from the home UI wireframes (§17 recipes, §18 timings).
+   Every layer is a synthesized primitive and every volume is an absolute gain
+   at master 1.0, so re-mixing never means re-synthesizing. */
+const FURNITURE_CUES = {
+  locked: {
+    length: 0.6, caption: 'locked furniture hums',
+    layers: [['pad', 0, { freq: 130, dur: 0.6, vol: 0.012 }], ['noise', 0, { dur: 0.3, vol: 0.006, freq: 700, q: 0.8 }]],
+  },
+  hover: {
+    length: 0.3, caption: 'locked furniture chimes',
+    layers: [['bell', 0, { freq: 1046, dur: 0.2, vol: 0.01 }]],
+  },
+  'unlock-common': {
+    length: 0.6, caption: 'common furniture discovered', cinematic: true,
+    layers: [['bell', 0, { freq: 1046, dur: 0.3, vol: 0.02 }], ['sparkle', 0, { count: 3, base: 1568, vol: 0.01, step: 0.06 }]],
+  },
+  'unlock-uncommon': {
+    length: 0.7, caption: 'uncommon furniture discovered', cinematic: true,
+    layers: [['bell', 0, { freq: 880, dur: 0.34, vol: 0.02 }], ['bell', 0.1, { freq: 1174, dur: 0.34, vol: 0.018 }]],
+  },
+  'unlock-rare': {
+    length: 0.8, caption: 'rare furniture discovered', cinematic: true,
+    layers: [['noise', 0, { dur: 0.35, vol: 0.014, freq: 1800, q: 1.2 }], ['glide', 0, { from: 440, to: 1320, dur: 0.3, type: 'triangle', vol: 0.018 }], ['bell', 0.26, { freq: 1568, dur: 0.4, vol: 0.016 }]],
+  },
+  'unlock-epic': {
+    length: 0.8, caption: 'epic furniture discovered', cinematic: true,
+    layers: [['bell', 0, { freq: 1318, dur: 0.5, vol: 0.018 }], ['bell', 0.05, { freq: 1568, dur: 0.5, vol: 0.016 }], ['bell', 0.1, { freq: 1976, dur: 0.5, vol: 0.014 }]],
+  },
+  'unlock-legendary': {
+    length: 1, caption: 'legendary furniture discovered', cinematic: true,
+    layers: [
+      ['glide', 0, { from: 523, to: 1046, dur: 0.5, type: 'triangle', vol: 0.018 }],
+      ['pad', 0.2, { freq: 784, dur: 0.6, vol: 0.012 }],
+      ['pad', 0.2, { freq: 988, dur: 0.6, vol: 0.011 }],
+      ['pad', 0.2, { freq: 1174, dur: 0.6, vol: 0.011 }],
+      ['thump', 0.7, { freq: 90, dur: 0.3, vol: 0.024 }],
+    ],
+  },
+  'unlock-mythic': {
+    length: 1.2, caption: 'mythic furniture discovered', cinematic: true,
+    layers: [['sparkle', 0, { count: 6, base: 1568, vol: 0.011, step: 0.07 }], ['bell', 0.5, { freq: 2637, dur: 0.5, vol: 0.011 }], ['thump', 0.9, { freq: 70, dur: 0.4, vol: 0.018 }]],
+  },
+  'unlock-secret': {
+    length: 1.6, caption: 'secret relic discovered', cinematic: true,
+    layers: [
+      ['noise', 0, { dur: 0.8, vol: 0.014, freq: 900, q: 0.8 }],
+      ['glide', 0.2, { from: 80, to: 520, dur: 0.7, type: 'sine', vol: 0.02 }],
+      ['thump', 0.9, { freq: 60, dur: 0.8, vol: 0.028 }],
+      ['bell', 1.2, { freq: 1568, dur: 0.6, vol: 0.012 }],
+    ],
+  },
+  'upgrade-ready': {
+    length: 0.2, caption: 'upgrade ready',
+    layers: [['bell', 0, { freq: 1568, dur: 0.2, vol: 0.012 }]],
+  },
+  craft: {
+    length: 1.2, caption: 'upgrading furniture', cinematic: true,
+    layers: [
+      ['tone', 0, { freq: 1200, dur: 0.04, type: 'square', vol: 0.008 }],
+      ['tone', 0.12, { freq: 1200, dur: 0.04, type: 'square', vol: 0.008 }],
+      ['tone', 0.24, { freq: 1200, dur: 0.04, type: 'square', vol: 0.008 }],
+      ['tone', 0.36, { freq: 1200, dur: 0.04, type: 'square', vol: 0.008 }],
+      ['bell', 0.5, { freq: 1046, dur: 0.5, vol: 0.016 }],
+    ],
+  },
+  'max-level': {
+    length: 0.8, caption: 'max level furniture', cinematic: true,
+    layers: [
+      ['tone', 0, { freq: 523, dur: 0.16, type: 'triangle', vol: 0.02 }],
+      ['tone', 0.09, { freq: 659, dur: 0.16, type: 'triangle', vol: 0.02 }],
+      ['tone', 0.18, { freq: 784, dur: 0.16, type: 'triangle', vol: 0.02 }],
+      ['tone', 0.27, { freq: 1046, dur: 0.16, type: 'triangle', vol: 0.02 }],
+      ['bell', 0.36, { freq: 1568, dur: 0.4, vol: 0.016 }],
+    ],
+  },
+  fusion: {
+    length: 1.3, caption: 'furniture fused', cinematic: true,
+    layers: [
+      ['glide', 0, { from: 392, to: 784, dur: 0.3, type: 'triangle', vol: 0.016 }],
+      ['noise', 0.1, { dur: 0.4, vol: 0.012, freq: 2200, q: 1 }],
+      ['thump', 0.35, { freq: 70, dur: 0.6, vol: 0.024 }],
+      ['bell', 0.5, { freq: 1568, dur: 0.5, vol: 0.014 }],
+    ],
+  },
+  collection: {
+    length: 1, caption: 'collection complete', cinematic: true,
+    layers: [
+      ['tone', 0, { freq: 659, dur: 0.14, type: 'triangle', vol: 0.016 }],
+      ['tone', 0.08, { freq: 784, dur: 0.14, type: 'triangle', vol: 0.016 }],
+      ['tone', 0.16, { freq: 988, dur: 0.14, type: 'triangle', vol: 0.016 }],
+      ['tone', 0.24, { freq: 1174, dur: 0.14, type: 'triangle', vol: 0.016 }],
+      ['tone', 0.32, { freq: 1568, dur: 0.18, type: 'triangle', vol: 0.016 }],
+      ['sparkle', 0.44, { count: 3, base: 1568, vol: 0.008, step: 0.06 }],
+    ],
+  },
+  'secret-upgrade': {
+    length: 2.4, caption: 'secret relic transformed', cinematic: true,
+    layers: [
+      ['thump', 0, { freq: 55, dur: 1.4, vol: 0.026 }],
+      ['noise', 0, { dur: 0.9, vol: 0.01, freq: 700, q: 0.8 }],
+      ['glide', 0.2, { from: 65, to: 523, dur: 1.2, type: 'sine', vol: 0.016 }],
+      ['pad', 1.8, { freq: 523, dur: 0.6, vol: 0.01 }],
+      ['pad', 1.8, { freq: 659, dur: 0.6, vol: 0.01 }],
+      ['pad', 1.8, { freq: 784, dur: 0.6, vol: 0.01 }],
+    ],
+  },
+  favorite: {
+    length: 0.24, caption: 'furniture favorited',
+    layers: [['tone', 0, { freq: 1568, dur: 0.12, type: 'sine', vol: 0.014 }], ['sparkle', 0.04, { count: 2, base: 2093, vol: 0.008, step: 0.05 }]],
+  },
+  placed: {
+    length: 0.28, caption: 'furniture placed',
+    layers: [['tone', 0, { freq: 320, dur: 0.12, type: 'sine', vol: 0.02 }], ['noise', 0, { dur: 0.1, vol: 0.006, freq: 400, q: 0.9 }]],
+  },
+  stow: {
+    length: 0.24, caption: 'furniture tucked away',
+    layers: [['glide', 0, { from: 320, to: 180, dur: 0.18, type: 'sine', vol: 0.012 }]],
+  },
+  material: {
+    length: 0.1, caption: 'materials zipped',
+    layers: [['tone', 0, { freq: 1200, dur: 0.04, type: 'square', vol: 0.008 }]],
+  },
+};
+
+/* §19.3 throttles: same cue 400 ms, upgrade-ready once per 8 s. */
+const FURNITURE_CUE_GAP = 400;
+const FURNITURE_UPGRADE_GAP = 8000;
+
 const Sfx = {
   ctx: null,
   enabled() {
@@ -256,6 +502,346 @@ const Sfx = {
     [1046, 1318, 1568].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.03, i * 0.055));
     this.tone(2093, 0.24, 'sine', 0.012, 0.12);
     if (typeof Captions !== 'undefined') Captions.sound('completion chime');
+  },
+  summonOpen(count = 10) {
+    if (!this.enabled()) return;
+    this.init();
+    if (!this.ctx) return;
+    const steps = count >= 100 ? 8 : count >= 50 ? 6 : count >= 25 ? 4 : 3;
+    for (let i = 0; i < steps; i += 1) this.tone(98 + i * 26, 0.3, 'sine', 0.016 + i * 0.002, i * 0.15, 34);
+    [523, 659, 784].forEach((freq, i) => this.tone(freq, 0.18, 'triangle', 0.02, 0.1 + i * 0.09));
+    if (typeof Captions !== 'undefined') Captions.sound('summoning gate opens');
+  },
+  /* ---------- rarity cue voices ----------
+     Each generator is one audible layer of a cue sheet. They keep their nodes in
+     this._capture, so a skipped reveal can cut the tail instead of letting a
+     Creator chord play over the next screen. */
+  noiseBuffer() {
+    if (this._noiseBuf) return this._noiseBuf;
+    const ctx = this.ctx;
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.5), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+    this._noiseBuf = buffer;
+    return buffer;
+  },
+  noise(at = 0, dur = 0.4, vol = 0.02, freq = 1400, q = 1) {
+    if (!this.enabled() || !this.ctx) return;
+    try {
+      const ctx = this.ctx;
+      const t0 = ctx.currentTime + at;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer();
+      src.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(freq, t0);
+      filter.Q.setValueAtTime(q, t0);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.09, dur * 0.3));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      if (this._capture) this._capture.push({ osc: src, gain });
+      src.start(t0);
+      src.stop(t0 + dur + 0.02);
+      this._lastAt = Date.now();
+    } catch { /* ignore */ }
+  },
+  bell(freq = 880, dur = 0.5, vol = 0.03, at = 0) {
+    this.tone(freq, dur, 'sine', vol, at);
+    this.tone(freq * 2.01, dur * 0.6, 'sine', vol * 0.42, at + 0.004);
+    this.tone(freq * 2.99, dur * 0.34, 'sine', vol * 0.18, at + 0.008);
+  },
+  pad(freq = 262, dur = 2, vol = 0.016, at = 0, detune = 7) {
+    [-detune, 0, detune].forEach((cents) => {
+      if (!this.enabled() || !this.ctx) return;
+      try {
+        const ctx = this.ctx;
+        const t0 = ctx.currentTime + at;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.detune.setValueAtTime(cents, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.7, dur * 0.35));
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain).connect(ctx.destination);
+        if (this._capture) this._capture.push({ osc, gain });
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.05);
+        this._lastAt = Date.now();
+      } catch { /* ignore */ }
+    });
+  },
+  sparkle(at = 0, count = 3, base = 1568, vol = 0.012, step = 0.09) {
+    for (let i = 0; i < count; i += 1) {
+      this.tone(base * Math.pow(1.122, i), 0.1, 'sine', vol, at + i * step, 30);
+    }
+  },
+  thump(freq = 90, dur = 0.7, vol = 0.035, at = 0) {
+    this.tone(freq, dur, 'sine', vol, at, -freq * 0.6);
+    this.noise(at, Math.min(0.5, dur), vol * 0.7, 180, 0.8);
+  },
+  glide(from = 220, to = 880, dur = 1, type = 'sawtooth', vol = 0.02, at = 0) {
+    if (!this.enabled() || !this.ctx) return;
+    try {
+      const ctx = this.ctx;
+      const t0 = ctx.currentTime + at;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(from, t0);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, to), t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.2, dur * 0.2));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain).connect(ctx.destination);
+      if (this._capture) this._capture.push({ osc, gain });
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.03);
+      this._lastAt = Date.now();
+    } catch { /* ignore */ }
+  },
+  cueLayer(type, at, opts = {}) {
+    switch (type) {
+      case 'bell': this.bell(opts.freq || 880, opts.dur || 0.5, opts.vol || 0.03, at); break;
+      case 'pad': this.pad(opts.freq || 262, opts.dur || 2, opts.vol || 0.016, at, opts.detune || 7); break;
+      case 'sparkle': this.sparkle(at, opts.count || 3, opts.base || 1568, opts.vol || 0.012, opts.step || 0.09); break;
+      case 'noise': this.noise(at, opts.dur || 0.4, opts.vol || 0.02, opts.freq || 1400, opts.q || 1); break;
+      case 'thump': this.thump(opts.freq || 90, opts.dur || 0.7, opts.vol || 0.035, at); break;
+      case 'glide': this.glide(opts.from || 220, opts.to || 880, opts.dur || 1, opts.type || 'sawtooth', opts.vol || 0.02, at); break;
+      case 'tone': this.tone(opts.freq || 1200, opts.dur || 0.04, opts.type || 'square', opts.vol || 0.008, at, opts.glide || 0); break;
+      case 'shimmer': {
+        for (let i = 0; i < (opts.count || 5); i += 1) {
+          this.tone((opts.base || 1568) * (1 + i * 0.19), 0.18, 'triangle', opts.vol || 0.009, at + i * (opts.step || 0.22), 24);
+        }
+        break;
+      }
+      default: break;
+    }
+  },
+  /* The full rarity arrangement. A new cue replaces whatever is still ringing,
+     so a results screen never carries two tiers at once. */
+  /* Every cue gets a generation. A results screen that closes late, or a
+     second summon that starts while the first is still ringing, can only
+     release its own generation, never the cue that replaced it. */
+  /* The Studio slider is a 0-100 preference; every layer scales by it. */
+  summonVolume() {
+    const raw = typeof state !== 'undefined' && state.theme ? state.theme.summonVolume : 100;
+    return Math.max(0, Math.min(1, (Number.isFinite(raw) ? raw : 100) / 100));
+  },
+  _startCue(key) {
+    this._summonCueGen = (this._summonCueGen || 0) + 1;
+    this._summonCueKey = key;
+    return this._summonCueGen;
+  },
+  summonCue(rarityKey = 'common') {
+    if (!this.enabled()) return 0;
+    this.init();
+    if (!this.ctx) return 0;
+    this._releaseSummonCue(this._summonCueNodes, 0.12);
+    this._summonCueNodes = null;
+    const key = SUMMON_CUE_SPECS[rarityKey] ? rarityKey : 'common';
+    const spec = SUMMON_CUE_SPECS[key];
+    const master = this.summonVolume();
+    const nodes = [];
+    this._capture = nodes;
+    spec.layers.forEach(([type, at, opts]) => {
+      const layer = opts || {};
+      const vol = (Number.isFinite(layer.vol) ? layer.vol : 0.03) * master;
+      this.cueLayer(type, at, Object.assign({}, layer, { vol }));
+    });
+    this._capture = null;
+    this._summonCueNodes = nodes;
+    this._startCue(key);
+    if (typeof Captions !== 'undefined') Captions.sound(`${spec.theme} ${String(key).replace(/_/g, ' ')} summon cue`);
+    return this._summonCueGen;
+  },
+  /* Opening hit: only the tier's earliest layer, trimmed under a second, so a
+     cue-lab row tap auditions the first strike without the whole arrangement. */
+  summonCueOpening(rarityKey = 'common') {
+    if (!this.enabled()) return 0;
+    this.init();
+    if (!this.ctx) return 0;
+    this._releaseSummonCue(this._summonCueNodes, 0.1);
+    this._summonCueNodes = null;
+    const key = SUMMON_CUE_SPECS[rarityKey] ? rarityKey : 'common';
+    const spec = SUMMON_CUE_SPECS[key];
+    const first = spec.layers.reduce((best, layer) => (!best || layer[1] < best[1] ? layer : best), null);
+    if (!first) return 0;
+    const nodes = [];
+    this._capture = nodes;
+    const type = first[0];
+    const opts = first[2] || {};
+    const hit = Object.assign({}, opts, { vol: (Number.isFinite(opts.vol) ? opts.vol : 0.03) * this.summonVolume() });
+    if (Number.isFinite(hit.dur)) hit.dur = Math.min(hit.dur, 0.9);
+    if (Number.isFinite(hit.step)) hit.step = Math.min(hit.step, 0.09);
+    this.cueLayer(type, 0, hit);
+    this._capture = null;
+    this._summonCueNodes = nodes;
+    this._startCue(key);
+    if (typeof Captions !== 'undefined') Captions.sound(`${spec.theme} opening hit`);
+    return this._summonCueGen;
+  },
+  summonCueOpeningLength(rarityKey = 'common') {
+    const spec = SUMMON_CUE_SPECS[rarityKey] || SUMMON_CUE_SPECS.common;
+    const first = spec.layers.reduce((best, layer) => (!best || layer[1] < best[1] ? layer : best), null);
+    const opts = (first && first[2]) || {};
+    const raw = Number.isFinite(opts.dur) ? opts.dur : 0.5;
+    return Math.round(Math.min(0.9, Math.max(0.3, raw)) * 10) / 10;
+  },
+  summonCuePlaying(rarityKey = null) {
+    if (!this._summonCueNodes || !this._summonCueNodes.length) return false;
+    return rarityKey ? this._summonCueKey === rarityKey : true;
+  },
+  /* A soft release instead of a cut: each voice fades over `fade` seconds and
+     disconnects after its tail, so stopping and restarting never clicks. */
+  _releaseSummonCue(nodes, fade = 0.14) {
+    if (!nodes || !nodes.length || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const span = Math.max(0.02, Number(fade) || 0.14);
+    nodes.forEach(({ osc, gain }) => {
+      try {
+        if (gain && gain.gain) {
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value || 0.0001), now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + span);
+        }
+        /* Setting stop before a layer's scheduled start simply cancels it, so
+           the long tails of the higher tiers stop with the rest. */
+        if (osc && osc.stop) osc.stop(now + span + 0.03);
+      } catch { /* the node already finished */ }
+    });
+    setTimeout(() => {
+      nodes.forEach(({ osc }) => { try { if (osc && osc.disconnect) osc.disconnect(); } catch { /* already gone */ } });
+    }, Math.ceil(span * 1000) + 90);
+  },
+  summonCueLength(rarityKey = 'common') {
+    const spec = SUMMON_CUE_SPECS[rarityKey] || SUMMON_CUE_SPECS.common;
+    return spec.length;
+  },
+  /* Pass the generation returned by summonCue to release only that cue. With
+     no argument every current cue is released, which is what dismissing the
+     results screen wants. */
+  stopSummonCue(gen) {
+    this._capture = null;
+    if (gen !== undefined && gen !== null && this._summonCueGen && gen !== this._summonCueGen) return;
+    const nodes = this._summonCueNodes || [];
+    this._summonCueNodes = null;
+    this._summonCueKey = null;
+    this._releaseSummonCue(nodes, 0.18);
+  },
+  /* One short, distinct voice per duel status, so a burn, a freeze and a
+     cleanse are told apart by ear as well as by the battle log. */
+  duelStatus(kind = 'burn', delay = 0) {
+    if (!this.enabled()) return;
+    this.init();
+    if (!this.ctx) return;
+    /* Studio can mute duel feedback while the rest of the game keeps its sound. */
+    if (typeof state !== 'undefined' && state.theme && state.theme.duelSounds === false) return;
+    switch (kind) {
+      case 'burn':
+        this.noise(delay, 0.24, 0.018, 1250, 0.6);
+        this.tone(260, 0.2, 'sawtooth', 0.02, delay, -150);
+        break;
+      case 'poison':
+        this.tone(300, 0.09, 'square', 0.016, delay, -60);
+        this.tone(236, 0.11, 'square', 0.015, delay + 0.1, -50);
+        break;
+      case 'freeze':
+        this.bell(2093, 0.26, 0.02, delay);
+        this.noise(delay, 0.16, 0.008, 5200, 2.4);
+        break;
+      case 'shield':
+        this.tone(1760, 0.12, 'triangle', 0.022, delay);
+        this.tone(2637, 0.16, 'triangle', 0.012, delay + 0.03);
+        break;
+      case 'regen':
+        [523, 659, 784].forEach((freq, i) => this.tone(freq, 0.14, 'sine', 0.018, delay + i * 0.06));
+        break;
+      case 'reflect':
+        this.tone(1568, 0.1, 'triangle', 0.016, delay);
+        this.tone(1046, 0.16, 'triangle', 0.012, delay + 0.05, -300);
+        break;
+      case 'resist':
+        this.tone(1318, 0.14, 'sine', 0.018, delay);
+        this.tone(1760, 0.22, 'sine', 0.01, delay + 0.05);
+        break;
+      case 'cleanse':
+        this.glide(659, 2093, 0.32, 'triangle', 0.016, delay);
+        [1568, 2093].forEach((freq, i) => this.tone(freq, 0.16, 'sine', 0.01, delay + 0.12 + i * 0.07));
+        break;
+      default: break;
+    }
+    if (typeof Captions !== 'undefined') {
+      const captions = {
+        burn: 'burn crackles', poison: 'poison hisses', freeze: 'freeze locks in',
+        shield: 'shield raised', regen: 'regen pulses', reflect: 'reflect glints',
+        resist: 'statuses resisted', cleanse: 'cleanse sweeps the statuses away',
+      };
+      Captions.sound(captions[kind] || 'duel status');
+    }
+  },
+  summonPity() {
+    if (!this.enabled()) return;
+    this.init();
+    if (!this.ctx) return;
+    this.tone(92, 0.42, 'sawtooth', 0.018, 0, 40);
+    [523, 659, 784, 1046].forEach((freq, i) => this.tone(freq, 0.16, 'square', 0.018, 0.12 + i * 0.08));
+    if (typeof Captions !== 'undefined') Captions.sound('pity meter breaks into a jackpot');
+  },
+  summonResults() {
+    if (!this.enabled()) return;
+    this.init();
+    if (!this.ctx) return;
+    [523, 659, 784, 1046, 1318].forEach((freq, i) => this.tone(freq, 0.22, 'triangle', 0.03, i * 0.08));
+    this.tone(1568, 0.36, 'sine', 0.018, 0.36);
+    if (typeof Captions !== 'undefined') Captions.sound('summon results settle into a bright chord');
+  },
+  /* ---------- furniture (wireframe §17–19) ----------
+     One entry point for every furniture sound. Throttles match the spec: the
+     same cue cannot retrigger inside 400 ms, "upgrade ready" pings at most
+     once per 8 s, a new cinematic releases the previous tail over 120 ms, and
+     nothing plays while the tab is hidden. Every cue emits a caption. */
+  furniture(kind = 'locked', opts = {}) {
+    const spec = FURNITURE_CUES[kind];
+    if (!spec || !this.enabled()) return 0;
+    if (typeof document !== 'undefined' && document.hidden) return 0;
+    this.init();
+    if (!this.ctx) return 0;
+    const now = Date.now();
+    const gap = kind === 'upgrade-ready' ? FURNITURE_UPGRADE_GAP : FURNITURE_CUE_GAP;
+    this._furnitureAt = this._furnitureAt || {};
+    if (!opts.force && now - (this._furnitureAt[kind] || 0) < gap) return 0;
+    this._furnitureAt[kind] = now;
+    if (spec.cinematic) this.stopFurniture();
+    this._furnitureGen = (this._furnitureGen || 0) + 1;
+    const gen = this._furnitureGen;
+    const nodes = [];
+    this._capture = nodes;
+    spec.layers.forEach(([type, at, layer]) => this.cueLayer(type, at, layer || {}));
+    this._capture = null;
+    this._furnitureNodes = nodes;
+    if (spec.caption && typeof Captions !== 'undefined') Captions.sound(spec.caption);
+    return gen;
+  },
+  /* Release only the generation passed in, so a card that closes late cannot
+     cut a newer cue. With no argument every furniture cue is released. */
+  stopFurniture(gen) {
+    this._capture = null;
+    if (gen !== undefined && gen !== null && this._furnitureGen && gen !== this._furnitureGen) return;
+    const nodes = this._furnitureNodes || [];
+    this._furnitureNodes = null;
+    this._releaseSummonCue(nodes, 0.12);
+  },
+  furniturePlaying() {
+    return !!(this._furnitureNodes && this._furnitureNodes.length);
+  },
+  furnitureLength(kind = 'locked') {
+    return (FURNITURE_CUES[kind] || FURNITURE_CUES.locked).length;
   },
   /* One delegated listener turns every button press into a short blip, and the
      first real gesture is what unlocks the AudioContext (browsers block audio

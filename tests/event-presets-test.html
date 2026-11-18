@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Event preset test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Event preset test</h1>
+  <p>Checks that saved badge keys, including the legacy <code>starlight</code> key, resolve to the current preset names and badges.</p>
+  <pre id="out">running…</pre>
+  <script src="src/data-rarity-colors.js"></script>
+  <script src="src/data.js"></script>
+  <script src="tests/event-presets.test.js"></script>
+  <script>
+    runEventPresetTest().then(function (result) {
+      var lines = result.checks.map(function (check) {
+        return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+      });
+      document.getElementById('out').innerHTML =
+        '<span class="' + (result.pass ? 'pass' : 'fail') + '">OVERALL: ' +
+        (result.pass ? 'PASS' : 'FAIL') + '</span>\n' + lines.join('\n');
+      fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(function () {});
+    });
+  </script>
+</body>
+</html>

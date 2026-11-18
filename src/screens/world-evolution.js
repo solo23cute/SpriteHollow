@@ -255,7 +255,7 @@ function openWorldEvolutionAtlas(opts = {}) {
   let form = opts.form || 'all';
   let tier = opts.tier || 'all';
   let source = opts.source || 'all';
-  let limit = 18;
+  let listLazy = null;
   const coreScenes = WORLD_EVOLUTION_ENVIRONMENTS.filter((env) => !env.biome && !env.vault);
   const biomeScenes = WORLD_EVOLUTION_ENVIRONMENTS.filter((env) => env.biome);
   openSheet({
@@ -293,7 +293,6 @@ function openWorldEvolutionAtlas(opts = {}) {
       <div class="between" style="margin-top:9px"><span class="tiny muted" data-we-count></span><span class="chip">FREE</span></div>
       <div class="world-evo-list" data-we-list></div>
       <p class="tiny muted" data-we-empty hidden style="text-align:center;margin:14px 4px">No evolution path matches those filters.</p>
-      <button class="btn btn-soft btn-block" data-we-more hidden style="margin-top:10px"></button>
       <p class="tiny muted" style="text-align:center;margin-top:10px">Vault genes and recipes are public. Vault sprites still need their Vault door.</p>
     </div>`,
     onMount: (sheet, close) => {
@@ -304,37 +303,34 @@ function openWorldEvolutionAtlas(opts = {}) {
       const sourceSelect = sheet.querySelector('[data-we-source]');
       const list = sheet.querySelector('[data-we-list]');
       const empty = sheet.querySelector('[data-we-empty]');
-      const more = sheet.querySelector('[data-we-more]');
       const count = sheet.querySelector('[data-we-count]');
+      listLazy = new LazyGrid(list, { batchSize: 18, rootMargin: '600px 0px', virtual: true, windowSize: 90 });
+      list.addEventListener('click', (event) => {
+        const btn = event.target instanceof Element ? event.target.closest('[data-world-key]') : null;
+        if (!btn) return;
+        const key = btn.dataset.worldKey;
+        const formId = btn.dataset.worldForm;
+        close();
+        setTimeout(() => openWorldEvolutionEntry(key, formId), 30);
+      });
       const paint = () => {
         const rows = worldEvolutionRows({ query, environment, form, tier, source, speciesKey });
-        const shown = rows.slice(0, limit);
-        list.innerHTML = shown.map(worldEvolutionCardHTML).join('');
-        list.querySelectorAll('[data-world-key]').forEach((btn) => btn.addEventListener('click', () => {
-          const key = btn.dataset.worldKey;
-          const formId = btn.dataset.worldForm;
-          close();
-          setTimeout(() => openWorldEvolutionEntry(key, formId), 30);
-        }));
+        listLazy.reset(rows, worldEvolutionCardHTML);
         count.textContent = `${rows.length.toLocaleString()} path${rows.length === 1 ? '' : 's'}${species ? ` for ${species.name}` : ''}`;
         empty.hidden = rows.length !== 0;
-        const left = rows.length - shown.length;
-        more.hidden = left <= 0;
-        more.textContent = left > 0 ? `Show ${Math.min(18, left)} more · ${left.toLocaleString()} left` : '';
       };
-      const reset = () => { limit = 18; paint(); };
-      search.addEventListener('input', () => { query = search.value; reset(); });
-      envSelect.addEventListener('change', () => { environment = envSelect.value; reset(); });
-      formSelect.addEventListener('change', () => { form = formSelect.value; reset(); });
-      tierSelect.addEventListener('change', () => { tier = tierSelect.value; reset(); });
-      sourceSelect.addEventListener('change', () => { source = sourceSelect.value; reset(); });
+      search.addEventListener('input', () => { query = search.value; paint(); });
+      envSelect.addEventListener('change', () => { environment = envSelect.value; paint(); });
+      formSelect.addEventListener('change', () => { form = formSelect.value; paint(); });
+      tierSelect.addEventListener('change', () => { tier = tierSelect.value; paint(); });
+      sourceSelect.addEventListener('change', () => { source = sourceSelect.value; paint(); });
       sheet.querySelector('[data-we-forms]')?.addEventListener('click', () => {
         close();
         setTimeout(() => openWikiGuide('formsvariants'), 30);
       });
-      more.addEventListener('click', () => { limit += 18; paint(); });
       paint();
     },
+    onClose: () => listLazy?.clear(),
   });
 }
 

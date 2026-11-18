@@ -11,20 +11,35 @@ import java.util.Locale;
 /** Offline voice lines through the device's text-to-speech engine. */
 class VoiceBridge implements TextToSpeech.OnInitListener {
 
-    private final TextToSpeech tts;
+    private final Context context;
     private final Handler main = new Handler(Looper.getMainLooper());
+    /* Binding TTS is a service connection plus a language-pack load. The page
+       only needs the engine once something is spoken, so the first utterance
+       creates it instead of app launch. */
+    private TextToSpeech tts;
     private volatile boolean ready = false;
     private volatile String pending = null;
     private volatile String voiceType = "female";
 
     VoiceBridge(Context context) {
-        tts = new TextToSpeech(context.getApplicationContext(), this);
+        this.context = context.getApplicationContext();
+    }
+
+    private synchronized void ensure() {
+        if (tts != null) return;
+        try {
+            tts = new TextToSpeech(context, this);
+        } catch (Exception ignored) {
+            // No engine on this device: Voice.supported() stays false.
+            tts = null;
+        }
     }
 
     @Override
     public void onInit(int status) {
-        if (status != TextToSpeech.SUCCESS) return;
-        int language = tts.setLanguage(Locale.US);
+        TextToSpeech engine = tts;
+        if (engine == null || status != TextToSpeech.SUCCESS) return;
+        int language = engine.setLanguage(Locale.US);
         if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) return;
         applyTuning();
         ready = true;
@@ -40,9 +55,15 @@ class VoiceBridge implements TextToSpeech.OnInitListener {
     }
 
     private void applyTuning() {
+        TextToSpeech engine = tts;
+        if (engine == null) return;
         boolean male = "male".equals(voiceType);
-        tts.setPitch(male ? 0.8f : 1.1f);
-        tts.setSpeechRate(male ? 0.96f : 1.0f);
+        try {
+            engine.setPitch(male ? 0.8f : 1.1f);
+            engine.setSpeechRate(male ? 0.96f : 1.0f);
+        } catch (Exception ignored) {
+            // A busy engine keeps its previous tuning.
+        }
     }
 
     @JavascriptInterface
@@ -50,18 +71,21 @@ class VoiceBridge implements TextToSpeech.OnInitListener {
         if (text == null) return;
         String clean = text.trim();
         if (clean.isEmpty()) return;
-        if (!ready) {
-            pending = clean;
+        if (ready) {
+            speakNow(clean);
             return;
         }
-        speakNow(clean);
+        pending = clean;
+        main.post(this::ensure);
     }
 
     private void speakNow(final String text) {
         main.post(() -> {
+            TextToSpeech engine = tts;
+            if (engine == null) return;
             try {
                 applyTuning();
-                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "spritehollow");
+                engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "spritehollow");
             } catch (Exception ignored) {
                 // A missing or busy TTS engine should never break the game.
             }
@@ -70,9 +94,11 @@ class VoiceBridge implements TextToSpeech.OnInitListener {
 
     @JavascriptInterface
     public void stop() {
+        TextToSpeech engine = tts;
+        if (engine == null) return;
         main.post(() -> {
             try {
-                tts.stop();
+                engine.stop();
             } catch (Exception ignored) {
                 // Nothing to stop.
             }
@@ -85,10 +111,14 @@ class VoiceBridge implements TextToSpeech.OnInitListener {
     }
 
     void shutdown() {
+        TextToSpeech engine = tts;
+        tts = null;
+        ready = false;
+        if (engine == null) return;
         main.post(() -> {
             try {
-                tts.stop();
-                tts.shutdown();
+                engine.stop();
+                engine.shutdown();
             } catch (Exception ignored) {
                 // Engine already gone.
             }

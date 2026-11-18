@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Collection live refresh regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      /* Thirty active and thirty retired sprites force both Collection grids
+         past their 24-card first batch. Six active sprites are Bloom so the
+         element filter can reduce the grid to one full batch. The save guard
+         in the harness keeps a manual run from overwriting an existing local
+         save. */
+      const sprites = Array.from({ length: 60 }, (_, index) => {
+        const retired = index >= 30;
+        return {
+          id: 'collection-live-refresh-' + (index + 1),
+          name: 'Puffer ' + (index + 1),
+          element: !retired && index >= 24 && index < 30 ? 'bloom' : 'normal',
+          breed: 'puff',
+          stage: 'baby',
+          level: 1,
+          xp: 0,
+          bond: 20,
+          needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          hatch: 100,
+          born: now - index * 1000,
+          personality: 'sunny',
+          retired: retired,
+          retiredAt: retired ? now - (index - 30) * 1000 : 0,
+        };
+      });
+
+      runGamePage({
+        label: 'collection live refresh',
+        ready: 'typeof App !== "undefined" && typeof commit === "function"',
+        requireEmptySave: true,
+        viewport: { width: 900, height: 420 },
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          hollowName: 'Collection Live Refresh Regression Hollow',
+          coins: 50,
+          sprites: sprites,
+          activeId: sprites[0].id,
+          /* Already unlocked so the first retire does not add a secret sprite
+             and change the grid counts this regression measures. */
+          secretUnlocks: ['elderkeeper'],
+          seen: { intro: true, tour: true },
+          lastTick: now,
+        },
+        script: 'collection-live-refresh.test.js',
+        run: 'runCollectionLiveRefreshTest',
+      });
+    })();
+  </script>
+</body>
+</html>

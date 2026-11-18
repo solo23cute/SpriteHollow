@@ -1,0 +1,103 @@
+name: Browser page, content, and save checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  headless:
+    name: Browser page, content, and save checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pinned build dependencies
+        run: python -m pip install -r requirements-build.txt
+
+      - name: Verify the boot bundle is committed and current
+        run: |
+          python tools/build-deps.py
+          python tools/boot-bundle.py --check
+
+      - name: Set up Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Run headless regressions
+        shell: bash
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          set -u
+          tests=(
+            # Browser page suites
+            tests/run_batch_hatch_test.py
+            tests/run_bond_chapters_test.py
+            tests/run_codex_family_search_test.py
+            tests/run_collection_goals_test.py
+            tests/run_collection_live_refresh_test.py
+            tests/run_egg_merge_test.py
+            tests/run_first_flight_economy_test.py
+            tests/run_first_flight_nest_card_test.py
+            tests/run_first_flight_test.py
+            tests/run_first_flight_tour_gate_test.py
+            tests/run_high_value_purchase_test.py
+            tests/run_hollow_compass_test.py
+            tests/run_lazy_grid_refresh_test.py
+            tests/run_lazy_grid_sheet_test.py
+            tests/run_lazy_grid_virtual_test.py
+            tests/run_lazy_grid_virtual_fallback_test.py
+            tests/run_nest_queue_test.py
+            tests/run_puffle_photo_sync_test.py
+            tests/run_resident_home_test.py
+            tests/run_starter_egg_buy_test.py
+            tests/run_task_hatch_xp_test.py
+            tests/run_type_egg_family_test.py
+
+            # Build checks
+            tests/run_boot_bundle_test.py
+
+            # Legwear tier checks
+            tests/run_legwear_tier_measurement_test.py
+            tests/run_legwear_tier_mutation_test.py
+
+            # Content checks
+            tests/run_content_audit.py
+            tests/run_content_reachability_test.py
+
+            # Save checks
+            tests/run_save_conflict_test.py
+            tests/run_save_integrity_test.py
+            tests/run_save_recovery_storage_test.py
+            tests/run_save_schema_test.py
+          )
+
+          status=0
+          passed=0
+          failed=0
+          for test in "${tests[@]}"; do
+            echo "::group::${test}"
+            if python "$test"; then
+              passed=$((passed + 1))
+            else
+              failed=$((failed + 1))
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          echo "Headless regressions: ${passed} passed, ${failed} failed."
+          exit "$status"

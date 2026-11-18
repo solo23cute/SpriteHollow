@@ -1,4 +1,4 @@
-/* Variant tiers: named Gummy, Hacker, Cheat, Hunter, Gold, Galaxy, Gem, Holofoil,
+/* Variant tiers: named Gummy, Loot Hacker, Cheat, Hunter, Gold, Galaxy, Gem, Holofoil,
    Cube, Quack, and Fortune sprites. Each is a real type-egg species so it
    appears in the Nest, tier filters, collection, and codex. */
 
@@ -29,17 +29,17 @@ const VARIANT_FAMILIES = {
     blurb: 'A translucent candy-shell variant that catches the light and jiggles when happy.',
   },
   cheat: {
-    label: 'Cheat', icon: '🕹️', price: 250, masterTier: true, style: 'cheat',
+    label: 'Cheat', icon: '🕹️', price: 250, masterTier: true, style: 'cheat', finish: 'cheat',
     trait: 'Unlisted — knows a shortcut that should not exist.',
     blurb: 'A glitch-touched variant with a console-green halo and a suspicious amount of confidence.',
   },
   hunter: {
-    label: 'Hunter', icon: '🎯', price: 150, style: 'hunter',
+    label: 'Hunter', icon: '🎯', price: 150, style: 'hunter', finish: 'hunter',
     trait: 'Locked-on — finds the one trail everyone else missed.',
     blurb: 'A bounty-hunter variant in a weathered cloak, with a scope and a very patient stare.',
   },
   hacker: {
-    label: 'Hacker', icon: '💻', price: 160, style: 'hacker',
+    label: 'Loot Hacker', icon: '💻', price: 160, style: 'hacker', finish: 'hacker',
     trait: 'Wired — sees the code beneath the Hollow and edits one line for fun.',
     blurb: 'A neon-wired variant with a glowing visor, circuit traces, and a trail of quiet green code.',
   },
@@ -74,9 +74,14 @@ const VARIANT_FAMILIES = {
     blurb: 'A duck-billed variant with an unmistakable waddle and a pocket full of crumbs.',
   },
   fortune: {
-    label: 'Fortune', icon: '🍀', price: 200, style: 'fortune',
+    label: 'Fortune', icon: '🍀', price: 200, style: 'fortune', finish: 'fortune',
     trait: 'Lucky — always finds one more coin under the sofa.',
     blurb: 'A fortune-themed variant with a lucky coin, a bright star, and a knack for good timing.',
+  },
+  cursed: {
+    label: 'Cursed', icon: '🕯️', price: 220, finish: 'cursed',
+    trait: 'Hollow — keeps one eye on the door and one on the dark.',
+    blurb: 'A cold-flamed variant with a hollow stare and a little bad luck following close behind.',
   },
   secret: {
     label: 'Secret', icon: '🔐', price: 260, style: 'secret',
@@ -142,8 +147,8 @@ function variantDisplayName(familyKey, label, baseKey) {
 
 function registerVariantSpecies(familyKey, baseKey, label, extra = {}) {
   const family = VARIANT_FAMILIES[familyKey];
-  const key = familyKey === 'fortune'
-    ? `fortune${extra.key || baseKey}`
+  const key = familyKey === 'fortune' || familyKey === 'cursed'
+    ? `${familyKey}${extra.key || baseKey}`
     : `${familyKey}${baseKey}`;
   if (VARIANT_KEYS.includes(key)) return;
   const baseEl = ELEMENTS[baseKey] || ELEMENTS.bloom;
@@ -168,6 +173,9 @@ function registerVariantSpecies(familyKey, baseKey, label, extra = {}) {
     masterTier: !!family.masterTier,
     catalogType: familyKey === 'secret' ? 'Secret variant' : `${family.label} variant`,
     secretVariant: familyKey === 'secret',
+    ...(baseEl.puffleStyle ? { puffleStyle: baseEl.puffleStyle } : {}),
+    ...(baseEl.puffleElement ? { puffleElement: baseEl.puffleElement } : {}),
+    ...(baseEl.collectionTier ? { collectionTier: baseEl.collectionTier, collectionTierName: baseEl.collectionTierName } : {}),
     ...(extra.art ? { fortuneArt: extra.art } : {}),
   };
 
@@ -197,6 +205,7 @@ Object.entries(VARIANT_GROUPS).forEach(([familyKey, entries]) => {
 });
 
 VARIANT_FORTUNE.forEach((entry) => registerVariantSpecies('fortune', entry.base, entry.label, { key: entry.key, art: entry.art }));
+VARIANT_FORTUNE.forEach((entry) => registerVariantSpecies('cursed', entry.base, entry.label, { key: entry.key, art: entry.art }));
 
 /* Every normal sprite gets one Secret form. Vault-only species are skipped so
    their Secret forms cannot undercut the Vault; existing variant tiers are
@@ -215,7 +224,7 @@ if (typeof registerCollectionWave === 'function') {
     label: 'Variant tiers',
     icon: '✨',
     group: 'Events',
-    note: 'Gummy, Hacker, Cheat, Hunter, Gold, Galaxy, Gem, Holofoil, Cube, Quack, Fortune, and Secret variants with their own type eggs.',
+    note: 'Gummy, Loot Hacker, Cheat, Hunter, Gold, Galaxy, Gem, Holofoil, Cube, Quack, Fortune, Cursed, and Secret variants with their own type eggs.',
     count: () => VARIANT_KEYS.length,
   });
   registerCollectionWave({

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Nest queue pure test</title>
+</head>
+<body>
+  <pre id="out">running…</pre>
+  <script src="/src/nest-batch.js"></script>
+  <script src="/tests/nest-queue.test.js"></script>
+  <script>
+    (function () {
+      const out = document.getElementById('out');
+      let result;
+      try {
+        result = runNestQueueTest();
+      } catch (err) {
+        result = { pass: false, checks: [{ name: 'the pure Nest queue harness ran', ok: false, detail: err && err.message ? err.message : String(err) }] };
+      }
+      const lines = (result.checks || []).map((check) =>
+        (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : ''));
+      out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+      out.className = result.pass ? 'pass' : 'fail';
+      out.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+      document.title = (result.pass ? 'PASS ' : 'FAIL ') + 'Nest queue pure test';
+    })();
+  </script>
+</body>
+</html>

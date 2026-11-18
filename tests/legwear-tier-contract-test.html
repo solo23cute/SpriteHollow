@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Legwear tier selector contract QA</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    p { max-width: 900px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Legwear tier selector contract QA</h1>
+  <p>
+    Fast contract-only check. It scans every loaded stylesheet and generated
+    sprite markup, verifies every tier-sensitive selector and declaration
+    property is in the test inventory, then proves synthetic selector, property,
+    and markup additions are rejected. It does not render the legwear matrix.
+  </p>
+  <pre id="out">running…</pre>
+  <script src="/tests/tier-selector-contract.js"></script>
+  <script>
+    (async function () {
+      const out = document.getElementById('out');
+      const checks = [];
+      const check = (name, ok, detail = '') => checks.push({ name, ok: !!ok, detail: String(detail || '') });
+      const finish = (result) => {
+        const lines = (result.checks || []).map((entry) =>
+          (entry.ok ? 'PASS ' : 'FAIL ') + entry.name + (entry.detail ? ' — ' + entry.detail : ''));
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = result.pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+        document.title = (result.pass ? 'PASS ' : 'FAIL ') + 'legwear tier selector contract QA';
+      };
+
+      try {
+        const css = await fetch('/src/boot-detail.css').then((response) => {
+          if (!response.ok) throw new Error(`stylesheet status ${response.status}`);
+          return response.text();
+        });
+        const loadedStyles = tierLoadedStyles([document]);
+        const contractCss = [css, loadedStyles.css].filter(Boolean).join('\n');
+
+        const baseline = tierSelectorContract(contractCss);
+        check('tier CSS selectors and properties are covered by the test inventory',
+          baseline.unknown.length === 0,
+          baseline.unknown.length
+            ? baseline.unknown.join(' · ')
+            : `${baseline.selectorCount} selectors and ${baseline.propertyCount} tier declarations checked across ${loadedStyles.sheetCount + 1} sources`);
+
+        const selectorMutant = tierSelectorContract(`${contractCss}\n.sprite-motion.boot-detail-pet .turn-contract-mutant { display: none; }`);
+        const selectorRejected = selectorMutant.unknown.some((entry) => entry.includes('.turn-contract-mutant'));
+        check('CSS selector contract rejects a new tier-sensitive selector',
+          selectorRejected,
+          selectorRejected ? 'synthetic .turn-contract-mutant rejected' : 'synthetic selector escaped the contract');
+
+        const propertyMutant = tierSelectorContract(`${contractCss}\n.sprite-motion.boot-detail-pet .turn-back-wear { filter: blur(1px); }`);
+        const propertyRejected = propertyMutant.unknown.some((entry) => entry.includes('property filter'));
+        check('CSS selector contract rejects a new tier-sensitive declaration property',
+          propertyRejected,
+          propertyRejected ? 'synthetic filter property rejected' : 'synthetic property escaped the contract');
+
+        const markupMutant = tierMarkupContract('<svg class="sprite-motion boot-detail-new"><g class="turn-back-wear" style="filter: blur(1px)"></g></svg>');
+        const markupRejected = markupMutant.unknown.some((entry) => entry.includes('boot-detail-new'))
+          && markupMutant.unknown.some((entry) => entry.includes('inline property filter'));
+        check('generated markup contract rejects a new tier class and inline property',
+          markupRejected,
+          markupRejected ? 'synthetic tier class and inline filter rejected' : 'synthetic markup additions escaped the contract');
+
+        finish({ pass: checks.every((entry) => entry.ok), checks });
+      } catch (err) {
+        check('selector contract mutation self-test completed', false, String(err && err.message || err));
+        finish({ pass: false, checks });
+      }
+    })();
+  </script>
+</body>
+</html>

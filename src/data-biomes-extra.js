@@ -1,4 +1,4 @@
-/* Biome habitats wave: eight more built-in environments, each with its own palette and species list. */
+/* Biome habitats wave: twelve more built-in environments, each with its own palette and species list. */
 
 const EXTRA_BIOME_DEFS = {
   memecore: {
@@ -49,6 +49,30 @@ const EXTRA_BIOME_DEFS = {
     tint: { b1: '#7a5cff', b2: '#120a2a', b3: '#c9a6ff' },
     species: ['lucky', 'onewish', 'radiant', 'dream', 'dreameater', 'zeropoint', 'crown', 'klombo'],
   },
+  glassreef: {
+    name: 'Glass Reef', habitat: 'Reef', emoji: '🪸', bonus: 0.49,
+    blurb: 'A shallow reef of clear glass coral where every ripple rings like a bell.',
+    tint: { b1: '#5ad6ff', b2: '#0f3a4a', b3: '#e8fbff' },
+    species: ['tide', 'water', 'fishy', 'fish', 'starfish', 'crab', 'dolphin', 'shark'],
+  },
+  clockyard: {
+    name: 'Clockyard', habitat: 'Clockwork', emoji: '⚙️', bonus: 0.47,
+    blurb: 'Brass paths, turning gears, and a noon bell that rings twice if you are late.',
+    tint: { b1: '#d9a441', b2: '#2a1a10', b3: '#f0f0f8' },
+    species: ['rock', 'crystal', 'air', 'six', 'seven', 'zeropoint'],
+  },
+  emberfall: {
+    name: 'Emberfall Ridge', habitat: 'Ember', emoji: '🌋', bonus: 0.5,
+    blurb: 'Warm ash drifts down a black ridge while the forge below never quite sleeps.',
+    tint: { b1: '#ff7a3c', b2: '#2a0d08', b3: '#ffd166' },
+    species: ['ember', 'fire', 'dragon', 'demon', 'burntpb', 'bombjr', 'rock'],
+  },
+  moonmarket: {
+    name: 'Moon Market', habitat: 'Moon', emoji: '🌙', bonus: 0.48,
+    blurb: 'A night bazaar lit by paper moons, where trades are sealed with a wish.',
+    tint: { b1: '#b69cff', b2: '#120a2a', b3: '#ffe6a3' },
+    species: ['lucky', 'onewish', 'dream', 'dreameater', 'radiant', 'crown', 'klombo'],
+  },
 };
 
 Object.entries(EXTRA_BIOME_DEFS).forEach(([key, def]) => {
@@ -69,8 +93,3 @@ Object.entries(EXTRA_BIOME_DEFS).forEach(([key, def]) => {
 });
 
 const EXTRA_BIOME_KEYS = Object.keys(EXTRA_BIOME_DEFS);
-const EXTRA_BIOME_SCENE_KEYS = EXTRA_BIOME_KEYS.slice();
-
-function isExtraBiomeScene(sceneKey) {
-  return EXTRA_BIOME_SCENE_KEYS.includes(sceneKey);
-}

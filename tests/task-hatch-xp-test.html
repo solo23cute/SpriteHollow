@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Task, game, and hatch XP regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'task and hatch XP regression',
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof ensureDaily === "function"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 0, merges: 0, tasksClaimed: 0 },
+        activeId: 'xp-grow',
+        sprites: [
+          {
+            id: 'xp-grow',
+            name: 'Grow',
+            element: 'normal',
+            stage: 'baby',
+            breed: 'puff',
+            level: 1,
+            xp: 0,
+            gen: 0,
+            hatch: 100,
+            born: 1,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 70 },
+          },
+          {
+            id: 'xp-partner',
+            name: 'Partner',
+            element: 'bloom',
+            stage: 'baby',
+            breed: 'puff',
+            level: 1,
+            xp: 0,
+            gen: 0,
+            hatch: 100,
+            born: 1,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 70 },
+          },
+          {
+            id: 'xp-egg-one',
+            name: 'First Egg',
+            element: 'normal',
+            stage: 'egg',
+            breed: 'puff',
+            level: 1,
+            xp: 0,
+            gen: 0,
+            hatch: 100,
+            born: 1,
+          },
+          {
+            id: 'xp-egg-two',
+            name: 'Second Egg',
+            element: 'normal',
+            stage: 'egg',
+            breed: 'puff',
+            level: 1,
+            xp: 0,
+            gen: 0,
+            hatch: 100,
+            born: 1,
+          },
+        ],
+      },
+      script: 'task-hatch-xp.test.js',
+      run: 'runTaskHatchXpTest',
+    });
+  </script>
+</body>
+</html>

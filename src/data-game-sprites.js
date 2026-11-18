@@ -205,3 +205,167 @@ if (typeof SCENES !== 'undefined') {
     });
   });
 }
+
+/* Extra game-genre additions: registered through the same maps
+   as the rest of this wave, so counts, eggs and homes pick them up. */
+const EXTRA_GAME_SPRITE_SPECIES = {
+  "stealthrogue": {
+    "name": "Stealth Rogue",
+    "primary": "#5a6a7a",
+    "light": "#dbe4ee",
+    "deep": "#1d2430",
+    "accent": "#7ee787",
+    "trait": "Unseen — completes the objective without ever entering the room.",
+    "likes": "Warm Tea",
+    "blurb": "A hooded sneak who treats every locked door as a suggestion and every shadow as a doorway.",
+    "greeting": "You did not see me. That is how you know it went well.",
+    "price": 155,
+    "homes": [
+      "night",
+      "neon"
+    ],
+    "titan": "Shadow Step",
+    "gene": {
+      "name": "Sneak",
+      "icon": "🥷",
+      "desc": "Night games pay +5 coins and joy fades 15% slower.",
+      "effect": {
+        "nightCoins": 5,
+        "joyDecay": 0.85
+      }
+    }
+  },
+  "farmingfriend": {
+    "name": "Farm Friend",
+    "primary": "#9ed96b",
+    "light": "#f2ffe0",
+    "deep": "#33521e",
+    "accent": "#ffd166",
+    "trait": "Patient — plants in spring, celebrates in autumn.",
+    "likes": "Honey Drop",
+    "blurb": "A little overalls-wearing friend with a watering can and a four-season plan.",
+    "greeting": "The turnips are up! Well. One turnip. It counts.",
+    "price": 135,
+    "homes": [
+      "grove",
+      "savanna"
+    ],
+    "titan": "Harvest Sovereign",
+    "gene": {
+      "name": "Good Harvest",
+      "icon": "🌾",
+      "desc": "Snacks give +25% XP and needs fade 10% slower.",
+      "effect": {
+        "snackXp": 1.25,
+        "decay": 0.9
+      }
+    }
+  },
+  "survivorscout": {
+    "name": "Survivor Scout",
+    "primary": "#b8a06b",
+    "light": "#f5ebd6",
+    "deep": "#4a3a1e",
+    "accent": "#ff5e5e",
+    "trait": "Prepared — has three plans and a backup snack for each.",
+    "likes": "Trail Mix",
+    "blurb": "A resourceful scout with a map, a torch, and a calm approach to very bad weather.",
+    "greeting": "Storm coming. I have shelter, water, and crackers. Sit.",
+    "price": 160,
+    "homes": [
+      "mycelium",
+      "ember"
+    ],
+    "titan": "Last Light",
+    "gene": {
+      "name": "Ration",
+      "icon": "🎒",
+      "desc": "Needs fade 18% slower and gifts arrive 15% sooner.",
+      "effect": {
+        "needSlow": 0.82,
+        "giftSpeed": 1.15
+      }
+    }
+  },
+  "racingrival": {
+    "name": "Racing Rival",
+    "primary": "#ff5e5e",
+    "light": "#ffe0e0",
+    "deep": "#5a1212",
+    "accent": "#5ad6ff",
+    "trait": "Competitive — turns a walk to the shops into a grudge match.",
+    "likes": "Star Pop",
+    "blurb": "A helmeted rival with a go-kart and a running tally of every race you have ever had.",
+    "greeting": "Best of three? Best of five. Best of seven.",
+    "price": 175,
+    "homes": [
+      "savanna",
+      "neon"
+    ],
+    "titan": "Final Lap",
+    "gene": {
+      "name": "Slipstream",
+      "icon": "🏁",
+      "desc": "Games pay +6 coins and energy fades 15% slower.",
+      "effect": {
+        "gameCoins": 6,
+        "energyDecay": 0.85
+      }
+    }
+  },
+  "horrorhollow": {
+    "name": "Horror Hollow",
+    "primary": "#5a4a6b",
+    "light": "#e0d9ea",
+    "deep": "#1a1220",
+    "accent": "#8be9ff",
+    "trait": "Eerie — the lights flicker when it is happy, which is often.",
+    "likes": "Moon Cake",
+    "blurb": "A quiet survival-horror sprite that collects flashlight batteries and stories about the basement.",
+    "greeting": "Do you hear that? ...No? Good. That is good.",
+    "price": 185,
+    "homes": [
+      "night",
+      "dream"
+    ],
+    "titan": "Nightmare Sovereign",
+    "gene": {
+      "name": "Low Battery",
+      "icon": "🔦",
+      "desc": "Night games pay +7 coins and gifts arrive 20% sooner.",
+      "effect": {
+        "nightCoins": 7,
+        "giftSpeed": 1.2
+      }
+    }
+  }
+};
+
+Object.entries(EXTRA_GAME_SPRITE_SPECIES).forEach(([key, meta]) => {
+  ELEMENTS[key] = {
+    name: meta.name, primary: meta.primary, light: meta.light, deep: meta.deep,
+    accent: meta.accent, trait: meta.trait, blurb: meta.blurb, greeting: meta.greeting,
+    likes: meta.likes,
+  };
+  GENE_POWERS[key] = meta.gene;
+  TITAN_NAMES[key] = meta.titan;
+  TYPE_EGG_BASE_PRICE[key] = meta.price;
+  TYPE_EGG_PRICE[key] = discountedEggPrice(meta.price);
+  meta.homes.forEach((scene) => {
+    if (SCENES[scene] && !SCENES[scene].species.includes(key)) SCENES[scene].species.push(key);
+  });
+  ELEMENT_KEYS.push(key);
+  if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
+  if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(key)) WILD_SPECIES.push(key);
+});
+
+
+/* Named hybrids for the extra game-genre arrivals. */
+const EXTRA_GAME_SPRITE_HYBRIDS = {
+  'stealthrogue+shadowfright': 'Shadow Stealth',
+  'farmingfriend+cozybuilder': 'Cozy Harvest',
+  'survivorscout+blasterzombie': 'Survivor Ops',
+  'racingrival+speedracer': 'Rival Race',
+  'horrorhollow+championstar': 'Horror All-Star',
+};
+if (typeof HYBRID_NAMES !== 'undefined') Object.assign(HYBRID_NAMES, EXTRA_GAME_SPRITE_HYBRIDS);

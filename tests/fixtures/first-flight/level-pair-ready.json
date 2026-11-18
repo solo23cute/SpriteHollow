@@ -1,0 +1,34 @@
+{
+  "v": 2,
+  "started": true,
+  "createdAt": 1,
+  "coins": 340,
+  "sprites": [
+    {
+      "id": "starter",
+      "element": "bloom",
+      "stage": "baby",
+      "level": 3,
+      "starter": true
+    },
+    {
+      "id": "gift",
+      "element": "ember",
+      "stage": "baby",
+      "level": 3
+    }
+  ],
+  "stats": {
+    "hatches": 2,
+    "merges": 0,
+    "pets": 0,
+    "feeds": 0,
+    "baths": 35,
+    "chats": 0,
+    "rubs": 0
+  },
+  "flight": {
+    "startedAt": 1000,
+    "giftClaimed": true
+  }
+}

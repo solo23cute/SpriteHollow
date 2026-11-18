@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "measured_on": "2026-11-18T02:27:37.338755+00:00",
+  "devtools": false,
+  "device": {
+    "key": "Google sdk_gphone64_x86_64 (API 37)",
+    "manufacturer": "Google",
+    "model": "sdk_gphone64_x86_64",
+    "android_sdk": "37",
+    "emulator": true
+  },
+  "app": {
+    "versionName": "4.9.70",
+    "versionCode": "198"
+  },
+  "thresholds": {
+    "boot_splash_ms": {
+      "rel": 0.15,
+      "abs_ms": 300
+    },
+    "first_interactive_ms": {
+      "rel": 0.15,
+      "abs_ms": 400
+    },
+    "input_focus_margin_ms": {
+      "rel": 0.5,
+      "abs_ms": 150
+    },
+    "am_total_ms": {
+      "rel": 0.15,
+      "abs_ms": 300
+    },
+    "focus_event_ms": {
+      "rel": 0.15,
+      "abs_ms": 300
+    },
+    "focus_transition_ms": {
+      "rel": 0.5,
+      "abs_ms": 150
+    }
+  },
+  "metrics": {
+    "fresh": {
+      "am_total_ms": {
+        "n": 1,
+        "min": 1899,
+        "median": 1899,
+        "max": 1899
+      },
+      "focus_event_ms": {
+        "n": 1,
+        "min": 1942,
+        "median": 1942,
+        "max": 1942
+      },
+      "focus_transition_ms": {
+        "n": 1,
+        "min": 405,
+        "median": 405,
+        "max": 405
+      },
+      "anr": {
+        "total": 0,
+        "runs": 1
+      }
+    },
+    "returning": {
+      "am_total_ms": {
+        "n": 3,
+        "min": 1726,
+        "median": 2122,
+        "max": 2248
+      },
+      "focus_event_ms": {
+        "n": 3,
+        "min": 1749,
+        "median": 2130,
+        "max": 2228
+      },
+      "focus_transition_ms": {
+        "n": 3,
+        "min": 498,
+        "median": 554,
+        "max": 585
+      },
+      "anr": {
+        "total": 0,
+        "runs": 3
+      }
+    },
+    "upgrade": {
+      "am_total_ms": {
+        "n": 3,
+        "min": 2079,
+        "median": 2107,
+        "max": 2165
+      },
+      "focus_event_ms": {
+        "n": 3,
+        "min": 2086,
+        "median": 2115,
+        "max": 2181
+      },
+      "focus_transition_ms": {
+        "n": 3,
+        "min": 547,
+        "median": 618,
+        "max": 620
+      },
+      "anr": {
+        "total": 0,
+        "runs": 3
+      }
+    }
+  },
+  "note": "Recorded by `python android/cold-start.py --gate --update-baseline`. Each limit is baseline_median * (1 + rel) + abs_ms; any new ANR fails outright. `devtools` says whether the numbers came from a devtools-free run (am_total/focus/ANR) or a devtools run (also boot splash, first-interactive, input margin)."
+}

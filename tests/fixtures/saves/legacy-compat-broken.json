@@ -1,0 +1,18 @@
+{
+  "v": 2,
+  "started": true,
+  "createdAt": 1713000000000,
+  "hollowName": "Broken Hollow",
+  "coins": 0,
+  "sprites": {
+    "not": "an array"
+  },
+  "theme": {
+    "ui": "prism",
+    "scene": "grove"
+  },
+  "world": {
+    "climate": "temperate",
+    "weather": "off"
+  }
+}

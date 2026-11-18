@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Save schema test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Save schema test</h1>
+  <p>Checks the one pre-v2 legacy compatibility migration for leaf homes and weatherOff, v2 normalization, validation, version rejection, malformed-input handling, and all three save-code formats against the legacy-compat current save.</p>
+  <pre id="out">running…</pre>
+  <script src="src/save-schema.js?v=4"></script>
+  <script src="src/save-code.js?v=4.9.13"></script>
+  <script src="tests/save-schema.test.js"></script>
+  <script>
+    runSaveSchemaTest().then(function (result) {
+      var lines = result.checks.map(function (check) {
+        return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+      });
+      var out = document.getElementById('out');
+      out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+      out.className = result.pass ? 'pass' : 'fail';
+      document.title = result.pass ? 'PASS save schema' : 'FAIL save schema';
+      document.documentElement.setAttribute('data-result', JSON.stringify(result));
+      document.documentElement.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+      fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(function () {});
+    });
+  </script>
+</body>
+</html>

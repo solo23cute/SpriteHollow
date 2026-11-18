@@ -24,7 +24,7 @@ function gameOverlayShell(kind) {
       </div>
       <button class="icon-btn layout-toggle" data-layout-toggle aria-label="Layout debug" title="Layout debug">⤢</button>
       <button class="icon-btn" data-fullscreen aria-label="Fullscreen" title="Fullscreen">⛶</button>
-      <div class="gstat"><b data-score>0</b><span>Score</span></div>
+      <div class="gstat" aria-live="polite" aria-label="Current score"><b data-score>0</b><span>Score</span></div>
     </div>
     <div class="game-board" data-board></div>
     <div class="game-foot">
@@ -111,14 +111,21 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0 }) {
   const s = activeSprite();
   const used = shell.wrap.querySelector('.game-result');
   if (used) return;
+  const finalScore = Number.isFinite(Number(score))
+    ? Number(score).toLocaleString('en-US')
+    : String(score == null ? 0 : score);
+  if (shell.scoreEl) shell.scoreEl.textContent = finalScore;
   if (typeof Sfx !== 'undefined') Sfx[score > 0 ? 'chime' : 'pop']();
-  const preview = typeof gameCoinPayout === 'function' ? gameCoinPayout(coins) : { payout: 5000 + (coins || 0) * 10, rarityBonus: 0 };
+  const preview = typeof gameCoinPayout === 'function'
+    ? gameCoinPayout(coins)
+    : { payout: typeof gameCoinBase === 'function' ? gameCoinBase(coins) : 300, rarityBonus: 0 };
   const boostedXp = Math.max(120, (Number(xp) || 25) * 4);
   const result = document.createElement('div');
   result.className = 'game-result';
   result.innerHTML = `
     <div class="gr-inner">
       <div class="gr-emoji">${score > 0 ? '🎉' : '🌱'}</div>
+      <div class="gr-score" data-final-score><span>Final score</span><b>${finalScore}</b></div>
       <h3>${blurb || 'Nice run!'}</h3>
       <p class="muted small">${s ? `${displayName(s)} had a great time.` : 'The Hollow cheers for you.'}${perfect ? ` ${perfect} perfect${perfect > 1 ? 's' : ''}!` : ''}</p>
       <div class="gr-rewards">
@@ -139,10 +146,16 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0 }) {
   result.querySelector('[data-collect]').addEventListener('click', () => {
     if (collected) return;
     collected = true;
-    const res = Actions.finishGame({ game: kind, score, coins, xp: boostedXp, joy: 16 });
+    const res = Actions.finishGame({ game: kind, score, coins, xp, joy: 16 });
     Sfx.win();
     toast(`+${(res?.coins || preview.payout).toLocaleString()} coins · 🌟 Starpath Feast · 🍱 Pantry Foods!`, '🏆');
     burstOn(result.querySelector('[data-collect]'), ['🪙', '✨', '🌟', '🍱', '💗'], 10);
+    /* A win is the manifest's victory animation: its frame count over its fps
+       sets how long the result emoji celebrates. */
+    const winArt = result.querySelector('.gr-emoji');
+    if (winArt && typeof spriteAnimationDuration === 'function') {
+      winArt.style.animationDuration = `${spriteAnimationDuration('victory', 900)}ms`;
+    }
     shell.close();
     if (typeof App !== 'undefined' && App.refresh) App.refresh();
   });
@@ -953,6 +966,7 @@ function openGame(kind) {
   else if (kind === 'petquest') openPetAdventureGame();
   else if (kind === 'maze') openMazeGame();
   else if (kind === 'tower') openTowerGame();
+  else if (typeof GLIMMER_GAME_KEYS !== 'undefined' && GLIMMER_GAME_KEYS.includes(kind)) openGlimmerWaveGame(kind);
   else if (typeof CLASSIC_GAME_KEYS !== 'undefined' && CLASSIC_GAME_KEYS.includes(kind)) openClassicGame(kind);
   else if (typeof CASH_GAME_KEYS !== 'undefined' && CASH_GAME_KEYS.includes(kind)) openCashGame(kind);
   else if (kind === 'kitchen') openKitchenGame();
@@ -961,5 +975,7 @@ function openGame(kind) {
   else if (kind === 'eggarcade') openEggArcadeGame();
   else if (kind === 'barrage') openBarrageGame();
   else if (kind === 'spa') openSpaGame();
+  else if (kind === 'starlane') openStarLaneGame();
+  else if (kind === 'portalmatch') openPortalPairGame();
   else if (typeof openSeasonalGame === 'function') openSeasonalGame(kind);
 }

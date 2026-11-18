@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Save recovery storage test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+    iframe { position: fixed; width: 1px; height: 1px; left: -10000px; top: -10000px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Save recovery storage test</h1>
+  <p>Checks that blocked browser storage opens the recovery screen instead of a fresh game, and that only Retry is offered while storage is unavailable.</p>
+  <pre id="out">running…</pre>
+  <iframe id="game" title="Sprite Hollow storage recovery test" aria-hidden="true" tabindex="-1"></iframe>
+
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var frame = document.getElementById('game');
+      var sleep = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var checks = [];
+
+      function check(name, ok, detail) {
+        checks.push({ name: name, ok: !!ok, detail: String(detail || '') });
+      }
+
+      function finish() {
+        var pass = checks.length > 0 && checks.every(function (entry) { return entry.ok; });
+        var lines = checks.map(function (entry) {
+          return (entry.ok ? 'PASS ' : 'FAIL ') + entry.name + (entry.detail ? ' — ' + entry.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', encode({ pass: pass, checks: checks }));
+        document.title = (pass ? 'PASS' : 'FAIL') + ' save recovery storage test';
+      }
+
+      try {
+        frame.src = 'index.html?boot=storage-failure';
+        var win = null;
+        for (var attempt = 0; attempt < 160; attempt += 1) {
+          try {
+            var candidate = frame.contentWindow;
+            if (candidate && frame.contentDocument.readyState === 'complete'
+              && frame.contentDocument.URL.indexOf('boot=storage-failure') >= 0
+              && frame.contentDocument.querySelector('.save-recovery')) {
+              win = candidate;
+              break;
+            }
+          } catch (err) { /* frame mid-navigation */ }
+          await sleep(100);
+        }
+
+        check('blocked storage opens recovery instead of a fresh game', !!win,
+          win ? frame.contentDocument.querySelector('.save-recovery h1').textContent : 'recovery missing');
+
+        if (win) {
+          var doc = frame.contentDocument;
+          var reason = doc.querySelector('.save-recovery-reason b');
+          check('blocked storage is named in the recovery reason',
+            !!reason && /Storage unavailable/.test(reason.textContent),
+            reason ? reason.textContent : 'reason missing');
+          check('blocked storage locks automatic saves', win.eval('savesLocked() === true'));
+          check('blocked storage does not mount the normal shell', !doc.querySelector('[data-tab]'));
+          check('blocked storage offers Retry', !!doc.querySelector('[data-recovery-retry]'));
+          check('blocked storage disables Restore and Download',
+            doc.querySelector('[data-recovery-restore]').disabled
+              && doc.querySelector('[data-recovery-download]').disabled);
+          check('blocked storage disables Start over',
+            doc.querySelector('[data-recovery-start-over]').disabled);
+          check('blocked storage explains how to recover safely',
+            /blocking access to its storage/i.test(doc.querySelector('.save-recovery-note').textContent));
+        }
+      } catch (err) {
+        check('storage recovery harness ran', false, err && err.message ? err.message : String(err));
+      }
+
+      finish();
+    })();
+  </script>
+</body>
+</html>

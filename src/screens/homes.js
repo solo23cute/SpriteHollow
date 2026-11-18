@@ -37,10 +37,20 @@ function defaultHomeScene(s) {
   return 'grove';
 }
 
+/* The default biome depends only on the species, so cache its scene lookup.
+   Assigned homes still win in homeSceneFor and are not cached. */
+const DEFAULT_HOME_SCENE_CACHE = new Map();
+function defaultHomeSceneCached(s) {
+  const element = s && s.element;
+  if (!element) return defaultHomeScene(s);
+  if (!DEFAULT_HOME_SCENE_CACHE.has(element)) DEFAULT_HOME_SCENE_CACHE.set(element, defaultHomeScene(s));
+  return DEFAULT_HOME_SCENE_CACHE.get(element);
+}
+
 function homeSceneFor(s) {
   const assigned = state.homes && state.homes[s.id];
   if (assigned && SCENES[assigned]) return assigned;
-  return defaultHomeScene(s);
+  return defaultHomeSceneCached(s);
 }
 
 function homeIsCustom(s) {
@@ -87,6 +97,24 @@ function homesOtherEggs() {
 
 /* ---------- one window ---------- */
 
+/* Optional species facade: a small exterior badge drawn from the species home
+   theme. It reads speciesHomes and room state but never writes either. */
+function homeSpeciesFacade(s) {
+  if (!s || typeof state === 'undefined') return null;
+  const def = typeof speciesHomeDef === 'function' ? speciesHomeDef(s.element) : null;
+  if (!def || !def.facade) return null;
+  const rec = typeof speciesHomeRecord === 'function' ? speciesHomeRecord(def, s.id) : { tier: def.tiers[0].id };
+  const tier = def.tiers.find((step) => step.id === rec.tier) || def.tiers[0];
+  return { def, tier };
+}
+
+function speciesFacadeHTML(s) {
+  if (state && state.theme && state.theme.speciesFacades === false) return '';
+  const info = homeSpeciesFacade(s);
+  if (!info) return '';
+  return `<span class="species-facade facade-${info.def.element}" aria-hidden="true"><span class="sf-shape"></span><span class="sf-sign">${info.def.facade.icon} ${esc(info.tier.name)}</span></span>`;
+}
+
 function homeWindowHTML(s) {
   const key = homeSceneFor(s);
   const scene = SCENES[key] || SCENES.grove;
@@ -114,15 +142,20 @@ function homeWindowHTML(s) {
   const care = isEgg ? '' : homeCareHTML(s);
   const kind = isEgg ? 'egg' : s.retired ? 'retired' : 'living';
   const tier = typeof spriteRarity === 'function' ? spriteRarity(s) : null;
-  const tierChip = tier ? `<span class="home-tier" style="--tier:${tier.color}">${tier.name}</span>` : '';
+  const ascended = !isEgg && (s.stage === 'sensei' || s.level >= MAX_LEVEL);
+  const frameElement = typeof elementFrameKey === 'function' ? (elementFrameKey(s.element) || '') : '';
+  const hybridFrame = !!(s.hybrid || s.hybridParents);
+  const splitFrame = typeof hybridSplitFrame === 'function' ? hybridSplitFrame(s) : null;
+  const tierChip = tier ? `<span class="home-tier" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color}">${tier.name}</span>` : '';
   const status = isEgg ? '' : s.retired ? 'Retired' : s.atHome ? 'At home' : 'Out in the Hollow';
   const toggle = isEgg || s.retired
     ? ''
     : `<button class="home-visit home-toggle" type="button" data-home-toggle="${s.id}">${s.atHome ? 'Back to the Hollow' : 'Send home'}</button>`;
-  return `<article class="home-window ${isEgg ? 'is-egg' : ''} ${s.retired ? 'is-retired' : ''} ${!isEgg && !s.atHome ? 'is-away' : ''} ${s.id === state.activeId ? 'active' : ''}" data-home-card="${s.id}" data-home-kind="${kind}" style="--home-a:${tint.b1};--home-b:${tint.b2}">
+  return `<article class="home-window ${isEgg ? 'is-egg' : ''} ${s.retired ? 'is-retired' : ''} ${!isEgg && !s.atHome ? 'is-away' : ''} ${ascended ? 'is-ascended' : ''} ${s.id === state.activeId ? 'active' : ''}" data-home-card="${s.id}" data-home-kind="${kind}" data-rarity="${tier ? spriteRarityKey(s) : ''}" data-frame-element="${frameElement}"${hybridFrame ? ' data-frame-hybrid="1"' : ''}${splitFrame ? ` data-frame-split="${splitFrame.wave}"` : ''} style="--home-a:${tint.b1};--home-b:${tint.b2};--rarity:${tier ? tier.color : 'var(--line)'};--rarity-gradient:${tier ? (tier.gradient || tier.color) : 'var(--line)'};--rarity-glow:${tier ? (tier.frameGlow || tier.color) : 'var(--line)'}${splitFrame ? `;--split-a:${splitFrame.a};--split-b:${splitFrame.b}` : ''}">
     <div class="home-pane scene-${key}" style="background:linear-gradient(180deg, ${tint.b2} 0%, ${tint.b1} 56%, ${tint.b2} 100%)">
       <div class="scene-decor">${buildSceneDecor(key)}</div>
       <span class="home-window-shine"></span>
+      ${speciesFacadeHTML(s)}
       ${ribbon}
       <div class="home-actor">${art}</div>
       <button class="home-change" type="button" data-home-change="${s.id}"${custom ? ' data-custom="1"' : ''} title="Change ${esc(displayName(s))}’s biome" aria-label="Change ${esc(displayName(s))}’s biome">${scene.emoji}</button>
@@ -165,17 +198,28 @@ function homeCareAction(spriteId, kind, repaint) {
     openHomeFeedPicker(spriteId, repaint);
     return;
   }
+  const card = document.querySelector(`[data-home-card="${spriteId}"]`);
   if (kind === 'rub') {
     const res = Actions.rubBelly(spriteId);
     if (res && res.cooled) toast(`${displayName(s)} is still blissed out from the last belly rub.`, '💗');
-    else toast(`${displayName(s)} flops over in their window for a belly rub.`, '🤲');
+    else {
+      toast(`${displayName(s)} flops over in their window for a belly rub.`, '🤲');
+      fluffShed(card && card.querySelector('.home-actor'), s, 'rub');
+      wagTail(card && card.querySelector('.home-actor'), s);
+    }
   } else if (kind === 'bath') {
-    Actions.bathe(spriteId);
-    soapBubbles(document.querySelector('.home-pane'), 12);
-    toast(`${displayName(s)} is squeaky clean again.`, '🛁');
+    const bath = Actions.bathe(spriteId);
+    if (bath && bath.cooled) {
+      toast(`${displayName(s)} is still fresh from the last bath.`, '🫧');
+    } else {
+      soapBubbles(document.querySelector('.home-pane'), 12);
+      fluffShed(card && card.querySelector('.home-actor'), s, 'bath');
+      toast(`${displayName(s)} is squeaky clean again.`, '🛁');
+    }
   } else if (kind === 'nap') {
     if (s.asleep) {
       Actions.wake(spriteId);
+      napPropFade(card && card.querySelector('.home-actor'));
       toast(`${displayName(s)} blinks awake in their window.`, '☀️');
     } else {
       Actions.nap(spriteId);
@@ -214,7 +258,11 @@ function openHomeFeedPicker(spriteId, onDone) {
             ? Actions.feedSnack(spriteId, btn.dataset.feedKey)
             : Actions.feedStock(spriteId, btn.dataset.feedKey);
           close();
-          if (res && res.ok) Sfx.click();
+          if (res && res.ok) {
+            Sfx.click();
+            fluffShed(document.querySelector('.oo-art, .sh-art') || document.querySelector(`[data-home-card="${spriteId}"] .home-actor`), s, 'feed');
+            wagTail(document.querySelector('.oo-art, .sh-art') || document.querySelector(`[data-home-card="${spriteId}"] .home-actor`), s);
+          }
           if (onDone) onDone();
         });
       });
@@ -222,24 +270,17 @@ function openHomeFeedPicker(spriteId, onDone) {
   });
 }
 
-function homesSection(title, note, list) {
+function homesSection(title, note, list, key) {
   if (!list.length) return '';
   return `<div class="section-title homes-section"><h2>${title}</h2><span>${note}</span></div>
-    <div class="homes-grid">${list.map(homeWindowHTML).join('')}</div>`;
+    <div class="homes-grid" data-home-grid="${key}"></div>`;
 }
 
-function homesBody(filter = 'all') {
+function homesView(filter = 'all') {
   const living = homesLiving();
   const retired = homesRetired();
   const returning = homesReturning();
   const total = living.length + retired.length + returning.length;
-  if (!total) {
-    return `<div class="card empty-state">
-      <div style="font-size:38px">🪟</div>
-      <h3 style="font-size:15px;margin:8px 0 4px">No windows yet</h3>
-      <p class="small muted">Hatch a sprite and its own room appears here, ready in the biome it belongs to.</p>
-    </div>`;
-  }
   const all = [...living, ...retired, ...returning];
   const biomes = new Map();
   all.forEach((s) => {
@@ -249,16 +290,34 @@ function homesBody(filter = 'all') {
     entry.count += 1;
     biomes.set(key, entry);
   });
-  const available = [...biomes.values()].sort((a, b) => a.scene.name.localeCompare(b.scene.name));
+  const available = [...biomes.values()].sort((a, b) => b.count - a.count || a.scene.name.localeCompare(b.scene.name));
   const chosen = filter !== 'all' && biomes.has(filter) ? filter : 'all';
   const inView = (s) => chosen === 'all' || homeSceneFor(s) === chosen;
   const viewLiving = living.filter(inView);
   const viewRetired = retired.filter(inView);
   const viewReturning = returning.filter(inView);
+  return {
+    living, retired, returning, total, available, chosen,
+    viewLiving, viewRetired, viewReturning,
+    atHomeList: viewLiving.filter((s) => s.atHome),
+    awayList: viewLiving.filter((s) => !s.atHome),
+    atHome: living.filter((s) => s.atHome).length,
+    away: living.length - living.filter((s) => s.atHome).length,
+    otherEggs: homesOtherEggs(),
+  };
+}
+
+function homesBody(filter = 'all') {
+  const view = homesView(filter);
+  const { total, retired, returning, available, chosen, viewLiving, viewRetired, viewReturning, atHomeList, awayList, atHome, away, otherEggs } = view;
+  if (!total) {
+    return `<div class="card empty-state">
+      <div style="font-size:38px">🪟</div>
+      <h3 style="font-size:15px;margin:8px 0 4px">No windows yet</h3>
+      <p class="small muted">Hatch a sprite and its own room appears here, ready in the biome it belongs to.</p>
+    </div>`;
+  }
   const viewTotal = viewLiving.length + viewRetired.length + viewReturning.length;
-  const atHome = living.filter((s) => s.atHome).length;
-  const away = living.length - atHome;
-  const otherEggs = homesOtherEggs();
   const chips = [
     `🪟 ${total} window${total === 1 ? '' : 's'}`,
     `🏡 ${atHome} at home`,
@@ -274,18 +333,35 @@ function homesBody(filter = 'all') {
   return `<div class="homes-intro">${chips}</div>
     ${filterBar}
     ${viewTotal ? '' : '<div class="card empty-state" style="padding:14px"><p class="small muted">No windows in this biome yet.</p></div>'}
-    ${homesSection('At home', `${viewLiving.filter((s) => s.atHome).length} resting in their own biome`, viewLiving.filter((s) => s.atHome))}
-    ${homesSection('Out in the Hollow', `${viewLiving.filter((s) => !s.atHome).length} exploring together`, viewLiving.filter((s) => !s.atHome))}
-    ${homesSection('Retirement home', `${viewRetired.length} resting on past glories`, viewRetired)}
-    ${homesSection('Returning', `${viewReturning.length} back in an egg, with their old life still in them`, viewReturning)}
+    ${homesSection('At home', `${atHomeList.length} resting in their own biome`, atHomeList, 'at-home')}
+    ${homesSection('Out in the Hollow', `${awayList.length} exploring together`, awayList, 'hollow')}
+    ${homesSection('Retirement home', `${viewRetired.length} resting on past glories`, viewRetired, 'retired')}
+    ${homesSection('Returning', `${viewReturning.length} back in an egg, with their old life still in them`, viewReturning, 'returning')}
     <p class="tiny muted homes-foot">Tap a window to open that sprite${returning.length ? ', or to warm a returning egg' : ''}. Tap the biome badge in a window’s corner to move them somewhere else. Sprites at home stay out of the Hollow; sprites out in the Hollow share the scene together.${otherEggs.length ? ` ${otherEggs.length} other egg${otherEggs.length === 1 ? '' : 's'} still warming in the Nest will get a window once hatched.` : ''}</p>`;
+}
+
+function mountHomesBody(body, filter = 'all') {
+  const view = homesView(filter);
+  const lists = {
+    'at-home': view.atHomeList,
+    hollow: view.awayList,
+    retired: view.viewRetired,
+    returning: view.viewReturning,
+  };
+  const grids = [];
+  body.querySelectorAll('[data-home-grid]').forEach((el) => {
+    const lazy = new LazyGrid(el, { batchSize: 12, rootMargin: '600px 0px' });
+    lazy.reset(lists[el.dataset.homeGrid] || [], homeWindowHTML);
+    grids.push(lazy);
+  });
+  return grids;
 }
 
 function openHomeScenePicker(spriteId, onDone) {
   const s = findSprite(spriteId);
   if (!s) return;
   const current = homeSceneFor(s);
-  const auto = defaultHomeScene(s);
+  const auto = defaultHomeSceneCached(s);
   const autoScene = SCENES[auto] || SCENES.grove;
   const pool = homeScenePool();
   const cards = pool.map((key) => {
@@ -325,19 +401,35 @@ function openHomeScenePicker(spriteId, onDone) {
 function openHomesSheet() {
   const total = homesLiving().length + homesRetired().length + homesReturning().length;
   let homeFilter = 'all';
+  let homeGrids = [];
+  const clearGrids = () => {
+    homeGrids.forEach((grid) => grid.clear());
+    homeGrids = [];
+  };
   const { close } = openSheet({
     title: '🪟 Sprite Homes',
     sub: total
       ? `${total} window${total === 1 ? '' : 's'} — sprites at home keep their own room and biome, while everyone not at home shares the Hollow.`
       : 'Every sprite gets its own room and biome here.',
-    body: `<button class="btn btn-soft btn-block" data-homes-senthome style="margin-bottom:10px">🏠 Home</button>
+    body: `<div class="hv-enter"><button class="btn btn-primary btn-block" data-homes-view>🏡 Home view</button><button class="btn btn-soft btn-block" data-homes-senthome>🏠 Sent home</button><button class="btn btn-ghost btn-block" data-home-facades>🏡 Species facades: ${state.theme.speciesFacades === false ? 'off' : 'on'}</button></div>
       <div data-homes-body>${homesBody()}</div>`,
     onMount: (root) => {
       const repaint = () => {
         const body = root.querySelector('[data-homes-body]');
-        if (body) body.innerHTML = homesBody(homeFilter);
+        if (!body) return;
+        clearGrids();
+        body.innerHTML = homesBody(homeFilter);
+        homeGrids = mountHomesBody(body, homeFilter);
       };
       root.querySelector('[data-homes-senthome]')?.addEventListener('click', () => { close(); App.go('senthome'); });
+      root.querySelector('[data-homes-view]')?.addEventListener('click', () => { close(); App.go('home'); });
+      root.querySelector('[data-home-facades]')?.addEventListener('click', (event) => {
+        const show = state.theme.speciesFacades === false;
+        Actions.setTheme({ speciesFacades: show });
+        Sfx.click();
+        event.currentTarget.textContent = `🏡 Species facades: ${show ? 'on' : 'off'}`;
+        repaint();
+      });
       // The sheet element stops propagation, so delegate from it, not the overlay.
       const sheetEl = root.querySelector('.sheet') || root;
       sheetEl.addEventListener('click', (e) => {
@@ -416,6 +508,8 @@ function openHomesSheet() {
           setTimeout(() => App.openDetail(id), 40);
         }
       });
+      repaint();
     },
+    onClose: clearGrids,
   });
 }

@@ -216,8 +216,6 @@ function openBreedingCodex(filterKey) {
   const typeOptions = [...new Set(allSpecies.map(primaryType))].sort((a, b) => a.localeCompare(b));
   let query = '';
   let typeFilter = 'all';
-  let limit = 18;
-  let pairLimit = 36;
   const focusedPair = filterKey ? ELEMENTS[filterKey]?.name || '' : '';
   const legacyPairCount = BREEDING_PAIRS.filter((p) => ELEMENTS[p.a]?.fortniteLegacy || ELEMENTS[p.b]?.fortniteLegacy).length;
   const wwePairCount = BREEDING_PAIRS.filter((p) => ELEMENTS[p.a]?.wwe || ELEMENTS[p.b]?.wwe).length;
@@ -237,12 +235,14 @@ function openBreedingCodex(filterKey) {
   const parentHTML = (key) => {
     const el = ELEMENTS[key];
     const types = breedingParentTypes(key);
+    const pairCount = breedingPairsFor(key).length;
     return `<button class="breed-parent-card" data-breed-parent="${key}">
       <b>${esc(el.name)}</b>
       <span>${esc(types.join(' · '))}</span>
-      <span>${breedingPairsFor(key).length} named hybrid${breedingPairsFor(key).length === 1 ? '' : 's'}</span>
+      <span>${pairCount} named hybrid${pairCount === 1 ? '' : 's'}</span>
     </button>`;
   };
+  const lazyGrids = [];
   openSheet({
     title: 'Breeding codex',
     sub: `${BREEDING_PAIRS.length} named hybrids · ${allSpecies.length} parent species${focusedPair ? ` · ${focusedPair}` : ''}`,
@@ -257,9 +257,9 @@ function openBreedingCodex(filterKey) {
       </div>
       <h3>Named hybrids</h3>
       <p>Tap a pair for its signature child, parent types, combo power, and inheritance rules.</p>
+      ${typeof hybridRaritySectionHTML === 'function' ? hybridRaritySectionHTML() : ''}
       <div class="breeding-grid" data-breed-pairs></div>
       <p class="tiny muted" data-breed-pairs-empty hidden>No named hybrid matches that search.</p>
-      <button class="btn btn-soft btn-block" data-breed-pairs-more hidden style="margin-top:10px"></button>
       <h3>🧬 All type evolutions</h3>
       <p>Every type has ${EVOLUTION_FORM_KEYS.length} possible permanent forms. The free atlas adds the full world map: <b>${ELEMENT_KEYS.length.toLocaleString()} types × ${EVOLUTION_FORM_KEYS.length} forms</b>, all ${BIOME_KEYS.length} type biomes, every Hollow habitat, parent genes, signature personality, and every Secret Vault species.</p>
       ${worldEvolutionFormSummaryHTML()}
@@ -291,7 +291,6 @@ function openBreedingCodex(filterKey) {
       <h3>🔐 Secrets, exotics &amp; Vault hybrids</h3>
       <p>Every Secret Vault keeper is a valid parent, including the collection-reward exotics <b>Rift Champion</b> and <b>Grand Slam</b>. Open one to see its parent types and named Vault-compatible hybrids; all species remain mergeable even when no signature pair is recorded.</p>
       <div class="breed-parent-grid" data-breed-secrets></div>
-      <button class="btn btn-soft btn-block" data-breed-more hidden style="margin-top:10px"></button>
       <div class="wiki-footnote">${BREEDING_PAIRS.length} named pairs · ${allSpecies.length} species · levels 3+, 60s rest</div>
     </div>`,
     onMount: (sheet, close) => {
@@ -299,11 +298,31 @@ function openBreedingCodex(filterKey) {
       const typeSelect = sheet.querySelector('[data-breed-type-filter]');
       const pairsBox = sheet.querySelector('[data-breed-pairs]');
       const pairsEmpty = sheet.querySelector('[data-breed-pairs-empty]');
-      const pairsMore = sheet.querySelector('[data-breed-pairs-more]');
       const parentsBox = sheet.querySelector('[data-breed-parents]');
       const secretsBox = sheet.querySelector('[data-breed-secrets]');
       const parentsEmpty = sheet.querySelector('[data-breed-parents-empty]');
-      const more = sheet.querySelector('[data-breed-more]');
+      const pairLazy = new LazyGrid(pairsBox, { batchSize: 36, rootMargin: '600px 0px', virtual: true, windowSize: 144 });
+      const parentLazy = new LazyGrid(parentsBox, { batchSize: 18, rootMargin: '600px 0px', virtual: true, windowSize: 108 });
+      const secretLazy = new LazyGrid(secretsBox, { batchSize: 24, rootMargin: '600px 0px', virtual: true, windowSize: 72 });
+      lazyGrids.push(pairLazy, parentLazy, secretLazy);
+      /* Secrets are not affected by the search or type filters. Mount them once
+         instead of rebuilding the same grid on every keystroke. */
+      secretLazy.reset(allSpecies.filter(isSecretSpecies), parentHTML);
+      const openPair = (event) => {
+        const btn = event.target instanceof Element ? event.target.closest('[data-breed-pair]') : null;
+        if (!btn) return;
+        close();
+        setTimeout(() => openBreedingEntry(btn.dataset.breedPair), 30);
+      };
+      const openParent = (event) => {
+        const btn = event.target instanceof Element ? event.target.closest('[data-breed-parent]') : null;
+        if (!btn) return;
+        close();
+        setTimeout(() => openBreedingParent(btn.dataset.breedParent), 30);
+      };
+      pairsBox.addEventListener('click', openPair);
+      parentsBox.addEventListener('click', openParent);
+      secretsBox.addEventListener('click', openParent);
       sheet.querySelectorAll('[data-breed-guide]').forEach((btn) => btn.addEventListener('click', () => {
         const guide = btn.dataset.breedGuide;
         close();
@@ -313,50 +332,24 @@ function openBreedingCodex(filterKey) {
         close();
         setTimeout(() => openWorldEvolutionAtlas(), 30);
       }));
-      const bindPairButtons = () => pairsBox.querySelectorAll('[data-breed-pair]').forEach((btn) => btn.addEventListener('click', () => {
-        const pair = btn.dataset.breedPair;
-        close();
-        setTimeout(() => openBreedingEntry(pair), 30);
-      }));
       const paint = () => {
         const q = query.trim().toLowerCase();
         const pairs = (filterKey ? breedingPairsFor(filterKey) : BREEDING_PAIRS).filter((p) => !q || `${p.name} ${ELEMENTS[p.a].name} ${ELEMENTS[p.b].name} ${breedingTypeLabel(p.a)} ${breedingTypeLabel(p.b)}`.toLowerCase().includes(q));
-        const pairShown = pairs.slice(0, pairLimit);
-        pairsBox.innerHTML = pairShown.map(pairHTML).join('');
+        pairLazy.reset(pairs, pairHTML);
         pairsEmpty.hidden = pairs.length !== 0;
-        const pairLeft = pairs.length - pairShown.length;
-        pairsMore.hidden = pairLeft <= 0;
-        pairsMore.textContent = pairLeft > 0 ? `Show ${Math.min(36, pairLeft)} more hybrids · ${pairLeft} left` : '';
-        bindPairButtons();
         const parents = allSpecies.filter((key) => {
           const types = breedingParentTypes(key);
           return (typeFilter === 'all' || types.includes(typeFilter))
             && (!q || `${ELEMENTS[key].name} ${types.join(' ')} ${ELEMENTS[key].trait}`.toLowerCase().includes(q));
         });
-        const shown = parents.slice(0, limit);
-        parentsBox.innerHTML = shown.map(parentHTML).join('');
-        parentsBox.querySelectorAll('[data-breed-parent]').forEach((btn) => btn.addEventListener('click', () => {
-          const key = btn.dataset.breedParent;
-          close();
-          setTimeout(() => openBreedingParent(key), 30);
-        }));
-        secretsBox.innerHTML = allSpecies.filter(isSecretSpecies).map(parentHTML).join('');
-        secretsBox.querySelectorAll('[data-breed-parent]').forEach((btn) => btn.addEventListener('click', () => {
-          const key = btn.dataset.breedParent;
-          close();
-          setTimeout(() => openBreedingParent(key), 30);
-        }));
+        parentLazy.reset(parents, parentHTML);
         parentsEmpty.hidden = parents.length !== 0;
-        const left = parents.length - shown.length;
-        more.hidden = left <= 0;
-        more.textContent = left > 0 ? `Show ${Math.min(18, left)} more parents · ${left} left` : '';
       };
-      search.addEventListener('input', () => { query = search.value; limit = 18; pairLimit = 36; paint(); });
-      typeSelect.addEventListener('change', () => { typeFilter = typeSelect.value; limit = 18; pairLimit = 36; paint(); });
-      pairsMore.addEventListener('click', () => { pairLimit += 36; paint(); });
-      more.addEventListener('click', () => { limit += 18; paint(); });
+      search.addEventListener('input', () => { query = search.value; paint(); });
+      typeSelect.addEventListener('change', () => { typeFilter = typeSelect.value; paint(); });
       paint();
     },
+    onClose: () => lazyGrids.forEach((grid) => grid.clear()),
   });
 }
 

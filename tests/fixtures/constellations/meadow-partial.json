@@ -1,0 +1,13 @@
+{
+  "v": 2,
+  "started": true,
+  "hollowName": "Partial Meadow",
+  "coins": 200,
+  "sprites": [
+    { "id": "meadow-bunny", "element": "bunny", "stage": "baby", "level": 2 },
+    { "id": "meadow-frog", "element": "frog", "stage": "egg", "hatch": 40 },
+    { "id": "meadow-pig", "element": "pig", "stage": "elderly", "retired": true },
+    { "id": "meadow-outsider", "element": "pdx001", "stage": "baby", "level": 9 }
+  ],
+  "theme": {}
+}

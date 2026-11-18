@@ -1,0 +1,4 @@
+# Generated boot bundles are verified by SHA-256. Keep their bytes stable on
+# every platform so a Windows checkout does not turn them into CRLF text.
+src/boot/*.min.js text eol=lf
+tools/boot-bundle.json text eol=lf

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Legwear tier sampled mutation QA</title>
+  <link rel="stylesheet" href="/src/boot-detail.css" data-tier-css>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    p { max-width: 900px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+    #qa-host {
+      position: fixed;
+      left: -5000px;
+      top: 0;
+      width: 34px;
+      height: 34px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    #qa-host svg { width: 100% !important; height: 100% !important; display: block; }
+    #game {
+      position: fixed;
+      left: -5000px;
+      top: 0;
+      width: 1200px;
+      height: 900px;
+      border: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Legwear tier sampled mutation QA</h1>
+  <p>
+    Small sampled mutation check, separate from the full legwear matrix. One
+    34px back fixture verifies the visibility and raster checks against the
+    stock cascade, then checks that removing or altering a tier declaration is
+    detected and that removing the full tier cascade removes the raster delta.
+  </p>
+  <pre id="out">running…</pre>
+  <div id="qa-host" aria-hidden="true"></div>
+  <iframe id="game" src="/index.html" title="Sprite Hollow renderer" aria-hidden="true" tabindex="-1"></iframe>
+  <script src="/src/sprite-detail.js?v=3"></script>
+  <script src="/tests/legwear-tier-mutation.test.js"></script>
+  <script>
+    (async function () {
+      const out = document.getElementById('out');
+      const frame = document.getElementById('game');
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const finish = (result) => {
+        const lines = (result.checks || []).map((entry) =>
+          (entry.ok ? 'PASS ' : 'FAIL ') + entry.name + (entry.detail ? ' — ' + entry.detail : ''));
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = result.pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+        document.title = (result.pass ? 'PASS ' : 'FAIL ') + 'legwear tier sampled mutation QA';
+      };
+
+      try {
+        const deadline = Date.now() + 24000;
+        while (Date.now() < deadline) {
+          const win = frame.contentWindow;
+          let ready = false;
+          try {
+            ready = !!win && typeof win.spriteSVG === 'function'
+              && typeof win.eval === 'function'
+              && Array.isArray(win.eval('LEG_STYLE_KEYS'))
+              && Array.isArray(win.eval('PALETTE_KEYS'));
+          } catch (err) { ready = false; }
+          if (ready) break;
+          await sleep(100);
+        }
+        const win = frame.contentWindow;
+        if (!win || typeof win.spriteSVG !== 'function') {
+          throw new Error('renderer did not become ready within 24s');
+        }
+        finish(await runLegwearTierMutationTest(win));
+      } catch (err) {
+        finish({ pass: false, checks: [{ name: 'sampled mutation QA completed', ok: false, detail: String(err && err.message || err) }] });
+      }
+    })();
+  </script>
+</body>
+</html>

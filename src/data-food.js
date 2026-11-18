@@ -64,6 +64,7 @@ const EXTRA_SNACKS = {
   chocolate: { id: 'chocolate', name: 'Moon Chocolate', emoji: '🍫', hunger: 10, joy: 16, bond: 1, xp: 10, desc: '+10 food · +16 joy', cat: 'sweet' },
   stargummy: { id: 'stargummy', name: 'Starfruit Gummy', emoji: '⭐', hunger: 6, joy: 18, xp: 10, desc: '+6 food · +18 joy', cat: 'sweet' },
   fizzpop: { id: 'fizzpop', name: 'Fizzy Dew', emoji: '🥤', energy: 22, joy: 10, clean: 3, xp: 9, desc: '+22 rest · +10 joy', cat: 'drink' },
+  water: { id: 'water', name: 'Moon Water Bottle', emoji: '💧', hunger: 6, energy: 14, joy: 8, clean: 2, xp: 8, price: 10, desc: '+6 food · +14 rest', cat: 'drink' },
 };
 
 const EXTRA_DIET = {

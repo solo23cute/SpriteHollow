@@ -12,12 +12,19 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-OUT="${1:-$ROOT/SpriteHollow.apk}"
+OUT="${1:-$ROOT/SpriteHollow-release.apk}"
+# Keep this in step with releaseApkMaxBytes in app/build.gradle.kts and
+# MAX_RELEASE_APK_BYTES in release.sh.
+MAX_RELEASE_APK_BYTES=167772160
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}}"
 JAVA_HOME="${JAVA_HOME:-/c/Program Files/Android/Android Studio/jbr}"
 export JAVA_HOME
 export ANDROID_SDK_ROOT="$SDK"
 export ANDROID_HOME="$SDK"
+
+echo "==> Checking the pinned minifier and boot bundles"
+python "$ROOT/tools/build-deps.py"
+python "$ROOT/tools/boot-bundle.py" --check
 
 GRADLE="${GRADLE_BIN:-$HERE/gradlew}"
 if [ ! -x "$GRADLE" ]; then
@@ -29,14 +36,25 @@ if [ ! -x "$GRADLE" ]; then
 fi
 
 echo "==> Building with Gradle"
+# syncWebAssets now cleans and trims the staged tree as part of its own task,
+# so a direct assembleRelease and this script produce the same packaged assets.
 "$GRADLE" -p "$HERE" --no-daemon --console=plain :app:assembleRelease
 
 BUILT="$HERE/app/build/outputs/apk/release/app-release.apk"
 [ -f "$BUILT" ] || { echo "Gradle did not produce $BUILT" >&2; exit 1; }
-cp -f "$BUILT" "$OUT"
 
-echo "==> Verifying"
-"$SDK/build-tools/34.0.0/aapt2.exe" dump badging "$OUT" | head -4
+VERSION_NAME="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' "$HERE/app/build.gradle.kts" | head -1)"
+VERSION_CODE="$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\).*/\1/p' "$HERE/app/build.gradle.kts" | head -1)"
+[ -n "$VERSION_NAME" ] && [ -n "$VERSION_CODE" ] || { echo "Could not read versionName/versionCode from app/build.gradle.kts" >&2; exit 1; }
+
+echo "==> Verifying Gradle output"
+# Verify the build output before touching OUT. The default destination is the
+# tracked shipping APK, so a failed trim or size check must leave the previous
+# release in place. Re-check here too because :app:verifyReleaseArtifact can be
+# excluded with -x.
+python "$HERE/verify-apk.py" "$BUILT" "$VERSION_NAME" "$VERSION_CODE" "$MAX_RELEASE_APK_BYTES"
+
+cp -f "$BUILT" "$OUT"
 
 echo ""
 echo "APK ready: $OUT"

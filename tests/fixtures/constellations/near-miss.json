@@ -1,0 +1,20 @@
+{
+  "v": 2,
+  "started": true,
+  "hollowName": "Near Misses",
+  "sprites": [
+    { "id": "tide-1", "element": "fish", "stage": "baby" },
+    { "id": "tide-2", "element": "crab", "stage": "baby" },
+    { "id": "tide-3", "element": "starfish", "stage": "baby" },
+    { "id": "tide-4", "element": "duck", "stage": "baby" },
+    { "id": "meadow-1", "element": "bunny", "stage": "baby" },
+    { "id": "meadow-2", "element": "frog", "stage": "baby" },
+    { "id": "meadow-3", "element": "pig", "stage": "baby" },
+    { "id": "night-1", "element": "ghost", "stage": "baby" },
+    { "id": "night-2", "element": "bat", "stage": "baby" },
+    { "id": "night-3", "element": "owl", "stage": "baby" },
+    { "id": "savanna-1", "element": "lion", "stage": "baby" },
+    { "id": "savanna-2", "element": "tiger", "stage": "baby" }
+  ],
+  "theme": {}
+}

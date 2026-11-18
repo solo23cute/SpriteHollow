@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>First Flight tour gate regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'first flight tour gate regression',
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof FirstFlight !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 215,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: false },
+        lastTick: Date.now(),
+        stats: { hatches: 1, merges: 0, games: 0, baths: 0 },
+        flight: { startedAt: Date.now() - 1000 },
+        activeId: 'tour-gate-pip',
+        sprites: [{
+          id: 'tour-gate-pip',
+          name: 'Pip',
+          element: 'normal',
+          stage: 'baby',
+          breed: 'puff',
+          level: 1,
+          xp: 0,
+          gen: 0,
+          hatch: 100,
+          born: 1,
+          needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+        }],
+      },
+      script: 'first-flight-tour-gate.test.js',
+      run: 'runFirstFlightTourGateTest',
+    });
+  </script>
+</body>
+</html>

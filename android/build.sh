@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build Sprite Hollow into an installable debug-signed APK.
 # Requires: Android SDK build-tools 34+, platform android-35, a JDK, python.
+# JDK 25+ needs build-tools 35+ because build-tools 34's D8 8.2 crashes there.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -9,23 +10,91 @@ SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}}"
 JAVA_BIN="${JAVA_BIN:-/c/Program Files/Android/Android Studio/jbr/bin}"
 BT="${ANDROID_BUILD_TOOLS:-$SDK/build-tools/34.0.0}"
 AJ="${ANDROID_JAR:-$SDK/platforms/android-35/android.jar}"
-OUT="${1:-$ROOT/SpriteHollow.apk}"
+OUT="${1:-$ROOT/SpriteHollow-fallback.apk}"
+# This pipeline packs the fallback AuthBridge, so it must never overwrite the
+# Gradle-made shipping APK (or a versioned archive).
+case "$(basename "$OUT")" in
+  SpriteHollow-release.apk|SpriteHollow-v*-release.apk)
+    echo "Refusing to write $OUT: the aapt2 fallback is not a shipping build; use android/gradle-build.sh." >&2
+    exit 1
+    ;;
+esac
 KEYSTORE="${KEYSTORE:-$HERE/debug.keystore}"
 KEYPASS="${KEYPASS:-spritehollow}"
 KS_ALIAS="${KS_ALIAS:-spritehollow}"
 
-for tool in "$JAVA_BIN/java.exe" "$JAVA_BIN/javac.exe" "$JAVA_BIN/keytool.exe" "$BT/aapt2.exe" "$BT/zipalign.exe" "$BT/lib/d8.jar" "$BT/lib/apksigner.jar" "$AJ"; do
+echo "==> Checking the pinned minifier and boot bundles"
+python "$ROOT/tools/build-deps.py"
+python "$ROOT/tools/boot-bundle.py" --check
+
+# Build-tools 34 ships D8 8.2, which crashes on the anonymous-class
+# MethodParameters that JDK 25 emits even with --release 8. Prefer the newest
+# installed D8; the aapt2/link steps still use $BT. If 34 is the only D8 and
+# the JDK is 25+, stop before dexing with install guidance instead of letting
+# D8 die with an internal exception.
+D8_JAR="${ANDROID_D8_JAR:-}"
+if [ -z "$D8_JAR" ]; then
+  D8_JAR="$(ls -1 "$SDK"/build-tools/*/lib/d8.jar 2>/dev/null | sort -V | tail -1 || true)"
+fi
+D8_JAR="${D8_JAR:-$BT/lib/d8.jar}"
+
+for tool in "$JAVA_BIN/java.exe" "$JAVA_BIN/javac.exe" "$JAVA_BIN/keytool.exe" "$BT/aapt2.exe" "$BT/zipalign.exe" "$D8_JAR" "$BT/lib/apksigner.jar" "$AJ"; do
   if [ ! -e "$tool" ]; then
     echo "Missing required tool: $tool" >&2
     exit 1
   fi
 done
 
+# The fallback above picks build-tools 34's d8.jar when no newer build-tools
+# are installed. D8 8.2 cannot read the classes JDK 25 emits, so fail with a
+# useful fix instead of a stack trace from inside the dexer.
+D8_FROM_BT34=0
+case "$D8_JAR" in
+  "$SDK"/build-tools/34.*/lib/d8.jar) D8_FROM_BT34=1 ;;
+esac
+JAVA_MAJOR="$("$JAVA_BIN/javac.exe" -version 2>&1 \
+  | sed -n 's/.*javac 1\.\([0-9][0-9]*\).*/\1/p;s/.*javac \([0-9][0-9]*\).*/\1/p' \
+  | head -1)"
+if [ "$D8_FROM_BT34" = "1" ] && [ -n "$JAVA_MAJOR" ] && [ "$JAVA_MAJOR" -ge 25 ]; then
+  cat >&2 <<EOF
+ERROR: only build-tools 34's D8 was found, and its D8 8.2 crashes under JDK $JAVA_MAJOR.
+
+Install Android SDK Build-Tools 35.0.0 or newer, then rerun this build:
+  sdkmanager "build-tools;35.0.0"
+
+In Android Studio: SDK Manager > SDK Tools > Android SDK Build-Tools.
+Alternatively, point ANDROID_D8_JAR at a newer d8.jar.
+EOF
+  exit 1
+fi
+
 echo "==> Copying web game into assets"
 rm -rf "$HERE/assets/www"
 mkdir -p "$HERE/assets/www"
-cp "$ROOT/index.html" "$ROOT/styles.css" "$ROOT/styles-arcade.css" "$ROOT/styles-hollow-home.css" "$ROOT/manifest.webmanifest" "$ROOT/icon.svg" "$HERE/assets/www/"
+cp "$ROOT/index.html" "$ROOT/styles.css" "$ROOT/styles-arcade.css" "$ROOT/styles-hollow-home.css" "$ROOT/manifest.webmanifest" "$ROOT/icon.png" "$HERE/assets/www/"
 cp -R "$ROOT/src" "$HERE/assets/www/src"
+# Shipped art and atlas data live in assets/; the WebView can only load files
+# inside www/, so the same folder is copied under it.
+if [ -d "$ROOT/assets" ]; then
+  mkdir -p "$HERE/assets/www/assets"
+  cp -R "$ROOT/assets/." "$HERE/assets/www/assets/"
+fi
+# The master atlas and its config live under freebuff/assets/sprite-hollow; the
+# WebView reaches them through www/, so that folder is mirrored too.
+if [ -d "$ROOT/freebuff" ]; then
+  mkdir -p "$HERE/assets/www/freebuff"
+  cp -R "$ROOT/freebuff/." "$HERE/assets/www/freebuff/"
+fi
+
+echo "==> Trimming packaged Lumi assets"
+# Keep the fallback shell build in step with gradle-build.sh: the 512 px pack
+# is a local download-sized extra, and the remaining sheets lose their unused
+# tiers and source-art folders before aapt2 sees them.
+if [ -d "$HERE/assets/www/assets/lumi" ]; then
+  rm -rf "$HERE/assets/www/assets/lumi/hi"
+  printf "window.LUMI_HI_SLOTS = [];\nwindow.LUMI_MIN_TIER = 128;\nwindow.LUMI_KIT_EXT = 'webp';\n" > "$HERE/assets/www/src/lumi-hi.js"
+  python "$HERE/shrink-lumi-assets.py" "$HERE/assets/www/assets/lumi"
+fi
 
 echo "==> Compiling Android resources"
 rm -rf "$HERE/build"
@@ -41,18 +110,30 @@ echo "==> Linking APK shell"
   --java "$HERE/build/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 193 \
-  --version-name 4.9.65 \
+  --version-code 200 \
+  --version-name 4.9.72 \
   "$HERE/build/res.zip"
 
-echo "==> Compiling Java"
+echo "==> Compiling Java (fallback shell: native Google sign-in disabled)"
+# This pipeline only has android.jar, so the real AuthBridge (which links
+# Google Play Services) cannot compile here. Use the stand-in from
+# fallback-src instead; MainActivity keeps the HollowAuth interface and the
+# page gets a clear "not included" response instead of a broken promise.
+SOURCES=()
+for src in "$HERE"/src/com/spritehollow/game/*.java; do
+  if [ "$(basename "$src")" = "AuthBridge.java" ]; then
+    continue
+  fi
+  SOURCES+=("$src")
+done
+SOURCES+=("$HERE/fallback-src/com/spritehollow/game/AuthBridge.java")
 "$JAVA_BIN/javac.exe" --release 8 -Xlint:-options -classpath "$AJ" \
-  -d "$HERE/build/classes" "$HERE"/src/com/spritehollow/game/*.java
+  -d "$HERE/build/classes" "${SOURCES[@]}"
 
 echo "==> Dexing"
 (
   cd "$HERE"
-  "$JAVA_BIN/java.exe" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 \
+  "$JAVA_BIN/java.exe" -cp "$D8_JAR" com.android.tools.r8.D8 \
     --lib "$AJ" --release --min-api 26 --output build/dex \
     $(find build/classes -name '*.class')
 )
@@ -141,7 +222,7 @@ else
       return 1
     }
     wait_for_webview || echo "    WebView socket not seen yet; trying the smoke test anyway"
-    for size in ${SMOKE_SIZES:-411x866 1366x768}; do
+    for size in ${SMOKE_SIZES:-320x720 411x866 1366x768}; do
       echo "    ${size%x*}x${size#*x}"
       if ! ANDROID_SDK_ROOT="$SMOKE_SDK" python "$SMOKE_PY" \
         --width "${size%x*}" --height "${size#*x}" --no-shots; then

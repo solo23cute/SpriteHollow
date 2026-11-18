@@ -1,5 +1,34 @@
 /* Spritepedia: a searchable wiki for every species and every Hollow system. */
 
+/* Every rarity cue, read straight from the engine that plays it, so the wiki
+   cannot drift from the audio. */
+/* Every rarity cue, read straight from the engine that plays it, so the wiki
+   cannot drift from the audio. Each card can audition its tier in place. */
+function wikiCueCards() {
+  if (typeof SUMMON_CUE_SPECS === 'undefined') return '';
+  return Object.keys(SUMMON_CUE_SPECS).map((key) => {
+    const spec = SUMMON_CUE_SPECS[key];
+    const tier = typeof TYPE_EGG_RARITIES !== 'undefined' && TYPE_EGG_RARITIES[key] ? TYPE_EGG_RARITIES[key] : null;
+    const layers = spec.layers.map(([type, at, raw]) => {
+      const opts = raw || {};
+      const bits = [`starts ${Number(at).toFixed(2)}s`];
+      if (Number.isFinite(opts.dur)) bits.push(`${Number(opts.dur).toFixed(2)}s long`);
+      if (Number.isFinite(opts.freq)) bits.push(`${opts.freq} Hz`);
+      if (Number.isFinite(opts.count)) bits.push(`${opts.count} pings`);
+      if (Number.isFinite(opts.vol)) bits.push(`vol ${Math.round(opts.vol * 1000) / 10}%`);
+      return `<li><b>${type}</b> \u00b7 ${bits.join(' \u00b7 ')}</li>`;
+    }).join('');
+    return `<div class="wiki-cue-card" data-cue-tier="${key}" style="--rarity:${tier && tier.color ? tier.color : '#c9cdd2'}">
+      <div class="wc-head">
+        <span class="wc-icon">${tier && tier.icon ? tier.icon : '\u{1F3B5}'}</span>
+        <span class="wc-copy"><b>${esc(tier && tier.name ? tier.name : key)}</b><small>${spec.length}s \u00b7 ${spec.layers.length} layers \u00b7 ${esc(spec.theme)}</small></span>
+        <button class="wc-play" type="button" data-wiki-cue="${key}">\u25b6 Play</button>
+      </div>
+      <details><summary>Layers \u00b7 ${spec.layers.length}</summary><ul class="wiki-list">${layers}</ul></details>
+    </div>`;
+  }).join('');
+}
+
 function wikiHabitats(key) {
   return SCENE_KEYS.filter((sceneKey) => !SCENES[sceneKey].custom && (SCENES[sceneKey].species || []).includes(key));
 }
@@ -235,7 +264,91 @@ function legendWaveBody() {
 
 const VIDEO_GAME_LEGEND_GROUPS = ['fnaf', 'mario', 'spore', 'zelda', 'videogame'];
 
+/* Rarity frames: one live gallery built from the same tables the UI paints
+   from, so the wiki cannot show a tier the game no longer uses. */
+function wikiFrameCards() {
+  if (typeof RARITY_TIER_STYLES === 'undefined') return '';
+  return Object.keys(RARITY_TIER_STYLES).map((key) => {
+    const tier = RARITY_TIER_STYLES[key];
+    const effects = Array.isArray(tier.effects) ? tier.effects : [];
+    return `<div class="wiki-frame-card" data-frame-tier="${key}" style="--frame:${tier.color || '#C9CDD2'};--frame-glow:${tier.glow || 'transparent'};--frame-gradient:${tier.gradient || 'linear-gradient(135deg, #fff, #999)'}">
+      <span class="wf-chip" aria-hidden="true">${tier.icon || '⚪'}</span>
+      <span class="wf-copy"><b>${esc(tier.name)}</b><small>${esc(tier.eggName || 'Egg shell')}${effects.length ? ` · ${effects.length} layered effects` : ''}</small></span>
+      ${effects.length ? `<ul class="wf-effects">${effects.map((effect) => `<li>${esc(effect)}</li>`).join('')}</ul>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function wikiElementFrameCards() {
+  if (typeof ELEMENT_FRAME_ANIMATIONS === 'undefined') return '';
+  return Object.entries(ELEMENT_FRAME_ANIMATIONS).map(([key, frame]) => `<div class="wiki-frame-card wf-element" data-frame-element="${key}" style="--frame:#8fd9ff;--frame-gradient:linear-gradient(135deg, #8B7BFF, #6FD6FF)">
+    <span class="wf-chip" aria-hidden="true">${frame.icon || '✨'}</span>
+    <span class="wf-copy"><b>${esc(frame.name || key)} frame</b><small>${esc(frame.effect || 'Elemental overlay')}</small></span>
+  </div>`).join('');
+}
+
 const WIKI_GUIDES = [
+  {
+    id: 'animalpuffles',
+    icon: '🐾',
+    title: 'Animal Puffle Encyclopedia',
+    summary: '43 families, 129 stages, eight rarity auras.',
+    body: () => wikiAnimalPufflesMarkup(),
+  },
+  {
+    id: 'turtles',
+    icon: '🐢',
+    title: 'Sprite Puffle Turtle Collection',
+    summary: 'Eight elements, every evolution stage, all four tiers, eight mythic forms, two fusion Guardians — Eternal Harmony Guardian and Omniverse Guardian — the Legendary Fusion card, and hatchable Dark and Light turtles.',
+    body: () => wikiSpritePuffleTurtlesMarkup(),
+  },
+  {
+    id: 'fashion',
+    icon: '👗',
+    title: 'Matching Fashion Collection',
+    summary: '16 sets that dress a Sprite and its Puffle alike.',
+    body: () => wikiFashionMarkup(),
+  },
+  {
+    id: 'raritycues',
+    icon: '🎵',
+    title: 'Rarity sound cues',
+    summary: 'All ten summon stings: length, theme, and every layer that plays.',
+    body: () => `<p class="wiki-lede">Every summon rarity has its own synthesized sting, built from bell, pad, sparkle, noise, thump and glide layers. The whole arrangement is written in one place, so this page is read straight from the same data the game plays.</p>
+      <p>The <b>opening hit</b> is the earliest layer of a tier, trimmed to under a second. It is what a cue-lab row tap plays; the <b>Full</b> button plays the arrangement below. Times are seconds from the start of the cue, and volume is the layer's share of the master cue volume.</p>
+      <div class="wiki-cue-list">${wikiCueCards()}</div>
+      <h3>How to audition them</h3>
+      <p>Open <b>Studio → Rarity sound cues</b>. Every tier is free to preview, nothing is pulled, and no coins are spent. Tap a row for the opening hit, press <b>▶ Full</b> for the whole arrangement, and use <b>⏹ Stop the cue</b> to silence it. The <b>Summon cue volume</b> slider in Game feel sets the master level for real summons and previews alike.</p>
+      <div class="wiki-hybrid-list">
+        <button class="wiki-link" data-wiki-action="studio"><b>🎵 Open Studio</b><span>Audition any rarity cue for free.</span></button>
+      </div>`,
+  },
+  {
+    id: 'rarityframes',
+    icon: '💠',
+    title: 'Rarity frames',
+    summary: 'Every tier border, egg shell and elemental overlay, previewed live.',
+    body: () => `<p class="wiki-lede">A sprite's rarity decides its card border, its egg shell and the effects that move around it. Every frame below is drawn from the same tables the collection, homes, summon banners and battle portraits read, so what you see here is what the game paints.</p>
+      <div class="wiki-shortcuts" data-frame-filters aria-label="Jump to a rarity frame family">
+        <button class="chip" type="button" data-frame-filter="tier">💠 Tier frames</button>
+        <button class="chip" type="button" data-frame-filter="elemental">✨ Elemental</button>
+        <button class="chip" type="button" data-frame-filter="hybrid">🧬 Hybrid split</button>
+        <button class="chip" type="button" data-frame-filter="ascended">👑 Ascended</button>
+      </div>
+      <h3 data-frame-section="tier" style="scroll-margin-top:14px">Tier frames</h3>
+      <p>Each tier carries a colour, a gradient border, an egg shell and a short list of effects. The breathing outline previews the loop; reduced motion freezes it into a static border.</p>
+      <div class="wiki-frame-grid">${wikiFrameCards()}</div>
+      <h3 data-frame-section="elemental" style="scroll-margin-top:14px">Elemental frames</h3>
+      <p>Elements add a second overlay on top of the tier: crystals orbit, light pulses, shadows drift. They layer over any tier frame rather than replacing it.</p>
+      <div class="wiki-frame-grid">${wikiElementFrameCards()}</div>
+      <h3 data-frame-section="hybrid" style="scroll-margin-top:14px">Hybrid split</h3>
+      <p>A fused species keeps both parents' frames as a split border, so the two halves of its lineage stay readable at a glance.</p>
+      <div class="wiki-frame-grid"><div class="wiki-frame-card is-hybrid" style="--frame:#b69cff;--frame-gradient:linear-gradient(120deg, #C9CDD2 0 50%, #8B7BFF 50% 100%)"><span class="wf-chip" aria-hidden="true">🧬</span><span class="wf-copy"><b>Hybrid split border</b><small>Common × Crystal · both halves kept</small></span></div></div>
+      <h3 data-frame-section="ascended" style="scroll-margin-top:14px">Ascended showcase</h3>
+      <p>The Ascended frame is the top of the ladder: an ornate celestial border with a rainbow conic gradient and a slower breath.</p>
+      <div class="wiki-frame-grid"><div class="wiki-frame-card is-ascended" style="--frame:#FFD166;--frame-gradient:${typeof ASCENDED_FRAME_STYLE !== 'undefined' ? ASCENDED_FRAME_STYLE.gradient : 'linear-gradient(135deg, #FFF4C4, #FF8FD6)'}"><span class="wf-chip" aria-hidden="true">👑</span><span class="wf-copy"><b>${typeof ASCENDED_FRAME_STYLE !== 'undefined' ? esc(ASCENDED_FRAME_STYLE.theme) : 'Ascended Evolution'}</b><small>Celestial wings · rotating crown · constellation particles</small></span></div></div>
+      <p>The same frame follows a sprite into its card, home window, summon banner, hatch sequence, battle portrait and inventory slot, so rarity styling never changes between screens.</p>`,
+  },
   {
     id: 'pufffamilies',
     icon: '🫧',
@@ -261,7 +374,7 @@ const WIKI_GUIDES = [
         <p>Open any sprite to read its temperament card. Feeding the favorite food of its breed restores extra Joy, bond and XP.</p>
         <ul>${rows}</ul>
         <h3>Cold hatching</h3>
-        <p>${esc(cold)} eggs only warm under the <b>❄️ Chill Stone</b> in the Nest. Any heat source stalls them, so switch the stone before warming. The Nest also has a free <b>⭕ Heat off</b> button that stops warmth entirely for eggs you would rather keep slow.</p>
+        <p>${esc(cold)} eggs only warm under the <b>❄️ Chill Stone</b> in the Nest. Any heat source stalls them, so switch the stone before warming. The Nest also has a free <b>⭕ Heat off</b> button that stops warmth entirely for eggs you would rather keep slow. To remove the rule entirely, turn off <b>Cold hatching</b> in Studio → Game feel; every incubator will warm them.</p>
         <h3>Free Gene Lab</h3>
         <p>Splicing in the Gene Lab costs nothing now. A saved species still appears in Collection, the Nest and breeding like any other.</p>
         <h3>Dragon types</h3>
@@ -772,7 +885,7 @@ const WIKI_GUIDES = [
     id: 'spritevault',
     icon: '🎨',
     title: 'Fortnite Sprite field guide',
-    summary: 'All 27 base sprites and every Gold, Gummy, Galaxy, Holofoil, Cube, Quack, and Gem variant.',
+    summary: 'All base sprites and every finish variant, including the Sprite Puffle finish catalog.',
     body: () => {
       const items = [
         ['water', 'Water Sprite'], ['air', 'Air Sprite'], ['earth', 'Earth Sprite'],
@@ -786,18 +899,26 @@ const WIKI_GUIDES = [
         ['vini', 'Vini Jr. Sprite'], ['pollo', 'Pollo Sprite'], ['wick', 'John Wick Sprite'],
         ['ironmouse', 'Ironmouse Sprite'],
       ];
+      const seen = new Set(items.map(([key]) => key));
+      [...VARIANT_FAVORITES, ...VARIANT_GENERIC].forEach(([key, label]) => {
+        if (ELEMENTS[key] && !seen.has(key)) { seen.add(key); items.push([key, label]); }
+      });
+      const puffleRows = typeof SPRITE_PUFFLE_FAMILY !== 'undefined' ? SPRITE_PUFFLE_FAMILY : [];
       const variantCount = items.length * FINISH_KEYS.length;
-      return `<p class="wiki-lede">The Fortnite Sprite family is now catalogued end to end: <b>${items.length} base sprites</b> and <b>${variantCount} named finish variants</b>. Dash Sprite is the newest base species; the other 26 were already part of the Hollow.</p>
-        <p>In Fortnite these are separate item names. In Sprite Hollow, the base name is a collectible species and the color adjective is one of the seven <b>finishes</b>. That means every variant below is possible on the same species — a Gold Water Sprite, a Galaxy Batman Sprite, a Quack Lootin’ Llama, and so on. Finishes tint the whole body, add an overlay, and grant their own bonus.</p>
+      return `<p class="wiki-lede">The Fortnite Sprite family is now catalogued end to end: <b>${items.length} base sprites</b> and <b>${variantCount} named finish variants</b>. The list includes the original headliners and the named variant families that already live in the Hollow.</p>
+        <p>In Fortnite these are separate item names. In Sprite Hollow, the base name is a collectible species and the color adjective is one of the ${FINISH_KEYS.length} <b>finishes</b>. That means every variant below is possible on the same species — a Gold Water Sprite, a Galaxy Batman Sprite, a Quack Lootin’ Llama, a Cheat Master 8-Bit Sprite, and so on. Finishes tint the whole body, add an overlay, and grant their own bonus.</p>
         <h3>Base sprites</h3>
         <div class="wiki-hybrid-list">${items.map(([key, label]) => `<button class="wiki-link" data-wiki-type="${key}"><b>${label}</b><span>${GENE_POWERS[key].icon} ${esc(GENE_POWERS[key].name)}</span></button>`).join('')}</div>
-        <h3>The seven finishes</h3>
+        <h3>The ${FINISH_KEYS.length} finishes</h3>
         <div class="wiki-hybrid-list">${FINISH_KEYS.map((key) => `<div class="wiki-habitat-row"><span class="wh-emoji">${FINISHES[key].icon}</span><span class="wh-copy"><b>${FINISHES[key].name}</b><span>${esc(FINISHES[key].bonus)}</span></span></div>`).join('')}</div>
         <p>About 15% of eggs hatch with a finish. Merging can pass a parent’s finish to the child. A finish is separate from shiny and can stack with it, plus genes, combos, and evolutions.</p>
+        ${puffleRows.length ? `<h3>Sprite Puffle finishes</h3>
+        <p>Every one of the ${puffleRows.length} Sprite Puffle family species can wear all ${FINISH_KEYS.length} finishes. The finish layers over the Puffle’s selected style, so a Gold Frost Puffle and a Cursed Frost Puffle keep the same silhouette with a different shell.</p>
+        <div class="wiki-habitat-table">${puffleRows.map((row) => `<div class="wiki-habitat-row" style="align-items:flex-start"><span class="wh-emoji">${row.icon}</span><span class="wh-copy"><b>${esc(row.name)}</b><span class="row" style="flex-wrap:wrap;gap:4px;margin-top:4px">${FINISH_KEYS.map((finishKey) => `<span class="chip" style="font-size:9.5px">${FINISHES[finishKey].icon} ${FINISHES[finishKey].name} ${esc(row.short || row.name)}</span>`).join('')}</span></span></div>`).join('')}</div>` : ''}
         <h3>All ${variantCount} variants</h3>
         <p>Every base sprite crossed with every finish. These are catalog names, not extra species files; the finish system applies them to the base species.</p>
         <div class="wiki-habitat-table">${items.map(([key, label]) => `<div class="wiki-habitat-row" style="align-items:flex-start"><span class="wh-emoji">${FINISHES[FINISH_KEYS[0]].icon}</span><span class="wh-copy"><b>${label}</b><span class="row" style="flex-wrap:wrap;gap:4px;margin-top:4px">${FINISH_KEYS.map((finishKey) => `<span class="chip" style="font-size:9.5px">${FINISHES[finishKey].icon} ${FINISHES[finishKey].name} ${label}</span>`).join('')}</span></span></div>`).join('')}</div>
-        <p class="tiny muted">Dash Sprite is a normal type egg in the Nest. The other base sprites keep their existing genes, Titans, habitats, and hybrids.</p>`;
+        <p class="tiny muted">Every base sprite keeps its existing genes, Titans, habitats, and hybrids.</p>`;
     },
   },
   {
@@ -822,7 +943,7 @@ const WIKI_GUIDES = [
       <h3>Shiny</h3>
       <p>Any egg can hatch shiny. The base hatch chance is 6%, with small bonuses from generation, hybrids, combos, mutations, and finishes. Merging starts at 16% and rises with every merge; shiny parents, hybrids, and mutations push it higher. A shiny sprite gets an extra sparkle overlay.</p>
       <h3>Finishes</h3>
-      <p>A finish retints the whole body and adds an overlay and bonus. About 15% of eggs carry one; merges can pass a parent's finish to the child. The seven finishes are:</p>
+      <p>A finish retints the whole body and adds an overlay and bonus. About 15% of eggs carry one; merges can pass a parent's finish to the child. The ${FINISH_KEYS.length} finishes are:</p>
       <div class="row" style="flex-wrap:wrap;gap:5px;justify-content:flex-start">${wikiFinishList()}</div>
       <p style="margin-top:9px">Finishes stack with gene powers, habits, combos, evolutions, and shiny. A Gummy Galaxy Dragon with a combo can carry a surprising number of bonuses at once.</p>`,
   },
@@ -928,7 +1049,7 @@ const WIKI_GUIDES = [
     id: 'weather',
     icon: '🌦️',
     title: 'Seasons, weather & climate',
-    summary: 'The real calendar, every habitat, five climates, and cozy clothes.',
+    summary: 'The real calendar, every habitat, fourteen climates, and cozy clothes.',
     body: () => `<p class="wiki-lede">The Hollow follows the real date and time. Dawn, day, dusk, and night tint the stage; spring, summer, autumn, and winter change its colours and weather pool.</p>
       <h3>Weather</h3>
       <p>Spring brings petals and rain, summer heat and storms, autumn leaves and fog, winter snow and frost. Weather changes every three hours and is drawn over the habitat.</p>
@@ -953,7 +1074,7 @@ const WIKI_GUIDES = [
       <p><b>2. Win one game.</b> Any completed game counts, whether it is a care-dock game, an Arcade challenge, a trail, or a sport. The step bar fills after one win.</p>
       <p><b>3. One care action.</b> Feed, play, walk, rub, throw, catch, bathe, nap, or talk once. The step bar fills after one action, then the final step unlocks the guardian.</p>
       <h3>The free guardian finale</h3>
-      <p>The finale is a free guardian duel with no coin or energy cost and unlimited retries. You have <b>40 seconds</b>; each Strike deals <b>22–30 damage</b>, so about four clean hits win. The guardian's return hits drain only 0–1 resolve, and a timeout simply offers another round. Winning pays the step reward plus a <b>150-coin guardian bonus</b>.</p>
+      <p>The finale is a free guardian duel with no coin or energy cost and unlimited retries. You have <b>40 seconds</b>; each Strike scales with your sprite's Attack, Magic and Speed against the guardian's own HP and Defence, and the elemental chart tilts it — usually about four clean hits. The guardian's return hits barely dent your resolve, and a timeout simply offers another round. Winning pays the step reward plus a <b>150-coin guardian bonus</b>.</p>
       <h3>Season Charge</h3>
       <p>Every guardian win and every completed district adds <b>1 Season Charge</b>. At <b>3 charges</b>, a random event or Admin sprite egg is added to your Hollow automatically; it arrives <b>40% warmed</b> and is labelled as a Season Event Egg. The current charge, the next egg countdown, and the total event eggs earned are shown on the district sheet, the guardian gallery, and each guardian environment.</p>
       <p>Practice bouts count too. Open <b>Guardian gallery → any environment</b> to fight unlimited guardians, earn Season Charge, and lift bond and joy. The district finale and practice wins share the same charge meter.</p>
@@ -977,6 +1098,7 @@ function openWikiGuide(id) {
     title: `${guide.icon} ${guide.title}`,
     sub: 'Spritepedia · Hollow systems',
     body: `<div class="wiki-article">${guide.body()}<div class="wiki-footnote">Last edited by the Hollow archivist · Sprite Hollow field notes</div></div>`,
+    onClose: () => { if (typeof Sfx !== 'undefined' && typeof Sfx.stopSummonCue === 'function') Sfx.stopSummonCue(); },
     onMount: (sheet, close) => {
       sheet.querySelectorAll('[data-wiki-guide]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -997,6 +1119,34 @@ function openWikiGuide(id) {
       });
       sheet.querySelectorAll('[data-wiki-action="studio"]').forEach((btn) => {
         btn.addEventListener('click', () => { close(); setTimeout(() => openStudioSheet(), 160); });
+      });
+      /* The rarity frame guide's filter row jumps the sheet to a frame family. */
+      sheet.querySelectorAll('[data-frame-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const section = sheet.querySelector(`[data-frame-section="${btn.dataset.frameFilter}"]`);
+          if (!section) return;
+          section.scrollIntoView({ block: 'start' });
+        });
+      });
+      /* One cue at a time, played right from the card. A second press stops it,
+         and leaving the guide releases whatever is still ringing. */
+      sheet.querySelectorAll('[data-wiki-cue]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (typeof Sfx === 'undefined' || typeof Sfx.summonCue !== 'function') return;
+          const key = btn.dataset.wikiCue;
+          const isOn = btn.classList.contains('is-playing');
+          Sfx.stopSummonCue();
+          sheet.querySelectorAll('[data-wiki-cue]').forEach((other) => {
+            other.classList.remove('is-playing');
+            other.textContent = '\u25b6 Play';
+          });
+          if (isOn) return;
+          Sfx.summonCue(key);
+          btn.classList.add('is-playing');
+          btn.textContent = '\u275a\u275a Stop';
+          const tier = typeof TYPE_EGG_RARITIES !== 'undefined' ? TYPE_EGG_RARITIES[key] : null;
+          toast(`${tier && tier.name ? tier.name : key} cue \u00b7 ${Sfx.summonCueLength(key)}s`, tier && tier.icon ? tier.icon : '\u{1F3B5}');
+        });
       });
       sheet.querySelectorAll('[data-world-evo-open]').forEach((btn) => {
         btn.addEventListener('click', () => { close(); setTimeout(() => openWorldEvolutionAtlas(), 160); });
@@ -1186,9 +1336,63 @@ function openWikiArticle(key) {
   });
 }
 
+/* Data health: the sprite loader's own report, so a broken asset file shows up
+   in the wiki instead of only in the console. */
+function wikiDataHealthMarkup() {
+  if (typeof spriteDataReport !== 'function') return '';
+  const report = spriteDataReport();
+  const errors = Array.isArray(report.errors) ? report.errors : [];
+  const status = !report.ready ? 'still loading…' : (report.clean ? 'all files valid' : `${errors.length} problem${errors.length === 1 ? '' : 's'}`);
+  const colour = !report.ready ? 'var(--muted)' : (report.clean ? '#1f7a4d' : '#b23a48');
+  const shown = errors.slice(0, 6).map((line) => `<li>${esc(line)}</li>`).join('');
+  const extra = errors.length > 6 ? `<li>…and ${errors.length - 6} more</li>` : '';
+  return `<div class="card" style="padding:12px;margin-top:14px;font-size:11px;line-height:1.6;color:var(--muted)" data-wiki-data-health>
+      <b style="color:var(--text)">Data health</b> · <span style="color:${colour};font-weight:700">${status}</span><br>
+      ${report.files} files · ${report.species} species · ${report.lists} lists · ${report.effects} effects · ${report.animations} animations (${report.pending} pending) · frame budget ${report.frameBudget}
+      ${errors.length ? `<ul style="margin:6px 0 0 16px;padding:0">${shown}${extra}</ul>` : ''}
+    </div>`;
+}
+
+/* Readable text for an ability's coin or bond mechanic. */
+function wikiAbilityEffectText(info) {
+  if (!info || !info.effect) return '';
+  const parts = [];
+  Object.keys(info.effect).forEach((key) => {
+    const value = Number(info.effect[key]);
+    if (!isFinite(value)) return;
+    if (key === 'gameCoins') parts.push(`+${value} coins per game`);
+    else if (key === 'dayCoins') parts.push(`+${value} coins in daytime games`);
+    else if (key === 'nightCoins') parts.push(`+${value} coins in night games`);
+    else if (key === 'petCoins') parts.push(`+${value} coins per pet`);
+    else if (key === 'petBond') parts.push(`petting bonds ${Math.round((value - 1) * 100)}% faster`);
+    else parts.push(`${key} ${value}`);
+  });
+  return parts.join(' · ');
+}
+
+/* Every breed's two abilities, with the coin and bond mechanics spelled out. */
+function wikiBreedAbilitiesMarkup() {
+  if (typeof BREEDS === 'undefined' || typeof abilityInfo !== 'function') return '';
+  const keys = Object.keys(BREEDS).sort();
+  const rows = keys.map((key) => {
+    const breed = BREEDS[key] || {};
+    const chips = (breed.abilities || []).map((id) => {
+      const info = abilityInfo(id);
+      if (!info) return '';
+      const effect = wikiAbilityEffectText(info);
+      return `<span class="chip" title="${esc(info.blurb || '')}">${info.icon} ${esc(info.name)}${effect ? ` · ${esc(effect)}` : ''}</span>`;
+    }).join('');
+    return `<div class="wiki-habitat-row">
+      <span class="wh-emoji">${breed.icon || '🧬'}</span>
+      <span class="wh-copy"><b>${esc(breed.name || key)}</b><span>${chips || 'no abilities yet'}</span></span>
+    </div>`;
+  }).join('');
+  return `<div class="section-title" style="margin-top:14px"><h2>Breed abilities</h2><span>${keys.length} breeds · two each</span></div>
+    <div class="card" style="padding:10px;max-height:340px;overflow:auto" data-wiki-breed-abilities>${rows}</div>`;
+}
+
 function wikiScreen(root) {
   let query = '';
-  let limit = 18;
   const all = ELEMENT_KEYS.slice().sort((a, b) => ELEMENTS[a].name.localeCompare(ELEMENTS[b].name));
   const featuredLit = {
     id: 'wiki-featured-litladybear', element: 'litladybear', breed: 'puff', stage: 'sprite',
@@ -1221,6 +1425,7 @@ function wikiScreen(root) {
       <input class="type-search" type="search" data-wiki-search placeholder="Search species, traits, or guides…" aria-label="Search the Sprite Wiki" autocomplete="off">
     </div>
     <div class="wiki-shortcuts" aria-label="Wiki quick jumps">
+      <button class="chip" data-wiki-guide="turtles">🐢 Turtles</button>
       <button class="chip" data-wiki-guide="cartoonworlds">📺 Cartoons</button>
       <button class="chip" data-wiki-guide="comicworlds">💥 Comics &amp; Disney</button>
       <button class="chip" data-wiki-guide="gamegenres">🕹️ Game genres</button>
@@ -1231,6 +1436,10 @@ function wikiScreen(root) {
       <button class="chip" data-wiki-guide="formsvariants">✨ Forms &amp; variants</button>
       <button class="chip" data-wiki-guide="vault">🔐 Vault</button>
       <button class="chip" data-wiki-guide="rebirth">🌱 Rebirth</button>
+      <button class="chip" data-wiki-guide="raritycues">🎵 Rarity cues</button>
+      <button class="chip" data-wiki-guide="rarityframes">💠 Rarity frames</button>
+      <button class="chip" data-wiki-guide="animalpuffles">🐾 Animal Puffles</button>
+      <button class="chip" data-wiki-guide="fashion">👗 Matching fashion</button>
       <button class="chip" data-wiki-guide="multiversewave">🌀 Multiverse</button>
       <button class="chip" data-wiki-action="breeder">🧬 Breeder</button>
       <button class="chip" data-wiki-type="shortcut">⚡ Shortcut</button>
@@ -1242,22 +1451,43 @@ function wikiScreen(root) {
     <div class="section-title"><h2>Species files</h2><span data-wiki-count></span></div>
     <div class="wiki-species-grid" data-wiki-species></div>
     <p class="tiny muted" data-wiki-empty hidden style="text-align:center;margin:14px 4px">No species or guide matches that search.</p>
-    <button class="btn btn-soft btn-block" data-wiki-more hidden style="margin-top:12px"></button>
+    <div class="section-title"><h2>Powers, paths &amp; duels</h2><span>how to play</span></div>
+    <div class="card" style="padding:14px;margin-top:2px;font-size:12px;line-height:1.62;color:var(--muted)">
+      <b style="color:var(--text)">Every element has an ability path.</b> Open any sprite and find the ABILITY PATH card. Each element offers three branches, each with a first form and an evolved form: Fire runs Fireball → Inferno Bomb, Scorch Mark → Wildfire, or Warmth Aura → Phoenix Blessing. The first branch you pick is free and changing it later costs 60 coins, so a duplicate of the same species can become a genuinely different fighter.
+      <br><br><b style="color:var(--text)">The branch evolves at level 40.</b> From Legendary up, your chosen branch also gains a mastery such as Solar Inferno. Secret Puffles replace the ability with a mutation like Plasma Thunder, Celestial Puffles climb Star Core I → Supernova Core at levels 10 / 25 / 40 / 55 / 70, and Creator Puffles choose Elemental Sovereign, World Creator or Cosmic Architect before unlocking Creation Burst EX at level 60.
+      <br><br><b style="color:var(--text)">Duels apply real status effects.</b> Burn stacks tick for twice their count, poison ticks once per stack and fades, freeze costs the enemy a turn, shields soak a hit, regen restores resolve, reflect sends damage back and chain adds a flat bonus. Resistance rolls once per exchange and can shrug a whole status off; cleanse wipes your own burn, poison and freeze each time you strike. Metal and Crystal resist, Light and Water cleanse, and the Light, Water and Metal branches add Cleanse or Immunity.
+      <br><br><b style="color:var(--text)">Before a fight</b> the duel picker lists each rival’s win chance, crit, dodge and the exact status effects their build brings. In the Hollow duel, Guard just before the ⚠️ for a parry stun; Strikes during a stun deal double damage and perfect strikes charge the Super finisher. Guardian bouts pay a 150-coin bonus and add a Season Charge.
+      <br><br><b style="color:var(--text)">Sound.</b> Settings → Rarity sound cues auditions all ten summon stings for free — nothing is pulled. Each cue stops and restarts cleanly when you close results or summon again.
+      <br><br><b style="color:var(--text)">Every screen fills the device.</b> Phones, foldables and tablets all get the full viewport, sheets open edge to edge, and sprite art scales inside its card instead of overflowing. If a list runs long, the screen itself scrolls behind the dock.
+    </div>
+    ${wikiBreedAbilitiesMarkup()}
     <div class="card" style="padding:12px;margin-top:14px;font-size:11px;line-height:1.6;color:var(--muted)">
       <b style="color:var(--text)">About the wiki</b><br>
       Species files are generated from the same live data as the field guide and type eggs. Habitat bonuses, gene powers, and hybrids here are the values used by the game.
-    </div>`;
+    </div>
+    ${wikiDataHealthMarkup()}`;
 
   const guidesWrap = root.querySelector('[data-wiki-guides-wrap]');
   const guideGrid = root.querySelector('[data-wiki-guides]');
   const speciesGrid = root.querySelector('[data-wiki-species]');
   const empty = root.querySelector('[data-wiki-empty]');
-  const more = root.querySelector('[data-wiki-more]');
   const count = root.querySelector('[data-wiki-count]');
+  const speciesLazy = new LazyGrid(speciesGrid, { batchSize: 18, rootMargin: '700px 0px', virtual: true, windowSize: 108 });
+  speciesGrid.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-wiki-type]') : null;
+    if (button) openWikiArticle(button.dataset.wikiType);
+  });
   const search = root.querySelector('[data-wiki-search]');
   const feature = root.querySelector('[data-wiki-feature]');
   const waveBox = root.querySelector('[data-wiki-waves]');
   const waveCount = root.querySelector('[data-wiki-waves-count]');
+  /* The loader finishes in the background, so refresh the card once it settles. */
+  if (typeof SPRITE_DATA !== 'undefined' && !SPRITE_DATA.ready && typeof spriteDataLoad === 'function') {
+    spriteDataLoad().then(() => {
+      const node = root.querySelector('[data-wiki-data-health]');
+      if (node) node.outerHTML = wikiDataHealthMarkup();
+    });
+  }
   if (waveBox) waveBox.innerHTML = collectionWaveRowsHTML();
   if (waveCount) waveCount.textContent = `${collectionWaves().length} waves · ${collectionWaveTotal().toLocaleString()} sprites`;
 
@@ -1316,7 +1546,6 @@ function wikiScreen(root) {
     const q = query.trim().toLowerCase();
     const guides = WIKI_GUIDES.filter((g) => !q || `${g.title} ${g.summary}`.toLowerCase().includes(q));
     const species = all.filter((key) => !q || searchText(key).includes(q));
-    const shown = species.slice(0, limit);
 
     feature.hidden = !!q;
     guidesWrap.hidden = guides.length === 0;
@@ -1326,7 +1555,7 @@ function wikiScreen(root) {
     </button>`).join('');
     bind(guideGrid);
 
-    speciesGrid.innerHTML = shown.map((key) => {
+    speciesLazy.reset(species, (key) => {
       const el = ELEMENTS[key];
       const tier = TYPE_EGG_RARITIES[typeEggRarity(key)];
       const sample = {
@@ -1335,31 +1564,23 @@ function wikiScreen(root) {
       };
       const badge = key === MASTER_CHEAT_SPECIES ? 'MASTER' : (isSecretSpecies(key) || el.variantFamily === 'secret') ? 'SECRET' : el.alwaysShiny ? 'PRISMATIC' : isExoticSpecies(key) ? 'EXOTIC' : tier.name;
       return `<button class="wiki-species-card" data-wiki-type="${key}">
-        <span class="ws-art">${spriteSVG(sample, { expr: 'happy' })}</span>
+        <span class="ws-art">${spriteSVG(sample, { expr: 'happy', still: true })}</span>
         <span class="ws-copy"><b>${esc(el.name)}</b><span class="ws-rarity" style="color:${tier.color}">${badge}</span><span class="ws-trait">${esc(el.catalogType || el.trait.split('—')[0].trim())}</span></span>
       </button>`;
-    }).join('');
-    bind(speciesGrid);
+    });
 
     count.textContent = q ? `${species.length} of ${all.length}` : `${all.length} species`;
     empty.hidden = species.length !== 0;
     empty.textContent = guides.length
       ? 'No species match — the guide results above do.'
       : 'No species or guide matches that search.';
-    const left = species.length - shown.length;
-    more.hidden = left <= 0;
-    more.textContent = left > 0 ? `Show ${Math.min(18, left)} more species · ${left} left` : '';
   }
 
   search.addEventListener('input', () => {
     query = search.value;
-    limit = 18;
-    paint();
-  });
-  more.addEventListener('click', () => {
-    limit += 18;
     paint();
   });
 
   paint();
+  return () => speciesLazy.clear();
 }

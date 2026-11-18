@@ -1,0 +1,17 @@
+{
+  "sprites": [
+    {
+      "id": "fresh-pip",
+      "name": "Pip",
+      "element": "normal",
+      "stage": "baby",
+      "level": 2,
+      "bond": 18,
+      "needs": { "hunger": 34, "energy": 72, "joy": 88, "clean": 91 }
+    }
+  ],
+  "theme": { "scene": "grove" },
+  "stats": { "travels": 0 },
+  "vaultDoors": [],
+  "biomesVisited": []
+}

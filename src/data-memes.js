@@ -445,3 +445,168 @@ MEME_KEYS.forEach((key) => {
   if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
   if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(key)) WILD_SPECIES.push(key);
 });
+
+/* Extra meme additions: registered through the same maps
+   as the rest of this wave, so counts, eggs and homes pick them up. */
+const EXTRA_MEME_SPECIES = {
+  "sigmawolf": {
+    "name": "Sigma Wolf",
+    "primary": "#7a8fa8",
+    "light": "#e6eef5",
+    "deep": "#26313d",
+    "accent": "#ffd166",
+    "trait": "Independent — walks alone, then follows you home anyway.",
+    "likes": "Trail Mix",
+    "blurb": "A lone wolf with a very serious stare and a playlist nobody else is allowed to hear.",
+    "greeting": "I do not need a pack. I need one friend. That is you.",
+    "price": 145,
+    "homes": [
+      "night",
+      "memecore"
+    ],
+    "titan": "Sigma Sovereign",
+    "gene": {
+      "name": "Lone Focus",
+      "icon": "🐺",
+      "desc": "+18% XP and night games pay +3 coins.",
+      "effect": {
+        "xp": 1.18,
+        "nightCoins": 3
+      }
+    }
+  },
+  "ohiocat": {
+    "name": "Ohio Cat",
+    "primary": "#b98ad9",
+    "light": "#f2e6ff",
+    "deep": "#3d1e5a",
+    "accent": "#8be9ff",
+    "trait": "Unsettling — the Hollow is normal here, and that is the strange part.",
+    "likes": "Moon Cake",
+    "blurb": "A cat from a place where the weather is wrong and the trees have opinions.",
+    "greeting": "Do not go past the third fence. Trust me.",
+    "price": 150,
+    "homes": [
+      "dream",
+      "memecore"
+    ],
+    "titan": "Ohio Titan",
+    "gene": {
+      "name": "Wrong Weather",
+      "icon": "🌪️",
+      "desc": "Gifts arrive 25% sooner and joy fades 15% slower.",
+      "effect": {
+        "giftSpeed": 1.25,
+        "joyDecay": 0.85
+      }
+    }
+  },
+  "touchgrassturtle": {
+    "name": "Touch Grass Turtle",
+    "primary": "#7ed957",
+    "light": "#eaffd6",
+    "deep": "#2a5a1e",
+    "accent": "#ffd166",
+    "trait": "Grounding — hands out leaves and unsolicited perspective.",
+    "likes": "Trail Mix",
+    "blurb": "A calm turtle with moss on its shell and a gentle suggestion to go outside.",
+    "greeting": "Have you been outside today? The grass is right there.",
+    "price": 135,
+    "homes": [
+      "grove",
+      "memecore"
+    ],
+    "titan": "Grass Sovereign",
+    "gene": {
+      "name": "Fresh Air",
+      "icon": "🌱",
+      "desc": "All needs fade 12% slower and +10% XP.",
+      "effect": {
+        "decay": 0.88,
+        "xp": 1.1
+      }
+    }
+  },
+  "npcsprite": {
+    "name": "NPC Sprite",
+    "primary": "#a8b8c8",
+    "light": "#eef4fa",
+    "deep": "#3a4652",
+    "accent": "#b69cff",
+    "trait": "Looping — repeats the same three lines with total confidence.",
+    "likes": "Star Pop",
+    "blurb": "A friendly background character who has one quest and will offer it forever.",
+    "greeting": "Hello, traveller. Have you heard about the quest?",
+    "price": 125,
+    "homes": [
+      "memecore",
+      "neon"
+    ],
+    "titan": "Quest Giver Prime",
+    "gene": {
+      "name": "Quest Marker",
+      "icon": "❗",
+      "desc": "Tasks pay +6 coins and bond builds 15% faster.",
+      "effect": {
+        "taskCoins": 6,
+        "petBond": 1.15
+      }
+    }
+  },
+  "mewingcat": {
+    "name": "Mewing Cat",
+    "primary": "#d9c2a8",
+    "light": "#fff3e6",
+    "deep": "#5a4632",
+    "accent": "#8be9ff",
+    "trait": "Jawline — has been holding this expression since Tuesday.",
+    "likes": "Warm Milk",
+    "blurb": "A cat with an impeccable profile, a silent routine, and absolutely no explanation.",
+    "greeting": "...",
+    "price": 140,
+    "homes": [
+      "neon",
+      "memecore"
+    ],
+    "titan": "Mewing Titan",
+    "gene": {
+      "name": "Quiet Confidence",
+      "icon": "😼",
+      "desc": "Chats pay +4 coins and joy fades 20% slower.",
+      "effect": {
+        "chatCoins": 4,
+        "joyDecay": 0.8
+      }
+    }
+  }
+};
+
+Object.entries(EXTRA_MEME_SPECIES).forEach(([key, meta]) => {
+  ELEMENTS[key] = {
+    name: meta.name, primary: meta.primary, light: meta.light, deep: meta.deep,
+    accent: meta.accent, trait: meta.trait, blurb: meta.blurb, greeting: meta.greeting,
+    likes: meta.likes, meme: true,
+  };
+  GENE_POWERS[key] = meta.gene;
+  TITAN_NAMES[key] = meta.titan;
+  NAME_START[key] = [meta.name.split(' ')[0], 'Meme', 'Zoom', 'Loop', 'Post', 'Clip'];
+  TYPE_EGG_BASE_PRICE[key] = meta.price;
+  TYPE_EGG_PRICE[key] = discountedEggPrice(meta.price);
+  meta.homes.forEach((scene) => {
+    if (SCENES[scene] && !SCENES[scene].species.includes(key)) SCENES[scene].species.push(key);
+  });
+  MEME_KEYS.push(key);
+  ELEMENT_KEYS.push(key);
+  if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
+  if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(key)) WILD_SPECIES.push(key);
+});
+
+/* Named hybrids for the extra meme arrivals. */
+const EXTRA_MEME_HYBRIDS = {
+  'sigmawolf+sigma': 'Sigma Grindset',
+  'ohiocat+politecat': 'Ohio Polite',
+  'touchgrassturtle+chillguy': 'Touch Grass Chill',
+  'npcsprite+crewmate': 'NPC Crewmate',
+  'mewingcat+bongocat': 'Mewing Bongo',
+};
+if (typeof HYBRID_NAMES !== 'undefined') Object.assign(HYBRID_NAMES, EXTRA_MEME_HYBRIDS);

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Hollow Compass regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Hollow Compass regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof HollowCompass !== "undefined" && typeof Constellations !== "undefined"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        sprites: [
+          {
+            id: 'compass-normal',
+            name: 'Normal',
+            element: 'normal',
+            breed: 'puff',
+            stage: 'baby',
+            level: 1,
+            xp: 0,
+            bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100,
+            born: Date.now(),
+            personality: 'sunny',
+            starter: true,
+          },
+          {
+            id: 'compass-tired',
+            name: 'Pip',
+            element: 'normal',
+            breed: 'puff',
+            stage: 'baby',
+            level: 1,
+            xp: 0,
+            bond: 10,
+            needs: { hunger: 28, energy: 70, joy: 75, clean: 82 },
+            hatch: 100,
+            born: Date.now(),
+            personality: 'shy',
+          },
+        ],
+        activeId: 'compass-normal',
+        theme: { scene: 'grove' },
+        stats: { travels: 0, merges: 0 },
+        vaultDoors: [],
+        biomesVisited: ['grove'],
+        unlockedScenes: ['grove'],
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'hollow-compass.test.js',
+      run: 'runHollowCompassTest',
+    });
+  </script>
+</body>
+</html>

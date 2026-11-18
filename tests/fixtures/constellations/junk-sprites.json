@@ -1,0 +1,16 @@
+{
+  "v": 2,
+  "started": true,
+  "hollowName": "Junk Sprites",
+  "sprites": [
+    null,
+    "sprite",
+    [],
+    { "id": "no-element", "stage": "baby" },
+    { "id": "numeric-element", "element": 5, "stage": "baby" },
+    { "id": "blank-element", "element": "", "stage": "baby" },
+    { "id": "orphan-form", "hybrid": "Lava Puffle", "stage": "baby" },
+    { "id": "real-bunny", "element": "bunny", "stage": "baby" }
+  ],
+  "theme": {}
+}

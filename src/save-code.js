@@ -39,11 +39,12 @@ async function buildSaveCode(source = state) {
 }
 
 async function parseSaveCode(text) {
-  const clean = String(text || '').trim().replace(/\s+/g, '');
-  if (!clean) throw new Error('Paste a save code, or choose a file, first.');
-  if (clean.length > SAVE_CODE_MAX) throw new Error('That code is far too big to be a Hollow save.');
-  let json = clean;
-  if (!clean.startsWith('{')) {
+  const source = String(text || '').trim();
+  if (!source) throw new Error('Paste a save code, or choose a file, first.');
+  if (source.length > SAVE_CODE_MAX) throw new Error('That code is far too big to be a Hollow save.');
+  const clean = source.replace(/\s+/g, '');
+  let json = source;
+  if (!source.startsWith('{')) {
     const packed = clean.startsWith(SAVE_CODE_PACKED);
     const plain = clean.startsWith(SAVE_CODE_PLAIN);
     if (packed && typeof DecompressionStream !== 'function') {
@@ -70,6 +71,11 @@ async function parseSaveCode(text) {
   }
   if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.sprites) || !parsed.theme || typeof parsed.theme !== 'object') {
     throw new Error('That is not a Sprite Hollow save.');
+  }
+  if (typeof SaveSchema !== 'undefined') {
+    const normalized = SaveSchema.normalize(parsed);
+    if (!normalized.ok) throw new Error(normalized.error || 'That save is not supported by this build.');
+    parsed = normalized.save;
   }
   return parsed;
 }
@@ -121,7 +127,24 @@ function downloadSaveCode(text) {
   }
 }
 
-async function applySaveCode(parsed) {
+async function applySaveCode(parsed, options = {}) {
+  if (typeof savesLocked === 'function' && savesLocked()) {
+    toast('Finish save recovery before restoring a code.', '🩺');
+    return false;
+  }
+  if (typeof SaveSchema !== 'undefined') {
+    const checked = SaveSchema.parse(JSON.stringify(parsed));
+    if (!checked.ok) {
+      toast(checked.error || 'That save could not be read.', '⚠️');
+      return false;
+    }
+    parsed = checked.save;
+  }
+  /* The chooser is the normal cross-device path. It compares both saves and
+     keeps the current Hollow as a restore point before either action. */
+  if (typeof openSaveConflictChooser === 'function') {
+    return openSaveConflictChooser(parsed, { source: options.source || 'save code' });
+  }
   const incoming = saveSpriteCounts(parsed);
   const current = saveSpriteCounts(state);
   const ok = await confirmModal(
@@ -132,6 +155,11 @@ async function applySaveCode(parsed) {
   );
   if (!ok) return false;
   try {
+    /* Keep what is here now, so a mistyped code is never a one-way door. */
+    if (typeof SaveIntegrity !== 'undefined') {
+      const live = localStorage.getItem(SAVE_KEY);
+      if (live) SaveIntegrity.createRestorePoint(live, 'before save-code restore');
+    }
     localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
   } catch (err) {
     console.error(err);
@@ -156,6 +184,10 @@ function openSaveBackup() {
         <p class="tiny muted" style="margin:5px 0 0;line-height:1.5">${counts.grown} grown · ${counts.eggs} still in eggs — all of it lives on this device only.</p>
       </div>
 
+      <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+        <button class="btn btn-soft btn-sm" data-open-health>🩺 Hollow Health</button>
+      </div>
+
       <div class="section-title"><h2>Back up</h2><span data-save-size>packing…</span></div>
       <textarea data-save-code readonly aria-label="Your save code" placeholder="Building your save code…" style="${field}"></textarea>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
@@ -164,16 +196,16 @@ function openSaveBackup() {
       </div>
       <p class="tiny muted" style="margin:8px 2px 0;line-height:1.5">The code carries every sprite, egg, coin, streak, quest, guardian win, vault door and room theme. Paste it below on the new device, or keep it somewhere safe.</p>
 
-      <div class="section-title"><h2>Restore</h2><span>replaces this device's Hollow</span></div>
+      <div class="section-title"><h2>Restore</h2><span>review before replacing</span></div>
       <textarea data-save-input aria-label="Paste a save code" placeholder="Paste a save code here…" style="${field}"></textarea>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
-        <button class="btn btn-gold btn-sm" data-save-restore>Restore this save</button>
+        <button class="btn btn-gold btn-sm" data-save-restore>Review &amp; restore</button>
         <label class="btn btn-soft btn-sm" style="cursor:pointer;margin:0">Choose a file<input type="file" accept=".txt,.json,text/plain,application/json" data-save-file hidden></label>
       </div>
-      <p class="tiny muted" data-save-note style="margin:8px 2px 0;line-height:1.5">Restoring overwrites what is on this device, so copy your own code first if you might want it back.</p>
+      <p class="tiny muted" data-save-note style="margin:8px 2px 0;line-height:1.5">Reviewing shows what differs before anything changes. You can keep this device, use the incoming save, or merge both safely.</p>
 
       <p class="tiny muted" style="margin:14px 2px 0;line-height:1.5">Cloud sync is turned off in this build, so your Hollow stays on this device. Copy or download a save code to keep it safe, or to move it to a new phone.</p>`,
-    onMount: (root) => {
+    onMount: (root, close) => {
       const out = root.querySelector('[data-save-code]');
       const copyBtn = root.querySelector('[data-save-copy]');
       const fileBtn = root.querySelector('[data-save-download]');
@@ -212,7 +244,7 @@ function openSaveBackup() {
         try {
           const parsed = await parseSaveCode(input.value);
           const incoming = saveSpriteCounts(parsed);
-          note.textContent = `Code read: ${incoming.total} sprites · ${incoming.eggs} eggs · ${Number(parsed.coins) || 0} coins.`;
+          note.textContent = `Code read: ${incoming.total} sprites · ${incoming.eggs} eggs · ${Number(parsed.coins) || 0} coins. Review the differences next.`;
           if (!await applySaveCode(parsed)) restoreBtn.disabled = false;
         } catch (err) {
           note.textContent = err.message || 'That save code did not work.';
@@ -220,6 +252,14 @@ function openSaveBackup() {
           restoreBtn.disabled = false;
         }
       });
+
+      const healthBtn = root.querySelector('[data-open-health]');
+      if (healthBtn) {
+        healthBtn.addEventListener('click', () => {
+          close();
+          if (typeof openHollowHealth === 'function') setTimeout(() => openHollowHealth(), 160);
+        });
+      }
 
       root.querySelector('[data-save-file]').addEventListener('change', async (event) => {
         const file = event.target.files && event.target.files[0];

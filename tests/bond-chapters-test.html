@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Bond chapters regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Bond chapters regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof BondChapters !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        coins: 500,
+        hollowName: 'Moss & Pip',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 1, merges: 0, games: 0 },
+        activeId: 'bond-moss',
+        sprites: [
+          {
+            id: 'bond-moss',
+            name: 'Moss',
+            element: 'bloom',
+            breed: 'puff',
+            stage: 'baby',
+            level: 3,
+            xp: 0,
+            bond: 40,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100,
+            born: Date.now() - 86400000,
+            atHome: true,
+            homeSince: Date.now() - 3600000,
+          },
+          {
+            id: 'bond-pip',
+            name: 'Pip',
+            element: 'normal',
+            breed: 'puff',
+            stage: 'baby',
+            level: 4,
+            xp: 0,
+            bond: 42,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100,
+            born: Date.now() - 86400000,
+            atHome: true,
+            homeSince: Date.now() - 3600000,
+          },
+        ],
+        houses: {
+          'house-story': {
+            id: 'house-story',
+            name: 'Moss & Pip',
+            scene: 'grove',
+            members: ['bond-moss', 'bond-pip'],
+            bond: 300,
+            milestone: 300,
+            lastBondAt: 0,
+            lastPlayAt: 0,
+            formedAt: Date.now() - 7200000,
+          },
+        },
+        homeUpgrades: {},
+        homes: {},
+      },
+      script: 'bond-chapters.test.js',
+      run: 'runBondChaptersTest',
+    });
+  </script>
+</body>
+</html>

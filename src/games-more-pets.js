@@ -31,6 +31,8 @@ function openFlappyPetGame() {
   let lastSpawn = 0;
   let startedAt = performance.now();
   const DURATION = 20000;
+  /* The mini sprite flaps through the fly clip for the whole run. */
+  if (typeof lumiPlayClip === 'function') lumiPlayClip(board.querySelector('.game-pet-mini'), 'fly', DURATION + 2000);
 
   stage.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -176,6 +178,10 @@ function openPetPairsGame() {
 /* ---------------- 3. SUDS & SOAP ---------------- */
 function openPetCleanGame() {
   const shell = gameOverlayShell('petclean');
+  /* A sheet-skinned pet washes through the wash clip for the whole game. */
+  queueMicrotask(() => {
+    if (typeof lumiPlayClip === 'function') lumiPlayClip(shell.board.querySelector('[data-dirty-pet]'), 'wash', 120000);
+  });
   const { board } = shell;
   const s = activeSprite();
   board.innerHTML = `<div class="petclean-wrap" style="text-align:center;padding:16px">

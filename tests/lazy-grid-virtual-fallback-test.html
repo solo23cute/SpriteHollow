@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Virtual LazyGrid fallback regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      const sprite = {
+        id: 'lazy-grid-virtual-fallback-1',
+        name: 'Fallback Anchor',
+        element: 'normal',
+        breed: 'puff',
+        stage: 'baby',
+        level: 1,
+        xp: 0,
+        bond: 20,
+        needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+        hatch: 100,
+        born: now - 5000,
+        personality: 'sunny',
+      };
+
+      runGamePage({
+        label: 'lazy grid virtual fallback',
+        ready: 'typeof App !== "undefined" && typeof LazyGrid === "function" && !!document.body',
+        requireEmptySave: true,
+        viewport: { width: 900, height: 520 },
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          hollowName: 'LazyGrid Virtual Fallback Hollow',
+          coins: 50,
+          sprites: [sprite],
+          activeId: sprite.id,
+          seen: { intro: true, tour: true },
+          lastTick: now,
+        },
+        script: 'lazy-grid-virtual-fallback.test.js',
+        run: 'runLazyGridVirtualFallbackTest',
+      });
+    })();
+  </script>
+</body>
+</html>

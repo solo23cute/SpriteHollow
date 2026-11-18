@@ -127,7 +127,7 @@ function openGeneLab() {
                 <b>${esc(design.name)}</b>
                 <span class="tiny muted">${esc(ELEMENTS[design.base]?.name || design.base)} genes · ${used} in the Hollow</span>
                 <span class="row" style="gap:5px;margin-top:6px;flex-wrap:wrap">
-                  <button class="btn btn-soft btn-sm" type="button" data-gene-summon="${design.key}">Summon another · ${GENE_RESUMMON_COST} 🪙</button>
+                  <button class="btn btn-soft btn-sm" type="button" data-gene-summon="${design.key}">Summon another · ${GENE_RESUMMON_COST ? `${GENE_RESUMMON_COST} 🪙` : 'Free'}</button>
                   ${used ? '' : `<button class="btn btn-ghost btn-sm" type="button" data-gene-forget="${design.key}">Forget</button>`}
                 </span>
               </div>

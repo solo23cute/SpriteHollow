@@ -122,7 +122,7 @@ const TOUR_STEPS = [
   {
     key: 'districts', icon: '🗺️', kicker: 'DISTRICT QUESTS & GUARDIANS',
     title: 'Short quests, quick guardian bouts',
-    text: `Every GTA district and exotic biome has a three-step story line, and every step now takes one action. Travel is free, win one game, look after a sprite once, then face the guardian. The finale is a free 40-second duel: each Strike deals 22–30 damage, so most guardians yield in about four hits.`,
+    text: `Every GTA district and exotic biome has a three-step story line, and every step now takes one action. Travel is free, win one game, look after a sprite once, then face the guardian. The finale is a free 40-second duel: each Strike is powered by your sprite's Attack and Magic against the guardian's own stats, so most guardians yield in about four hits.`,
     points: [
       `${BIOME_QUEST_KEYS.length} district lines are live. Each one pays coins, XP, and bond on every step, with a 150-coin guardian bonus at the end.`,
       'The district sheet and Biome Atlas show the exact step, a one-action progress bar, and a direct Travel button.',
@@ -206,6 +206,18 @@ const TOUR_STEPS = [
     tip: 'The vault tracks every clue, so open it whenever a milestone feels close.',
   },
   {
+    key: 'homeview', icon: '🏡', kicker: 'HOME VIEW & DECOR',
+    title: 'Walk into your room and dress it in place',
+    text: 'Home opens the room your active sprite lives in. Shared houses come first, and a solo sprite still gets a room of its own. The stage shows the scene, the room theme, every resident, and the furniture you own, with Home level and Comfort read from the live house.',
+    points: [
+      'Tap 🎨 Decor, then tap any piece to move it Left, Centre or Right, or hide it. Save up to eight 🗂️ layout presets and swap the whole arrangement back in one tap.',
+      'A shared house can take a room tint from eight swatches or the colour wheel. Stage sets how strongly it reads, from 0 to 100, and applies to the room, hangouts and one-on-one visits.',
+      'Tint and Stage belong to the house, not the sprite. A solo room waits until a second sprite moves in.',
+      'The same room data drives Homes, visits and hangouts, so decorating here changes the room everywhere.',
+    ],
+    tip: 'Decor and tint are cosmetic and free. Open Wiki → Home View & Decor mode for the full walkthrough.',
+  },
+  {
     key: 'studio', icon: '🎨', kicker: 'STUDIO & PERSONALISER',
     title: 'Make the Hollow yours',
     text: 'Studio is where you paint a sprite and restyle the whole app. Pick any grown sprite, choose a body type, then shape its head, add a set of ears, and swap its eyes. Dye it with five colour fields or a preset, dress it in a named outfit, and finish with an accessory and pattern. Lower down, the personaliser changes the UI font and your own accent, second accent, backdrop, and panel colours.',
@@ -261,6 +273,46 @@ function tourLiveStep() {
 })();
 
 TOUR_STEPS.splice(Math.max(0, TOUR_STEPS.length - 1), 0, tourLiveStep());
+
+/* The newest systems get their own cards so a first-run or replayed tour
+   actually explains paths, duels and the cue lab instead of stopping at the
+   roster. Spliced before the closing step, like the growth card above. */
+const TOUR_POWER_STEPS = [
+  {
+    key: 'paths', icon: '🌿', kicker: 'ABILITY PATHS',
+    title: 'Three branches, one per element',
+    text: 'Every element has a signature ability that branches three ways, and each branch evolves at level 40. Fire runs Fireball → Inferno Bomb, Scorch Mark → Wildfire, or Warmth Aura → Phoenix Blessing; Water heals, traps or surges; Electric chains, overcharges or shields. The first pick is free and a change costs 60 coins, so two Puffles of one species can be built differently.',
+    points: [
+      'Open a sprite and read the ABILITY PATH card: every branch shows its first form, its evolved form and the stats it adds.',
+      'Legendary and above add a mastery, Secret Puffles mutate the ability, Celestial Puffles climb five Star Cores, and Creator Puffles pick one of three endgame paths.',
+      'Branch mods feed the same numbers duels use, so a tank branch really does survive longer.',
+    ],
+    tip: 'Look at the level-40 line under the card: it tells you exactly what the branch becomes and how many levels are left.',
+  },
+  {
+    key: 'status', icon: '☠️', kicker: 'STATUS EFFECTS IN DUELS',
+    title: 'Burn, freeze, poison, shield, cleanse',
+    text: 'Duels resolve a second layer on top of raw damage. Burn stacks tick for twice their count, poison ticks once per stack and fades, freeze costs the enemy a turn, shields soak a hit, regen restores resolve, reflect bounces damage and chain adds a flat bonus. Resistance can shrug a whole status off, and cleanse wipes your own burn, poison and freeze whenever you strike.',
+    points: [
+      'The duel picker lists each rival’s status effects, crit and dodge before you commit, so you can pick a target your build beats.',
+      'In the Hollow duel, Guard just before the ⚠️ for a parry stun; strikes during the stun hit for double.',
+      'Status chips sit under both health bars and the duel line names every tick, resist and cleanse as it happens.',
+    ],
+    tip: 'Metal and Crystal builds resist, Light and Water cleanse, Fire and Poison stack damage over time, and Ice and Wind freeze.',
+  },
+  {
+    key: 'cues', icon: '🎼', kicker: 'SOUND & FULL SCREEN',
+    title: 'Audition every rarity cue',
+    text: 'Settings → Rarity sound cues plays all ten summon stings for free, with the exact length and theme beside each tier. Nothing is pulled and no coins are spent. A cue stops cleanly when results close or when you summon again, and a new tier replaces the old one without overlap.',
+    points: [
+      'Tap a rarity row to audition it, tap again or press Stop to silence it.',
+      'Closing the Studio stops any cue that is still ringing.',
+      'Every screen, sheet and menu fills the full device on phones, foldables and tablets, and sprite art scales to its card.',
+    ],
+    tip: 'If a cue overlaps a favourite moment, the results screen only starts a tier that is not already playing.',
+  },
+];
+TOUR_STEPS.splice(Math.max(0, TOUR_STEPS.length - 1), 0, ...TOUR_POWER_STEPS);
 
 /* Showcase steps. Each card renders live vector art from the real species data,
    so a new sprite wave updates the tour without hand-drawn screenshots. */

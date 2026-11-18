@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Collection next goals regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      const sprites = [
+        { id: 'goal-bunny', name: 'Bunny', element: 'bunny', breed: 'puff', stage: 'baby', level: 3, xp: 0, bond: 20, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 }, hatch: 100, born: now },
+        { id: 'goal-ember', name: 'Ember', element: 'ember', breed: 'puff', stage: 'baby', level: 3, xp: 0, bond: 20, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 }, hatch: 100, born: now - 1 },
+        { id: 'goal-fish', name: 'Fish', element: 'fish', breed: 'puff', stage: 'baby', level: 3, xp: 0, bond: 20, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 }, hatch: 100, born: now - 2 },
+      ];
+      runGamePage({
+        label: 'collection next goals',
+        ready: 'typeof App !== "undefined" && typeof CollectionGoals !== "undefined"',
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          coins: 5000,
+          sprites,
+          activeId: sprites[0].id,
+          theme: { scene: 'grove' },
+          seen: { intro: true, tour: true },
+        },
+        script: 'collection-goals.test.js',
+        run: 'runCollectionGoalsTest',
+      });
+    })();
+  </script>
+</body>
+</html>

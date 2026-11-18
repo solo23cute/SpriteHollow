@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Collection Constellations UI regression</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+    iframe { position: fixed; width: 900px; height: 640px; left: -12000px; top: 0; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Collection Constellations UI regression</h1>
+  <p>Seeds a disposable save with a finished habitat chart and a near-finished one, then checks the Collection strip, detail sheet routes, atlas, Codex entry, retired claim-field cleanup, and the empty/all-complete fallbacks.</p>
+  <pre id="out">running…</pre>
+  <iframe id="game" title="Sprite Hollow constellation UI test" aria-hidden="true" tabindex="-1"></iframe>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var frame = document.getElementById('game');
+      var sleep = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var finish = function (result) {
+        var lines = (result.checks || []).map(function (check) {
+          return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = result.pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', encode(result));
+        document.title = result.pass ? 'PASS constellation ui' : 'FAIL constellation ui';
+        fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(function () {});
+      };
+      var fail = function (message) {
+        finish({ pass: false, checks: [{ name: 'constellation ui harness ran', ok: false, detail: message }] });
+      };
+
+      try {
+        /* The runner uses a temporary browser profile, so this is the only save
+           in localStorage. Meadow Kin is complete; Tidepool Shallows has four
+           of its five members so the nearest-three ranking has a clear head. */
+        var now = Date.now();
+        var members = [
+          ['meadow-bunny', 'bunny'], ['meadow-frog', 'frog'], ['meadow-pig', 'pig'],
+          ['meadow-cow', 'cow'], ['meadow-cat', 'cat'],
+          ['tide-fish', 'fish'], ['tide-crab', 'crab'], ['tide-starfish', 'starfish'], ['tide-duck', 'duck'],
+        ];
+        var sprites = members.map(function (pair, index) {
+          return {
+            id: pair[0],
+            name: 'Chart ' + (index + 1),
+            element: pair[1],
+            breed: 'puff',
+            stage: 'baby',
+            level: 5,
+            xp: 0,
+            bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100,
+            born: now - index * 1000,
+            personality: 'sunny',
+          };
+        });
+        localStorage.setItem('sprite-hollow.save.v2', JSON.stringify({
+          v: 2,
+          started: true,
+          createdAt: now,
+          hollowName: 'Constellation Regression Hollow',
+          coins: 500,
+          constellationClaims: { 'meadow-kin': now - 1000 },
+          sprites: sprites,
+          activeId: sprites[0].id,
+          theme: { scene: 'grove' },
+          seen: { intro: true, tour: true },
+          lastTick: now,
+        }));
+
+        frame.src = 'index.html';
+
+        var ready = false;
+        var lastError = null;
+        for (var attempt = 0; attempt < 240; attempt += 1) {
+          try {
+            if (frame.contentWindow && frame.contentDocument.readyState === 'complete'
+              && frame.contentWindow.eval('typeof App !== "undefined" && typeof state !== "undefined" && typeof Actions !== "undefined"')) {
+              ready = true;
+              break;
+            }
+          } catch (err) {
+            lastError = err;
+          }
+          await sleep(100);
+        }
+        if (!ready) throw new Error(lastError && lastError.message ? lastError.message : 'game did not boot within 24s');
+
+        await new Promise(function (resolve, reject) {
+          var script = frame.contentDocument.createElement('script');
+          script.src = '/tests/constellations-ui.test.js?v=3';
+          script.onload = resolve;
+          script.onerror = function () { reject(new Error('could not load constellations-ui.test.js')); };
+          frame.contentDocument.body.appendChild(script);
+        });
+
+        finish(await frame.contentWindow.runConstellationsUiTest());
+      } catch (err) {
+        fail(err && err.message ? err.message : String(err));
+      }
+    })();
+  </script>
+</body>
+</html>

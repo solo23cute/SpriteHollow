@@ -237,15 +237,15 @@ function geneLabCreate(rawDraft) {
 function geneLabSummon(key) {
   const design = geneDesignByKey(key);
   if (!design) return { ok: false, reason: 'missing' };
-  if (state.coins < GENE_RESUMMON_COST) {
+  if (GENE_RESUMMON_COST > 0 && state.coins < GENE_RESUMMON_COST) {
     toast(`Growing another ${design.name} costs ${GENE_RESUMMON_COST} coins — you have ${state.coins}.`, '🪙');
     return { ok: false, reason: 'coins' };
   }
-  addCoinsRaw(-GENE_RESUMMON_COST);
+  if (GENE_RESUMMON_COST > 0) addCoinsRaw(-GENE_RESUMMON_COST);
   const sprite = geneLabSpriteFor(design);
   state.sprites.push(sprite);
   commit('gene-summon', { spriteId: sprite.id, geneKey: design.key });
-  toast(`${design.name} grew another body — ${GENE_RESUMMON_COST} coins.`, '🧬');
+  toast(`${design.name} grew another body — ${GENE_RESUMMON_COST ? `${GENE_RESUMMON_COST} coins` : 'free'}.`, '🧬');
   return { ok: true, sprite };
 }
 

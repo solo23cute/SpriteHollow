@@ -1,0 +1,28 @@
+{
+  "v": 2,
+  "started": true,
+  "createdAt": 1,
+  "coins": 900,
+  "sprites": [
+    {
+      "id": "starter",
+      "element": "bloom",
+      "stage": "baby",
+      "level": 5,
+      "starter": true
+    }
+  ],
+  "stats": {
+    "hatches": 2,
+    "merges": 2,
+    "pets": 4,
+    "feeds": 1,
+    "baths": 2,
+    "chats": 1,
+    "rubs": 3
+  },
+  "flight": {
+    "startedAt": 1000,
+    "migrated": true
+  }
+}

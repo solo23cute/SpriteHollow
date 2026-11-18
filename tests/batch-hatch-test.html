@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Nest batch hatch regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Nest batch hatch regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 0, merges: 0, games: 0 },
+        activeId: 'batch-grown',
+        sprites: [
+          {
+            id: 'batch-grown',
+            name: 'Keeper',
+            element: 'normal',
+            stage: 'baby',
+            breed: 'puff',
+            level: 3,
+            xp: 0,
+            gen: 0,
+            hatch: 100,
+            born: 1,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          },
+          {
+            id: 'batch-egg-a',
+            name: 'Meadow Egg',
+            eggLabel: 'Meadow Egg',
+            element: 'normal',
+            stage: 'egg',
+            breed: 'puff',
+            level: 1,
+            xp: 0,
+            gen: 0,
+            hatch: 100,
+            born: 1,
+          },
+          {
+            id: 'batch-egg-b',
+            name: 'Meadow Egg',
+            eggLabel: 'Meadow Egg',
+            element: 'normal',
+            stage: 'egg',
+            breed: 'puff',
+            level: 1,
+            xp: 0,
+            gen: 0,
+            hatch: 100,
+            born: 1,
+          },
+          {
+            id: 'batch-egg-c',
+            name: 'Bloom Egg',
+            eggLabel: 'Bloom Egg',
+            element: 'bloom',
+            stage: 'egg',
+            breed: 'puff',
+            level: 1,
+            xp: 0,
+            gen: 0,
+            hatch: 100,
+            born: 1,
+          },
+          {
+            id: 'batch-egg-warm',
+            name: 'Tide Egg',
+            eggLabel: 'Tide Egg',
+            element: 'tide',
+            stage: 'egg',
+            breed: 'puff',
+            level: 1,
+            xp: 0,
+            gen: 0,
+            hatch: 50,
+            born: 1,
+          },
+        ],
+      },
+      script: 'batch-hatch.test.js',
+      run: 'runBatchHatchTest',
+    });
+  </script>
+</body>
+</html>

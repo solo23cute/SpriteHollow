@@ -247,3 +247,259 @@ function weekendAdminClaimed(date = new Date()) {
 function weekendAdminEggPool() {
   return [...EVENT_KEYS, ...ADMIN_KEYS].filter((key) => ELEMENTS[key]);
 }
+
+/* Extra Admin and special-event additions: registered through the same maps
+   as the rest of this wave, so counts, eggs and homes pick them up. */
+const EXTRA_EVENT_SPECIES = {
+  "adminaegis": {
+    "name": "Admin Aegis",
+    "primary": "#7fd8ff",
+    "light": "#e6f8ff",
+    "deep": "#123a4a",
+    "accent": "#ffd166",
+    "trait": "Shielding — stands between the save file and anything unhandled.",
+    "likes": "Star Cookie",
+    "blurb": "A floating shield-sprite that guards the console and quietly rolls back a bad afternoon.",
+    "greeting": "Nothing got through. Nothing ever gets through.",
+    "admin": true,
+    "price": 420,
+    "homes": [
+      "cybergrid",
+      "starlit"
+    ],
+    "titan": "Aegis Console",
+    "gene": {
+      "name": "Firewall",
+      "icon": "🛡️",
+      "desc": "Needs fade 20% slower and gifts arrive 15% sooner.",
+      "effect": {
+        "needSlow": 0.8,
+        "giftSpeed": 1.15
+      }
+    }
+  },
+  "commitcrow": {
+    "name": "Commit Crow",
+    "primary": "#5a6a8a",
+    "light": "#dbe4f5",
+    "deep": "#1d2436",
+    "accent": "#8fe07a",
+    "trait": "Versioned — narrates every change in one short, tidy line.",
+    "likes": "Warm Tea",
+    "blurb": "A tidy black bird that keeps the whole Hollow in version control and refuses to commit on a Friday.",
+    "greeting": "One logical change. One clear message. That is the whole rule.",
+    "admin": true,
+    "price": 385,
+    "homes": [
+      "cybergrid",
+      "night"
+    ],
+    "titan": "Merge Sovereign",
+    "gene": {
+      "name": "Clean History",
+      "icon": "🌿",
+      "desc": "Tasks pay +5 coins and +10% XP.",
+      "effect": {
+        "taskCoins": 5,
+        "xp": 1.1
+      }
+    }
+  },
+  "scriptsquirrel": {
+    "name": "Script Squirrel",
+    "primary": "#e0a45a",
+    "light": "#fff0d6",
+    "deep": "#5a3a12",
+    "accent": "#7fd8ff",
+    "trait": "Automating — has already done tomorrow’s chores, twice.",
+    "likes": "Trail Mix",
+    "blurb": "A bushy-tailed squirrel that hoards cron jobs instead of acorns and wakes up before the sun does.",
+    "greeting": "It runs at 4am. You do not need to be there. That is the beauty of it.",
+    "admin": true,
+    "price": 375,
+    "homes": [
+      "mycelium",
+      "cybergrid"
+    ],
+    "titan": "Daemon Squirrel",
+    "gene": {
+      "name": "Cron Fluff",
+      "icon": "⚙️",
+      "desc": "Gifts arrive 25% sooner and checks pay +3 coins.",
+      "effect": {
+        "giftSpeed": 1.25,
+        "checkinCoins": 3
+      }
+    }
+  },
+  "uptimeowl": {
+    "name": "Uptime Owl",
+    "primary": "#b8c6d9",
+    "light": "#f2f8ff",
+    "deep": "#33404f",
+    "accent": "#5ee0a0",
+    "trait": "Unblinking — has not missed a night in nine hundred days.",
+    "likes": "Moon Berry",
+    "blurb": "A night-shift owl with a status page for eyes who only relaxes when everything is green.",
+    "greeting": "All systems nominal. Stay a while.",
+    "admin": true,
+    "price": 400,
+    "homes": [
+      "night",
+      "cybergrid"
+    ],
+    "titan": "Nines Sovereign",
+    "gene": {
+      "name": "Five Nines",
+      "icon": "🟢",
+      "desc": "Night games pay +6 coins and +12% XP.",
+      "effect": {
+        "nightCoins": 6,
+        "xp": 1.12
+      }
+    }
+  },
+  "lanternlop": {
+    "name": "Lantern Lop",
+    "primary": "#ffb35c",
+    "light": "#fff2d6",
+    "deep": "#6b3a08",
+    "accent": "#ff7ac8",
+    "trait": "Glowing — carries a paper lantern between its ears.",
+    "likes": "Honey Drop",
+    "blurb": "A long-eared event rabbit that appears when the lantern parade begins and leaves a warm trail of light.",
+    "greeting": "The parade is starting. I brought you a lantern.",
+    "admin": false,
+    "price": 270,
+    "homes": [
+      "sakura",
+      "starlit"
+    ],
+    "titan": "Lantern Hare",
+    "gene": {
+      "name": "Paper Glow",
+      "icon": "🏮",
+      "desc": "Joy fades 20% slower and gifts arrive 20% sooner.",
+      "effect": {
+        "joyDecay": 0.8,
+        "giftSpeed": 1.2
+      }
+    }
+  },
+  "paradepangolin": {
+    "name": "Parade Pangolin",
+    "primary": "#ffd166",
+    "light": "#fff7d6",
+    "deep": "#6b4a08",
+    "accent": "#5ad6ff",
+    "trait": "Sweeping — rolls through the street leaving confetti in its scales.",
+    "likes": "Candyfloss",
+    "blurb": "A tidy little pangolin with sequinned scales that only unrolls for a festival weekend.",
+    "greeting": "Stand back. I am about to make it festive.",
+    "admin": false,
+    "price": 265,
+    "homes": [
+      "memecore",
+      "sugar"
+    ],
+    "titan": "Confetti Sovereign",
+    "gene": {
+      "name": "Scale Shine",
+      "icon": "✨",
+      "desc": "Coins +15% and joy +12%.",
+      "effect": {
+        "coins": 1.15,
+        "joy": 1.12
+      }
+    }
+  },
+  "fireworkferret": {
+    "name": "Firework Ferret",
+    "primary": "#ff7a8a",
+    "light": "#ffe0e6",
+    "deep": "#5a1420",
+    "accent": "#ffd166",
+    "trait": "Sparkling — every sneeze is a small, beautiful explosion.",
+    "likes": "Berry Fizz",
+    "blurb": "A long event ferret with a sparkler tail that shows up for the closing night and stays for the clean-up.",
+    "greeting": "Cover your ears. This one is going to be good.",
+    "admin": false,
+    "price": 275,
+    "homes": [
+      "ember",
+      "starlit"
+    ],
+    "titan": "Firework Ferret Prime",
+    "gene": {
+      "name": "Spark Tail",
+      "icon": "🎆",
+      "desc": "Games pay +5 coins and joy +10%.",
+      "effect": {
+        "gameCoins": 5,
+        "joy": 1.1
+      }
+    }
+  },
+  "masquerademink": {
+    "name": "Masquerade Mink",
+    "primary": "#b69cff",
+    "light": "#f0e9ff",
+    "deep": "#33204a",
+    "accent": "#ffd166",
+    "trait": "Mysterious — wears a mask and refuses to confirm it is the same mink.",
+    "likes": "Moon Cake",
+    "blurb": "A masked event mink that arrives for the masquerade, bows once, and is gone before the last dance.",
+    "greeting": "We have met. You simply do not remember it.",
+    "admin": false,
+    "price": 285,
+    "homes": [
+      "dream",
+      "sakura"
+    ],
+    "titan": "Masque Sovereign",
+    "gene": {
+      "name": "Velvet Mask",
+      "icon": "🎭",
+      "desc": "Chats pay +5 coins and petting builds +20% bond.",
+      "effect": {
+        "chatCoins": 5,
+        "petBond": 1.2
+      }
+    }
+  }
+};
+
+Object.entries(EXTRA_EVENT_SPECIES).forEach(([key, meta]) => {
+  ELEMENTS[key] = {
+    name: meta.name, primary: meta.primary, light: meta.light, deep: meta.deep,
+    accent: meta.accent, trait: meta.trait, blurb: meta.blurb, greeting: meta.greeting,
+    likes: meta.likes, eventOnly: true, admin: !!meta.admin,
+  };
+  GENE_POWERS[key] = meta.gene;
+  TITAN_NAMES[key] = meta.titan;
+  NAME_START[key] = [meta.name.split(' ')[0], 'Event', 'Weekend', 'Admin', 'Patch', 'Root'];
+  TYPE_EGG_BASE_PRICE[key] = meta.price;
+  TYPE_EGG_PRICE[key] = discountedEggPrice(meta.price);
+  meta.homes.forEach((scene) => {
+    if (SCENES[scene] && !SCENES[scene].species.includes(key)) SCENES[scene].species.push(key);
+  });
+  (meta.admin ? ADMIN_KEYS : EVENT_KEYS).push(key);
+  ELEMENT_KEYS.push(key);
+  if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
+  /* Event and admin arrivals stay out of the wild pool, exactly like the rest
+     of the event wave; they come from event eggs and rewards instead. */
+});
+
+/* Named hybrids for the extra event and admin arrivals, paired with the event
+   wave's established species so they crossbreed like the rest of the roster. */
+const EXTRA_EVENT_HYBRIDS = {
+  'adminaegis+adminaura': 'Console Aegis',
+  'commitcrow+cachecat': 'Commit Cache',
+  'scriptsquirrel+rootrabbit': 'Script Root',
+  'uptimeowl+auroraowl': 'Always Online',
+  'lanternlop+festivalfox': 'Lantern Parade',
+  'paradepangolin+confettigoat': 'Parade Confetti',
+  'fireworkferret+sparklynx': 'Firework Spark',
+  'masquerademink+hollowhart': 'Masquerade Heart',
+};
+if (typeof HYBRID_NAMES !== 'undefined') Object.assign(HYBRID_NAMES, EXTRA_EVENT_HYBRIDS);

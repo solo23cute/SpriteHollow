@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Sprite Puffle photo sync regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      const sprite = {
+        id: 'puffle-photo-sync-1',
+        name: 'Puffsy',
+        element: 'sp_sprite',
+        breed: 'puff',
+        stage: 'baby',
+        level: 12,
+        xp: 0,
+        bond: 45,
+        variant: 'gold',
+        needs: { hunger: 90, energy: 90, joy: 90, clean: 90 },
+        hatch: 100,
+        born: now - 5000,
+        personality: 'sunny',
+        accessory: 'none',
+      };
+
+      runGamePage({
+        label: 'puffle photo sync',
+        ready: 'typeof App !== "undefined" && typeof openPufflePhoto === "function" && typeof spriteSVG === "function"',
+        requireEmptySave: true,
+        viewport: { width: 1000, height: 560 },
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          hollowName: 'Sprite Puffle Photo Sync Hollow',
+          coins: 50,
+          sprites: [sprite],
+          activeId: sprite.id,
+          seen: { intro: true, tour: true },
+          lastTick: now,
+        },
+        script: 'puffle-photo-sync.test.js',
+        run: 'runPufflePhotoSyncTest',
+      });
+    })();
+  </script>
+</body>
+</html>

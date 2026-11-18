@@ -4,11 +4,19 @@ function foodsScreen(root) {
   let cat = 'all';
   let query = '';
   let stockOnly = false;
-  let limit = 18;
   const items = [
     ...FOOD_KEYS.map((key) => ({ kind: 'food', key, item: FOODS[key] })),
     ...SNACK_KEYS.map((key) => ({ kind: 'snack', key, item: SNACKS[key] })),
   ];
+  const categoryStock = (id) => items.reduce((total, entry) => total
+    + (entry.kind === 'food' && entry.item.cat === id ? foodCount(entry.key) : 0), 0);
+  const categoryOrder = Object.keys(FOOD_CATEGORIES)
+    .sort((a, b) => categoryStock(b) - categoryStock(a));
+  const snackStock = SNACK_KEYS.reduce((total, key) => total + snackCount(key), 0);
+  const categoryButtons = [
+    { id: 'snack', icon: '🍪', name: 'Snacks', stock: snackStock },
+    ...categoryOrder.map((id) => ({ id, ...FOOD_CATEGORIES[id], stock: categoryStock(id) })),
+  ].sort((a, b) => b.stock - a.stock || (a.id === 'snack' ? -1 : b.id === 'snack' ? 1 : 0));
 
   root.innerHTML = `
     <div class="screen-head">
@@ -19,11 +27,10 @@ function foodsScreen(root) {
       <input class="type-search" type="search" data-food-search placeholder="Search food, regions, snacks…" aria-label="Search food, regions, and snacks" autocomplete="off">
       <div class="type-rarities" style="margin-top:8px">
         <button class="chip type-rarity on" data-food-cat="all">All</button>
-        ${Object.entries(FOOD_CATEGORIES).map(([id, c]) => `<button class="chip type-rarity" data-food-cat="${id}">${c.icon} ${c.name}</button>`).join('')}
+        ${categoryButtons.map((c) => `<button class="chip type-rarity" data-food-cat="${c.id}">${c.icon} ${c.name}</button>`).join('')}
         <button class="chip type-rarity" data-food-cat="world">🌍 World</button>
         <button class="chip type-rarity" data-food-cat="anime">🍥 Anime</button>
         <button class="chip type-rarity" data-food-cat="trainer">⚡ Trainer</button>
-        <button class="chip type-rarity" data-food-cat="snack">🍪 Snacks</button>
       </div>
       <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
         <button class="chip type-rarity" data-food-stock>🧺 In pantry</button>
@@ -32,17 +39,20 @@ function foodsScreen(root) {
     </div>
     <div class="list-gap" data-food-list style="margin-top:12px"></div>
     <p class="tiny muted" data-food-empty hidden style="text-align:center;margin:16px 4px">No food or snack matches that search.</p>
-    <button class="btn btn-soft btn-block" data-food-more hidden style="margin-top:12px"></button>
     <div class="card" style="padding:12px;margin-top:16px;font-size:11px;line-height:1.6;color:var(--muted)">
       <b style="color:var(--text)">Where things come from.</b> Market foods are bought with coins in the Hollow feed sheet. Monthly foods unlock one at a time from the monthly crate on Today. Snacks are always free — the first check-in each day stocks a pantry food, and check-ins and gifts can drop snacks.
     </div>`;
 
   const list = root.querySelector('[data-food-list]');
   const empty = root.querySelector('[data-food-empty]');
-  const more = root.querySelector('[data-food-more]');
   const count = root.querySelector('[data-food-count]');
   const shown = root.querySelector('[data-food-shown]');
   const search = root.querySelector('[data-food-search]');
+  const foodLazy = new LazyGrid(list, { batchSize: 18, rootMargin: '700px 0px', virtual: true, windowSize: 90 });
+  list.addEventListener('click', (event) => {
+    const btn = event.target instanceof Element ? event.target.closest('[data-food-item]') : null;
+    if (btn) openFoodDetail(btn.dataset.kind, btn.dataset.foodItem);
+  });
 
   const stockOf = (entry) => entry.kind === 'snack' ? snackCount(entry.key) : foodCount(entry.key);
   const catName = (entry) => entry.kind === 'snack'
@@ -52,10 +62,18 @@ function foodsScreen(root) {
   const regionName = (entry) => entry.kind === 'food' && entry.item.region
     ? WORLD_FOOD_REGIONS[entry.item.region]?.name || ''
     : '';
-  const isLocked = (entry) => entry.kind === 'food' && entry.item.monthly && !(state.foodUnlocks || []).includes(entry.key);
+  const recipeOf = (entry) => entry.kind === 'food' && typeof cafeRecipeForFood === 'function'
+    ? cafeRecipeForFood(entry.key) : null;
+  const recipeLocked = (entry) => {
+    const recipe = recipeOf(entry);
+    return !!recipe && !cafeRecipeUnlocked(entry.key);
+  };
+  const isLocked = (entry) => (entry.kind === 'food' && entry.item.monthly && !(state.foodUnlocks || []).includes(entry.key))
+    || recipeLocked(entry);
   const sourceOf = (entry) => {
     if (entry.kind === 'snack') return 'check-ins & gifts';
     if (entry.item.giftOnly) return 'arcade bonus & month gifts';
+    if (recipeLocked(entry)) return `recipe · finish ${recipeOf(entry).title}`;
     if (isLocked(entry)) return 'monthly crate · locked';
     if (entry.item.monthly) return 'monthly crate';
     return `${entry.item.price} coins · market`;
@@ -94,47 +112,32 @@ function foodsScreen(root) {
 
   function paint() {
     const listItems = items.filter(matches);
-    const page = listItems.slice(0, limit);
-    list.innerHTML = page.map(cardHTML).join('');
-    list.querySelectorAll('[data-food-item]').forEach((btn) => {
-      btn.addEventListener('click', () => openFoodDetail(btn.dataset.kind, btn.dataset.foodItem));
-    });
+    foodLazy.reset(listItems, cardHTML);
     empty.hidden = listItems.length !== 0;
-    const left = listItems.length - page.length;
-    more.hidden = left <= 0;
-    more.textContent = left > 0 ? `Show ${Math.min(18, left)} more · ${left} left` : '';
-    shown.textContent = `${listItems.length} shown`;
+    shown.textContent = `${listItems.length} match${listItems.length === 1 ? '' : 'es'}`;
     count.textContent = `${FOOD_KEYS.length} foods · ${SNACK_KEYS.length} snacks · ${foodTotal() + snackTotal()} in pantry`;
-  }
-
-  function reset() {
-    limit = 18;
-    paint();
   }
 
   root.querySelector('[data-back-sprites]').addEventListener('click', () => App.go('collection'));
   search.addEventListener('input', () => {
     query = search.value;
-    reset();
+    paint();
   });
   root.querySelectorAll('[data-food-cat]').forEach((btn) => {
     btn.addEventListener('click', () => {
       cat = btn.dataset.foodCat;
       root.querySelectorAll('[data-food-cat]').forEach((b) => b.classList.toggle('on', b === btn));
-      reset();
+      paint();
     });
   });
   root.querySelector('[data-food-stock]').addEventListener('click', (e) => {
     stockOnly = !stockOnly;
     e.currentTarget.classList.toggle('on', stockOnly);
-    reset();
-  });
-  more.addEventListener('click', () => {
-    limit += 18;
     paint();
   });
 
   paint();
+  return () => foodLazy.clear();
 }
 
 function openFoodDetail(kind, key) {
@@ -142,7 +145,9 @@ function openFoodDetail(kind, key) {
   if (!item) return;
   const isSnack = kind === 'snack';
   const stock = isSnack ? snackCount(key) : foodCount(key);
-  const locked = !isSnack && item.monthly && !(state.foodUnlocks || []).includes(key);
+  const recipe = !isSnack && typeof cafeRecipeForFood === 'function' ? cafeRecipeForFood(key) : null;
+  const recipeLocked = !!recipe && !cafeRecipeUnlocked(key);
+  const locked = (!isSnack && item.monthly && !(state.foodUnlocks || []).includes(key)) || recipeLocked;
   const isCandy = !isSnack && typeof CANDY_ITEMS !== 'undefined' && CANDY_ITEMS.includes(key);
   const diet = FOOD_DIET[key];
   const category = isSnack
@@ -163,12 +168,14 @@ function openFoodDetail(kind, key) {
     ? 'Snacks are free. Check-ins and gifts can drop them, and the first check-in each day always stocks a pantry food.'
     : item.stageBoost
       ? 'A Starpath Feast is awarded by the arcade bonus track and month gifts. Feed it from the pantry to carry the active sprite to its next growth milestone (5, 10, 100, 250, 500, or 1,000). It is not sold in the market.'
-    : locked
-      ? 'This monthly food is still sealed. Claim the monthly crate on Today — one crate per calendar month unlocks the next food and stocks two of it.'
-      : item.monthly
-        ? `${esc(item.name)} is unlocked. Buy more for ${item.price} coins from the market in the Hollow feed sheet.`
-        : `Buy it for ${item.price} coins from the market in the Hollow feed sheet. It keeps in the pantry until you feed it to someone.`;
-  const action = item.stageBoost ? 'Open Play' : isSnack || locked ? 'Open Today' : 'Open the Hollow';
+    : recipeLocked
+      ? `${recipe.hint} The first clear stocks one free ${esc(item.name)}; after that, buy more for ${item.price} coins in the market.`
+      : locked
+        ? 'This monthly food is still sealed. Claim the monthly crate on Today — one crate per calendar month unlocks the next food and stocks two of it.'
+        : item.monthly
+          ? `${esc(item.name)} is unlocked. Buy more for ${item.price} coins from the market in the Hollow feed sheet.`
+          : `Buy it for ${item.price} coins from the market in the Hollow feed sheet. It keeps in the pantry until you feed it to someone.`;
+  const action = item.stageBoost ? 'Open Play' : recipeLocked ? 'Open Play' : isSnack || locked ? 'Open Today' : 'Open the Hollow';
 
   openSheet({
     title: `${item.emoji} ${esc(item.name)}`,
@@ -180,6 +187,7 @@ function openFoodDetail(kind, key) {
         ${region ? `<span class="chip">🌍 ${region}</span>` : ''}
         <span class="chip">${stock ? `pantry ×${stock}` : 'not in pantry'}</span>
         ${locked ? '<span class="chip">🔒 locked</span>' : ''}
+        ${recipe ? `<span class="chip">☕ recipe ${recipeLocked ? 'locked' : 'unlocked'}</span>` : ''}
         ${isCandy ? '<span class="chip">🍬 candy</span>' : ''}
       </div>
       <p class="small" style="text-align:center;color:var(--muted);margin:10px 4px 2px;line-height:1.55">${esc(item.desc)}</p>
@@ -190,7 +198,7 @@ function openFoodDetail(kind, key) {
     onMount: (sheet, close) => {
       sheet.querySelector('[data-food-go]').addEventListener('click', () => {
         close();
-        if (item.stageBoost) {
+        if (item.stageBoost || recipeLocked) {
           App.go('play');
         } else if (isSnack || locked) {
           App.go('today');

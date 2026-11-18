@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Save conflict regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      const sprites = [
+        { id: 'shared-a', name: 'Shared A', element: 'ember', breed: 'puff', stage: 'baby', level: 5, xp: 10, bond: 20, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 }, hatch: 100, born: now },
+        { id: 'device-only', name: 'Device Only', element: 'fire', breed: 'puff', stage: 'baby', level: 2, xp: 0, bond: 8, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 }, hatch: 100, born: now - 1 },
+        { id: 'shared-b', name: 'Shared B', element: 'water', breed: 'puff', stage: 'baby', level: 4, xp: 0, bond: 15, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 }, hatch: 100, born: now - 2 },
+      ];
+      runGamePage({
+        label: 'save conflict chooser',
+        ready: 'typeof App !== "undefined" && typeof SaveCompare !== "undefined" && typeof openSaveConflictChooser === "function"',
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: 1000,
+          savedAt: 2000,
+          hollowName: 'Device Hollow',
+          coins: 500,
+          sprites,
+          activeId: sprites[0].id,
+          theme: { scene: 'grove' },
+          unlockedScenes: ['grove'],
+          wardrobe: ['hat'],
+          foodUnlocks: ['berry'],
+          vaultDoors: ['normal'],
+          guardiansBeaten: { normal: 1 },
+          secretUnlocks: ['secret-one'],
+          stats: { hatches: 10, games: 2 },
+          codeRedeems: { codeA: 1 },
+          biomesVisited: ['grove'],
+          world: { badges: [{ key: 'grove', count: 1, first: 1, last: 1 }] },
+          houses: { houseA: { id: 'houseA', name: 'House A', members: ['shared-a', 'device-only'], bond: 10, milestone: 100 } },
+          homeUpgrades: { sofa: true },
+          speciesHomes: { 'shared-a': { tier: 'sapling', taps: { fruit: 2 } } },
+          inventory: { snacks: { water: 5 }, foods: { berry: 2 } },
+          arcade: { coins: 10, monthClaims: ['a'] },
+          seen: { intro: true, tour: true },
+          flight: { startedAt: 1000, claimed: true, waived: false },
+        },
+        script: 'save-conflict.test.js',
+        run: 'runSaveConflictTest',
+      });
+    })();
+  </script>
+</body>
+</html>

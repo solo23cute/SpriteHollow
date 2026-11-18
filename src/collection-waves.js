@@ -11,7 +11,7 @@ function registerCollectionWave(entry) {
 }
 
 registerCollectionWave({ key: 'ahs', label: 'American Horror Story', icon: '🎬', group: 'TV & film', note: 'Every season, from the Murder House to Provincetown.', count: () => (typeof AHS_KEYS !== 'undefined' ? AHS_KEYS.length : 0) });
-registerCollectionWave({ key: 'memes', label: 'Internet memes', icon: '🌐', group: 'Internet', note: 'Forty legends with genes, Titans, and Meme Core homes.', count: () => (typeof MEME_KEYS !== 'undefined' ? MEME_KEYS.length : 0) });
+registerCollectionWave({ key: 'memes', label: 'Internet memes', icon: '🌐', group: 'Internet', note: 'Forty-five legends with genes, Titans, and Meme Core homes.', count: () => (typeof MEME_KEYS !== 'undefined' ? MEME_KEYS.length : 0) });
 registerCollectionWave({ key: 'themeshowcase', label: 'Games, TV & pets', icon: '🕹️', group: 'Crossover', note: 'Video-game icons, TV families, meme friends, and virtual pets with genes and Titan names.', count: () => (typeof SHOWCASE_THEME_KEYS !== 'undefined' ? SHOWCASE_THEME_KEYS.length : 0) });
 registerCollectionWave({ key: 'retrowave', label: 'Retro, emotes & legendary pets', icon: '👾', group: 'Crossover', note: 'Arcade-era icons, Fortnite emotes, cartoon and anime archetypes, and six legendary pets.', count: () => (typeof RETRO_THEME_KEYS !== 'undefined' ? RETRO_THEME_KEYS.length : 0) });
 registerCollectionWave({ key: 'event', label: 'Special event sprites', icon: '☄️', group: 'Events', note: 'Weekend-only visitors that arrive with an event egg.', count: () => (typeof EVENT_KEYS !== 'undefined' ? EVENT_KEYS.length : 0) });

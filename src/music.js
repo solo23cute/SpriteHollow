@@ -42,6 +42,21 @@ const Music = {
   },
 };
 
+const WEATHER_SOUND = {
+  rain: { filter: 'highpass', freq: 1800, q: 0.4, level: 0.032 },
+  storm: { filter: 'highpass', freq: 1800, q: 0.4, level: 0.05 },
+  breeze: { filter: 'bandpass', freq: 900, q: 0.9, level: 0.016 },
+  fog: { filter: 'bandpass', freq: 420, q: 0.4, level: 0.016 },
+  snow: { filter: 'highpass', freq: 1800, q: 0.4, level: 0.012 },
+  frost: { filter: 'highpass', freq: 1800, q: 0.4, level: 0.012 },
+  drizzle: { filter: 'highpass', freq: 1800, q: 0.4, level: 0.018 },
+  hail: { filter: 'highpass', freq: 1800, q: 0.4, level: 0.032 },
+  sandstorm: { filter: 'highpass', freq: 1200, q: 0.4, level: 0.026 },
+  mist: { filter: 'bandpass', freq: 420, q: 0.4, level: 0.012 },
+  aurora: { filter: 'bandpass', freq: 900, q: 0.4, level: 0.008 },
+  ashfall: { filter: 'highpass', freq: 1800, q: 0.4, level: 0.016 },
+};
+
 const WeatherSound = {
   key: null,
   nodes: null,
@@ -68,11 +83,12 @@ const WeatherSound = {
     src.buffer = buffer;
     src.loop = true;
     const filter = ctx.createBiquadFilter();
-    filter.type = key === 'breeze' || key === 'fog' ? 'bandpass' : 'highpass';
-    filter.frequency.value = key === 'fog' ? 420 : key === 'breeze' ? 900 : 1800;
-    filter.Q.value = key === 'breeze' ? 0.9 : 0.4;
+    const sample = WEATHER_SOUND[key] || WEATHER_SOUND.rain;
+    filter.type = sample.filter;
+    filter.frequency.value = sample.freq;
+    filter.Q.value = sample.q;
     const gain = ctx.createGain();
-    const base = key === 'storm' ? 0.05 : key === 'rain' ? 0.032 : key === 'snow' || key === 'frost' ? 0.012 : 0.016;
+    const base = sample.level;
     this.baseLevel = base;
     gain.gain.value = base * this.volume();
     src.connect(filter).connect(gain).connect(ctx.destination);
@@ -84,7 +100,7 @@ const WeatherSound = {
     this.stop();
     this.key = key || null;
     if (!this.key || !this.enabled()) return;
-    if (!['rain', 'storm', 'breeze', 'fog', 'snow', 'frost'].includes(this.key)) return;
+    if (!WEATHER_SOUND[this.key]) return;
     if (typeof Sfx === 'undefined' || typeof Sfx.tone !== 'function') return;
     Sfx.init();
     if (!Sfx.ctx) return;

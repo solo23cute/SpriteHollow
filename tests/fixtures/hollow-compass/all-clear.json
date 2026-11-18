@@ -1,0 +1,18 @@
+{
+  "sprites": [
+    { "element": "bunny", "stage": "baby" },
+    { "element": "frog", "stage": "baby" },
+    { "element": "pig", "stage": "baby" },
+    { "element": "cow", "stage": "baby" },
+    { "element": "cat", "stage": "baby" },
+    { "element": "ghost", "stage": "baby" },
+    { "element": "bat", "stage": "baby" },
+    { "element": "owl", "stage": "baby" },
+    { "element": "spider", "stage": "baby" },
+    { "element": "pumpkin", "stage": "baby" }
+  ],
+  "theme": { "scene": "grove" },
+  "stats": { "travels": 0 },
+  "vaultDoors": [],
+  "biomesVisited": ["grove", "night"]
+}

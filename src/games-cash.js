@@ -3,7 +3,7 @@
    Nothing here pays out real money. Loaded after games.js so GAME_INFO exists. */
 
 Object.assign(GAME_INFO, {
-  lucky: { title: 'Lucky Spin', icon: '🎡', tag: 'Luck', desc: 'Spin the wheel three times. Every prize is coins.', g1: '#ffd84d', g2: '#ff5e8a' },
+  lucky: { title: 'Lucky Spin', icon: '🎡', tag: 'Arcade wheel', desc: 'Three spins per game for coins and XP — the arcade take on the Daily Wheel.', g1: '#ffd84d', g2: '#ff5e8a' },
   guess: { title: 'Guess the Number', icon: '🔢', tag: 'Guessing', desc: 'Find the hidden number from 1 to 10 in three tries.', g1: '#56c8e8', g2: '#8b7bff' },
   fruitblast: { title: 'Fruit Blast', icon: '🍉', tag: 'Matching', desc: 'Blast groups of matching fruit before time runs out.', g1: '#7ee787', g2: '#ff7a7a' },
 });

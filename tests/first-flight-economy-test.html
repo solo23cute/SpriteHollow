@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>First Flight economy regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'first flight economy regression',
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof gameCoinBase !== "undefined"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 0,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 1, merges: 0, games: 0, baths: 0 },
+        activeId: 'economy-pip',
+        sprites: [{
+          id: 'economy-pip',
+          name: 'Pip',
+          element: 'normal',
+          stage: 'baby',
+          breed: 'puff',
+          level: 1,
+          xp: 0,
+          gen: 0,
+          hatch: 100,
+          born: 1,
+          needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+        }],
+      },
+      script: 'first-flight-economy.test.js',
+      run: 'runFirstFlightEconomyTest',
+    });
+  </script>
+</body>
+</html>

@@ -26,20 +26,20 @@ function homeRoomThemeStyle(id) {
 
 /* Always-free decorations. They are placed exactly like bought furniture. */
 const HOME_FREE_DECOR = [
-  { id: 'free_plant', name: 'Pot Plant', icon: '🪴', cls: 'free-plant', spot: 0 },
-  { id: 'free_lamp', name: 'Warm Lamp', icon: '🪔', cls: 'free-lamp', spot: 2 },
-  { id: 'free_rug', name: 'Round Rug', icon: '🟣', cls: 'free-rug', spot: 1 },
-  { id: 'free_frame', name: 'Framed Print', icon: '🖼️', cls: 'free-frame', spot: 0 },
-  { id: 'free_plush', name: 'Plush Friend', icon: '🧸', cls: 'free-plush', spot: 1 },
-  { id: 'free_banner', name: 'Wall Banner', icon: '🎏', cls: 'free-banner', spot: 2 },
-  { id: 'free_mirror', name: 'Little Mirror', icon: '🪞', cls: 'free-mirror', spot: 0 },
-  { id: 'free_lights', name: 'Fairy Lights', icon: '✨', cls: 'free-fairy', spot: 2 },
-  { id: 'free_lantern', name: 'Paper Lantern', icon: '🏮', cls: 'free-lantern', spot: 2 },
-  { id: 'free_books', name: 'Book Stack', icon: '📚', cls: 'free-books', spot: 0 },
-  { id: 'free_cushion', name: 'Floor Cushion', icon: '🪑', cls: 'free-cushion', spot: 1 },
-  { id: 'free_aquarium', name: 'Tiny Aquarium', icon: '🐠', cls: 'free-aquarium', spot: 1 },
-  { id: 'free_garland', name: 'Flower Garland', icon: '🌸', cls: 'free-garland', spot: 2 },
-  { id: 'free_clock', name: 'Wall Clock', icon: '🕰️', cls: 'free-clock', spot: 0 },
+  { id: 'free_plant', name: 'Pot Plant', icon: '🪴', cls: 'free-plant', spot: 0, rarity: 'common', category: 'Plants' },
+  { id: 'free_lamp', name: 'Warm Lamp', icon: '🪔', cls: 'free-lamp', spot: 2, rarity: 'common', category: 'Lighting' },
+  { id: 'free_rug', name: 'Round Rug', icon: '🟣', cls: 'free-rug', spot: 1, rarity: 'common', category: 'Rugs' },
+  { id: 'free_frame', name: 'Framed Print', icon: '🖼️', cls: 'free-frame', spot: 0, rarity: 'common', category: 'Wall art' },
+  { id: 'free_plush', name: 'Plush Friend', icon: '🧸', cls: 'free-plush', spot: 1, rarity: 'common', category: 'Toys' },
+  { id: 'free_banner', name: 'Wall Banner', icon: '🎏', cls: 'free-banner', spot: 2, rarity: 'common', category: 'Wall art' },
+  { id: 'free_mirror', name: 'Little Mirror', icon: '🪞', cls: 'free-mirror', spot: 0, rarity: 'common', category: 'Wall art' },
+  { id: 'free_lights', name: 'Fairy Lights', icon: '✨', cls: 'free-fairy', spot: 2, rarity: 'common', category: 'Lighting' },
+  { id: 'free_lantern', name: 'Paper Lantern', icon: '🏮', cls: 'free-lantern', spot: 2, rarity: 'common', category: 'Lighting' },
+  { id: 'free_books', name: 'Book Stack', icon: '📚', cls: 'free-books', spot: 0, rarity: 'common', category: 'Shelves' },
+  { id: 'free_cushion', name: 'Floor Cushion', icon: '🪑', cls: 'free-cushion', spot: 1, rarity: 'common', category: 'Seating' },
+  { id: 'free_aquarium', name: 'Tiny Aquarium', icon: '🐠', cls: 'free-aquarium', spot: 1, rarity: 'common', category: 'Features' },
+  { id: 'free_garland', name: 'Flower Garland', icon: '🌸', cls: 'free-garland', spot: 2, rarity: 'common', category: 'Plants' },
+  { id: 'free_clock', name: 'Wall Clock', icon: '🕰️', cls: 'free-clock', spot: 0, rarity: 'common', category: 'Wall art' },
 ];
 
 function freeDecorPiece(id) {

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Type egg filter regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'type egg filter regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof SPECIES_FAMILY_GROUPS !== "undefined"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        /* Two owned species keep the owned + rank + search expectation at one. */
+        sprites: [
+          {
+            id: 'type-egg-normal', name: 'Normal', element: 'normal', breed: 'puff',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+          },
+          {
+            id: 'type-egg-ember', name: 'Ember', element: 'puffle_ember', breed: 'puff',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny',
+          },
+        ],
+        activeId: 'type-egg-normal',
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'type-egg-family.test.js',
+      run: 'runTypeEggFamilyTest',
+    });
+  </script>
+</body>
+</html>

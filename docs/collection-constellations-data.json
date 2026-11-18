@@ -1,0 +1,878 @@
+{
+  "version": 1,
+  "designOnly": true,
+  "seeds": [
+    {
+      "id": "meadow-kin",
+      "name": "Meadow Kin",
+      "segment": "habitat",
+      "family": "habitat",
+      "scene": "grove",
+      "egg": "bunny",
+      "parents": [],
+      "members": [
+        {
+          "kind": "species",
+          "key": "bunny"
+        },
+        {
+          "kind": "species",
+          "key": "frog"
+        },
+        {
+          "kind": "species",
+          "key": "pig"
+        },
+        {
+          "kind": "species",
+          "key": "cow"
+        },
+        {
+          "kind": "species",
+          "key": "cat"
+        }
+      ],
+      "fusion": null
+    },
+    {
+      "id": "moonlit-haunt",
+      "name": "Moonlit Haunt",
+      "segment": "habitat",
+      "family": "habitat",
+      "scene": "night",
+      "egg": "ghost",
+      "parents": [],
+      "members": [
+        {
+          "kind": "species",
+          "key": "ghost"
+        },
+        {
+          "kind": "species",
+          "key": "bat"
+        },
+        {
+          "kind": "species",
+          "key": "owl"
+        },
+        {
+          "kind": "species",
+          "key": "spider"
+        },
+        {
+          "kind": "species",
+          "key": "pumpkin"
+        }
+      ],
+      "fusion": null
+    },
+    {
+      "id": "tidepool-shallows",
+      "name": "Tidepool Shallows",
+      "segment": "habitat",
+      "family": "habitat",
+      "scene": "tide",
+      "egg": "fish",
+      "parents": [],
+      "members": [
+        {
+          "kind": "species",
+          "key": "fish"
+        },
+        {
+          "kind": "species",
+          "key": "crab"
+        },
+        {
+          "kind": "species",
+          "key": "starfish"
+        },
+        {
+          "kind": "species",
+          "key": "duck"
+        },
+        {
+          "kind": "species",
+          "key": "penguin"
+        }
+      ],
+      "fusion": null
+    },
+    {
+      "id": "ember-forge-kin",
+      "name": "Ember Forge Kin",
+      "segment": "habitat",
+      "family": "habitat",
+      "scene": "ember",
+      "egg": "ember",
+      "parents": [],
+      "members": [
+        {
+          "kind": "species",
+          "key": "ember"
+        },
+        {
+          "kind": "species",
+          "key": "fire"
+        },
+        {
+          "kind": "species",
+          "key": "ace"
+        },
+        {
+          "kind": "species",
+          "key": "firefang"
+        },
+        {
+          "kind": "species",
+          "key": "pumpkin"
+        }
+      ],
+      "fusion": null
+    },
+    {
+      "id": "sugar-kitchen",
+      "name": "Sugar Kitchen",
+      "segment": "habitat",
+      "family": "habitat",
+      "scene": "sugar",
+      "egg": "candy",
+      "parents": [],
+      "members": [
+        {
+          "kind": "species",
+          "key": "candy"
+        },
+        {
+          "kind": "species",
+          "key": "cocoa"
+        },
+        {
+          "kind": "species",
+          "key": "cherry"
+        },
+        {
+          "kind": "species",
+          "key": "banana"
+        },
+        {
+          "kind": "species",
+          "key": "pizza"
+        }
+      ],
+      "fusion": null
+    },
+    {
+      "id": "dream-conservatory",
+      "name": "Dream Conservatory",
+      "segment": "habitat",
+      "family": "habitat",
+      "scene": "dream",
+      "egg": "dream",
+      "parents": [],
+      "members": [
+        {
+          "kind": "species",
+          "key": "dream"
+        },
+        {
+          "kind": "species",
+          "key": "pillow"
+        },
+        {
+          "kind": "species",
+          "key": "panda"
+        },
+        {
+          "kind": "species",
+          "key": "angel"
+        },
+        {
+          "kind": "species",
+          "key": "owl"
+        }
+      ],
+      "fusion": null
+    },
+    {
+      "id": "coral-reef-drifters",
+      "name": "Coral Reef Drifters",
+      "segment": "habitat",
+      "family": "habitat",
+      "scene": "reef",
+      "egg": "shark",
+      "parents": [],
+      "members": [
+        {
+          "kind": "species",
+          "key": "shark"
+        },
+        {
+          "kind": "species",
+          "key": "dolphin"
+        },
+        {
+          "kind": "species",
+          "key": "starfish"
+        },
+        {
+          "kind": "species",
+          "key": "crab"
+        },
+        {
+          "kind": "species",
+          "key": "duck"
+        },
+        {
+          "kind": "species",
+          "key": "captainx"
+        }
+      ],
+      "fusion": null
+    },
+    {
+      "id": "cavern-gleam",
+      "name": "Cavern Gleam",
+      "segment": "habitat",
+      "family": "habitat",
+      "scene": "crystal",
+      "egg": "rock",
+      "parents": [],
+      "members": [
+        {
+          "kind": "species",
+          "key": "rock"
+        },
+        {
+          "kind": "species",
+          "key": "stone"
+        },
+        {
+          "kind": "species",
+          "key": "crystal"
+        },
+        {
+          "kind": "species",
+          "key": "slime"
+        },
+        {
+          "kind": "species",
+          "key": "snake"
+        }
+      ],
+      "fusion": null
+    },
+    {
+      "id": "aurora-ridge-wanderers",
+      "name": "Aurora Ridge Wanderers",
+      "segment": "habitat",
+      "family": "habitat",
+      "scene": "aurora",
+      "egg": "frost",
+      "parents": [],
+      "members": [
+        {
+          "kind": "species",
+          "key": "frost"
+        },
+        {
+          "kind": "species",
+          "key": "ice"
+        },
+        {
+          "kind": "species",
+          "key": "gale"
+        },
+        {
+          "kind": "species",
+          "key": "elk"
+        },
+        {
+          "kind": "species",
+          "key": "penguin"
+        }
+      ],
+      "fusion": null
+    },
+    {
+      "id": "golden-savanna-herd",
+      "name": "Golden Savanna Herd",
+      "segment": "habitat",
+      "family": "habitat",
+      "scene": "savanna",
+      "egg": "lion",
+      "parents": [],
+      "members": [
+        {
+          "kind": "species",
+          "key": "lion"
+        },
+        {
+          "kind": "species",
+          "key": "tiger"
+        },
+        {
+          "kind": "species",
+          "key": "deer"
+        },
+        {
+          "kind": "species",
+          "key": "bull"
+        },
+        {
+          "kind": "species",
+          "key": "sheep"
+        }
+      ],
+      "fusion": null
+    },
+    {
+      "id": "fire-and-earth",
+      "name": "Fire & Earth",
+      "segment": "fusion",
+      "family": "bloodline",
+      "scene": null,
+      "egg": "earth",
+      "parents": [
+        "earth",
+        "fire"
+      ],
+      "members": [
+        {
+          "kind": "form",
+          "key": "Emberstone Puffle",
+          "pair": [
+            "earth",
+            "fire"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Lava Puffle",
+          "pair": [
+            "earth",
+            "fire"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Magma Puffle",
+          "pair": [
+            "earth",
+            "fire"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Volcano Puffle",
+          "pair": [
+            "earth",
+            "fire"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Caldera Puffle",
+          "pair": [
+            "earth",
+            "fire"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Worldforge Puffle",
+          "pair": [
+            "earth",
+            "fire"
+          ]
+        }
+      ],
+      "fusion": {
+        "kind": "bloodline"
+      }
+    },
+    {
+      "id": "water-and-ice",
+      "name": "Water & Ice",
+      "segment": "fusion",
+      "family": "bloodline",
+      "scene": null,
+      "egg": "frost",
+      "parents": [
+        "frost",
+        "tide"
+      ],
+      "members": [
+        {
+          "kind": "form",
+          "key": "Snowdrop Puffle",
+          "pair": [
+            "frost",
+            "tide"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Chillwave Puffle",
+          "pair": [
+            "frost",
+            "tide"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Frosttide Puffle",
+          "pair": [
+            "frost",
+            "tide"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Glacierwave Puffle",
+          "pair": [
+            "frost",
+            "tide"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Polar King Puffle",
+          "pair": [
+            "frost",
+            "tide"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Eternal Tide Puffle",
+          "pair": [
+            "frost",
+            "tide"
+          ]
+        }
+      ],
+      "fusion": {
+        "kind": "bloodline"
+      }
+    },
+    {
+      "id": "electric-and-wind",
+      "name": "Electric & Wind",
+      "segment": "fusion",
+      "family": "bloodline",
+      "scene": null,
+      "egg": "gale",
+      "parents": [
+        "gale",
+        "volt"
+      ],
+      "members": [
+        {
+          "kind": "form",
+          "key": "Static Breeze Puffle",
+          "pair": [
+            "gale",
+            "volt"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Thunder Gust Puffle",
+          "pair": [
+            "gale",
+            "volt"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Tempest Puffle",
+          "pair": [
+            "gale",
+            "volt"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Cyclostorm Puffle",
+          "pair": [
+            "gale",
+            "volt"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Skybreaker Puffle",
+          "pair": [
+            "gale",
+            "volt"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Tempest God Puffle",
+          "pair": [
+            "gale",
+            "volt"
+          ]
+        }
+      ],
+      "fusion": {
+        "kind": "bloodline"
+      }
+    },
+    {
+      "id": "nature-and-light",
+      "name": "Nature & Light",
+      "segment": "fusion",
+      "family": "bloodline",
+      "scene": null,
+      "egg": "bloom",
+      "parents": [
+        "bloom",
+        "radiant"
+      ],
+      "members": [
+        {
+          "kind": "form",
+          "key": "Glowseed Puffle",
+          "pair": [
+            "bloom",
+            "radiant"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Dawnpetal Puffle",
+          "pair": [
+            "bloom",
+            "radiant"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Sunbloom Puffle",
+          "pair": [
+            "bloom",
+            "radiant"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Radiant Grove Puffle",
+          "pair": [
+            "bloom",
+            "radiant"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Solstice King Puffle",
+          "pair": [
+            "bloom",
+            "radiant"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Worldlight Puffle",
+          "pair": [
+            "bloom",
+            "radiant"
+          ]
+        }
+      ],
+      "fusion": {
+        "kind": "bloodline"
+      }
+    },
+    {
+      "id": "crystal-and-metal",
+      "name": "Crystal & Metal",
+      "segment": "fusion",
+      "family": "bloodline",
+      "scene": null,
+      "egg": "puffle_crystal",
+      "parents": [
+        "puffle_crystal",
+        "puffle_alloy"
+      ],
+      "members": [
+        {
+          "kind": "form",
+          "key": "Gemgear Puffle",
+          "pair": [
+            "puffle_crystal",
+            "puffle_alloy"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Steel Quartz Puffle",
+          "pair": [
+            "puffle_crystal",
+            "puffle_alloy"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Alloy Crystal Puffle",
+          "pair": [
+            "puffle_crystal",
+            "puffle_alloy"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Titanium Gemlord Puffle",
+          "pair": [
+            "puffle_crystal",
+            "puffle_alloy"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Forge Emperor Puffle",
+          "pair": [
+            "puffle_crystal",
+            "puffle_alloy"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Celestial Forge Monarch Puffle",
+          "pair": [
+            "puffle_crystal",
+            "puffle_alloy"
+          ]
+        }
+      ],
+      "fusion": {
+        "kind": "bloodline"
+      }
+    },
+    {
+      "id": "signature-classic",
+      "name": "Signature Fusions — Classic Six",
+      "segment": "fusion",
+      "family": "signature",
+      "scene": null,
+      "egg": "ember",
+      "parents": [],
+      "members": [
+        {
+          "kind": "combo",
+          "key": "steam-sovereign",
+          "pair": [
+            "ember",
+            "tide"
+          ]
+        },
+        {
+          "kind": "combo",
+          "key": "eclipse-crown",
+          "pair": [
+            "dusk",
+            "ember"
+          ]
+        },
+        {
+          "kind": "combo",
+          "key": "twilight-halo",
+          "pair": [
+            "dusk",
+            "radiant"
+          ]
+        },
+        {
+          "kind": "combo",
+          "key": "storm-chime",
+          "pair": [
+            "tide",
+            "volt"
+          ]
+        },
+        {
+          "kind": "combo",
+          "key": "glacier-bloom",
+          "pair": [
+            "frost",
+            "tide"
+          ]
+        },
+        {
+          "kind": "combo",
+          "key": "solstice-song",
+          "pair": [
+            "bloom",
+            "radiant"
+          ]
+        }
+      ],
+      "fusion": {
+        "kind": "combo"
+      }
+    },
+    {
+      "id": "signature-franchise",
+      "name": "Signature Fusions — Franchise Four",
+      "segment": "fusion",
+      "family": "signature",
+      "scene": null,
+      "egg": "ace",
+      "parents": [],
+      "members": [
+        {
+          "kind": "combo",
+          "key": "steam-fist",
+          "pair": [
+            "ace",
+            "tide"
+          ]
+        },
+        {
+          "kind": "combo",
+          "key": "team-hug",
+          "pair": [
+            "cuddle",
+            "bear"
+          ]
+        },
+        {
+          "kind": "combo",
+          "key": "high-tide",
+          "pair": [
+            "captainx",
+            "tide"
+          ]
+        },
+        {
+          "kind": "combo",
+          "key": "blackout",
+          "pair": [
+            "geno",
+            "shadow"
+          ]
+        }
+      ],
+      "fusion": {
+        "kind": "combo"
+      }
+    },
+    {
+      "id": "secret-fusions",
+      "name": "Secret Fusions",
+      "segment": "fusion",
+      "family": "secret",
+      "completable": false,
+      "completionNote": "Secret forms roll at 2%–12%, then only on the normal ~45% hybrid branch. This is a luck tier, not a completable checklist.",
+      "scene": null,
+      "egg": "radiant",
+      "parents": [],
+      "members": [
+        {
+          "kind": "form",
+          "key": "Eclipse Puffle",
+          "pair": [
+            "radiant",
+            "shadow"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Stormfire Puffle",
+          "pair": [
+            "fire",
+            "puffle_volt"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Bloomtide Puffle",
+          "pair": [
+            "bloom",
+            "water"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Ironroot Puffle",
+          "pair": [
+            "puffle_alloy",
+            "puffle_bloom"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Venomfrost Puffle",
+          "pair": [
+            "puffle_venom",
+            "ice"
+          ]
+        }
+      ],
+      "fusion": {
+        "kind": "secret"
+      }
+    },
+    {
+      "id": "celestial-triads",
+      "name": "Celestial Triads",
+      "segment": "fusion",
+      "family": "celestial",
+      "scene": null,
+      "egg": "ember",
+      "parents": [],
+      "members": [
+        {
+          "kind": "form",
+          "key": "Nova Puffle",
+          "parts": [
+            "ember",
+            "radiant",
+            "puffle_volt"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Tempest Bloom Puffle",
+          "parts": [
+            "gale",
+            "bloom",
+            "water"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Eclipse Crystal Puffle",
+          "parts": [
+            "dusk",
+            "radiant",
+            "crystal"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Forge Titan Puffle",
+          "parts": [
+            "puffle_alloy",
+            "earth",
+            "fire"
+          ]
+        },
+        {
+          "kind": "form",
+          "key": "Toxic Abyss Puffle",
+          "parts": [
+            "dusk",
+            "tide",
+            "venom"
+          ]
+        }
+      ],
+      "fusion": {
+        "kind": "celestial"
+      }
+    }
+  ]
+}

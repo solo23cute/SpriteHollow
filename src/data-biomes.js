@@ -510,6 +510,19 @@ const SECRET_SPECIES_META = {
     exotic: true,
     collectionSecret: { flag: 'wwe', count: 12 },
   },
+  eternalharmony: {
+    name: 'Eternal Harmony Turtle', title: 'Eight lines, one shell',
+    clue: 'Collect the first form of all eight turtle lines.',
+    palette: ['#8FE8FF', '#FFF4C4', '#2A1A4A', '#FFD166'],
+    trait: 'Harmonious — holds every elemental region on one world-shell and keeps them from arguing.',
+    blurb: 'A secret fusion of all eight turtle bloodlines, awake only once a keeper has raised every line.',
+    greeting: 'Eight lines. You brought them all home. The world-shell is awake.',
+    likes: 'Star Cookie',
+    gene: ['Worldshell', '🌍', 'Games pay +8 coins, gain 20% XP, and needs fade 12% slower.', { gameCoins: 8, xp: 1.2, decay: 0.88 }],
+    titan: 'Worldshell Titan',
+    exotic: true,
+    collectionSecret: { flag: 'turtleLine', count: 8 },
+  },
 };
 
 if (typeof installRotatingVaultSecrets === 'function') installRotatingVaultSecrets(SECRET_SPECIES_META);

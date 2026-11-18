@@ -67,6 +67,26 @@ const BIOME_SCENE_AMBIENCE = {
     sound: { type: 'triangle', notes: [[0, .2, 523], [.22, .2, 659], [.46, .2, 784], [.72, .34, 1046]], gap: 6900, vol: .016 },
     label: 'Coliseum fanfare',
   },
+  glassreef: {
+    weather: 'sunshower',
+    sound: { type: 'sine', notes: [[0, .4, 784], [.45, .4, 659], [.95, .7, 523]], gap: 7600, vol: .014 },
+    label: 'Glass coral chimes',
+  },
+  clockyard: {
+    weather: 'blossomwind',
+    sound: { type: 'triangle', notes: [[0, .18, 440], [.2, .18, 554], [.42, .3, 659]], gap: 6000, vol: .013 },
+    label: 'Brass tick and bell',
+  },
+  emberfall: {
+    weather: 'ashfall',
+    sound: { type: 'sawtooth', notes: [[0, .5, 147], [.55, .5, 196], [1.15, .7, 123]], gap: 7200, vol: .012 },
+    label: 'Forge wind',
+  },
+  moonmarket: {
+    weather: 'starfall',
+    sound: { type: 'sine', notes: [[0, .3, 659], [.34, .3, 880], [.7, .5, 1046]], gap: 6800, vol: .013 },
+    label: 'Paper-moon market',
+  },
 };
 
 function sceneAmbience(sceneKey) {

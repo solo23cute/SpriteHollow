@@ -1303,6 +1303,11 @@ const BREED_KEYS = Object.keys(BREEDS);
 
 /* Puffs that only warm under the Chill Stone instead of a heat source. */
 const COLD_HATCH_BREEDS = ['frozenpuff', 'frozenangelpuff'];
+/* Studio → Game feel can switch the Chill Stone requirement off, so frozen
+   eggs then warm under any incubator. Existing saves default to on. */
+function coldHatchEnabled() {
+  return !(typeof state !== 'undefined' && state.theme && state.theme.coldHatch === false);
+}
 
 /* The six dragon types the Dragon Nest can form; saved in the collection. */
 const DRAGON_NEST_TYPES = [
@@ -1332,6 +1337,8 @@ const BREED_TRAITS = {
 };
 
 const PALETTES = {
+  puffcloud: { name: 'Sprite Puffle', body: '#F6F1E7', light: '#EAF6FF', deep: '#BDB6CF', accent: '#D9C7F2', belly: '#E7FBF2' },
+  dreamcloud: { name: 'Dream nebula', body: '#F7F1E6', light: '#FDF8FF', deep: '#9A86C8', accent: '#C9F0E2', belly: '#E9FBFF' },
   native: { name: 'Native', body: null, light: null, deep: null, accent: null, belly: null },
   aurora: { name: 'Aurora', body: '#8be9ff', light: '#d6f6ff', deep: '#2b5f7a', accent: '#b69cff', belly: '#eafcff' },
   candy: { name: 'Candyfloss', body: '#ffb3d1', light: '#ffe0ee', deep: '#a13b63', accent: '#ffd166', belly: '#fff0f6' },
@@ -1424,6 +1431,12 @@ const ACCESSORIES = {
   cowboyhat: { name: 'Cowboy Hat', icon: '🤠', price: 50 },
   snorkel: { name: 'Snorkel', icon: '🤿', price: 45 },
   monocle: { name: 'Monocle', icon: '🧐', price: 35 },
+  bandana: { name: 'Bandana', icon: '🔺' },
+  bowtie: { name: 'Bow Tie', icon: '🎀' },
+  starclip: { name: 'Star Clip', icon: '⭐' },
+  sproutclip: { name: 'Sprout Clip', icon: '🌱' },
+  earmuffs: { name: 'Earmuffs', icon: '🎧', price: 40 },
+  goggles: { name: 'Goggles', icon: '🥽', price: 35 },
 };
 const ACCESSORY_KEYS = Object.keys(ACCESSORIES);
 const FREE_ACCESSORY_KEYS = ACCESSORY_KEYS.filter((k) => !ACCESSORIES[k].price);
@@ -1774,7 +1787,9 @@ const HYBRID_NAMES = {
 
 function hybridFor(a, b) {
   if (!a || !b || a === b) return null;
-  return HYBRID_NAMES[pairKey(a, b)] || null;
+  /* pairKey sorts the pair, but wave data is hand-written, so accept a pair
+     stored in either order rather than silently dropping the hybrid. */
+  return HYBRID_NAMES[pairKey(a, b)] || HYBRID_NAMES[`${a}+${b}`] || HYBRID_NAMES[`${b}+${a}`] || null;
 }
 
 const MUTATIONS = [
@@ -1822,9 +1837,39 @@ const FINISHES = {
     desc: 'A faceted crystal shell with a thousand tiny edges.', effect: { decay: 0.92 },
     bonus: 'All needs fade 8% slower.',
   },
+  cheat: {
+    name: 'Cheat Master', icon: '🕹️', body: '#2a3a2a', light: '#d8ffe8', deep: '#0a140a', accent: '#7dffb0', belly: '#1a2a1a',
+    desc: 'A glitch-green shell that remembers every shortcut.', effect: { xp: 1.2, gameCoins: 2 },
+    bonus: '+20% XP and games pay +2 coins.',
+  },
+  hacker: {
+    name: 'Loot Hacker', icon: '💻', body: '#1f2a44', light: '#b8fff0', deep: '#0a1020', accent: '#ff5ad8', belly: '#2a3a5a',
+    desc: 'A neon-wired shell with a visor full of falling code.', effect: { gameCoins: 4, giftSpeed: 1.1 },
+    bonus: 'Games pay +4 coins and gifts arrive 10% sooner.',
+  },
+  hunter: {
+    name: 'Bounty Hunter', icon: '🎯', body: '#6b4a2a', light: '#ffe8c2', deep: '#2a1a0a', accent: '#ff9f43', belly: '#8a6a4a',
+    desc: 'A weathered hunter’s shell with a scope that never blinks.', effect: { nightCoins: 3, petBond: 1.1 },
+    bonus: 'Night games pay +3 coins and pets build +10% bond.',
+  },
+  trick: {
+    name: 'Trick or Treat', icon: '🎃', body: '#3a1f4a', light: '#ffd8a8', deep: '#1a0a24', accent: '#ff8a3a', belly: '#5a2a6a',
+    desc: 'A candy-dark shell that smells faintly of pumpkin.', effect: { xp: 1.1, joyDecay: 0.9 },
+    bonus: '+10% XP and joy fades 10% slower.',
+  },
+  fortune: {
+    name: 'Fortune', icon: '🍀', body: '#8a1f2a', light: '#ffe6b8', deep: '#3a0a10', accent: '#ffd166', belly: '#b83a3a',
+    desc: 'A lucky red shell with a coin that always lands heads.', effect: { gameCoins: 3, giftSpeed: 1.1 },
+    bonus: 'Games pay +3 coins and gifts arrive 10% sooner.',
+  },
+  cursed: {
+    name: 'Cursed', icon: '🕯️', body: '#2a1f3a', light: '#b8ffd8', deep: '#0a0510', accent: '#7affd8', belly: '#3a2a4a',
+    desc: 'A hollow-eyed shell wrapped in cold green flame.', effect: { decay: 0.9, xp: 1.15 },
+    bonus: 'All needs fade 10% slower and +15% XP.',
+  },
 };
 const FINISH_KEYS = Object.keys(FINISHES);
-const FINISH_WEIGHTS = { gold: 30, gummy: 20, galaxy: 16, holofoil: 12, cube: 8, quack: 8, gem: 6 };
+const FINISH_WEIGHTS = { gold: 21, gummy: 17, galaxy: 14, holofoil: 11, cube: 8, quack: 8, gem: 6, cheat: 3, hacker: 3, hunter: 3, trick: 3, fortune: 2, cursed: 1 };
 function rollFinish(rate = 0.15) {
   if (Math.random() >= rate) return null;
   let roll = Math.random() * 100;
@@ -2498,21 +2543,11 @@ const TYPE_EGG_PRICE = {};
 Object.keys(TYPE_EGG_BASE_PRICE).forEach((key) => {
   TYPE_EGG_PRICE[key] = discountedEggPrice(TYPE_EGG_BASE_PRICE[key]);
 });
-const TYPE_EGG_RARITIES = {
-  common: { name: 'Common', color: '#9aa0ad' },
-  uncommon: { name: 'Uncommon', color: '#8fe07a' },
-  rare: { name: 'Rare', color: '#8be9ff' },
-  epic: { name: 'Epic', color: '#ffb3d1' },
-  legendary: { name: 'Legendary', color: '#ffd166' },
-  mythic: { name: 'Mythic', color: '#b69cff' },
-  secret: { name: 'Secret', color: '#ff7597' },
-  exotic: { name: 'Exotic', color: '#7af0d0' },
-  master: { name: 'Master', color: '#ffe9a3' },
-  celestial: { name: 'Celestial', color: '#ff9f6e' },
-  divine: { name: 'Divine', color: '#ff7a7a' },
-  eternal: { name: 'Eternal', color: '#f4f1ff' },
-};
-const RARITY_TIER_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'secret', 'exotic', 'master', 'celestial', 'divine', 'eternal'];
+/* Every tier reads the official palette from data-rarity-colors.js. */
+const TYPE_EGG_RARITIES = Object.fromEntries(
+  Object.entries(RARITY_TIER_STYLES).map(([key, style]) => [key, { ...style, key }]),
+);
+const RARITY_TIER_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'secret', 'exotic', 'master', 'ancient', 'celestial', 'divine', 'eternal', 'creator'];
 const RARITY_APEX_KEYS = ['celestial', 'divine', 'eternal'];
 /* Tier eggs: one egg for every rank of the ladder. A tier egg hatches a random
    species from the type roster raised to that exact rank with a rarity boost,
@@ -2527,9 +2562,11 @@ const TIER_EGG_META = {
   secret: { name: 'Secret Tier Egg', price: 1900, mutation: 0.36, gen: 3, desc: 'Whispering shell. A random type raised to Secret rank — not a Vault keeper.' },
   exotic: { name: 'Exotic Tier Egg', price: 2800, mutation: 0.4, gen: 3, desc: 'Guardian-bright shell. A random type raised to Exotic rank.' },
   master: { name: 'Master Tier Egg', price: 4000, mutation: 0.44, gen: 4, desc: 'Crown-stamped shell. A random type raised to Master rank.' },
+  ancient: { name: 'Ancient Tier Egg', price: 6000, mutation: 0.5, gen: 4, desc: 'Rune-scored shell. A random type raised to Ancient rank.' },
   celestial: { name: 'Celestial Tier Egg', price: 5600, mutation: 0.48, gen: 4, desc: 'Star-fired shell. A random type raised to Celestial rank.' },
   divine: { name: 'Divine Tier Egg', price: 7500, mutation: 0.52, gen: 4, desc: 'Haloed shell. A random type raised to Divine rank.' },
   eternal: { name: 'Eternal Tier Egg', price: 10000, mutation: 0.55, gen: 4, desc: 'A shell that seems to have always existed. Raises a random type to Eternal rank.' },
+  creator: { name: 'Creator Tier Egg', price: 20000, mutation: 0.6, gen: 5, desc: 'An origin shell holding every element at once. Raises a random type to Creator rank.' },
 };
 const RARITY_BOOST_MAX = RARITY_TIER_ORDER.length - 1;
 
@@ -2559,6 +2596,9 @@ function baseTypeEggRarity(key) {
 }
 function typeEggRarity(key) {
   if (typeof MASTER_CHEAT_SPECIES !== 'undefined' && key === MASTER_CHEAT_SPECIES) return 'master';
+  /* A species can pin its own egg band (the Divine Ancient Celestial does),
+     so its identity outranks the price-derived default. */
+  if (ELEMENTS[key]?.eggRarity) return ELEMENTS[key].eggRarity;
   if (ELEMENTS[key]?.secretVariant) return 'secret';
   /* Vault keepers outrank Exotic, including the two exotic-class secrets. */
   if (typeof isSecretSpecies === 'function' && isSecretSpecies(key)) return 'secret';
@@ -2569,6 +2609,7 @@ function typeEggRarity(key) {
 /* Apex type eggs: the same species egg, sold at Celestial, Divine, or Eternal
    rank instead of its base band. The premium is what buys the trail-only ranks. */
 const TYPE_EGG_APEX_PREMIUM = { celestial: 8000, divine: 11000, eternal: 15000 };
+const WISHLIST_LIMIT = 12;
 function typeEggApexPrice(key, rank) {
   const premium = TYPE_EGG_APEX_PREMIUM[rank];
   const base = TYPE_EGG_PRICE[key] || TYPE_EGG_BASE_PRICE[key] || 90;
@@ -2608,9 +2649,11 @@ const RARITY_COIN_BONUS = {
   secret: 13500,
   exotic: 18000,
   master: 25000,
+  ancient: 30000,
   celestial: 35000,
   divine: 50000,
   eternal: 75000,
+  creator: 100000,
 };
 function rarityTierWithBoost(key, boost = 0) {
   const base = typeEggRarity(key);
@@ -2720,10 +2763,10 @@ const GIFT_SCENES = SCENE_KEYS.filter((k) => SCENES[k].gift);
 /* ---------- seasons, weather & climate ---------- */
 
 const SEASONS = {
-  spring: { key: 'spring', name: 'Spring', icon: '🌸', months: [2, 3, 4], blurb: 'Blossoms, breezes, and soft rain.', weather: ['clear', 'petals', 'breeze', 'rain'] },
-  summer: { key: 'summer', name: 'Summer', icon: '☀️', months: [5, 6, 7], blurb: 'Long light, warm grass, and sudden storms.', weather: ['sun', 'clear', 'heat', 'storm'] },
-  autumn: { key: 'autumn', name: 'Autumn', icon: '🍂', months: [8, 9, 10], blurb: 'Gold leaves, cool air, and early dusk.', weather: ['clear', 'leaves', 'fog', 'rain'] },
-  winter: { key: 'winter', name: 'Winter', icon: '❄️', months: [11, 0, 1], blurb: 'Short days, frost, and settling snow.', weather: ['snow', 'frost', 'clear', 'fog'] },
+  spring: { key: 'spring', name: 'Spring', icon: '🌸', months: [2, 3, 4], blurb: 'Blossoms, breezes, and soft rain.', weather: ['clear', 'petals', 'blossomwind', 'breeze', 'rain', 'drizzle', 'sunshower'] },
+  summer: { key: 'summer', name: 'Summer', icon: '☀️', months: [5, 6, 7], blurb: 'Long light, warm grass, and sudden storms.', weather: ['sun', 'clear', 'heat', 'storm', 'fireflies', 'sunshower', 'starfall'] },
+  autumn: { key: 'autumn', name: 'Autumn', icon: '🍂', months: [8, 9, 10], blurb: 'Gold leaves, cool air, and early dusk.', weather: ['clear', 'leaves', 'fog', 'rain', 'mist', 'starfall'] },
+  winter: { key: 'winter', name: 'Winter', icon: '❄️', months: [11, 0, 1], blurb: 'Short days, frost, and settling snow.', weather: ['snow', 'frost', 'thundersnow', 'clear', 'fog', 'hail'] },
 };
 const SEASON_KEYS = Object.keys(SEASONS);
 
@@ -2736,6 +2779,16 @@ const CLIMATES = {
   coastal: { key: 'coastal', name: 'Coastal', icon: '🌊', blurb: 'Salt air, sea breeze, and weather that rolls in fast.', bias: { clear: 1.3, breeze: 1.9, rain: 1.5, storm: 1.3, fog: 1.1, snow: 0.3 } },
   savanna: { key: 'savanna', name: 'Savanna', icon: '🦒', blurb: 'Wide grass, hard sun, and storms that arrive all at once.', bias: { sun: 1.6, heat: 1.5, clear: 1.3, storm: 0.9, snow: 0, frost: 0.2 } },
   monsoon: { key: 'monsoon', name: 'Monsoon', icon: '🌧️', blurb: 'Heavy air and rain that arrives like a season of its own.', bias: { rain: 2.4, storm: 1.9, heat: 1.1, fog: 1.2, snow: 0, frost: 0 }, extra: { rain: 1.2, storm: 0.6 } },
+  mediterranean: { key: 'mediterranean', name: 'Mediterranean', icon: '🫒', blurb: 'Warm dry summers, mild wet winters, and a reliable sea breeze.', bias: { sun: 1.6, clear: 1.5, heat: 1.2, rain: 0.7, storm: 0.6, snow: 0, frost: 0 }, extra: { drizzle: 0.5 } },
+  tundra: { key: 'tundra', name: 'Tundra', icon: '🐻‍❄️', blurb: 'Frozen ground, long twilight, and weather that bites.', bias: { snow: 2, frost: 1.8, fog: 1.2, hail: 1.1, sun: 0.7, heat: 0, rain: 0.3 }, extra: { hail: 1.4, aurora: 0.5 } },
+  volcanic: { key: 'volcanic', name: 'Volcanic', icon: '🌋', blurb: 'Ash on the wind, warm stone, and sudden electrical storms.', bias: { ashfall: 2.2, heat: 2, storm: 1.2, sun: 0.9, rain: 0.2, snow: 0, frost: 0 }, extra: { meteor: 0.45 } },
+  swamp: { key: 'swamp', name: 'Swamp', icon: '🐸', blurb: 'Still water, low mist, and a chorus of fireflies after dark.', bias: { mist: 2, rain: 1.8, storm: 1.3, fog: 1.4, heat: 0.8, snow: 0, frost: 0 }, extra: { fireflies: 1 } },
+  jungle: { key: 'jungle', name: 'Jungle', icon: '🌿', blurb: 'Hot green shade, heavy rain, and blossom drifting through the canopy.', bias: { rain: 2.2, storm: 1.6, heat: 1.4, petals: 0.8, mist: 0.9, snow: 0, frost: 0 }, extra: { drizzle: 0.8 } },
+  steppe: { key: 'steppe', name: 'Steppe', icon: '🌾', blurb: 'Open grass, endless wind, and dust that travels for miles.', bias: { breeze: 1.8, sun: 1.5, sandstorm: 1.4, clear: 1.1, rain: 0.6, snow: 0.3 }, extra: { sandstorm: 1.1 } },
+  reefglass: { key: 'reefglass', name: 'Reefglass', icon: '🪸', blurb: 'Clear shallows, salt light, and rain that arrives with the tide.', bias: { sun: 1.5, breeze: 1.7, rain: 1.4, sunshower: 1.6, storm: 0.8, snow: 0 }, extra: { drizzle: 0.7 } },
+  clockwork: { key: 'clockwork', name: 'Clockwork', icon: '⚙️', blurb: 'Ordered weather, brass skies, and a breeze that keeps perfect time.', bias: { clear: 1.8, fog: 1.4, breeze: 1.3, rain: 0.6, storm: 0.5, snow: 0.2 }, extra: { starfall: 0.35 } },
+  ashen: { key: 'ashen', name: 'Ashen', icon: '🌋', blurb: 'Warm ash, dry lightning, and a horizon that glows at night.', bias: { ashfall: 2, heat: 1.6, storm: 1.5, sunshower: 0.3, snow: 0, frost: 0 }, extra: { meteor: 0.5 } },
+  moonlit: { key: 'moonlit', name: 'Moonlit', icon: '🌙', blurb: 'Long blue evenings, quiet mist, and stars that seem close enough to touch.', bias: { aurora: 1.6, mist: 1.5, fireflies: 1.4, clear: 1.2, starfall: 1.7, sun: 0.5, heat: 0 }, extra: { meteor: 0.4 } },
 };
 const CLIMATE_KEYS = Object.keys(CLIMATES);
 
@@ -2751,8 +2804,48 @@ const WEATHERS = {
   petals: { key: 'petals', name: 'Petals', icon: '🌸', blurb: 'Blossom on the wind.', chill: 0 },
   leaves: { key: 'leaves', name: 'Leaves', icon: '🍂', blurb: 'Leaves skitter over the grass.', chill: 1 },
   breeze: { key: 'breeze', name: 'Breeze', icon: '🍃', blurb: 'A light wind, good for daydreaming.', chill: 0 },
+  drizzle: { key: 'drizzle', name: 'Drizzle', icon: '🌦️', blurb: 'Fine rain that softens every edge.', chill: 1, wet: true, seasonBoost: { spring: 1.3, autumn: 1.1, winter: 0.6 } },
+  hail: { key: 'hail', name: 'Hail', icon: '🧊', blurb: 'Small ice stones tap against the roofs.', chill: 2, wet: true, storm: true, seasonBoost: { winter: 1.8, spring: 0.8, autumn: 0.5, summer: 0.1 } },
+  sandstorm: { key: 'sandstorm', name: 'Sandstorm', icon: '🌪️', blurb: 'A dry wind carries the desert with it.', chill: 0, hot: true, dusty: true, seasonBoost: { summer: 1.8, spring: 0.6, autumn: 0.3, winter: 0 } },
+  mist: { key: 'mist', name: 'Mist', icon: '🌁', blurb: 'A soft grey veil hangs over the ground.', chill: 1, seasonBoost: { autumn: 1.5, spring: 0.9 } },
+  aurora: { key: 'aurora', name: 'Aurora', icon: '🌌', blurb: 'Ribbons of light move above the cold horizon.', chill: 1, celestial: true, seasonBoost: { winter: 1.8, autumn: 0.6, spring: 0.3, summer: 0.1 } },
+  ashfall: { key: 'ashfall', name: 'Ashfall', icon: '🌫️', blurb: 'Warm grey flakes drift down from a distant peak.', chill: 1, hot: true, dusty: true, seasonBoost: { summer: 1.2, spring: 0.7 } },
+  fireflies: { key: 'fireflies', name: 'Fireflies', icon: '🪲', blurb: 'Tiny lights blink on and off in the warm dark.', chill: 0, seasonBoost: { summer: 1.7, spring: 0.7 } },
+  meteor: { key: 'meteor', name: 'Meteor Shower', icon: '☄️', blurb: 'Quick silver streaks cross a clear night sky.', chill: 0, celestial: true, seasonBoost: { summer: 1.2, winter: 0.8 } },
+  sunshower: { key: 'sunshower', name: 'Sunshower', icon: '🌦️', blurb: 'Warm rain falls through bright sun, and a low rainbow hangs over the path.', chill: 0, wet: true, sunny: true, rainbow: true, seasonBoost: { spring: 1.5, summer: 1.3, autumn: 0.6, winter: 0.1 } },
+  thundersnow: { key: 'thundersnow', name: 'Thundersnow', icon: '🌨️', blurb: 'Snow comes down while thunder rolls somewhere behind the white.', chill: 2, wet: true, storm: true, seasonBoost: { winter: 2, autumn: 0.5, spring: 0.2, summer: 0 } },
+  blossomwind: { key: 'blossomwind', name: 'Blossom Wind', icon: '🌸', blurb: 'Petals and warm air race each other across the Hollow.', chill: 0, seasonBoost: { spring: 2, summer: 0.8, autumn: 0.2, winter: 0 } },
+  starfall: { key: 'starfall', name: 'Starfall', icon: '🌠', blurb: 'Stars loosen from the sky and drift down in slow silver threads.', chill: 0, celestial: true, seasonBoost: { summer: 1.5, autumn: 1.3, winter: 0.7, spring: 0.4 } },
+  /* Event weather: chosen by hand or by an event preset, never by Auto, so an
+     ordinary day keeps the character of its season. */
+  rainbow: { key: 'rainbow', name: 'Rainbow', icon: '🌈', blurb: 'A bright arch after the rain. Petals and butterflies ride the light.', chill: 0, rainbow: true },
+  celestial: { key: 'celestial', name: 'Celestial', icon: '✨', blurb: 'Stars lean close and the moon lays a pale path across the Hollow.', chill: 0, celestial: true },
+  genesis: { key: 'genesis', name: 'Genesis', icon: '🌱', blurb: 'First light on new ground — the Hollow remembers how to begin.', chill: 0, genesis: true },
 };
 const WEATHER_KEYS = Object.keys(WEATHERS);
+
+/* Event presets: one press sets the sky, the stage tint and the badge that
+   names the moment. They only use the three event skies, so an ordinary day
+   never picks one by itself. Keys stay stable so saved badges keep resolving;
+   the visible name follows the badge. */
+const EVENT_PRESETS = {
+  prismatic: {
+    key: 'prismatic', name: 'Prismatic Procession', icon: '🌈', badge: 'Prismatic',
+    weather: 'rainbow', tint: '#ff9ec7', tint2: '#5ad6ff',
+    blurb: 'A rainbow arch, petals on the wind, and butterflies over every biome.',
+  },
+  starlight: {
+    key: 'starlight', name: 'Celestial Vigil', icon: '✨', badge: 'Celestial',
+    weather: 'celestial', tint: '#8fb6ff', tint2: '#b69cff',
+    blurb: 'Stars lean close and moonbeams pool across the Hollow.',
+  },
+  firstlight: {
+    key: 'firstlight', name: 'Genesis Dawn', icon: '🌱', badge: 'Genesis',
+    weather: 'genesis', tint: '#8fe07a', tint2: '#ffd166',
+    blurb: 'New ground, fresh sprouts, and light that has never been used.',
+  },
+};
+const EVENT_PRESET_KEYS = Object.keys(EVENT_PRESETS);
 
 /* ---------- names ---------- */
 const NAME_START = {

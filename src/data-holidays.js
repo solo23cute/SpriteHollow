@@ -216,7 +216,11 @@ function holidayDaysLeft(holiday, date = new Date()) {
 }
 
 function holidayCoinMult() {
-  return activeHoliday()?.coinMult || 1;
+  const holiday = activeHoliday();
+  if (!holiday) return 1;
+  /* A Winter set adds its seasonal event bonus on top of the calendar event. */
+  const outfit = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('eventCoins') : 1;
+  return (holiday.coinMult || 1) * outfit;
 }
 
 function holidayGiftSpeed() {

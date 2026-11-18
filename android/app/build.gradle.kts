@@ -1,15 +1,84 @@
+import java.io.File
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.util.Locale
+import java.util.zip.ZipFile
+
 plugins {
     id("com.android.application")
-    id("com.google.gms.google-services")
 }
 
 val repoRoot = rootProject.projectDir.parentFile
 val wwwDir = rootProject.file("assets/www")
 val generatedManifest = layout.buildDirectory.file("generated/manifest/AndroidManifest.xml")
+val shrinkScript = rootProject.file("shrink-lumi-assets.py")
+val apkSizeReportScript = rootProject.file("apk_size_report.py")
+val webAssetsStamp = layout.buildDirectory.file("generated/web-assets-source.sha256")
+
+/* Keep this in step with the files syncWebAssets copies and the trimming it
+   performs. A revision bump invalidates an otherwise matching staged tree. */
+val webAssetSyncRevision = "sprite-hollow-web-assets-v1"
+val webAssetRootFiles = listOf(
+    "index.html",
+    "styles.css",
+    "styles-arcade.css",
+    "styles-hollow-home.css",
+    "manifest.webmanifest",
+    "icon.png"
+)
+
+fun webAssetsFingerprint(): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    fun update(value: String) {
+        digest.update(value.toByteArray(StandardCharsets.UTF_8))
+        digest.update(0.toByte())
+    }
+    fun addFile(file: File) {
+        val relative = repoRoot.toPath().relativize(file.toPath()).toString().replace('\\', '/')
+        update(relative)
+        update(file.length().toString())
+        file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+    }
+    fun addTree(dir: File, skip: (File) -> Boolean = { false }) {
+        if (!dir.isDirectory) return
+        dir.walkTopDown()
+            .filter { it.isFile && !skip(it) }
+            .sortedBy { repoRoot.toPath().relativize(it.toPath()).toString() }
+            .forEach { addFile(it) }
+    }
+
+    update(webAssetSyncRevision)
+    webAssetRootFiles.sorted().forEach { addFile(repoRoot.resolve(it)) }
+    addTree(repoRoot.resolve("src"))
+    addTree(repoRoot.resolve("assets")) { file ->
+        val relative = repoRoot.toPath().relativize(file.toPath()).toString().replace('\\', '/')
+        relative.startsWith("assets/lumi/hi/")
+    }
+    addTree(repoRoot.resolve("freebuff"))
+    addFile(shrinkScript)
+    return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+}
 
 /* android/assets/www is normally filled by android/build.sh; Gradle must refresh
    it too, otherwise a Gradle build would ship whatever the last shell build left. */
-val syncWebAssets by tasks.registering(Copy::class) {
+val syncWebAssets by tasks.registering(Sync::class) {
+    /* Sync mirrors the generated tree, so a removed source file or a leftover
+       512px pack cannot survive into the APK. Force execution: Gradle can
+       otherwise call the task up-to-date even when an extra file was added
+       directly to www. */
+    inputs.file(shrinkScript)
+    outputs.upToDateWhen { false }
+    doFirst {
+        /* A failed copy or trim must not leave an older "fresh" stamp behind. */
+        webAssetsStamp.get().asFile.delete()
+    }
     from(repoRoot) {
         include(
             "index.html",
@@ -17,11 +86,79 @@ val syncWebAssets by tasks.registering(Copy::class) {
             "styles-arcade.css",
             "styles-hollow-home.css",
             "manifest.webmanifest",
-            "icon.svg"
+            "icon.png"
         )
     }
     from(repoRoot.resolve("src")) { into("src") }
+    /* Shipped art and atlas data live in assets/; the WebView only loads files
+       under www/, so the folder is mirrored there like android/build.sh does. */
+    if (repoRoot.resolve("assets").isDirectory) {
+        from(repoRoot.resolve("assets")) {
+            into("assets")
+            /* The generated 512px pack is a local build output (gitignored); it
+               alone is ~750 MB, which turned the release APK into a 1 GB
+               download. The game falls back to the kit sheets without it. */
+            exclude("lumi/hi/**")
+        }
+    }
+    /* The master atlas and its config sit under freebuff/assets/sprite-hollow,
+       so that folder is mirrored too. */
+    if (repoRoot.resolve("freebuff").isDirectory) {
+        from(repoRoot.resolve("freebuff")) { into("freebuff") }
+    }
     into(wwwDir)
+    doLast {
+        /* The 512px pack is excluded above, so the packaged app must not ask for
+           it; keeping the slot list would 404 stage art on tablet-width
+           screens. Emptying it sends those sprites to the 128px kit sheets. */
+        val hiManifest = wwwDir.resolve("src/lumi-hi.js")
+        if (hiManifest.isFile) {
+            hiManifest.writeText("window.LUMI_HI_SLOTS = [];\nwindow.LUMI_MIN_TIER = 128;\nwindow.LUMI_KIT_EXT = 'webp';\n")
+        }
+
+        /* This is part of the Gradle task, not a caller-supplied shell step:
+           a direct :app:assembleRelease must package the same trimmed tree as
+           android/gradle-build.sh. Without this, the source-art sheets add
+           roughly 110 MB to the APK. */
+        val lumi = wwwDir.resolve("assets/lumi")
+        val result = providers.exec {
+            commandLine(System.getenv("PYTHON") ?: "python", shrinkScript.absolutePath, lumi.absolutePath)
+        }.result.get()
+        result.assertNormalExitValue()
+        logger.lifecycle("Trimmed packaged Lumi assets")
+
+        val stamp = webAssetsStamp.get().asFile
+        stamp.parentFile.mkdirs()
+        stamp.writeText(webAssetsFingerprint() + "\n")
+        logger.lifecycle("Staged web assets match the current source fingerprint")
+    }
+}
+
+/* syncWebAssets is forced, but callers can still exclude it with -x. The stamp
+   is written only after a successful copy and trim, so a later source change
+   makes an old staged android/assets/www fail this independent check. */
+val verifyWebAssetsFresh = tasks.register("verifyWebAssetsFresh") {
+    group = "verification"
+    description = "Fails when android/assets/www was not synced from the current web sources."
+    mustRunAfter(syncWebAssets)
+    outputs.upToDateWhen { false }
+    doLast {
+        val stamp = webAssetsStamp.get().asFile
+        if (!stamp.isFile) {
+            throw GradleException(
+                "No web-asset freshness stamp. Run :app:syncWebAssets without -x before packaging."
+            )
+        }
+        val recorded = stamp.readText().trim()
+        val current = webAssetsFingerprint()
+        if (recorded != current) {
+            throw GradleException(
+                "android/assets/www is stale: the web sources changed after the last sync. " +
+                    "Run :app:syncWebAssets without -x before packaging."
+            )
+        }
+        logger.lifecycle("Web assets are fresh (source fingerprint verified)")
+    }
 }
 
 /* The shell build compiles AndroidManifest.xml directly with aapt2, which needs
@@ -54,7 +191,7 @@ tasks.matching { it.name.matches(Regex("process.*MainManifest")) }.configureEach
    including AGP 9's lower-case lintVital tasks, which Gradle validates for an
    implicit dependency on the asset folder. */
 tasks.matching {
-    it.name != "syncWebAssets" &&
+    it.name != "syncWebAssets" && it.name != "verifyWebAssetsFresh" &&
         (it.name.contains("asset", ignoreCase = true) || it.name.contains("lint", ignoreCase = true))
 }.configureEach {
     dependsOn(syncWebAssets)
@@ -68,8 +205,8 @@ android {
         applicationId = "com.spritehollow.game"
         minSdk = 26
         targetSdk = 34
-        versionCode = 193
-        versionName = "4.9.65"
+        versionCode = 200
+        versionName = "4.9.72"
     }
 
     compileOptions {
@@ -111,9 +248,185 @@ android {
     }
 }
 
+private fun ByteArray.containsBytes(needle: ByteArray): Boolean {
+    if (needle.isEmpty()) return true
+    for (start in 0..(size - needle.size)) {
+        var match = true
+        for (offset in needle.indices) {
+            if (this[start + offset] != needle[offset]) {
+                match = false
+                break
+            }
+        }
+        if (match) return true
+    }
+    return false
+}
+
+/* A Gradle build must fail before it can be treated as a release if it is
+   oversized, packages untrimmed Lumi assets, or packages the aapt2-only
+   fallback AuthBridge. verifyWebAssetsFresh separately proves the staged www
+   tree was produced from the current sources, including when syncWebAssets was
+   excluded with -x. */
+val releaseApkMaxBytes = 160L * 1024 * 1024
+
+val releaseSizeReport = tasks.register("releaseSizeReport") {
+    group = "verification"
+    description = "Prints per-category APK size budgets and fails when one is exceeded."
+    dependsOn("packageRelease")
+
+    val apk = layout.buildDirectory.file("outputs/apk/release/app-release.apk")
+    inputs.file(apk)
+    outputs.upToDateWhen { false }
+
+    doLast {
+        val file = apk.get().asFile
+        if (!file.isFile) {
+            throw GradleException("Release APK not found at ${file.path}")
+        }
+        val reportFile = layout.buildDirectory.file("reports/release-size.txt").get().asFile
+        val result = providers.exec {
+            commandLine(
+                System.getenv("PYTHON") ?: "python",
+                apkSizeReportScript.absolutePath,
+                file.absolutePath,
+                "--max-bytes", releaseApkMaxBytes.toString(),
+                "--report", reportFile.absolutePath
+            )
+        }.result.get()
+        if (reportFile.isFile) logger.lifecycle(reportFile.readText().trim())
+        if (result.exitValue != 0) {
+            throw GradleException("Release APK size budgets failed; see the report above.")
+        }
+    }
+}
+
+val verifyReleaseArtifact = tasks.register("verifyReleaseArtifact") {
+    group = "verification"
+    description = "Fails if the release APK is oversized, untrimmed, or packages the fallback AuthBridge."
+    dependsOn("packageRelease", verifyWebAssetsFresh, releaseSizeReport)
+
+    val apk = layout.buildDirectory.file("outputs/apk/release/app-release.apk")
+    inputs.file(apk)
+    outputs.upToDateWhen { false }
+
+    doLast {
+        val file = apk.get().asFile
+        if (!file.isFile) {
+            throw GradleException("Release APK not found at ${file.path}")
+        }
+        if (file.length() > releaseApkMaxBytes) {
+            throw GradleException(
+                "Release APK is ${String.format(Locale.US, "%.1f", file.length() / (1024.0 * 1024.0))} MiB, " +
+                    "over the 160 MiB cap; the packaged www tree was not trimmed. Nothing is releasable."
+            )
+        }
+
+        val fallback = "Google sign-in is not included in this fallback build.".toByteArray(Charsets.UTF_8)
+        val realBridge = "Lcom/google/android/gms/auth/api/signin/GoogleSignIn;".toByteArray(Charsets.UTF_8)
+        val lumiPrefix = "assets/www/assets/lumi/"
+        // Keep in sync with KEEP_ART in android/shrink-lumi-assets.py.
+        val keptArt = setOf("art/puffle-elemental-atlas.png", "art/puffle-master-sheet-64.png")
+        val trimViolations = mutableListOf<String>()
+        var fallbackFound = false
+        var realBridgeFound = false
+        var hiManifestOk = true
+        var kitSheetsWebp = 0
+        var kitThumbsWebp = 0
+        var dexCount = 0
+
+        ZipFile(file).use { zip ->
+            val entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                val entry = entries.nextElement()
+                val name = entry.name
+                if (name.startsWith(lumiPrefix)) {
+                    val rel = name.removePrefix(lumiPrefix)
+                    val first = rel.substringBefore('/')
+                    if (first.endsWith("_lumi") || first == "hi" ||
+                        rel == "preview.png" || rel == "sheet-contact.png" ||
+                        rel.endsWith("sheet@64.png") || rel.endsWith("sheet@32.png") ||
+                        (rel.startsWith("art/") && rel != "art/" && rel !in keptArt)
+                    ) {
+                        trimViolations += name
+                    }
+                    if (rel.startsWith("kits/")) {
+                        val kitParts = rel.split('/')
+                        if (kitParts.size == 3) {
+                            when (kitParts[2]) {
+                                "sheet.png", "thumb.png" -> trimViolations += name
+                                "sheet.webp" -> kitSheetsWebp++
+                                "thumb.webp" -> kitThumbsWebp++
+                            }
+                        }
+                    }
+                }
+                if (!name.startsWith("classes") || !name.endsWith(".dex")) continue
+                dexCount++
+                val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                if (bytes.containsBytes(fallback)) fallbackFound = true
+                if (bytes.containsBytes(realBridge)) realBridgeFound = true
+            }
+
+            val hiManifest = zip.getEntry("assets/www/src/lumi-hi.js")
+            if (hiManifest != null) {
+                val text = zip.getInputStream(hiManifest).use { it.readBytes().toString(Charsets.UTF_8) }
+                hiManifestOk = text.contains("window.LUMI_HI_SLOTS = [];") &&
+                    text.contains("window.LUMI_KIT_EXT = 'webp';")
+            }
+        }
+
+        if (kitSheetsWebp != 84 || kitThumbsWebp != 84) {
+            throw GradleException(
+                "Release APK must contain 84 lossless WebP kit sheets and 84 thumbs; " +
+                    "found ${kitSheetsWebp} sheets and ${kitThumbsWebp} thumbs. " +
+                    "Run :app:syncWebAssets so android/shrink-lumi-assets.py converts them."
+            )
+        }
+        if (trimViolations.isNotEmpty()) {
+            throw GradleException(
+                "Release APK contains ${trimViolations.size} untrimmed Lumi asset(s): " +
+                    "${trimViolations.take(5).joinToString()}. Run :app:syncWebAssets without -x so " +
+                    "android/shrink-lumi-assets.py trims the staged www tree."
+            )
+        }
+        if (!hiManifestOk) {
+            throw GradleException(
+                "Release APK still advertises the 512px Lumi pack; syncWebAssets did not rewrite " +
+                    "assets/www/src/lumi-hi.js."
+            )
+        }
+        if (dexCount == 0) {
+            throw GradleException("Release APK has no classes*.dex; cannot verify AuthBridge")
+        }
+        if (fallbackFound) {
+            throw GradleException(
+                "Release APK contains the fallback AuthBridge; Gradle packaged " +
+                    "android/fallback-src instead of android/src"
+            )
+        }
+        if (!realBridgeFound) {
+            throw GradleException(
+                "Release APK is missing the real Google sign-in bridge " +
+                    "(com.google.android.gms.auth.api.signin.GoogleSignIn)"
+            )
+        }
+        logger.lifecycle(
+            "Release artifact OK: %.1f MiB, trimmed lossless WebP Lumi assets, real AuthBridge present (%d dex file(s))"
+                .format(Locale.US, file.length() / (1024.0 * 1024.0), dexCount)
+        )
+    }
+}
+
+tasks.matching { it.name == "assembleRelease" }.configureEach {
+    dependsOn(verifyReleaseArtifact)
+}
+
 dependencies {
-    implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
-    implementation("com.google.firebase:firebase-auth")
-    // Native Google sign-in for the WebView shell, which Google's JS popup refuses.
+    /* Native Google sign-in for the WebView shell, which Google's JS popup
+       refuses. This is the only native dependency the shell uses: AuthBridge
+       hands the Google ID token to the page, and src/cloud-sync.js exchanges it
+       for a Firebase session with the Firebase web SDK, so no Firebase Android
+       artifact (and no google-services plugin) belongs here. */
     implementation("com.google.android.gms:play-services-auth:21.2.0")
 }

@@ -27,6 +27,24 @@ const EVENT_SPECIES_EXTRA = {
     blurb: 'A round little cub with a furnace for a heart who arrives when the nights turn long.',
     greeting: 'Sit here. You are cold. I have decided you are cold.',
   },
+  orbitotter: {
+    name: 'Orbit Otter', primary: '#8fb8ff', light: '#e4f0ff', deep: '#263a72', accent: '#b18cff',
+    trait: 'Tidal orbit — floats in lazy circles around whoever it likes.', likes: 'Moon Cake',
+    blurb: 'A sleek otter who rides the ring-wakes of distant planets and brings back wet stardust.',
+    greeting: 'I found a new moon. It is small. I named it after you.',
+  },
+  solarmoth: {
+    name: 'Solar Moth', primary: '#ffd166', light: '#fff8dc', deep: '#7a4a08', accent: '#ff8a5c',
+    trait: 'Sun-dusted — its wings store a whole afternoon of light.', likes: 'Honeycomb Cake',
+    blurb: 'A bright moth who crosses the sky at noon and leaves a warm gold trail.',
+    greeting: 'I followed the light here. It was you. Obviously.',
+  },
+  crystalfawn: {
+    name: 'Crystal Fawn', primary: '#b9f5e3', light: '#f0fffa', deep: '#2f6b5f', accent: '#b18cff',
+    trait: 'Prism step — every hoofprint catches a different color.', likes: 'Berry Fizz',
+    blurb: 'A shy fawn with geode antlers who appears where the ground hums with new crystals.',
+    greeting: 'Careful. The moss is singing. It only does that for kind company.',
+  },
 };
 
 const EVENT_GENES_EXTRA = {
@@ -34,14 +52,20 @@ const EVENT_GENES_EXTRA = {
   frostferret: ['Cold Snap', '❄️', 'Needs fade 20% slower and games pay +2 coins.', { needSlow: 0.8, gameCoins: 2 }],
   honeydrone: ['Hive Ledger', '🍯', 'Tasks and check-ins pay +20% coins.', { taskCoins: 2, coins: 1.1 }],
   embercub: ['Hearth Glow', '🔥', 'Bond +15% and cold-weather needs fade slower.', { bond: 1.15, energyDecay: 0.9 }],
+  orbitotter: ['Ring Current', '🪐', 'Planet-gate summons grant +12% XP.', { xp: 1.12 }],
+  solarmoth: ['Sun Store', '☀️', 'Games pay +3 coins and bond gains +10%.', { gameCoins: 3, bond: 1.1 }],
+  crystalfawn: ['Prism Step', '💎', 'Needs fade 10% slower and XP gains +8%.', { needSlow: 0.9, xp: 1.08 }],
 };
 
-const EVENT_PRICES_EXTRA = { lanterncarp: 255, frostferret: 250, honeydrone: 245, embercub: 260 };
+const EVENT_PRICES_EXTRA = { lanterncarp: 255, frostferret: 250, honeydrone: 245, embercub: 260, orbitotter: 275, solarmoth: 270, crystalfawn: 280 };
 const EVENT_HOMES_EXTRA = {
   lanterncarp: ['sakura', 'tide'],
   frostferret: ['frost', 'starlit'],
   honeydrone: ['grove', 'sakura'],
   embercub: ['ember', 'mycelium'],
+  orbitotter: ['tide', 'starlit'],
+  solarmoth: ['grove', 'ember'],
+  crystalfawn: ['frost', 'starlit'],
 };
 const EVENT_HYBRIDS_EXTRA = {
   'lanterncarp+honeydrone': 'Lantern Hive',
@@ -50,6 +74,9 @@ const EVENT_HYBRIDS_EXTRA = {
   'auroraowl+frostferret': 'Polar Ferret',
   'confettigoat+honeydrone': 'Party Hive',
   'lanterncarp+festivalfox': 'Parade Lantern',
+  'orbitotter+lanterncarp': 'Ring Lantern',
+  'solarmoth+honeydrone': 'Sun Hive',
+  'crystalfawn+geodebear': 'Prism Den',
 };
 
 Object.entries(EVENT_SPECIES_EXTRA).forEach(([key, meta]) => {
@@ -104,6 +131,21 @@ if (typeof WEEKEND_ADMIN_EVENTS !== 'undefined') {
       blurb: 'The longest night of the season: warm rewards, slower needs, and an Ember Cub egg.',
       xpMult: 1.4, coins: 360, egg: 'embercub',
     },
+    {
+      key: 'orbit-weekend', name: 'Orbit Weekend', icon: '🪐', color: '#8fb8ff',
+      blurb: 'The Hollow passes through a planet ring: richer XP, portal coins, and an Orbit Otter egg.',
+      xpMult: 1.36, coins: 365, egg: 'orbitotter',
+    },
+    {
+      key: 'sunspot-weekend', name: 'Sunspot Weekend', icon: '☀️', color: '#ffd166',
+      blurb: 'Bright flares over the grove: game coins, extra XP, and a Solar Moth egg.',
+      xpMult: 1.3, coins: 345, egg: 'solarmoth',
+    },
+    {
+      key: 'geode-weekend', name: 'Geode Weekend', icon: '💎', color: '#b9f5e3',
+      blurb: 'New crystals split the earth: gathering luck, extra XP, and a Crystal Fawn egg.',
+      xpMult: 1.34, coins: 355, egg: 'crystalfawn',
+    },
   );
 }
 
@@ -113,6 +155,9 @@ const HOLLOW_FESTIVALS = [
   { key: 'first-snow-fest', name: 'First Snow Festival', icon: '❄️', month: 11, color: '#c2e8f5', species: 'frostferret' },
   { key: 'blossom-fest', name: 'Blossom Festival', icon: '🌸', month: 3, color: '#ffd166', species: 'honeydrone' },
   { key: 'hearth-fest', name: 'Hearth Festival', icon: '🔥', month: 0, color: '#ff8a5c', species: 'embercub' },
+  { key: 'orbit-fest', name: 'Orbit Festival', icon: '🪐', month: 8, color: '#8fb8ff', species: 'orbitotter' },
+  { key: 'sunspot-fest', name: 'Sunspot Festival', icon: '☀️', month: 6, color: '#ffd166', species: 'solarmoth' },
+  { key: 'geode-fest', name: 'Geode Festival', icon: '💎', month: 10, color: '#b9f5e3', species: 'crystalfawn' },
 ];
 
 function festivalForMonth(date = new Date()) {

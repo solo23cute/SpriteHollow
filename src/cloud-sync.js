@@ -316,6 +316,7 @@ async function signOutCloudUser() {
 }
 
 async function uploadSaveToCloud(saveData) {
+  if (typeof savesLocked === 'function' && savesLocked()) return false;
   await initCloudSync();
   const user = firebase.auth().currentUser;
   if (!user) throw new Error('Please sign in with Google first to sync to cloud.');
@@ -349,7 +350,6 @@ async function downloadSaveFromCloud() {
    persistence keeps the write queued even if the tab closes first. */
 const CLOUD_AUTO_KEY = 'sprite-hollow.cloud-auto.v1';
 const CLOUD_PENDING_KEY = 'sprite-hollow.cloud-pending.v1';
-const CLOUD_LOCAL_BACKUP_KEY = 'sprite-hollow.cloud-backup.v1';
 let cloudBackupTimer = 0;
 let cloudSyncing = false;
 
@@ -374,6 +374,7 @@ function setCloudPending(on) {
 }
 
 function scheduleCloudBackup() {
+  if (typeof savesLocked === 'function' && savesLocked()) return;
   if (!cloudAutoEnabled() || !cloudConfigured() || !getCloudUser()) return;
   setCloudPending(true);
   clearTimeout(cloudBackupTimer);
@@ -381,6 +382,7 @@ function scheduleCloudBackup() {
 }
 
 async function flushCloudBackup(force = false) {
+  if (typeof savesLocked === 'function' && savesLocked()) return false;
   if (cloudSyncing) return false;
   if (!cloudConfigured() || !getCloudUser()) return false;
   if (!force && typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -402,9 +404,25 @@ async function flushCloudBackup(force = false) {
   }
 }
 
-/* Newest save wins, and the copy that loses is kept on this device so an
-   accidental overwrite is still recoverable. */
+/* When the chooser is present, divergent saves are shown before either side is
+   replaced. Without it, newest still wins and the losing copy becomes a normal
+   restore point so Hollow Health can show it inside the same recovery budget. */
+function writeCloudRestoreSafetyCopy() {
+  const made = typeof SaveIntegrity !== 'undefined'
+    && SaveIntegrity.createRestorePoint(JSON.stringify(state), 'before cloud restore');
+  if (made) return true;
+  const message = 'the local safety copy could not be written';
+  console.warn('Cloud restore stopped: local safety copy failed');
+  if (typeof setSaveBlocked === 'function') setSaveBlocked('cloud-restore-blocked', message);
+  else if (typeof SaveIntegrity !== 'undefined') {
+    SaveIntegrity.setLastLoad({ status: 'cloud-restore-blocked', message });
+    if (typeof refreshSaveBlockedNotice === 'function') refreshSaveBlockedNotice();
+  }
+  return false;
+}
+
 async function cloudSyncNow() {
+  if (typeof savesLocked === 'function' && savesLocked()) return { action: 'locked' };
   await initCloudSync();
   const user = getCloudUser() || (typeof firebase !== 'undefined' ? firebase.auth().currentUser : null);
   if (!user) return { action: 'signed-out' };
@@ -416,11 +434,34 @@ async function cloudSyncNow() {
   }
   const data = doc.data() || {};
   const remoteStamp = Date.parse(data.updatedAtLocal || '') || 0;
+  if (data.saveData && typeof openSaveConflictChooser === 'function' && typeof SaveCompare !== 'undefined') {
+    let parsed = null;
+    try { parsed = JSON.parse(data.saveData); } catch (err) { parsed = null; }
+    if (parsed && typeof parsed === 'object') {
+      const comparison = SaveCompare.compare(state, parsed);
+      const divergent = comparison.sprites.onlyLeft.length || comparison.sprites.onlyRight.length
+        || comparison.sprites.betterLeft || comparison.sprites.betterRight
+        || comparison.coins.delta !== 0
+        || comparison.unlocks.groups.some((group) => group.onlyLeft.length || group.onlyRight.length);
+      if (divergent) {
+        const applied = await openSaveConflictChooser(parsed, { source: 'cloud save' });
+        if (applied) {
+          if (typeof clearSaveBlocked === 'function') clearSaveBlocked('cloud-restore-blocked');
+          setCloudPending(false);
+          return { action: 'restored', remoteStamp };
+        }
+        return { action: 'kept-local', remoteStamp };
+      }
+    }
+  }
   if (remoteStamp > local + 1500 && data.saveData) {
-    try { localStorage.setItem(CLOUD_LOCAL_BACKUP_KEY, JSON.stringify(state)); } catch (err) { console.warn(err); }
+    /* Restoring replaces the live save. Do not touch it unless the losing
+       local copy is safely on disk first. */
+    if (!writeCloudRestoreSafetyCopy()) return { action: 'safety-copy-failed' };
     const parsed = JSON.parse(data.saveData);
     const applied = typeof applySaveCode === 'function' ? await applySaveCode(parsed) : false;
     if (applied) {
+      if (typeof clearSaveBlocked === 'function') clearSaveBlocked('cloud-restore-blocked');
       setCloudPending(false);
       return { action: 'restored', remoteStamp };
     }

@@ -7,6 +7,13 @@ function paletteLuminance(hex) {
   const channel = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
   return 0.2126 * channel((n >> 16) & 255) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255);
 }
+/* WCAG relative contrast, used only where a palette's own fill has to prove
+   it can be seen against the body it is drawn on. */
+function paletteContrast(a, b) {
+  const x = paletteLuminance(a);
+  const y = paletteLuminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
 /* A handful of shells are nearly black by design (the Master Cheat's galaxy
    body is #2f2a33) and disappear on dark cards. Lift only those, so the body
    and its outline stay readable without repainting the rest of the roster. */
@@ -23,18 +30,116 @@ function liftForDisplay(p) {
   };
 }
 
-function basePalette(sprite) {
+/* ---------- per-chain colourways ---------- */
+/* Every evolution chain gets its own small, deterministic shift of its element
+   palette, so two chains that share an element never render in the same
+   colours. The shift is deliberately gentle (hue ±18°, mild saturation and
+   brightness nudges) so the element still reads at a glance. Custom dyes and
+   named palettes are applied later in basePalette and therefore still win. */
+function chainColourwaySeed(key) {
+  let h = 2166136261;
+  const text = String(key || '');
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h;
+}
+
+function hexToHslComponents(hex) {
+  const raw = String(hex || '').replace('#', '');
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw.padEnd(6, '0').slice(0, 6);
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0));
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+  }
+  return { h, s, l };
+}
+
+function hslComponentsToHex(h, s, l) {
+  const hue = ((h % 360) + 360) % 360 / 360;
+  const sat = Math.max(0, Math.min(1, s));
+  const lum = Math.max(0, Math.min(1, l));
+  const hue2rgb = (p, q, t) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  let r;
+  let g;
+  let b;
+  if (sat === 0) {
+    r = lum; g = lum; b = lum;
+  } else {
+    const q = lum < 0.5 ? lum * (1 + sat) : lum + sat - lum * sat;
+    const p = 2 * lum - q;
+    r = hue2rgb(p, q, hue + 1 / 3);
+    g = hue2rgb(p, q, hue);
+    b = hue2rgb(p, q, hue - 1 / 3);
+  }
+  const to2 = (v) => Math.round(v * 255).toString(16).padStart(2, '0');
+  return `#${to2(r)}${to2(g)}${to2(b)}`.toUpperCase();
+}
+
+function shiftChainHex(hex, way) {
+  if (!way) return hex;
+  const { h, s, l } = hexToHslComponents(hex);
+  /* Near-greys (white ice, pale air) carry no hue to rotate, so they get their
+     own tint instead of a shift that would do nothing. */
+  if (s < 0.14) {
+    const tintHue = (way.seed >>> 3) % 360;
+    /* Keep the original lightness: a near-black or near-white sprite must stay
+       dark or pale, only picking up a hint of its own hue. */
+    return hslComponentsToHex(tintHue, 0.18, Math.min(0.96, Math.max(0.08, l)));
+  }
+  return hslComponentsToHex(h + way.hueShift, s * way.satScale, l * way.lightScale);
+}
+
+function chainColourway(element) {
+  const line = typeof window.puffleEvolutionLine === 'function' ? window.puffleEvolutionLine(element) : null;
+  /* Chained species seed from their chain; species with no chain still get a
+     colourway of their own rather than borrowing the element at face value. */
+  const key = (line && line.key) || String(element || '');
+  if (!key) return null;
+  const seed = chainColourwaySeed(key);
+  return {
+    key,
+    seed,
+    hueShift: (seed % 37) - 18,
+    satScale: 0.9 + ((seed >>> 8) % 13) / 100,
+    lightScale: 0.97 + ((seed >>> 16) % 7) / 100,
+  };
+}
+
+function nativePalette(sprite) {
   const finish = finishOf(sprite);
   if (finish) {
     return { body: finish.body, light: finish.light, deep: finish.deep, accent: finish.accent, belly: finish.belly };
   }
   const el = ELEMENTS[sprite.element] || ELEMENTS.bloom;
+  const way = chainColourway(sprite.element);
   const base = {
-    body: el.primary,
-    light: el.light,
-    deep: el.deep,
-    accent: el.accent,
-    belly: lighten(el.primary, 0.55),
+    body: shiftChainHex(el.primary, way),
+    light: shiftChainHex(el.light, way),
+    deep: shiftChainHex(el.deep, way),
+    accent: shiftChainHex(el.accent, way),
+    belly: lighten(shiftChainHex(el.primary, way), 0.55),
   };
   if (sprite.palette === 'custom' && sprite.custom) {
     return {
@@ -49,7 +154,49 @@ function basePalette(sprite) {
     const p = PALETTES[sprite.palette];
     return { body: p.body, light: p.light, deep: p.deep, accent: p.accent, belly: p.belly };
   }
+  /* Species carry their own palette in the breed record; it has to outrank the
+     element, or every new sprite renders in its starter element's colours. */
+  const breed = sprite && typeof BREEDS !== 'undefined' ? BREEDS[sprite.breed] : null;
+  const speciesPalette = breed && breed.speciesPalette;
+  if (speciesPalette && speciesPalette !== 'native' && PALETTES[speciesPalette]) {
+    /* The breed's own palette wins over the element, so vector art and the
+       painted atlas agree instead of every species turning atlas violet. */
+    const p = PALETTES[speciesPalette];
+    return { body: p.body, light: p.light, deep: p.deep, accent: p.accent, belly: p.belly };
+  }
   return base;
+}
+
+/* A hue shift moves the whole colourway at once. It is applied after every
+   other palette source, so a custom dye, a named palette and a species' own
+   colours all turn together and the look survives personalisation. */
+function rotatePaletteHue(p, degrees) {
+  const deg = Number(degrees) || 0;
+  if (!deg) return p;
+  const turn = (hex) => {
+    const { h, s, l } = hexToHslComponents(hex);
+    return hslComponentsToHex(h + deg, s, l);
+  };
+  return {
+    body: turn(p.body),
+    light: turn(p.light),
+    deep: turn(p.deep),
+    accent: turn(p.accent),
+    belly: turn(p.belly),
+  };
+}
+
+/* A player-picked colour still follows the hue dial: the chosen fur pair turns
+   with the rest of the sprite instead of staying frozen. */
+function rotateHexHue(hex, degrees) {
+  const deg = Number(degrees) || 0;
+  if (!deg || typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  const { h, s, l } = hexToHslComponents(hex);
+  return hslComponentsToHex(h + deg, s, l);
+}
+
+function basePalette(sprite) {
+  return rotatePaletteHue(nativePalette(sprite), sprite && sprite.hue);
 }
 
 function resolvePalette(sprite) {
@@ -64,72 +211,16 @@ function elementOf(sprite) {
 }
 
 function bodyPath(breed) {
-  /* Wave of extra silhouettes: soft cushion, spiked urchin, hanging lantern,
-     long caterpillar and a small cloudlet. */
-  if (breed === 'cushion') return 'M60 34c26 0 42 12 42 27 0 16-17 25-42 25S18 77 18 61c0-15 16-27 42-27Z';
-  if (breed === 'urchin') return 'M60 24c6 0 9 5 12 10 5 1 11-2 14 3 3 6-2 11-2 16 0 5 6 9 3 15-3 6-9 3-14 5-4 2-6 8-12 8-7 0-9-6-13-8-5-2-11 1-14-5-3-6 3-10 3-15 0-5-5-10-2-16 3-5 9-2 14-3 3-5 6-10 11-10Z';
-  if (breed === 'lantern') return 'M60 20c5 0 7 4 8 9 12 4 20 16 20 30 0 19-12 31-28 31S32 78 32 59c0-14 8-26 20-30 1-5 3-9 8-9Z';
-  if (breed === 'caterpillar') return 'M44 30c9 0 14 8 16 16 7-2 13 3 13 10 0 6-4 10-9 11 1 9-5 15-13 15-11 0-19-9-19-20 0-4 1-7 2-10-6-3-8-9-5-15 3-5 9-7 15-7Z';
-  if (breed === 'cloudlet') return 'M60 30c8 0 13 5 15 12 9 1 15 8 15 16 0 10-9 17-20 17H50c-11 0-20-7-20-17 0-8 6-15 15-16 2-7 7-12 15-12Z';
-  if (breed === 'floof') return 'M60 24c5 0 9 3 11 8 7-2 13 2 14 9 2 6-3 10-2 15 1 5 6 9 3 15-3 6-9 4-12 8-4 4-5 10-12 10s-9-6-12-10c-3-4-9-2-12-8-3-6 2-10 3-15 1-5-4-9-2-15 1-7 7-11 14-9 2-5 6-8 11-8Z';
-  if (breed === 'ragfluff') return 'M60 24c6 0 9 4 13 6 5-3 10 0 12 5 3 5 8 7 9 12 1 6-3 10-3 15 0 6 4 10 1 15-3 5-8 4-11 8-3 4-6 10-12 10s-9-6-12-10c-3-4-8-3-11-8-3-5 1-9 1-15 0-5-4-9-3-15 1-5 6-7 9-12 2-5 7-8 12-5 4-2 7-6 13-6Z';
-  /* The puff breeds are deliberately round: one shared silhouette, told apart
-     by ears, horns, halos and fur instead of body shape. */
-  if (['werewolfpuff', 'zombiepuff', 'vampirepuff', 'demonpuff', 'angelpuff', 'frozenpuff',
-    'firedemonpuff', 'frozenangelpuff', 'pufflet', 'mudpuff', 'sparkpuff'].includes(breed)) {
-    return 'M60 24c20 0 36 16 36 38S80 102 60 102 24 84 24 62 40 24 60 24Z';
-  }
-  switch (breed) {
-    case 'sprig':
-      return 'M60 22c17 0 29 15 29 34 0 24-12 42-29 42S31 80 31 56c0-19 12-34 29-34Z';
-    case 'flit':
-      return 'M60 30c17 0 30 14 30 34s-13 33-30 33-30-13-30-33 13-34 30-34Z';
-    case 'horn':
-      return 'M60 28c18 0 31 15 31 35 0 21-13 35-31 35S29 84 29 63c0-20 13-35 31-35Z';
-    case 'bun':
-      return 'M60 31c16 0 27 12 27 30 0 15-4 22-8 29-4 7-11 10-19 10s-15-3-19-10c-4-7-8-14-8-29 0-18 11-30 27-30Z';
-    case 'fin':
-      return 'M60 28c19 0 32 15 32 35 0 21-13 35-32 35S28 84 28 63c0-20 13-35 32-35Z';
-    case 'shell':
-      return 'M60 28c19 0 33 15 33 35 0 15-5 23-10 29-5 6-14 9-23 9s-18-3-23-9c-5-6-10-14-10-29 0-20 14-35 33-35Z';
-    case 'star':
-      return 'M60 24l9 24 25 3-19 17 6 25-21-13-21 13 6-25-19-17 25-3Z';
-    case 'blob':
-      return 'M60 27c19 0 33 13 33 31 0 12-3 18-5 25-2 6-8 11-14 8-5-3-8 3-14 3s-10-6-14-3c-6 3-12-2-14-8-2-7-5-13-5-25 0-18 14-31 33-31Z';
-    case 'wisp':
-      return 'M60 25c18 0 31 13 31 30 0 10-4 16-7 23-3 6-3 12-10 12-5 0-6-5-10-5s-8 6-13 2c-4-3-1-9-3-14-3-8-8-12-8-18 0-17 13-30 30-30Z';
-    case 'orb':
-      return 'M60 25c22 0 36 17 36 40 0 24-15 40-36 40S24 89 24 65c0-23 14-40 36-40Z';
-    case 'lanky':
-      return 'M60 20c14 0 23 12 23 30 0 18-4 29-8 38-3 7-8 12-15 12s-12-5-15-12c-4-9-8-20-8-38 0-18 9-30 23-30Z';
-    case 'chonk':
-      return 'M60 30c25 0 40 15 40 33 0 16-12 27-27 29-6 1-7 5-13 5s-7-4-13-5C32 90 20 79 20 63c0-18 15-33 40-33Z';
-    case 'tuft':
-      return 'M60 23c16 0 27 11 30 26 1 6 5 9 4 16-1 9-9 15-12 22-3 6-11 9-22 9s-19-3-22-9c-3-7-11-13-12-22-1-7 3-10 4-16 3-15 14-26 30-26Z';
-    case 'mochi':
-      return 'M60 34c22 0 38 14 38 30 0 14-10 22-24 24-4 1-9 2-14 2s-10-1-14-2C32 86 22 78 22 64c0-16 16-30 38-30Z';
-    case 'gem':
-      return 'M60 22l26 14v26c0 17-12 28-26 28S34 79 34 62V36Z';
-    case 'tower':
-      return 'M60 18c11 0 18 10 18 24v28c0 16-8 26-18 26s-18-10-18-26V42c0-14 7-24 18-24Z';
-    case 'petal':
-      return 'M60 24c10 0 16 10 17 22 2 16 11 22 11 32 0 13-13 22-28 22s-28-9-28-22c0-10 9-16 11-32 1-12 7-22 17-22Z';
-    case 'cone':
-      return 'M60 20c6 0 9 8 12 20 4 15 10 26 10 34 0 12-10 18-22 18s-22-6-22-18c0-8 6-19 10-34 3-12 6-20 12-20Z';
-    case 'pillow':
-      return 'M60 32c24 0 40 12 40 28 0 15-16 26-40 26S20 75 20 60c0-16 16-28 40-28Z';
-    default:
-    case 'wedge': return 'M60 20c5 0 8 5 11 13 4 10 10 21 15 33 4 10 6 17 6 21 0 6-5 9-12 9H40c-7 0-12-3-12-9 0-4 2-11 6-21 5-12 11-23 15-33 3-8 6-13 11-13Z';
-    case 'pear': return 'M60 22c11 0 19 9 19 21 0 9-4 14-3 19 2 9 12 14 12 25 0 11-11 18-28 18S32 98 32 87c0-11 10-16 12-25 1-5-3-10-3-19 0-12 8-21 19-21Z';
-    case 'pill': return 'M60 22c13 0 21 9 21 22v30c0 13-8 22-21 22s-21-9-21-22V44c0-13 8-22 21-22Z';
-    case 'bean': return 'M60 24c18 0 31 13 31 30 0 12-6 19-6 26 0 10-9 17-20 17-16 0-27-11-27-26 0-9 5-13 5-20 0-15 7-27 17-27Z';
-    case 'diamond': return 'M60 20c3 0 5 1 8 4l17 15c3 3 4 6 2 9L64 93c-2 4-3 5-4 5s-2-1-4-5L33 48c-2-3-1-6 2-9l17-15c3-3 5-4 8-4Z';
-    case 'drop': return 'M60 20c4 0 6 4 9 10 5 10 17 23 17 36 0 17-12 29-26 29S34 83 34 66c0-13 12-26 17-36 3-6 5-10 9-10Z';
-      return 'M60 26c19 0 33 15 33 37 0 22-14 36-33 36S27 85 27 63c0-22 14-37 33-37Z';
-  }
+  /* Kept for older callers that still ask for a breed path. Every breed now
+     returns the same round puffle body as the live renderer. */
+  return 'M60 20c22 0 40 18 40 41s-18 41-40 41-40-18-40-41 18-41 40-41Z';
 }
 
-const STAGE_SCALE = { baby: 0.78, juvenile: 0.9, sprite: 1, youngadult: 1.025, midadult: 1.045, highadult: 1.06, elder: 1.07, ancient: 1.13, sensei: 1.19 };
+/* The signature Sprite Hollow silhouette: a round, furry puffle ball. Every
+   Sprite, Sprite Puffle and guardian wears this exact path. */
+const PUFFLE_BODY_PATH = 'M60 20c22 0 40 18 40 41s-18 41-40 41-40-18-40-41 18-41 40-41Z';
+
+const STAGE_SCALE = { baby: 0.78, juvenile: 0.9, sprite: 1, youngadult: 1.025, midadult: 1.045, highadult: 1.06, elder: 1.07, ancient: 1.12, sensei: 1.12 };
 
 /* Optional silhouette shaping, extra ears, and eye styles. All three are
    per-sprite and default to the breed's own art. */
@@ -149,12 +240,13 @@ const HEAD_SHAPES = {
 };
 const HEAD_SHAPE_KEYS = Object.keys(HEAD_SHAPES);
 
-/* Original body silhouettes, drawn here rather than borrowed from another
-   game's cast. A sprite keeps its breed colours, markings and face; the shape
-   only decides the outline they sit in. Every path covers the face region
-   (roughly x 34-86, y 40-84) so eyes, mouth and cheeks stay inside it. */
+/* One body for the whole roster. The named entries stay as save-compatible
+   aliases, but every one paints the same round puffle outline; breed, family,
+   dye, fur and markings are what make two pets read apart. The common path
+   covers the face region (roughly x 34-86, y 40-84), so every face stays inside
+   the body whatever a saved pet still has in its shape field. */
 const BODY_SHAPES = {
-  breed: { name: 'Breed', icon: '🧬', path: null },
+  breed: { name: 'Round puffle', icon: '🐾', path: 'M60 20c22 0 40 18 40 41s-18 41-40 41-40-18-40-41 18-41 40-41Z' },
   puff: {
     name: 'Puffball', icon: '☁️',
     path: 'M60 24c8 0 13 5 17 10 6-2 13 0 16 6 3 5 2 10 4 15 2 6 4 12 0 17-4 5-10 4-13 9-3 5-9 8-15 8H51c-6 0-12-3-15-8-3-5-9-4-13-9-4-5-2-11 0-17 2-5 1-10 4-15 3-6 10-8 16-6 4-5 9-10 17-10Z',
@@ -232,11 +324,18 @@ const BODY_SHAPES = {
     path: 'M60 22c15 0 26 13 27 32 1 16 1 30-1 39-3 10-13 15-26 15s-23-5-26-15c-2-9-2-23-1-39 1-19 12-32 27-32Z',
   },
 };
+/* Older saves can still name any of the shape aliases above; none of them may
+   change the outline. Normalising the table itself means even code that reads
+   BODY_SHAPES directly (a legacy save, a Studio preview, a generated sheet)
+   gets the same body as every Sprite, Sprite Puffle and guardian. */
+Object.values(BODY_SHAPES).forEach((shape) => { shape.path = PUFFLE_BODY_PATH; });
 const BODY_SHAPE_KEYS = Object.keys(BODY_SHAPES);
 
 function bodyPathFor(sprite) {
-  const shape = BODY_SHAPES[sprite && sprite.shape];
-  return (shape && shape.path) || bodyPath(sprite && sprite.breed);
+  /* Every Sprite, Sprite Puffle and guardian shares this exact round
+     silhouette. Breed, family, dye, fur and markings still supply the colours
+     and surface detail; the shape field is save data only. */
+  return PUFFLE_BODY_PATH;
 }
 
 const EAR_STYLES = {
@@ -270,6 +369,58 @@ Object.assign(EAR_STYLES, {
   petal: { name: 'Petal crown', icon: '🌼' },
 });
 const EAR_STYLE_KEYS = Object.keys(EAR_STYLES);
+
+/* Round puffle wings. Every type is built from circles and soft ellipses, so a
+   wing never breaks the round silhouette. Colours come from the sprite palette
+   unless the player picks a wing colour of their own. */
+const WING_STYLES = {
+  none: { name: 'No wings', icon: '🚫' },
+  round: { name: 'Round', icon: '⚪' },
+  butterfly: { name: 'Butterfly', icon: '🦋' },
+  fairy: { name: 'Fairy', icon: '🧚' },
+  bat: { name: 'Bat', icon: '🦇' },
+  leaf: { name: 'Leaf', icon: '🍃' },
+  cloud: { name: 'Cloud', icon: '☁️' },
+};
+const WING_STYLE_KEYS = Object.keys(WING_STYLES);
+
+function wingMarkup(style, c, sprite) {
+  const key = WING_STYLES[style] ? style : 'round';
+  if (!sprite || key === 'none') return '';
+  const picked = sprite.wingColor && /^#[0-9a-f]{6}$/i.test(sprite.wingColor) ? sprite.wingColor : null;
+  /* A chosen wing colour still turns with the sprite's hue dial. */
+  const own = picked ? rotateHexHue(picked, sprite.hue) : null;
+  const fill = own || c.light;
+  const fill2 = own ? mix(own, '#ffffff', 0.35) : c.accent;
+  const rim = mix(own || c.deep, '#1a1030', 0.25);
+  const shade = mix(fill, c.deep, 0.3);
+  const spot = mix(fill2, '#ffffff', 0.45);
+  /* Wing lobes sit 4 units inward, so the outer edge still fits the 120 frame
+     when the largest stages scale the whole drawing by 1.19 around (60,70). */
+  const sides = (inner) => `<g transform="translate(6 0)">${inner}</g><g transform="translate(120 0) scale(-1 1)"><g transform="translate(6 0)">${inner}</g></g>`;
+  if (key === 'butterfly') {
+    const lobe = `<circle cx="24" cy="52" r="15" fill="${fill}" stroke="${rim}" stroke-width="1.3"/><circle cx="26" cy="52" r="7" fill="${fill2}" opacity=".85"/><circle cx="24" cy="78" r="10" fill="${fill2}" stroke="${rim}" stroke-width="1.3"/><circle cx="21" cy="50" r="3" fill="${spot}" opacity=".9"/>`;
+    return `<g class="sprite-wings" pointer-events="none">${sides(lobe)}</g>`;
+  }
+  if (key === 'fairy') {
+    const lobe = `<circle cx="23" cy="50" r="14" fill="${fill}" opacity=".92" stroke="${rim}" stroke-width="1.2"/><circle cx="23" cy="50" r="6" fill="${fill2}" opacity=".55"/><circle cx="31" cy="66" r="9" fill="${fill}" opacity=".85" stroke="${rim}" stroke-width="1.1"/><path d="M23 36v28M9 50h28" stroke="${spot}" stroke-width="1" opacity=".7"/>`;
+    return `<g class="sprite-wings" pointer-events="none">${sides(lobe)}</g>`;
+  }
+  if (key === 'bat') {
+    const lobe = `<path d="M52 44c-9-9-21-9-28-2-6 5-14 9-16 16-2 6 4 10 10 10 5 0 9-3 13-6 5-4 11-6 16-6 4 0 7-3 5-12Z" fill="${fill}" stroke="${rim}" stroke-width="1.3"/><circle cx="15" cy="50" r="4" fill="${fill2}"/><circle cx="28" cy="42" r="3" fill="${fill2}" opacity=".8"/>`;
+    return `<g class="sprite-wings" pointer-events="none">${sides(lobe)}</g>`;
+  }
+  if (key === 'leaf') {
+    const lobe = `<path d="M54 48c-12-14-30-16-38-6-7 9 2 26 18 30 12 3 20-4 20-24Z" fill="${fill}" stroke="${rim}" stroke-width="1.3"/><path d="M20 46c6 8 14 16 22 22" stroke="${spot}" stroke-width="1.6" fill="none" opacity=".85"/>`;
+    return `<g class="sprite-wings" pointer-events="none">${sides(lobe)}</g>`;
+  }
+  if (key === 'cloud') {
+    const lobe = `<g fill="${fill}" stroke="${rim}" stroke-width="1.2"><circle cx="20" cy="56" r="12"/><circle cx="30" cy="46" r="9"/><circle cx="32" cy="62" r="10"/></g><circle cx="19" cy="55" r="4" fill="${spot}" opacity=".7"/>`;
+    return `<g class="sprite-wings" pointer-events="none">${sides(lobe)}</g>`;
+  }
+  const lobe = `<circle cx="29" cy="56" r="17" fill="${fill}" stroke="${rim}" stroke-width="1.4"/><circle cx="29" cy="56" r="10" fill="${fill2}" opacity=".75"/><circle cx="26" cy="50" r="3.4" fill="${spot}"/><path d="M29 39a17 17 0 0 0 0 34" stroke="${shade}" stroke-width="1.4" fill="none" opacity=".5"/>`;
+  return `<g class="sprite-wings" pointer-events="none">${sides(lobe)}</g>`;
+}
 
 const ARM_STYLES = {
   none: { name: 'No arms', icon: '🚫' },
@@ -351,6 +502,246 @@ const HAIR_STYLES = {
   topknot: { name: 'Top knot', icon: '🎀' },
 };
 const HAIR_STYLE_KEYS = Object.keys(HAIR_STYLES);
+
+/* Fur coats. Each style hugs the body outline, so it reads as a puffle coat on
+   the round ball and on every other body type the Studio offers. */
+const FUR_STYLES = {
+  puffle: { name: 'Puffle fluff', icon: '🐾' },
+  cloud: { name: 'Cloud curl', icon: '☁️' },
+  tufty: { name: 'Short tufts', icon: '🌿' },
+  silky: { name: 'Silky', icon: '✨' },
+  shaggy: { name: 'Shaggy', icon: '🧸' },
+  curly: { name: 'Curly bobble', icon: '🌀' },
+  speckled: { name: 'Speckled', icon: '🔸' },
+  plush: { name: 'Plush', icon: '🧶' },
+  wavy: { name: 'Wavy', icon: '🌊' },
+  smooth: { name: 'Smooth', icon: '⚪' },
+  ultra: { name: 'Ultra fluff', icon: '☁️' },
+  dream: { name: 'Dream nebula', icon: '✨' },
+};
+const FUR_STYLE_KEYS = Object.keys(FUR_STYLES);
+const FUR_COVER_DEFAULT = 65;
+
+function furMarkup(style, body, c, clipId, sprite, view, expr) {
+  const key = FUR_STYLES[style] ? style : 'puffle';
+  if (!body || key === 'smooth') return '';
+  /* Ultra and dream coats push past the Sprite Puffle into cloud-creature
+     territory: the body all but disappears under layered fluff. */
+  const ultra = key === 'ultra' || key === 'dream';
+  const dream = key === 'dream';
+  /* Coverage dial: 0 is a light coat, 100 a shaggy one. It scales tuft
+     thickness, tuft size, and how much of the body the coat fills. */
+  const coverRaw = sprite && sprite.furCover !== null && sprite.furCover !== undefined ? Number(sprite.furCover) : FUR_COVER_DEFAULT;
+  const cover = Math.max(0, Math.min(100, Number.isFinite(coverRaw) ? coverRaw : FUR_COVER_DEFAULT)) / 100;
+  /* The Sprite Puffle silhouette carries 30-40% more volume than the old
+     coat; the ultra and dream coats go far past that. */
+  const tuftScale = (0.55 + cover * 0.7) * (ultra ? 1.92 : 1.32);
+  const circleScale = (0.7 + cover * 0.45) * (ultra ? 1.3 : 1);
+  const washOpacity = (0.02 + cover * 0.1).toFixed(2);
+  const tuftBase = 0.05 + cover * 0.13;
+  const ring = (width, dash, color, opacity, offset) => `<path d="${body}" fill="none" stroke="${color}" stroke-width="${(width * tuftScale).toFixed(2)}"${dash ? ` stroke-dasharray="${dash}"` : ''}${offset ? ` stroke-dashoffset="${offset}"` : ''} stroke-linecap="round" opacity="${opacity}"/>`;
+  /* Multi-colour fur: every coat is built from the sprite's own light, accent
+     and deep tones plus a pale tip, so a custom dye or hue turn colours the
+     whole coat. Alternating tufts sit half a dash apart, giving two-tone tips
+     around the outline. */
+  /* A player-chosen fur pair replaces the palette tints, so the coat can be
+     coloured independently of the body. */
+  const ownTip = sprite && typeof sprite.furTip === 'string' && /^#[0-9a-f]{6}$/i.test(sprite.furTip) ? sprite.furTip : null;
+  const ownAccent = sprite && typeof sprite.furAccent === 'string' && /^#[0-9a-f]{6}$/i.test(sprite.furAccent) ? sprite.furAccent : null;
+  const spin = (hex) => rotateHexHue(hex, sprite && sprite.hue);
+  const tip = ownTip ? spin(ownTip) : mix(c.light, '#ffffff', 0.5);
+  const alt = ownAccent ? spin(ownAccent) : mix(c.accent, c.light, 0.38);
+  const two = (width, dash, period, a, b, opA) => ring(width, dash, a, opA) + ring(width, dash, b, '.9', (period / 2).toFixed(2));
+  const halo = (width, gap) => ring(width, `0.5 ${gap}`, tip, '.26') + ring(width * 0.72, `0.5 ${gap}`, alt, '.2', ((gap + 0.5) / 2).toFixed(2));
+  const mintSoft = mix(tip, '#7fd6ad', 0.76);
+  const lilacSoft = mix(tip, '#a98fe0', 0.8);
+  const creamHi = mix(tip, '#ffffff', 0.4);
+  /* One curl: a round lock with a mint underside, a lavender shadow and a
+     white top highlight. Stacking these gives the coat real scalloped locks
+     instead of a smooth pale ring. */
+  const curl = (x, y, r, fill, rot = 0) => `<g transform="rotate(${rot.toFixed(1)} ${x.toFixed(2)} ${y.toFixed(2)})">
+      <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${r.toFixed(2)}" fill="${fill}" stroke="${mix(c.accent, c.deep, 0.28)}" stroke-width="1.05"/>
+      <path d="M${(x - r * 0.74).toFixed(2)} ${(y + r * 0.16).toFixed(2)}a${(r * 0.84).toFixed(2)} ${(r * 0.84).toFixed(2)} 0 0 0 ${(r * 0.9).toFixed(2)} ${(r * 0.42).toFixed(2)}" fill="none" stroke="${mintSoft}" stroke-width="${(r * 0.3).toFixed(2)}" stroke-linecap="round" opacity=".5"/>
+      <path d="M${(x - r * 0.52).toFixed(2)} ${(y + r * 0.52).toFixed(2)}a${(r * 0.62).toFixed(2)} ${(r * 0.62).toFixed(2)} 0 0 0 ${(r * 0.8).toFixed(2)} ${(-r * 0.16).toFixed(2)}" fill="none" stroke="${lilacSoft}" stroke-width="${(r * 0.22).toFixed(2)}" stroke-linecap="round" opacity=".55"/>
+      <path d="M${(x + r * 0.04).toFixed(2)} ${(y + r * 0.08).toFixed(2)}c${(r * 0.44).toFixed(2)} ${(-r * 0.2).toFixed(2)} ${(r * 0.6).toFixed(2)} ${(r * 0.2).toFixed(2)} ${(r * 0.22).toFixed(2)} ${(r * 0.46).toFixed(2)}c${(-r * 0.32).toFixed(2)} ${(r * 0.24).toFixed(2)} ${(-r * 0.64).toFixed(2)} ${(-r * 0.04).toFixed(2)} ${(-r * 0.42).toFixed(2)} ${(-r * 0.34).toFixed(2)}" fill="none" stroke="${lilacSoft}" stroke-width="${(r * 0.16).toFixed(2)}" stroke-linecap="round" opacity=".8"/>
+      <path d="M${(x - r * 0.46).toFixed(2)} ${(y - r * 0.36).toFixed(2)}a${(r * 0.62).toFixed(2)} ${(r * 0.62).toFixed(2)} 0 0 1 ${(r * 0.58).toFixed(2)} ${(-r * 0.04).toFixed(2)}" fill="none" stroke="#ffffff" stroke-width="${(r * 0.13).toFixed(2)}" stroke-linecap="round" opacity=".6"/>
+    </g>`;
+  /* Full-body coat: a soft wash and scattered hairy circles clipped to the
+     silhouette, so the fur covers every body type and every body shape. The
+     tuft rings above it are the outer layer of the same coat. */
+  const furCircles = [
+    [40, 40, 11], [62, 34, 12], [84, 44, 10], [30, 58, 12], [54, 54, 13],
+    [78, 60, 12], [42, 74, 12], [66, 72, 13], [88, 78, 10], [26, 80, 10],
+    [58, 90, 11], [80, 92, 9], [34, 96, 8], [92, 96, 8], [60, 104, 8],
+  ];
+  const furDots = [
+    [46, 46, 3.4], [70, 42, 3], [58, 64, 3.6], [34, 68, 3], [82, 70, 3.2],
+    [48, 86, 3.4], [72, 84, 3], [62, 100, 3], [38, 54, 2.6], [88, 58, 2.6],
+  ];
+  const texture = clipId
+    ? `<g class="fur-coat" clip-path="url(#${clipId})" pointer-events="none">
+        <ellipse cx="60" cy="64" rx="42" ry="45" fill="${tip}" opacity="${washOpacity}"/>
+        <g>${furCircles.slice(0, Math.round(4 + cover * 14)).map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${(r * circleScale).toFixed(1)}" fill="${i % 2 ? alt : tip}" stroke="${alt}" stroke-width=".7" opacity="${(tuftBase + (i % 3) * 0.04).toFixed(2)}"/>`).join('')}</g>
+        <g fill="${alt}">${furDots.slice(0, Math.round(cover * 10)).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${(r * circleScale).toFixed(1)}" opacity="${(0.08 + cover * 0.12).toFixed(2)}"/>`).join('')}</g>
+      </g>`
+    : '';
+  /* Layered rounded tufts: crown, cheeks, chest, paws and tail. Soft circles
+     over the coat, never spikes, so the silhouette stays huggable. */
+  const puff = (x, y, r, op, fill = tip) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${alt}" stroke-width="1" opacity="${op}"/>`;
+  /* Ultra and dream wear a pile of separate curls: a scalloped cream outer
+     ring, a pastel mint/lavender underlayer and a few crown and hem locks, so
+     the coat reads as stacked curls instead of one smooth pale disc. */
+  const ultraCurls = ultra ? `<g class="ultra-curls">
+      ${Array.from({ length: 11 }, (_, i) => {
+        const a = ((-90 + i * (360 / 11)) * Math.PI) / 180;
+        const r = (10.8 + (i % 4) * 1.1) * (0.9 + cover * 0.18);
+        const fill = i % 4 === 0 ? creamHi : i % 4 === 2 ? mix(tip, lilacSoft, 0.42) : tip;
+        return curl(60 + Math.cos(a) * 33 + (i % 2 ? 1.6 : -1.6), 62 + Math.sin(a) * 35, r, fill, i % 2 ? 9 : -9);
+      }).join('')}
+      ${Array.from({ length: 8 }, (_, i) => {
+        const a = ((-67.5 + i * 45) * Math.PI) / 180;
+        return curl(60 + Math.cos(a) * 26, 62 + Math.sin(a) * 28, 8.8, mix(tip, i % 2 ? mintSoft : lilacSoft, 0.52), i % 2 ? -12 : 12);
+      }).join('')}
+      ${curl(50, 24, 8.2, creamHi, -14)}${curl(69, 22, 9, tip, 10)}
+      ${curl(45, 108, 6.4, tip, 8)}${curl(75, 108, 6.4, tip, -8)}${curl(60, 111, 6, creamHi, 0)}
+    </g>` : '';
+  const puffs = ultra ? '' : `<g class="puff-tufts" pointer-events="none">
+      ${puff(46, 27, 7.4, '.95')}${puff(60, 23, 8.4, '.97')}${puff(74, 27, 7.4, '.95')}
+      ${puff(32, 80, 8.6, '.92')}${puff(88, 80, 8.6, '.92')}
+      ${puff(60, 95, 8.2, '.92')}
+      ${puff(45, 106, 5.4, '.88')}${puff(75, 106, 5.4, '.88')}
+      ${view === 'side' || view === 'back' ? puff(22, 88, 7.6, '.9') : ''}
+    </g>`;
+  let coat = '';
+  if (key === 'puffle') coat = halo(19, 9.6) + two(12.5, '0.5 7.4', 7.9, c.light, alt, '.99') + ring(5, '0.4 7.4', c.deep, '.4', '1.9');
+  else if (key === 'cloud') coat = halo(21, 13) + two(14.5, '0.5 10.4', 10.9, c.light, alt, '.98') + ring(5.4, '0.6 10.4', c.deep, '.32', '2.6');
+  else if (key === 'tufty') coat = halo(18, 9) + two(12.6, '3 6.6', 9.6, c.light, alt, '.99') + ring(4.2, '2.8 6.8', c.deep, '.34', '1.6');
+  else if (key === 'silky') coat = ring(12, '', alt, '.32') + ring(6.8, '', c.light, '.96') + ring(3, '10 18', tip, '.55', '4') + ring(2, '', c.deep, '.36');
+  else if (key === 'shaggy') coat = halo(22, 12) + two(19, '1.6 5.8', 7.4, c.light, alt, '.92') + ring(7, '1.2 6', c.deep, '.26', '2.4');
+  else if (key === 'curly') coat = halo(18, 11) + two(11.2, '0.5 8.6', 9.1, c.light, alt, '.99') + ring(4.8, '0.5 8.6', c.deep, '.3', '2.2');
+  else if (key === 'speckled') {
+    /* A thick dotted rim plus flecks inside the coat in three tones. */
+    const dots = [[34, 42], [50, 32], [68, 40], [84, 52], [40, 58], [58, 50], [78, 66], [30, 74], [50, 82], [72, 84], [90, 74], [60, 94], [44, 36], [74, 34], [62, 62], [36, 88], [82, 88], [56, 44], [66, 76], [42, 68]];
+    const speckles = clipId ? `<g clip-path="url(#${clipId})" opacity=".7">${dots.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${(1.2 + (i % 3) * 0.7).toFixed(1)}" fill="${i % 3 === 0 ? tip : i % 3 === 1 ? alt : c.light}"/>`).join('')}</g>` : '';
+    coat = halo(19, 8.4) + two(10, '0.5 4.9', 5.4, c.light, alt, '.97') + ring(4, '0.5 4.9', c.deep, '.3', '1.5') + speckles;
+  } else if (key === 'plush') {
+    /* A wide velvet halo around a neat clipped edge rather than spikes. */
+    coat = ring(21, '', alt, '.42') + ring(13, '', tip, '.34') + two(11, '0.5 6.6', 7.1, c.light, alt, '.99') + ring(4.4, '0.5 6.6', c.deep, '.3', '1.8');
+  } else if (key === 'wavy') {
+    /* Two offset scalloped rings weave along the outline like combed waves. */
+    coat = halo(20, 10) + two(10, '3.6 3.4', 7, c.light, alt, '.99') + ring(5.2, '3.6 3.4', c.deep, '.38', '3.5') + ring(2.2, '3.2 3.8', tip, '.6', '1.7');
+  }
+  /* Woodland sparkle dust for the ultra coat; the dream coat wears stars. */
+  const magic = ultra ? `<g class="puff-magic" pointer-events="none" fill="${tip}" opacity=".9">
+      ${dream
+        ? `<path d="M16 44l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8Z"/><path d="M101 30l1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4 4-1.4Z"/><path d="M104 74l1.2 3.4 3.4 1.2-3.4 1.2-1.2 3.4-1.2-3.4-3.4-1.2 3.4-1.2Z"/>`
+        : `<circle cx="20" cy="48" r="2"/><circle cx="99" cy="62" r="1.7"/><circle cx="88" cy="20" r="1.4"/><circle cx="31" cy="22" r="1.6"/>`}
+    </g>` : '';
+  const mood = expr === 'sleep' ? ' is-asleep' : (expr === 'happy' || expr === 'eat' || expr === 'love') ? ' is-puffy' : '';
+  return `<g class="starlit-fluff${mood}" pointer-events="none">${texture}${ultraCurls}${puffs}${coat}${magic}</g>`;
+}
+
+/* Soft fluff brows and a tiny button nose peeking through the coat. */
+function puffleFaceMarkup(c, sprite) {
+  if (!sprite || sprite.fur === 'smooth') return '';
+  const brow = `<g stroke="${c.light}" stroke-width="3.4" stroke-linecap="round" fill="none" opacity=".95"><path d="M38 46c4-3 9-3 13 0"/><path d="M69 46c4-3 9-3 13 0"/></g>`;
+  const nose = !sprite.nose || sprite.nose === 'none'
+    ? `<ellipse cx="60" cy="73" rx="3.1" ry="2.4" fill="${c.deep}" opacity=".72"/>`
+    : '';
+  return `<g class="puffle-face" pointer-events="none">${brow}${nose}</g>`;
+}
+
+/* One oversized forelock droops over an eye on the ultra coats. */
+function ultraForelockMarkup(c) {
+  return `<g class="ultra-forelock" pointer-events="none">
+      <path d="M31 45c2-9 12-15 21-13 6 1 8 5 5 8-3 3-9 2-13 4-4 2-6 5-7 9-2 4-7 4-9 1-1-2-1-5 3-9Z" fill="${mix(c.light, '#ffffff', 0.55)}" stroke="${mix(c.accent, c.deep, 0.3)}" stroke-width=".9" opacity=".97"/>
+    </g>`;
+}
+
+/* The ultra tail is a second body: a chain of cloud lobes curving down the
+   right side, so it keeps its own silhouette clear of the coat. The dream
+   coat fills the same lobes with a nebula and a small constellation. */
+function ultraTailMarkup(c, dream, id) {
+  const rim = mix(c.deep, c.accent, 0.26);
+  const base = dream ? `url(#neb-${id})` : mix(c.accent, '#ffffff', 0.38);
+  const under = dream ? mix(c.accent, c.deep, 0.45) : mix(c.deep, c.accent, 0.32);
+  const star = (x, y, r) => `<path d="M${x} ${(y - r).toFixed(2)}l${(r * 0.42).toFixed(2)} ${(r * 0.9).toFixed(2)}${(r * 0.9).toFixed(2)} ${(r * 0.34).toFixed(2)}-${(r * 0.9).toFixed(2)} ${(r * 0.34).toFixed(2)}-${(r * 0.42).toFixed(2)} ${(r * 0.9).toFixed(2)}-${(r * 0.42).toFixed(2)}-${(r * 0.9).toFixed(2)}-${(r * 0.9).toFixed(2)}-${(r * 0.34).toFixed(2)}${(r * 0.9).toFixed(2)}-${(r * 0.34).toFixed(2)}Z" fill="#fff" opacity=".92"/>`;
+  const lobe = (x, y, r) => `<g>
+      <circle cx="${x}" cy="${y}" r="${r}" fill="${base}" stroke="${rim}" stroke-width="1.3" opacity=".98"/>
+      <path d="M${(x - r * 0.62).toFixed(2)} ${(y + r * 0.24).toFixed(2)}a${(r * 0.78).toFixed(2)} ${(r * 0.78).toFixed(2)} 0 0 0 ${(r * 0.9).toFixed(2)} ${(r * 0.3).toFixed(2)}" fill="none" stroke="${under}" stroke-width="${(r * 0.26).toFixed(1)}" stroke-linecap="round" opacity=".55"/>
+      <path d="M${(x - r * 0.4).toFixed(2)} ${(y - r * 0.34).toFixed(2)}a${(r * 0.62).toFixed(2)} ${(r * 0.62).toFixed(2)} 0 0 1 ${(r * 0.58).toFixed(2)} ${(-r * 0.02).toFixed(2)}" fill="none" stroke="#ffffff" stroke-width="${(r * 0.12).toFixed(1)}" stroke-linecap="round" opacity=".5"/>
+    </g>`;
+  const stars = dream
+    ? `${star(112, 58, 1.9)}${star(104, 68, 1.3)}${star(116, 88, 1.6)}${star(99, 98, 1.2)}${star(92, 110, 1.4)}
+       <path d="M104 68L112 58L116 88L99 98" stroke="#ffffff" stroke-width=".5" fill="none" opacity=".35" stroke-linejoin="round"/>`
+    : `<g fill="${mix(c.light, '#ffffff', 0.5)}" opacity=".7"><circle cx="112" cy="62" r="1.7"/><circle cx="108" cy="92" r="1.4"/><circle cx="101" cy="108" r="1.5"/></g>`;
+  return `<g class="ultra-tail" pointer-events="none">
+      ${lobe(95, 58, 11)}${lobe(106, 65, 10)}${lobe(110, 78, 9)}${lobe(106, 92, 10)}${lobe(96, 103, 11)}
+      ${stars}
+    </g>`;
+}
+
+/* A single giant curl sweeps around the right hip, so the tail keeps a
+   readable outline even where the coat would otherwise swallow it. */
+function ultraTailTipMarkup(c, dream, id) {
+  const rim = mix(c.deep, c.accent, 0.26);
+  const base = dream ? `url(#neb-${id})` : mix(c.accent, '#ffffff', 0.35);
+  const mint = mix(base, '#7fd6ad', 0.45);
+  const lilac = mix(c.accent, c.deep, 0.32);
+  const stars = dream
+    ? `<g fill="#fff" opacity=".9"><circle cx="104" cy="84" r="1.4"/><circle cx="110" cy="98" r="1.1"/><circle cx="97" cy="106" r="1"/></g>`
+    : '';
+  return `<g class="ultra-tail-tip" pointer-events="none">
+      <path d="M80 82c6-6 16-7 24-2 8 5 12 15 9 24-3 8-12 13-20 10-6-2-9-8-7-13 2-4 7-5 10-2 3 2 3 6 1 8Z" fill="${base}" opacity=".99"/>
+      <path d="M80 82c6-6 16-7 24-2 8 5 12 15 9 24-3 8-12 13-20 10" fill="none" stroke="${rim}" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M83 94c2-9 11-15 20-13" fill="none" stroke="${mint}" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+      <path d="M92 104c-4-2-5-7-2-10 3-3 8-2 9 2 1 3-1 6-4 6" fill="none" stroke="${lilac}" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>
+      <path d="M84 86c5-4 12-5 18-2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity=".6"/>
+      ${stars}
+    </g>`;
+}
+
+/* Ancient Dream leaves a trail of constellation dots behind it. The dots
+   pulse in sequence so the trail reads as fresh starlight, not a static decal. */
+function dreamTrailMarkup(c) {
+  const star = (x, y, r, cls) => `<path class="dream-star ${cls}" d="M${x} ${(y - r).toFixed(2)}l${(r * 0.5).toFixed(2)} ${(r * 0.9).toFixed(2)}${(r * 0.9).toFixed(2)} ${(r * 0.5).toFixed(2)}-${(r * 0.9).toFixed(2)} ${(r * 0.5).toFixed(2)}-${(r * 0.5).toFixed(2)} ${(r * 0.9).toFixed(2)}-${(r * 0.5).toFixed(2)}-${(r * 0.9).toFixed(2)}-${(r * 0.9).toFixed(2)}-${(r * 0.5).toFixed(2)}${(r * 0.9).toFixed(2)}-${(r * 0.5).toFixed(2)}Z" fill="${c.light}"/>`;
+  return `<g class="dream-trail" pointer-events="none">
+      <path class="trail-line" d="M21 99L11 91L4 81L12 72L4 63" stroke="${mix(c.light, '#ffffff', 0.4)}" stroke-width=".7" fill="none" opacity=".22"/>
+      ${star(21, 99, 2.6, 't1')}${star(11, 91, 2.1, 't2')}${star(4, 81, 1.7, 't3')}${star(12, 72, 1.9, 't4')}${star(4, 63, 1.4, 't5')}
+    </g>`;
+}
+
+/* Napping props: a blanket tucked around the body and drifting Z's. */
+function napPropsMarkup(c) {
+  const cloth = mix(c.accent, c.light, 0.42);
+  return `<g class="sleep-props" pointer-events="none">
+      <path class="nap-blanket" d="M25 90c9-6 22-9 35-9s26 3 35 9c5 3 7 7 7 11 0 4-3 7-7 7H25c-4 0-7-3-7-7 0-4 2-8 7-11Z" fill="${cloth}" stroke="${c.deep}" stroke-width="1.2" opacity=".95"/>
+      <path d="M31 97c11-4 21-5 29-5s18 1 29 5" stroke="#fff" stroke-width="2.2" fill="none" opacity=".5" stroke-linecap="round"/>
+      <path class="nap-z nap-z1" d="M86 42h9l-9 8h9" stroke="${c.light}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="nap-z nap-z2" d="M98 31h6.5l-6.5 5.6h6.5" stroke="${c.light}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+      <circle class="nap-star" cx="28" cy="42" r="1.6" fill="${c.light}" opacity=".8"/>
+    </g>`;
+}
+
+/* Hair covers the body as a soft undercoat too: tufts and strands clipped to
+   the silhouette, with the chosen hair style layered on top of it. */
+function hairCoverMarkup(body, clipId, c) {
+  if (!body || !clipId) return '';
+  return `<g class="hair-coat" clip-path="url(#${clipId})" pointer-events="none">
+      <g fill="${c.body}" opacity=".3">
+        <circle cx="34" cy="48" r="10"/><circle cx="52" cy="40" r="11"/><circle cx="70" cy="38" r="11"/><circle cx="88" cy="50" r="9"/>
+        <circle cx="44" cy="66" r="11"/><circle cx="62" cy="64" r="12"/><circle cx="80" cy="70" r="10"/>
+        <circle cx="54" cy="86" r="10"/><circle cx="72" cy="90" r="9"/><circle cx="60" cy="102" r="8"/>
+      </g>
+      <g stroke="${c.deep}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".32">
+        <path d="M30 40c6 14 4 30 2 42"/><path d="M46 32c5 16 3 34 1 48"/><path d="M62 30c5 18 3 36 1 50"/>
+        <path d="M78 34c4 16 2 32 0 46"/><path d="M92 42c3 12 1 26-1 38"/>
+      </g>
+      <g stroke="${c.light}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".5">
+        <path d="M38 46c5 12 4 26 2 38"/><path d="M54 40c4 14 3 28 1 42"/><path d="M70 38c4 16 2 30 1 44"/><path d="M86 46c3 12 2 24 0 34"/>
+      </g>
+    </g>`;
+}
 
 function hairMarkup(style, c) {
   if (!style || style === 'none') return '';
@@ -467,6 +858,7 @@ const HAT_STYLES = {
   crown: { name: 'Crown', icon: '👑' },
   beanie: { name: 'Beanie', icon: '🧶' },
   bow: { name: 'Bow', icon: '🎀' },
+  leafcrown: { name: 'Crystal leaf crown', icon: '👑' },
   headphones: { name: 'Headphones', icon: '🎧' },
   cap: { name: 'Cap', icon: '🧢' },
   wizard: { name: 'Wizard hat', icon: '🧙' },
@@ -475,6 +867,17 @@ const HAT_STYLE_KEYS = Object.keys(HAT_STYLES);
 
 function hatMarkup(style, c) {
   if (!style || style === 'none') return '';
+  /* Royal Puffle: a crown of enchanted crystal leaves. */
+  if (style === 'leafcrown') {
+    return `<g class="hat-leafcrown" stroke="${c.deep}" stroke-width="1.1" stroke-linejoin="round">
+      <path d="M43 28 L49 15 L55 28 Z" fill="${c.accent}" opacity=".95"/>
+      <path d="M54 27 L60 9 L66 27 Z" fill="${c.light}"/>
+      <path d="M65 28 L71 15 L77 28 Z" fill="${c.accent}" opacity=".95"/>
+      <path d="M42 27 H78" stroke="${c.light}" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="49" cy="20" r="1.4" fill="#ffffff" opacity=".85"/>
+      <circle cx="71" cy="20" r="1.4" fill="#ffffff" opacity=".85"/>
+    </g>`;
+  }
   if (style === 'crown') {
     return `<g stroke="${c.deep}" stroke-width="1.1">
       <path d="M44 36l-4-16 10 7 10-11 10 11 10-7-4 16Z" fill="${c.accent}"/>
@@ -1695,7 +2098,7 @@ function elementFeature(sprite, c) {
       <path d="M60 29c0-8 0-12 1-16" stroke="${c.deep}" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M61 17c-7-6-14-2-12 4 2 4 8 5 12 2Z" fill="${c.accent}"/>
       <path d="M61 21c6-6 13-3 12 3-1 4-8 6-12 2Z" fill="${c.light}"/>
-      <circle cx="61" cy="13" r="2.6" fill="#ffe066"/>`;
+      <circle cx="61" cy="16" r="2.6" fill="#ffe066"/>`;
   }
   if (el === 'volt') {
     return `
@@ -2532,10 +2935,140 @@ function legMarkup(style, breed, c) {
 function feetMarkup(breed, c) {
   if (breed === 'wisp' || breed === 'fin') return '';
   return `
-    <ellipse cx="46" cy="96" rx="10" ry="5.4" fill="${c.deep}" opacity=".9"/>
-    <ellipse cx="74" cy="96" rx="10" ry="5.4" fill="${c.deep}" opacity=".9"/>
-    <ellipse cx="44" cy="95" rx="3.6" ry="2.2" fill="${c.light}" opacity=".45"/>
-    <ellipse cx="72" cy="95" rx="3.6" ry="2.2" fill="${c.light}" opacity=".45"/>`;
+    <g class="b-leg-l"><ellipse cx="46" cy="96" rx="10" ry="5.4" fill="${c.deep}" opacity=".9"/><ellipse cx="44" cy="95" rx="3.6" ry="2.2" fill="${c.light}" opacity=".45"/></g>
+    <g class="b-leg-r"><ellipse cx="74" cy="96" rx="10" ry="5.4" fill="${c.deep}" opacity=".9"/><ellipse cx="72" cy="95" rx="3.6" ry="2.2" fill="${c.light}" opacity=".45"/></g>`;
+}
+
+/* One boot vocabulary: the profile boot and the back pair share the cuff and
+   strap builder, so trim styling cannot drift. The profile foot is a shaped
+   toe; back feet are symmetric ovals, since a toe silhouette reads as a fin
+   from behind. */
+const BOOT_FOOT_PATH = 'M-7 -3h13c1.4 0 2.6.7 3.4 1.8l2.4 3.4c.9 1.3 0 3-1.6 3H-8.2c-1.8 0-3-1.4-2.8-3.2l.3-2.2c.2-1.6 1.2-2.8 2.7-2.8Z';
+
+/* The back pair's cuff/strap geometry; the profile passes its own. */
+const BACK_BOOT_TRIM = { cuffX: -5.5, cuffY: 99.2, cuffW: 11, cuffH: 2.8, cuffStroke: 0.9, strapX: -4.4, strapY: 101.6, strapW: 8.8, strapH: 1.6 };
+
+/* Back feet are flat, symmetric pads: the body hem leaves four units to the
+   ground. These are the plain pads; styles that need a stronger silhouette
+   cue (paw pad, shin, boot, wheel, stilt, crab) branch inside the renderer. */
+const BACK_FEET = {
+  stub: { rx: 5.8, ry: 2.9, color: 'deep' },
+  hopper: { rx: 9.2, ry: 2.4, color: 'body' },
+  flipper: { rx: 9.4, ry: 2, color: 'light' },
+  slipper: { rx: 8.4, ry: 2.2, color: 'light' },
+};
+
+function bootTrimMarkup(c, g) {
+  const cuff = `<rect class="turn-cuff" x="${g.cuffX}" y="${g.cuffY}" width="${g.cuffW}" height="${g.cuffH}" rx="${(g.cuffH * 0.45).toFixed(2)}" fill="${c.light}" stroke="${c.deep}" stroke-width="${g.cuffStroke || 1}"/>`;
+  const strap = `<rect class="turn-strap" x="${g.strapX}" y="${g.strapY}" width="${g.strapW}" height="${g.strapH}" rx="${(g.strapH * 0.36).toFixed(2)}" fill="${mix(c.accent, c.deep, 0.42)}" stroke="${c.deep}" stroke-width=".8"/>`;
+  if (!g.buckleW) return `${cuff}${strap}`;
+  const buckleW = g.buckleW;
+  const buckleH = g.buckleH;
+  const insetW = g.insetW == null ? +(buckleW * 0.45).toFixed(2) : g.insetW;
+  const insetH = g.insetH == null ? +(buckleH * 0.6).toFixed(2) : g.insetH;
+  const insetX = g.insetX == null ? +(g.buckleX + buckleW * 0.27).toFixed(2) : g.insetX;
+  const insetY = g.insetY == null ? +(g.buckleY + buckleH * 0.18).toFixed(2) : g.insetY;
+  return `${cuff}${strap}<rect class="turn-buckle" x="${g.buckleX}" y="${g.buckleY}" width="${buckleW}" height="${buckleH}" rx="${(buckleH * 0.23).toFixed(2)}" fill="${c.light}" stroke="${c.deep}" stroke-width=".8"/><rect class="turn-buckle-inset" x="${insetX}" y="${insetY}" width="${insetW}" height="${insetH}" rx="${(insetH * 0.17).toFixed(2)}" fill="${mix(c.accent, c.deep, 0.35)}"/>`;
+}
+
+/* A pad fill under 2:1 against the lower body gets one rim: pale on a dark
+   backdrop, deepened on a pale one. Legible fills keep the plain pad, and the
+   rim stops above the sole line. */
+function backFootRim(fill, c) {
+  const lower = mix(c.body, c.deep, 0.45);
+  if (paletteContrast(fill, lower) >= 2) return '';
+  return paletteLuminance(lower) < 0.4 ? mix(c.light, '#ffffff', 0.55) : mix(c.deep, '#0a0614', 0.4);
+}
+
+/* Back view: the body covers the front-leg markup, and its hem (102) leaves
+   four units to the ground (106). Every leg style therefore gets a compact,
+   symmetric pair of feet drawn after the body, soles on 106. A back foot has
+   no toe direction: the profile silhouettes read as fins from behind and
+   would flip inside out in the mirrored turn frames. */
+let backFootClipSeq = 0;
+
+function backWearMarkup(style, c, breed, step, turn) {
+  const s = style || 'breed';
+  if (s === 'breed' && (breed === 'wisp' || breed === 'fin')) return '';
+  const phase = Number.isFinite(step) ? ((step % 1) + 1) % 1 : null;
+  const swing = phase == null ? 0 : Math.sin(Math.PI * 2 * phase) * 1.6;
+  const angle = Number.isFinite(turn) ? ((turn % 360) + 360) % 360 : 180;
+  const depth = Math.sin(((angle - 180) * Math.PI) / 180);
+  const near = Math.abs(depth) < 0.1 ? 0 : depth < 0 ? -1 : 1;
+  /* Normal gait uses a 1.6-unit lift and a .72 far-foot scale. The chip
+     variables widen stance, triple the lift, and strengthen the far-foot
+     depth without changing the normal pair. */
+  const at = (x, side, inner, far) => {
+    const lift = side < 0 ? Math.max(0, swing) : Math.max(0, -swing);
+    const shift = -side * lift * 0.55;
+    const chipX = (near === 0 ? (side < 0 ? 47 : 73) : 60 + side * (side === near ? 16 : 10)) + shift * 1.4;
+    const chipY = -lift * 3;
+    const shrink = far ? ' translate(0 106) scale(.72) translate(0 -106)' : '';
+    return `<g class="turn-back-side${far ? ' turn-back-far' : ''}" style="--x-chip:${+chipX.toFixed(2)};--y-chip:${+chipY.toFixed(2)}" transform="translate(${+(x + shift).toFixed(2)} ${+(-lift).toFixed(2)})${shrink}">${inner}</g>`;
+  };
+  const order = near ? [-near, near] : [-1, 1];
+  const pair = (inner) => `<g class="turn-back-wear turn-back-${s}">${order.map((side) => {
+    const far = near !== 0 && side !== near;
+    const x = near === 0 ? (side < 0 ? 50 : 70) : 60 + side * (side === near ? 14 : 12);
+    return at(x, side, inner, far);
+  }).join('')}</g>`;
+  /* Chip glyphs draw the leg idea at 34px, where the normal pair is only a
+     few pixels tall. They replace the pair for the styles below and use
+     multi-unit silhouettes rather than sub-pixel trim. */
+  const chipPair = (inner) => `<g class="turn-chip-glyph" shape-rendering="crispEdges">${order.map((side) => {
+    const lift = side < 0 ? Math.max(0, swing) : Math.max(0, -swing);
+    const far = near !== 0 && side !== near;
+    const x = near === 0 ? (side < 0 ? 47 : 73) : 60 + side * (side === near ? 16 : 10);
+    const shift = -side * lift * 1.4;
+    const shrink = far ? ' translate(0 106) scale(.52) translate(0 -106)' : '';
+    return `<g transform="translate(${+(x + shift).toFixed(2)} ${+(-lift * 3).toFixed(2)})${shrink}">${inner}</g>`;
+  }).join('')}</g>`;
+  const chipInk = paletteContrast(c.deep, c.body) >= 2 ? c.deep : mix(c.deep, '#0a0614', 0.45);
+  const foot = (rx, ry, color) => {
+    const cy = 106 - ry;
+    const rim = backFootRim(c[color], c);
+    const halo = rim
+      ? `<path class="turn-back-rim" d="M${+(-rx * 0.94).toFixed(2)} ${+(cy + ry * 0.34).toFixed(2)}A${rx} ${ry} 0 1 1 ${+(rx * 0.94).toFixed(2)} ${+(cy + ry * 0.34).toFixed(2)}" fill="none" stroke="${rim}" stroke-width="1.5" stroke-linecap="round" opacity=".9"/>`
+      : '';
+    /* The chip ring is drawn over the foot so the edge gets a full-color
+       pixel instead of the antialiased outer half of the normal arc. Its
+       bottom is clipped at y=106 so the sole line never gains a ring. */
+    const clipId = rim ? `back-foot-rim-${++backFootClipSeq}` : '';
+    const chipRim = rim
+      ? `<defs><clipPath id="${clipId}"><rect x="-24" y="-24" width="48" height="130"/></clipPath></defs><ellipse class="turn-back-rim-chip" cx="0" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${rim}" stroke-width="3.2" clip-path="url(#${clipId})"/>`
+      : '';
+    return `${halo}<ellipse class="turn-back-foot" cx="0" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c[color]}" stroke="${c.deep}" stroke-width=".9"/>${chipRim}`;
+  };
+  const shin = (w, y, h, stroke, cls) => `<rect${cls ? ` class="${cls}"` : ''} x="${-w / 2}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" fill="${c.body}" stroke="${c.deep}" stroke-width="${stroke}"/>`;
+
+  if (s === 'boot') {
+    return pair(`${foot(7.3, 2, 'accent')}${bootTrimMarkup(c, BACK_BOOT_TRIM)}`);
+  }
+  if (s === 'breed') {
+    return pair(`${foot(9, 1.9, 'deep')}<ellipse class="turn-back-sole" cx="0" cy="104.2" rx="3.6" ry="0.7" fill="${c.light}" opacity=".45"/>`);
+  }
+  if (s === 'long') {
+    const chip = `<rect x="-2.8" y="96.2" width="5.6" height="8.8" rx="2.4" fill="${chipInk}"/><ellipse cy="104.9" rx="3.6" ry="1.1" fill="${chipInk}"/>`;
+    return `${chipPair(chip)}${pair(`${shin(4, 97.6, 7.4, 0.7, 'turn-back-shin')}${foot(7.2, 2.2, 'deep')}`)}`;
+  }
+  if (s === 'wheel') {
+    const rim = backFootRim(c.deep, c);
+    const chip = `<circle cy="99.4" r="6.6" fill="${chipInk}"/><circle cy="99.4" r="3.1" fill="${c.light}"/>`;
+    return `${chipPair(chip)}${pair(`${rim ? `<path class="turn-back-rim" d="M-3.95 103.23A4.2 4.2 0 1 1 3.95 103.23" fill="none" stroke="${rim}" stroke-width="1.5" stroke-linecap="round" opacity=".9"/>` : ''}<circle cy="101.8" r="4.2" fill="${c.deep}"/><circle class="turn-back-hub" cy="101.8" r="1.7" fill="${c.light}"/>`)}`;
+  }
+  if (s === 'stilt') {
+    const chip = `<rect x="-2" y="93.2" width="4" height="10.4" rx="1.4" fill="${chipInk}"/><rect x="-6" y="103.6" width="12" height="2.4" rx="1" fill="${chipInk}"/>`;
+    return `${chipPair(chip)}${pair(`${shin(2.2, 99, 5.4, 0.8)}${foot(5.2, 1.7, 'accent')}`)}`;
+  }
+  if (s === 'crab') {
+    const legs = 'M-4 102l-3.4 4M0 102v4M4 102l3.4 4';
+    const rim = backFootRim(c.deep, c);
+    const rimLegs = 'M-4 102l-2.7 2.7M0 102v2.7M4 102l2.7 2.7';
+    const chip = `<path d="M-2.8 99.2L-8.2 105.2M2.8 99.2L8.2 105.2" fill="none" stroke="${chipInk}" stroke-width="3.6" stroke-linecap="round"/>`;
+    return `${chipPair(chip)}${pair(`${rim ? `<path class="turn-back-rim" d="${rimLegs}" fill="none" stroke="${rim}" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>` : ''}<path d="${legs}" fill="none" stroke="${c.deep}" stroke-width="1.3" stroke-linecap="round"/>`)}`;
+  }
+  const spec = BACK_FEET[s] || BACK_FEET.stub;
+  return pair(foot(spec.rx, spec.ry, spec.color));
 }
 
 function patternMarkup(sprite, c, clipId) {
@@ -2644,6 +3177,49 @@ function patternMarkup(sprite, c, clipId) {
 }
 
 function accessoryMarkup(name, c) {
+  if (name === 'bandana') {
+    return `<g transform="translate(60 84)">
+      <path d="M-24 0c0-4 11-6 24-6s24 2 24 6-11 6-24 6-24-2-24-6Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1"/>
+      <path d="M2 6l10 14H-8Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1"/>
+      <path d="M-16 0c8 2 24 2 32 0" stroke="${c.light}" stroke-width="1.4" fill="none" opacity=".7"/>
+    </g>`;
+  }
+  if (name === 'bowtie') {
+    return `<g transform="translate(60 88)" stroke="${c.deep}" stroke-width="1">
+      <path d="M-12-5 0 0-12 5Z" fill="${c.accent}"/>
+      <path d="M12-5 0 0 12 5Z" fill="${c.accent}"/>
+      <circle r="3" fill="${c.light}"/>
+    </g>`;
+  }
+  if (name === 'earmuffs') {
+    return `<g>
+      <path d="M33 52c0-14 12-24 27-24s27 10 27 24" fill="none" stroke="${c.accent}" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="31" cy="57" r="8" fill="${c.light}" stroke="${c.deep}" stroke-width="1.2"/>
+      <circle cx="89" cy="57" r="8" fill="${c.light}" stroke="${c.deep}" stroke-width="1.2"/>
+      <circle cx="31" cy="57" r="3.2" fill="${c.accent}"/><circle cx="89" cy="57" r="3.2" fill="${c.accent}"/>
+    </g>`;
+  }
+  if (name === 'starclip') {
+    return `<g transform="translate(39 29)" stroke="${c.deep}" stroke-width="1" stroke-linejoin="round">
+      <path d="M0-10l2.9 5.4 5.9.7-4.3 4.1 1.1 5.9L0 3.2l-5.6 2.9 1.1-5.9-4.3-4.1 5.9-.7Z" fill="${c.light}"/>
+    </g>`;
+  }
+  if (name === 'sproutclip') {
+    return `<g transform="translate(39 30)">
+      <path d="M0 6c0-5 1-9 2-13" stroke="${c.deep}" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M2-5c5-6 12-4 13 3-5 2-10 1-13-3Z" fill="${c.light}" stroke="${c.deep}" stroke-width="1"/>
+      <path d="M1 0c-5-4-11-2-12 3 5 2 9 0 12-3Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1"/>
+    </g>`;
+  }
+  if (name === 'goggles') {
+    return `<g>
+      <path d="M34 56h52" stroke="${c.deep}" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+      <circle cx="47" cy="59" r="11" fill="${c.accent}" fill-opacity=".28" stroke="${c.light}" stroke-width="2.6"/>
+      <circle cx="73" cy="59" r="11" fill="${c.accent}" fill-opacity=".28" stroke="${c.light}" stroke-width="2.6"/>
+      <path d="M41 54c3-3 8-3 11 0" stroke="${c.light}" stroke-width="1.6" fill="none" opacity=".85"/>
+      <path d="M67 54c3-3 8-3 11 0" stroke="${c.light}" stroke-width="1.6" fill="none" opacity=".85"/>
+    </g>`;
+  }
   if (name === 'tophat') {
     return `<g transform="translate(60 26) rotate(-4)">
       <rect x="-15" y="-26" width="30" height="24" rx="3" fill="#241a3a" stroke="#8b7bff" stroke-width="1.1"/>
@@ -3040,9 +3616,12 @@ function customOutfitMarkup(sprite, c, clipId) {
   return `<g class="cloth cloth-${outfit.style}">${core}${clothPatternMarkup(outfit, clipId)}</g>`;
 }
 
-function finishMarkup(sprite, c, clipId) {
+function finishMarkup(sprite, c, clipId, hasSignature = false) {
   const f = finishOf(sprite);
   if (!f) return '';
+  /* A named variant's signature already draws its finish motif. Atlas-skinned
+     breeds skip signature art, so they still need the generic layer. */
+  if (hasSignature && ELEMENTS[sprite.element]?.variantStyle === sprite.variant) return '';
   if (sprite.variant === 'gold') {
     return `
       <g clip-path="url(#${clipId})" opacity=".35">
@@ -3102,6 +3681,66 @@ function finishMarkup(sprite, c, clipId) {
         <path d="M60 20v78M34 62h52M44 42l16 20 16-20"/>
       </g>
       <path d="M25 32l1.4 3.6 3.6 1.4-3.6 1.4L25 42l-1.4-3.6-3.6-1.4 3.6-1.4ZM96 68l1.2 3.2 3.2 1.2-3.2 1.2L96 77l-1.2-3.2-3.2-1.2 3.2-1.2Z" fill="${c.light}" opacity=".9"/>`;
+  }
+  if (sprite.variant === 'cheat') {
+    return `
+      <g clip-path="url(#${clipId})" opacity=".38" stroke="${c.accent}" stroke-width="1" fill="none">
+        <path d="M14 40h92M14 58h92M14 76h92M34 22v76M54 22v76M74 22v76M94 22v76"/>
+        <path d="M20 32l8 8-8 8M84 70l-8 8 8 8" stroke-width="2"/>
+      </g>
+      <g fill="${c.light}" opacity=".85">
+        <rect x="27" y="46" width="3" height="3"/><rect x="47" y="64" width="3" height="3"/>
+        <rect x="67" y="50" width="3" height="3"/><rect x="87" y="76" width="3" height="3"/>
+      </g>
+      <path d="M98 28l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6Z" fill="${c.accent}" opacity=".95"/>`;
+  }
+  if (sprite.variant === 'hacker') {
+    return `
+      <path d="M29 42h62l-4 17H33Z" fill="${c.deep}" stroke="${c.accent}" stroke-width="1.6" opacity=".9"/>
+      <path d="M38 50h9M52 50h14M71 50h11" stroke="${c.light}" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+      <g clip-path="url(#${clipId})" fill="${c.accent}" opacity=".5">
+        <rect x="22" y="62" width="3" height="9"/><rect x="28" y="74" width="3" height="13"/>
+        <rect x="91" y="57" width="3" height="7"/><rect x="85" y="70" width="3" height="12"/>
+        <rect x="76" y="84" width="3" height="8"/>
+      </g>
+      <path d="M98 36l1.4 3.6 3.6 1.4-3.6 1.4L98 46l-1.4-3.6-3.6-1.4 3.6-1.4Z" fill="${c.light}" opacity=".9"/>`;
+  }
+  if (sprite.variant === 'hunter') {
+    return `
+      <g clip-path="url(#${clipId})" opacity=".65">
+        <circle cx="60" cy="62" r="38" fill="none" stroke="${c.accent}" stroke-width="1.2" stroke-dasharray="4 6"/>
+        <path d="M60 20v14M60 90v14M18 62h14M88 62h14" stroke="${c.light}" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="60" cy="62" r="3" fill="${c.accent}"/>
+      </g>
+      <path d="M40 34c8-5 17-6 26-3l-3 8c-7-2-13-1-19 3Z" fill="${c.deep}" opacity=".65"/>
+      <path d="M92 82l5 5-7 2Z" fill="${c.light}" opacity=".8"/>`;
+  }
+  if (sprite.variant === 'trick') {
+    return `
+      <g clip-path="url(#${clipId})" opacity=".55" fill="${c.accent}">
+        <path d="M18 30l5 8 8-4-3 9 8 4-9 2 1 9-7-6-7 6 1-9-9-2 8-4-3-9 8 4Z"/>
+        <path d="M96 76l4 6 7-3-2 7 7 3-7 2 1 7-6-5-5 5 1-7-7-2 6-3-2-7 6 3Z"/>
+      </g>
+      <path d="M39 44l7 5-7 5M81 44l-7 5 7 5" stroke="${c.light}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/>
+      <path d="M43 66c6 9 28 9 34 0" stroke="${c.light}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".8"/>`;
+  }
+  if (sprite.variant === 'fortune') {
+    return `
+      <g clip-path="url(#${clipId})" opacity=".8">
+        <circle cx="95" cy="38" r="11" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.2"/>
+        <path d="M95 31l2 4 4 .6-3 3 .7 4.4-3.7-2-3.7 2 .7-4.4-3-3 4-.6Z" fill="${c.light}"/>
+        <path d="M20 74c5-9 12-12 19-8-4 1-7 4-8 8 4-2 8-1 11 2-7 3-14 3-22-2Z" fill="${c.light}" opacity=".65"/>
+      </g>
+      <path d="M32 34l5 8 8-4-3 9 8 4-9 2 1 9-7-6-7 6 1-9-9-2 8-4-3-9 8 4Z" fill="${c.accent}" opacity=".55"/>`;
+  }
+  if (sprite.variant === 'cursed') {
+    return `
+      <g clip-path="url(#${clipId})" opacity=".62" fill="${c.accent}">
+        <path d="M22 78c-3-8 1-13 7-15-2 6 1 9 6 11-4 4-8 5-13 4ZM98 64c3-7 0-12-6-14 2 5-1 8-6 10 4 4 8 5 12 4Z" opacity=".7"/>
+        <path d="M43 45c4-4 10-4 14 0-3 3-3 7 0 10-5 2-10 1-14-2 3-2 3-5 0-8ZM77 45c-4-4-10-4-14 0 3 3 3 7 0 10 5 2 10 1 14-2-3-2-3-5 0-8Z"/>
+      </g>
+      <path d="M50 67h5v5h-5ZM65 67h5v5h-5ZM53 77h14" stroke="${c.light}" stroke-width="1.6" fill="none" opacity=".8"/>
+      <path d="M28 30l1.4 3.6 3.6 1.4-3.6 1.4L28 40l-1.4-3.6-3.6-1.4 3.6-1.4Z" fill="${c.light}" opacity=".85"/>`;
   }
   return '';
 }
@@ -3251,7 +3890,48 @@ function shinyMarkup(sprite, c, clipId) {
     </g>`;
 }
 
+/* Each breed gets its own idle rhythm: winged types hover, ghosts and wisps
+   drift, heavy bodies bob. Eggs and sleeping sprites stay still. */
+const SPRITE_MOTION_GROUPS = {
+  hover: ['puff', 'flit', 'orb', 'star', 'wisp', 'fin', 'pompom', 'dandelion', 'cloud'],
+  float: ['ghost', 'cushion', 'blob', 'muff', 'bean', 'bun', 'sprig'],
+  bob: ['bigball', 'slab', 'shell', 'lanky', 'drop', 'penguin', 'urchin', 'lantern'],
+};
+
+const SPRITE_MOTIONS = ['hover', 'float', 'bob', 'bounce', 'sway', 'spin'];
+
+function spriteMotionHash(breed) {
+  let hash = 0;
+  for (let i = 0; i < breed.length; i += 1) hash = (hash * 31 + breed.charCodeAt(i)) % 9973;
+  return SPRITE_MOTIONS[hash % SPRITE_MOTIONS.length];
+}
+
+const SPRITE_MOTION_BY_BREED = Object.keys(SPRITE_MOTION_GROUPS).reduce((map, motion) => {
+  SPRITE_MOTION_GROUPS[motion].forEach((breed) => { map[breed] = motion; });
+  return map;
+}, {});
+
+function spriteMotionFor(sprite, expr) {
+  if (!sprite || sprite.stage === 'egg' || expr === 'sleep') return 'still';
+  const breed = sprite.breed || '';
+  const record = typeof BREEDS !== 'undefined' ? BREEDS[breed] : null;
+  if (record && record.speciesPalette && record.speciesPalette !== 'native') {
+    return record.wings === false ? 'bob' : 'hover';
+  }
+  /* Unlisted breeds still get their own rhythm instead of all sharing one. */
+  return SPRITE_MOTION_BY_BREED[breed] || spriteMotionHash(breed);
+}
+
 function spriteSVG(sprite, opts = {}) {
+  /* Pets wearing a Lumi sheet skin animate straight from the pack's frame
+     indices; everything else uses the flat 2D starlit vector art. */
+  /* vectorOnly lets the generated-sheet renderer draw this same parametric
+     body without bouncing back into the sheet path. */
+  if (typeof lumiSkinMarkup === 'function' && !opts.vectorOnly) {
+    const wearer = typeof lumiOwnedSpriteFor === 'function' ? lumiOwnedSpriteFor(sprite) : sprite;
+    const sheet = lumiSkinMarkup(wearer, opts);
+    if (sheet) return sheet;
+  }
   const c = resolvePalette(sprite);
   const expr = opts.expr || 'idle';
   const stage = sprite.stage === 'egg' ? 'baby' : (sprite.stage || 'baby');
@@ -3262,17 +3942,215 @@ function spriteSVG(sprite, opts = {}) {
   const clipId = `clip-${id}`;
   const gradId = `grad-${id}`;
   const isSleeping = expr === 'sleep';
+  /* Turn-around views are drawn as real anatomy, not a squashed front: the
+     profile keeps one eye, a muzzle and a tail; the back hides the face. */
+  const view = opts.view === 'back' ? 'back' : opts.view === 'side' ? 'side' : 'front';
+  const backStep = Number(opts.backStep);
+  const backTurn = Number(opts.backTurn);
+  const faceOff = !!opts.noFace || view === 'back';
 
-  const eyes = eyeMarkup(expr, baby, delay, sprite.eyes || 'classic', c);
-  const mouth = mouthMarkup(expr);
-  const features = elementFeature(sprite, c);
+  /* Face and skill are rolled once per sprite from id + breed + gene. */
+  const traits = spriteTraits(sprite);
+  const eyeStyle = sprite.eyes && sprite.eyes !== 'breed' ? sprite.eyes : traits.eyeStyle;
+  const eyes = eyeMarkup(expr, baby, delay, eyeStyle, c);
+  /* Species wear the atlas silhouette: round fluff and no element foliage. */
+  const speciesBreed = sprite && typeof BREEDS !== 'undefined' ? BREEDS[sprite.breed] : null;
+  const speciesArt = !!(speciesBreed && speciesBreed.speciesPalette && speciesBreed.speciesPalette !== 'native');
+  /* A chosen mouth belongs to the face, so it stays on every expression
+     instead of only the idle one (sleep and love keep their own faces). */
+  const customMouth = !!(sprite && sprite.mouth && sprite.mouth !== 'breed');
+  const styledMouth = (expr === 'idle' || (customMouth && expr !== 'sleep' && expr !== 'love')) ? mouthStyleMarkup(traits.mouth) : '';
+  const mouth = styledMouth || mouthMarkup(expr);
+  const features = speciesArt ? '' : elementFeature(sprite, c);
   const breed = breedMarkup(sprite, c);
-  const arms = armMarkup(sprite.arms || 'nub', c);
+  const arms = speciesArt ? '' : armMarkup(sprite.arms || 'nub', c);
   const legs = legMarkup(sprite.legs || 'breed', sprite.breed, c);
   const accessory = accessoryMarkup(sprite.accessory || 'none', c);
+  const aura = typeof spriteAuraMarkup === 'function' ? spriteAuraMarkup(sprite, c) : '';
   const body = bodyPathFor(sprite);
-  const ears = earMarkup(sprite.ears || 'breed', c);
-  const head = HEAD_SHAPES[sprite.head] || HEAD_SHAPES.breed;
+  /* Starlit look: feathered wings, fur tufts, a curled crest, tall glossy eyes,
+     heart pads and sparkles, so every sprite wears the master-atlas style. */
+  const winged = typeof starlitHasWings === 'function' ? starlitHasWings(sprite) : true;
+  /* Round puffle wings are the default silhouette for every winged sprite;
+     the old feather blades are gone unless a saved pet still asks for them. */
+  const chosenWings = sprite.wings && WING_STYLES[sprite.wings] ? sprite.wings : (winged ? 'round' : 'none');
+  const wings = wingMarkup(chosenWings, c, sprite);
+  const fluff = furMarkup(sprite.fur, body, c, clipId, sprite, view, expr);
+  /* Drifting fluff motes peel off a fluffy coat while it idles or celebrates;
+     still frames, sleep, sad and dirty moods skip them. */
+  const fluffMotes = (sprite.fur || 'puffle') !== 'smooth' && !opts.still && !isSleeping && expr !== 'sad' && expr !== 'dirty'
+    ? `<g class="puff-motes" pointer-events="none">
+        <circle cx="18" cy="76" r="2.6" fill="${c.light}" opacity=".7"/>
+        <circle cx="100" cy="52" r="2.1" fill="${c.accent}" opacity=".65"/>
+        <circle cx="95" cy="96" r="2.8" fill="${c.light}" opacity=".7"/>
+        <circle cx="24" cy="100" r="2" fill="${c.accent}" opacity=".6"/>
+        <circle cx="61" cy="14" r="2.3" fill="${c.light}" opacity=".7"/>
+      </g>`
+    : '';
+  const ultraFluff = sprite.fur === 'ultra' || sprite.fur === 'dream';
+  const giantTail = ultraFluff ? ultraTailMarkup(c, sprite.fur === 'dream', id) : '';
+  const dreamTrail = sprite.fur === 'dream' ? dreamTrailMarkup(c) : '';
+  const crest = typeof starlitCrestMarkup === 'function' ? starlitCrestMarkup(c) : '';
+  const pads = typeof starlitPadsMarkup === 'function' ? starlitPadsMarkup(c) : '';
+  const starlitEyes = typeof starlitEyesMarkup === 'function' ? starlitEyesMarkup(expr, baby, delay, c, eyeStyle) : null;
+  const eyesFinal = starlitEyes || eyes;
+  /* Iris rings carry the rolled eye colour without redrawing the pupils. */
+  const irisRing = `<g fill="none" stroke="${traits.iris}" stroke-width="1.7" opacity=".92"><ellipse cx="47" cy="60" rx="${baby ? 9.4 : 8.4}" ry="${baby ? 11.2 : 10}"/><ellipse cx="73" cy="60" rx="${baby ? 9.4 : 8.4}" ry="${baby ? 11.2 : 10}"/></g>`;
+  /* True profile and back pieces. */
+  const tail = (view === 'side' || view === 'back')
+    ? `<path class="turn-tail" d="M22 82c-10 1-15 8-11 15 4 6 13 5 16-2 2-4 2-8-1-11-2-2-3-2-4-2Z" fill="${c.body}" stroke="${c.deep}" stroke-width="1.2" opacity=".97"/>`
+    : '';
+  const backFur = view === 'back'
+    ? `<g class="turn-back" pointer-events="none">
+        <path d="M42 46c6-4 12-5 18-4M46 60c5-3 10-3 15-2M50 74c4-2 8-2 12-1" stroke="${c.light}" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".7"/>
+        <path d="M60 34c4 4 6 9 5 14" stroke="${c.deep}" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".3"/>
+      </g>`
+    : '';
+  /* Far-side limbs sit behind the body in a darker fur so the profile reads as
+     two arms and two feet, not a flat cut-out. */
+  const farArm = opts.farArm || {};
+  const nearArm = opts.nearArm || {};
+  const farLeg = opts.farLeg || {};
+  const nearLeg = opts.nearLeg || {};
+  /* Profile keeps only the near arm of the standard art: the far one is hidden
+     (the shaded overlay takes its place) and the near arm counter-swings. Legs
+     are drawn as a jointed hip-knee-ankle chain, so a footfall bends at the
+     knee and flexes at the ankle instead of sliding as one flat ellipse. */
+  const poseNear = (markup, pivot) => {
+    if (view !== 'side' || !markup) return markup;
+    const move = `translate(${Number(nearArm.dx) || 0} ${Number(nearArm.dy) || 0}) rotate(${Number(nearArm.rot) || 0} ${pivot[0]} ${pivot[1]})`;
+    return markup
+      .replace('<g class="b-arm-l">', '<g class="b-arm-l" style="display:none">')
+      .replace('<g class="b-arm-r">', `<g class="b-arm-r" transform="${move}">`);
+  };
+  const footWear = (style, fill) => {
+    const s = style && style !== 'breed' ? style : 'paw';
+    if (s === 'boot') {
+      return `<g class="turn-wear turn-wear-boot"><path class="turn-boot-foot" d="${BOOT_FOOT_PATH}" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.1"/></g>`;
+    }
+    if (s === 'stilt') {
+      return `<g class="turn-wear turn-wear-stilt"><rect x="-2" y="-14" width="4" height="16" rx="2" fill="${c.body}" stroke="${c.deep}" stroke-width=".9"/><ellipse cx="0" cy="3.4" rx="6.4" ry="3.2" fill="${c.accent}" stroke="${c.deep}" stroke-width="1"/></g>`;
+    }
+    if (s === 'slipper') {
+      return `<g class="turn-wear turn-wear-slipper"><ellipse cx="0" cy="2.4" rx="11" ry="6.4" fill="${c.light}" stroke="${c.deep}" stroke-width="1.1"/><circle cx="-8" cy="-1" r="3.2" fill="${c.accent}"/></g>`;
+    }
+    if (s === 'wheel') {
+      return `<g class="turn-wear turn-wear-wheel"><circle cy="2" r="8" fill="${c.deep}"/><circle cy="2" r="3.4" fill="${c.light}"/><circle cy="2" r="8" fill="none" stroke="${c.accent}" stroke-width="1.6"/></g>`;
+    }
+    if (s === 'stub') {
+      return `<g class="turn-wear turn-wear-stub"><ellipse cy="3" rx="9.4" ry="6.2" fill="${c.deep}"/></g>`;
+    }
+    if (s === 'hopper') {
+      return `<g class="turn-wear turn-wear-hopper"><ellipse cy="2.4" rx="11" ry="6.4" fill="${fill}" stroke="${c.deep}" stroke-width="1.1"/><ellipse cx="-4" cy="0.6" rx="3.6" ry="2.2" fill="${c.light}"/></g>`;
+    }
+    if (s === 'long') {
+      return `<g class="turn-wear turn-wear-long"><ellipse cy="3" rx="8" ry="4.4" fill="${c.deep}"/><path d="M-4 -6 h8" stroke="${c.light}" stroke-width="1.6" opacity=".5"/></g>`;
+    }
+    if (s === 'crab') {
+      return `<g class="turn-wear turn-wear-crab"><path d="M-4 -2 L-11 4 M0 -2 L-6 6 M4 -2 L1 7" stroke="${c.deep}" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>`;
+    }
+    return `<g class="turn-wear turn-wear-paw"><ellipse cy="2.4" rx="8.6" ry="4.8" fill="${fill}" stroke="${c.deep}" stroke-width="1.1"/><ellipse cy="2.6" rx="3.6" ry="2.2" fill="${c.light}" opacity=".45"/></g>`;
+  };
+  const legChain = (pose, hipX, cls, fill, style) => {
+    const thigh = Number(pose.thigh) || 0;
+    const shin = Number(pose.shin) || 0;
+    const foot = Number(pose.foot) || 0;
+    const rad = Math.PI / 180;
+    const hipY = 80;
+    const kneeX = hipX + Math.sin(thigh * rad) * 10;
+    const kneeY = hipY + Math.cos(thigh * rad) * 10;
+    const ankleX = kneeX + Math.sin((thigh + shin) * rad) * 9;
+    const ankleY = kneeY + Math.cos((thigh + shin) * rad) * 9;
+    const path = `M${hipX.toFixed(2)} ${hipY} L${kneeX.toFixed(2)} ${kneeY.toFixed(2)} L${ankleX.toFixed(2)} ${ankleY.toFixed(2)}`;
+    const footY = ankleY + 2.2;
+    const wear = style && style !== 'breed' ? style : 'paw';
+    /* Foot contact. The sole sits on the shadow line instead of inheriting
+       the shin's height, and the foot rolls over a heel or toe pivot so a
+       heel-strike plants the heel and a toe-off keeps the toe down. */
+    const FOOT_SOLE = { boot: 5.2, slipper: 8.8, stilt: 6.6, wheel: 10, stub: 9.2, hopper: 8.8, long: 7.4, crab: 7, paw: 7.2 };
+    const soleY = FOOT_SOLE[wear] || 7.2;
+    const groundY = 106;
+    const planted = ankleY > 94;
+    const contactY = planted
+      ? footY + Math.max(-4, Math.min(4, (groundY - soleY) - footY))
+      : footY;
+    const rollPivotX = foot >= 0 ? (wear === 'wheel' ? 8 : 10.6) : -8.5;
+    const roll = Math.abs(foot) < 0.5 ? 'flat' : foot > 0 ? 'toe' : 'heel';
+    const footTransform = `translate(${ankleX.toFixed(2)} ${contactY.toFixed(2)}) translate(${rollPivotX} ${soleY}) rotate(${foot.toFixed(1)}) translate(${-rollPivotX} ${-soleY})`;
+    /* Boots, long legs and stilts cover the shin itself, drawn as a capsule
+       along the knee-to-ankle run so they read knee-high rather than a cuff
+       floating at the ankle. */
+    const shinWear = (s) => {
+      if (s !== 'boot' && s !== 'long' && s !== 'stilt') return '';
+      const midX = (kneeX + ankleX) / 2;
+      const midY = (kneeY + ankleY) / 2;
+      const angle = (thigh + shin).toFixed(1);
+      if (s === 'boot') {
+        return `<g class="turn-shin turn-shin-boot" transform="translate(${midX.toFixed(2)} ${midY.toFixed(2)}) rotate(${angle})">
+          <path d="M-3.8 -6.4h7.6c1 2.6 1.4 5.6 1.1 8.2-.2 1.5-1.3 2.3-2.7 2.3h-4.4c-1.4 0-2.5-.8-2.7-2.3-.3-2.6.1-5.6 1.1-8.2Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1"/>
+          <path class="turn-fold" d="M-3.4 1.6c.8.9 1.2 1.7 1 2.5" stroke="${c.deep}" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".42"/>
+          ${bootTrimMarkup(c, { cuffX: -5.2, cuffY: -8.6, cuffW: 10.4, cuffH: 4.2, strapX: -4.7, strapY: -2.4, strapW: 9.4, strapH: 3.2, buckleX: 1.5, buckleY: -2.4, buckleW: 4.4, buckleH: 4.8 })}
+        </g>`;
+      }
+      if (s === 'long') {
+        return `<g class="turn-shin turn-shin-long" transform="translate(${midX.toFixed(2)} ${midY.toFixed(2)}) rotate(${angle})"><rect x="-3.2" y="-5.6" width="6.4" height="11.2" rx="3.2" fill="${fill}" stroke="${c.deep}" stroke-width=".9" opacity=".92"/></g>`;
+      }
+      return `<g class="turn-shin turn-shin-stilt" transform="translate(${midX.toFixed(2)} ${midY.toFixed(2)}) rotate(${angle})"><rect x="-1.3" y="-5.8" width="2.6" height="11.6" rx="1.3" fill="${fill}" stroke="${c.deep}" stroke-width=".8"/></g>`;
+    };
+    return `<g class="${cls}" pointer-events="none">
+      <path d="${path}" fill="none" stroke="${c.deep}" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
+      <path d="${path}" fill="none" stroke="${fill}" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round"/>
+      ${wear === 'boot' ? '' : `<circle cx="${kneeX.toFixed(2)}" cy="${kneeY.toFixed(2)}" r="3.2" fill="${fill}" stroke="${c.deep}" stroke-width="1"/>`}
+      <g class="turn-foot turn-foot-${roll}" data-roll="${roll}" transform="${footTransform}">${footWear(wear, fill)}</g>
+      ${shinWear(wear)}
+    </g>`;
+  };
+  const farLegMarkup = view === 'side' ? legChain(farLeg, 56, 'turn-leg-far', mix(c.body, c.deep, 0.38), sprite.legs || 'breed') : '';
+  const nearLegMarkup = view === 'side' ? legChain(nearLeg, 65, 'turn-leg-near', c.body, sprite.legs || 'breed') : '';
+  const armsFinal = poseNear(arms, [92, 72]);
+  const legsFinal = view === 'front' ? `<g class="turn-front-legs">${legs}</g>` : '';
+  const farLimbs = view === 'side'
+    ? `<g class="turn-far" pointer-events="none">
+        <g class="turn-far-arm" transform="translate(${Number(farArm.dx) || 0} ${Number(farArm.dy) || 0}) rotate(${Number(farArm.rot) || 0} 27 76)">
+          <ellipse cx="27" cy="76" rx="6.8" ry="9.8" fill="${mix(c.body, c.deep, 0.42)}" stroke="${c.deep}" stroke-width="1.1" opacity=".95"/>
+        </g>
+      </g>`
+    : '';
+  /* Back markings: a spine ridge with shoulder and haunch patches, clipped to
+     the body so they never spill past the silhouette. */
+  const backMarkings = view === 'back'
+    ? `<g class="turn-markings" clip-path="url(#${clipId})" pointer-events="none">
+        <path d="M60 30c-3 12-3 24 0 36s3 20 0 30" stroke="${mix(c.body, c.deep, 0.35)}" stroke-width="7" fill="none" stroke-linecap="round" opacity=".35"/>
+        <ellipse cx="45" cy="57" rx="7" ry="4" fill="${mix(c.body, c.deep, 0.32)}" opacity=".42"/>
+        <ellipse cx="76" cy="65" rx="6" ry="3.4" fill="${mix(c.body, c.deep, 0.32)}" opacity=".38"/>
+        <ellipse cx="47" cy="84" rx="8" ry="4.6" fill="${mix(c.body, c.deep, 0.28)}" opacity=".38"/>
+        <ellipse cx="74" cy="92" rx="6.4" ry="3.6" fill="${mix(c.body, c.deep, 0.28)}" opacity=".34"/>
+      </g>`
+    : '';
+  /* Flank stripes on the profile: the same family of markings as the back. */
+  const sideMarkings = view === 'side'
+    ? `<g class="turn-flank" clip-path="url(#${clipId})" pointer-events="none">
+        <path d="M64 48c7 4 9 10 6 16" stroke="${mix(c.body, c.deep, 0.34)}" stroke-width="4.2" fill="none" stroke-linecap="round" opacity=".32"/>
+        <ellipse cx="52" cy="82" rx="11" ry="6" fill="${mix(c.body, c.deep, 0.3)}" opacity=".32"/>
+      </g>`
+    : '';
+  const sideMuzzle = view === 'side' ? `<ellipse cx="84" cy="71" rx="8.6" ry="6.6" fill="${c.light}" opacity=".85"/>` : '';
+  const sideEye = `<g class="b-eye" style="animation-delay:${delay}s">
+      <ellipse cx="73" cy="59.5" rx="${baby ? 8.4 : 7.6}" ry="${baby ? 10.8 : 9.8}" fill="#fdfbff"/>
+      <ellipse cx="73" cy="59.5" rx="${baby ? 8.4 : 7.6}" ry="${baby ? 10.8 : 9.8}" fill="none" stroke="#241540" stroke-width="1.7"/>
+      <ellipse cx="73" cy="60.4" rx="${baby ? 5.4 : 4.8}" ry="${baby ? 7.4 : 6.6}" fill="${traits.iris}"/>
+      <ellipse cx="73" cy="61.2" rx="${baby ? 2.6 : 2.2}" ry="${baby ? 4 : 3.6}" fill="#1c1030"/>
+      <circle cx="75.4" cy="55" r="${baby ? 2.8 : 2.5}" fill="#ffffff"/>
+    </g>`;
+  const sideMouth = `<ellipse cx="81" cy="74.5" rx="3.4" ry="4" fill="#1d1734"/><ellipse cx="81" cy="76.4" rx="1.9" ry="1.5" fill="#ff8fa3"/>`;
+  const sideNose = `<ellipse cx="88" cy="70.5" rx="2.6" ry="1.9" fill="${c.deep}" opacity=".55"/>`;
+  const starlitFx = typeof starlitSparkleMarkup === 'function' ? starlitSparkleMarkup(sprite) : '';
+  const shade = typeof starlitShadeMarkup === 'function' ? starlitShadeMarkup(sprite, c, body, clipId) : '';
+  const motion = spriteMotionFor(sprite, expr);
+  const earStyle = sprite.ears && sprite.ears !== 'breed' ? sprite.ears : traits.ears;
+  const ears = speciesArt ? '' : earMarkup(earStyle, c);
+  const headStyle = sprite.head && sprite.head !== 'breed' ? sprite.head : traits.head;
+  const head = HEAD_SHAPES[headStyle] || HEAD_SHAPES.breed;
   const headDrop = Number(head.dy) || 0;
   const headTransform = head.sx === 1 && head.sy === 1 && !headDrop ? '' : `translate(60 ${72 + headDrop}) scale(${head.sx} ${head.sy}) translate(-60 -72)`;
 
@@ -3281,8 +4159,17 @@ function spriteSVG(sprite, opts = {}) {
         <path d="M26 29l1.3 3.6L31 34l-3.7 1.4L26 39l-1.3-3.6L21 34l3.7-1.4z"/>
         <path d="M96 68l1 2.8 2.8 1-2.8 1L96 76l-1-2.8-2.8-1 2.8-1z"/>
       </g>` : '';
+  /* Collection species keep the chart's signature look: a per-style headpiece,
+     aura and element badge, so the 91 sheet styles are not colour swaps of one
+     silhouette. Only chart species carry collectionTier; ordinary pets skip it. */
+  const styleKey = typeof lumiPuffleStyleOfSprite === 'function' ? lumiPuffleStyleOfSprite(sprite) : (sprite && sprite.puffleVariant);
+  const styleMeta = styleKey && typeof window !== 'undefined' && window.LUMI_PUFFLE_VARIANTS ? window.LUMI_PUFFLE_VARIANTS[styleKey] : null;
+  const styleElement = ELEMENTS[sprite.element];
+  const styleArt = styleMeta && styleElement && styleElement.collectionTier && typeof puffleStyleArt === 'function'
+    ? puffleStyleArt(styleKey, c, { view, element: styleElement.puffleElement || styleElement.collectionTier })
+    : null;
 
-  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  return `<svg class="sprite-motion motion-${motion}" data-motion="${motion}"${sprite.fur === 'dream' ? ' data-dream="1"' : ''} viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <linearGradient id="${gradId}" x1="0" y1="0" x2="0.35" y2="1">
         <stop offset="0" stop-color="${c.light}"/>
@@ -3290,35 +4177,62 @@ function spriteSVG(sprite, opts = {}) {
         <stop offset="1" stop-color="${mix(c.body, c.deep, 0.45)}"/>
       </linearGradient>
       <clipPath id="${clipId}"><path d="${body}"/></clipPath>
+      ${ultraFluff && sprite.fur === 'dream' ? `<radialGradient id="neb-${id}" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="${mix(c.light, '#ffffff', 0.6)}"/><stop offset=".55" stop-color="${c.accent}"/><stop offset="1" stop-color="${mix(c.body, c.deep, 0.55)}"/></radialGradient>` : ''}
     </defs>
     <ellipse cx="60" cy="104" rx="${['highadult', 'elder', 'ancient', 'sensei'].includes(stage) ? 31 : 25}" ry="5" fill="#000" opacity=".22"/>
     <g transform="translate(60 70) scale(${scale}) translate(-60 -70)">
       ${isSleeping ? `<g transform="rotate(-6 60 70)">` : '<g>'}
+      ${aura}
+      ${wings}
+      ${styleArt ? styleArt.back : ''}
       ${formMarkup(sprite, c, 'back')}
-      ${ears}
+      ${farLimbs}
+      ${farLegMarkup}
+      ${tail}
+      ${giantTail}
+      ${dreamTrail}
+      ${view === 'side' ? `<g transform="translate(7 10)">${ears}</g>` : `<g transform="translate(60 50) scale(1.14 1) translate(-60 -44)">${ears}</g>`}
       ${breed}
-      ${legs}
+      ${legsFinal}
       <g${headTransform ? ` transform="${headTransform}"` : ''}>
         <path d="${body}" fill="url(#${gradId})"/>
+        ${backMarkings}
+        ${sideMarkings}
         ${patternMarkup(sprite, c, clipId)}
+        ${shade}
         <path d="${body}" fill="none" stroke="${c.deep}" stroke-width="1.2" opacity=".22"/>
+        ${fluff}
+        ${fluffMotes}
+        ${backFur}
       </g>
-      ${arms}
+      ${view === 'back' ? backWearMarkup(sprite.legs || 'breed', c, sprite.breed, backStep, backTurn) : ''}
+      ${nearLegMarkup}
+      ${armsFinal}
+      ${ultraFluff ? ultraTailTipMarkup(c, sprite.fur === 'dream', id) : ''}
+      ${view === 'back' || sprite.legs === 'boot' ? '' : pads}
+      ${sprite.hair && sprite.hair !== 'none' ? hairCoverMarkup(body, clipId, c) : ''}
       ${hairMarkup(sprite.hair || 'none', c)}
+      ${crest}
+      ${styleArt ? styleArt.front : ''}
       ${scarfMarkup(sprite.scarf || 'none', c)}
-      <ellipse cx="38" cy="72" rx="6.4" ry="3.6" fill="#ff8fb2" opacity=".4"/>
-      <ellipse cx="82" cy="72" rx="6.4" ry="3.6" fill="#ff8fb2" opacity=".4"/>
-      ${eyes}
-      ${mouth}
-      ${noseMarkup(sprite.nose || 'none', c)}
+      ${faceOff ? '' : view === 'side' ? `<ellipse cx="58" cy="72" rx="5.6" ry="3.2" fill="#ff8fb2" opacity=".4"/>` : `<ellipse cx="38" cy="72" rx="6.4" ry="3.6" fill="#ff8fb2" opacity=".4"/><ellipse cx="82" cy="72" rx="6.4" ry="3.6" fill="#ff8fb2" opacity=".4"/>`}
+      ${view === 'front' && !faceOff ? puffleFaceMarkup(c, sprite) : ''}
+      ${sideMuzzle}
+      <g transform="${view === 'side' ? 'translate(4 0)' : 'translate(0 0)'}">${view === 'side' ? sideEye : (faceOff ? '' : eyesFinal)}
+      ${view === 'side' || faceOff ? '' : irisRing}
+      <g class="sprite-mouth">${view === 'side' ? sideMouth : (faceOff ? '' : mouth)}</g>
+      ${view === 'side' ? sideNose : (faceOff ? '' : noseMarkup(sprite.nose || 'none', c))}</g>
+      ${ultraFluff ? ultraForelockMarkup(c) : ''}
+      ${expr === 'sleep' ? napPropsMarkup(c) : ''}
       ${features}
-      ${finishMarkup(sprite, c, clipId)}
+      ${finishMarkup(sprite, c, clipId, !!features)}
       ${shinyMarkup(sprite, c, clipId)}
       ${formMarkup(sprite, c, 'front')}
       ${customOutfitMarkup(sprite, c, clipId)}
       ${hatMarkup(sprite.hat || 'none', c)}
       ${accessory}
       ${sparkle}
+      ${starlitFx}
       </g>
     </g>
   </svg>`;
@@ -3331,6 +4245,13 @@ function eggSVG(sprite, opts = {}) {
   const id = String(sprite.id || 'egg').replace(/[^a-zA-Z0-9_-]/g, '');
   const gradId = `egggrad-${id}`;
   const clipId = `eggclip-${id}`;
+  const rarityKey = sprite && sprite.element && typeof rarityTierWithBoost === 'function'
+    ? rarityTierWithBoost(sprite.element, sprite.rarityBoost)
+    : (sprite && (sprite.rarity || sprite.eggRarity)) || null;
+  const rarity = rarityKey && typeof TYPE_EGG_RARITIES !== 'undefined' ? TYPE_EGG_RARITIES[rarityKey] : null;
+  const rarityColor = rarity ? rarity.color : c.deep;
+  const rarityStops = rarity && Array.isArray(rarity.stops) && rarity.stops.length ? rarity.stops : [c.light, c.body, darken(c.body, 0.18)];
+  const rarityGradId = `eggrarity-${id}`;
   const shell = 'M60 16c20 0 33 25 33 50 0 21-14 34-33 34S27 87 27 66c0-25 13-50 33-50Z';
   const cracks = progress >= 35 ? `
     <path d="M60 46l-7 9 8 5-5 8" stroke="${c.deep}" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>
@@ -3341,17 +4262,21 @@ function eggSVG(sprite, opts = {}) {
   const cracks3 = progress >= 92 ? `
     <path d="M42 86l7-7 6 4M78 82l-6-6" stroke="${c.deep}" stroke-width="1.8" fill="none" opacity=".6" stroke-linecap="round"/>
   ` : '';
-  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  return `<svg class="egg-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-rarity="${rarityKey || ''}">
     <defs>
       <linearGradient id="${gradId}" x1="0.2" y1="0" x2="0.8" y2="1">
         <stop offset="0" stop-color="${c.light}"/>
         <stop offset="0.55" stop-color="${c.body}"/>
         <stop offset="1" stop-color="${darken(c.body, 0.18)}"/>
       </linearGradient>
+      <linearGradient id="${rarityGradId}" x1="0" y1="0" x2="1" y2="1">
+        ${rarityStops.map((stop, i) => `<stop offset="${(i / Math.max(1, rarityStops.length - 1)).toFixed(2)}" stop-color="${stop}"/>`).join('')}
+      </linearGradient>
       <clipPath id="${clipId}"><path d="${shell}"/></clipPath>
     </defs>
     <ellipse cx="60" cy="103" rx="26" ry="5" fill="#000" opacity=".22"/>
-    <path d="${shell}" fill="url(#${gradId})" stroke="${c.deep}" stroke-width="1.3" opacity=".98"/>
+    <path d="${shell}" fill="url(#${gradId})" stroke="${rarityColor}" stroke-width="1.3" opacity=".98"/>
+    ${rarity ? `<path d="${shell}" fill="url(#${rarityGradId})" opacity=".22" pointer-events="none"/>` : ''}
     <g clip-path="url(#${clipId})" opacity=".5">
       ${patternMarkup({ pattern: opts.pattern || sprite.pattern || 'spots' }, c, clipId)}
     </g>
@@ -3360,6 +4285,7 @@ function eggSVG(sprite, opts = {}) {
     <circle cx="44" cy="78" r="2.2" fill="#fff" opacity=".22"/>
     ${cracks}${cracks2}${cracks3}
     ${progress >= 100 ? `<g><path d="M45 34l8 7-4 6 7 5" stroke="${c.deep}" stroke-width="2.4" fill="none" opacity=".8"/></g>` : ''}
+    ${rarity ? `<g opacity=".8"><circle cx="33" cy="53" r="1.8" fill="${rarityColor}"/><circle cx="88" cy="73" r="1.4" fill="${rarityColor}"/><path d="M78 31l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5Z" fill="${rarityColor}"/></g>` : ''}
     ${shinyMarkup(sprite, c, clipId)}
   </svg>`;
 }
@@ -3379,3 +4305,102 @@ function expressionFor(sprite) {
   if (mood.key === 'restless') return 'sad';
   return 'idle';
 }
+
+/* ---------- rolled traits: eyes, ears, head, mouth, skill ---------- */
+/* Every sprite rolls its face and skill once from its own id, breed and gene:
+   the same sprite always looks the same, while two sprites of one breed differ.
+   Chance decides the exact pick, the breed decides the pool. */
+const TRAIT_IRISES = ['#F2A33C', '#4FC3F7', '#8BC34A', '#FF6B9D', '#B388FF', '#FFD166',
+  '#26C6DA', '#FF5252', '#66BB6A', '#AB47BC', '#FFA726', '#42A5F5', '#EC407A',
+  '#9CCC65', '#7E57C2', '#FFCA28', '#26A69A', '#EF6C00'];
+
+const TRAIT_MOUTHS = ['cat', 'open', 'blep', 'fang', 'wave', 'dot'];
+
+/* The mouth is a player choice as well as a roll: 'breed' means "use the
+   rolled face", every other key pins that expression until it is reset. */
+const MOUTH_STYLES = {
+  breed: { name: 'Rolled', icon: '\u{1F3B2}' },
+  cat: { name: 'Cat', icon: '\u{1F431}' },
+  open: { name: 'Open', icon: '\u{1F62E}' },
+  blep: { name: 'Blep', icon: '\u{1F61C}' },
+  fang: { name: 'Fangs', icon: '\u{1F9B7}' },
+  wave: { name: 'Wavy', icon: '\u{3030}' },
+  dot: { name: 'Dot', icon: '\u2022' },
+};
+const MOUTH_STYLE_KEYS = Object.keys(MOUTH_STYLES);
+
+const TRAIT_SKILLS = [
+  { name: 'Keen Eye', icon: '\u{1F441}', desc: 'Reads a rival’s opening move a beat early.' },
+  { name: 'Soft Step', icon: '\u{1F43E}', desc: 'Crosses the Hollow without waking anyone.' },
+  { name: 'Warm Glow', icon: '\u{2728}', desc: 'Fur gives off a faint, steady light at night.' },
+  { name: 'Quick Nose', icon: '\u{1F443}', desc: 'Finds buried treats a full sniff sooner.' },
+  { name: 'Sturdy Puff', icon: '\u{1F6E1}', desc: 'Shrugs off a tumble and keeps its shape.' },
+  { name: 'Songbird', icon: '\u{1F3B6}', desc: 'Hums a tune that settles nervous neighbours.' },
+  { name: 'Lucky Tuft', icon: '\u{1F340}', desc: 'Odd little things tend to happen near it, in its favour.' },
+  { name: 'Deep Nap', icon: '\u{1F4A4}', desc: 'Recovers its energy faster than most.' },
+];
+
+function spriteTraitSeed(sprite) {
+  const geneSource = sprite && sprite.gene;
+  const gene = geneSource ? (typeof geneSource === 'string' ? geneSource : (geneSource.name || '')) : '';
+  const text = `${(sprite && sprite.id) || 'spr'}|${(sprite && sprite.breed) || ''}|${gene}`;
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h;
+}
+
+function spriteTraits(sprite) {
+  const seed = spriteTraitSeed(sprite);
+  const ears = Object.keys(EAR_STYLES).filter((k) => k !== 'breed');
+  const heads = HEAD_SHAPE_KEYS.filter((k) => k !== 'breed');
+  const eyes = EYE_STYLE_KEYS.slice();
+  /* Breeds with a strong silhouette keep their signature feature: a Sprig keeps
+     tall ears, a Horn keeps horns — chance varies the rest of the face. */
+  const breed = sprite && sprite.breed;
+  const earBias = { sprig: 'tall', horn: 'horn', flit: 'fin', floof: 'round', seal: 'round', goat: 'deer' };
+  /* Player choices beat the roll. Studio writes eyes, mouth and iris onto the
+     sprite, and every face consumer (card, sheet, vector art) reads them back
+     through this one function, so a custom face never drifts out of sync. */
+  const chosenEyes = sprite && typeof sprite.eyes === 'string' && sprite.eyes !== 'breed' && EYE_STYLE_KEYS.includes(sprite.eyes) ? sprite.eyes : null;
+  const chosenMouth = sprite && typeof sprite.mouth === 'string' && TRAIT_MOUTHS.includes(sprite.mouth) ? sprite.mouth : null;
+  const chosenIris = sprite && typeof sprite.iris === 'string' && /^#[0-9a-f]{6}$/i.test(sprite.iris) ? sprite.iris : null;
+  return {
+    seed,
+    iris: chosenIris || TRAIT_IRISES[seed % TRAIT_IRISES.length],
+    eyeStyle: chosenEyes || eyes[(seed >>> 3) % eyes.length],
+    ears: earBias[breed] || 'round',
+    head: 'breed',
+    mouth: chosenMouth || TRAIT_MOUTHS[(seed >>> 5) % TRAIT_MOUTHS.length],
+    ability: TRAIT_SKILLS[(seed >>> 13) % TRAIT_SKILLS.length],
+  };
+}
+
+/* Breed-flavoured mouths, drawn over the default idle mouth so every breed can
+   wear a different expression without touching the expression system. */
+function mouthStyleMarkup(style) {
+  if (style === 'cat') return '<path d="M52 73q4 4 8 0q4 4 8 0" stroke="#1d1734" stroke-width="2.3" fill="none" stroke-linecap="round"/>';
+  if (style === 'open') return '<ellipse cx="60" cy="75" rx="4" ry="4.8" fill="#1d1734"/><ellipse cx="60" cy="77.4" rx="2.3" ry="1.9" fill="#ff8fa3"/>';
+  if (style === 'blep') return '<path d="M52 73q8 6 16 0" stroke="#1d1734" stroke-width="2.3" fill="none" stroke-linecap="round"/><path d="M57 75.5h6v3.2a3 3 0 0 1-6 0Z" fill="#ff8fa3" stroke="#1d1734" stroke-width=".9"/>';
+  if (style === 'fang') return '<path d="M52 73q8 7 16 0" stroke="#1d1734" stroke-width="2.3" fill="none" stroke-linecap="round"/><path d="M56 75l1.6 3.8 1.6-3.8Z" fill="#ffffff" stroke="#1d1734" stroke-width=".8"/><path d="M62.8 75l1.6 3.8 1.6-3.8Z" fill="#ffffff" stroke="#1d1734" stroke-width=".8"/>';
+  if (style === 'wave') return '<path d="M53 73q3.5 3 7 0q3.5 3 7 0" stroke="#1d1734" stroke-width="2.1" fill="none" stroke-linecap="round"/>';
+  if (style === 'dot') return '<ellipse cx="60" cy="74" rx="1.7" ry="2.1" fill="#1d1734"/>';
+  return '';
+}
+
+
+/* What each rolled skill actually does. These feed spriteEffects, the same
+   object XP, coins, bond and need-decay already read, so a skill changes real
+   outcomes instead of only printing a line. */
+window.PUFFLE_SKILL_EFFECTS = {
+  'Keen Eye': { crit: 0.05, winChance: 0.03 },
+  'Soft Step': { joyDecay: 0.92 },
+  'Warm Glow': { energyDecay: 0.94 },
+  'Quick Nose': { hungerDecay: 0.92 },
+  'Sturdy Puff': { def: 1.05 },
+  'Songbird': { petBond: 1.08 },
+  'Lucky Tuft': { xp: 1.06 },
+  'Deep Nap': { energyDecay: 0.88 },
+};

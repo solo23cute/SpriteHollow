@@ -181,7 +181,9 @@ Object.entries(TRICK_OR_TREAT_KINDS).forEach(([key, meta]) => {
     greeting: meta.greeting,
     likes: baseEl.likes || 'Star Candy',
     trickOrTreat: true,
+    variantStyle: 'trick',
     trickBase: base,
+    forcedVariant: 'trick',
     catalogType: 'Trick or Treat costume',
   };
 

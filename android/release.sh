@@ -18,6 +18,7 @@ VERSION="${1:-}"
 SUMMARY=""
 DRY_RUN=0
 RUN_SMOKE=1
+RUN_STARTUP_GATE=1
 ALLOW_DIRTY=0
 PUSH=0
 while [ $# -gt 0 ]; do
@@ -25,6 +26,7 @@ while [ $# -gt 0 ]; do
     -m|--message) SUMMARY="${2:-}"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     --no-smoke) RUN_SMOKE=0; shift ;;
+    --no-startup-gate) RUN_STARTUP_GATE=0; shift ;;
     --allow-dirty) ALLOW_DIRTY=1; shift ;;
     --push) PUSH=1; shift ;;
     -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
@@ -33,12 +35,16 @@ while [ $# -gt 0 ]; do
 done
 
 usage() {
-  echo "Usage: bash android/release.sh <version> [-m \"summary\"] [--dry-run] [--no-smoke] [--allow-dirty] [--push]" >&2
+  echo "Usage: bash android/release.sh <version> [-m \"summary\"] [--dry-run] [--no-smoke] [--no-startup-gate] [--allow-dirty] [--push]" >&2
   exit 2
 }
 printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || usage
 
 TAG="v$VERSION"
+# 160 MiB leaves headroom over the current 131 MiB release while rejecting the
+# untrimmed ~241 MiB Gradle output. Keep this in step with releaseApkMaxBytes
+# in android/app/build.gradle.kts and MAX_RELEASE_APK_BYTES in gradle-build.sh.
+MAX_RELEASE_APK_BYTES=167772160
 PREV_VERSION="$(sed -n "s/^const APP_VERSION = '\([0-9.]*\)';.*/\1/p" src/util.js | head -1)"
 PREV_CODE="$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' android/AndroidManifest.xml | head -1)"
 [ -n "$PREV_VERSION" ] || { echo "Could not read APP_VERSION from src/util.js" >&2; exit 1; }
@@ -51,6 +57,21 @@ if [ "$ALLOW_DIRTY" != 1 ] && [ -n "$(git status --porcelain)" ]; then
   echo "Working tree has uncommitted changes; commit or stash them first (or pass --allow-dirty)." >&2
   exit 1
 fi
+
+# Only the canonical APK may be tracked. This catches the legacy root name,
+# the aapt2 fallback, old versioned archives, and any stray APK added to the
+# index before a release commit.
+EXTRA_APKS="$(git ls-files '*.apk' | grep -v '^SpriteHollow-release\.apk$' || true)"
+if [ -n "$EXTRA_APKS" ]; then
+  echo "Refusing release: only SpriteHollow-release.apk may be tracked, found:" >&2
+  printf '%s\n' "$EXTRA_APKS" >&2
+  echo "Remove the other APK(s) from the index before releasing." >&2
+  exit 1
+fi
+
+echo "==> Checking the pinned minifier and boot bundles"
+python "$ROOT/tools/build-deps.py"
+python "$ROOT/tools/boot-bundle.py" --check
 
 CHANGED_LIST="$(mktemp)"
 FILES="src/util.js android/AndroidManifest.xml android/build.sh android/app/build.gradle.kts index.html README.md"
@@ -164,7 +185,7 @@ SKIP_SMOKE=1 bash android/gradle-build.sh "$ROOT/SpriteHollow-release.apk"
 # else runs. A build that silently kept the previous version must not reach the
 # commit, the tag, or the archive.
 echo "==> Checking the built APK's version"
-python android/verify-apk.py "$ROOT/SpriteHollow-release.apk" "$VERSION" "$NEXT_CODE"
+python android/verify-apk.py "$ROOT/SpriteHollow-release.apk" "$VERSION" "$NEXT_CODE" "$MAX_RELEASE_APK_BYTES"
 
 if [ "$RUN_SMOKE" = 1 ]; then
   echo "==> Smoke gate"
@@ -218,7 +239,7 @@ if [ "$RUN_SMOKE" = 1 ]; then
   # A just-installed app needs a while to bring its WebView up, and the devtools
   # channel occasionally drops mid-run. Only transport errors are retried; an
   # assertion failure fails the gate immediately.
-  for size in ${SMOKE_SIZES:-411x866 914x363}; do
+  for size in ${SMOKE_SIZES:-320x720 411x866 914x363}; do
     echo "    $size"
     SIZE_LOG="$SHOT_DIR/smoke-$size.log"
     passed=0
@@ -272,6 +293,30 @@ else
   echo "==> Smoke gate skipped (--no-smoke)"
 fi
 
+if [ "$RUN_STARTUP_GATE" = 1 ]; then
+  echo "==> Startup gate (fresh / returning / upgrade cold start, ANRs, no devtools)"
+  GATE_MODE="${STARTUP_GATE_MODE:-returning}"
+  GATE_ARGS=()
+  if [ "$GATE_MODE" != "returning" ]; then
+    if [ "${STARTUP_GATE_ALLOW_CLEAR:-0}" != "1" ]; then
+      echo "STARTUP_GATE_MODE=$GATE_MODE uninstalls the app; set STARTUP_GATE_ALLOW_CLEAR=1 on a disposable test device." >&2
+      exit 1
+    fi
+    GATE_ARGS=(--allow-data-clear --confirm-data-clear "${STARTUP_GATE_DEVICE:?set STARTUP_GATE_DEVICE to the device serial}")
+    if [ "$GATE_MODE" = "upgrade" ] || [ "$GATE_MODE" = "all" ]; then
+      GATE_ARGS+=(--previous-apk "${STARTUP_GATE_PREVIOUS_APK:?set STARTUP_GATE_PREVIOUS_APK to the release the upgrade starts from}")
+    fi
+  fi
+  # The tracked baseline is devtools-free: first frame, window focus, and new
+  # ANRs. A devtools client must never sit on a timed launch.
+  python android/cold-start.py --mode "$GATE_MODE" --gate --no-devtools ${GATE_ARGS[@]+"${GATE_ARGS[@]}"} || {
+    echo "Startup gate failed; nothing was committed or tagged." >&2
+    exit 1
+  }
+else
+  echo "==> Startup gate skipped (--no-startup-gate)"
+fi
+
 # Keep a version-stamped copy beside the canonical APK, matching the archives
 # already sitting next to it; the ignore rule keeps it out of the commit.
 echo "==> Archiving SpriteHollow-v$VERSION-release.apk"
@@ -279,7 +324,7 @@ cp -f "$ROOT/SpriteHollow-release.apk" "$ROOT/SpriteHollow-v$VERSION-release.apk
 
 echo "==> Committing and tagging $TAG"
 # Checked again on the file that git is about to record, not just after the build.
-python android/verify-apk.py "$ROOT/SpriteHollow-release.apk" "$VERSION" "$NEXT_CODE"
+python android/verify-apk.py "$ROOT/SpriteHollow-release.apk" "$VERSION" "$NEXT_CODE" "$MAX_RELEASE_APK_BYTES"
 git add -A
 BODY="Includes SpriteHollow-release.apk (versionCode $NEXT_CODE) and refreshed web assets."
 if [ -n "$SUMMARY" ]; then

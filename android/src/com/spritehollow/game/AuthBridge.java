@@ -67,30 +67,39 @@ class AuthBridge {
     boolean handleActivityResult(int requestCode, Intent data) {
         if (requestCode != REQUEST_SIGN_IN) return false;
         Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(data);
-        try {
-            GoogleSignInAccount account = task.getResult(ApiException.class);
-            String token = account == null ? null : account.getIdToken();
-            if (token == null || token.isEmpty()) {
-                deliver("", "Google did not return an ID token. Check that the Web client ID matches this Firebase project.");
-                return true;
+        /* getResult() blocks while the task is still resolving. This method runs
+           on the UI thread from onActivityResult, so wait for completion instead
+           of turning a slow Google response into an ANR. */
+        task.addOnCompleteListener(activity, completed -> {
+            try {
+                GoogleSignInAccount account = completed.getResult(ApiException.class);
+                String token = account == null ? null : account.getIdToken();
+                if (token == null || token.isEmpty()) {
+                    deliver("", "Google did not return an ID token. Check that the Web client ID matches this Firebase project.");
+                    return;
+                }
+                deliver(token, "");
+            } catch (ApiException err) {
+                deliverApiError(err);
             }
-            deliver(token, "");
-        } catch (ApiException err) {
-            int code = err.getStatusCode();
-            Log.w(TAG, "Google sign-in failed with status " + code, err);
-            if (code == 12501) {
-                deliver("", "Google sign-in was cancelled.");
-            } else if (code == 12502) {
-                deliver("", "Google sign-in is already in progress.");
-            } else if (code == 12500) {
-                deliver("", "Google sign-in failed. Register this app's SHA-1 in Firebase, then try again.");
-            } else if (code == 7) {
-                deliver("", "No network connection. Reconnect and try again.");
-            } else {
-                deliver("", "Google sign-in failed on this device (code " + code + ").");
-            }
-        }
+        });
         return true;
+    }
+
+    private void deliverApiError(ApiException err) {
+        int code = err.getStatusCode();
+        Log.w(TAG, "Google sign-in failed with status " + code, err);
+        if (code == 12501) {
+            deliver("", "Google sign-in was cancelled.");
+        } else if (code == 12502) {
+            deliver("", "Google sign-in is already in progress.");
+        } else if (code == 12500) {
+            deliver("", "Google sign-in failed. Register this app's SHA-1 in Firebase, then try again.");
+        } else if (code == 7) {
+            deliver("", "No network connection. Reconnect and try again.");
+        } else {
+            deliver("", "Google sign-in failed on this device (code " + code + ").");
+        }
     }
 
     /* evaluateJavascript must run on the WebView thread, and the callback is

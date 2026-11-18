@@ -1,0 +1,1200 @@
+{
+  "schema": 1,
+  "generated_at": "2026-11-18T13:25:32.326343+00:00",
+  "stub": "src/boot-routes.js",
+  "routes": {
+    "codex": [
+      "src/screens/wiki.js?v=2026.11.32",
+      "src/screens/roster.js?v=73",
+      "src/wiki-catalog.js",
+      "src/wiki-extras.js?v=2026.11.16",
+      "src/wiki-expansion2.js",
+      "src/wiki-rebirth.js?v=2",
+      "src/wiki-medical.js?v=1",
+      "src/wiki-multiverse.js"
+    ],
+    "studio": [
+      "src/screens/studio.js?v=2026.11.31",
+      "src/screens/wardrobe.js?v=27"
+    ]
+  },
+  "scripts": [
+    {
+      "src": "src/boot-budget.js?v=1",
+      "tag": "<script src=\"src/boot-budget.js?v=1\"></script>"
+    },
+    {
+      "src": "src/util.js?v=4.9.91",
+      "tag": "<script src=\"src/util.js?v=4.9.91\"></script>"
+    },
+    {
+      "src": "src/diagnostics.js?v=1",
+      "tag": "<script src=\"src/diagnostics.js?v=1\"></script>"
+    },
+    {
+      "src": "src/layout-debug.js?v=3",
+      "tag": "<script src=\"src/layout-debug.js?v=3\"></script>"
+    },
+    {
+      "src": "src/data-rarity-colors.js?v=7",
+      "tag": "<script src=\"src/data-rarity-colors.js?v=7\"></script>"
+    },
+    {
+      "src": "src/data.js?v=4.9.94",
+      "tag": "<script src=\"src/data.js?v=4.9.94\"></script>"
+    },
+    {
+      "src": "src/data-space-food.js",
+      "tag": "<script src=\"src/data-space-food.js\"></script>"
+    },
+    {
+      "src": "src/data-anime-food.js",
+      "tag": "<script src=\"src/data-anime-food.js\"></script>"
+    },
+    {
+      "src": "src/data-food.js",
+      "tag": "<script src=\"src/data-food.js\"></script>"
+    },
+    {
+      "src": "src/data-animals.js",
+      "tag": "<script src=\"src/data-animals.js\"></script>"
+    },
+    {
+      "src": "src/data-more-sprites.js?v=1",
+      "tag": "<script src=\"src/data-more-sprites.js?v=1\"></script>"
+    },
+    {
+      "src": "src/data-game-sprites.js?v=83",
+      "tag": "<script src=\"src/data-game-sprites.js?v=83\"></script>"
+    },
+    {
+      "src": "src/data-pet-classics.js?v=84",
+      "tag": "<script src=\"src/data-pet-classics.js?v=84\"></script>"
+    },
+    {
+      "src": "src/data-incubators.js?v=81",
+      "tag": "<script src=\"src/data-incubators.js?v=81\"></script>"
+    },
+    {
+      "src": "src/data-mobile-classics.js?v=80",
+      "tag": "<script src=\"src/data-mobile-classics.js?v=80\"></script>"
+    },
+    {
+      "src": "src/data-sim-music.js?v=81",
+      "tag": "<script src=\"src/data-sim-music.js?v=81\"></script>"
+    },
+    {
+      "src": "src/data-arcade-hits.js?v=1",
+      "tag": "<script src=\"src/data-arcade-hits.js?v=1\"></script>"
+    },
+    {
+      "src": "src/data-tribrids.js?v=1",
+      "tag": "<script src=\"src/data-tribrids.js?v=1\"></script>"
+    },
+    {
+      "src": "src/data-candy.js",
+      "tag": "<script src=\"src/data-candy.js\"></script>"
+    },
+    {
+      "src": "src/data-cafe.js?v=4",
+      "tag": "<script src=\"src/data-cafe.js?v=4\"></script>"
+    },
+    {
+      "src": "src/data-holidays.js?v=70",
+      "tag": "<script src=\"src/data-holidays.js?v=70\"></script>"
+    },
+    {
+      "src": "src/data-fortnite.js",
+      "tag": "<script src=\"src/data-fortnite.js\"></script>"
+    },
+    {
+      "src": "src/data-fortnite-legacy.js?v=69",
+      "tag": "<script src=\"src/data-fortnite-legacy.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-wwe.js?v=69",
+      "tag": "<script src=\"src/data-wwe.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-legacy-wwe-expansion.js?v=69",
+      "tag": "<script src=\"src/data-legacy-wwe-expansion.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-crossovers.js",
+      "tag": "<script src=\"src/data-crossovers.js\"></script>"
+    },
+    {
+      "src": "src/data-dc.js",
+      "tag": "<script src=\"src/data-dc.js\"></script>"
+    },
+    {
+      "src": "src/data-waves.js",
+      "tag": "<script src=\"src/data-waves.js\"></script>"
+    },
+    {
+      "src": "src/data-pokedex.js",
+      "tag": "<script src=\"src/data-pokedex.js\"></script>"
+    },
+    {
+      "src": "src/data-heroes.js",
+      "tag": "<script src=\"src/data-heroes.js\"></script>"
+    },
+    {
+      "src": "src/data-disney.js",
+      "tag": "<script src=\"src/data-disney.js\"></script>"
+    },
+    {
+      "src": "src/data-carebears.js?v=69",
+      "tag": "<script src=\"src/data-carebears.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-legends.js",
+      "tag": "<script src=\"src/data-legends.js\"></script>"
+    },
+    {
+      "src": "src/data-catalog.js",
+      "tag": "<script src=\"src/data-catalog.js\"></script>"
+    },
+    {
+      "src": "src/data-expansion2.js",
+      "tag": "<script src=\"src/data-expansion2.js\"></script>"
+    },
+    {
+      "src": "src/data-multiverse.js",
+      "tag": "<script src=\"src/data-multiverse.js\"></script>"
+    },
+    {
+      "src": "src/data-franchise-waves.js?v=69",
+      "tag": "<script src=\"src/data-franchise-waves.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-widening-wave.js?v=69",
+      "tag": "<script src=\"src/data-widening-wave.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-netflix.js?v=69",
+      "tag": "<script src=\"src/data-netflix.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-vault.js?v=1",
+      "tag": "<script src=\"src/data-vault.js?v=1\"></script>"
+    },
+    {
+      "src": "src/data-biomes.js?v=72",
+      "tag": "<script src=\"src/data-biomes.js?v=72\"></script>"
+    },
+    {
+      "src": "src/data-biomes-extra.js?v=71",
+      "tag": "<script src=\"src/data-biomes-extra.js?v=71\"></script>"
+    },
+    {
+      "src": "src/data-exotic-biomes.js?v=69",
+      "tag": "<script src=\"src/data-exotic-biomes.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-memes.js?v=71",
+      "tag": "<script src=\"src/data-memes.js?v=71\"></script>"
+    },
+    {
+      "src": "src/data-showcase-wave.js?v=3",
+      "tag": "<script src=\"src/data-showcase-wave.js?v=3\"></script>"
+    },
+    {
+      "src": "src/data-retro-wave.js?v=4",
+      "tag": "<script src=\"src/data-retro-wave.js?v=4\"></script>"
+    },
+    {
+      "src": "src/data-screen-wave.js?v=2",
+      "tag": "<script src=\"src/data-screen-wave.js?v=2\"></script>"
+    },
+    {
+      "src": "src/data-toon-drama.js?v=3",
+      "tag": "<script src=\"src/data-toon-drama.js?v=3\"></script>"
+    },
+    {
+      "src": "src/data-ahs.js",
+      "tag": "<script src=\"src/data-ahs.js\"></script>"
+    },
+    {
+      "src": "src/data-fairies.js?v=69",
+      "tag": "<script src=\"src/data-fairies.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-adultswim.js?v=69",
+      "tag": "<script src=\"src/data-adultswim.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-gta.js?v=70",
+      "tag": "<script src=\"src/data-gta.js?v=70\"></script>"
+    },
+    {
+      "src": "src/data-quests.js?v=71",
+      "tag": "<script src=\"src/data-quests.js?v=71\"></script>"
+    },
+    {
+      "src": "src/data-guardians.js?v=70",
+      "tag": "<script src=\"src/data-guardians.js?v=70\"></script>"
+    },
+    {
+      "src": "src/data-custom-guardians.js?v=70",
+      "tag": "<script src=\"src/data-custom-guardians.js?v=70\"></script>"
+    },
+    {
+      "src": "src/data-hollow-vaults.js?v=70",
+      "tag": "<script src=\"src/data-hollow-vaults.js?v=70\"></script>"
+    },
+    {
+      "src": "src/data-home-extras.js?v=4.8.1",
+      "tag": "<script src=\"src/data-home-extras.js?v=4.8.1\"></script>"
+    },
+    {
+      "src": "src/data-babyloony.js?v=69",
+      "tag": "<script src=\"src/data-babyloony.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-events.js?v=3",
+      "tag": "<script src=\"src/data-events.js?v=3\"></script>"
+    },
+    {
+      "src": "src/data-events-extra.js?v=3",
+      "tag": "<script src=\"src/data-events-extra.js?v=3\"></script>"
+    },
+    {
+      "src": "src/data-floofs.js?v=2",
+      "tag": "<script src=\"src/data-floofs.js?v=2\"></script>"
+    },
+    {
+      "src": "src/collection-waves.js?v=70",
+      "tag": "<script src=\"src/collection-waves.js?v=70\"></script>"
+    },
+    {
+      "src": "src/data-medical-tv.js?v=1",
+      "tag": "<script src=\"src/data-medical-tv.js?v=1\"></script>"
+    },
+    {
+      "src": "src/data-holidays-extra.js?v=69",
+      "tag": "<script src=\"src/data-holidays-extra.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-trick-or-treat.js?v=2",
+      "tag": "<script src=\"src/data-trick-or-treat.js?v=2\"></script>"
+    },
+    {
+      "src": "src/data-base.js?v=2",
+      "tag": "<script src=\"src/data-base.js?v=2\"></script>"
+    },
+    {
+      "src": "src/data-variants.js?v=12",
+      "tag": "<script src=\"src/data-variants.js?v=12\"></script>"
+    },
+    {
+      "src": "src/scene-tint.js?v=69",
+      "tag": "<script src=\"src/scene-tint.js?v=69\"></script>"
+    },
+    {
+      "src": "src/scene-ambience.js?v=70",
+      "tag": "<script src=\"src/scene-ambience.js?v=70\"></script>"
+    },
+    {
+      "src": "src/data-world-food.js?v=2",
+      "tag": "<script src=\"src/data-world-food.js?v=2\"></script>"
+    },
+    {
+      "src": "src/data-arcade.js?v=77",
+      "tag": "<script src=\"src/data-arcade.js?v=77\"></script>"
+    },
+    {
+      "src": "src/data-walk.js?v=71",
+      "tag": "<script src=\"src/data-walk.js?v=71\"></script>"
+    },
+    {
+      "src": "src/data-weekly.js?v=69",
+      "tag": "<script src=\"src/data-weekly.js?v=69\"></script>"
+    },
+    {
+      "src": "src/data-daily.js?v=69",
+      "tag": "<script src=\"src/data-daily.js?v=69\"></script>"
+    },
+    {
+      "src": "src/lumi-palettes.js?v=5",
+      "tag": "<script src=\"src/lumi-palettes.js?v=5\"></script>"
+    },
+    {
+      "src": "src/lumi-elements.js?v=3",
+      "tag": "<script src=\"src/lumi-elements.js?v=3\"></script>"
+    },
+    {
+      "src": "src/data-puffles.js?v=1",
+      "tag": "<script src=\"src/data-puffles.js?v=1\"></script>"
+    },
+    {
+      "src": "src/data-puffle-collection.js?v=1",
+      "tag": "<script src=\"src/data-puffle-collection.js?v=1\"></script>"
+    },
+    {
+      "src": "src/data-sprite-puffle-family.js?v=14",
+      "tag": "<script src=\"src/data-sprite-puffle-family.js?v=14\"></script>"
+    },
+    {
+      "src": "src/data-puffle-new-wave.js?v=4",
+      "tag": "<script src=\"src/data-puffle-new-wave.js?v=4\"></script>"
+    },
+    {
+      "src": "src/data-vault-wave.js?v=3",
+      "tag": "<script src=\"src/data-vault-wave.js?v=3\"></script>"
+    },
+    {
+      "src": "src/puffle-style-art.js?v=4",
+      "tag": "<script src=\"src/puffle-style-art.js?v=4\"></script>"
+    },
+    {
+      "src": "src/data-evolution-lines.js?v=15",
+      "tag": "<script src=\"src/data-evolution-lines.js?v=15\"></script>"
+    },
+    {
+      "src": "src/data-rarity.js?v=8",
+      "tag": "<script src=\"src/data-rarity.js?v=8\"></script>"
+    },
+    {
+      "src": "src/data-puffle-archive.js?v=12",
+      "tag": "<script src=\"src/data-puffle-archive.js?v=12\"></script>"
+    },
+    {
+      "src": "src/data-hybrids.js?v=7",
+      "tag": "<script src=\"src/data-hybrids.js?v=7\"></script>"
+    },
+    {
+      "src": "src/data-stats.js?v=12",
+      "tag": "<script src=\"src/data-stats.js?v=12\"></script>"
+    },
+    {
+      "src": "src/data-matchups.js?v=5",
+      "tag": "<script src=\"src/data-matchups.js?v=5\"></script>"
+    },
+    {
+      "src": "src/lumi-hi.js?v=1",
+      "tag": "<script src=\"src/lumi-hi.js?v=1\"></script>"
+    },
+    {
+      "src": "src/lumi-assets.js?v=1",
+      "tag": "<script src=\"src/lumi-assets.js?v=1\"></script>"
+    },
+    {
+      "src": "src/sprite-sheet.js?v=2026.11.22",
+      "tag": "<script src=\"src/sprite-sheet.js?v=2026.11.22\"></script>"
+    },
+    {
+      "src": "src/sprites.js?v=5.4.64",
+      "tag": "<script src=\"src/sprites.js?v=5.4.64\"></script>"
+    },
+    {
+      "src": "src/family-atlas.js?v=4.9.67",
+      "tag": "<script src=\"src/family-atlas.js?v=4.9.67\"></script>"
+    },
+    {
+      "src": "src/sprite-abilities.js?v=1.1.0",
+      "tag": "<script src=\"src/sprite-abilities.js?v=1.1.0\"></script>"
+    },
+    {
+      "src": "src/sprite-data.js?v=4.9.67",
+      "tag": "<script src=\"src/sprite-data.js?v=4.9.67\"></script>"
+    },
+    {
+      "src": "src/sprite-species.js?v=1.1.3",
+      "tag": "<script src=\"src/sprite-species.js?v=1.1.3\"></script>"
+    },
+    {
+      "src": "src/starlit-look.js?v=5.9.86",
+      "tag": "<script src=\"src/starlit-look.js?v=5.9.86\"></script>"
+    },
+    {
+      "src": "src/animal-art.js",
+      "tag": "<script src=\"src/animal-art.js\"></script>"
+    },
+    {
+      "src": "src/seasonal-art.js",
+      "tag": "<script src=\"src/seasonal-art.js\"></script>"
+    },
+    {
+      "src": "src/trick-or-treat-art.js?v=1",
+      "tag": "<script src=\"src/trick-or-treat-art.js?v=1\"></script>"
+    },
+    {
+      "src": "src/variant-art.js?v=6",
+      "tag": "<script src=\"src/variant-art.js?v=6\"></script>"
+    },
+    {
+      "src": "src/base-art.js?v=1",
+      "tag": "<script src=\"src/base-art.js?v=1\"></script>"
+    },
+    {
+      "src": "src/fortnite-art.js?v=69",
+      "tag": "<script src=\"src/fortnite-art.js?v=69\"></script>"
+    },
+    {
+      "src": "src/fortnite-legacy-art.js?v=70",
+      "tag": "<script src=\"src/fortnite-legacy-art.js?v=70\"></script>"
+    },
+    {
+      "src": "src/wwe-art.js?v=69",
+      "tag": "<script src=\"src/wwe-art.js?v=69\"></script>"
+    },
+    {
+      "src": "src/franchise-art.js?v=69",
+      "tag": "<script src=\"src/franchise-art.js?v=69\"></script>"
+    },
+    {
+      "src": "src/netflix-art.js?v=69",
+      "tag": "<script src=\"src/netflix-art.js?v=69\"></script>"
+    },
+    {
+      "src": "src/medical-art.js?v=1",
+      "tag": "<script src=\"src/medical-art.js?v=1\"></script>"
+    },
+    {
+      "src": "src/crossover-art.js",
+      "tag": "<script src=\"src/crossover-art.js\"></script>"
+    },
+    {
+      "src": "src/dc-art.js",
+      "tag": "<script src=\"src/dc-art.js\"></script>"
+    },
+    {
+      "src": "src/wave-art.js",
+      "tag": "<script src=\"src/wave-art.js\"></script>"
+    },
+    {
+      "src": "src/hero-art.js",
+      "tag": "<script src=\"src/hero-art.js\"></script>"
+    },
+    {
+      "src": "src/carebear-art.js?v=69",
+      "tag": "<script src=\"src/carebear-art.js?v=69\"></script>"
+    },
+    {
+      "src": "src/pokedex-art.js",
+      "tag": "<script src=\"src/pokedex-art.js\"></script>"
+    },
+    {
+      "src": "src/legend-art.js",
+      "tag": "<script src=\"src/legend-art.js\"></script>"
+    },
+    {
+      "src": "src/gta-art.js?v=69",
+      "tag": "<script src=\"src/gta-art.js?v=69\"></script>"
+    },
+    {
+      "src": "src/biome-art.js?v=69",
+      "tag": "<script src=\"src/biome-art.js?v=69\"></script>"
+    },
+    {
+      "src": "src/collection-secret-art.js?v=69",
+      "tag": "<script src=\"src/collection-secret-art.js?v=69\"></script>"
+    },
+    {
+      "src": "src/catalog-art.js",
+      "tag": "<script src=\"src/catalog-art.js\"></script>"
+    },
+    {
+      "src": "src/audio.js?v=2026.11.17",
+      "tag": "<script src=\"src/audio.js?v=2026.11.17\"></script>"
+    },
+    {
+      "src": "src/music.js?v=4.9.34",
+      "tag": "<script src=\"src/music.js?v=4.9.34\"></script>"
+    },
+    {
+      "src": "src/notify.js?v=4.9.35",
+      "tag": "<script src=\"src/notify.js?v=4.9.35\"></script>"
+    },
+    {
+      "src": "src/captions.js?v=69",
+      "tag": "<script src=\"src/captions.js?v=69\"></script>"
+    },
+    {
+      "src": "src/ui.js?v=4.9.83",
+      "tag": "<script src=\"src/ui.js?v=4.9.83\"></script>"
+    },
+    {
+      "src": "src/photo-mode.js?v=4",
+      "tag": "<script src=\"src/photo-mode.js?v=4\"></script>"
+    },
+    {
+      "src": "src/puffle-master-sheet.js?v=1",
+      "tag": "<script src=\"src/puffle-master-sheet.js?v=1\"></script>"
+    },
+    {
+      "src": "src/i18n.js?v=70",
+      "tag": "<script src=\"src/i18n.js?v=70\"></script>"
+    },
+    {
+      "src": "src/gene-lab.js?v=1",
+      "tag": "<script src=\"src/gene-lab.js?v=1\"></script>"
+    },
+    {
+      "src": "src/constellations.js?v=3",
+      "tag": "<script src=\"src/constellations.js?v=3\"></script>"
+    },
+    {
+      "src": "src/constellation-routes.js?v=3",
+      "tag": "<script src=\"src/constellation-routes.js?v=3\"></script>"
+    },
+    {
+      "src": "src/constellation-panels.js?v=2",
+      "tag": "<script src=\"src/constellation-panels.js?v=2\"></script>"
+    },
+    {
+      "src": "src/data-first-flight.js?v=1",
+      "tag": "<script src=\"src/data-first-flight.js?v=1\"></script>"
+    },
+    {
+      "src": "src/first-flight.js?v=1",
+      "tag": "<script src=\"src/first-flight.js?v=1\"></script>"
+    },
+    {
+      "src": "src/first-flight-funnel.js?v=1",
+      "tag": "<script src=\"src/first-flight-funnel.js?v=1\"></script>"
+    },
+    {
+      "src": "src/first-flight-panels.js?v=2",
+      "tag": "<script src=\"src/first-flight-panels.js?v=2\"></script>"
+    },
+    {
+      "src": "src/save-schema.js?v=5",
+      "tag": "<script src=\"src/save-schema.js?v=5\"></script>"
+    },
+    {
+      "src": "src/save-integrity.js?v=8",
+      "tag": "<script src=\"src/save-integrity.js?v=8\"></script>"
+    },
+    {
+      "src": "src/save-compare.js?v=4",
+      "tag": "<script src=\"src/save-compare.js?v=4\"></script>"
+    },
+    {
+      "src": "src/bond-chapters.js?v=2",
+      "tag": "<script src=\"src/bond-chapters.js?v=2\"></script>"
+    },
+    {
+      "src": "src/coin-bank.js?v=1",
+      "tag": "<script src=\"src/coin-bank.js?v=1\"></script>"
+    },
+    {
+      "src": "src/state.js?v=4.11.39",
+      "tag": "<script src=\"src/state.js?v=4.11.39\"></script>"
+    },
+    {
+      "src": "src/save-code.js?v=4.9.16",
+      "tag": "<script src=\"src/save-code.js?v=4.9.16\"></script>"
+    },
+    {
+      "src": "src/save-conflict.js?v=1",
+      "tag": "<script src=\"src/save-conflict.js?v=1\"></script>"
+    },
+    {
+      "src": "src/save-slots.js?v=7",
+      "tag": "<script src=\"src/save-slots.js?v=7\"></script>"
+    },
+    {
+      "src": "src/screens/health.js?v=12",
+      "tag": "<script src=\"src/screens/health.js?v=12\"></script>"
+    },
+    {
+      "src": "src/voice.js?v=4.9.3",
+      "tag": "<script src=\"src/voice.js?v=4.9.3\"></script>"
+    },
+    {
+      "src": "src/chat.js?v=4.9.3",
+      "tag": "<script src=\"src/chat.js?v=4.9.3\"></script>"
+    },
+    {
+      "src": "src/games.js?v=4.9.70",
+      "tag": "<script src=\"src/games.js?v=4.9.70\"></script>"
+    },
+    {
+      "src": "src/games-world.js?v=1",
+      "tag": "<script src=\"src/games-world.js?v=1\"></script>"
+    },
+    {
+      "src": "src/games-extra.js",
+      "tag": "<script src=\"src/games-extra.js\"></script>"
+    },
+    {
+      "src": "src/games-glimmer.js?v=1",
+      "tag": "<script src=\"src/games-glimmer.js?v=1\"></script>"
+    },
+    {
+      "src": "src/games-cash.js?v=1",
+      "tag": "<script src=\"src/games-cash.js?v=1\"></script>"
+    },
+    {
+      "src": "src/games-match3.js?v=1",
+      "tag": "<script src=\"src/games-match3.js?v=1\"></script>"
+    },
+    {
+      "src": "src/games-arcade.js?v=2026.11.12",
+      "tag": "<script src=\"src/games-arcade.js?v=2026.11.12\"></script>"
+    },
+    {
+      "src": "src/games-arcade-extra.js?v=69",
+      "tag": "<script src=\"src/games-arcade-extra.js?v=69\"></script>"
+    },
+    {
+      "src": "src/games-race-pet.js?v=1",
+      "tag": "<script src=\"src/games-race-pet.js?v=1\"></script>"
+    },
+    {
+      "src": "src/games-arcade-hits.js?v=1",
+      "tag": "<script src=\"src/games-arcade-hits.js?v=1\"></script>"
+    },
+    {
+      "src": "src/games-walk.js?v=70",
+      "tag": "<script src=\"src/games-walk.js?v=70\"></script>"
+    },
+    {
+      "src": "src/games-sports.js?v=71",
+      "tag": "<script src=\"src/games-sports.js?v=71\"></script>"
+    },
+    {
+      "src": "src/games-sports-extra.js?v=69",
+      "tag": "<script src=\"src/games-sports-extra.js?v=69\"></script>"
+    },
+    {
+      "src": "src/games-sports-timing.js?v=1",
+      "tag": "<script src=\"src/games-sports-timing.js?v=1\"></script>"
+    },
+    {
+      "src": "src/games-pet-classics.js?v=81",
+      "tag": "<script src=\"src/games-pet-classics.js?v=81\"></script>"
+    },
+    {
+      "src": "src/games-nest.js?v=4.9.36",
+      "tag": "<script src=\"src/games-nest.js?v=4.9.36\"></script>"
+    },
+    {
+      "src": "src/games-more-pets.js?v=81",
+      "tag": "<script src=\"src/games-more-pets.js?v=81\"></script>"
+    },
+    {
+      "src": "src/games-new-wave.js?v=1",
+      "tag": "<script src=\"src/games-new-wave.js?v=1\"></script>"
+    },
+    {
+      "src": "src/games-kitchen.js?v=1",
+      "tag": "<script src=\"src/games-kitchen.js?v=1\"></script>"
+    },
+    {
+      "src": "src/games-classic-wave.js?v=3",
+      "tag": "<script src=\"src/games-classic-wave.js?v=3\"></script>"
+    },
+    {
+      "src": "src/games-club-wave.js?v=3",
+      "tag": "<script src=\"src/games-club-wave.js?v=3\"></script>"
+    },
+    {
+      "src": "src/games-club-extra.js?v=2",
+      "tag": "<script src=\"src/games-club-extra.js?v=2\"></script>"
+    },
+    {
+      "src": "src/games-pets-more.js?v=2",
+      "tag": "<script src=\"src/games-pets-more.js?v=2\"></script>"
+    },
+    {
+      "src": "src/games-wave.js?v=1",
+      "tag": "<script src=\"src/games-wave.js?v=1\"></script>"
+    },
+    {
+      "src": "src/games-wave2.js?v=1",
+      "tag": "<script src=\"src/games-wave2.js?v=1\"></script>"
+    },
+    {
+      "src": "src/wave-rewards.js?v=5",
+      "tag": "<script src=\"src/wave-rewards.js?v=5\"></script>"
+    },
+    {
+      "src": "src/games-mobile-classics.js?v=80",
+      "tag": "<script src=\"src/games-mobile-classics.js?v=80\"></script>"
+    },
+    {
+      "src": "src/games-sim-music.js?v=81",
+      "tag": "<script src=\"src/games-sim-music.js?v=81\"></script>"
+    },
+    {
+      "src": "src/screens/world-evolution.js?v=84",
+      "tag": "<script src=\"src/screens/world-evolution.js?v=84\"></script>"
+    },
+    {
+      "src": "src/screens/bonds.js?v=75",
+      "tag": "<script src=\"src/screens/bonds.js?v=75\"></script>"
+    },
+    {
+      "src": "src/screens/hollow.js?v=4.9.60",
+      "tag": "<script src=\"src/screens/hollow.js?v=4.9.60\"></script>"
+    },
+    {
+      "src": "src/data-ability-paths.js?v=2",
+      "tag": "<script src=\"src/data-ability-paths.js?v=2\"></script>"
+    },
+    {
+      "src": "src/duel-effects.js?v=3",
+      "tag": "<script src=\"src/duel-effects.js?v=3\"></script>"
+    },
+    {
+      "src": "src/data-personality.js?v=5",
+      "tag": "<script src=\"src/data-personality.js?v=5\"></script>"
+    },
+    {
+      "src": "src/collection-goals.js?v=1",
+      "tag": "<script src=\"src/collection-goals.js?v=1\"></script>"
+    },
+    {
+      "src": "src/screens/collection.js?v=137",
+      "tag": "<script src=\"src/screens/collection.js?v=137\"></script>"
+    },
+    {
+      "src": "src/screens/foods.js?v=30",
+      "tag": "<script src=\"src/screens/foods.js?v=30\"></script>"
+    },
+    {
+      "src": "src/nest-batch.js?v=1",
+      "tag": "<script src=\"src/nest-batch.js?v=1\"></script>"
+    },
+    {
+      "src": "src/screens/nest.js?v=4.9.65.46",
+      "tag": "<script src=\"src/screens/nest.js?v=4.9.65.46\"></script>"
+    },
+    {
+      "src": "src/screens/summon.js?v=15",
+      "tag": "<script src=\"src/screens/summon.js?v=15\"></script>"
+    },
+    {
+      "src": "src/daily-wheel.js?v=1",
+      "tag": "<script src=\"src/daily-wheel.js?v=1\"></script>"
+    },
+    {
+      "src": "src/screens/play.js?v=4.9.23",
+      "tag": "<script src=\"src/screens/play.js?v=4.9.23\"></script>"
+    },
+    {
+      "src": "src/screens/egggift.js?v=4.9.70",
+      "tag": "<script src=\"src/screens/egggift.js?v=4.9.70\"></script>"
+    },
+    {
+      "src": "src/screens/evolution.js?v=4.9.80",
+      "tag": "<script src=\"src/screens/evolution.js?v=4.9.80\"></script>"
+    },
+    {
+      "src": "src/screens/loading.js?v=4.9.67",
+      "tag": "<script src=\"src/screens/loading.js?v=4.9.67\"></script>"
+    },
+    {
+      "src": "src/screens/boot.js?v=4.9.39",
+      "tag": "<script src=\"src/screens/boot.js?v=4.9.39\"></script>"
+    },
+    {
+      "src": "src/screens/today.js?v=4.9.32",
+      "tag": "<script src=\"src/screens/today.js?v=4.9.32\"></script>"
+    },
+    {
+      "src": "src/lumi-wardrobe.js?v=2",
+      "tag": "<script src=\"src/lumi-wardrobe.js?v=2\"></script>"
+    },
+    {
+      "src": "src/screens/studio.js?v=2026.11.31",
+      "tag": "<script src=\"src/screens/studio.js?v=2026.11.31\"></script>"
+    },
+    {
+      "src": "src/screens/gene-lab.js?v=1",
+      "tag": "<script src=\"src/screens/gene-lab.js?v=1\"></script>"
+    },
+    {
+      "src": "src/screens/bedroom.js",
+      "tag": "<script src=\"src/screens/bedroom.js\"></script>"
+    },
+    {
+      "src": "src/screens/homes.js?v=4.10.5",
+      "tag": "<script src=\"src/screens/homes.js?v=4.10.5\"></script>"
+    },
+    {
+      "src": "src/screens/senthome.js?v=4.11.8",
+      "tag": "<script src=\"src/screens/senthome.js?v=4.11.8\"></script>"
+    },
+    {
+      "src": "src/screens/home.js?v=2026.11.19",
+      "tag": "<script src=\"src/screens/home.js?v=2026.11.19\"></script>"
+    },
+    {
+      "src": "src/screens/furniture.js?v=1.2.1",
+      "tag": "<script src=\"src/screens/furniture.js?v=1.2.1\"></script>"
+    },
+    {
+      "src": "src/screens/quests.js?v=2026.11.14",
+      "tag": "<script src=\"src/screens/quests.js?v=2026.11.14\"></script>"
+    },
+    {
+      "src": "src/screens/chatview.js?v=4.9.1",
+      "tag": "<script src=\"src/screens/chatview.js?v=4.9.1\"></script>"
+    },
+    {
+      "src": "src/screens/hatch.js?v=85",
+      "tag": "<script src=\"src/screens/hatch.js?v=85\"></script>"
+    },
+    {
+      "src": "src/screens/intro.js",
+      "tag": "<script src=\"src/screens/intro.js\"></script>"
+    },
+    {
+      "src": "src/screens/gender.js?v=81",
+      "tag": "<script src=\"src/screens/gender.js?v=81\"></script>"
+    },
+    {
+      "src": "src/screens/codex.js?v=4.8.12",
+      "tag": "<script src=\"src/screens/codex.js?v=4.8.12\"></script>"
+    },
+    {
+      "src": "src/screens/biomes.js?v=4.8.1",
+      "tag": "<script src=\"src/screens/biomes.js?v=4.8.1\"></script>"
+    },
+    {
+      "src": "src/data-animal-puffles.js?v=21",
+      "tag": "<script src=\"src/data-animal-puffles.js?v=21\"></script>"
+    },
+    {
+      "src": "src/data-fashion-sets.js?v=10",
+      "tag": "<script src=\"src/data-fashion-sets.js?v=10\"></script>"
+    },
+    {
+      "src": "src/data-sprite-puffle-turtles.js?v=11",
+      "tag": "<script src=\"src/data-sprite-puffle-turtles.js?v=11\"></script>"
+    },
+    {
+      "src": "src/eternal-harmony-card.js?v=4",
+      "tag": "<script src=\"src/eternal-harmony-card.js?v=4\"></script>"
+    },
+    {
+      "src": "src/screens/wardrobe.js?v=27",
+      "tag": "<script src=\"src/screens/wardrobe.js?v=27\"></script>"
+    },
+    {
+      "src": "src/screens/wiki.js?v=2026.11.32",
+      "tag": "<script src=\"src/screens/wiki.js?v=2026.11.32\"></script>"
+    },
+    {
+      "src": "src/screens/roster.js?v=73",
+      "tag": "<script src=\"src/screens/roster.js?v=73\"></script>"
+    },
+    {
+      "src": "src/wiki-catalog.js",
+      "tag": "<script src=\"src/wiki-catalog.js\"></script>"
+    },
+    {
+      "src": "src/wiki-extras.js?v=2026.11.16",
+      "tag": "<script src=\"src/wiki-extras.js?v=2026.11.16\"></script>"
+    },
+    {
+      "src": "src/wiki-expansion2.js",
+      "tag": "<script src=\"src/wiki-expansion2.js\"></script>"
+    },
+    {
+      "src": "src/wiki-rebirth.js?v=2",
+      "tag": "<script src=\"src/wiki-rebirth.js?v=2\"></script>"
+    },
+    {
+      "src": "src/wiki-medical.js?v=1",
+      "tag": "<script src=\"src/wiki-medical.js?v=1\"></script>"
+    },
+    {
+      "src": "src/wiki-multiverse.js",
+      "tag": "<script src=\"src/wiki-multiverse.js\"></script>"
+    },
+    {
+      "src": "src/screens/breeding.js?v=84",
+      "tag": "<script src=\"src/screens/breeding.js?v=84\"></script>"
+    },
+    {
+      "src": "src/screens/tour.js?v=2026.11.16",
+      "tag": "<script src=\"src/screens/tour.js?v=2026.11.16\"></script>"
+    },
+    {
+      "src": "src/data-rarity-economy.js?v=8",
+      "tag": "<script src=\"src/data-rarity-economy.js?v=8\"></script>"
+    },
+    {
+      "src": "src/data-species-families.js?v=9",
+      "tag": "<script src=\"src/data-species-families.js?v=9\"></script>"
+    },
+    {
+      "src": "src/hollow-compass.js?v=2",
+      "tag": "<script src=\"src/hollow-compass.js?v=2\"></script>"
+    },
+    {
+      "src": "src/hollow-compass-ui.js?v=2",
+      "tag": "<script src=\"src/hollow-compass-ui.js?v=2\"></script>"
+    },
+    {
+      "src": "src/sprite-detail.js?v=3",
+      "tag": "<script src=\"src/sprite-detail.js?v=3\"></script>"
+    },
+    {
+      "src": "src/wishlist.js?v=1",
+      "tag": "<script src=\"src/wishlist.js?v=1\"></script>"
+    },
+    {
+      "src": "src/main.js?v=4.10.7",
+      "tag": "<script src=\"src/main.js?v=4.10.7\"></script>"
+    }
+  ],
+  "bundles": {
+    "core": {
+      "path": "src/boot/core.min.js",
+      "bytes": 3813204,
+      "sha256": "b172a8f24fccbcd3f8e327143fa73e30fb25091a1b67fe1c481e4dfb491ea443",
+      "version": "b172a8f24f"
+    },
+    "codex": {
+      "path": "src/boot/route-codex.min.js",
+      "bytes": 170554,
+      "sha256": "97c664448aad3bd766a3f0453dd8bae79faa609f4986232cccf1e50971aa8106",
+      "version": "97c664448a"
+    },
+    "studio": {
+      "path": "src/boot/route-studio.min.js",
+      "bytes": 158654,
+      "sha256": "d9a4876fc50f7720cfaf0e7492becab1c9bfca4bf1bfa1b86644bba2066aa4c7",
+      "version": "d9a4876fc5"
+    }
+  },
+  "sources": {
+    "src/boot-budget.js?v=1": "aad7cd981addabffbeff4a79fedb07aa9514255740610590aa48f3c0e078b446",
+    "src/util.js?v=4.9.91": "2930749abc83b616bc1ddf3c8c98283080a80141f8af3b484a3336a9f71be295",
+    "src/diagnostics.js?v=1": "1ea8d863ea1c68a990a5e09854cdf77eb7715a9c539b538a7aec44d2fb35c509",
+    "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
+    "src/data-rarity-colors.js?v=7": "f4c31cdea28241119cc4c2158cc745387c0c7bfb6ce0740d8bf9557a5b004412",
+    "src/data.js?v=4.9.94": "8bd328e1cb94c1cf4c0cd21307e9c2b682ca3548ba6dfe6c0b6c755a6d44b1b9",
+    "src/data-space-food.js": "776f4338b18b2ff6b4f317509881c67781cc2b83833ff6dd90f48c68febc59db",
+    "src/data-anime-food.js": "5204025a486cc7b0a1211c70f48221ed775f21f636f820f401b62d0db9006c25",
+    "src/data-food.js": "2889da41d85ca1504eaf3002b141a586e71b97b6cf906a4fe0b0bb730178258c",
+    "src/data-animals.js": "d6d385b1a21bb68fd1bd69373523f4f618b1f6202e1f43fcc9c42dbc2f0065ed",
+    "src/data-more-sprites.js?v=1": "d400826048198fcdd66700a447c883f34b09a0045335d1826d4042b3a46c9941",
+    "src/data-game-sprites.js?v=83": "b1933aad53f3dd9fb8f1b136974387c61bdde11a0d0dbec4b3e541b36b5ff23f",
+    "src/data-pet-classics.js?v=84": "633be12315e0fb73a1814bed358edccaee520d2815c8e44717b1901eb63870d6",
+    "src/data-incubators.js?v=81": "e2cb0464d28d616b9c09f96ac60bdf380f0ef81a4f0790e831c1f2e62df79895",
+    "src/data-mobile-classics.js?v=80": "79daa9c362331bc71c793d31bdf603b69f0904d7d04690a8e21b6b9d4d298621",
+    "src/data-sim-music.js?v=81": "0e14d302ad3e35ad739105be4becfca1901e61211d5476ce854ac1a97357ef57",
+    "src/data-arcade-hits.js?v=1": "036859ab44d4519c6b8089441d90e85b9e23bff3372f93c611baa230c9857c6e",
+    "src/data-tribrids.js?v=1": "7947c6b20976a4a918867b138349cd9eb77cd7904a83a55a9372316a5f4afb16",
+    "src/data-candy.js": "58fbf79fe8fadc8e2e528865a03d11ee2206f40af5ba0877706502e1c14d7b6d",
+    "src/data-cafe.js?v=4": "89a205435608ac0eba69d83e8dd1f19f0a897eb27e197869eea991dbc505ec82",
+    "src/data-holidays.js?v=70": "6b24232650e922e663aba6945df508e1d6f46d977b616e90699ad43699562a5d",
+    "src/data-fortnite.js": "6fb9bdceb9646608c1a04d5ab3be78845d58f183efa6c48a0cca8b6d68f3de90",
+    "src/data-fortnite-legacy.js?v=69": "5767b46d10a8a1064f38ba414db2e28b2aac7365585280284c135ceb20b5894f",
+    "src/data-wwe.js?v=69": "e867bd0b29908a72b19b4d49756ce050614f7c14f2360cffedff217bad8b7021",
+    "src/data-legacy-wwe-expansion.js?v=69": "6367e21a7f9236bd697f44272eb51c010c0986df279d6efc3875cd86b0ffd8cc",
+    "src/data-crossovers.js": "14df91ec97dbe43ada8aa68d00b11a846d6b16e6d824a5f20bd55009979e0f32",
+    "src/data-dc.js": "c66086fd431ae51d02aed8cdb993a34b52b5c1d6d96dc33670ae4f0b243f7565",
+    "src/data-waves.js": "d9721890f2df0808bf8320fb07c6b9bbc5227430f84714cc48afb747f899cf29",
+    "src/data-pokedex.js": "b960d57554e524f96c40f9f9c15b2582e2964d2a7d7858372d90a25971ef1a4f",
+    "src/data-heroes.js": "f80669afb79adae5505d758683863210103bbf766a6c49cc2149bbfd99a0165e",
+    "src/data-disney.js": "729c183de4837294c200ba618d07279539efdb1c52b95d5acc5dbcd3721059a4",
+    "src/data-carebears.js?v=69": "414dcb25c629658261773fc08887fdc9fabecf3e281b5d6dcf3336b4c884dbb7",
+    "src/data-legends.js": "ced5c9fd8226b5fe4dc57daeb198a258cb5b3ba93fb99ca59454658a91242d6c",
+    "src/data-catalog.js": "a00993b3bb5c384baa51ee1b38ba293202d24d00445c972c0f70e9d1e2a25eb6",
+    "src/data-expansion2.js": "b12a014d4b7e01f8065129636e60e74323d90d2b68cad176809b5939f6ace077",
+    "src/data-multiverse.js": "64459bedea0c81b253b214a8b379f40f6ca4c67f6bc091e6b3038eaf4fdfc512",
+    "src/data-franchise-waves.js?v=69": "78146e26ca65fcea89b908992d6d831b842668ddc048dba9271fb3b59d14ef4a",
+    "src/data-widening-wave.js?v=69": "7e2da1ada6d68c0500055f0d18852e4e9b03f67beb9d60cad3883cd435117ee5",
+    "src/data-netflix.js?v=69": "ca67e89eb8ad432010d348018f22a44108a3acc56e5a1f3a53d204e519ab7baa",
+    "src/data-vault.js?v=1": "6bf026b777e703a3c3b798b5d3ea9f1fc905924ac1989b3c66a614269ea4a46c",
+    "src/data-biomes.js?v=72": "0d9c28ca379821bd8732d3850f65467723e1e7bf8960307949b6235c9b13fc48",
+    "src/data-biomes-extra.js?v=71": "c09a1b034dcd0a033e8f1f76b92f7984a538c1f60a1725ddea454a26f1bbca0e",
+    "src/data-exotic-biomes.js?v=69": "c94e5a6121533a7f4b2af2a15e46a68c72fd484de7fee156ca5f53b670196067",
+    "src/data-memes.js?v=71": "1682f5cdc3fbbdc430fc6b7acafcb224f2f06e6ed4921beb45745eaac4570dd3",
+    "src/data-showcase-wave.js?v=3": "1a5e11b2e863722c45a15fa4f22d2543d610bf4a46e65bfba6b0aa741e61d3e5",
+    "src/data-retro-wave.js?v=4": "d5125d95966f5f29d8ff7186135172c4acea98c883067c86f168093261eecfda",
+    "src/data-screen-wave.js?v=2": "5541a343caa8ddc7fd0645fd8211017264c9d9f9f9ccb0cc93833450c15f7bb9",
+    "src/data-toon-drama.js?v=3": "a0128f23b608a467b1a62910dbdcb8088dda8b4bd278ec3468ddffc7e3595b46",
+    "src/data-ahs.js": "4b0275cb1a5c8fb4a96d23be633f021fcc1694fb506092278c03aeadca1075e5",
+    "src/data-fairies.js?v=69": "91e50ce14a13bb6ac981c1a9388db014d2b9fdc4d5bf6379f34ad4c0cd4c533f",
+    "src/data-adultswim.js?v=69": "c3391fa507e7453fcc23f6322525d5fcc3eda32136072af09b88766576c1d47b",
+    "src/data-gta.js?v=70": "f498585bdd7205611dbbc0212784e14e638562464ffc494e0d61648bd5e476b6",
+    "src/data-quests.js?v=71": "82c280ff7059a0e3584ba4cd0ba10c7e783ed4b4a03a7c2934819c5599d550bb",
+    "src/data-guardians.js?v=70": "739cb90c2f103e4e2720e493900fae8a99700c3d855d89a5c4ab3a70e5e31583",
+    "src/data-custom-guardians.js?v=70": "e9a1655bdcc1d54a0ca40da9bddaeea669973b1f81cd0e6f984bb1f706b7f78e",
+    "src/data-hollow-vaults.js?v=70": "ede9137c0a7e7a0eac3a7430e1a2afffcd093315b31f07c507a5ddb3d437173d",
+    "src/data-home-extras.js?v=4.8.1": "e3158f56147b9cf60daf553518172e445a40c85b0c4d6b2ba4d4ecbad846e8f0",
+    "src/data-babyloony.js?v=69": "9951247acbdccbada6dc97a2d7971a6d33b8918d8ff7a069fad94585405fb6fc",
+    "src/data-events.js?v=3": "4a00879eb03055672dc3f0c819a5e718b9fee9277513c4a4980568eceda83334",
+    "src/data-events-extra.js?v=3": "3c21a1929301ea6f4afd4b05fd2296ec75d4dc637b6d1de74dcd5e8fe71087db",
+    "src/data-floofs.js?v=2": "39dd0b223ec2cda70f2923bc38b52f328795ae91ebfe1dad783ffaead95d43da",
+    "src/collection-waves.js?v=70": "4e63d9ddd17badd40c96415cbae24d738db4ea414715fefa12239ab47a3745bc",
+    "src/data-medical-tv.js?v=1": "c1c90714ef027c113ba468fffe801f892d2a2a9b70ad95075e2624726ba3271d",
+    "src/data-holidays-extra.js?v=69": "47813cca3625c99caf87f6623b820859a6134f04849d9e7dfdb207b841c32138",
+    "src/data-trick-or-treat.js?v=2": "aa2388a4623f5318dc5d09d2e944c8b2406fb14cf693b186eb84f9d6cd88f3a7",
+    "src/data-base.js?v=2": "9655f5d15cc40bd93bd9111b0be7e03e4bdcdf9b27112b0fb172c9938c9109f2",
+    "src/data-variants.js?v=12": "18807a7326c6ca09c1c769941300a5801972b60aec1cb535f83afb0339da9b2c",
+    "src/scene-tint.js?v=69": "ba451da948cb009ce15f8e4899f798d5412a6f954bec7981b57b584aa51f23cd",
+    "src/scene-ambience.js?v=70": "98c46c3ff9422fcb91519b7ece44777d49cda2095abf57f1e405947680977e0b",
+    "src/data-world-food.js?v=2": "26536fc8a744eb5b72d490f5993cd422336a9e9799afbcac6649c66c064013a0",
+    "src/data-arcade.js?v=77": "85194f13a0c8809a2a38c4ce54fe32b0e5abfa8babd8713b92067907efc92a4e",
+    "src/data-walk.js?v=71": "59a89454c75dfddcdfebef3ec163d3ddfdd68fc5690908b898c00a917f7f5e0f",
+    "src/data-weekly.js?v=69": "dbbf7361b6a410112eb963fa96cbcc53ef4895b0f6dc921d1fb578e1c7555b7f",
+    "src/data-daily.js?v=69": "4ab4121d0e6b1af8306304fed91f8daa0256cff8e09f700ba2eaab0fceadaa44",
+    "src/lumi-palettes.js?v=5": "84eb010e12a23cc2f6101222f9c710969ab1400d0bdbbe4be8ff017139428923",
+    "src/lumi-elements.js?v=3": "1573bf1eaf09742c83f59be03877d66fbc7af5d3505673199d8f847ba63fffc6",
+    "src/data-puffles.js?v=1": "7c67ee008b320cc58c0572675a4eef443b6b2da02548b3c0bdd01c058a01859d",
+    "src/data-puffle-collection.js?v=1": "2e19492ec80fee1407944d0dd19954b525f537abc5c5d0a1b4957b3fddcb7495",
+    "src/data-sprite-puffle-family.js?v=14": "ed8c68a113b075d993850e44d8d98d10cab3e74fd85e62aac0f3536684e53be1",
+    "src/data-puffle-new-wave.js?v=4": "96f71f3fcfbad558d98ac93b86bde476962ef3d1737132a591be2e0351c67700",
+    "src/data-vault-wave.js?v=3": "1fa522d7a292a3ff9a528dbab88624afc31720088f9e1e37e59ffeccdf5a402a",
+    "src/puffle-style-art.js?v=4": "2ac734418f285c1a985dbebefddb43f43b380f62a4aa7d359958e407f07d70da",
+    "src/data-evolution-lines.js?v=15": "013aea2a84bc804da92cf8277d35ceca618e4aacbb82b999b6c7aae271a52175",
+    "src/data-rarity.js?v=8": "1c4a9b0cf6b8133cbaecd65f937ab5d9adcc1639242898027e3b1104cada7787",
+    "src/data-puffle-archive.js?v=12": "edbb47e61ce70ac441f084290e1405d09c1da04e5d55c654983c9e16403877c6",
+    "src/data-hybrids.js?v=7": "f75908c578c4a0f6c256e981705897363e719704f2679636fb63091946e86da5",
+    "src/data-stats.js?v=12": "8079bfbf318b9997c37a7db9aa897bd70ba300975edbea950a692106335e0cd4",
+    "src/data-matchups.js?v=5": "50e170a1e905191195fef00198debb9306595abc0fe983f27cc6bf88dd3ee635",
+    "src/lumi-hi.js?v=1": "a36cfc741c23366e3eba6e6280e417f7cf266fe28408ce4b41f0cb04f59359c7",
+    "src/lumi-assets.js?v=1": "fddbf9b461af1a6e42ec513d894967baaf23ec58f14c2170a130699c77a0982c",
+    "src/sprite-sheet.js?v=2026.11.22": "856cdff38442a78c55bebdd46395856e0aef5080241ca9ea12d7182fdf8bf1fc",
+    "src/sprites.js?v=5.4.64": "64970169749432b5bced089258b96cf871dabace6a30faa9bd033ec3a9390f44",
+    "src/family-atlas.js?v=4.9.67": "d19cecd2eacbbaccf51af27feda4aad28b0414f28cb9d09bcd51b7c6a36ed684",
+    "src/sprite-abilities.js?v=1.1.0": "c54fb19d6a7688622dc52d39aac7fdcc637c62e1c8daa38f7aebe88b960f5772",
+    "src/sprite-data.js?v=4.9.67": "c69f8434f9d21834198cefcad0528b3303d7041398a944a000ef117fcfbd2649",
+    "src/sprite-species.js?v=1.1.3": "dff0f77464c8bb3842ee3dbaee14096ac629f218b4fa1402c2db5262a3c36195",
+    "src/starlit-look.js?v=5.9.86": "833d4ea1c7071863095e202a4253d083e7d2bf7820f896a016d675fe2fe5c4ce",
+    "src/animal-art.js": "2fe49ef50b9f28fca4b63a23c16393e051483d82eb4ceca562d81a4d4d378dbb",
+    "src/seasonal-art.js": "e3807fcb62222c2124b22713b9836ba8f49007729a6a384b15f6c737573afa81",
+    "src/trick-or-treat-art.js?v=1": "8fc10f825d6541d53a2d80463cb883a9d7a46a2f44ed0d7bd745e53ec86898eb",
+    "src/variant-art.js?v=6": "a3da46e19173ec3c188c0e615855e430b60d09b18e13c2d638021533fa5b91e5",
+    "src/base-art.js?v=1": "80bf3d20f65e9859208dc351362efc6ae63aa7546b194ff49e37759a08932c8c",
+    "src/fortnite-art.js?v=69": "4fa07e8f8a0e9f15e392de886a6d103859fcac711bd2a32ef17eded57903f3fe",
+    "src/fortnite-legacy-art.js?v=70": "309a557f7291fad2d2717ac9983ec0af0e52a017971e384b832994c7e32411d5",
+    "src/wwe-art.js?v=69": "5d0d1068257c6e3ab988b2c49f127712d1f269f86e7f0247c3688fd3d1a0ab47",
+    "src/franchise-art.js?v=69": "182f13061803a7396582282fc98b4cb0fe1be132247a2b82e83630067ddd2191",
+    "src/netflix-art.js?v=69": "33c6f5e616bc9a35b58fe864a4276c659205f3ad1b2ea9093c5f6a472f43eb53",
+    "src/medical-art.js?v=1": "1bb585cb84c03ad070846601c611ceb5564736558cc120e5ec61356efa1e4163",
+    "src/crossover-art.js": "55806f82cfe973ce052ef04d735e7e885836528c5fd62271336a22def6e7fbe2",
+    "src/dc-art.js": "908c22af5edd410c881b4395be3db40577af03deaa86acd0bac007b4e4bf7401",
+    "src/wave-art.js": "cb7db8b2ec6f36523b412734a0fffed19794ea78a6cb3d9920fc69344c7c336b",
+    "src/hero-art.js": "20d002bac63bbd32a23ade405c17beb98badb5337cb2c209cd2735460d617990",
+    "src/carebear-art.js?v=69": "b83d65e95cfc5cf0e1b6d41187139e2480403b678d1cbd16f0452b88846a35a3",
+    "src/pokedex-art.js": "7081b0f9b7aaabebc1780ac7d06f287375d48505a02cc16ce59758c7bb47e278",
+    "src/legend-art.js": "bb510ad5945c924a0c216c7fcd6d75d5a9fcf45b06b862039e1aae63544b1840",
+    "src/gta-art.js?v=69": "ebfbacafaaba56a3a4039ac8f9e0fc3d2552c0e399c086ea9c496989015cc32d",
+    "src/biome-art.js?v=69": "cd64542ff08ef7b20854031d261d87948c7c6aef5c63fae16a357d6c8ca9948d",
+    "src/collection-secret-art.js?v=69": "e276b21b73f6b07d4f78e2526141c0a3577a99adf9c67d529aecb0db9bc56393",
+    "src/catalog-art.js": "4bac75827eb2b9204fcbe42d40e950080b480eaf18d01378b2b29697e7e3202b",
+    "src/audio.js?v=2026.11.17": "1a2c3732588659871adc1754773e682ea6ad42a674e41325817b0029394629f9",
+    "src/music.js?v=4.9.34": "911b292a7224be547fa6fef2d4192e4056c73181bf0d3e07c1f34c8991af45dc",
+    "src/notify.js?v=4.9.35": "f26caaf179368923a653f30e25c042b6ed78318e9d3d8606d2f3d08ea493c4e6",
+    "src/captions.js?v=69": "b3e7703cf95ba6d983107019dc7ac4c3bf09b90cbe5adc3a52e53a28b57b533c",
+    "src/ui.js?v=4.9.83": "c911828238dd22bf5123b0f68104918db0af496d643f200021ecf8e94b4035c1",
+    "src/photo-mode.js?v=4": "cc0db031cdf09aff0cda39817c82c0a0d4a53a68dfdb0c821264504ee514a322",
+    "src/puffle-master-sheet.js?v=1": "2fe89d7d351c32cf27d3dd2b170ee4ccee037966061d5dec2f3ced1239112904",
+    "src/i18n.js?v=70": "de272fe8c32e4b42db57eaef14668437255d29c7385fac6b23c39b1036c2f3aa",
+    "src/gene-lab.js?v=1": "a5ad918cb0c3641fdad10d0a11fad9e02df6b3f14b327b53c7cbc7fa33e87126",
+    "src/constellations.js?v=3": "3147af51e6719f16aecfd8096530a381cc6791fd8a7bd9b40957708121962dbc",
+    "src/constellation-routes.js?v=3": "305ad2b91594125e3d59a550409ea159888a415309efe6c92818c7064a49badf",
+    "src/constellation-panels.js?v=2": "ecf1c728f2efbf7d04e09e5815d16a19b9c2f3da960b5b44d80dd44dd76c38c3",
+    "src/data-first-flight.js?v=1": "0fedc27866305c358807c07d5230f15ff5b02b89eced15d7fd180e2d6d7900ee",
+    "src/first-flight.js?v=1": "81748e3fa54d9b11fb4cd97759b99088fa36c0f9201dcbd16284fa46f461435c",
+    "src/first-flight-funnel.js?v=1": "9489c94ba116d7202137df217f8fd63636d637a487fbc4cd7a0a6a27da9f2420",
+    "src/first-flight-panels.js?v=2": "cf74bbf49d94d98e43d1f91362f61aee47ea3469bfc130839fcca5fbecfb1c9a",
+    "src/save-schema.js?v=5": "49f44226de3aaf25704f83491ab1e0713d67a10637a60ac974d2bf19eb587b8b",
+    "src/save-integrity.js?v=8": "e65535fffe9b43ec7690b6f629add2d14d4c31bd666e376fbcffb7e4dc19c6e7",
+    "src/save-compare.js?v=4": "ab7dde9464798d45b19de09e3fca68531e29dbacdafaebd5df0ecce24794d594",
+    "src/bond-chapters.js?v=2": "ec20072226f6883886534a0900efbcfb761c2b3a591f26e9ad7e3e6a5b9924bc",
+    "src/coin-bank.js?v=1": "56545cd858fcd1c31dee503782b038d0681930c230113aad6bd97b9242cbdc6f",
+    "src/state.js?v=4.11.39": "8f556c3ccecd35d0d01913faab1ff1563c6137bf2c3e109a84f0f802d92743e0",
+    "src/save-code.js?v=4.9.16": "a4f3104cfc59e1ea730dd6bc16c0b88b80fc5418f76d2bf95f0c94af6e708f32",
+    "src/save-conflict.js?v=1": "f4a2afe4674f08c841a4e9f3863e6af19efc583404c4c2f471922206e403f408",
+    "src/save-slots.js?v=7": "f63de55330c5edafd5fc7f9a586a091035d095e0f37f4bb0d17f601db1783c04",
+    "src/screens/health.js?v=12": "e282dac8e0c2095baf5d67082424164f2607b835029a5c464eba20bd7df9d767",
+    "src/voice.js?v=4.9.3": "ce9cbb65c9df4374008044e8b93646a231f6af5fce6c7c73cdbf0307f74b2f56",
+    "src/chat.js?v=4.9.3": "0fa832f22a4e788e08f74f60cde4a573804f54abf0dc220e4437dcfe7d6be6f6",
+    "src/games.js?v=4.9.70": "7afa1cab6df2d95118d899305f81fc3787d147ec6507da551f62291692a1df3d",
+    "src/games-world.js?v=1": "72770504162c96da2f9650658ef3110587d7baf5783014640063a9c968fa68e1",
+    "src/games-extra.js": "3f38258bb6ae8cdf99a069c561287771d1a9e7ca8963c7261f71b19d59e68d8a",
+    "src/games-glimmer.js?v=1": "bafaf588de0c31c81bdd554038cfbab2e9dce5248090983f464e055ab763c71f",
+    "src/games-cash.js?v=1": "6182dcc19534748e07f6ed528f60d907df8c6146160684f0c1d49415db6e2bc6",
+    "src/games-match3.js?v=1": "dfc7b74efe62a614e9ead0eab5248cc61129b1b2ba6529872e82f3af9cd8babd",
+    "src/games-arcade.js?v=2026.11.12": "2f1b5552c7e697db6e661852ff7ea5d1470c19d71cce9b44fe56b2cbabd53024",
+    "src/games-arcade-extra.js?v=69": "8cd1b93181b4b3fe0be54bbfa74f51d4ff14a80a95fcaa0c78e1fc9d5f958961",
+    "src/games-race-pet.js?v=1": "abb6df1e9cf028e02b634675dff789138fb349b4d4d5d4d4b75edb0cc7a81827",
+    "src/games-arcade-hits.js?v=1": "3c77f06cfc334f6ae01187a7b28012472bc80bcd227ba405201e5882937a65bd",
+    "src/games-walk.js?v=70": "a6fbd7dbfffc15604e245b971d3bb17b3864c3c8830c45c933ea2d9ec65b50a1",
+    "src/games-sports.js?v=71": "036d2528cabba8fed18bac60e4cd6d0c06066a98d044bb5a8d38f9b6a2071d6d",
+    "src/games-sports-extra.js?v=69": "f0546492aa03b50ab9a281a2e77544cb8119d1b7c3c56386870248fca42351ed",
+    "src/games-sports-timing.js?v=1": "ee5324c2ee4c6ca4a2b955c7828ca663dcd48a168f410c2270fa0208f73541d7",
+    "src/games-pet-classics.js?v=81": "51b8b21a13e37979cc90fedff5cdb70d82aab3058876a8bfba64343e463095bf",
+    "src/games-nest.js?v=4.9.36": "afefc963ff353e5fc395acf42cde399d4732013185d44e88a024ff8c17392a95",
+    "src/games-more-pets.js?v=81": "c6e78fd0d1cb340c96e48d563c4fd35a7fbe683ec687bca5d34fffa334bd7683",
+    "src/games-new-wave.js?v=1": "37fa2dd0d14030e73eab2cbe967235c6147a02e0239c1d8674139133c285e8b4",
+    "src/games-kitchen.js?v=1": "a0d182ddbb8f6aeb0fc3670cda696ef982023d64e39e743ab9c8fb9fc15400d0",
+    "src/games-classic-wave.js?v=3": "a02f71317dc5214f1825f3376beeecaea2f0106de415610e5d685c2da21e11a9",
+    "src/games-club-wave.js?v=3": "fe21eed1269bad080d8115c676f58428c0712456c81fe8309ceeb82e97e58058",
+    "src/games-club-extra.js?v=2": "62bdf96f6eb51ab2befbc66fe0e693f138b5ea7f808b94017eea8ebfa18810e5",
+    "src/games-pets-more.js?v=2": "8a510b2c166f803f5836fbe55228a5e1cea867888f1dc36de8062110cbb28c09",
+    "src/games-wave.js?v=1": "599e28ec54210dcb9e10a44edc09d7fb0907cb392f7bca099a221c7dc5b345c5",
+    "src/games-wave2.js?v=1": "9413729559672aeaeb410c2ae2253cc05b8b1eed2b6dd58ab3341518cb59db86",
+    "src/wave-rewards.js?v=5": "94440acb9e62a265d22ba843b49e7e01ea986a1075af9afb5e35029b40f3ec94",
+    "src/games-mobile-classics.js?v=80": "0b605afd05bfb5164aaa7c34b7f6c6b4f0027961e54deece1213ecc5c8f50020",
+    "src/games-sim-music.js?v=81": "8175e9571c06900d981f63c307c785a0b00fcc5b4a81a680c3f2995786e51895",
+    "src/screens/world-evolution.js?v=84": "95b4eea8af3cd1d24d8ac687bbef03d349f3b275f90bd7ba62e6ab7a846206c3",
+    "src/screens/bonds.js?v=75": "480da002fc7560ee849422575481e3e008b4ecec8116a0507338853879bef220",
+    "src/screens/hollow.js?v=4.9.60": "a48ed13be447ada50b232210285bc07e140423b0e33886852d725a987a1e31ea",
+    "src/data-ability-paths.js?v=2": "36fcf76fce23a950de4b628767a55a780e2e1fe33c6a2d04efa695e71d373f18",
+    "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
+    "src/data-personality.js?v=5": "a8633b9f2e253cdc92cbcd84a2bb75482a97ddd4acf803c12e94e743a491192e",
+    "src/collection-goals.js?v=1": "21b81e90e684396229c3577d0e030acffe050593cd28b76df8b00abccabf7fea",
+    "src/screens/collection.js?v=137": "3c33a3d415b70f5a8ad0efc2f16ed44230e7b0963ab50698c652a8496e5ad660",
+    "src/screens/foods.js?v=30": "2f3f54e330c0dfe9bba219e3e0b2f1c808c350a38396172669c6c60d0b15f9b0",
+    "src/nest-batch.js?v=1": "4d2cc0af1665d1ace6556cce6cc838af8bf19d00a80b499e29858fc0ed7241c2",
+    "src/screens/nest.js?v=4.9.65.46": "bb23edff65c288a5e1e24b842bbddeedec436e061d44858f47a725d25bc1336e",
+    "src/screens/summon.js?v=15": "b8b8929496a4bcbe0b294da2e06103fd9be23ce63f3f05b07d42895f78ed5b29",
+    "src/daily-wheel.js?v=1": "9903c0b04e765e72f8edaf281da8782fbe616169f51b2d092cdc6cbd1c0a9f80",
+    "src/screens/play.js?v=4.9.23": "ff315aec801b122fe3e1a92f74e01d8f97f690ea326b1daf8e4693da5cd599cc",
+    "src/screens/egggift.js?v=4.9.70": "f40ca23d9095bcb774568c6cc44e3e45d1dda73ef3350eccc48d97a6d4a12020",
+    "src/screens/evolution.js?v=4.9.80": "d8c520b510ab0422873bda2e574d11a74cb3619924b103a74dbb43ce715aab53",
+    "src/screens/loading.js?v=4.9.67": "601ccf0708a0cfa1fa639397d06a5c3137dcd81252bd9ed7f7cf4f86dce794bf",
+    "src/screens/boot.js?v=4.9.39": "fc5ef02a525f9bb79a484ddbf726e1b6df05a2121a160fcaeadbf6f4618f5cf9",
+    "src/screens/today.js?v=4.9.32": "bc1591f9e08b64bcf0c3e1329ea1781c0396c33c075e6c8573102e7ff976b284",
+    "src/lumi-wardrobe.js?v=2": "3b64f7743c828caccf716ca76d01c00528c9f339d2286dc7432e29d9dd9e12f7",
+    "src/screens/studio.js?v=2026.11.31": "89c1d965d2371b4317529bb4d761d7abc78fea07505fbf51baedb82f72cb2a03",
+    "src/screens/gene-lab.js?v=1": "8cce552181e4fc050ab9667d3b0baa025100ed5bb465f3bdfe6f251e69181235",
+    "src/screens/bedroom.js": "b235cccc4fc6f45f7bcc0b3b7eee10082c3f4c560f56c7c3039f390c2161e6ee",
+    "src/screens/homes.js?v=4.10.5": "98fdb78ddb195b5a5cfb02c1f5be8e11f36cde82f50a4f4a9fc4f6a65136b943",
+    "src/screens/senthome.js?v=4.11.8": "1d30bbaee71a4de53b28a9d38a3adad57a9337b016a40b9f545cb2b422de4b17",
+    "src/screens/home.js?v=2026.11.19": "6fb88857631857621956d40106dec66bd829f722b8e6e6bc2b6bc2e76fe70db9",
+    "src/screens/furniture.js?v=1.2.1": "f39c0db209e681b6ce3a405e064ad53b76c8719818d6e5b32579d8d092fd6580",
+    "src/screens/quests.js?v=2026.11.14": "cc943951ffda5ad82658de520ff00abf87d8bb5cd54aec8081cc10e5ec68fb1e",
+    "src/screens/chatview.js?v=4.9.1": "6ee01d9737720bb7100cc85d36f975d76d4b94eeb0a3c964f91c7e6f597ea25d",
+    "src/screens/hatch.js?v=85": "6f182a47c134f10f4db8312e0a8bfff320eafe872b8b4fe2a19eb128b7380b1c",
+    "src/screens/intro.js": "47c57a667bd79f5cf10e152d327b1d3b23cd727a51d162dd2a94d8a46aa83b6f",
+    "src/screens/gender.js?v=81": "22bc48d5e1ea84c954a4e13fd4e50358f98b0334e8859d487518a4a5b285171b",
+    "src/screens/codex.js?v=4.8.12": "27c1927b37c2c7dbb30663f0543d0d81db99e8fa5ce199a36721e0357e9d5cc5",
+    "src/screens/biomes.js?v=4.8.1": "ff6e8187f1e5ab334a195aa2e8d04319682ed528ae72ff36373cf7b5464fa31d",
+    "src/data-animal-puffles.js?v=21": "271a34b4ffce52b64bd239bb5a9b6af46722eb0553a6e5e18bbcc6ac48878c56",
+    "src/data-fashion-sets.js?v=10": "510224d5e84d622c5462d0371262148f48d0ca8d848d8b33b467a88a1e9a37ad",
+    "src/data-sprite-puffle-turtles.js?v=11": "eec6a2f057ab668e7d0c96452f24adf120e763f78d42aff5e69bdcc8330a6a80",
+    "src/eternal-harmony-card.js?v=4": "b7330a9b0e74bcdbe78025c2d58c63ce2b3902f91bf63fdebc52b2a41a674fd0",
+    "src/screens/wardrobe.js?v=27": "68a86f5fa63433c97b3c924e9c994ebfeb0a4f6f00baad5e66615113b1def411",
+    "src/screens/wiki.js?v=2026.11.32": "d9dc639c6e144787598110258908805cb6cf685b44608342fafb2dc615a1a172",
+    "src/screens/roster.js?v=73": "7c8f3c78e5c494941f27f2e0965927cd71d48392a613ea651bca2eab1bbaf908",
+    "src/wiki-catalog.js": "24f532f3181f3ef8cf5b818b0be2c803482cec2b55f83c2ab1855e69117ce132",
+    "src/wiki-extras.js?v=2026.11.16": "2812c02e2bda1db21f3a9afaeecb503e71b45312e86b9012ee359e3db56491b6",
+    "src/wiki-expansion2.js": "8ccce3e60773911df59d71da5fd6a9cf798d53a96b883fbe578cc7e5ce9cacdf",
+    "src/wiki-rebirth.js?v=2": "d1e8de03d6883e519e02370523d207dcd448c44cb6fa844b72d734ae5dd2acb7",
+    "src/wiki-medical.js?v=1": "55956d4fe4a37d69355f000d5492b773dea492e6cc380310334c373b7b9b2746",
+    "src/wiki-multiverse.js": "d48df9f30b55d8e31f2e26486430984be673405039678111b78be356fda43536",
+    "src/screens/breeding.js?v=84": "992d5efc4db0deff18f0625561d36e621fe2a89f97fca669d3e626304edbd8ab",
+    "src/screens/tour.js?v=2026.11.16": "c47d71cda6330649cd8135145659628746bab59f5e8f476c6ef12945d8a1abb9",
+    "src/data-rarity-economy.js?v=8": "e590751f2188c2af5a899367aa7cce7b407df6ab53e86c627523efaca8649a52",
+    "src/data-species-families.js?v=9": "dc94c0645aeda8c94765498017ae3e203188671886d47c2fb1f5855500ea27cd",
+    "src/hollow-compass.js?v=2": "f5be070469b7d95a4d6aedc841fcd206cdad683a94b14b65cf9572f3d85fb032",
+    "src/hollow-compass-ui.js?v=2": "0b8378f0d89aa6eed084698122942460a7c5f631dc1a71568bdb46138d1fabd4",
+    "src/sprite-detail.js?v=3": "a0e4633649db849b148d1d4c1b5fcbac86007d00e917fd887dd54bb09be13641",
+    "src/wishlist.js?v=1": "bc62469eda0abce774c0fe1894cf8a1ebe85096abbef5506e9197a24f2a60644",
+    "src/main.js?v=4.10.7": "ea65ab54f12adf6371bfd919bb775ffdd83dd9edc9aa9a01223e3e17f335b9ac"
+  }
+}

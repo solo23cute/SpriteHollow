@@ -1,0 +1,14 @@
+{
+  "v": 2,
+  "started": true,
+  "hollowName": "Full Meadow",
+  "sprites": [
+    { "id": "meadow-1", "element": "bunny", "stage": "baby" },
+    { "id": "meadow-2", "element": "frog", "stage": "baby" },
+    { "id": "meadow-3", "element": "pig", "stage": "baby" },
+    { "id": "meadow-4", "element": "cow", "stage": "egg", "hatch": 12 },
+    { "id": "meadow-5", "element": "cat", "stage": "baby" },
+    { "id": "meadow-6", "element": "bunny", "stage": "egg", "hatch": 0 }
+  ],
+  "theme": {}
+}

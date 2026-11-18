@@ -115,10 +115,6 @@ function openDistrictQuests() {
 /* ---------------- guardians ---------------- */
 
 const DUEL_WINDOW_SECONDS = 40;
-const DUEL_STRIKE_MIN = 22;
-const DUEL_STRIKE_MAX = 30;
-const DUEL_RESOLVE_MIN = 0;
-const DUEL_RESOLVE_MAX = 1;
 
 function guardianForScene(sceneKey, index = 0) {
   const scene = SCENES[sceneKey];
@@ -214,34 +210,33 @@ function guardianCustomHtml() {
     ${next ? `<p class="tiny muted" style="margin:6px 0 2px">Next: <b>${esc(next.name)}</b> at ${next.wins} duel wins (${Math.max(0, next.wins - wins)} to go).</p>` : '<p class="tiny muted" style="margin:6px 0 2px">Every custom guardian has joined you.</p>'}`;
 }
 
-function guardianBiomeView(sceneKey, limit = 24) {
+function guardianCardHTML(key) {
+  const bested = Math.max(0, Number(state.guardiansBeaten && state.guardiansBeaten[key]) || 0);
+  return `<button class="guardian-card" data-guardian-duel="${key}">
+    <span class="gc-art">${spriteSVG(guardianSample(key), { expr: 'happy' })}</span>
+    <b>${esc(ELEMENTS[key].name)}</b>
+    ${guardianTierChip(key)}
+    <span class="tiny muted">${bested ? `bested ×${bested}` : 'unchallenged'}</span>
+  </button>`;
+}
+
+function guardianBiomeView(sceneKey) {
   const scene = SCENES[sceneKey];
   if (!scene) return guardianBiomeIndex();
   const pool = guardianPoolForScene(sceneKey);
-  const visible = Math.max(1, Math.min(pool.length, Number(limit) || 24));
-  const sampleKeys = pool.slice(0, visible);
-  const rows = sampleKeys.map((key) => {
-    const bested = Math.max(0, Number(state.guardiansBeaten && state.guardiansBeaten[key]) || 0);
-    return `<button class="guardian-card" data-guardian-duel="${key}">
-      <span class="gc-art">${spriteSVG(guardianSample(key), { expr: 'happy' })}</span>
-      <b>${esc(ELEMENTS[key].name)}</b>
-      ${guardianTierChip(key)}
-      <span class="tiny muted">${bested ? `bested ×${bested}` : 'unchallenged'}</span>
-    </button>`;
-  }).join('');
-  const rest = pool.length - sampleKeys.length;
   return `<button class="btn btn-ghost btn-sm" data-guardian-back style="margin-bottom:8px">← All environments</button>
     <div class="between" style="margin-bottom:6px"><b>${scene.emoji} ${esc(scene.name)}</b><span class="chip">${pool.length.toLocaleString()} guardians</span></div>
     <p class="tiny muted" style="margin:0 0 8px;line-height:1.5">Practice bouts here are free and unlimited: win or lose, you can call the next guardian. Wins lift bond and joy, and every win adds a Season Charge.</p>
     ${seasonChargePanel()}
     <button class="btn btn-gold btn-block" data-guardian-random style="margin-bottom:8px">🎲 Random guardian · free</button>
-    <div class="guardian-grid">${rows}</div>
-    ${rest > 0 ? `<button class="btn btn-soft btn-block" data-guardian-more style="margin-top:8px">Show ${Math.min(24, rest)} more · ${rest.toLocaleString()} remaining</button>` : '<p class="tiny muted" style="margin-top:8px">Every guardian in this environment is available.</p>'}`;
+    <div class="guardian-grid" data-guardian-grid></div>`;
 }
 
-function openGuardianGallery(sceneKey = null) {
+function openGuardianGallery(sceneKey = null, options = {}) {
+  const focusDoor = options && typeof options.focusDoor === 'string' ? options.focusDoor : null;
   let view = sceneKey && SCENES[sceneKey] ? sceneKey : null;
-  let shown = 24;
+  let paintedView = null;
+  let guardianLazy = null;
   openSheet({
     title: '⚔️ Guardian gallery',
     sub: 'Every biome guards a roster. Free, unlimited bouts — every win adds a Season Charge, and three charges hatch an event egg.',
@@ -249,7 +244,37 @@ function openGuardianGallery(sceneKey = null) {
     onMount: (overlay, close) => {
       const root = overlay.querySelector('.sheet') || overlay;
       const box = overlay.querySelector('[data-guardian-gallery]');
-      const paint = () => { if (box) box.innerHTML = view ? guardianBiomeView(view, shown) : guardianBiomeIndex(); };
+      const sheetBody = overlay.querySelector('.sheet-body');
+      const focusDoorRow = () => {
+        if (!focusDoor || view || !box) return;
+        const button = box.querySelector(`[data-vault-door="${focusDoor}"]`);
+        const row = button && button.closest('.vault-door');
+        if (!row) return;
+        row.classList.add('focus');
+        requestAnimationFrame(() => row.scrollIntoView({ block: 'center' }));
+      };
+      const paint = () => {
+        if (!box) return;
+        const nextView = view || null;
+        /* A repeat paint of the same biome (for example after a vault result)
+           does not change its roster. Keep the mounted window and scroll. */
+        if (nextView === paintedView) {
+          if (!nextView) { box.innerHTML = guardianBiomeIndex(); focusDoorRow(); }
+          return;
+        }
+        if (guardianLazy) {
+          guardianLazy.clear();
+          guardianLazy = null;
+        }
+        box.innerHTML = nextView ? guardianBiomeView(nextView) : guardianBiomeIndex();
+        paintedView = nextView;
+        if (sheetBody) sheetBody.scrollTop = 0;
+        if (!nextView) { focusDoorRow(); return; }
+        const grid = box.querySelector('[data-guardian-grid]');
+        if (!grid) return;
+        guardianLazy = new LazyGrid(grid, { batchSize: 24, rootMargin: '600px 0px', virtual: true, windowSize: 96 });
+        guardianLazy.reset(guardianPoolForScene(nextView), guardianCardHTML);
+      };
       root.addEventListener('click', (event) => {
         const door = event.target.closest('[data-vault-door]');
         if (door) {
@@ -270,7 +295,6 @@ function openGuardianGallery(sceneKey = null) {
         if (biome) {
           event.preventDefault();
           view = biome.dataset.guardianBiome;
-          shown = 24;
           Sfx.click();
           paint();
           return;
@@ -278,15 +302,6 @@ function openGuardianGallery(sceneKey = null) {
         if (event.target.closest('[data-guardian-back]')) {
           event.preventDefault();
           view = null;
-          shown = 24;
-          Sfx.click();
-          paint();
-          return;
-        }
-        const more = event.target.closest('[data-guardian-more]');
-        if (more) {
-          event.preventDefault();
-          shown += 24;
           Sfx.click();
           paint();
           return;
@@ -315,6 +330,7 @@ function openGuardianGallery(sceneKey = null) {
       });
       paint();
     },
+    onClose: () => guardianLazy?.clear(),
   });
 }
 
@@ -347,6 +363,27 @@ function openGuardianGallery(sceneKey = null) {
   let over = false;
   let timer = null;
 
+  /* Duels read creature stats: the guardian's pool sets its resolve bar, the
+     active sprite's power sets each strike, and the family chart scales both.
+     The 0.7 factor with a 10-45 clamp keeps a bout around four clean hits, the
+     pace the old fixed 22-30 damage gave, whatever rarity answers. */
+  const mineProfile = mine && typeof puffleBattleProfile === 'function' ? puffleBattleProfile(mine) : null;
+  const guardianProfile = typeof puffleBattleProfile === 'function' ? puffleBattleProfile({ element: guardianKey, stage: 'ancient', level: 60 }) : null;
+  const rawStrike = mineProfile && guardianProfile && typeof puffleStrikePercent === 'function'
+    ? puffleStrikePercent(mineProfile, guardianProfile)
+    : 10;
+  const strikeDamage = Math.max(10, Math.min(45, Math.round(rawStrike * 0.7)));
+  const counterDamage = guardianProfile && mineProfile && typeof puffleStrikePercent === 'function'
+    ? Math.max(1, Math.min(8, Math.round(puffleStrikePercent(guardianProfile, mineProfile) * 0.05)))
+    : 1;
+  const oddsHTML = mineProfile && guardianProfile && typeof puffleOddsHTML === 'function'
+    ? puffleOddsHTML(mineProfile, guardianProfile)
+    : '';
+  /* Ability branches fight here too: burn, poison, freeze, shields, regen and
+     reflect sit on top of the raw strike numbers. */
+  const mineSide = typeof duelSide === 'function' ? duelSide(mine) : null;
+  const guardianSide = typeof duelSide === 'function' ? duelSide({ element: guardianKey, stage: 'ancient', level: 60 }) : null;
+
   /* The duel now uses the same full-screen shell as sports and trail games,
      rather than a small bottom sheet stacked over another sheet. */
   if (typeof closeAllOverlays === 'function') closeAllOverlays();
@@ -369,6 +406,8 @@ function openGuardianGallery(sceneKey = null) {
       <div class="duel-bar"><span>Guardian resolve</span><div class="bar"><i data-duel-hp style="width:100%"></i></div></div>
       <div class="duel-bar"><span>${mine ? esc(displayName(mine)) : 'Your sprite'}</span><div class="bar"><i data-duel-resolve style="width:100%"></i></div></div>
     </div>
+    <div class="row" style="justify-content:center;gap:5px;margin:2px 0 0" data-duel-odds>${oddsHTML}</div>
+    <div class="duel-effects" data-duel-statuses aria-live="polite"></div>
     <div class="duel-line" data-duel-line aria-live="polite">${esc(greeting)}</div>
     <button class="btn btn-primary btn-block guardian-duel-strike" data-duel-strike>⚔️ Strike</button>
     <p class="tiny muted" style="margin:8px 2px 0;line-height:1.5">Free — no coins, no energy. Tap Strike a few times to wear the guardian down inside ${DUEL_WINDOW_SECONDS} seconds. Each win adds <b>1 Season Charge</b>, and three charges hatch an event egg. ${practice ? 'Practice bouts are unlimited and pay bond and joy.' : 'Win and the line pays out with a <b>150 coin guardian bonus</b>. If the clock runs out, they offer you another round.'}</p>`;
@@ -377,6 +416,7 @@ function openGuardianGallery(sceneKey = null) {
   const resolveEl = board.querySelector('[data-duel-resolve]');
   const lineEl = board.querySelector('[data-duel-line]');
   const strikeBtn = board.querySelector('[data-duel-strike]');
+  const statusEl = board.querySelector('[data-duel-statuses]');
   const paintBars = () => {
     if (hpEl) hpEl.style.width = `${hp}%`;
     if (resolveEl) resolveEl.style.width = `${resolve}%`;
@@ -386,19 +426,23 @@ function openGuardianGallery(sceneKey = null) {
     hp = 100;
     resolve = 100;
     windowLeft = DUEL_WINDOW_SECONDS;
+    if (mineSide) Object.assign(mineSide, { burn: 0, poison: 0, freeze: 0, shield: 0 });
+    if (guardianSide) Object.assign(guardianSide, { burn: 0, poison: 0, freeze: 0, shield: 0 });
+    if (statusEl) statusEl.innerHTML = '';
     paintBars();
     shell.timerEl.textContent = `${windowLeft}s`;
     shell.timerBar.style.width = '100%';
     if (lineEl) lineEl.textContent = message;
   };
   let resultShown = false;
-  const appendResult = ({ title, blurb, chips, next = false, quests = false }) => {
+  const appendResult = ({ title, blurb, chips, next = false, quests = false, score = Math.max(0, 100 - Math.round(hp)) }) => {
     if (resultShown) return;
     resultShown = true;
     const result = document.createElement('div');
     result.className = 'game-result';
     result.innerHTML = `<div class="gr-inner">
       <div class="gr-emoji">⚔️</div>
+      <div class="gr-score" data-final-score><span>Final score</span><b>${Number(score) || 0}</b></div>
       <h3>${title}</h3>
       <p class="muted small">${blurb}</p>
       <div class="gr-rewards">${chips.map((chip) => `<span class="chip">${chip}</span>`).join('')}</div>
@@ -515,10 +559,35 @@ function openGuardianGallery(sceneKey = null) {
   strikeBtn.addEventListener('click', (event) => {
     event.stopPropagation();
     if (over) return;
-    hp = Math.max(0, hp - rand(DUEL_STRIKE_MIN, DUEL_STRIKE_MAX));
-    resolve = Math.max(0, resolve - rand(DUEL_RESOLVE_MIN, DUEL_RESOLVE_MAX));
+    const hit = typeof duelOnStrike === 'function' && mineSide && guardianSide
+      ? duelOnStrike(mineSide, guardianSide, strikeDamage)
+      : { damage: strikeDamage, heal: 0, log: [] };
+    hp = Math.max(0, hp - hit.damage);
+    const tick = typeof duelTickStatuses === 'function' && guardianSide
+      ? duelTickStatuses(guardianSide)
+      : { damage: 0, log: '' };
+    hp = Math.max(0, hp - tick.damage);
+    if (hit.heal) resolve = Math.min(100, resolve + hit.heal);
+    const frozen = !!(guardianSide && guardianSide.freeze > 0);
+    if (frozen) {
+      guardianSide.freeze = 0;
+    } else {
+      const absorbed = mineSide ? Math.min(mineSide.shield || 0, counterDamage) : 0;
+      if (mineSide) mineSide.shield = Math.max(0, (mineSide.shield || 0) - absorbed);
+      const through = Math.max(0, counterDamage - absorbed);
+      resolve = Math.max(0, resolve - through);
+      if (mineSide && mineSide.effects && mineSide.effects.reflect && through) {
+        hp = Math.max(0, hp - Math.round(through * 0.8));
+      }
+    }
     paintBars();
-    if (lineEl) lineEl.textContent = pick(lines);
+    if (statusEl && typeof duelStatusChips === 'function') {
+      statusEl.innerHTML = [duelStatusChips(guardianSide, guardian.name), duelStatusChips(mineSide, mine ? displayName(mine) : 'You')].filter(Boolean).join('');
+    }
+    if (lineEl) {
+      const logged = [frozen ? `❄️ ${guardian.name} is frozen and cannot answer.` : '', ...(hit.log || []), tick.log || ''].filter(Boolean).join(' ');
+      lineEl.textContent = logged || pick(lines);
+    }
     Sfx.pop();
     burstOn(strikeBtn, ['⚔️', '✨'], 4);
     if (hp <= 0) win();

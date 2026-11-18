@@ -1,11 +1,32 @@
+## Art and design docs
+
+Written art direction lives in `assets/lumi/art/`, one brief per subject, beside the sheets and atlases it describes. The [art brief index](assets/lumi/art/README.md) is the at-a-glance table; each link below carries a one-line summary of what it covers.
+
+- **Character and species**
+  - [Mascot direction](assets/lumi/art/puffle-brief.md) — fluffy leaf-cat anatomy, the turnaround, expressions and pose list.
+  - [Species collection](assets/lumi/art/puffle-collection-brief.md) — the full species target sheet: every puffle form on one roster.
+  - [Animal Puffle reference](assets/lumi/art/animal-puffle-reference.md) — the eight-tier Guardian roster, contact sheets, silhouette profiles and duplicate audit.
+  - [Palettes](assets/lumi/art/puffle-palettes.md) — exact colour palettes by rarity, mirrored as data in `src/lumi-palettes.js`.
+  - [Elemental variants](assets/lumi/art/puffle-elemental-brief.md) — the 26 elemental variants, their hexes and effect motifs, plus the shared werewolfpuff atlas and lineup.
+  - [Collection map](assets/lumi/art/collection-map.md) — which brief lines the procedural generator already draws, and which still need painted art.
+- **Sheets and production**
+  - [Master sheet](assets/lumi/art/puffle-master-sheet.md) — the large master sheet: rarity blocks, rows and the expression strip.
+  - [64 px master sheet](assets/lumi/art/puffle-master-sheet-64.md) — the 1024 px, 64 px-cell export and its cell layout.
+  - [Clip timing](assets/lumi/art/clip-timing.md) — animation clip frame counts and FPS from the animation spec.
+  - [Evolution prompt pack](assets/lumi/art/evolution-prompt-pack.md) — one image prompt per family for four-stage evolution lineups that match `src/data-evolution-lines.js`.
+- **Cards, world and UI**
+  - [Eternal Harmony card prompts](assets/lumi/art/eternal-harmony-turtle-card-prompts.md) — prompt kit and card copy for the Legendary and Secret Eternal Harmony Turtle showcase cards.
+  - [Biome atlas](assets/lumi/art/world-biome-atlas.md) — the 12 named biomes: transitions, weather, day/night and homes, written against the existing `SCENES`.
+  - [Home UI wireframes](assets/lumi/art/home-ui-wireframes.md) — home customisation UI: home view, decor mode, furniture card states and the re-skin decision.
+
 ## Release builds
 
-- **Only `SpriteHollow-release.apk` is committed.** Copy the signed output over it for every release; it always holds the current build (`versionName 4.9.65` / `versionCode 193` as of the newest entry below).
+- **`SpriteHollow-release.apk` is the only shipping artifact and the only committed APK.** `android/release.sh` builds it through Gradle and refuses to commit a release above 160 MiB. The current build is 137,166,411 bytes. `/SpriteHollow.apk` is the legacy untrimmed Gradle output (241 MB locally) and `/SpriteHollow-fallback.apk` is the local aapt2 fallback; both are non-shipping and gitignored.
 - **Per-version archives stay local.** `SpriteHollow-v<version>-release.apk` files are matched by `.gitignore` (`SpriteHollow-v*-release.apk`) and are never pushed, so each release does not add roughly 850 KB of superseded binaries to history. The `v4.5.1`, `v4.7.1` and `v4.9.8` archives predate that rule and are still tracked; delete them deliberately if you want one policy everywhere.
 - **Root-level QA screenshots are ignored too** (`/*.png` in `.gitignore`). Captures taken while testing sit at the repo root and stay local; shipped art lives under `assets/` and `src/`.
 - **Releases are tagged** `v<versionName>` (for example `v4.9.46`) at the commit that holds the matching `SpriteHollow-release.apk`, so the source and the binary can be checked out together. Rename a mistaken tag on both ends (`git tag -d <tag>` and `git push origin :refs/tags/<tag>`) before creating the new one.
-- **Releasing:** `bash android/release.sh <version> -m "one-line summary"` bumps `APP_VERSION`, the manifest `versionCode`/`versionName` and `android/build.sh`, re-stamps cache busters for changed assets, rebuilds `SpriteHollow-release.apk`, asks the built binary what version it carries and **refuses to continue** unless its `versionName`/`versionCode` match the release (`android/verify-apk.py`, which also fails closed when aapt2 or the APK is unreadable), runs the emulator smoke gate, then commits and tags `v<version>`. Add `--push` to publish the commit and tag, `--dry-run` to preview the bump, or `--no-smoke` when no emulator is attached. The gate saves its captures and per-size logs under `qa/releases/<version>/` and writes a self-contained `index.html` contact sheet there for review, images and logs inlined (git-ignored), and, when the previous release's archive exists, a side-by-side `qa/compare/<old>-vs-<new>/index.html`; the gate stops if a screen changed by more than `VISUAL_MAX` percent (default 10, set `VISUAL_MAX=0` to disable). Captures freeze the live state they can (needs, weather, season, day phase, animations) and record the rectangles of what stays volatile — home's needs strip, summary, mood and atmosphere chips, and the stage — which `shot-compare.py` paints flat on both sides, so a weather change is not counted as drift; `--no-freeze` restores the old captures. Because that freeze also pins the sky, `--home-variants` (which the release gate passes) additionally captures home under all eleven weathers at midday and the other three day phases, each compared against the same variant of the previous release; those captures mask only the randomly placed particle layer, so the stage's weather and phase styling is still compared. The default comes from measurement rather than guesswork: the 4.9.47 → 4.9.48 comparison peaked at 2.64% from the version label and live sprite state alone. Each run also writes a version-stamped copy, `SpriteHollow-v<version>-release.apk`, beside the canonical APK (git-ignored) and refreshes `SpriteHollow-apk-archive.md` plus `SpriteHollow-apk-archive.sha256`, which record each archive's size, checksum, build time and whether a commit holds that exact binary; an archive whose provenance git cannot prove says so rather than borrowing a nearby commit's.
-- **Build steps:** bump `APP_VERSION` in `src/util.js`, `versionCode`/`versionName` in `android/AndroidManifest.xml`, and the `--version-code`/`--version-name` values in `android/build.sh`; bump `?v=` on every edited asset; then run `android/build.sh` with the release keystore, verify the signature, copy the result to `SpriteHollow-release.apk`, and add a changelog entry above with the version metadata. With a device attached the build also installs the APK and runs `android/smoke-test.py` at phone (411×866) and short-laptop (1366×768) sizes, aborting before it reports an APK if any screen fails; `SKIP_SMOKE=1` builds without a device, and `SMOKE_SIZES="…"` overrides the sizes.
+- **Releasing:** `bash android/release.sh <version> -m "one-line summary"` bumps `APP_VERSION`, the manifest `versionCode`/`versionName` and `android/build.sh`, re-stamps cache busters for changed assets, rebuilds `SpriteHollow-release.apk`, asks the built binary what version it carries and **refuses to continue** unless its `versionName`/`versionCode` match the release and the APK is at most 160 MiB (`android/verify-apk.py`, which also fails closed when aapt2 or the APK is unreadable), runs the emulator smoke gate, then commits and tags `v<version>`. Add `--push` to publish the commit and tag, `--dry-run` to preview the bump, or `--no-smoke` when no emulator is attached. The gate saves its captures and per-size logs under `qa/releases/<version>/` and writes a self-contained `index.html` contact sheet there for review, images and logs inlined (git-ignored), and, when the previous release's archive exists, a side-by-side `qa/compare/<old>-vs-<new>/index.html`; the gate stops if a screen changed by more than `VISUAL_MAX` percent (default 10, set `VISUAL_MAX=0` to disable). Captures freeze the live state they can (needs, weather, season, day phase, animations) and record the rectangles of what stays volatile — home's needs strip, summary, mood and atmosphere chips, and the stage — which `shot-compare.py` paints flat on both sides, so a weather change is not counted as drift; `--no-freeze` restores the old captures. Because that freeze also pins the sky, `--home-variants` (which the release gate passes) additionally captures home under all eleven weathers at midday and the other three day phases, each compared against the same variant of the previous release; those captures mask only the randomly placed particle layer, so the stage's weather and phase styling is still compared. The default comes from measurement rather than guesswork: the 4.9.47 → 4.9.48 comparison peaked at 2.64% from the version label and live sprite state alone. Each run also writes a version-stamped copy, `SpriteHollow-v<version>-release.apk`, beside the canonical APK (git-ignored) and refreshes `SpriteHollow-apk-archive.md` plus `SpriteHollow-apk-archive.sha256`, which record each archive's size, checksum, build time and whether a commit holds that exact binary; an archive whose provenance git cannot prove says so rather than borrowing a nearby commit's.
+- **Build steps:** `bash android/release.sh <version> -m "summary"` bumps `APP_VERSION` in `src/util.js`, `versionCode`/`versionName` in `android/AndroidManifest.xml`, `android/app/build.gradle.kts` and `android/build.sh`, refreshes cache busters, rebuilds the shipping `SpriteHollow-release.apk`, and adds the changelog entry. The aapt2 fallback is `bash android/build.sh`, which writes non-shipping `SpriteHollow-fallback.apk`; with a device attached it also installs the APK and runs `android/smoke-test.py` at small-phone (320×720), phone (411×866) and short-laptop (1366×768) sizes. `SKIP_SMOKE=1` builds without a device, and `SMOKE_SIZES="…"` overrides the sizes.
 - **Emulator checks need host headroom.** The `Medium_Phone_API_37.0` AVD wants roughly 2 GB free; on a 4 GB machine with little free memory `adb install` and `screencap` hang instead of failing and the launcher throws ANR dialogs. Start it detached with `emulator -avd Medium_Phone_API_37.0 -no-snapshot-load -no-boot-anim -gpu swiftshader_indirect -memory 2048`, use `MSYS_NO_PATHCONV=1` for `/sdcard` paths in Git Bash, and drive the WebView through its devtools socket (`adb forward tcp:9223 localabstract:webview_devtools_remote_<pid>`) when taps are too slow.
 
 **Emulator smoke test** — run after each release build, phone-width AVD:
@@ -22,6 +43,54 @@
 `android/evolution-frames.py` covers what stills cannot: a full-screen `Page.captureScreenshot` takes about as long as the 2.4s evolution runs, so every still lands after the sequence has finished. The tool starts a devtools screencast instead, dilates the page clock (`EVO_SLOW`, default 3) so the run stretches to roughly 7s while CSS keeps its normal look, plays the evolution, acknowledges every frame, and keeps the frames nearest each stage under `qa/releases/<version>/device/evolution-frames/` (git-ignored) with an `index.json`. The clock and sound setting are restored afterwards; WebView screencast manages only a few frames per second, which is why the dilation exists. It builds on the frame buffer and `Page.screencastFrame` acknowledgement added to `android/smoke-test.py`.
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
+
+## 4.9.72 Defer the reminder prompt, TTS binding and Voice startup until after the first committed frame
+
+## 4.9.71 Keep coins through a save reset, add the Daily Wheel and three mini games
+
+4.9.71 makes starting over less costly and gives Activities a daily reason to return. Coins now live outside the save, a daily wheel pays a free spin, and three new mini games join the Play shelf; Voice startup also waits for the first committed frame.
+
+- **Coins survive a new Hollow**: the wallet is kept in its own record (`sprite-hollow.coin-bank.v1`) outside the save. Deleting the save file, choosing **Start over**, or recovering from a damaged save still wipes sprites, eggs, unlocks, streaks and the journal, but the exact coin balance comes back on the next boot, is announced with a toast, and is written into the fresh save. A new Hollow still opens with at least the 215 starter coins.
+- **Daily Wheel**: Activities gains a 12-segment coin wheel with one free spin a day and up to two 60-coin bonus spins. Prizes run from 5 to 250 coins, with one dud stop; the card shows today's spins and lifetime winnings, and the free spin and paid allowance reset each day while the lifetime total stays on the save. It is deliberately separate from the Lucky Spin arcade game (three spins, XP and game rewards) and sits in its own **Daily bonus** group above the games list.
+- **Three new mini games**: **Ember Balance** (hold left or right to keep a flame inside a drifting glow band), **Word Sprout** (tap shuffled letters in order to grow hidden nature words) and **Glimmer Grid** (tap ✨ glimmers before they fade and avoid 🌵 thorns). All three appear in Activities with the rest of the games and collect the daily first-play bonus and generated achievements automatically.
+- **Voice and reminders**: the reminder prompt, TTS binding and Voice startup now wait until after the first committed frame, so they no longer hold up the first paint.
+- **Build fix**: `tools/boot-bundle.py` now shields template literals from rjsmin, which was collapsing nested `${...}` templates (`${a} egg` became `${a}egg`). That corrupted rendered HTML (`disabled title` became `disabledtitle`, so starter cards were never disabled) and dropped spaces from copy across the app. The bundler refuses to write a bundle if a shield placeholder ever survives.
+
+## 4.9.70 Add the sprite-puffle app icon and release size guards
+
+## 4.9.69 World gates: 51 puffle families, 20 new hatch forms, planet summons and two new mini games
+
+4.9.69 is the world-tour content release. Four new Animal Puffle families and four five-stage evolution lines bring the hatchable roster to 51 families and 49 lines, while four planet gates open themed summon pools for moon, sun, terra and frost eggs. Two new mini games and a new motion pass make the expanded collection easier to explore.
+
+- **Four new families**: Cloud Sheep, Cinder Fox, Geode Bear and Nebula Owl join the Animal Puffle encyclopedia with their own kits, hues and silhouette profiles.
+- **Twenty new hatch forms**: Nova, Geode, Terra and Solar each grow through five stages, from their pup or seed form to a Sovereign or Worldheart guardian.
+- **Planet & world gates**: Lunar Lowlands, Solar Foundry, Terra Verde and Frost Expanse draw from themed egg pools and show orbiting portals in their summon cinematics, bringing the gate count to 19.
+- **Three more events**: Orbit Weekend, Sunspot Weekend and Geode Weekend join the rotation with Orbit Otter, Solar Moth and Crystal Fawn event-only species and matching festivals.
+- **Two new mini games**: Star Lane is a three-lane reflex game with streaks and score feedback; Portal Pairs is a six-world memory board. Both appear in Activities with the rest of the 96 games and trails.
+- **UI and game motion**: screens and game boards enter with staggered motion, world-gate rings orbit, summon banners float, and hits, misses, scores and matched portals get feedback cues, all disabled under reduced motion.
+- **Release build**: `versionName 4.9.72` / `versionCode 200`; the release APK is 137,166,411 bytes with SHA-256 `00a9325cf1101ff446b2d10149795cb0777b4c47c167a43332f373a500d44f68`.
+
+## 4.9.67 Guardian turtles: round puffle portraits, Guardian fusion names and a steadier guardian grid
+
+4.9.67 finishes the turtle lineup. The guardian, mythic and fusion cards in the Sprite Puffle Turtle guide now wear the round puffle body instead of a shelled kit portrait, and the two fusion cards take Guardian names so every top form matches: **Eternal Harmony Guardian** and **Omniverse Guardian**.
+
+- **Round-body guardians**: legendary, mythic and fusion turtle cards draw the round puffle art, while the common, rare and epic tiers keep their elemental shell portraits; each line still tints its own hue.
+- **Guardian names**: the Legendary Fusion is now the Eternal Harmony Guardian and the ascended form is the Omniverse Guardian; the guide summary and fusion copy use the new names.
+- **Split frames and cleaner silhouettes**: summon results and home cards use the split element frame, the pom-pom silhouette no longer clips its crest, and guardian silhouettes soften to an aura glow with family silhouettes on the stage medallions.
+- **Steadier guardian grid**: the Animal Puffle guardian grid stays at two columns from 521–900 px, and the smoke gate gains a `guardiangrid` probe for the layout.
+- **Art brief index**: the README art section links each brief with its one-line summary.
+- **Release build**: `versionName 4.9.67` / `versionCode 195`; `util.js`, `family-atlas.js`, `sprite-data.js`, `egggift.js` and `loading.js` stamped `4.9.67`.
+
+## 4.9.66 The Sprite Puffle art pass: painted families, 25 elemental forms, furnished homes and a cleaner phone collection
+
+4.9.66 is a full art-and-collection release. Every sprite now uses the painted leaf-cat Sprite Puffle body and its Lumi wardrobe, with family atlases, per-species wings and abilities, and one animation map that drives idle, eating, drinking, washing, sleeping, catching, throwing, relaxing, bowing, speaking and flying. The Puffle sheets gain 15 expressions, a turnaround, rarity palettes and 512 px exports; the elemental collection grows to 25 variants, and every Animal Puffle card gets a family-tinted guardian portrait.
+
+- **One painted body, many families**: new sprite waves and Puffle families share the leaf-cat build while keeping their own colours, silhouettes, wings and ability auras. Dark and Light turtle lines hatch alongside the Eternal Harmony Turtle collection secret, and past event badges stay on the Hollow shelf.
+- **A wardrobe that sticks**: matching Sprite and Puffle outfits, saved looks that retain their harmony and pieces, seasonal bonus cards that open the right wardrobe set, and restored card styles. Wide phone summons reveal face-up with tap-to-skip, 25+ results stay responsive, and the collection guide gains rarity-frame and Turtle shortcuts.
+- **Homes worth furnishing**: Home customization and decor mode, a furniture inventory with rarity frames, category filters, presets that can be renamed or overwritten, live card animations and audio cues, species facades, room presets, a Leaf Puffle home, and event transitions for every Hollow scene pair.
+- **Clearer screens**: the cue and duel pass goes full-screen, duel status gains a sound toggle, Wiki cue auditions and data-health checks land, and the summon, wardrobe and collection layouts are tightened for phones.
+- **Art pipeline**: the family sheet now ships with an atlas descriptor, frame-count manifest and SVG fallback; broken or optional sheets report their state instead of failing silently, and the release smoke test covers the cold-hatch path.
+- **Release build**: `versionName 4.9.66` / `versionCode 194`; the APK ships the painted kit art and falls back to the 128 px sheets where the local 512 px pack is not packaged, with `util.js`, `egggift.js` and `loading.js` stamped `4.9.66`.
 
 ## 4.9.65 Puff families: one-tap Studio presets, cold-hatch frozen breeds, free Gene Lab, saved Dragon Nest types, breed temperaments, wiki and tour updates
 
@@ -90,7 +159,7 @@ Treat Catch now has a basket you slide with a drag, the arrow buttons, or the ke
 
 ## 4.9.39 An animated title, custom backdrops and a full-bleed loading screen
 - The title screen is now animated: the logo floats, pulses its glow inside a slowly spinning halo and its icon twinkles, the title rises in, sways and its highlighted word glows, and the loading bar's gradient flows. Everything stops for reduced-motion players.
-- **Title backdrop** in Studio -> UI theme offers **Theme**, **Gradient** (two colours and an angle) and **Image** (a local picture up to 900 KB, with a darken slider), applied to both the splash and the loading screen.
+- **Title backdrop** in Studio -> UI theme offers **Theme**, **Gradient** (two colours and an angle) and **Image** (a local picture up to 96 KB, with a darken slider), applied to both the splash and the loading screen. The 96 KB cap is calculated from the 5 MB localStorage budget and the 17 save copies the app can retain (live, four slots, three backups, cloud safety, three quarantined saves and five restore points), so the image cannot fill the save store on its own.
 - The Hollow loading screen fills the whole device at any size instead of floating as a rounded card: it is sized from its overlay inline and its art and type scale with the viewport, including short landscape screens.
 - `versionName 4.9.39` / `versionCode 167`; `styles.css?v=4.9.54`, `styles-hollow-home.css?v=102`, `boot.js`/`loading.js`/`studio.js`/`state.js`/`util.js?v=4.9.39`.
 
@@ -759,12 +828,12 @@ Any static file server works. The game saves to `localStorage` after every actio
 
 ## Android APK
 
-**Download:** [`SpriteHollow.apk`](SpriteHollow.apk) — 519 KB, debug-signed, fully offline. SHA-256 `e1de2c9e6a2c14b4dca1ef2dd36501ab99224fa385430d29906e96dccac85e08`.
+**Shipping download:** [`SpriteHollow-release.apk`](SpriteHollow-release.apk) — the trimmed, signed 4.9.69 build (137,166,411 bytes), fully offline.
 
-**Release build (3.4.1):** [`SpriteHollow-release.apk`](SpriteHollow-release.apk) — 514 KB, signed with the project release key. SHA-256 `a9131465d701dcf0aa4acb95d6261005fc719c25259705f04ca27f921c2e3aeb`.
+`SpriteHollow.apk` and `SpriteHollow-fallback.apk` are local build outputs, not releases. The release pipeline uses `SpriteHollow-release.apk`; an APK over 160 MiB is refused before it can be committed or tagged.
 
 - Minimum Android 8.0 (API 26); targets Android 14 (API 34).
-- Install: open the APK on the phone and allow installation from this source, or use `adb install -r SpriteHollow.apk`.
+- Install: open `SpriteHollow-release.apk` on the phone and allow installation from this source, or use `adb install -r SpriteHollow-release.apk`.
 - The APK bundles the exact same game inside an Android WebView. A tiny asset interceptor serves it from an `https://appassets…` origin so `localStorage` saves persist across app restarts.
 - Spoken lines use the device's offline text-to-speech engine through a small Java bridge, so voice works with no network and no audio files.
 - Android back closes an open sheet/chat/game, then exits the game.
@@ -775,12 +844,12 @@ Requirements: Android SDK with build-tools 34+, platform `android-35`, a JDK, an
 
 ```bash
 bash android/build.sh
-# writes SpriteHollow.apk to the project root
+# writes the non-shipping SpriteHollow-fallback.apk
 ```
 
 The build copies the current web assets into `android/assets/www`, compiles resources, dexes the three Java classes, aligns, signs with `android/debug.keystore` (auto-created on first run), and verifies the APK.
 
-For a release-signed build, first build the aligned APK, then sign it with the release key and its rotation lineage so devices running the debug build can update in place:
+To cut the shipping release, use `bash android/release.sh <version> -m "summary"`; it builds, version-checks and size-checks `SpriteHollow-release.apk` before committing. The fallback shell can be built with `bash android/build.sh` and signed separately with the release key and its rotation lineage so devices running the debug build can update in place:
 
 ```bash
 bash android/build.sh   # leaves android/build/app-aligned.apk behind

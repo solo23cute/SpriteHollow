@@ -1,13 +1,19 @@
 #!/usr/bin/env python
-"""Check that a built APK really carries the version being released.
+"""Check that a built APK is the release we intend to publish.
 
 release.sh used to bump the version, build, and commit without ever asking the
 binary what version it was, so a build that quietly failed to pick up the bump
-was committed under the new tag. This refuses that trade.
+was committed under the new tag. This refuses that trade. An optional byte cap
+and a scan for untrimmed Lumi entries stop the old 241 MB Gradle output, or a
+partially trimmed one, from reaching the commit and the published release tag.
+The scan also requires the packaged 128 px kit art to be the 84 lossless WebP
+sheets and 84 thumbs produced by shrink-lumi-assets.py.
 
     python android/verify-apk.py SpriteHollow-release.apk 4.9.50 178
+    python android/verify-apk.py SpriteHollow-release.apk 4.9.50 178 167772160
 
-Exit status is 0 only when both versionName and versionCode match. A missing
+Exit status is 0 only when the size is within the cap (when supplied), the Lumi
+assets are trimmed, and both versionName and versionCode match. A missing
 aapt2 or an APK whose badging cannot be read is a failure, not a pass: the
 guard exists to stop unverifiable builds from being committed.
 """
@@ -16,6 +22,20 @@ import os
 import re
 import subprocess
 import sys
+import zipfile
+
+from apk_size_report import build_report
+
+
+TRIM_PREFIX = 'assets/www/assets/lumi/'
+# Keep in sync with KEEP_ART in android/shrink-lumi-assets.py.
+TRIM_ART = {
+    'art/puffle-elemental-atlas.png',
+    'art/puffle-master-sheet-64.png',
+}
+TRIM_MANIFEST = 'assets/www/src/lumi-hi.js'
+# 14 kit families x 6 garments. Every slot ships one sheet and one thumb.
+EXPECTED_KIT_SLOTS = 84
 
 
 def find_aapt():
@@ -31,14 +51,103 @@ def find_aapt():
     return None
 
 
+def trim_violations(apk):
+    """Return entries that prove the APK still carries the untrimmed Lumi tree."""
+    violations = []
+    kit_sheets = 0
+    kit_thumbs = 0
+    try:
+        with zipfile.ZipFile(apk) as archive:
+            names = set(archive.namelist())
+            for name in names:
+                if not name.startswith(TRIM_PREFIX):
+                    continue
+                rel = name[len(TRIM_PREFIX):]
+                first = rel.split('/', 1)[0]
+                if (first.endswith('_lumi') or first == 'hi'
+                        or rel in ('preview.png', 'sheet-contact.png')
+                        or rel.endswith('sheet@64.png')
+                        or rel.endswith('sheet@32.png')
+                        or (rel.startswith('art/') and rel != 'art/' and rel not in TRIM_ART)):
+                    violations.append(name)
+                if rel.startswith('kits/'):
+                    parts = rel.split('/')
+                    if len(parts) == 3:
+                        if parts[2] in ('sheet.png', 'thumb.png'):
+                            violations.append(name)
+                        elif parts[2] == 'sheet.webp':
+                            kit_sheets += 1
+                        elif parts[2] == 'thumb.webp':
+                            kit_thumbs += 1
+            if kit_sheets != EXPECTED_KIT_SLOTS or kit_thumbs != EXPECTED_KIT_SLOTS:
+                violations.append(
+                    'assets/www/assets/lumi/kits (expected %d sheet.webp and %d thumb.webp, found %d and %d)'
+                    % (EXPECTED_KIT_SLOTS, EXPECTED_KIT_SLOTS, kit_sheets, kit_thumbs))
+            if TRIM_MANIFEST in names:
+                text = archive.read(TRIM_MANIFEST).decode('utf-8', 'replace')
+                if ('window.LUMI_HI_SLOTS = [];' not in text
+                        or "window.LUMI_KIT_EXT = 'webp';" not in text):
+                    violations.append(TRIM_MANIFEST)
+    except (OSError, zipfile.BadZipFile) as exc:
+        raise RuntimeError('cannot inspect APK zip: %s' % exc)
+    return violations
+
+
 def main(argv):
-    if len(argv) != 3:
-        print('Usage: python android/verify-apk.py <apk> <versionName> <versionCode>', file=sys.stderr)
+    if len(argv) not in (3, 4):
+        print('Usage: python android/verify-apk.py <apk> <versionName> <versionCode> [maxBytes]',
+              file=sys.stderr)
         return 2
-    apk, wanted_name, wanted_code = argv
+    apk, wanted_name, wanted_code = argv[:3]
+    max_bytes = None
+    if len(argv) == 4:
+        try:
+            max_bytes = int(argv[3])
+        except ValueError:
+            print('maxBytes must be an integer byte count.', file=sys.stderr)
+            return 2
+        if max_bytes <= 0:
+            print('maxBytes must be greater than zero.', file=sys.stderr)
+            return 2
 
     if not os.path.exists(apk):
         print('%s does not exist; nothing was committed.' % apk, file=sys.stderr)
+        return 1
+    size = os.path.getsize(apk)
+    if max_bytes is not None and size > max_bytes:
+        print('Refusing to publish: %s is %.1f MiB (%d bytes), over the %.1f MiB release cap.'
+              % (os.path.basename(apk), size / (1024 * 1024), size,
+                 max_bytes / (1024 * 1024)), file=sys.stderr)
+        print('The release build must package the trimmed Lumi assets; nothing was committed.',
+              file=sys.stderr)
+        return 1
+    try:
+        size_report, size_violations = build_report(apk, max_bytes)
+    except (OSError, zipfile.BadZipFile) as exc:
+        print('Cannot inspect %s for size: %s; nothing was committed.' % (apk, exc),
+              file=sys.stderr)
+        return 1
+    print(size_report)
+    if size_violations:
+        print('Refusing to publish: APK size budget exceeded; nothing was committed.',
+              file=sys.stderr)
+        for violation in size_violations:
+            print('    %s' % violation, file=sys.stderr)
+        return 1
+    try:
+        violations = trim_violations(apk)
+    except RuntimeError as exc:
+        print('Cannot inspect %s for trimmed assets: %s; nothing was committed.'
+              % (apk, exc), file=sys.stderr)
+        return 1
+    if violations:
+        print('Refusing to publish: %s carries %d untrimmed Lumi entr%s.'
+              % (os.path.basename(apk), len(violations),
+                 'y' if len(violations) == 1 else 'ies'), file=sys.stderr)
+        for name in violations[:6]:
+            print('    %s' % name, file=sys.stderr)
+        print('Rebuild through Gradle so syncWebAssets runs android/shrink-lumi-assets.py; '
+              'nothing was committed.', file=sys.stderr)
         return 1
     aapt = find_aapt()
     if not aapt:
@@ -65,7 +174,14 @@ def main(argv):
               file=sys.stderr)
         return 1
 
-    print('    %s reports %s (versionCode %s)' % (os.path.basename(apk), name.group(1), code.group(1)))
+    print('    trimmed lossless WebP Lumi assets OK')
+    if max_bytes is not None:
+        print('    %s reports %s (versionCode %s), %.1f MiB (cap %.1f MiB)'
+              % (os.path.basename(apk), name.group(1), code.group(1),
+                 size / (1024 * 1024), max_bytes / (1024 * 1024)))
+    else:
+        print('    %s reports %s (versionCode %s)'
+              % (os.path.basename(apk), name.group(1), code.group(1)))
     return 0
 
 

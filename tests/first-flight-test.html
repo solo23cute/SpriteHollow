@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>First Flight model regression</title>
+  <style>
+    body { font: 14px/1.55 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 10px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>First Flight model regression</h1>
+  <p>Pure checks for the six-step model, fixture-backed progress, eligibility, the first-merge helper, sanitizing, and the funnel ring.</p>
+  <pre id="out">running…</pre>
+  <script src="../src/first-flight.js"></script>
+  <script src="../src/first-flight-funnel.js"></script>
+  <script src="first-flight.test.js"></script>
+  <script>
+    (function () {
+      var out = document.getElementById('out');
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var finish = function (result) {
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n'
+          + (result.checks || []).map(function (check) {
+            return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+          }).join('\n');
+        out.className = result.pass ? 'pass' : 'fail';
+        document.documentElement.setAttribute('data-result-b64', encode(result));
+        document.title = result.pass ? 'PASS first flight' : 'FAIL first flight';
+      };
+      Promise.resolve()
+        .then(function () { return runFirstFlightTest(); })
+        .then(finish)
+        .catch(function (err) {
+          finish({ pass: false, checks: [{ name: 'first flight tests ran', ok: false, detail: err && err.message ? err.message : String(err) }] });
+        });
+    })();
+  </script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 <resources>
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:windowBackground">#0b0a16</item>
+        <item name="android:windowBackground">@drawable/splash_background</item>
         <item name="android:colorBackground">#0b0a16</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
@@ -13,7 +13,7 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:colorAccent">#8b7bff</item>
-        <item name="android:windowSplashScreenBackground">#0b0a16</item>
+        <item name="android:windowSplashScreenBackground">#1b1740</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
         <item name="android:windowSplashScreenIconBackgroundColor">#14112b</item>
     </style>

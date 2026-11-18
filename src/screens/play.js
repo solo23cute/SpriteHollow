@@ -7,7 +7,7 @@ function playScreen(root) {
     const rarity = TYPE_EGG_RARITIES[key];
     const bonus = spriteRarityBonus(s);
     const gift = ['common', 'uncommon'].includes(key) ? ' · gifts +25%' : '';
-    return `<span class="chip">${rarity.name}${bonus ? ` · +${bonus.toLocaleString()} / game` : ''}${gift}</span>`;
+    return `<span class="chip play-rarity-chip">${rarity.name}${bonus ? ` · +${bonus.toLocaleString()} / game` : ''}${gift}</span>`;
   };
   const rarityPayouts = RARITY_TIER_ORDER.map((key) => {
     const gift = ['common', 'uncommon'].includes(key) ? ' · gifts +25%' : '';
@@ -91,6 +91,8 @@ function playScreen(root) {
       <div><div class="eyebrow">Play together</div><h1>Activities</h1><p>${Object.keys(GAME_INFO).length} games and trails. Coins, XP, bonds, and gifts.</p></div>
       <span class="chip">${icon('coin')} <span data-play-coins>${state.coins}</span></span>
     </div>
+    <div class="game-group-label"><b>Daily bonus</b><span>Free once a day · separate from arcade games</span></div>
+    ${typeof wheelHubHTML === 'function' ? wheelHubHTML() : ''}
     <div data-play-pet></div>
     <div class="card" style="padding:12px;margin-bottom:14px;display:flex;gap:10px;align-items:center;border-color:rgba(255,158,199,.3);background:linear-gradient(135deg,rgba(255,158,199,.08),rgba(139,123,255,.05))">
       <span style="font-size:24px">🏠</span>
@@ -179,6 +181,11 @@ function playScreen(root) {
   });
 
   root.querySelector('[data-play-senthome]')?.addEventListener('click', () => { Sfx.click(); App.go('senthome'); });
+
+  root.querySelector('[data-open-wheel]')?.addEventListener('click', () => {
+    Sfx.tick();
+    openWheelSheet();
+  });
 
   root.querySelector('[data-arcade-claim]')?.addEventListener('click', (event) => {
     const res = Actions.claimArcadeBonus();

@@ -89,6 +89,41 @@ const SCREEN_WAVE_SPECIES = {
   },
 };
 
+/* Two homes per species, same as the other waves, so a screen sprite turns up
+   in the wild where its theme reads: arcade cabinets, moon hollows, ovens. */
+const SCREEN_WAVE_HOMES = {
+  toonster: ['memecore', 'neon'],
+  gaggle: ['memecore', 'sugar'],
+  primetime: ['memecore', 'night'],
+  pixelknight: ['memecore', 'neon'],
+  capecrash: ['memecore', 'neon'],
+  celshade: ['memecore', 'dream'],
+  reelranger: ['memecore', 'grove'],
+  binge: ['memecore', 'dream'],
+  cartkid: ['memecore', 'neon'],
+  laughtrack: ['memecore', 'sugar'],
+  serialsleuth: ['memecore', 'night'],
+  arcadeghost: ['memecore', 'neon'],
+};
+
+/* Named hybrids: six pairs inside the screen wave plus six that cross it with
+   the retro, showcase and classic waves, so these sprites breed into the rest
+   of the roster instead of only among themselves. */
+const SCREEN_WAVE_HYBRIDS = {
+  'toonster+gaggle': 'Toon Gag',
+  'primetime+celshade': 'Prime Ink',
+  'pixelknight+cartkid': 'Cartridge Knight',
+  'capecrash+reelranger': 'Cape Reel',
+  'binge+laughtrack': 'Binge Track',
+  'serialsleuth+arcadeghost': 'Sleuth Score',
+  'toonster+toonanvil': 'Anvil Toon',
+  'gaggle+sitcomcat': 'Canned Gag',
+  'primetime+wednesday': 'Prime Deadpan',
+  'pixelknight+pixelinvader': 'Pixel Squire',
+  'capecrash+bossrushbear': 'Cape Boss',
+  'reelranger+mando': 'Reel Way',
+};
+
 if (typeof ELEMENTS !== 'undefined') {
   const keys = Object.keys(SCREEN_WAVE_SPECIES);
   keys.forEach((key) => {
@@ -116,8 +151,10 @@ if (typeof ELEMENTS !== 'undefined') {
     if (typeof TYPE_EGG_PRICE !== 'undefined' && typeof discountedEggPrice === 'function') {
       TYPE_EGG_PRICE[key] = discountedEggPrice(140);
     }
-    if (typeof SCENES !== 'undefined' && SCENES.memecore && !SCENES.memecore.species.includes(key)) {
-      SCENES.memecore.species.push(key);
+    if (typeof SCENES !== 'undefined') {
+      (SCREEN_WAVE_HOMES[key] || ['memecore']).forEach((scene) => {
+        if (SCENES[scene] && Array.isArray(SCENES[scene].species) && !SCENES[scene].species.includes(key)) SCENES[scene].species.push(key);
+      });
     }
   });
   if (typeof ELEMENT_KEYS !== 'undefined') ELEMENT_KEYS.push(...keys);
@@ -125,4 +162,5 @@ if (typeof ELEMENTS !== 'undefined') {
     if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
     if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(key)) WILD_SPECIES.push(key);
   });
+  if (typeof HYBRID_NAMES !== 'undefined') Object.assign(HYBRID_NAMES, SCREEN_WAVE_HYBRIDS);
 }

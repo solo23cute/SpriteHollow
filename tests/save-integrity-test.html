@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Save integrity regression</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+    iframe { position: fixed; width: 1px; height: 1px; left: -10000px; top: -10000px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Save integrity regression</h1>
+  <p>Checks rolling backups, restore points, quarantine, the boot-time recovery screen, malformed and missing saves, slot and quota failures, unsupported save codes, pre-image preservation, reset isolation, and that save slots still work.</p>
+  <pre id="out">running…</pre>
+  <iframe id="game" title="Sprite Hollow save integrity test" aria-hidden="true" tabindex="-1"></iframe>
+
+  <script src="src/save-schema.js?v=5"></script>
+  <script src="src/save-integrity.js?v=8"></script>
+  <script src="src/save-code.js?v=4.9.15"></script>
+  <script src="src/cloud-sync.js?v=4.9.10"></script>
+  <script src="tests/save-integrity.test.js"></script>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var frame = document.getElementById('game');
+      var sleep = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var checks = [];
+
+      function check(name, ok, detail) {
+        checks.push({ name: name, ok: !!ok, detail: String(detail || '') });
+      }
+
+      function snapshot(match) {
+        var out = {};
+        Object.keys(localStorage).forEach(function (key) {
+          if (match(key)) out[key] = localStorage.getItem(key);
+        });
+        return out;
+      }
+
+      function sameSnapshot(a, b) {
+        var left = Object.keys(a).sort();
+        var right = Object.keys(b).sort();
+        if (left.length !== right.length) return false;
+        return left.every(function (key) { return key === right[left.indexOf(key)] && a[key] === b[key]; });
+      }
+
+      async function packSaveForTest(value) {
+        var raw = new TextEncoder().encode(JSON.stringify(value));
+        var packed = await new Response(
+          new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))
+        ).arrayBuffer();
+        var bytes = new Uint8Array(packed);
+        var bin = '';
+        for (var i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+        return 'SH-save-2:' + btoa(bin);
+      }
+
+      async function cloudRestoreSafetyCheck() {
+        var liveKey = 'sprite-hollow.save.v2';
+        var liveBefore = localStorage.getItem(liveKey);
+        var realSetItem = Storage.prototype.setItem;
+        var realState = window.state;
+        var realInit = window.initCloudSync;
+        var realGetUser = window.getCloudUser;
+        var realFirebase = window.firebase;
+        var realApply = window.applySaveCode;
+        var applied = false;
+        try {
+          window.state = Object.assign({}, SEED, { savedAt: 1 });
+          window.initCloudSync = async function () {};
+          window.getCloudUser = function () { return { uid: 'cloud-safety-test' }; };
+          window.firebase = {
+            firestore: function () {
+              return {
+                collection: function () {
+                  return {
+                    doc: function () {
+                      return {
+                        get: async function () {
+                          return {
+                            exists: true,
+                            data: function () {
+                              return {
+                                updatedAtLocal: new Date(Date.now() + 10000).toISOString(),
+                                saveData: '{"v":2}',
+                              };
+                            },
+                          };
+                        },
+                      };
+                    },
+                  };
+                },
+              };
+            },
+          };
+          window.applySaveCode = async function () { applied = true; return true; };
+          Storage.prototype.setItem = function (key, value) {
+            if (key.indexOf('sprite-hollow.restore.') === 0) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+            return realSetItem.call(this, key, value);
+          };
+          var result = await cloudSyncNow();
+          check('cloud restore aborts before applying when its safety copy fails',
+            result && result.action === 'safety-copy-failed' && !applied && localStorage.getItem(liveKey) === liveBefore,
+            result ? result.action : 'no result');
+          check('a blocked cloud restore is recorded as a blocked-save state',
+            SaveIntegrity.lastLoad() && SaveIntegrity.lastLoad().status === 'cloud-restore-blocked',
+            SaveIntegrity.lastLoad() && SaveIntegrity.lastLoad().status);
+        } finally {
+          Storage.prototype.setItem = realSetItem;
+          window.state = realState;
+          window.initCloudSync = realInit;
+          window.getCloudUser = realGetUser;
+          window.firebase = realFirebase;
+          window.applySaveCode = realApply;
+          if (liveBefore === null) localStorage.removeItem(liveKey);
+          else localStorage.setItem(liveKey, liveBefore);
+          SaveIntegrity.setLastLoad({ status: 'ok', message: '' });
+        }
+      }
+
+      function finish(extra) {
+        var list = checks.concat(extra || []);
+        var pass = list.length > 0 && list.every(function (entry) { return entry.ok; });
+        var lines = list.map(function (entry) {
+          return (entry.ok ? 'PASS ' : 'FAIL ') + entry.name + (entry.detail ? ' — ' + entry.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', encode({ pass: pass, checks: list }));
+        document.title = (pass ? 'PASS' : 'FAIL') + ' save integrity regression';
+      }
+
+      var SEED = {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        hollowName: 'Health Regression Hollow',
+        coins: 321,
+        sprites: [{
+          id: 'health-regression-1', name: 'Pip', element: 'normal', breed: 'puff',
+          stage: 'baby', level: 1, xp: 0, bond: 20,
+          needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+        }],
+        activeId: 'health-regression-1',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      };
+
+      async function ready(tag, previousDocument) {
+        for (var attempt = 0; attempt < 320; attempt += 1) {
+          try {
+            var win = frame.contentWindow;
+            if (win && frame.contentDocument.readyState === 'complete'
+              && (!previousDocument || frame.contentDocument !== previousDocument)
+              && frame.contentDocument.URL.indexOf(tag) >= 0
+              && win.eval('typeof SaveIntegrity !== "undefined" && typeof SaveSchema !== "undefined" && typeof state !== "undefined" && typeof App !== "undefined" && !!document.querySelector("[data-tab=\\"nest\\"]")')) {
+              return win;
+            }
+          } catch (err) { /* frame mid-navigation */ }
+          await sleep(100);
+        }
+        throw new Error('game did not boot for ' + tag);
+      }
+
+      async function recoveryReady(tag) {
+        for (var attempt = 0; attempt < 320; attempt += 1) {
+          try {
+            var win = frame.contentWindow;
+            if (win && frame.contentDocument.readyState === 'complete'
+              && frame.contentDocument.URL.indexOf(tag) >= 0
+              && frame.contentDocument.querySelector('.save-recovery')
+              && win.eval('typeof savesLocked === "function" && savesLocked()')) {
+              return win;
+            }
+          } catch (err) { /* frame mid-navigation */ }
+          await sleep(100);
+        }
+        throw new Error('recovery screen did not boot for ' + tag);
+      }
+
+      try {
+        var pure = runSaveIntegrityChecks();
+        checks = pure.checks.slice();
+
+        await cloudRestoreSafetyCheck();
+
+        var seedRaw = JSON.stringify(SEED);
+        var slotRaw = JSON.stringify(Object.assign({}, SEED, { hollowName: 'Slot One Hollow' }));
+        localStorage.clear();
+        localStorage.setItem('sprite-hollow.save.v2', seedRaw);
+        localStorage.setItem('sprite-hollow.slot.1', slotRaw);
+
+        frame.src = 'index.html?boot=1';
+        var win = await ready('boot=1');
+
+        check('healthy boot mounts the normal shell',
+          !!frame.contentDocument.querySelector('[data-tab="hollow"]') && win.eval('state.started') === true);
+        check('healthy boot leaves automatic saves unlocked', win.eval('savesLocked()') === false);
+        check('healthy boot keeps the saved Hollow',
+          win.eval('state.hollowName') === 'Health Regression Hollow');
+
+        win.openStudioSheet();
+        await sleep(200);
+        var imageModeButton = frame.contentDocument.querySelector('[data-backdrop="image"]');
+        if (imageModeButton) imageModeButton.click();
+        await sleep(100);
+        var titleLimitNote = frame.contentDocument.querySelector('[data-title-image-limit]');
+        check('Studio shows the title-image cap and what it leaves room for',
+          !!titleLimitNote && /96 KB/.test(titleLimitNote.textContent)
+            && /live save/.test(titleLimitNote.textContent)
+            && /backups/.test(titleLimitNote.textContent)
+            && /restore points/.test(titleLimitNote.textContent)
+            && /quarantine/.test(titleLimitNote.textContent),
+          titleLimitNote ? titleLimitNote.textContent.trim() : 'no limit note');
+        var overLimitImage = win.SaveIntegrity.titleImageLimit();
+        var rejectedTitleImage = win.eval('Actions.setTheme({ titleImage: "data:image/png;base64," + "A".repeat(' + (overLimitImage.maxStoredChars + 1) + ') })');
+        check('an over-limit title image is rejected by the central theme action',
+          rejectedTitleImage && rejectedTitleImage.ok === false
+            && rejectedTitleImage.reason === 'title-image-too-large'
+            && win.eval('state.theme.titleImage') === '',
+          rejectedTitleImage ? rejectedTitleImage.reason : 'accepted');
+        var oversizedSave = Object.assign({}, SEED, {
+          theme: Object.assign({}, SEED.theme, {
+            titleBackdrop: 'image',
+            titleImage: 'data:image/png;base64,' + 'A'.repeat(overLimitImage.maxStoredChars + 1),
+          }),
+        });
+        var hydratedCap = win.eval('loadState(' + JSON.stringify(JSON.stringify(oversizedSave)) + ')');
+        check('an existing over-limit title image is dropped on load',
+          hydratedCap && hydratedCap.theme.titleImage === '' && hydratedCap.theme.titleBackdrop === 'theme',
+          hydratedCap ? hydratedCap.theme.titleBackdrop : 'no state');
+        win.eval('titleImageDropped = false');
+        var studioCloser = frame.contentDocument.querySelector('.sheet [data-close]');
+        if (studioCloser) studioCloser.click();
+        await sleep(100);
+
+        var backedUp = false;
+        for (var i = 0; i < 100; i += 1) {
+          if (win.SaveIntegrity.backups().length > 0) { backedUp = true; break; }
+          await sleep(100);
+        }
+        check('a rolling backup exists after the first save', backedUp, win.SaveIntegrity.backups().length + ' copies');
+        check('health reads the live save size', win.SaveIntegrity.health().saveBytes > 0,
+          win.SaveIntegrity.health().saveBytes + ' B');
+
+        /* The live save lands first, then the active-slot mirror. A full device
+           must report the slot failure instead of silently leaving a stale slot. */
+        var activeBeforeSlotTest = localStorage.getItem('sprite-hollow.slot.active');
+        var liveBeforeSlotTest = localStorage.getItem('sprite-hollow.save.v2');
+        var slotStorage = win.Storage.prototype;
+        var realSlotSetItem = slotStorage.setItem;
+        var realSlotMakeRoom = win.SaveIntegrity.makeRoom;
+        localStorage.setItem('sprite-hollow.slot.active', '1');
+        slotStorage.setItem = function (key, value) {
+          if (key === 'sprite-hollow.slot.1') throw new DOMException('Quota exceeded', 'QuotaExceededError');
+          return realSlotSetItem.call(this, key, value);
+        };
+        win.SaveIntegrity.makeRoom = function () { return false; };
+        var slotMirrorResult = win.eval('mirrorActiveSaveSlot()');
+        var slotFailureStatus = win.eval('SaveIntegrity.lastLoad().status');
+        slotStorage.setItem = realSlotSetItem;
+        win.SaveIntegrity.makeRoom = realSlotMakeRoom;
+        if (activeBeforeSlotTest === null) localStorage.removeItem('sprite-hollow.slot.active');
+        else localStorage.setItem('sprite-hollow.slot.active', activeBeforeSlotTest);
+        check('a quota-blocked slot mirror is reported, not swallowed',
+          slotMirrorResult === false && slotFailureStatus === 'slot-write-failed',
+          slotMirrorResult + ' · ' + slotFailureStatus);
+        check('a quota-blocked slot mirror leaves the live save untouched',
+          localStorage.getItem('sprite-hollow.save.v2') === liveBeforeSlotTest);
+        win.SaveIntegrity.setLastLoad({ status: 'ok', message: '' });
+
+        /* A failed live write must not reach the active-slot mirror at all. */
+        localStorage.setItem('sprite-hollow.slot.active', '1');
+        var liveBeforeFailedWrite = localStorage.getItem('sprite-hollow.save.v2');
+        var slotBeforeFailedWrite = localStorage.getItem('sprite-hollow.slot.1');
+        var liveStorage = win.Storage.prototype;
+        var realLiveSetItem = liveStorage.setItem;
+        var realLiveMakeRoom = win.SaveIntegrity.makeRoom;
+        liveStorage.setItem = function (key, value) {
+          if (key === 'sprite-hollow.save.v2') throw new DOMException('Quota exceeded', 'QuotaExceededError');
+          return realLiveSetItem.call(this, key, value);
+        };
+        win.SaveIntegrity.makeRoom = function () { return false; };
+        win.eval('state.coins = Number(state.coins || 0) + 1');
+        win.eval('saveState(true)');
+        var liveFailureStatus = win.eval('SaveIntegrity.lastLoad().status');
+        var blockedAfterLiveFailure = win.eval('currentSaveBlocked()');
+        var blockedNotice = frame.contentDocument.querySelector('[data-save-blocked]');
+        liveStorage.setItem = realLiveSetItem;
+        win.SaveIntegrity.makeRoom = realLiveMakeRoom;
+        check('a failed live write never mirrors stale data into the active slot',
+          localStorage.getItem('sprite-hollow.save.v2') === liveBeforeFailedWrite
+            && localStorage.getItem('sprite-hollow.slot.1') === slotBeforeFailedWrite
+            && liveFailureStatus === 'write-failed',
+          liveFailureStatus);
+        check('a blocked save shows a persistent user-facing notice',
+          !!blockedAfterLiveFailure && blockedAfterLiveFailure.status === 'write-failed'
+            && !!blockedNotice && /Saving is blocked/i.test(blockedNotice.textContent),
+          blockedNotice ? blockedNotice.textContent.trim() : 'no notice');
+        win.eval('saveState(true)');
+        var healthyAfterWrite = win.eval('SaveIntegrity.lastLoad().status');
+        check('a successful write clears the blocked-save notice and health status',
+          !frame.contentDocument.querySelector('[data-save-blocked]') && healthyAfterWrite === 'ok',
+          healthyAfterWrite);
+        win.eval('clearSaveBlocked()');
+        win.eval('SaveIntegrity.setLastLoad({ status: "cloud-restore-blocked", message: "quota" }); clearSaveBlocked("cloud-restore-blocked")');
+        check('clearing a blocked status also clears the persisted health record',
+          win.eval('SaveIntegrity.lastLoad().status') === 'ok' && !frame.contentDocument.querySelector('[data-save-blocked]'),
+          win.eval('SaveIntegrity.lastLoad().status'));
+
+        /* A slot copy that lands but cannot be made active is a failed save
+           operation, not a success message. */
+        var realPointerSetItem = liveStorage.setItem;
+        localStorage.removeItem('sprite-hollow.slot.2');
+        localStorage.removeItem('sprite-hollow.slot.active');
+        liveStorage.setItem = function (key, value) {
+          if (key === 'sprite-hollow.slot.active') throw new DOMException('Quota exceeded', 'QuotaExceededError');
+          return realPointerSetItem.call(this, key, value);
+        };
+        var slotWriteResult = win.eval('writeSaveSlot(2)');
+        var slotWriteStatus = win.eval('SaveIntegrity.lastLoad().status');
+        var slotBlockedNotice = frame.contentDocument.querySelector('[data-save-blocked]');
+        liveStorage.setItem = realPointerSetItem;
+        localStorage.removeItem('sprite-hollow.slot.2');
+        localStorage.setItem('sprite-hollow.slot.active', '1');
+        win.eval('SaveIntegrity.setLastLoad({ status: "ok", message: "" })');
+        win.eval('clearSaveBlocked()');
+        check('a slot pointer failure is reported instead of shown as saved',
+          slotWriteResult === false && slotWriteStatus === 'slot-write-failed'
+            && !!slotBlockedNotice && /Active slot not updated/i.test(slotBlockedNotice.textContent),
+          slotWriteResult + ' · ' + slotWriteStatus + ' · ' + (slotBlockedNotice ? slotBlockedNotice.textContent.trim() : 'no notice'));
+
+        /* The panel must follow the write result, not the copy that landed. */
+        localStorage.removeItem('sprite-hollow.slot.2');
+        win.openSaveSlots();
+        await sleep(150);
+        var writeSlotButton = frame.contentDocument.querySelector('[data-slot-write="2"]');
+        var realPanelSetItem = liveStorage.setItem;
+        var realPanelMakeRoom = win.SaveIntegrity.makeRoom;
+        liveStorage.setItem = function (key, value) {
+          if (key === 'sprite-hollow.slot.2') throw new DOMException('Quota exceeded', 'QuotaExceededError');
+          return realPanelSetItem.call(this, key, value);
+        };
+        win.SaveIntegrity.makeRoom = function () { return false; };
+        if (writeSlotButton) writeSlotButton.click();
+        await sleep(150);
+        var slotToastText = frame.contentDocument.getElementById('toast-wrap') ? frame.contentDocument.getElementById('toast-wrap').textContent : '';
+        liveStorage.setItem = realPanelSetItem;
+        win.SaveIntegrity.makeRoom = realPanelMakeRoom;
+        win.eval('SaveIntegrity.setLastLoad({ status: "ok", message: "" })');
+        win.eval('clearSaveBlocked()');
+        check('a failed slot write never shows a saved-to-slot success',
+          !!writeSlotButton && /could not be written/i.test(slotToastText) && !/Saved to slot 2/i.test(slotToastText),
+          slotToastText.trim());
+        var slotCloser = frame.contentDocument.querySelector('.sheet [data-close]');
+        if (slotCloser) slotCloser.click();
+        await sleep(100);
+        localStorage.setItem('sprite-hollow.slot.1', slotRaw);
+        if (activeBeforeSlotTest === null) localStorage.removeItem('sprite-hollow.slot.active');
+        else localStorage.setItem('sprite-hollow.slot.active', activeBeforeSlotTest);
+
+        win.openStudioSheet();
+        await sleep(200);
+        var studioHealthBtn = frame.contentDocument.querySelector('[data-studio-health]');
+        check('Studio offers a direct Hollow Health entry', !!studioHealthBtn);
+        if (studioHealthBtn) studioHealthBtn.click();
+        var sheetTitle = null;
+        for (var t = 0; t < 60; t += 1) {
+          var heading = frame.contentDocument.querySelector('.sheet h2');
+          if (heading && heading.textContent.trim() === '🩺 Hollow Health') {
+            sheetTitle = heading.textContent.trim();
+            break;
+          }
+          await sleep(100);
+        }
+        check('Hollow Health opens directly from Studio', sheetTitle === '🩺 Hollow Health', sheetTitle);
+
+        var pointBtn = frame.contentDocument.querySelector('[data-health-point]');
+        check('Hollow Health offers a restore point', !!pointBtn);
+        if (pointBtn) pointBtn.click();
+        await sleep(200);
+        check('Hollow Health saves a restore point on demand',
+          win.SaveIntegrity.restorePoints().length === 1,
+          win.SaveIntegrity.restorePoints().length + ' points');
+        check('Hollow Health lists the new copy in the panel',
+          !!frame.contentDocument.querySelector('[data-health-restore]'));
+
+        var closer = frame.contentDocument.querySelector('.sheet [data-close]');
+        if (closer) closer.click();
+        await sleep(150);
+
+        var code = await win.buildSaveCode();
+        var parsedCode = await win.parseSaveCode(code);
+        check('save codes still build and parse',
+          parsedCode && parsedCode.sprites && parsedCode.sprites.length === 1
+            && parsedCode.hollowName === 'Health Regression Hollow',
+          parsedCode ? parsedCode.sprites.length + ' sprites' : 'no code');
+
+        /* Switching slots must snapshot the Hollow being left, and Hollow
+           Health must be able to bring that Hollow back without touching the
+           slots that are not active. */
+        var switchTargetRaw = JSON.stringify(Object.assign({}, SEED, {
+          theme: { scene: 'grove' },
+          hollowName: 'Slot Switch Target',
+          coins: 777,
+          savedAt: Date.now(),
+        }));
+        var pointerBeforeSwitch = localStorage.getItem('sprite-hollow.slot.active');
+        var wroteCurrentSlot = win.eval('writeSaveSlot(1)');
+        localStorage.setItem('sprite-hollow.slot.2', switchTargetRaw);
+        localStorage.setItem('sprite-hollow.slot.label.2', 'Switch target');
+        var otherSlotsBefore = snapshot(function (key) {
+          return key === 'sprite-hollow.slot.1' || key === 'sprite-hollow.slot.3' || key === 'sprite-hollow.slot.4'
+            || key.indexOf('sprite-hollow.slot.label.') === 0;
+        });
+        var documentBeforeSwitch = frame.contentDocument;
+        var switchedLive = win.eval('switchToSaveSlot(2)');
+        check('switching save slots starts the switch', wroteCurrentSlot === true && switchedLive === true,
+          wroteCurrentSlot + ' · ' + switchedLive);
+        var switchedWin = await ready('boot=1', documentBeforeSwitch);
+        var switchedState = switchedWin.eval('({ hollowName: state.hollowName, active: activeSaveSlot() })');
+        check('switching save slots boots the selected Hollow',
+          switchedState.hollowName === 'Slot Switch Target' && switchedState.active === 2,
+          switchedState.hollowName + ' · slot ' + switchedState.active);
+
+        var switchCopy = switchedWin.SaveIntegrity.restorePoints().find(function (entry) {
+          return entry.label === 'before slot switch';
+        });
+        if (!switchCopy) throw new Error('slot switch did not create a restore point');
+        var switchCopyName = null;
+        try { switchCopyName = JSON.parse(localStorage.getItem(switchCopy.key)).hollowName; } catch (err) { switchCopyName = null; }
+        check('switching save slots keeps a restore point of the Hollow left behind',
+          switchCopyName === 'Health Regression Hollow', switchCopyName || 'no readable copy');
+
+        switchedWin.openHollowHealth();
+        var switchRestoreBtn = null;
+        for (var sr = 0; sr < 60; sr += 1) {
+          switchRestoreBtn = frame.contentDocument.querySelector('[data-health-restore="' + switchCopy.key + '"]');
+          if (switchRestoreBtn) break;
+          await sleep(100);
+        }
+        check('Hollow Health lists the slot-switch restore point', !!switchRestoreBtn);
+        if (switchRestoreBtn) switchRestoreBtn.click();
+        var switchConfirm = null;
+        for (var sc = 0; sc < 60; sc += 1) {
+          switchConfirm = frame.contentDocument.querySelector('[data-yes]');
+          if (switchConfirm) break;
+          await sleep(100);
+        }
+        check('restoring a slot-switch copy asks first', !!switchConfirm);
+        var documentBeforeRestore = frame.contentDocument;
+        if (switchConfirm) switchConfirm.click();
+        var restoredWin = await ready('boot=1', documentBeforeRestore);
+        var restoredState = restoredWin.eval('({ hollowName: state.hollowName, active: activeSaveSlot() })');
+        check('restoring from Hollow Health brings back the Hollow left behind',
+          restoredState.hollowName === 'Health Regression Hollow', restoredState.hollowName);
+        check('restoring from Hollow Health keeps the active slot selected',
+          restoredState.active === 2, 'slot ' + restoredState.active);
+        check('restoring from Hollow Health leaves other save slots untouched',
+          sameSnapshot(otherSlotsBefore, snapshot(function (key) {
+            return key === 'sprite-hollow.slot.1' || key === 'sprite-hollow.slot.3' || key === 'sprite-hollow.slot.4'
+              || key.indexOf('sprite-hollow.slot.label.') === 0;
+          })), Object.keys(otherSlotsBefore).length + ' slot keys');
+
+        /* Put the other test fixtures back so later recovery checks start from
+           the same two slots they expect. */
+        restoredWin.SaveIntegrity.restorePoints()
+          .filter(function (entry) { return entry.label === 'before restore'; })
+          .forEach(function (entry) { restoredWin.SaveIntegrity.deleteRestorePoint(entry.key); });
+        restoredWin.SaveIntegrity.deleteRestorePoint(switchCopy.key);
+        localStorage.setItem('sprite-hollow.slot.1', slotRaw);
+        localStorage.removeItem('sprite-hollow.slot.2');
+        localStorage.removeItem('sprite-hollow.slot.label.2');
+        if (pointerBeforeSwitch === null) localStorage.removeItem('sprite-hollow.slot.active');
+        else localStorage.setItem('sprite-hollow.slot.active', pointerBeforeSwitch);
+        restoredWin.SaveIntegrity.autoBackup(localStorage.getItem('sprite-hollow.save.v2'), { force: true });
+        win = restoredWin;
+
+        /* A version-only envelope is not a complete save. It must reach the
+           same recovery path as truncated JSON instead of hydrating defaults. */
+        win.lockSaves();
+        var shapeRaw = JSON.stringify({ v: 2, started: true, hollowName: 'Shape Hollow' });
+        localStorage.setItem('sprite-hollow.save.v2', shapeRaw);
+        frame.src = 'index.html?boot=shape';
+        var shapeWin = await recoveryReady('boot=shape');
+        check('an incomplete save opens recovery instead of a fresh Hollow',
+          !!frame.contentDocument.querySelector('.save-recovery'),
+          frame.contentDocument.querySelector('.save-recovery h1').textContent);
+        check('an incomplete save is named as a shape failure',
+          /sprites must be an array|invalid-shape|theme must be an object/i.test(frame.contentDocument.querySelector('.save-recovery-reason').textContent),
+          frame.contentDocument.querySelector('.save-recovery-reason').textContent.trim());
+        check('an incomplete save leaves the live bytes untouched',
+          localStorage.getItem('sprite-hollow.save.v2') === shapeRaw);
+        var shapeSlotBefore = localStorage.getItem('sprite-hollow.slot.1');
+        shapeWin.eval('Actions.reset()');
+        shapeWin.eval('clearSaveSlot(1)');
+        var lockedCodeResult = await shapeWin.eval('applySaveCode({})');
+        check('destructive reset is locked during recovery',
+          localStorage.getItem('sprite-hollow.save.v2') === shapeRaw);
+        check('destructive slot clear is locked during recovery',
+          localStorage.getItem('sprite-hollow.slot.1') === shapeSlotBefore);
+        check('destructive save-code restore is locked during recovery',
+          lockedCodeResult === false && localStorage.getItem('sprite-hollow.save.v2') === shapeRaw);
+        var shapeState = shapeWin.eval('({ locked: savesLocked(), started: state.started, shell: !!document.querySelector("[data-tab]") })');
+        check('recovery never hydrates or mounts the shell',
+          shapeState.locked === true && shapeState.started === false && shapeState.shell === false,
+          JSON.stringify(shapeState));
+
+        /* Damage the live save exactly as a failed write would, then reboot.
+           Saves are locked first so the unload writer cannot hide the damage. */
+        win.lockSaves();
+        var damagedRaw = '{"v":2,"sprites":[';
+        localStorage.setItem('sprite-hollow.save.v2', damagedRaw);
+        frame.src = 'index.html?boot=2';
+        var reborn = await recoveryReady('boot=2');
+
+        await sleep(500);
+        check('the recovery screen opens before boot\'s first save',
+          !!frame.contentDocument.querySelector('.save-recovery'),
+          frame.contentDocument.querySelector('.save-recovery h1').textContent);
+        check('recovery leaves the damaged live save untouched',
+          localStorage.getItem('sprite-hollow.save.v2') === damagedRaw);
+        check('recovery locks automatic saves',
+          reborn.eval('savesLocked()') === true);
+        reborn.eval('saveState(true)');
+        var slotBeforeMirror = localStorage.getItem('sprite-hollow.slot.1');
+        reborn.eval('mirrorActiveSaveSlot(); captureSaveSlot(1);');
+        await sleep(100);
+        check('locked automatic saves and slot mirrors cannot write',
+          localStorage.getItem('sprite-hollow.save.v2') === damagedRaw
+            && localStorage.getItem('sprite-hollow.slot.1') === slotBeforeMirror);
+        check('recovery does not mount the normal shell',
+          !frame.contentDocument.querySelector('[data-tab]'));
+        check('recovery offers Retry, Restore, Download and Start over',
+          !!frame.contentDocument.querySelector('[data-recovery-retry]')
+            && !!frame.contentDocument.querySelector('[data-recovery-restore]')
+            && !!frame.contentDocument.querySelector('[data-recovery-download]')
+            && !!frame.contentDocument.querySelector('[data-recovery-start-over]'));
+        check('recovery offers the newest readable copy',
+          !!reborn.SaveIntegrity.recover(),
+          reborn.SaveIntegrity.recover() && reborn.SaveIntegrity.recover().source);
+        check('the damaged payload is quarantined, not erased',
+          reborn.SaveIntegrity.quarantined().length >= 1,
+          reborn.SaveIntegrity.quarantined().length + ' held');
+        check('recovery never stores the damaged payload as a backup',
+          reborn.SaveIntegrity.backups().every(function (entry) { return entry.ok; }),
+          reborn.SaveIntegrity.backups().length + ' backups');
+        check('recovery leaves other save slots alone',
+          localStorage.getItem('sprite-hollow.slot.1') === slotRaw);
+
+        /* The archived SH-save-2 code needs DecompressionStream. A browser that
+           cannot unpack it must fail closed, without touching the live bytes. */
+        var packedFixture = await (await fetch('/tests/fixtures/saves/legacy-compat-current.sh-save-2.txt', { cache: 'no-store' })).text();
+        var realDecompressor = window.DecompressionStream;
+        var unsupportedCodeError = null;
+        try {
+          window.DecompressionStream = undefined;
+          await parseSaveCode(packedFixture);
+        } catch (err) {
+          unsupportedCodeError = err;
+        } finally {
+          window.DecompressionStream = realDecompressor;
+        }
+        check('an unsupported SH-save-2 is rejected without touching the live save',
+          unsupportedCodeError && /cannot unpack/.test(unsupportedCodeError.message)
+            && localStorage.getItem('sprite-hollow.save.v2') === damagedRaw,
+          unsupportedCodeError ? unsupportedCodeError.message : 'code accepted');
+
+        var unsupportedVersionCode = null;
+        try {
+          unsupportedVersionCode = await packSaveForTest(Object.assign({}, SEED, { v: 1, theme: { scene: 'grove' } }));
+        } catch (err) {
+          check('the unsupported-SH-save-2 fixture can be packed', false, err.message);
+        }
+        var unsupportedVersionError = null;
+        try {
+          await parseSaveCode(unsupportedVersionCode);
+        } catch (err) {
+          unsupportedVersionError = err;
+        }
+        check('an SH-save-2 containing an unsupported schema is rejected',
+          unsupportedVersionCode && unsupportedVersionCode.indexOf('SH-save-2:') === 0
+            && unsupportedVersionError && /version 1/.test(unsupportedVersionError.message)
+            && localStorage.getItem('sprite-hollow.save.v2') === damagedRaw,
+          unsupportedVersionError ? unsupportedVersionError.message : 'code accepted');
+
+        var retryBtn = frame.contentDocument.querySelector('[data-recovery-retry]');
+        if (retryBtn) retryBtn.click();
+        await sleep(250);
+        check('Retry stays on recovery while the live save is still damaged',
+          !!frame.contentDocument.querySelector('.save-recovery')
+            && localStorage.getItem('sprite-hollow.save.v2') === damagedRaw);
+
+        var downloads = 0;
+        var realCreateObjectURL = reborn.URL.createObjectURL;
+        var realAnchorClick = reborn.HTMLAnchorElement.prototype.click;
+        reborn.URL.createObjectURL = function () { downloads += 1; return 'blob:recovery-test'; };
+        reborn.HTMLAnchorElement.prototype.click = function () {};
+        frame.contentDocument.querySelector('[data-recovery-download]').click();
+        await sleep(50);
+        reborn.URL.createObjectURL = realCreateObjectURL;
+        reborn.HTMLAnchorElement.prototype.click = realAnchorClick;
+        check('Download offers a recovery file without changing the save',
+          downloads === 1 && localStorage.getItem('sprite-hollow.save.v2') === damagedRaw,
+          downloads + ' download');
+
+        var restoreBtn = frame.contentDocument.querySelector('[data-recovery-restore]');
+        if (restoreBtn) restoreBtn.click();
+        var confirmBtn = null;
+        for (var c = 0; c < 60; c += 1) {
+          confirmBtn = frame.contentDocument.querySelector('[data-yes]');
+          if (confirmBtn) break;
+          await sleep(100);
+        }
+        check('Restore asks before replacing the live save', !!confirmBtn);
+        if (confirmBtn) confirmBtn.click();
+        var recoveredWin = await ready('boot=2');
+
+        var lastLoad = recoveredWin.SaveIntegrity.lastLoad();
+        check('Restore boots the readable copy',
+          lastLoad && lastLoad.status === 'ok', lastLoad && lastLoad.status);
+        var rebornState = recoveredWin.eval('({ hollowName: state.hollowName, sprites: state.sprites.length })');
+        check('recovery restores the last readable Hollow',
+          rebornState.hollowName === 'Health Regression Hollow' && rebornState.sprites === 1,
+          rebornState.hollowName + ' · ' + rebornState.sprites + ' sprites');
+        check('Restore leaves the quarantined payload in place',
+          recoveredWin.SaveIntegrity.quarantined().length >= 1,
+          recoveredWin.SaveIntegrity.quarantined().length + ' held');
+        check('Restore preserves the exact pre-image',
+          recoveredWin.SaveIntegrity.quarantined().some(function (entry) {
+            return localStorage.getItem(entry.key) === damagedRaw;
+          }), 'damaged bytes in quarantine');
+
+        /* A second damaged boot with no readable copy exercises Start over. */
+        recoveredWin.lockSaves();
+        Object.keys(localStorage).forEach(function (key) {
+          if (key.indexOf('sprite-hollow.backup.') === 0 || key.indexOf('sprite-hollow.restore.') === 0) {
+            localStorage.removeItem(key);
+          }
+        });
+        localStorage.setItem('sprite-hollow.save.v2', damagedRaw);
+        frame.src = 'index.html?boot=3';
+        var noCopyWin = await recoveryReady('boot=3');
+        check('recovery disables Restore when no readable copy exists',
+          frame.contentDocument.querySelector('[data-recovery-restore]').disabled);
+        var noCopyQuarantine = noCopyWin.SaveIntegrity.quarantined().length;
+        frame.contentDocument.querySelector('[data-recovery-start-over]').click();
+        var startConfirm = null;
+        for (var s = 0; s < 60; s += 1) {
+          startConfirm = frame.contentDocument.querySelector('[data-yes]');
+          if (startConfirm) break;
+          await sleep(100);
+        }
+        check('Start over asks before clearing the live save', !!startConfirm);
+        if (startConfirm) startConfirm.click();
+        var freshWin = null;
+        for (var f = 0; f < 160; f += 1) {
+          try {
+            if (frame.contentDocument.readyState === 'complete'
+              && frame.contentDocument.querySelector('[data-intro-restore]')) {
+              freshWin = frame.contentWindow;
+              break;
+            }
+          } catch (err) { /* frame mid-navigation */ }
+          await sleep(100);
+        }
+        check('Start over boots a fresh Hollow', !!freshWin && freshWin.eval('state.started') === false,
+          freshWin ? 'intro ready' : 'intro missing');
+        check('Start over does not overwrite the saved slot',
+          localStorage.getItem('sprite-hollow.slot.1') === slotRaw);
+        check('Start over clears the active-slot pointer',
+          localStorage.getItem('sprite-hollow.slot.active') === null);
+        check('Start over keeps the damaged payload quarantined',
+          noCopyQuarantine >= 1, noCopyQuarantine + ' held');
+        if (freshWin) {
+          var adoptedAfterReset = freshWin.eval('adoptSaveSlot()');
+          check('adopting after Start over uses an empty slot instead of the saved slot',
+            adoptedAfterReset === 2 && localStorage.getItem('sprite-hollow.slot.1') === slotRaw
+              && localStorage.getItem('sprite-hollow.slot.active') === '2',
+            'slot ' + adoptedAfterReset);
+        }
+
+        /* Quota-blocked restore: the readable copy must not replace the live
+           bytes when the write itself fails, and the recovery screen must stay
+           put instead of pretending that a reload is safe. */
+        if (freshWin) {
+          frame.src = 'about:blank';
+          await sleep(150);
+        }
+        localStorage.clear();
+        var quotaSeedRaw = JSON.stringify(Object.assign({}, SEED, {
+          theme: { scene: 'grove' },
+          hollowName: 'Quota Backup Hollow',
+        }));
+        SaveIntegrity.autoBackup(quotaSeedRaw, { force: true });
+        var quotaSlotRaw = JSON.stringify(Object.assign({}, SEED, {
+          theme: { scene: 'grove' },
+          hollowName: 'Quota Slot Hollow',
+        }));
+        var quotaSlotTwoRaw = JSON.stringify(Object.assign({}, SEED, {
+          theme: { scene: 'grove' },
+          hollowName: 'Quota Slot Two',
+        }));
+        var quotaDamageRaw = '{"v":2,"hollowName":"Quota";';
+        localStorage.setItem('sprite-hollow.slot.1', quotaSlotRaw);
+        localStorage.setItem('sprite-hollow.slot.2', quotaSlotTwoRaw);
+        localStorage.setItem('sprite-hollow.slot.label.1', 'Quota slot');
+        localStorage.setItem('sprite-hollow.slot.active', '1');
+        localStorage.setItem('sprite-hollow.cloud-config.v1', JSON.stringify({ apiKey: 'test', authDomain: 'test.firebaseapp.com', projectId: 'test', appId: 'test' }));
+        localStorage.setItem('sprite-hollow.cloud-auto.v1', 'off');
+        localStorage.setItem('sprite-hollow.cloud-pending.v1', '1');
+        localStorage.setItem('sprite-hollow.save.v2', quotaDamageRaw);
+        frame.src = 'index.html?boot=4';
+        var quotaWin = await recoveryReady('boot=4');
+        check('a quota-blocked restore has a readable copy to try',
+          !!frame.contentDocument.querySelector('[data-recovery-restore]')
+            && !frame.contentDocument.querySelector('[data-recovery-restore]').disabled);
+
+        var quotaStorage = quotaWin.Storage.prototype;
+        var realQuotaSetItem = quotaStorage.setItem;
+        var quotaWriteError = null;
+        quotaStorage.setItem = function () {
+          quotaWriteError = new DOMException('Quota exceeded', 'QuotaExceededError');
+          throw quotaWriteError;
+        };
+        frame.contentDocument.querySelector('[data-recovery-restore]').click();
+        var quotaConfirm = null;
+        for (var q = 0; q < 60; q += 1) {
+          quotaConfirm = frame.contentDocument.querySelector('[data-yes]');
+          if (quotaConfirm) break;
+          await sleep(100);
+        }
+        if (quotaConfirm) quotaConfirm.click();
+        await sleep(350);
+        quotaStorage.setItem = realQuotaSetItem;
+        check('a quota-blocked Restore reports the write failure',
+          !!quotaWriteError && !!frame.contentDocument.querySelector('.save-recovery')
+            && /could not store/i.test(frame.contentDocument.querySelector('.save-recovery').textContent),
+          quotaWriteError ? quotaWriteError.name : 'no write error');
+        check('a quota-blocked Restore leaves the live bytes untouched',
+          localStorage.getItem('sprite-hollow.save.v2') === quotaDamageRaw,
+          localStorage.getItem('sprite-hollow.save.v2') === quotaDamageRaw ? 'damaged bytes kept' : 'live changed');
+        check('a quota-blocked Restore keeps the pre-image quarantined',
+          quotaWin.SaveIntegrity.quarantined().some(function (entry) {
+            return localStorage.getItem(entry.key) === quotaDamageRaw;
+          }), 'quota pre-image held');
+
+        var slotsBeforeReset = snapshot(function (key) {
+          return key === 'sprite-hollow.slot.1' || key === 'sprite-hollow.slot.2'
+            || key.indexOf('sprite-hollow.slot.label.') === 0;
+        });
+        var backupsBeforeReset = snapshot(function (key) { return key.indexOf('sprite-hollow.backup.') === 0; });
+        var quarantineBeforeReset = snapshot(function (key) { return key.indexOf('sprite-hollow.quarantine.') === 0; });
+        var cloudBeforeReset = snapshot(function (key) { return key.indexOf('sprite-hollow.cloud-') === 0; });
+        frame.contentDocument.querySelector('[data-recovery-start-over]').click();
+        var resetConfirm = null;
+        for (var r = 0; r < 60; r += 1) {
+          resetConfirm = frame.contentDocument.querySelector('[data-yes]');
+          if (resetConfirm) break;
+          await sleep(100);
+        }
+        if (resetConfirm) resetConfirm.click();
+        var resetWin = null;
+        for (var z = 0; z < 160; z += 1) {
+          try {
+            if (frame.contentDocument.readyState === 'complete'
+              && frame.contentDocument.querySelector('[data-intro-restore]')) {
+              resetWin = frame.contentWindow;
+              break;
+            }
+          } catch (err) { /* frame mid-navigation */ }
+          await sleep(100);
+        }
+        check('reset boots a fresh Hollow', !!resetWin && resetWin.eval('state.started') === false,
+          resetWin ? 'intro ready' : 'intro missing');
+        check('reset leaves save slots untouched', sameSnapshot(slotsBeforeReset, snapshot(function (key) {
+          return key === 'sprite-hollow.slot.1' || key === 'sprite-hollow.slot.2'
+            || key.indexOf('sprite-hollow.slot.label.') === 0;
+        })), Object.keys(slotsBeforeReset).length + ' slot keys');
+        check('reset leaves backups untouched', sameSnapshot(backupsBeforeReset, snapshot(function (key) {
+          return key.indexOf('sprite-hollow.backup.') === 0;
+        })), Object.keys(backupsBeforeReset).length + ' backup keys');
+        check('reset leaves quarantine untouched', sameSnapshot(quarantineBeforeReset, snapshot(function (key) {
+          return key.indexOf('sprite-hollow.quarantine.') === 0;
+        })), Object.keys(quarantineBeforeReset).length + ' quarantine keys');
+        check('reset leaves cloud data untouched', sameSnapshot(cloudBeforeReset, snapshot(function (key) {
+          return key.indexOf('sprite-hollow.cloud-') === 0;
+        })), Object.keys(cloudBeforeReset).length + ' cloud keys');
+        check('reset clears only the active-slot pointer',
+          localStorage.getItem('sprite-hollow.slot.active') === null);
+
+        /* A live key can disappear while its active slot is still intact. Boot
+           must offer recovery from that slot, not mirror a fresh Hollow over it. */
+        frame.src = 'about:blank';
+        await sleep(150);
+        localStorage.clear();
+        var missingSlotRaw = JSON.stringify(Object.assign({}, SEED, {
+          theme: { scene: 'grove' },
+          hollowName: 'Missing Live Slot Hollow',
+          savedAt: Date.now(),
+        }));
+        localStorage.setItem('sprite-hollow.slot.1', missingSlotRaw);
+        localStorage.setItem('sprite-hollow.slot.active', '1');
+        frame.src = 'index.html?boot=missing';
+        var missingWin = await recoveryReady('boot=missing');
+        check('a missing live save with an active slot opens recovery',
+          !!frame.contentDocument.querySelector('.save-recovery'));
+        check('a missing live save is named in the recovery reason',
+          /Missing live save/i.test(frame.contentDocument.querySelector('.save-recovery-reason').textContent));
+        check('a missing live save offers its active slot for restore',
+          !frame.contentDocument.querySelector('[data-recovery-restore]').disabled);
+        check('a missing live save leaves the active slot untouched',
+          localStorage.getItem('sprite-hollow.slot.1') === missingSlotRaw);
+        frame.contentDocument.querySelector('[data-recovery-restore]').click();
+        var missingConfirm = null;
+        for (var m = 0; m < 60; m += 1) {
+          missingConfirm = frame.contentDocument.querySelector('[data-yes]');
+          if (missingConfirm) break;
+          await sleep(100);
+        }
+        if (missingConfirm) missingConfirm.click();
+        var missingRestored = await ready('boot=missing');
+        var missingState = missingRestored.eval('({ hollowName: state.hollowName, sprites: state.sprites.length })');
+        check('recovery restores a missing live save from its active slot',
+          missingState.hollowName === 'Missing Live Slot Hollow' && missingState.sprites === 1,
+          missingState.hollowName + ' · ' + missingState.sprites + ' sprites');
+
+        finish();
+      } catch (err) {
+        check('save integrity harness ran', false, err && err.message ? err.message : String(err));
+        finish();
+      }
+    })();
+  </script>
+</body>
+</html>

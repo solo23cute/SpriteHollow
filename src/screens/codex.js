@@ -24,8 +24,12 @@ function codexScreen(root) {
   let query = '';
   let rarity = 'all';
   let category = 'all';
-  let limit = 12;
+  let finishFilter = 'all';
   const all = ELEMENT_KEYS.slice().sort((a, b) => ELEMENTS[a].name.localeCompare(ELEMENTS[b].name));
+  const finishCounts = typeof finishOwnedCounts === 'function' ? finishOwnedCounts() : {};
+  const finishKeys = typeof FINISH_KEYS !== 'undefined' ? FINISH_KEYS : [];
+  const grownOwned = state.sprites.filter((s) => s && s.stage !== 'egg');
+  const noFinishOwned = grownOwned.filter((s) => !FINISHES[s.variant]).length;
 
   root.innerHTML = `
     <div class="screen-head">
@@ -41,6 +45,11 @@ function codexScreen(root) {
       <button class="type-feature" data-open-biomes>
         <span class="tf-icon">🧭</span>
         <span class="tf-copy"><b>Type Biome Atlas</b><span>${BIOME_KEYS.length} environments · ${POKEDEX_SPECIES.length.toLocaleString()} Pokémon · ${EXOTIC_SPECIES.length} exotic signatures</span></span>
+        <span class="tf-arrow">›</span>
+      </button>
+      <button class="type-feature finish-lab-feature" data-open-finish-lab>
+        <span class="tf-icon">🧪</span>
+        <span class="tf-copy"><b>Finish Lab</b><span>${finishKeys.length + 1} finishes × ${finishLabStyleKeys().length} styles · lazy family matrix</span></span>
         <span class="tf-arrow">›</span>
       </button>
       <button class="type-feature secret-feature" data-open-secrets>
@@ -61,6 +70,11 @@ function codexScreen(root) {
       <button class="type-feature bond-feature" data-open-evolution>
         <span class="tf-icon">🧬</span>
         <span class="tf-copy"><b>World Evolution Atlas</b><span>${ELEMENT_KEYS.length.toLocaleString()} types × ${EVOLUTION_FORM_KEYS.length} forms · ${BIOME_KEYS.length} biomes · Vault free</span></span>
+        <span class="tf-arrow">›</span>
+      </button>
+      <button class="type-feature" data-open-constellations>
+        <span class="tf-icon">🌌</span>
+        <span class="tf-copy"><b>Collection Constellations</b><span>${typeof constellationAtlasSummary === 'function' ? constellationAtlasSummary() : 'Charts, exact routes, and collection progress'}</span></span>
         <span class="tf-arrow">›</span>
       </button>
       <button class="type-feature" data-open-studio>
@@ -88,13 +102,22 @@ function codexScreen(root) {
         <button class="chip" data-codex-category="base">◻️ Base</button>
         <button class="chip" data-codex-category="prismatic">🌈 Prismatic</button>
       </div>
+      <div class="type-rarities finish-codex-filters" data-codex-finish-filters style="margin-top:6px">
+        <button class="chip finish-filter on" data-codex-finish="all" data-finish-owned="${grownOwned.length}"><span>All</span><span class="finish-filter-count">× ${grownOwned.length}</span></button>
+        <button class="chip finish-filter${noFinishOwned ? '' : ' is-unowned'}" data-codex-finish="none" data-finish-owned="${noFinishOwned}"><span>No finish</span><span class="finish-filter-count">× ${noFinishOwned}</span></button>
+        ${finishKeys.map((key) => {
+          const f = FINISHES[key];
+          const count = finishCounts[key] || 0;
+          const odds = typeof finishDropPercent === 'function' ? finishDropPercent(key) : '';
+          return `<button class="chip finish-filter${count ? '' : ' is-unowned'}" data-codex-finish="${key}" data-finish-owned="${count}" title="${esc(f.desc)} · ${odds} of finish drops"><i class="finish-filter-mark" style="background:${f.body}" aria-hidden="true"></i><span>${f.icon} ${esc(f.name)}</span><span class="finish-filter-count">× ${count}</span><span class="finish-filter-odds" data-finish-odds="${key}">${odds}</span></button>`;
+        }).join('')}
+      </div>
     </div>
     <div class="type-grid" data-codex-grid></div>
-    <p class="tiny muted" data-codex-empty hidden style="text-align:center;margin:14px 4px">No type matches that search.</p>
-    <button class="btn btn-soft btn-block" data-codex-more hidden style="margin-top:12px"></button>
+    <p class="tiny muted" data-codex-empty hidden style="text-align:center;margin:14px 4px">No type matches those filters.</p>
     <div class="section-title" style="margin-top:16px"><h2>Finishes</h2><span>any type can hatch shiny</span></div>
     <div class="finish-strip" data-finish-strip></div>
-    <p class="tiny muted" style="text-align:center;margin:6px 4px 0">About 15% of eggs carry a finish. The rest hatch in their natural colors.</p>
+    <p class="tiny muted" style="text-align:center;margin:6px 4px 0">Finish chance varies by egg source. Percentages are each finish's exact share when a finish drops.</p>
     <div class="section-title" style="margin-top:16px"><h2>Apex trail ranks</h2><span>above Master · earned on trails</span></div>
     <div class="finish-strip" data-apex-strip></div>
     <p class="tiny muted" style="text-align:center;margin:6px 4px 0">Celestial, Divine, and Eternal sit above the base bands. Every type sold in the Nest has an egg at each of these ranks — tap an apex rarity chip above to price a species there, or push a Master sprite up on trails.</p>
@@ -104,21 +127,29 @@ function codexScreen(root) {
 
   const grid = root.querySelector('[data-codex-grid]');
   const empty = root.querySelector('[data-codex-empty]');
-  const more = root.querySelector('[data-codex-more]');
   const count = root.querySelector('[data-codex-count]');
   const search = root.querySelector('[data-codex-search]');
+  const lazyGrid = new LazyGrid(grid, { batchSize: 12, rootMargin: '700px 0px', virtual: true, windowSize: 96 });
+  grid.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-type]') : null;
+    if (button) openTypeDetail(button.dataset.type);
+  });
   root.querySelector('[data-open-wiki]').addEventListener('click', () => App.go('wiki'));
   root.querySelector('[data-open-biomes]').addEventListener('click', openBiomeAtlas);
+  root.querySelector('[data-open-finish-lab]')?.addEventListener('click', openFinishLab);
   root.querySelector('[data-open-secrets]').addEventListener('click', openSecretVault);
   root.querySelector('[data-open-genders]').addEventListener('click', () => openGenderCodex());
   root.querySelector('[data-open-bonds]').addEventListener('click', () => openBondCodex());
   root.querySelector('[data-open-evolution]').addEventListener('click', () => openWorldEvolutionAtlas());
+  root.querySelector('[data-open-constellations]')?.addEventListener('click', () => {
+    if (typeof openConstellationAtlas === 'function') openConstellationAtlas();
+  });
   root.querySelector('[data-open-studio]').addEventListener('click', () => openStudioSheet());
 
   function matches(key) {
     const q = query.trim().toLowerCase();
     const el = ELEMENTS[key];
-    const family = typeof parentTypesForSpecies === 'function' ? parentTypesForSpecies(key).join(' ') : '';
+    const family = typeof speciesFamilyFor === 'function' ? speciesFamilyFor(key)?.label || '' : '';
     const catalog = el.catalogGroup && typeof CATALOG_GROUPS !== 'undefined' ? CATALOG_GROUPS[el.catalogGroup]?.label || '' : '';
     const categoryOk = category === 'all' || category === 'prismatic'
       || (category === 'exotic' && isExoticSpecies(key))
@@ -126,7 +157,9 @@ function codexScreen(root) {
       || (category === 'master' && (key === MASTER_CHEAT_SPECIES || !!el.masterTier))
       || (category === 'base' && typeof BASE_ROSTER_KEYS !== 'undefined' && BASE_ROSTER_KEYS.includes(key));
     const prismaticOk = category !== 'prismatic' || !!el.alwaysShiny;
-    return categoryOk && prismaticOk
+    const finishOk = finishFilter === 'all'
+      || grownOwned.some((s) => s.element === key && (finishFilter === 'none' ? !FINISHES[s.variant] : s.variant === finishFilter));
+    return categoryOk && prismaticOk && finishOk
       && (!q || `${el.name} ${key} ${family} ${catalog} ${el.catalogType || ''} ${el.alwaysShiny ? 'prismatic always shiny multiverse' : ''} celestial divine eternal apex bond codex evolution`.toLowerCase().includes(q))
       && (rarity === 'all'
         || (RARITY_APEX_KEYS.includes(rarity) ? hasApexTypeEgg(key) : typeEggRarity(key) === rarity));
@@ -161,32 +194,20 @@ function codexScreen(root) {
 
   function paint() {
     const list = all.filter(matches);
-    const shown = list.slice(0, limit);
-    grid.innerHTML = shown.map(cardHTML).join('');
-    grid.querySelectorAll('[data-type]').forEach((btn) => {
-      btn.addEventListener('click', () => openTypeDetail(btn.dataset.type));
-    });
+    lazyGrid.reset(list, cardHTML);
     count.textContent = `${list.length} type${list.length === 1 ? '' : 's'}`;
     empty.hidden = list.length !== 0;
-    const left = list.length - shown.length;
-    more.hidden = left <= 0;
-    more.textContent = left > 0 ? `Show ${Math.min(12, left)} more · ${left} left` : '';
-  }
-
-  function reset() {
-    limit = 12;
-    paint();
   }
 
   search.addEventListener('input', () => {
     query = search.value;
-    reset();
+    paint();
   });
   root.querySelectorAll('[data-codex-rarity]').forEach((btn) => {
     btn.addEventListener('click', () => {
       rarity = btn.dataset.codexRarity;
       root.querySelectorAll('[data-codex-rarity]').forEach((b) => b.classList.toggle('on', b === btn));
-      reset();
+      paint();
     });
   });
   root.addEventListener('click', (event) => {
@@ -194,23 +215,29 @@ function codexScreen(root) {
     if (!btn || !root.contains(btn)) return;
     category = btn.dataset.codexCategory;
     root.querySelectorAll('[data-codex-category]').forEach((b) => b.classList.toggle('on', b === btn));
-    reset();
-  });
-  more.addEventListener('click', () => {
-    limit += 12;
     paint();
   });
-
+  root.addEventListener('click', (event) => {
+    const btn = event.target instanceof Element ? event.target.closest('[data-codex-finish]') : null;
+    if (!btn || !root.contains(btn)) return;
+    finishFilter = btn.dataset.codexFinish;
+    root.querySelectorAll('[data-codex-finish]').forEach((b) => b.classList.toggle('on', b === btn));
+    paint();
+  });
   const strip = root.querySelector('[data-finish-strip]');
-  strip.innerHTML = FINISH_KEYS.map((key) => {
+  strip.innerHTML = finishKeys.map((key) => {
     const f = FINISHES[key];
+    const count = finishCounts[key] || 0;
+    const odds = typeof finishDropPercent === 'function' ? finishDropPercent(key) : '';
     const sample = {
       id: `finish-${key}`, element: 'bloom', breed: 'puff', stage: 'sprite', variant: key,
       pattern: 'plain', palette: 'native', accessory: 'none', name: f.name, level: 3, size: 'standard',
     };
-    return `<button class="finish-card" data-finish="${key}">
+    return `<button class="finish-card" data-finish="${key}" data-finish-card="${key}">
       <span class="fc-art">${spriteSVG(sample, { expr: 'happy' })}</span>
       <b>${f.icon} ${f.name}</b>
+      <span class="fc-owned" data-finish-owned="${key}">Owned × ${count}</span>
+      <span class="fc-odds" data-finish-odds="${key}">${odds} of finish drops</span>
       <span>${f.bonus}</span>
     </button>`;
   }).join('');
@@ -229,11 +256,14 @@ function codexScreen(root) {
   }).join('');
 
   paint();
+  return () => lazyGrid.clear();
 }
 
 function openFinishDetail(key) {
   const f = FINISHES[key];
   if (!f) return;
+  const owned = typeof finishOwnedCounts === 'function' ? (finishOwnedCounts()[key] || 0) : 0;
+  const odds = typeof finishDropPercent === 'function' ? finishDropPercent(key) : '';
   const sample = {
     id: `finish-detail-${key}`, element: 'bloom', breed: 'puff', stage: 'sprite', variant: key,
     pattern: 'plain', palette: 'native', accessory: 'none', name: f.name, level: 3, size: 'standard',
@@ -245,7 +275,8 @@ function openFinishDetail(key) {
         <div style="width:150px;margin:0 auto">${spriteSVG(sample, { expr: 'happy' })}</div>
         <div class="row" style="flex-wrap:wrap;justify-content:center;gap:4px">
           <span class="chip">${f.name}</span>
-          <span class="chip">~15% of eggs</span>
+          <span class="chip">Owned × ${owned}</span>
+          ${odds ? `<span class="chip">${odds} of finish drops</span>` : ''}
         </div>
       </div>
       <div class="card" style="padding:12px;margin-top:10px;text-align:left;font-size:12px;line-height:1.6">${f.desc}</div>
@@ -262,6 +293,219 @@ function openFinishDetail(key) {
         close();
         App.go('nest');
       });
+    },
+  });
+}
+
+/* Finish Lab: a family x style row matrix with one column per finish. The
+   sheet only mounts the rows LazyGrid asks for, and every cell is drawn by the
+   same spriteSVG renderer as the Collection and Codex strips. */
+function finishLabStyleKeys() {
+  const keys = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANT_KEYS : null;
+  const table = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANTS : null;
+  return Array.isArray(keys) && table ? keys.filter((key) => !!table[key]) : [];
+}
+
+function finishLabFamilyRows(scope) {
+  if (scope === 'codex' && typeof SPECIES_FAMILY_GROUPS !== 'undefined') {
+    return (Array.isArray(SPECIES_FAMILY_GROUPS) ? SPECIES_FAMILY_GROUPS : []).map((family) => {
+      const species = (Array.isArray(family.species) ? family.species : []).find((key) => {
+        if (!key || !ELEMENTS[key]) return false;
+        return typeof isSecretSpecies !== 'function' || !isSecretSpecies(key);
+      }) || (Array.isArray(family.species) ? family.species : []).find((key) => !!ELEMENTS[key]);
+      if (!species) return null;
+      const el = ELEMENTS[species];
+      return {
+        key: `family:${family.id}`,
+        name: family.label || family.id,
+        sub: el.name || species,
+        element: species,
+        nativeStyle: el.puffleStyle || '',
+        icon: el.icon || '✦',
+        color: el.primary || '#B9C6D4',
+      };
+    }).filter(Boolean);
+  }
+  if (typeof SPRITE_PUFFLE_FAMILY === 'undefined' || !Array.isArray(SPRITE_PUFFLE_FAMILY)) return [];
+  return SPRITE_PUFFLE_FAMILY.map((row) => ({
+    key: `puffle:${row.key}`,
+    name: row.name,
+    sub: row.short,
+    element: row.key,
+    nativeStyle: row.key,
+    icon: row.icon || '☁️',
+    color: row.color || '#B9C6D4',
+  }));
+}
+
+function finishLabStyleLabel(key) {
+  if (key === 'native') return 'Native';
+  const table = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANTS : null;
+  return table && table[key] ? String(table[key].name || key).replace(' Puffle', '') : key;
+}
+
+function finishLabStyleColor(key, family) {
+  if (key === 'native') return family.color || '#B9C6D4';
+  const table = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANTS : null;
+  return table && table[key] ? table[key].primary : family.color || '#B9C6D4';
+}
+
+function finishLabColumns() {
+  const keys = typeof FINISH_KEYS !== 'undefined' ? FINISH_KEYS : [];
+  return [
+    { key: '', label: 'None', icon: '∅', mark: 'var(--muted)' },
+    ...keys.map((key) => {
+      const f = FINISHES[key];
+      return { key, label: f ? f.name : key, icon: f ? f.icon : '✦', mark: f ? (f.body || f.primary || 'var(--muted)') : 'var(--muted)' };
+    }),
+  ];
+}
+
+function finishLabRowHTML(item, columns) {
+  const { family, styleKey } = item;
+  const styleTable = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANTS : null;
+  const previewStyle = styleKey === 'native' ? family.nativeStyle : styleKey;
+  const styleLabel = finishLabStyleLabel(styleKey);
+  const styleColor = finishLabStyleColor(styleKey, family);
+  const cells = columns.map((column) => {
+    const sample = {
+      id: `finish-lab-${family.key}-${styleKey}-${column.key || 'none'}`.replace(/[^a-zA-Z0-9_-]/g, '-'),
+      element: family.element,
+      breed: 'puff',
+      stage: 'sprite',
+      variant: column.key || null,
+      puffleVariant: previewStyle || null,
+      pattern: 'plain',
+      palette: 'native',
+      accessory: 'none',
+      name: family.name,
+      level: 3,
+      size: 'standard',
+      shiny: false,
+    };
+    const art = typeof spriteSVG === 'function' ? spriteSVG(sample, { still: true, expr: 'happy' }) : '';
+    return `<span class="finish-lab-cell" data-lab-cell="${esc(column.key || 'none')}" title="${esc(family.name)} · ${esc(styleLabel)} · ${esc(column.label)}">${art}</span>`;
+  }).join('');
+  return `<div class="finish-lab-row" style="--lab-cols:${columns.length}" data-lab-row="${esc(family.key)}:${esc(styleKey)}" data-lab-family="${esc(family.key)}" data-lab-style="${esc(styleKey)}">
+    <div class="finish-lab-row-head">
+      <i class="finish-lab-family-mark" style="background:${styleColor}" aria-hidden="true"></i>
+      <span class="finish-lab-family-copy"><b>${family.icon || '✦'} ${esc(family.name)}</b><small>${esc(styleTable && styleTable[previewStyle] ? styleTable[previewStyle].name : styleLabel)}</small></span>
+    </div>${cells}</div>`;
+}
+
+function openFinishLab() {
+  const columns = finishLabColumns();
+  let scope = 'puffle';
+  let selectedStyles = ['native'];
+  const availableStyles = finishLabStyleKeys();
+  ['golden_guardian', 'aurora'].forEach((key) => {
+    if (availableStyles.includes(key) && !selectedStyles.includes(key)) selectedStyles.push(key);
+  });
+  if (selectedStyles.length === 1 && availableStyles.length) selectedStyles.push(availableStyles[0]);
+  let grid = null;
+
+  const header = `<div class="finish-lab-head" style="--lab-cols:${columns.length}">
+    <span class="finish-lab-corner">Family / style</span>
+    ${columns.map((column) => `<span class="finish-lab-column" title="${esc(column.label)}"><i style="background:${column.mark}"></i><b>${column.icon}</b><small>${esc(column.label)}</small></span>`).join('')}
+  </div>`;
+
+  const body = `<div class="finish-lab" data-finish-lab>
+    <div class="card finish-lab-controls">
+      <div class="between" style="gap:8px;align-items:flex-start">
+        <div><div class="eyebrow">LIVE PREVIEW</div><b style="font-size:13px">Family × style × finish</b></div>
+        <span class="chip" data-lab-summary></span>
+      </div>
+      <div class="finish-lab-control-row">
+        <span class="finish-lab-control-label">Families</span>
+        <div class="row" style="gap:5px;flex-wrap:wrap">
+          <button type="button" class="chip on" data-lab-scope="puffle">☁️ Sprite Puffle breeds</button>
+          <button type="button" class="chip" data-lab-scope="codex">🗂️ All Codex families</button>
+        </div>
+      </div>
+      <div class="finish-lab-control-row">
+        <span class="finish-lab-control-label">Styles</span>
+        <div class="row" data-lab-style-chips style="gap:5px;flex-wrap:wrap"></div>
+        <select class="type-search finish-lab-style-select" data-lab-style-add aria-label="Add a style to the Finish Lab">
+          <option value="">Add style…</option>
+          ${availableStyles.map((key) => `<option value="${esc(key)}">${esc(finishLabStyleLabel(key))}</option>`).join('')}
+        </select>
+      </div>
+      <p class="tiny muted" style="margin:8px 0 0;line-height:1.5">Every cell is the live sprite renderer. Rows mount as you scroll; the full matrix never renders at once.</p>
+    </div>
+    <div class="finish-lab-scroll" data-lab-scroll>
+      ${header}
+      <div class="finish-lab-grid" data-lab-grid></div>
+    </div>
+    <p class="tiny muted" style="margin:8px 2px 0;line-height:1.5">Scroll sideways for every finish. “Native” uses each family’s own style; “None” removes the finish.</p>
+  </div>`;
+
+  openSheet({
+    title: '🧪 Finish Lab',
+    sub: 'Compare family, style and finish side by side.',
+    body,
+    key: 'finish-lab',
+    onMount: (root) => {
+      const lab = root.querySelector('[data-finish-lab]');
+      const gridBox = root.querySelector('[data-lab-grid]');
+      const summary = root.querySelector('[data-lab-summary]');
+      const styleChips = root.querySelector('[data-lab-style-chips]');
+      const styleAdd = root.querySelector('[data-lab-style-add]');
+      grid = new LazyGrid(gridBox, { batchSize: 4, rootMargin: '500px 0px', virtual: true, windowSize: 20 });
+
+      const paintStyleChips = () => {
+        styleChips.innerHTML = selectedStyles.map((key) => `<span class="chip finish-lab-style-chip" data-lab-style-chip="${esc(key)}" style="border-color:${finishLabStyleColor(key, { color: '#B9C6D4' })}">${esc(finishLabStyleLabel(key))}${key === 'native' ? '' : `<button type="button" data-lab-remove-style="${esc(key)}" aria-label="Remove ${esc(finishLabStyleLabel(key))}">×</button>`}</span>`).join('');
+        [...styleAdd.options].forEach((option) => {
+          option.disabled = !!option.value && selectedStyles.includes(option.value);
+        });
+      };
+
+      const rebuild = () => {
+        const families = finishLabFamilyRows(scope);
+        const rows = [];
+        families.forEach((family) => {
+          selectedStyles.forEach((styleKey) => rows.push({ family, styleKey, key: `${family.key}:${styleKey}` }));
+        });
+        grid.reset(rows, (item) => finishLabRowHTML(item, columns));
+        lab.dataset.labRows = String(rows.length);
+        lab.dataset.labVisible = String(grid.rendered);
+        summary.textContent = `${families.length} families · ${selectedStyles.length} styles · ${columns.length} finishes`;
+        paintStyleChips();
+      };
+
+      root.querySelectorAll('[data-lab-scope]').forEach((button) => {
+        button.addEventListener('click', () => {
+          scope = button.dataset.labScope === 'codex' ? 'codex' : 'puffle';
+          root.querySelectorAll('[data-lab-scope]').forEach((other) => other.classList.toggle('on', other === button));
+          rebuild();
+          if (typeof Sfx !== 'undefined' && Sfx.click) Sfx.click();
+        });
+      });
+      styleChips.addEventListener('click', (event) => {
+        const remove = event.target instanceof Element ? event.target.closest('[data-lab-remove-style]') : null;
+        if (!remove) return;
+        const key = remove.dataset.labRemoveStyle;
+        if (selectedStyles.length <= 1) return;
+        selectedStyles = selectedStyles.filter((styleKey) => styleKey !== key);
+        rebuild();
+        if (typeof Sfx !== 'undefined' && Sfx.pop) Sfx.pop();
+      });
+      styleAdd.addEventListener('change', () => {
+        const key = styleAdd.value;
+        styleAdd.value = '';
+        if (!key || selectedStyles.includes(key)) return;
+        if (selectedStyles.length >= 4) {
+          if (typeof toast === 'function') toast('Compare up to four styles at a time.', '🎨');
+          return;
+        }
+        selectedStyles.push(key);
+        rebuild();
+        if (typeof Sfx !== 'undefined' && Sfx.click) Sfx.click();
+      });
+      rebuild();
+    },
+    onClose: () => {
+      if (grid) grid.clear();
+      grid = null;
     },
   });
 }
@@ -303,6 +547,9 @@ function openTypeDetail(key) {
         </div>
       </div>
       <div class="card" style="padding:12px;margin-top:10px;text-align:left;font-size:12px;line-height:1.6">${el.blurb}</div>
+      ${typeof puffleEvolutionCardHTML === 'function' ? puffleEvolutionCardHTML({ element: key, stage: 'baby' }) : ''}
+      ${typeof puffleStatsHTML === 'function' ? puffleStatsHTML(key, 0) : ''}
+      ${typeof puffleMatchupHTML === 'function' ? puffleMatchupHTML(key) : ''}
       <div class="section-title" style="margin-top:12px"><h2>Gene power</h2></div>
       <div class="card" style="padding:12px;display:flex;gap:10px;align-items:center;text-align:left">
         <span style="font-size:24px">${power.icon}</span>
@@ -311,19 +558,27 @@ function openTypeDetail(key) {
       <div class="section-title" style="margin-top:12px"><h2>Hybrids</h2><span>${hybrids.length}</span></div>
       <div class="row" style="flex-wrap:wrap;gap:6px;justify-content:flex-start">
         ${hybrids.length
-          ? hybrids.map((h) => `<span class="chip">${h.name} <span class="tiny muted">× ${ELEMENTS[h.element].name}</span></span>`).join('')
+          ? hybrids.map((h) => {
+            const info = typeof window.hybridRarityFor === 'function' ? window.hybridRarityFor(h.name) : null;
+            const tier = info ? info.tier : null;
+            return `<span class="chip"${tier ? ` style="border-color:${tier.color}66" title="${tier.name}: ${info.species.look}"` : ''}>${h.name} <span class="tiny muted">× ${ELEMENTS[h.element].name}</span>${tier ? ` <span class="tiny" style="color:${tier.color}">${tier.icon} ${tier.short}</span>` : ''}</span>`;
+          }).join('')
           : '<span class="tiny muted">No signature hybrids yet — it still blends colors like any parent.</span>'}
       </div>
       <div class="actions" style="display:flex;flex-direction:column;gap:8px;margin-top:14px">
         ${vaulted
           ? '<button class="btn btn-primary btn-block" data-codex-vault>Open the Secret Vault</button>'
           : '<button class="btn btn-primary btn-block" data-codex-nest>Find its egg in the Nest</button>'}
+        ${typeof Wishlist !== 'undefined' ? Wishlist.pinButtonHTML(key, { block: true }) : ''}
         <button class="btn btn-soft btn-block" data-codex-wiki>📖 Read the wiki article</button>
       </div>`,
     onMount: (sheet, close) => {
       sheet.querySelector('[data-codex-nest]')?.addEventListener('click', () => {
         close();
         App.go('nest');
+      });
+      sheet.querySelector('[data-wishlist-toggle]')?.addEventListener('click', () => {
+        if (typeof Wishlist !== 'undefined') Wishlist.toggleWithUI(key);
       });
       sheet.querySelector('[data-codex-vault]')?.addEventListener('click', () => {
         close();

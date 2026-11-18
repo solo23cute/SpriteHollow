@@ -16,40 +16,212 @@ const HOME_UPGRADES = {
   sunroom: {
     id: 'sunroom', name: 'Sunroom Bed', icon: '🛏️', price: 0,
     blurb: 'A proper bed by the window. Recovery and coin earning speed up for everyone at home.',
+    rarity: 'uncommon', category: 'Bedroom',
     cap: 160, recovery: 1.25, coins: 1.2,
   },
   pantry: {
     id: 'pantry', name: 'Hearth Pantry', icon: '🧺', price: 0,
     blurb: 'A stocked pantry: sent-home sprites eat better, recover faster, and bank more coins.',
+    rarity: 'uncommon', category: 'Kitchen',
     cap: 220, recovery: 1.45, coins: 1.4,
   },
   playroom: {
     id: 'playroom', name: 'Playroom Rug', icon: '🧶', price: 0,
     blurb: 'A soft rug and a toy basket. Shared-house hangouts pay more bond, joy, and coins.',
+    rarity: 'uncommon', category: 'Playroom',
     recovery: 1.1, coins: 1.1, hangout: 1.4,
   },
   spareRoom: {
     id: 'spareRoom', name: 'Spare Bedroom', icon: '🚪', price: 0,
     blurb: 'A third bed in every shared house, so three sprites can build one family bond.',
+    rarity: 'rare', category: 'Bedroom',
     slots: 3,
   },
   /* Tier two: bigger effects and visible decor in every room. */
   disco: {
     id: 'disco', name: 'Mirror Ball', icon: '🪩', price: 0, requires: 'playroom',
     blurb: 'A mirror ball over the rug. Hangouts pay much more bond, and every room throws a little light.',
+    rarity: 'epic', category: 'Feature',
     hangout: 1.5, coins: 1.1,
   },
   aquarium: {
     id: 'aquarium', name: 'Glow Aquarium', icon: '🐠', price: 0, requires: 'sunroom',
     blurb: 'A glowing tank beside the bed. Sprites at home recover faster and bank more coins.',
+    rarity: 'rare', category: 'Feature',
     cap: 90, recovery: 1.3,
   },
   garden: {
     id: 'garden', name: 'Rooftop Garden', icon: '🌿', price: 0, requires: 'pantry',
     blurb: 'A little green rooftop. Home coins arrive faster and the cap rises again.',
+    rarity: 'epic', category: 'Feature',
     cap: 140, coins: 1.5,
   },
 };
+
+
+/* ---------- Species homes ---------- */
+/* Every supported species grows its home inside the shared-room system:
+   a theme, three tiers and two taps on separate cooldowns. Adding a species
+   is a data entry here — no new screen, storage key or decor model. */
+const SPECIES_HOMES = {
+  sp_forest: {
+    element: 'sp_forest', name: 'Leaf Puffle', title: 'Leaf Puffle home', icon: '🌳',
+    wall: '#dff3d8', floor: '#9ac98a',
+    facade: { icon: '🌳', name: 'Treehouse' },
+    tiers: [
+      { id: 'sapling', name: 'Sapling Grove', icon: '🌱', price: 0, blurb: 'A young grove with a moss bed and a first crop of berries.', tapCoins: 12, tapJoy: 7 },
+      { id: 'heartwood', name: 'Heartwood Den', icon: '🌿', price: 850, requires: 'sapling', blurb: 'A hollow trunk with room to curl up. Fruit ripens faster and pays more.', tapCoins: 24, tapJoy: 9 },
+      { id: 'worldtree', name: 'World Tree', icon: '🌳', price: 2800, requires: 'heartwood', blurb: 'A tree that reaches the sky. Every room in the Hollow feels it growing.', tapCoins: 42, tapJoy: 12 },
+    ],
+    taps: {
+      fruit: { id: 'fruit', name: 'Harvest fruit', icon: '🍎', cooldown: 3 * 60 * 1000, coins: 2, hunger: 22, joy: 6 },
+      canopy: { id: 'canopy', name: 'Shake the canopy', icon: '🍃', cooldown: 45 * 1000, coins: 1, hunger: 0, joy: 8, xp: 2 },
+    },
+  },
+  sp_blossom: {
+    element: 'sp_blossom', name: 'Blossom Puffle', title: 'Blossom Puffle home', icon: '🌸',
+    wall: '#ffe6f2', floor: '#f3a9c9',
+    facade: { icon: '🌸', name: 'Petal home' },
+    tiers: [
+      { id: 'bud', name: 'Petal Bud', icon: '🌷', price: 0, blurb: 'A warm windowsill and a first handful of petals.', tapCoins: 10, tapJoy: 8 },
+      { id: 'garden', name: 'Blossom Garden', icon: '🌸', price: 780, requires: 'bud', blurb: 'A walled garden where every flower leans toward the door.', tapCoins: 22, tapJoy: 10 },
+      { id: 'court', name: 'Petal Court', icon: '🌺', price: 2600, requires: 'garden', blurb: 'A little court of blossom trees, petals on every path.', tapCoins: 38, tapJoy: 13 },
+    ],
+    taps: {
+      water: { id: 'water', name: 'Water the blooms', icon: '💧', cooldown: 2 * 60 * 1000, coins: 2, hunger: 0, joy: 9, xp: 2 },
+      petals: { id: 'petals', name: 'Gather petals', icon: '🌸', cooldown: 60 * 1000, coins: 1, hunger: 12, joy: 5 },
+    },
+  },
+  sp_frost: {
+    element: 'sp_frost', name: 'Frost Puffle', title: 'Frost Puffle home', icon: '❄️',
+    wall: '#e8f6ff', floor: '#a7d8f0',
+    facade: { icon: '🏔️', name: 'Snow lodge' },
+    tiers: [
+      { id: 'snowdrift', name: 'Snowdrift Den', icon: '❄️', price: 0, blurb: 'A snug burrow under fresh powder, with a bed of packed snow.', tapCoins: 11, tapJoy: 7 },
+      { id: 'glacier', name: 'Glacier Hollow', icon: '🧊', price: 900, requires: 'snowdrift', blurb: 'A blue cave of old ice. Snow gathers faster and pays better.', tapCoins: 23, tapJoy: 10 },
+      { id: 'aurora', name: 'Aurora Palace', icon: '🌌', price: 3000, requires: 'glacier', blurb: 'A hall of ice under dancing lights. The whole Hollow feels the chill.', tapCoins: 41, tapJoy: 13 },
+    ],
+    taps: {
+      snow: { id: 'snow', name: 'Gather snowflakes', icon: '🌨️', cooldown: 60 * 1000, coins: 1, hunger: 6, joy: 7 },
+      spring: { id: 'spring', name: 'Meltwater spring', icon: '💧', cooldown: 3 * 60 * 1000, coins: 2, hunger: 20, joy: 6, xp: 2 },
+    },
+  },
+  sp_moonmist: {
+    element: 'sp_moonmist', name: 'Moonmist Puffle', title: 'Moonmist Puffle home', icon: '🌙',
+    wall: '#eceaff', floor: '#b3b2ee',
+    facade: { icon: '🌙', name: 'Moon temple' },
+    tiers: [
+      { id: 'burrow', name: 'Moonlit Burrow', icon: '🌙', price: 0, blurb: 'A soft burrow that catches the first of the moonlight.', tapCoins: 10, tapJoy: 8 },
+      { id: 'glade', name: 'Silver Glade', icon: '🌫️', price: 820, requires: 'burrow', blurb: 'A misty clearing where moonbeams pool on the grass.', tapCoins: 22, tapJoy: 10 },
+      { id: 'crescent', name: 'Crescent Court', icon: '🌜', price: 2700, requires: 'glade', blurb: 'A quiet court under a crescent moon, silver on every stone.', tapCoins: 39, tapJoy: 13 },
+    ],
+    taps: {
+      dew: { id: 'dew', name: 'Collect moonfall dew', icon: '💧', cooldown: 60 * 1000, coins: 1, hunger: 14, joy: 6 },
+      rise: { id: 'rise', name: 'Watch the moonrise', icon: '🌙', cooldown: 2.5 * 60 * 1000, coins: 2, hunger: 0, joy: 10, xp: 2 },
+    },
+  },
+  sp_sunbeam: {
+    element: 'sp_sunbeam', name: 'Sunbeam Puffle', title: 'Sunbeam Puffle home', icon: '☀️',
+    wall: '#fff4d8', floor: '#f3c877',
+    facade: { icon: '🌻', name: 'Sunmeadow' },
+    tiers: [
+      { id: 'sunspot', name: 'Sunspot Nook', icon: '☀️', price: 0, blurb: 'A warm patch of floor that never loses the light.', tapCoins: 11, tapJoy: 8 },
+      { id: 'meadow', name: 'Sunmeadow', icon: '🌻', price: 860, requires: 'sunspot', blurb: 'A little meadow that turns to face the morning.', tapCoins: 23, tapJoy: 10 },
+      { id: 'halo', name: 'Sunhalo Court', icon: '🌞', price: 2900, requires: 'meadow', blurb: 'A court of brass and gold, warm long after sunset.', tapCoins: 40, tapJoy: 13 },
+    ],
+    taps: {
+      bask: { id: 'bask', name: 'Bask in the sun', icon: '☀️', cooldown: 60 * 1000, coins: 1, hunger: 0, joy: 9, xp: 1 },
+      nectar: { id: 'nectar', name: 'Gather sun nectar', icon: '🍯', cooldown: 3 * 60 * 1000, coins: 2, hunger: 16, joy: 7, xp: 2 },
+    },
+  },
+};
+/* Legacy aliases: older state guards and the first slice still reference these. */
+const LEAF_HOME_ELEMENT = 'sp_forest';
+const LEAF_HOME_TIERS = SPECIES_HOMES.sp_forest.tiers;
+const LEAF_HOME_TAPS = SPECIES_HOMES.sp_forest.taps;
+
+function speciesHomeDef(element) {
+  return SPECIES_HOMES[element] || null;
+}
+
+function speciesHomeSprite(s) {
+  return !!s && !!speciesHomeDef(s.element) && s.stage !== 'egg' && !s.retired;
+}
+
+function speciesHomeTierFor(def, id) {
+  return def.tiers.find((tier) => tier.id === id) || def.tiers[0];
+}
+
+function speciesHomeRecord(def, id) {
+  const raw = state.speciesHomes && state.speciesHomes[id];
+  if (raw && typeof raw === 'object') {
+    return { tier: speciesHomeTierFor(def, raw.tier).id, taps: { ...(raw.taps || {}) } };
+  }
+  /* Saves written before the registry kept leaf cooldowns in leafHomes. */
+  const legacy = def.element === 'sp_forest' ? state.leafHomes && state.leafHomes[id] : null;
+  if (legacy && typeof legacy === 'object') {
+    return { tier: speciesHomeTierFor(def, legacy.tier).id, taps: { fruit: Number(legacy.lastFruit) || 0, canopy: Number(legacy.lastCanopy) || 0 } };
+  }
+  return { tier: def.tiers[0].id, taps: {} };
+}
+
+function speciesHomeReadyIn(rec, tap) {
+  return Math.max(0, (Number(rec.taps && rec.taps[tap.id]) || 0) + tap.cooldown - Date.now());
+}
+
+function leafCooldownLabel(ms) {
+  const total = Math.ceil(ms / 1000);
+  const min = Math.floor(total / 60);
+  const sec = total % 60;
+  return min ? `${min}m ${String(sec).padStart(2, '0')}s` : `${sec}s`;
+}
+
+function speciesHomeCard(s, def) {
+  const rec = speciesHomeRecord(def, s.id);
+  const tier = speciesHomeTierFor(def, rec.tier);
+  const away = !s.atHome;
+  const ownedIndex = def.tiers.findIndex((step) => step.id === rec.tier);
+  const taps = Object.values(def.taps).map((tap) => {
+    const left = speciesHomeReadyIn(rec, tap);
+    return `<button class="btn btn-sm ${left ? 'btn-ghost' : 'btn-gold'}" type="button" data-leaf-tap="${tap.id}" data-leaf-id="${s.id}" ${away ? 'disabled' : ''}>${tap.icon} ${tap.name}${left ? ` · ${leafCooldownLabel(left)}` : ''}</button>`;
+  }).join('');
+  const tiers = def.tiers.map((step, index) => {
+    if (index <= ownedIndex) return `<span class="chip sh-leaf-owned">${step.icon} ${esc(step.name)} ✓</span>`;
+    const next = index === ownedIndex + 1;
+    return `<button class="btn btn-sm ${next && state.coins >= step.price ? 'btn-gold' : 'btn-ghost'}" type="button" data-leaf-buy="${step.id}" data-leaf-id="${s.id}" ${next ? '' : 'disabled'} title="${esc(step.blurb)}">${step.icon} ${esc(step.name)} · 🪙 ${step.price.toLocaleString()}</button>`;
+  }).join('');
+  return `<article class="sh-leaf ${away ? 'is-away' : ''}">
+    <div class="sh-leaf-art" style="background:linear-gradient(180deg, ${def.wall}, ${def.floor})">
+      <span class="room-wash" aria-hidden="true"></span>
+      ${homeDecorLayer()}
+      <span class="sh-leaf-tree" aria-hidden="true">${tier.icon}</span>
+      <span class="sh-leaf-badge">${tier.icon} ${esc(tier.name)}</span>
+      <span class="sh-sprite">${spriteSVG(s, { expr: away ? expressionFor(s) : 'happy' })}</span>
+    </div>
+    <div class="sh-leaf-body">
+      <div class="between"><b>${esc(displayName(s))}</b><span class="tiny muted">${away ? 'Out in the Hollow' : 'At home'} · ${def.icon} ${esc(def.name)}</span></div>
+      <p class="tiny muted">${esc(tier.blurb)}</p>
+      <div class="sh-leaf-taps">${taps}</div>
+      <div class="sh-leaf-tiers">${tiers}</div>
+    </div>
+  </article>`;
+}
+
+function speciesHomeSection() {
+  const residents = state.sprites.filter(speciesHomeSprite);
+  if (!residents.length) return '';
+  const groups = new Map();
+  residents.forEach((s) => {
+    const def = speciesHomeDef(s.element);
+    if (!groups.has(def.element)) groups.set(def.element, { def, members: [] });
+    groups.get(def.element).members.push(s);
+  });
+  return [...groups.values()].map(({ def, members }) => {
+    const home = members.filter((s) => s.atHome).length;
+    return `<div class="sh-section-head"><h2>${def.icon} ${esc(def.title)}</h2><span>${home ? `${home} at home · ${def.tiers.length} tiers` : `Send a ${esc(def.name)} home to tend it`}</span></div>
+      <div class="sh-leaf-grid">${members.map((s) => speciesHomeCard(s, def)).join('')}</div>`;
+  }).join('');
+}
 
 function homeUpgradeOwned(id) {
   return !!(state.homeUpgrades && state.homeUpgrades[id]);
@@ -114,7 +286,7 @@ function houseTint(houseId) {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : '';
 }
 
-const HOUSE_TINT_DEFAULT_STRENGTH = 72;
+const HOUSE_TINT_DEFAULT_STRENGTH = 70;
 
 function houseTintStrength(houseId) {
   const value = state.houseTintStrengths && state.houseTintStrengths[houseId];
@@ -232,6 +404,54 @@ function houseBondTier(bond) {
   return { name: 'Getting to know each other', icon: '🤝' };
 }
 
+function houseChapterInfo(house) {
+  if (typeof BondChapters === 'undefined' || !house) return { unlocked: 0, total: 0, next: null, shelf: [] };
+  const shelf = BondChapters.shelfForHouse(state.storyShelf, house.id);
+  return {
+    unlocked: shelf.length,
+    total: BondChapters.CHAPTERS.length,
+    next: BondChapters.nextAt(house.bond),
+    shelf,
+  };
+}
+
+function storyShelfCard(entry) {
+  const story = typeof BondChapters !== 'undefined' ? BondChapters.renderEntry(entry) : '';
+  const memberNames = (entry.members || []).join(' & ');
+  const houseLine = memberNames && memberNames !== entry.houseName
+    ? `${entry.houseName} · ${memberNames}`
+    : entry.houseName;
+  return `<article class="sh-story-card" data-story-entry="${esc(entry.key)}" data-story-tone="${esc(entry.tone.id)}" data-story-members="${esc(memberNames)}">
+    <div class="sh-story-head">
+      <span class="sh-story-icon" aria-hidden="true">${entry.chapterIcon}</span>
+      <span class="sh-story-copy"><b>${esc(entry.chapterName)}</b><span class="tiny muted">${esc(houseLine)}</span></span>
+      <span class="chip">${entry.tone.icon} ${esc(entry.tone.name)}</span>
+    </div>
+    <p>${esc(story)}</p>
+    <div class="sh-story-keepsake" data-story-keepsake="${esc(entry.keepsake.id)}">
+      <span class="sh-story-keepsake-icon" aria-hidden="true">${entry.keepsake.icon}</span>
+      <span><b>${esc(entry.keepsake.name)}</b><span class="tiny muted">${esc(entry.keepsake.blurb)}</span></span>
+    </div>
+  </article>`;
+}
+
+function storyShelfSection() {
+  const entries = typeof BondChapters !== 'undefined'
+    ? BondChapters.normalizeShelf(state.storyShelf)
+    : [];
+  const next = typeof BondChapters !== 'undefined'
+    ? BondChapters.CHAPTERS.find((chapter) => !entries.some((entry) => entry.chapterId === chapter.id)) || null
+    : null;
+  return `<section class="sh-story-shelf" data-story-shelf>
+    <div class="sh-section-head"><h2>📖 Story shelf</h2><span>${entries.length
+      ? `${entries.length} keepsake${entries.length === 1 ? '' : 's'} · reusable tone templates`
+      : 'Chapters unlock at 150 / 300 / 450 house bond'}</span></div>
+    ${entries.length
+      ? `<div class="sh-story-list">${entries.map(storyShelfCard).join('')}</div>`
+      : `<div class="sh-story-empty"><span>📖</span><p>No chapters yet. A shared house writes its first at 150 bond; each chapter leaves a keepsake here.</p>${next ? `<span class="chip">Next at ${next.threshold} · ${esc(next.name)}</span>` : ''}</div>`}
+  </section>`;
+}
+
 function homeNeedBars(s) {
   return ['hunger', 'energy', 'joy', 'clean'].map((key) => {
     const value = Math.round(Number(s.needs?.[key]) || 0);
@@ -280,6 +500,17 @@ function sentHomeCard(s) {
   </article>`;
 }
 
+function awayRow(s) {
+  return `<div class="sh-row">
+    <span class="sh-row-art">${spriteSVG(s, { expr: expressionFor(s) })}</span>
+    <span class="sh-row-copy">
+      <b>${esc(displayName(s))}</b>
+      <span class="tiny muted">${moodOf(s).icon} ${moodOf(s).label} · Food ${Math.round(s.needs.hunger)} · Rest ${Math.round(s.needs.energy)} · 💗 ${Math.round(s.bond)}</span>
+    </span>
+    <button class="btn btn-primary btn-sm" data-sh-send="${s.id}">Send home</button>
+  </div>`;
+}
+
 function houseCard(house) {
   const key = houseScene(house);
   const scene = SCENES[key] || SCENES.grove;
@@ -289,6 +520,7 @@ function houseCard(house) {
   const pct = Math.min(100, Math.round((bond / HOUSE_BOND_MAX) * 100));
   const ready = Date.now() - (Number(house.lastBondAt) || 0) > 30 * 60 * 1000;
   const decorOpen = shHouseDecorOpen.has(house.id);
+  const chapters = houseChapterInfo(house);
   return `<article class="sh-house${decorOpen ? ' decor-open' : ''}" style="--sh-a:${tint.b1};--sh-b:${tint.b2}">
     <div class="sh-house-head">
       <span>🏠</span>
@@ -305,6 +537,11 @@ function houseCard(house) {
       <div class="between tiny"><span>${tier.icon} ${tier.name}</span><span>${bond} / ${HOUSE_BOND_MAX}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
     </div>
+    <div class="sh-house-chapters" data-house-chapters="${house.id}" data-house-chapter-count="${chapters.unlocked}">
+      <span>📖 ${chapters.unlocked}/${chapters.total} chapters</span>
+      <span>${chapters.next ? `next at ${chapters.next.threshold}` : 'all chapters told'}</span>
+    </div>
+    ${chapters.shelf.length ? `<div class="sh-house-keepsakes" aria-label="Keepsakes from this house">${chapters.shelf.map((entry) => `<span title="${esc(entry.keepsake.name)}">${entry.keepsake.icon}</span>`).join('')}</div>` : ''}
     <div class="sh-house-actions">
       <button class="btn btn-primary btn-sm" data-sh-hangout="${house.id}">🎮 Hang out</button>
       <button class="btn btn-gold btn-sm" data-sh-bond="${house.id}" ${ready ? '' : 'disabled'}>${ready ? '💞 Snuggle' : 'Snuggled out'}</button>
@@ -442,8 +679,9 @@ function openHouseHangout(houseId, repaint) {
         setBond();
         if (lineEl) lineEl.textContent = `${game.line} ${score} catch${score === 1 ? '' : 'es'}!`;
         if (resultEl) {
+          const chapter = res.storyChapters && res.storyChapters[0];
           resultEl.hidden = false;
-          resultEl.innerHTML = `<b>+${res.bond} house bond</b><span>🪙 +${res.coins} coins · 💗 everyone’s joy up · ${score} catches</span>`;
+          resultEl.innerHTML = `<b>+${res.bond} house bond</b><span>🪙 +${res.coins} coins · 💗 everyone’s joy up · ${score} catches</span>${chapter ? `<span>📖 ${esc(chapter.chapterName)} unlocked · ${chapter.keepsake.icon} ${esc(chapter.keepsake.name)} added to the Story shelf</span>` : ''}`;
         }
         if (hearts) {
           hearts.innerHTML = '<span>💗</span><span>💞</span><span>💗</span>';
@@ -628,24 +866,21 @@ function sentHomeBody() {
 
     <div class="sh-section-head"><h2>🏠 At home</h2><span>${home.length ? `${home.length} relaxing · recovering all needs` : 'Nobody home right now'}</span></div>
     ${home.length
-      ? `<div class="sh-grid">${home.map(sentHomeCard).join('')}</div>`
+      ? '<div class="sh-grid" data-sh-home-grid></div>'
       : '<div class="sh-void"><span>🌙</span><p>Nobody is home. Pick a sprite below and send them home to rest, eat and earn.</p></div>'}
+
+    ${speciesHomeSection()}
 
     <div class="sh-section-head"><h2>💞 Shared houses</h2><span>${houses.length ? `${houses.length} household${houses.length === 1 ? '' : 's'} building a bond` : `${houseMaxMembers()} beds per house`}</span></div>
     ${houses.length
       ? `<div class="sh-house-grid">${houses.map(houseCard).join('')}</div>`
       : '<div class="sh-void"><span>💞</span><p>Send two sprites home, then tap <b>Share house</b> on one. Housemates bond every minute, even while you are away.</p></div>'}
 
+    ${storyShelfSection()}
+
     <div class="sh-section-head"><h2>🐾 In the Hollow</h2><span>${away.length} sprite${away.length === 1 ? '' : 's'} out and about</span></div>
-    <div class="sh-list">
-      ${away.length ? away.map((s) => `<div class="sh-row">
-        <span class="sh-row-art">${spriteSVG(s, { expr: expressionFor(s) })}</span>
-        <span class="sh-row-copy">
-          <b>${esc(displayName(s))}</b>
-          <span class="tiny muted">${moodOf(s).icon} ${moodOf(s).label} · Food ${Math.round(s.needs.hunger)} · Rest ${Math.round(s.needs.energy)} · 💗 ${Math.round(s.bond)}</span>
-        </span>
-        <button class="btn btn-primary btn-sm" data-sh-send="${s.id}">Send home</button>
-      </div>`).join('') : '<div class="sh-void"><span>🐾</span><p>Everyone is home. The Hollow is quiet.</p></div>'}
+    <div class="sh-list" data-sh-away-list>
+      ${away.length ? '' : '<div class="sh-void"><span>🐾</span><p>Everyone is home. The Hollow is quiet.</p></div>'}
     </div>
 
     <details class="sh-fold" data-sh-upgrades${shUpgradesOpen ? ' open' : ''}>
@@ -656,16 +891,45 @@ function sentHomeBody() {
     <p class="tiny muted sh-foot">At home sprites recover all four needs and bank coins while you are away. Collect any time, or bring them back to the Hollow to play.</p>`;
 }
 
+function mountSentHomeCards(body) {
+  let grids = [];
+  const clear = () => {
+    grids.forEach((grid) => grid.clear());
+    grids = [];
+  };
+  const paint = () => {
+    clear();
+    body.innerHTML = sentHomeBody();
+    const home = sentHomeSprites();
+    const away = hollowSprites();
+    const homeBox = body.querySelector('[data-sh-home-grid]');
+    const awayBox = body.querySelector('[data-sh-away-list]');
+    if (homeBox && home.length) {
+      const grid = new LazyGrid(homeBox, { batchSize: 8, rootMargin: '700px 0px', virtual: true, windowSize: 32, key: (s) => s.id });
+      grid.reset(home, sentHomeCard);
+      grids.push(grid);
+    }
+    if (awayBox && away.length) {
+      const grid = new LazyGrid(awayBox, { batchSize: 24, rootMargin: '700px 0px', virtual: true, windowSize: 96, key: (s) => s.id });
+      grid.reset(away, awayRow);
+      grids.push(grid);
+    }
+  };
+  paint();
+  return { paint, clear };
+}
+
 function sentHomeScreen(root) {
   root.innerHTML = `
     <div class="screen-head">
       <div><div class="eyebrow">Their own room</div><h1>Homes</h1><p>Set a sprite down at home to rest, eat, and earn. Visit for one-on-one time.</p></div>
       <button class="icon-btn" data-sh-goto-hollow aria-label="Back to the Hollow">${icon('hollow')}</button>
     </div>
-    <div data-sh-body>${sentHomeBody()}</div>`;
+    <div data-sh-body></div>`;
 
   const body = root.querySelector('[data-sh-body]');
-  const repaint = () => { body.innerHTML = sentHomeBody(); };
+  const cards = mountSentHomeCards(body);
+  const repaint = () => { cards.paint(); };
   body.addEventListener('toggle', (event) => {
     if (event.target.matches && event.target.matches('[data-sh-upgrades]')) shUpgradesOpen = event.target.open;
   }, true);
@@ -705,6 +969,36 @@ function sentHomeScreen(root) {
         Sfx.level();
         burstOn(buy, ['🛠️', '✨', '🪙'], 9);
         toast(`${res.upgrade.name} installed in every room.`, '🛠️');
+      }
+      repaint();
+      return;
+    }
+    const leafTap = event.target.closest('[data-leaf-tap]');
+    if (leafTap) {
+      const res = Actions.tapSpeciesHome(leafTap.dataset.leafId, leafTap.dataset.leafTap);
+      if (!res.ok) {
+        if (res.reason === 'cooldown') toast(`Still growing — ready in ${leafCooldownLabel(res.wait)}.`, '🌱');
+        else if (res.reason === 'home') toast('Send them home first to tend the grove.', '🌳');
+        else toast('That tap is not ready.', '🌳');
+        Sfx.error();
+      } else {
+        Sfx.coin();
+        burstOn(leafTap, ['🍃', '🍎', '✨'], 7);
+        toast(`${res.name}: +${res.coins} coins${res.hunger ? ' and a good meal' : ''}${res.joy ? ' · joy up' : ''}.`, '🌳');
+      }
+      repaint();
+      return;
+    }
+    const leafBuy = event.target.closest('[data-leaf-buy]');
+    if (leafBuy) {
+      const res = Actions.buySpeciesHomeTier(leafBuy.dataset.leafId, leafBuy.dataset.leafBuy);
+      if (!res.ok) {
+        toast(res.reason === 'coins' ? `You need ${(res.need || 0).toLocaleString()} more coins for that tier.` : 'That tier is already yours, or needs the one before it.', '🌳');
+        Sfx.error();
+      } else {
+        Sfx.level();
+        burstOn(leafBuy, ['🌿', '🌳', '✨'], 9);
+        toast(`${res.tier.name} is growing.`, '🌳');
       }
       repaint();
       return;
@@ -833,7 +1127,8 @@ function sentHomeScreen(root) {
       if (res.ok) {
         Sfx.win();
         burstOn(bond, ['💞', '✨', '💗'], 8);
-        toast(`${res.names} snuggle up. House bond +${res.bond}${res.coins ? ` · +${res.coins} coins` : ''}.`, '💞');
+        const chapter = res.storyChapters && res.storyChapters[0];
+        toast(`${res.names} snuggle up. House bond +${res.bond}${res.coins ? ` · +${res.coins} coins` : ''}${chapter ? ` · 📖 ${chapter.chapterName} unlocked` : ''}.`, chapter ? '📖' : '💞');
       } else {
         toast('They just had a cuddle. Give them a little while.', '💞');
       }
@@ -890,6 +1185,7 @@ function sentHomeScreen(root) {
   root.addEventListener('change', onStrengthChange);
 
   return () => {
+    cards.clear();
     root.removeEventListener('click', onClick);
     root.removeEventListener('input', onTintInput);
     root.removeEventListener('change', onTintChange);
@@ -908,13 +1204,23 @@ function sentHomeCare(spriteId, kind, repaint) {
   if (kind === 'rub') {
     const res = Actions.rubBelly(spriteId);
     toast(res && res.cooled ? `${displayName(s)} is still blissed out.` : `${displayName(s)} rolls over for a belly rub.`, '🤲');
+    if (!(res && res.cooled)) {
+      fluffShed(document.querySelector('.oo-art') || document.querySelector('.sh-art'), s, 'rub');
+      wagTail(document.querySelector('.oo-art') || document.querySelector('.sh-art'), s);
+    }
   } else if (kind === 'bath') {
-    Actions.bathe(spriteId);
-    soapBubbles(document.querySelector('.oo-art') || document.querySelector('.sh-art'), 14);
-    toast(`${displayName(s)} is squeaky clean.`, '🛁');
+    const bath = Actions.bathe(spriteId);
+    if (bath && bath.cooled) {
+      toast(`${displayName(s)} is still fresh from the last bath.`, '🫧');
+    } else {
+      soapBubbles(document.querySelector('.oo-art') || document.querySelector('.sh-art'), 14);
+      fluffShed(document.querySelector('.oo-art') || document.querySelector('.sh-art'), s, 'bath');
+      toast(`${displayName(s)} is squeaky clean.`, '🛁');
+    }
   } else if (kind === 'longsleep') {
     if (s.asleep) {
       Actions.wake(spriteId);
+      napPropFade(document.querySelector('.oo-art') || document.querySelector('.sh-art'));
       toast(`${displayName(s)} blinks awake.`, '☀️');
     } else {
       Actions.homeLongSleep(spriteId);
@@ -972,12 +1278,21 @@ function openOneOnOne(spriteId, repaint) {
           if (kind === 'rub') {
             const res = Actions.rubBelly(spriteId);
             toast(res && res.cooled ? `${displayName(sprite)} is still blissed out.` : `${displayName(sprite)} melts into the floor.`, '🤲');
+            if (!(res && res.cooled)) {
+              fluffShed(document.querySelector('.oo-art'), sprite, 'rub');
+              wagTail(document.querySelector('.oo-art'), sprite);
+            }
           } else if (kind === 'feed') {
             openHomeFeedPicker(spriteId, () => { close(); openOneOnOne(spriteId, repaint); if (repaint) repaint(); });
             return;
           } else if (kind === 'bath') {
-            Actions.bathe(spriteId);
-            toast(`${displayName(sprite)} is squeaky clean.`, '🛁');
+            const bath = Actions.bathe(spriteId);
+            if (bath && bath.cooled) {
+              toast(`${displayName(sprite)} is still fresh from the last bath.`, '🫧');
+            } else {
+              fluffShed(document.querySelector('.oo-art'), sprite, 'bath');
+              toast(`${displayName(sprite)} is squeaky clean.`, '🛁');
+            }
           } else if (kind === 'fetch') {
             const res = Actions.playCatch(spriteId, 'throw', 4);
             if (res.ok) {
@@ -992,6 +1307,7 @@ function openOneOnOne(spriteId, repaint) {
           } else if (kind === 'sleep') {
             if (sprite.asleep) {
               Actions.wake(spriteId);
+              napPropFade(document.querySelector('.oo-art'));
               toast(`${displayName(sprite)} wakes up slowly.`, '☀️');
             } else {
               Actions.homeLongSleep(spriteId);
@@ -1037,6 +1353,15 @@ function openOneOnOne(spriteId, repaint) {
   });
 }
 
+function shareHouseRow(other, current) {
+  const selected = !!(current && current.members.includes(other.id));
+  return `<button class="sh-share-row${selected ? ' on' : ''}" type="button" data-sh-pick="${other.id}">
+      <span class="sh-share-art">${spriteSVG(other, { expr: 'happy' })}</span>
+      <span class="sh-share-copy"><b>${esc(displayName(other))}</b><span class="tiny muted">${moodOf(other).icon} ${moodOf(other).label} · 💗 ${Math.round(other.bond)} · ${esc(SCENES[homeSceneFor(other)]?.name || 'Home')}</span></span>
+      ${selected ? '<span class="chip">Housemate</span>' : '<span class="chip">Pick</span>'}
+    </button>`;
+}
+
 function openShareHousePicker(spriteId, repaint) {
   const s = findSprite(spriteId);
   if (!s) return;
@@ -1046,47 +1371,52 @@ function openShareHousePicker(spriteId, repaint) {
   }
   const candidates = sentHomeSprites().filter((other) => other.id !== spriteId);
   const current = houseForSprite(spriteId);
-  const rows = candidates.map((other) => `<button class="sh-share-row ${current && current.members.includes(other.id) ? 'on' : ''}" data-sh-pick="${other.id}">
-      <span class="sh-share-art">${spriteSVG(other, { expr: 'happy' })}</span>
-      <span class="sh-share-copy"><b>${esc(displayName(other))}</b><span class="tiny muted">${moodOf(other).icon} ${moodOf(other).label} · 💗 ${Math.round(other.bond)} · ${esc(SCENES[homeSceneFor(other)]?.name || 'Home')}</span></span>
-      ${current && current.members.includes(other.id) ? '<span class="chip">Housemate</span>' : '<span class="chip">Pick</span>'}
-    </button>`).join('');
+  let picker = null;
   openSheet({
     title: '🏠 Share a house',
     sub: candidates.length
       ? `Pick who shares ${esc(displayName(s))}’s room. Housemates build a bond every minute, even while you are away.${houseMaxMembers() > 2 ? ' The free Spare Bedroom upgrade allows a third housemate.' : ' The free Spare Bedroom upgrade adds a third housemate.'}`
       : 'A shared house needs at least two sprites sent home.',
-    body: rows
-      ? `<div class="sh-share-list">${rows}</div>`
+    body: candidates.length
+      ? '<div class="sh-share-list" data-sh-share-list></div>'
       : `<div class="card empty-state"><div style="font-size:30px">🛏️</div><p class="small muted" style="margin:8px 0 0">Send another sprite home first — the room is more fun with a friend.</p></div>`,
+    onClose: () => { picker?.clear(); picker = null; },
     onMount: (overlay, close) => {
-      overlay.querySelectorAll('[data-sh-pick]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const res = Actions.shareHouse(spriteId, btn.dataset.shPick);
-          if (res.ok) {
-            Sfx.win();
-            toast(`${displayName(s)} and ${displayName(findSprite(btn.dataset.shPick))} now share a house.`, '🏠');
-          } else {
-            toast('That pair already shares a house.', '🏠');
-          }
-          close();
-          if (repaint) repaint();
-          if (App.tab === 'senthome') App.refresh();
-        });
+      const list = overlay.querySelector('[data-sh-share-list]');
+      list?.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-sh-pick]');
+        if (!btn) return;
+        const res = Actions.shareHouse(spriteId, btn.dataset.shPick);
+        if (res.ok) {
+          Sfx.win();
+          toast(`${displayName(s)} and ${displayName(findSprite(btn.dataset.shPick))} now share a house.`, '🏠');
+        } else {
+          toast('That pair already shares a house.', '🏠');
+        }
+        close();
+        if (repaint) repaint();
+        if (App.tab === 'senthome') App.refresh();
       });
+      if (list) {
+        picker = new LazyGrid(list, { batchSize: 20, rootMargin: '500px 0px', virtual: true, windowSize: 80, key: (other) => other.id });
+        picker.reset(candidates, (other) => shareHouseRow(other, current));
+      }
     },
   });
 }
 
 function openSentHomeSheet() {
+  let cards = null;
   openSheet({
     title: '🏠 Homes',
     sub: 'Every sprite can go home to relax, eat, recover, sleep long, and earn coins — or share a house and grow a bond.',
-    body: `<div data-sh-sheet-body>${sentHomeBody()}</div>`,
+    body: '<div data-sh-sheet-body></div>',
+    onClose: () => { cards?.clear(); cards = null; },
     onMount: (overlay, close) => {
       const sheet = overlay.querySelector('.sheet') || overlay;
       const body = overlay.querySelector('[data-sh-sheet-body]');
-      const repaint = () => { if (body) body.innerHTML = sentHomeBody(); };
+      cards = body ? mountSentHomeCards(body) : null;
+      const repaint = () => { cards?.paint(); };
       sheet.addEventListener('click', (event) => {
         const send = event.target.closest('[data-sh-send]');
         if (send) {
@@ -1133,7 +1463,8 @@ function openSentHomeSheet() {
           const res = Actions.bondHouse(bond.dataset.shBond);
           if (res.ok) {
             Sfx.win();
-            toast(`${res.names} snuggle up. House bond +${res.bond}${res.coins ? ` · +${res.coins} coins` : ''}.`, '💞');
+            const chapter = res.storyChapters && res.storyChapters[0];
+            toast(`${res.names} snuggle up. House bond +${res.bond}${res.coins ? ` · +${res.coins} coins` : ''}${chapter ? ` · 📖 ${chapter.chapterName} unlocked` : ''}.`, chapter ? '📖' : '💞');
           }
           repaint();
           return;

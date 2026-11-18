@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Sent Home LazyGrid repaint regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      const sprite = (index, atHome) => ({
+        id: `${atHome ? 'sh-home' : 'sh-away'}-${index}`,
+        name: `${atHome ? 'Home' : 'Away'} ${index + 1}`,
+        element: ['bloom', 'normal', 'ember', 'frost'][index % 4],
+        breed: 'puff',
+        stage: 'baby',
+        level: 3,
+        xp: 0,
+        bond: 40 + index,
+        needs: { hunger: 70, energy: 70, joy: 70, clean: 70 },
+        hatch: 100,
+        born: now - index * 1000,
+        atHome,
+        homeSince: atHome ? now - (200 - index) * 1000 : 0,
+        homeCoins: atHome ? 12 : 0,
+      });
+      /* Ten at home (batchSize 8) and thirty away (batchSize 24): both grids
+         start partially batched, so a repaint has to rebuild the pending state. */
+      const home = Array.from({ length: 10 }, (_, index) => sprite(index, true));
+      const away = Array.from({ length: 30 }, (_, index) => sprite(index, false));
+
+      runGamePage({
+        label: 'Sent Home LazyGrid repaint regression',
+        ready: 'typeof App !== "undefined" && typeof LazyGrid === "function" && typeof state !== "undefined" && state.started && !!document.getElementById("screen")',
+        requireEmptySave: true,
+        viewport: { width: 390, height: 844 },
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          savedAt: now,
+          coins: 5000,
+          hollowName: 'LazyGrid Sent Home Hollow',
+          theme: { scene: 'grove' },
+          seen: { intro: true, tour: true },
+          lastTick: now,
+          stats: { hatches: 1, merges: 0, games: 0 },
+          activeId: home[0].id,
+          sprites: [...home, ...away],
+          houses: {},
+          homeUpgrades: {},
+          homes: {},
+        },
+        script: 'senthome-lazy-grid.test.js',
+        run: 'runSentHomeLazyGridTest',
+      });
+    })();
+  </script>
+</body>
+</html>

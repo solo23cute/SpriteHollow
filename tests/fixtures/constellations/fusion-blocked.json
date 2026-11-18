@@ -1,0 +1,12 @@
+{
+  "v": 2,
+  "started": true,
+  "hollowName": "Fusion Blocked",
+  "coins": 40,
+  "theme": { "scene": "grove" },
+  "sprites": [
+    { "id": "earth-low", "element": "earth", "stage": "baby", "level": 2 },
+    { "id": "earth-egg", "element": "earth", "stage": "egg", "hatch": 10 },
+    { "id": "fire-rest", "element": "fire", "stage": "baby", "level": 6, "restUntil": 9000 }
+  ]
+}

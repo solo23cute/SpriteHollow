@@ -109,6 +109,30 @@ const TOON_DRAMA_SCENES = {
   },
 };
 
+/* A second home for each toon so it also turns up outside its genre set. */
+const TOON_DRAMA_HOMES = {
+  rubberhose: ['memecore'], pieeye: ['sugar'], slapstick: ['neon'],
+  cerealmascot: ['sugar'], toonvillain: ['night'], sitcomdad: ['memecore'],
+  sitcomroomie: ['memecore'], soapbaron: ['night'], telenovela: ['sugar'],
+  primedoctor: ['memecore'], courtqueen: ['night'], noirdetective: ['night'],
+};
+
+/* Named hybrids that cross the toon wave into the screen, retro and showcase
+   waves, so these sprites breed into the wider roster. */
+const TOON_DRAMA_HYBRIDS = {
+  'pieeye+toonster': 'Pie Toon',
+  'slapstick+toonanvil': 'Anvil Slap',
+  'cerealmascot+sitcomcat': 'Cereal Sitcom',
+  'toonvillain+starscout': 'Villain Star',
+  'sitcomdad+primetime': 'Prime Dad',
+  'sitcomroomie+binge': 'Roomie Binge',
+  'soapbaron+reelranger': 'Soap Reel',
+  'telenovela+gaggle': 'Telenovela Gag',
+  'primedoctor+serialsleuth': 'Prime Sleuth',
+  'courtqueen+wednesday': 'Court Deadpan',
+  'noirdetective+serialsleuth': 'Noir Sleuth',
+};
+
 if (typeof ELEMENTS !== 'undefined') {
   const keys = Object.keys(TOON_DRAMA_SPECIES);
   keys.forEach((key) => {
@@ -160,7 +184,13 @@ if (typeof ELEMENTS !== 'undefined') {
   keys.forEach((key) => {
     if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
     if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(key)) WILD_SPECIES.push(key);
+    if (typeof SCENES !== 'undefined') {
+      (TOON_DRAMA_HOMES[key] || []).forEach((scene) => {
+        if (SCENES[scene] && Array.isArray(SCENES[scene].species) && !SCENES[scene].species.includes(key)) SCENES[scene].species.push(key);
+      });
+    }
   });
+  if (typeof HYBRID_NAMES !== 'undefined') Object.assign(HYBRID_NAMES, TOON_DRAMA_HYBRIDS);
 }
 
 /* ---------- unlock conditions for the three new homes ---------- */

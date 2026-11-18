@@ -66,6 +66,73 @@ function toast(message, emoji = '✨') {
   }, 2200);
 }
 
+/* A blocked save is a session state, not a transient toast: keep it visible
+   until a real write succeeds, even if the save itself cannot be persisted. */
+function refreshSaveBlockedNotice() {
+  const host = document.getElementById('app');
+  if (!host) return;
+  const info = currentSaveBlocked();
+  let notice = document.getElementById('save-blocked-notice');
+  if (!info) {
+    if (notice) notice.remove();
+    return;
+  }
+  if (!notice) {
+    notice = document.createElement('div');
+    notice.id = 'save-blocked-notice';
+    notice.className = 'save-blocked-notice';
+    notice.setAttribute('role', 'alert');
+    notice.setAttribute('aria-live', 'assertive');
+    notice.setAttribute('data-save-blocked', '');
+    notice.innerHTML = `<div class="save-blocked-copy"><b data-save-blocked-title></b><span data-save-blocked-message></span></div>
+      <button class="btn btn-soft btn-sm" type="button" data-save-blocked-health>Open Hollow Health</button>`;
+    notice.querySelector('[data-save-blocked-health]').addEventListener('click', () => {
+      if (typeof openHollowHealth === 'function') openHollowHealth();
+    });
+    host.appendChild(notice);
+  }
+  const title = notice.querySelector('[data-save-blocked-title]');
+  const message = notice.querySelector('[data-save-blocked-message]');
+  if (title) title.textContent = info.title || 'Saving is blocked';
+  if (message) message.textContent = info.message || 'Your latest changes are not saved.';
+}
+
+/* A toast with one action. It lives in the portal above sheets and modals,
+   so an undo remains tappable even when the purchase opened the hatch flow. */
+function toastAction(message, emoji, actionLabel, onAction, { duration = 8000 } = {}) {
+  const wrap = (() => {
+    let el = document.getElementById('toast-action-wrap');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast-action-wrap';
+      el.className = 'toast-action-wrap';
+      portalRoot().appendChild(el);
+    }
+    return el;
+  })();
+  while (wrap.children.length >= 2) wrap.firstElementChild.remove();
+  const el = document.createElement('div');
+  el.className = 'toast with-action';
+  el.innerHTML = `<span class="t-ico">${esc(emoji)}</span><span class="toast-action-copy">${esc(message)}</span><button class="toast-action" type="button" data-toast-action>${esc(actionLabel)}</button>`;
+  const remove = () => {
+    if (!el.isConnected) return;
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 320);
+  };
+  const timer = setTimeout(remove, duration);
+  el.querySelector('[data-toast-action]').addEventListener('click', async () => {
+    clearTimeout(timer);
+    remove();
+    try {
+      if (onAction) await onAction();
+    } catch (err) {
+      console.error(err);
+    }
+  });
+  wrap.appendChild(el);
+  return remove;
+}
+
 const overlayStack = [];
 function closeTopOverlay() {
   const el = overlayStack.pop();
@@ -140,6 +207,23 @@ function openSheet({ title, sub = '', body = '', onMount, dismissible = true, on
   return { overlay, close };
 }
 
+/* One virtual grid plus the status/empty plumbing shared by picker sheets.
+   Callers own the count and empty copy; empty rows still go through reset so
+   the grid tears down its observer and sentinels. */
+function createPickerGrid({ container, options, renderItem, count, empty }) {
+  const grid = new LazyGrid(container, options);
+  return {
+    update(rows, countText, emptyText) {
+      count.textContent = countText;
+      empty.hidden = rows.length > 0;
+      if (!rows.length) empty.textContent = emptyText;
+      container.scrollTop = 0;
+      grid.reset(rows, renderItem);
+    },
+    clear() { grid.clear(); },
+  };
+}
+
 function openModal({ title = '', sub = '', body = '', onMount, dismissible = true, onClose }) {
   const inner = `<div class="modal" onclick="event.stopPropagation()">
     <div class="between" style="align-items:flex-start;text-align:left">
@@ -200,6 +284,243 @@ function burstOn(el, chars = ['💛'], count = 6) {
   if (!el) return;
   const r = el.getBoundingClientRect();
   burstAt(r.left + r.width / 2, r.top + r.height / 2, chars, count);
+}
+
+/* A fluffy coat sheds a puff of soft motes when it is rubbed, fed or bathed. */
+function fluffShed(target, sprite, kind = 'rub', count = 9) {
+  if (!target || document.body.classList.contains('reduce-motion')) return;
+  const app = document.getElementById('app');
+  if (!app) return;
+  const c = typeof resolvePalette === 'function' ? resolvePalette(sprite || {}) : { light: '#f4ecff', accent: '#d9c7f2' };
+  const rect = target.getBoundingClientRect();
+  const appRect = app.getBoundingClientRect();
+  const tones = [c.light, c.accent, '#ffffff'];
+  const n = kind === 'bath' ? count + 4 : count;
+  for (let i = 0; i < n; i += 1) {
+    const p = document.createElement('span');
+    p.className = 'fluff-shed';
+    p.style.left = `${rect.left - appRect.left + rand(rect.width * 0.18, rect.width * 0.82)}px`;
+    p.style.top = `${rect.top - appRect.top + rand(rect.height * 0.3, rect.height * 0.72)}px`;
+    p.style.width = `${rand(4, 10)}px`;
+    p.style.height = p.style.width;
+    p.style.background = tones[i % tones.length];
+    p.style.setProperty('--dx', `${rand(-46, 46)}px`);
+    p.style.setProperty('--dy', `${rand(-64, -18)}px`);
+    p.style.animationDelay = `${i * 0.04}s`;
+    app.appendChild(p);
+    setTimeout(() => p.remove(), 1500);
+  }
+}
+
+/* The giant tail wags on its own; when a wag completes, a few loose puffs
+   drift off it. One delegated listener covers every ultra and dream sprite,
+   and Calm, hidden tabs, sleeping sprites and off-screen actors are skipped. */
+function tailWagPuff(tail) {
+  if (!tail || document.visibilityState === 'hidden') return;
+  if (document.documentElement.classList.contains('reduce-motion')) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (tail.closest('.sleeping')) return;
+  const rect = tail.getBoundingClientRect();
+  if (!rect.width || rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth) return;
+  const tones = ['#f7f2ff', '#d9c7f2', '#c9f0e2', '#ffffff'];
+  for (let i = 0; i < 3; i += 1) {
+    const p = document.createElement('span');
+    p.className = 'tail-puff';
+    p.style.left = `${rect.right - rect.width * 0.3 + rand(-5, 5)}px`;
+    p.style.top = `${rect.top + rect.height * 0.5 + rand(-rect.height * 0.18, rect.height * 0.18)}px`;
+    p.style.width = `${rand(5, 10)}px`;
+    p.style.height = p.style.width;
+    p.style.background = tones[i % tones.length];
+    p.style.setProperty('--dx', `${rand(14, 46)}px`);
+    p.style.setProperty('--dy', `${rand(-48, -14)}px`);
+    p.style.animationDelay = `${i * 0.06}s`;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1700);
+  }
+}
+
+document.addEventListener('animationiteration', (event) => {
+  if (event.animationName !== 'ultraTailWag') return;
+  const target = event.target;
+  const tail = target && target.closest ? target.closest('.ultra-tail') : null;
+  if (tail) tailWagPuff(tail);
+});
+
+/* A small heart pops from the tail tip as the extra wag lands. */
+function tailHeart(tip, sprite) {
+  if (!tip || !tip.isConnected || document.visibilityState === 'hidden') return;
+  if (document.documentElement.classList.contains('reduce-motion')) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const rect = tip.getBoundingClientRect();
+  if (!rect.width) return;
+  /* Draw the heart instead of using the pink emoji, so it can wear the
+     sprite's own accent and read as part of its coat. */
+  const palette = sprite && typeof resolvePalette === 'function' ? resolvePalette(sprite) : null;
+  const fill = palette ? palette.accent : '#ff9ec4';
+  const edge = palette ? palette.deep : '#d9648f';
+  const size = rand(11, 15);
+  const heart = document.createElement('span');
+  heart.className = 'tail-heart';
+  heart.style.width = `${size}px`;
+  heart.style.height = `${size}px`;
+  heart.innerHTML = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="M12 21S3.5 15.6 3.5 9.7C3.5 6.4 6 4 9.1 4c1.7 0 2.9.9 2.9 2.2C12 4.9 13.2 4 14.9 4 18 4 20.5 6.4 20.5 9.7 20.5 15.6 12 21 12 21Z" fill="${fill}" stroke="${edge}" stroke-width="1.2"/><g class="tail-heart-core" transform="translate(12 12.6) scale(.5) translate(-12 -12.6)"><path d="M12 21S3.5 15.6 3.5 9.7C3.5 6.4 6 4 9.1 4c1.7 0 2.9.9 2.9 2.2C12 4.9 13.2 4 14.9 4 18 4 20.5 6.4 20.5 9.7 20.5 15.6 12 21 12 21Z" fill="#ffffff" opacity=".9"/></g><path d="M8.1 7.3c-1.3.6-2 1.8-2 3.1" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".65"/></svg>`;
+  heart.style.left = `${rect.left + rect.width * 0.55}px`;
+  heart.style.top = `${rect.top + rect.height * 0.42}px`;
+  /* Drift toward the face, not just upward, so the heart reads as aimed at
+     the sprite rather than floating off the tail. */
+  const svg = tip.ownerSVGElement || (tip.closest ? tip.closest('svg') : null);
+  const box = svg ? svg.getBoundingClientRect() : null;
+  let dx = 6;
+  let dy = -20;
+  if (box && box.width) {
+    const startX = rect.left + rect.width * 0.55;
+    const startY = rect.top + rect.height * 0.42;
+    const vx = box.left + box.width * 0.5 - startX;
+    const vy = box.top + box.height * 0.42 - startY;
+    const len = Math.hypot(vx, vy) || 1;
+    const travel = Math.min(110, Math.max(14, len * 0.8));
+    dx = (vx / len) * travel;
+    dy = (vy / len) * travel;
+  }
+  heart.style.setProperty('--hx', `${dx.toFixed(1)}px`);
+  heart.style.setProperty('--hy', `${dy.toFixed(1)}px`);
+  document.body.appendChild(heart);
+  setTimeout(() => heart.remove(), 1600);
+}
+
+/* The heart's arrival flushes both cheeks and lifts a tiny smile for a beat. */
+function cheekBlush(svg) {
+  if (!svg || !svg.isConnected) return;
+  if (document.documentElement.classList.contains('reduce-motion')) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  /* A second pet replaces the first reaction rather than stacking faces. */
+  const previous = svg.querySelector('.tail-blush');
+  if (previous) previous.remove();
+  clearTimeout(svg._petFaceTimer);
+  const group = document.createElementNS(ns, 'g');
+  group.setAttribute('class', 'tail-blush');
+  group.setAttribute('pointer-events', 'none');
+  [38, 82].forEach((cx) => {
+    const cheek = document.createElementNS(ns, 'ellipse');
+    cheek.setAttribute('cx', String(cx));
+    cheek.setAttribute('cy', '72');
+    cheek.setAttribute('rx', '8');
+    cheek.setAttribute('ry', '4.6');
+    group.appendChild(cheek);
+  });
+  /* The resting mouth fades out for the same beat, so the lifted smile reads
+     as one expression instead of a second mouth. */
+  const smile = document.createElementNS(ns, 'path');
+  smile.setAttribute('class', 'tail-smile');
+  smile.setAttribute('d', 'M52.5 74.5q7.5 7.5 15 0');
+  group.appendChild(smile);
+  svg.classList.add('is-petting');
+  svg.appendChild(group);
+  svg._petFaceTimer = setTimeout(() => {
+    group.remove();
+    svg.classList.remove('is-petting');
+  }, 1000);
+}
+
+/* A belly rub or a snack earns a quick double wag on top of the idle rhythm. */
+function wagTail(target, sprite) {
+  const svg = target && target.tagName && target.tagName.toLowerCase() === 'svg'
+    ? target
+    : (target && target.querySelector ? target.querySelector('svg') : null);
+  if (!svg) return;
+  const tails = [svg.querySelector('.ultra-tail'), svg.querySelector('.ultra-tail-tip')].filter(Boolean);
+  if (!tails.length) return;
+  tails.forEach((node) => {
+    node.classList.remove('tail-wag-extra');
+    /* Force a style flush so a second pet restarts the animation. */
+    void node.getBoundingClientRect();
+    node.classList.add('tail-wag-extra');
+    clearTimeout(node._wagTimer);
+    node._wagTimer = setTimeout(() => node.classList.remove('tail-wag-extra'), 1000);
+  });
+  const tip = tails.find((node) => node.classList.contains('ultra-tail-tip')) || tails[tails.length - 1];
+  if (tip) {
+    clearTimeout(tip._heartTimer);
+    tip._heartTimer = setTimeout(() => tailHeart(tip, sprite), 930);
+    clearTimeout(tip._blushTimer);
+    tip._blushTimer = setTimeout(() => cheekBlush(svg), 1730);
+  }
+}
+
+/* First-time coat unlock: a burst, a named toast and a short centre card. */
+function celebrateFurUnlock(info) {
+  const label = info.key === 'dream' ? 'Ancient Dream' : info.key === 'ultra' ? 'Ultra fluff' : 'New coat';
+  const source = document.querySelector('.sprite-actor.active') || document.querySelector('.home-window.active .home-actor') || document.getElementById('app');
+  if (source) burstOn(source, ['✨', '🌟', '💫', '☁️'], 14);
+  const flash = document.createElement('div');
+  flash.className = 'fur-unlock-flash';
+  flash.innerHTML = `<span>${info.key === 'dream' ? '🌌' : '☁️'}</span><b>${label} unlocked</b><i>${info.blurb} · now in Studio</i>`;
+  document.body.appendChild(flash);
+  setTimeout(() => flash.remove(), 2700);
+  toast(`${label} unlocked — a new coat is waiting in Studio.`, '✨');
+  Sfx.win();
+}
+
+/* Ancient Dream sheds a temporary trail of constellation dots behind it as it
+   moves around the Hollow. One sampler per stage, so the number of dream
+   sprites never adds timers. */
+function startDreamTrails(container) {
+  if (!container || container.dataset.dreamTrails === '1') return;
+  container.dataset.dreamTrails = '1';
+  /* An interval rather than rAF: the stage should keep its trail rhythm even
+     when the window is in the background, and it stops with the stage. */
+  const timer = setInterval(() => {
+    if (!container.isConnected) { clearInterval(timer); return; }
+    if (document.body.classList.contains('reduce-motion') || document.visibilityState === 'hidden') return;
+    container.querySelectorAll('.sprite-actor').forEach((actor) => {
+      if (actor.classList.contains('sleeping')) return;
+      const svg = actor.querySelector('svg[data-dream="1"]');
+      if (!svg) return;
+      const ar = actor.getBoundingClientRect();
+      if (!ar.width) return;
+      const dot = document.createElement('span');
+      dot.className = 'constellation-dot';
+      dot.textContent = '✦';
+      dot.style.left = `${ar.left + ar.width * 0.3 + rand(-8, 8)}px`;
+      dot.style.top = `${ar.top + ar.height * 0.72 + rand(-6, 6)}px`;
+      dot.style.fontSize = `${rand(8, 14)}px`;
+      document.body.appendChild(dot);
+      setTimeout(() => dot.remove(), 1250);
+    });
+  }, 320);
+}
+
+/* Waking up: leave a fading copy of the nap blanket and Z's behind, so the
+   props drift away instead of vanishing with the redraw. */
+function napPropFade(target) {
+  if (!target) return;
+  const svg = target.tagName && target.tagName.toLowerCase() === 'svg' ? target : target.querySelector('svg');
+  const props = svg && svg.querySelector('.sleep-props');
+  if (!svg || !props) return;
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const ghost = document.createElement('div');
+  ghost.className = 'sleep-props-ghost';
+  ghost.style.cssText = `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px`;
+  const clone = svg.cloneNode(true);
+  const keep = clone.querySelector('.sleep-props');
+  if (!keep) return;
+  let node = keep;
+  while (node && node !== clone) {
+    const parent = node.parentNode;
+    if (!parent) break;
+    Array.from(parent.children).forEach((child) => {
+      if (child !== node && child.tagName.toLowerCase() !== 'defs') child.style.display = 'none';
+    });
+    node = parent;
+  }
+  clone.removeAttribute('class');
+  clone.style.width = '100%';
+  clone.style.height = '100%';
+  ghost.appendChild(clone);
+  document.body.appendChild(ghost);
+  setTimeout(() => ghost.remove(), 760);
 }
 
 function coinFly(el, amount = 1) {

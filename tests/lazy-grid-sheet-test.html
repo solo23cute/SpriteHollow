@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>LazyGrid sheet scroll regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      const sprite = {
+        id: 'lazy-grid-sheet-1',
+        name: 'Anchor',
+        element: 'normal',
+        breed: 'puff',
+        stage: 'baby',
+        level: 1,
+        xp: 0,
+        bond: 20,
+        needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+        hatch: 100,
+        born: now - 5000,
+        personality: 'sunny',
+      };
+
+      runGamePage({
+        label: 'lazy grid sheet scroll',
+        ready: 'typeof App !== "undefined" && typeof LazyGrid === "function" && typeof openSheet === "function"',
+        requireEmptySave: true,
+        viewport: { width: 900, height: 420 },
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          hollowName: 'LazyGrid Sheet Regression Hollow',
+          coins: 50,
+          sprites: [sprite],
+          activeId: sprite.id,
+          seen: { intro: true, tour: true },
+          lastTick: now,
+        },
+        script: 'lazy-grid-sheet.test.js',
+        run: 'runLazyGridSheetScrollTest',
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -430,11 +430,33 @@ function openHollowDuelGame(opts = {}) {
     cancelAnimationFrame(raf);
   });
 
+  /* The picker doubles as the odds screen: every opponent shows what one clean
+     strike takes off them and whether the elemental chart helps or hurts. */
+  const actorProfile = typeof puffleBattleProfile === 'function' ? puffleBattleProfile(player) : null;
+  const oddsFor = (profile) => (actorProfile && profile && typeof puffleOddsHTML === 'function'
+    ? puffleOddsHTML(actorProfile, profile)
+    : '');
+  /* Ranked by win chance, so the best-looking target is also the kindest. */
+  const winFor = (s) => (actorProfile && typeof puffleWinChance === 'function' && typeof puffleBattleProfile === 'function'
+    ? puffleWinChance(actorProfile, puffleBattleProfile(s))
+    : 50);
+  const ranked = [...roster].sort((a, b) => winFor(b) - winFor(a));
+  /* Trait chips for the picker: every rival shows its own crit and dodge so a
+     Brave or Playful opponent reads differently before the fight starts. */
+  const traitChips = (profile) => {
+    const crit = typeof puffleCritChance === 'function' ? puffleCritChance(profile) : 0;
+    const dodge = typeof puffleDodgeChance === 'function' ? puffleDodgeChance(profile) : 0;
+    return `${crit ? `<span class="chip" style="font-size:10px" title="Chance this rival crits you for double hearts">\u26A1 ${Math.round(crit * 100)}% crit</span>` : ''}`
+      + `${dodge ? `<span class="chip" style="font-size:10px" title="Chance this rival slips your clean strike">\u{1F4A8} ${Math.round(dodge * 100)}% dodge</span>` : ''}`;
+  };
   const opponentButton = (s) => {
     const tier = typeof spriteRarity === 'function' ? spriteRarity(s) : null;
+    const profile = typeof puffleBattleProfile === 'function' ? puffleBattleProfile(s) : null;
+    const odds = oddsFor(profile);
+    const win = winFor(s);
     return `<button class="duel-pick" type="button" data-duel-opponent="${s.id}">
       <span class="duel-pick-art">${spriteSVG(s, { expr: 'happy' })}</span>
-      <span class="duel-pick-copy"><b>${esc(displayName(s))}</b><span>Lv ${s.level} · ${typeName(s)}${tier ? ` · <b style="color:${tier.color}">${tier.name}</b>` : ''}</span></span>
+      <span class="duel-pick-copy"><b>${esc(displayName(s))}</b> <span class="chip" style="border-color:${win >= 60 ? 'var(--good)' : win <= 40 ? 'var(--bad)' : 'var(--line)'};font-size:10px">🎯 ${win}% win</span><span>Lv ${s.level} · ${typeName(s)}${tier ? ` · <b style="color:${tier.color}">${tier.name}</b>` : ''}</span><span class="duel-pick-odds" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${odds}${traitChips(profile)}${typeof duelEffectChips === 'function' ? duelEffectChips(s) : ''}</span></span>
       <span class="go">${icon('chevron')}</span>
     </button>`;
   };
@@ -448,14 +470,15 @@ function openHollowDuelGame(opts = {}) {
         <h3>Fight another sprite</h3>
         <p>Choose anyone out in your Hollow. Both sides fight for fun, and your active sprite keeps the rewards. Sprites resting at home sit this one out.</p>
       </div>
-      ${roster.length
-        ? `<div class="duel-picker-list">${roster.map(opponentButton).join('')}</div>`
+      ${ranked.length
+        ? `<p class="tiny muted" style="margin:0 0 8px">🎯 Best target: <b>${esc(displayName(ranked[0]))}</b> · ${winFor(ranked[0])}% win chance</p><div class="duel-picker-list">${ranked.map(opponentButton).join('')}</div>`
         : `<div class="card empty-state" style="padding:18px">No other sprites are out in the Hollow right now. Bring someone back from Home, or take on the Bramble Brute.</div>`}
+      <div class="row" style="justify-content:center;gap:5px;margin-bottom:4px;flex-wrap:wrap" data-duel-brute-odds>${oddsFor(window.PUFFLE_BRUTE_PROFILE)}${traitChips(window.PUFFLE_BRUTE_PROFILE)}${typeof duelEffectChips === 'function' ? duelEffectChips({ element: 'bloom' }) : ''}</div>
       <button class="btn btn-soft btn-block" type="button" data-duel-brute>👹 Fight the Bramble Brute</button>
       <p class="tiny muted" style="text-align:center;margin:0">No coin cost · unlimited retries</p>
     </div>`;
     board.querySelectorAll('[data-duel-opponent]').forEach((button) => button.addEventListener('click', () => {
-      const rival = roster.find((s) => s.id === button.dataset.duelOpponent);
+      const rival = ranked.find((s) => s.id === button.dataset.duelOpponent);
       if (rival) start(rival);
     }));
     board.querySelector('[data-duel-brute]').addEventListener('click', () => start(brute));
@@ -468,6 +491,18 @@ function openHollowDuelGame(opts = {}) {
     const oppArt = opponent.brute
       ? '<span class="duel-art duel-brute">👹</span>'
       : `<span class="duel-art duel-rival">${spriteSVG(opponent, { expr: 'happy' })}</span>`;
+    /* Profiles are read before the stage is drawn so the HUD can name the
+       rival's own crit and dodge chances. */
+    const playerProfile = typeof puffleBattleProfile === 'function' ? puffleBattleProfile(player) : null;
+    const enemyProfile = opponent.brute ? window.PUFFLE_BRUTE_PROFILE : (typeof puffleBattleProfile === 'function' ? puffleBattleProfile(opponent) : null);
+    const critChance = typeof puffleCritChance === 'function' ? puffleCritChance(playerProfile) : 0;
+    const dodgeChance = typeof puffleDodgeChance === 'function' ? puffleDodgeChance(playerProfile) : 0;
+    const enemyCritChance = typeof puffleCritChance === 'function' ? puffleCritChance(enemyProfile) : 0;
+    const enemyDodgeChance = typeof puffleDodgeChance === 'function' ? puffleDodgeChance(enemyProfile) : 0;
+    /* Build-driven statuses: the rival keeps its own so a fire opponent burns
+       back even when the player has no path chosen. */
+    const mineSide = typeof duelSide === 'function' ? duelSide(player) : null;
+    const rivalSide = typeof duelSide === 'function' ? duelSide(opponent.brute ? { element: 'bloom' } : opponent) : null;
     board.innerHTML = `<div class="duel-stage">
       <div class="duel-combatants">
         <div class="duel-fighter player">
@@ -479,8 +514,10 @@ function openHollowDuelGame(opts = {}) {
         <div class="duel-fighter enemy">
           <span class="duel-telegraph" data-telegraph aria-hidden="true">⚠️</span>
           <span class="duel-label">${esc(oppName)}</span>
+          <span class="duel-traits tiny">${enemyCritChance ? `⚡ ${Math.round(enemyCritChance * 100)}% crit` : ''}${enemyCritChance && enemyDodgeChance ? ' · ' : ''}${enemyDodgeChance ? `💨 ${Math.round(enemyDodgeChance * 100)}% dodge` : ''}</span>
           ${oppArt}
           <span class="duel-bar"><i data-enemy-bar style="width:100%"></i></span>
+          <span class="duel-effects" data-duel-effects></span>
         </div>
       </div>
       <div class="duel-meter">
@@ -499,6 +536,7 @@ function openHollowDuelGame(opts = {}) {
     const marker = board.querySelector('[data-marker]');
     const status = board.querySelector('[data-duel-status]');
     const enemyBar = board.querySelector('[data-enemy-bar]');
+    const effectsEl = board.querySelector('[data-duel-effects]');
     const heartsEl = board.querySelector('[data-player-hearts]');
     const strikeBtn = board.querySelector('[data-strike]');
     const guardBtn = board.querySelector('[data-guard]');
@@ -507,6 +545,20 @@ function openHollowDuelGame(opts = {}) {
     const superLabel = board.querySelector('[data-super-label]');
     const ultBtn = board.querySelector('[data-ultimate]');
     const ENEMY_MAX = 100;
+    /* The bar is the opponent's resolve pool, the strike is this sprite's power
+       against it, and the family chart decides whether that lands hard. */
+    const strikePercent = typeof puffleStrikePercent === 'function' ? puffleStrikePercent(playerProfile, enemyProfile) : 22;
+    /* Trait rolls: a Brave puffle's crits land, a Playful one slips hits. */
+    const withCrit = (amount) => (Math.random() < critChance ? Math.round(amount * 1.6) : amount);
+    /* The rival's own dodge: a clean strike can be slipped entirely. */
+    const enemyDodges = () => {
+      if (Math.random() >= enemyDodgeChance) return false;
+      score += 2;
+      charge(4);
+      pulse(`${oppName} slips the hit — dodged!`, 'bad');
+      Sfx.tick();
+      return true;
+    };
     let position = 12;
     let direction = 1;
     let enemyHp = ENEMY_MAX;
@@ -532,6 +584,9 @@ function openHollowDuelGame(opts = {}) {
       superLabel.textContent = superGauge >= 100 ? 'Super ready' : `Super ${Math.floor(superGauge)}%`;
       ultBtn.disabled = superGauge < 100 || !running;
       ultBtn.classList.toggle('ready', superGauge >= 100);
+      if (effectsEl && typeof duelStatusChips === 'function') {
+        effectsEl.innerHTML = duelStatusChips(rivalSide, '') + duelStatusChips(mineSide, 'You');
+      }
     }
 
     function charge(amount) {
@@ -547,6 +602,13 @@ function openHollowDuelGame(opts = {}) {
     function damage(amount) {
       const stunned = performance.now() < stunUntil;
       enemyHp -= stunned ? amount * 2 : amount;
+      if (typeof duelOnStrike === 'function' && mineSide && rivalSide) {
+        const path = duelOnStrike(mineSide, rivalSide, 0);
+        if (path.heal) charge(path.heal * 4);
+        if (path.log.length) pulse(path.log.join(' '), 'good');
+      }
+      const tick = typeof duelTickStatuses === 'function' ? duelTickStatuses(rivalSide) : null;
+      if (tick && tick.damage) enemyHp -= tick.damage;
       if (enemyHp <= 0) finish(true);
     }
 
@@ -561,14 +623,24 @@ function openHollowDuelGame(opts = {}) {
         pulse(performance.now() < stunUntil ? 'Stunned perfect strike! ⚡' : 'Perfect strike! ⚡', 'good');
         Sfx.win();
         burstOn(strikeBtn, ['⚡', '💥', '✨'], 7);
-        damage(26);
+        const perfectHit = Math.round(strikePercent * 1.4);
+        if (enemyDodges()) {
+          /* the rival read it and slipped away */
+        } else if (Math.random() < critChance) {
+          score += 4;
+          pulse('Critical strike! 💥', 'good');
+          burstOn(strikeBtn, ['💥', '⚡', '🌟'], 9);
+          damage(Math.round(perfectHit * 1.6));
+        } else {
+          damage(perfectHit);
+        }
       } else if (dist <= 18) {
         score += 6;
         charge(8);
         pulse('Solid hit!', 'good');
         Sfx.pop();
         burstOn(strikeBtn, ['💥', '✨'], 4);
-        damage(14);
+        if (!enemyDodges()) damage(withCrit(Math.max(6, Math.round(strikePercent * 0.8))));
       } else {
         playerHp -= 1;
         pulse(`Whiff! ${oppName} counters.`, 'bad');
@@ -598,11 +670,20 @@ function openHollowDuelGame(opts = {}) {
       burstOn(ultBtn, ['🌟', '⚡', '💥'], 12);
       board.querySelector('.duel-stage')?.classList.add('duel-flash');
       setTimeout(() => board.querySelector('.duel-stage')?.classList.remove('duel-flash'), 420);
-      damage(75);
+      damage(Math.round(strikePercent * 3.2));
       updateHud();
     }
 
     function enemyAttack(now) {
+      if (rivalSide && rivalSide.freeze > 0) {
+        rivalSide.freeze -= 1;
+        score += 6;
+        charge(10);
+        pulse(`❄️ ${oppName} is frozen and cannot attack.`, 'good');
+        nextEnemy = 4.2;
+        updateHud();
+        return;
+      }
       const parried = now - guardAt <= 560 && guardAt > 0;
       if (parried) {
         parries += 1;
@@ -619,6 +700,25 @@ function openHollowDuelGame(opts = {}) {
         charge(10);
         pulse('Blocked! Beautiful footwork.', 'guard');
         Sfx.coin();
+      } else if (Math.random() < dodgeChance) {
+        score += 5;
+        charge(8);
+        pulse(`Dodged! ${oppName} misses.`, 'guard');
+        Sfx.tick();
+      } else if (Math.random() < enemyCritChance) {
+        /* The rival's crit takes two hearts: fights cut both ways. */
+        playerHp -= 2;
+        score = Math.max(0, score - 2);
+        pulse(`💥 ${oppName} lands a critical hit!`, 'bad');
+        burstOn(heartsEl, ['💥', '💔'], 6);
+        Sfx.error();
+        tapHaptic(34);
+      } else if (mineSide && mineSide.shield > 0) {
+        mineSide.shield -= 1;
+        score += 3;
+        charge(6);
+        pulse('🛡 Shield soaks the hit.', 'guard');
+        Sfx.tick();
       } else {
         playerHp -= 1;
         pulse(`${oppName} lands a heavy hit!`, 'bad');

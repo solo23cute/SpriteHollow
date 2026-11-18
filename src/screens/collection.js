@@ -1,11 +1,291 @@
 /* Collection: every sprite you've raised, plus the detail sheet. */
 
+/* The Puffle palette a sprite carries. Older saves predate the field, so resolve
+   the species style first; unthemed species get no badge rather than a fallback. */
+function puffleVariantOf(s) {
+  if (!s) return '';
+  if (s.puffleVariant) return s.puffleVariant;
+  const meta = typeof ELEMENTS !== 'undefined' ? ELEMENTS[s.element] : null;
+  return (meta && meta.puffleStyle) || '';
+}
+
+function puffleVariantCounts() {
+  const counts = {};
+  (state.sprites || []).forEach((s) => {
+    const key = puffleVariantOf(s);
+    if (!key) return;
+    counts[key] = (counts[key] || 0) + 1;
+  });
+  return counts;
+}
+
+function puffleVariantBadge(s) {
+  const table = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANTS : null;
+  const key = puffleVariantOf(s);
+  const variant = table && table[key];
+  if (!variant) return '';
+  return `<span class="chip" data-variant-badge="${key}" title="${esc(variant.name)} · ${esc(variant.theme || '')}" style="border-color:${variant.primary}"><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${variant.primary};margin-right:4px"></i>${esc(variant.name.replace(' Puffle', ''))}</span>`;
+}
+
+/* Owned finishes count every grown sprite, including the retirement home. Eggs
+   are excluded because they have not hatched into a finished shell yet. */
+function finishOwnedCounts() {
+  const keys = typeof FINISH_KEYS !== 'undefined' ? FINISH_KEYS : [];
+  const table = typeof FINISHES !== 'undefined' ? FINISHES : null;
+  const counts = {};
+  keys.forEach((key) => { counts[key] = 0; });
+  if (!table || typeof state === 'undefined' || !Array.isArray(state.sprites)) return counts;
+  state.sprites.forEach((s) => {
+    if (!s || s.stage === 'egg' || !table[s.variant]) return;
+    counts[s.variant] = (counts[s.variant] || 0) + 1;
+  });
+  return counts;
+}
+
+/* Exact share of finish drops, derived from the same weights rollFinish uses. */
+function finishDropPercent(key) {
+  const keys = typeof FINISH_KEYS !== 'undefined' ? FINISH_KEYS : [];
+  const weights = typeof FINISH_WEIGHTS !== 'undefined' ? FINISH_WEIGHTS : {};
+  const total = keys.reduce((sum, finishKey) => sum + (Number(weights[finishKey]) || 0), 0);
+  const weight = Number(weights[key]) || 0;
+  if (!total || !weight) return '0%';
+  const percent = (weight / total) * 100;
+  const text = Number.isInteger(percent)
+    ? String(percent)
+    : percent.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  return `${text}%`;
+}
+
+/* The four named forms of this sprite's evolution line, with the form it has
+   reached lit up and the ones still ahead dimmed. */
+function puffleEvolutionCardHTML(s) {
+  if (!s || s.stage === 'egg') return '';
+  const line = typeof window.puffleEvolutionLine === 'function' ? window.puffleEvolutionLine(s.element) : null;
+  if (!line || !Array.isArray(line.stages) || line.stages.length < 2) return '';
+  const index = typeof window.puffleEvolutionStageIndex === 'function' ? window.puffleEvolutionStageIndex(s.stage) : 0;
+  const family = String(line.family || '').replace(/^./, (ch) => ch.toUpperCase());
+  const rarities = typeof window.puffleRarityForChain === 'function' ? window.puffleRarityForChain(line.key) : [];
+  const current = rarities[index] || null;
+  /* One live thumbnail per form: the real sprite drawn at a representative age
+     for that form, and a button so the form can be inspected without evolving. */
+  const FORM_STAGE = ['baby', 'sprite', 'youngadult', 'elder', 'apex'];
+  const stageSwatch = (i) => {
+    const stage = FORM_STAGE[i] || 'baby';
+    if (typeof spriteSVG === 'function') {
+      try {
+        const svg = spriteSVG({ ...s, stage }, { still: true })
+          .replace('<svg ', '<svg width="18" height="18" ')
+          .replace('class="sprite-motion', 'class="evo-thumb-art sprite-motion');
+        return `<button type="button" class="evo-thumb" data-evo-form="${i}" data-evo-owned="${index}" data-evo-chain="${esc(line.key)}" data-evo-element="${esc(s.element)}" title="Stage ${i + 1} · ${esc(stage)} · tap to preview" style="display:inline-flex;width:18px;height:18px;margin-right:4px;vertical-align:-4px;border-radius:50%;overflow:hidden;padding:0;border:0;background:transparent;cursor:pointer">${svg}</button>`;
+      } catch (e) { /* fall through to the colour dot */ }
+    }
+    const t = typeof window.lumiStageTint === 'function' ? window.lumiStageTint(i) : { hue: 0, sat: 1, bright: 1 };
+    const bodyHex = (typeof ELEMENTS !== 'undefined' && ELEMENTS[s.element] && ELEMENTS[s.element].primary) || '#cfd8e3';
+    return `<i class="evo-swatch" title="Stage ${i + 1} colourway" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px;background:${bodyHex};filter:hue-rotate(${t.hue}deg) saturate(${t.sat}) brightness(${t.bright})"></i>`;
+  };
+  const chainBadge = (tier, seed) => (tier && typeof window.puffleBadgeFor === 'function' ? window.puffleBadgeFor(tier.key, seed) : (tier ? tier.badge : ''));
+  /* The whole card is a preview affordance: tapping it opens the line at the
+     form this sprite has actually reached, while the per-stage buttons keep
+     opening their own stage. */
+  return `<div class="card" style="padding:12px;margin-top:10px;cursor:pointer" data-evo-line="${esc(line.key)}" data-evo-card-line="${esc(line.key)}" data-evo-card-element="${esc(s.element)}" data-evo-card-form="${index}" title="Open this line at ${esc(line.stages[index] || line.stages[0])}">
+    <div class="between"><div class="tiny muted" style="font-weight:800;letter-spacing:.08em">EVOLUTION LINE</div><span class="chip" ${current ? `style="border-color:${current.color}" title="${esc(current.name)} ${current.stars}★ · ${esc(chainBadge(current, line.key + ':' + index))}"` : ''}>${current ? `${current.icon} ${esc(current.name)} ${'★'.repeat(current.stars)}` : `Form ${index + 1} of ${line.stages.length}`}</span></div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:9px">
+      ${line.stages.map((name, i) => `<span class="chip" ${i === index ? 'data-evo-current' : ''} style="opacity:${i === index ? 1 : i < index ? 0.62 : 0.4};border-color:${i === index ? 'var(--accent)' : 'var(--line)'}" title="${esc(name)}${rarities[i] ? ` · ${esc(rarities[i].name)} ${rarities[i].stars}★ ${esc(chainBadge(rarities[i], line.key + ':' + i))}${rarities[i].chance ? ` · ${rarities[i].chance}%` : ''}` : ''}">${i === index ? '✦ ' : ''}${stageSwatch(i)}${rarities[i] ? `${rarities[i].icon} ` : ''}${esc(name)}</span>${i < line.stages.length - 1 ? '<span class="tiny muted">➜</span>' : ''}`).join('')}
+    </div>
+    <p class="tiny muted" style="margin:9px 0 0;line-height:1.5">${esc(family)} line · hatches as ${esc(line.stages[0])} and ascends to ${esc(line.stages[line.stages.length - 1])}. <b style="color:var(--accent)">Tap the card to open it at ${esc(line.stages[index] || line.stages[0])}.</b></p>
+    ${(function () {
+      const power = typeof window.puffleFamilyPower === 'function' ? window.puffleFamilyPower(s.element) : null;
+      return power ? `<p class="tiny" style="margin:4px 0 0;line-height:1.5;color:var(--accent);font-weight:700">✦ ${esc(power)}</p>` : '';
+    })()}
+    ${(function () {
+      const t = typeof spriteTraits === 'function' ? spriteTraits(s) : null;
+      if (!t || !t.ability) return '';
+      return `<p class="tiny" data-trait-skill style="margin:5px 0 0;line-height:1.5;color:var(--text)">${t.ability.icon} <b>${esc(t.ability.name)}</b> — ${esc(t.ability.desc)} <span class="muted">(${esc(t.ears)} ears · ${esc(t.head)} head · ${esc(t.mouth)} mouth · iris ${esc(t.iris)})</span></p>`;
+    })()}
+    ${(function () {
+      if (typeof window.pufflePersonalityFor !== 'function') return '';
+      const p = window.pufflePersonalityFor(s);
+      if (!p || !p.primary || !p.secondary) return '';
+      const chip = (t) => `<span class="chip" data-personality-trait="${esc(t.key)}" title="${esc(t.bonus)}" style="border-color:${t.color}">${t.icon} ${esc(t.name)}</span>`;
+      return `<div data-personality style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center">
+        <span class="tiny muted" style="font-weight:800;letter-spacing:.08em">PERSONALITY</span>${chip(p.primary)}${chip(p.secondary)}
+        <span class="tiny muted">${esc(p.lore.name)} · ${esc(p.lore.personality.join(' / '))}</span>
+      </div>
+      <p class="tiny muted" style="margin:5px 0 0;line-height:1.5">${esc(p.lore.signature)} Likes ${esc(p.lore.likes.join(', '))}.</p>`;
+    })()}
+    ${(function () {
+      /* The chain's actual painted palette, so the colourway is readable as
+         hexes instead of only being visible on the sprite. */
+      if (typeof basePalette !== 'function') return '';
+      let pal = null;
+      try { pal = basePalette({ element: s.element }); } catch (e) { return ''; }
+      if (!pal) return '';
+      const way = typeof chainColourway === 'function' ? chainColourway(s.element) : null;
+      const slots = [['body', pal.body], ['light', pal.light], ['deep', pal.deep], ['accent', pal.accent]]
+        .filter(([, hex]) => !!hex);
+      if (!slots.length) return '';
+      const shift = way ? `${way.hueShift > 0 ? '+' : ''}${way.hueShift}° hue` : '';
+      const plain = slots.map(([slot, hex]) => `${slot} ${hex}`).join(' ');
+      return `<div data-colourway style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:9px">
+        <span class="tiny muted" style="font-weight:800;letter-spacing:.08em">COLOURWAY${shift ? ` · ${esc(shift)}` : ''}</span>
+        ${slots.map(([slot, hex]) => `<button type="button" class="chip" data-colourway-slot="${esc(slot)}" data-colourway-hex="${esc(hex)}" title="Copy ${esc(slot)} ${esc(hex)}" style="gap:5px;padding:3px 7px;cursor:pointer"><i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${esc(hex)};border:1px solid rgba(0,0,0,.28);flex:0 0 auto"></i><span style="font-family:ui-monospace,SFMono-Regular,monospace;font-size:9.5px;letter-spacing:0">${esc(hex)}</span></button>`).join('')}
+        <button type="button" class="chip" data-colourway-copy="${esc(plain)}" title="Copy all four hexes" style="border-color:var(--accent);font-weight:800;cursor:pointer">⧉ Copy hexes</button>
+      </div>`;
+    })()}
+  </div>`;
+}
+
+function puffleVariantCollectionHTML() {
+  const table = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANTS : null;
+  const keys = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANT_KEYS : null;
+  if (!table || !keys || !keys.length) return '';
+  const counts = puffleVariantCounts();
+  const owned = keys.filter((key) => counts[key]);
+  /* The collection sheet stacks its puffles by rarity tier, so every style is
+     listed under the tier it belongs to. */
+  const groups = typeof window.lumiPuffleTierGroups === 'function'
+    ? window.lumiPuffleTierGroups()
+    : [{ tier: { key: 'common', name: 'Styles', color: '#8FA8B8', motto: '' }, keys }];
+  return `<div class="section-title"><h2>Puffle styles</h2><span>${owned.length} of ${keys.length} collected</span></div>
+    <div class="card" style="padding:12px;margin-bottom:12px">
+      ${groups.map((group) => `<div class="puffle-tier" data-puffle-tier="${group.tier.key}" style="border-left:3px solid ${group.tier.color};padding-left:9px;margin-bottom:11px">
+        <div class="between" style="margin-bottom:6px;gap:8px"><span class="tiny" style="font-weight:800;letter-spacing:.08em;color:${group.tier.color}">${esc(group.tier.name.toUpperCase())}</span><span class="tiny muted">${esc(group.tier.motto)}</span></div>
+        <div class="style-picker" data-variant-collection="${group.tier.key}">
+          ${group.keys.map((key) => {
+            const variant = table[key];
+            const count = counts[key] || 0;
+            return `<span class="chip" data-variant-owned="${key}" title="${esc(variant.name)} · ${esc(variant.theme || '')}" style="border-color:${variant.primary};${count ? '' : 'opacity:.42'}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg, ${variant.primary}, ${variant.secondary});margin-right:5px"></i>${esc(variant.name.replace(' Puffle', ''))}${count ? ` × ${count}` : ''}</span>`;
+          }).join('')}
+        </div>
+      </div>`).join('')}
+      <div class="style-picker" data-rarity-share style="margin:4px 0 8px">${(window.PUFFLE_RARITY_TIERS || []).map((tier) => `<span class="chip" title="${esc(tier.name)} · ${tier.chance}% of the collection" style="border-color:${tier.color}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${tier.color};margin-right:5px"></i>${esc(tier.name)} ${tier.chance}%</span>`).join('')}</div>
+      <p class="tiny muted" style="margin:2px 0 0">Each sprite keeps its own style; pick one in the Studio.</p>
+    </div>`;
+}
+
+function finishCollectionHTML() {
+  const table = typeof FINISHES !== 'undefined' ? FINISHES : null;
+  const keys = typeof FINISH_KEYS !== 'undefined' ? FINISH_KEYS : [];
+  if (!table || !keys.length) return '';
+  const counts = finishOwnedCounts();
+  const grown = typeof grownSprites === 'function' ? grownSprites() : [];
+  const finished = keys.reduce((sum, key) => sum + (counts[key] || 0), 0);
+  const none = grown.filter((s) => !table[s.variant]).length;
+  const collected = keys.filter((key) => counts[key] > 0).length;
+  return `<div class="section-title"><h2>Finishes</h2><span>${collected} of ${keys.length} collected · ${finished} finished</span></div>
+    <div class="card finish-collection">
+      <div class="style-picker finish-filters" data-finish-filters>
+        <button type="button" class="chip finish-filter on" data-finish-filter="all" data-finish-owned="${grown.length}"><span>All</span><span class="finish-filter-count">× ${grown.length}</span></button>
+        <button type="button" class="chip finish-filter${none ? '' : ' is-unowned'}" data-finish-filter="none" data-finish-owned="${none}"><span>No finish</span><span class="finish-filter-count">× ${none}</span></button>
+        ${keys.map((key) => {
+          const f = table[key];
+          const count = counts[key] || 0;
+          const odds = finishDropPercent(key);
+          return `<button type="button" class="chip finish-filter${count ? '' : ' is-unowned'}" data-finish-filter="${key}" data-finish-owned="${count}" title="${esc(f.desc)} · ${odds} of finish drops">
+            <i class="finish-filter-mark" style="background:${f.body}" aria-hidden="true"></i>
+            <span>${f.icon} ${esc(f.name)}</span>
+            <span class="finish-filter-count">× ${count}</span>
+            <span class="finish-filter-odds" data-finish-odds="${key}">${odds}</span>
+          </button>`;
+        }).join('')}
+      </div>
+      <p class="tiny muted" style="margin:8px 0 0;line-height:1.5">Counts include active and retired sprites. Percentages are exact shares when a finish drops.</p>
+    </div>`;
+}
+
+/* The elemental roster is a species guide: it lists every painted form from the
+   atlas, whether or not one is currently in the Hollow. */
+function elementalRosterHTML() {
+  const roster = typeof window !== 'undefined' ? window.LUMI_ELEMENT_ROSTER : null;
+  if (!Array.isArray(roster) || !roster.length) return '';
+  return `<div class="section-title"><h2>Elemental species</h2><span>${roster.length} forms</span></div>
+    <div class="card" style="padding:12px;margin-bottom:12px">
+      <div class="style-picker" data-element-roster>
+        ${roster.map((entry) => `<span class="chip" data-element-chip="${entry.key}" title="${esc(entry.name)} · ${esc(entry.element)}" style="border-color:${entry.palette.body}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg, ${entry.palette.body}, ${entry.palette.wing});margin-right:5px"></i>${esc(entry.name.replace(' Puffle', ''))}</span>`).join('')}
+      </div>
+      <p class="tiny muted" style="margin:9px 0 0">Every element painted for the puffle atlas. How many of each you've raised is counted by the type filters above.</p>
+    </div>`;
+}
+
+const COLLECTION_GOAL_META = Object.freeze({
+  family: { icon: '🌿', label: 'Family', cta: 'Open next' },
+  constellation: { icon: '🌌', label: 'Chart', cta: 'Open chart' },
+  biome: { icon: '🧭', label: 'Biome', cta: 'Open atlas' },
+  egg: { icon: '🥚', label: 'Egg shelf', cta: 'Buy next' },
+});
+
+function collectionGoalEnv() {
+  const scenes = typeof SCENES !== 'undefined' ? SCENES : {};
+  const biomes = typeof BIOME_KEYS !== 'undefined' && typeof TYPE_BIOMES !== 'undefined'
+    ? BIOME_KEYS.map((type) => {
+      const biome = TYPE_BIOMES[type];
+      const scene = biome && scenes[biome.key];
+      return scene ? { scene: biome.key, name: scene.name, species: scene.species || [] } : null;
+    }).filter(Boolean)
+    : [];
+
+  return {
+    families: typeof SPECIES_FAMILY_GROUPS !== 'undefined' ? SPECIES_FAMILY_GROUPS : [],
+    constellations: typeof Constellations !== 'undefined' ? Constellations : null,
+    biomes,
+    typeEggs: typeof TYPE_EGG_SPECIES !== 'undefined' ? TYPE_EGG_SPECIES : [],
+    hasSpecies: (key) => typeof ELEMENTS !== 'undefined' && !!ELEMENTS[key],
+    nameOf: (key) => (typeof ELEMENTS !== 'undefined' && ELEMENTS[key] && ELEMENTS[key].name) || key,
+    priceOf: (key) => {
+      const price = typeof TYPE_EGG_PRICE !== 'undefined' ? TYPE_EGG_PRICE[key] : null;
+      if (price === null || price === undefined || price === '') return null;
+      const value = Number(price);
+      return Number.isFinite(value) && value >= 0 ? value : null;
+    },
+    memberName: (member) => (typeof constellationMemberName === 'function'
+      ? constellationMemberName(member)
+      : (member && member.key) || ''),
+  };
+}
+
+function collectionGoalCardHTML(card) {
+  const meta = COLLECTION_GOAL_META[card.kind] || COLLECTION_GOAL_META.family;
+  const total = Math.max(1, Number(card.progress && card.progress.total) || 1);
+  const owned = Math.max(0, Math.min(total, Number(card.progress && card.progress.owned) || 0));
+  const percent = Math.round((owned / total) * 100);
+  const id = !card.target ? ''
+    : card.kind === 'constellation' ? card.target.seedId
+      : card.kind === 'biome' ? card.target.scene
+        : card.target.species;
+  return `<button class="goal-card goal-${esc(card.kind)}" type="button" data-goal-kind="${esc(card.kind)}" data-goal-id="${esc(id || '')}" aria-label="${esc(`${meta.label}: ${card.title}. ${card.meta}`)}">
+    <span class="gc-top"><span class="gc-icon" aria-hidden="true">${meta.icon}</span><span class="gc-kicker">${esc(meta.label)}</span><span class="gc-count">${owned}/${total}</span></span>
+    <b class="gc-title">${esc(card.title)}</b>
+    <span class="gc-bar"><i style="width:${percent}%"></i></span>
+    <span class="gc-meta">${esc(card.meta)}</span>
+    <span class="gc-note">${esc(card.note)}</span>
+    <span class="gc-cta">${esc(meta.cta)} <span aria-hidden="true">→</span></span>
+  </button>`;
+}
+
+function collectionGoalRailBodyHTML() {
+  if (typeof CollectionGoals === 'undefined') return '';
+  const built = CollectionGoals.build(state, collectionGoalEnv());
+  const cards = Array.isArray(built.cards) ? built.cards : [];
+  if (!cards.length) return '';
+  return `<section class="collection-goal-rail" aria-label="Next collection goals">
+    <div class="cgr-head"><div><div class="eyebrow">🎯 Next goals</div><h2>Closest completions</h2></div><span class="tiny muted">Family · Chart · Biome · Egg</span></div>
+    <div class="cgr-cards">${cards.map(collectionGoalCardHTML).join('')}</div>
+  </section>`;
+}
+
 function collectionScreen(root) {
   let filter = 'all';
+  let finishFilter = 'all';
   let query = '';
   /* Only offer filters for elements you actually own. */
   const owned = new Set(state.sprites.map((s) => s.element));
-  const elKeys = ['all', ...ELEMENT_KEYS.filter((k) => owned.has(k))];
+  const ownedCount = new Map();
+  state.sprites.forEach((s) => ownedCount.set(s.element, (ownedCount.get(s.element) || 0) + 1));
+  /* The types you keep most are the ones you reach for first. */
+  const elKeys = ['all', ...ELEMENT_KEYS
+    .filter((k) => owned.has(k))
+    .sort((a, b) => (ownedCount.get(b) || 0) - (ownedCount.get(a) || 0)
+      || ELEMENT_KEYS.indexOf(a) - ELEMENT_KEYS.indexOf(b))];
   const dragonFound = Array.isArray(state.stats && state.stats.dragonTypes) ? state.stats.dragonTypes : [];
 
   root.innerHTML = `
@@ -17,6 +297,9 @@ function collectionScreen(root) {
         <button class="btn btn-sm btn-soft" data-goto-nest>${icon('nest')} Nest</button>
       </div>
     </div>
+    <div data-collection-goals></div>
+    <div data-wishlist-panel></div>
+    <div data-constellation-strip style="margin-bottom:6px"></div>
     <div class="type-tools" style="margin-bottom:10px">
       <input class="type-search" type="search" data-sprite-search placeholder="Search sprites, types, secret, exotic…" aria-label="Search your sprites" autocomplete="off">
     </div>
@@ -25,9 +308,17 @@ function collectionScreen(root) {
         <span class="sw" style="${k === 'all' ? 'background:linear-gradient(135deg,var(--accent),var(--accent-2))' : `background:${ELEMENTS[k].primary}`}"></span>
         ${k === 'all' ? 'All' : ELEMENTS[k].name}</button>`).join('')}
     </div>
+    ${finishCollectionHTML()}
     <div class="collection-grid" data-grid></div>
     <div data-eggs></div>
-    <div data-retired></div>
+    <div data-retired hidden>
+      <div class="section-title" style="margin-top:18px"><h2>Retirement home</h2><span data-retired-count></span></div>
+      <div class="collection-grid retired-grid" data-retired-grid></div>
+      <div class="card" style="padding:12px;margin-top:8px;font-size:11px;line-height:1.6;color:var(--muted)">Retired elderly sprites stay home. Their needs stop fading and they stop earning XP, but you can still pet, feed, and visit them. Tap one to bring them back.</div>
+    </div>
+    ${puffleVariantCollectionHTML()}
+    ${elementalRosterHTML()}
+    ${typeof puffleArchiveHTML === 'function' ? puffleArchiveHTML() : ''}
     <div class="section-title"><h2>Dragon types</h2><span>${dragonFound.length} of ${DRAGON_NEST_TYPES.length} formed</span></div>
     <div class="card" style="padding:12px;margin-bottom:12px">
       <p class="tiny muted" style="margin:0 0 9px">Every dragon formed in the Dragon Nest is kept here permanently, even after the mini game closes or the app restarts.</p>
@@ -44,15 +335,46 @@ function collectionScreen(root) {
       Merge two level-3+ sprites in the Nest to blend their elements, colors and personalities into a brand new egg.
     </div>`;
 
+  const stopWishlistPanel = typeof Wishlist !== 'undefined'
+    ? Wishlist.mount(root.querySelector('[data-wishlist-panel]'))
+    : () => {};
+  const stopPuffleArchive = typeof bindPuffleArchive === 'function' ? bindPuffleArchive(root) : () => {};
   root.querySelector('[data-goto-roster]').onclick = () => {
     App.rosterReturn = 'collection';
     App.go('roster');
   };
   root.querySelector('[data-goto-nest]').onclick = () => App.go('nest');
   root.querySelector('[data-goto-foods]').onclick = () => App.go('foods');
+  const goalsBox = root.querySelector('[data-collection-goals]');
+  goalsBox?.addEventListener('click', (event) => {
+    const card = event.target instanceof Element ? event.target.closest('[data-goal-kind]') : null;
+    if (!card) return;
+    const kind = card.dataset.goalKind;
+    const id = card.dataset.goalId;
+    if (!id) return;
+    Sfx.click();
+    if (kind === 'family') {
+      if (typeof openTypeDetail === 'function') openTypeDetail(id);
+      return;
+    }
+    if (kind === 'constellation') {
+      if (typeof openConstellationSheet === 'function') openConstellationSheet(id);
+      return;
+    }
+    if (kind === 'biome') {
+      if (typeof openBiomeAtlas === 'function') openBiomeAtlas(id);
+      return;
+    }
+    if (kind === 'egg' && typeof openApexTypeEgg === 'function') {
+      openApexTypeEgg(id, 'base');
+      if (typeof toast === 'function') toast(`${ELEMENTS[id] ? ELEMENTS[id].name : id} egg pinned in the Nest.`, '🥚');
+    }
+  });
   const search = root.querySelector('[data-sprite-search]');
+  let resetGrid = false;
   search.addEventListener('input', () => {
     query = search.value;
+    resetGrid = true;
     paint();
   });
 
@@ -60,13 +382,36 @@ function collectionScreen(root) {
     btn.addEventListener('click', () => {
       filter = btn.dataset.filter;
       root.querySelectorAll('[data-filter]').forEach((b) => b.classList.toggle('on', b === btn));
+      resetGrid = true;
       paint();
       Sfx.click();
     });
   });
 
+  root.querySelectorAll('[data-finish-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      finishFilter = btn.dataset.finishFilter;
+      root.querySelectorAll('[data-finish-filter]').forEach((b) => b.classList.toggle('on', b === btn));
+      resetGrid = true;
+      paint();
+      Sfx.click();
+    });
+  });
+
+  const grid = root.querySelector('[data-grid]');
+  const retiredGridEl = root.querySelector('[data-retired-grid]');
+  const retiredSection = root.querySelector('[data-retired]');
+  const activeLazy = new LazyGrid(grid, { batchSize: 24, rootMargin: '700px 0px', key: (s) => s.id });
+  const retiredLazy = new LazyGrid(retiredGridEl, { batchSize: 24, rootMargin: '500px 0px', key: (s) => s.id });
+  const bindCardClicks = (box) => box.addEventListener('click', (event) => {
+    const card = event.target instanceof Element ? event.target.closest('[data-sprite]') : null;
+    if (card) openSpriteDetail(card.dataset.sprite);
+  });
+  bindCardClicks(grid);
+  bindCardClicks(retiredGridEl);
+
   function paint() {
-    const grid = root.querySelector('[data-grid]');
+    if (goalsBox) goalsBox.innerHTML = collectionGoalRailBodyHTML();
     const grown = grownSprites().slice().sort((a, b) => b.level - a.level);
     const active = grown.filter((s) => !s.retired);
     const retired = grown.filter((s) => s.retired);
@@ -82,52 +427,72 @@ function collectionScreen(root) {
       ].join(' ').toLowerCase();
       return q.split(/\s+/).filter(Boolean).every((part) => text.includes(part));
     };
-    const filtered = (filter === 'all' ? active : active.filter((s) => s.element === filter)).filter(matchesQuery);
+    const matchesFinish = (s) => finishFilter === 'all'
+      || (finishFilter === 'none' ? !FINISHES[s.variant] : s.variant === finishFilter);
+    const filtered = (filter === 'all' ? active : active.filter((s) => s.element === filter))
+      .filter(matchesFinish)
+      .filter(matchesQuery);
+    const retiredFiltered = retired.filter(matchesFinish);
+    const finishLabel = finishFilter === 'none' ? 'no finish' : (FINISHES[finishFilter]?.name || finishFilter);
     root.querySelector('[data-count]').textContent = `${active.length} sprite${active.length === 1 ? '' : 's'} · ${retired.length} retired · ${eggs().length} egg${eggs().length === 1 ? '' : 's'}`;
     if (!filtered.length) {
+      activeLazy.clear();
       grid.innerHTML = `<div class="card empty-state" style="grid-column:1/-1">
         <div style="font-size:30px">🫧</div>
-        <p>${q ? `No sprites match “${esc(query.trim())}”. Try a name, a type, or “exotic”.` : active.length ? 'No sprites with that element yet. Try merging for hybrids!' : grown.length ? 'Everyone is retired right now. Bring someone back from the retirement home below.' : 'No sprites yet. Warm an egg in the Nest to meet your first friend.'}</p>
+        <p>${q ? `No sprites match “${esc(query.trim())}”. Try a name, a type, or “exotic”.` : finishFilter !== 'all' ? `No active sprites with ${finishLabel}.` : active.length ? 'No sprites with that element yet. Try merging for hybrids!' : grown.length ? 'Everyone is retired right now. Bring someone back from the retirement home below.' : 'No sprites yet. Warm an egg in the Nest to meet your first friend.'}</p>
         <button class="btn btn-primary" data-empty-nest style="margin-top:12px">Open the Nest</button>
       </div>`;
       grid.querySelector('[data-empty-nest]')?.addEventListener('click', () => App.go('nest'));
+    } else if (resetGrid) {
+      activeLazy.reset(filtered, spriteCardHTML);
     } else {
-      grid.innerHTML = filtered.map(spriteCardHTML).join('');
-      grid.querySelectorAll('[data-sprite]').forEach((card) => {
-        card.addEventListener('click', () => openSpriteDetail(card.dataset.sprite));
-      });
+      activeLazy.refresh(filtered, spriteCardHTML);
     }
+    resetGrid = false;
     const eggBox = root.querySelector('[data-eggs]');
     if (eggs().length) {
       eggBox.innerHTML = `<div class="section-title" style="margin-top:18px"><h2>Eggs</h2><span>tap to warm</span></div>
-        <div class="egg-row">${eggs().map((e) => `<button class="egg-card" data-egg="${e.id}">
+        <div class="egg-row">${eggs().map((e) => {
+          const rarity = spriteRarity(e);
+          return `<button class="egg-card" data-egg="${e.id}" data-rarity="${spriteRarityKey(e)}" style="--rarity:${rarity.color};--rarity-gradient:${rarity.gradient || rarity.color};--rarity-glow:${rarity.frameGlow || rarity.color}" title="${esc(rarity.name)} · ${esc(rarity.eggName || 'egg')} · ${esc(rarity.frameTheme || '')}">
           ${eggSVG(e, { progress: e.hatch })}
           <div class="ec-name">${esc(displayName(e))}</div>
           <div class="ec-sub">${e.hatch >= 100 ? 'Ready to hatch!' : `${Math.round(e.hatch)}% warm`}</div>
           <div class="egg-progress"><i style="width:${e.hatch}%"></i></div>
-        </button>`).join('')}</div>`;
+        </button>`;
+        }).join('')}</div>`;
       eggBox.querySelectorAll('[data-egg]').forEach((b) => {
         b.addEventListener('click', () => App.openHatch(b.dataset.egg));
       });
     } else {
       eggBox.innerHTML = '';
     }
-    const retiredBox = root.querySelector('[data-retired]');
-    if (retired.length) {
-      retiredBox.innerHTML = `<div class="section-title" style="margin-top:18px"><h2>Retirement home</h2><span>${retired.length} resting</span></div>
-        <div class="collection-grid retired-grid">${retired.map(spriteCardHTML).join('')}</div>
-        <div class="card" style="padding:12px;margin-top:8px;font-size:11px;line-height:1.6;color:var(--muted)">Retired elderly sprites stay home. Their needs stop fading and they stop earning XP, but you can still pet, feed, and visit them. Tap one to bring them back.</div>`;
-      retiredBox.querySelectorAll('[data-sprite]').forEach((card) => {
-        card.addEventListener('click', () => openSpriteDetail(card.dataset.sprite));
-      });
+    retiredSection.hidden = !retiredFiltered.length;
+    if (retiredFiltered.length) {
+      const retiredCount = retiredSection.querySelector('[data-retired-count]');
+      if (retiredCount) retiredCount.textContent = `${retiredFiltered.length} resting`;
+      retiredLazy.refresh(retiredFiltered, spriteCardHTML);
     } else {
-      retiredBox.innerHTML = '';
+      retiredLazy.clear();
     }
   }
 
+  /* The constellation strip keeps its own subscription so its three nearest
+     charts repaint after a hatch, merge, claim, or purchase. */
+  const stopConstellationStrip = typeof mountConstellationStrip === 'function'
+    ? mountConstellationStrip(root.querySelector('[data-constellation-strip]'))
+    : () => {};
+
   const unsub = subscribeState(() => paint());
   paint();
-  return () => unsub();
+  return () => {
+    unsub();
+    stopWishlistPanel();
+    stopPuffleArchive();
+    stopConstellationStrip();
+    activeLazy.clear();
+    retiredLazy.clear();
+  };
 }
 
 function spriteCardHTML(s) {
@@ -139,10 +504,22 @@ function spriteCardHTML(s) {
   // Very dark palettes (the Master Cheat's galaxy shell, a few deep-red or
   // midnight species) vanish on the dark card, so flag them for a lift.
   const dark = typeof paletteIsDark === 'function' && paletteIsDark(s);
-  return `<button class="sprite-card ${active ? 'is-active' : ''} ${s.retired ? 'is-retired' : ''} ${dark ? 'is-dark' : ''}" data-sprite="${s.id}" style="--card-accent:${dark ? '#8b7bff' : el.primary}">
+  const rarity = spriteRarity(s);
+  const ascended = s.stage !== 'egg' && (s.stage === 'sensei' || s.level >= MAX_LEVEL);
+  const frameElement = typeof elementFrameKey === 'function' ? (elementFrameKey(s.element) || '') : '';
+  const elementIdle = typeof elementIdleAnimation === 'function' ? elementIdleAnimation(s.element) : null;
+  const hybridFrame = !!(s.hybrid || s.hybridParents);
+  const splitFrame = typeof hybridSplitFrame === 'function' ? hybridSplitFrame(s) : null;
+  const rarityKey = spriteRarityKey(s);
+  const orbit = ['secret', 'celestial', 'creator'].includes(rarityKey)
+    ? `<span class="sc-orbit" aria-hidden="true">${['🔥', '💧', '🌿', '⚡', '❄️', '🌪️'].map((icon, i) => `<i style="--orbit:${i * 60}deg">${icon}</i>`).join('')}</span>`
+    : '';
+  return `<button class="sprite-card ${active ? 'is-active' : ''} ${s.retired ? 'is-retired' : ''} ${dark ? 'is-dark' : ''} ${ascended ? 'is-ascended' : ''}" data-sprite="${s.id}" data-rarity="${spriteRarityKey(s)}" data-idle="${spriteRarityKey(s)}" data-frame-element="${frameElement}"${hybridFrame ? ' data-frame-hybrid="1"' : ''}${splitFrame ? ` data-frame-split="${splitFrame.wave}"` : ''} style="--card-accent:${dark ? '#8b7bff' : el.primary};--rarity:${rarity.color};--rarity-gradient:${rarity.gradient || rarity.color};--rarity-glow:${rarity.frameGlow || rarity.color}${splitFrame ? `;--split-a:${splitFrame.a};--split-b:${splitFrame.b}` : ''}">
     <div class="sc-top">
       <span class="lv">Lv ${s.level}${s.level >= MAX_LEVEL ? ' · MAX' : ''}</span>
       <div class="sc-badges">
+        <span class="chip chip-tier" style="--tier:${rarity.color};--tier-gradient:${rarity.gradient || rarity.color}">${rarity.name}</span>
+        ${puffleVariantBadge(s)}
       ${isExoticSpecies(s.element) ? '<span class="chip" title="Exotic signature">✦ Exotic</span>' : ''}
       ${isSecretSpecies(s.element) ? '<span class="chip" title="Secret Vault">🔐 Secret</span>' : ''}
       ${s.shiny ? '<span class="chip chip-shine" title="A rare, permanent sparkle">✨ Shiny</span>' : ''}
@@ -153,7 +530,7 @@ function spriteCardHTML(s) {
       ${active ? '<span class="chip"><span class="active-dot"></span>Active</span>' : ''}
       </div>
     </div>
-    <div class="sc-art">${spriteSVG(s, { expr: expressionFor(s) })}</div>
+    <div class="sc-art"><span class="sc-bg-fx" aria-hidden="true"></span>${orbit}${spriteSVG(s, { expr: expressionFor(s) })}<span class="sc-element-fx" data-icon="${esc(elementIdle?.icon || '')}" aria-hidden="true"></span></div>
     <div class="sc-name">${esc(displayName(s))} <span class="gender-mark" style="color:${genderOf(s).color}" title="${esc(genderOf(s).name)}">${genderOf(s).symbol}</span> ${s.asleep ? '<span class="tiny muted">💤</span>' : ''}</div>
     <div class="sc-meta">${typeName(s)} · ${BREEDS[s.breed]?.name || 'Puff'}<br>${stageLabel(s)} · ${SIZES[s.size]?.name || 'Standard'} · ${bondTier(s)}</div>
     ${restLeft(s) > 0 ? '<span class="chip" style="position:absolute;bottom:8px;right:8px;font-size:8px">resting</span>' : ''}
@@ -166,6 +543,7 @@ function openSpriteDetail(id) {
   Sfx.spriteBabble(s);
   const el = ELEMENTS[s.element] || ELEMENTS.bloom;
   const tier = spriteRarity(s);
+  const hybridInfo = s.hybrid && typeof window.hybridRarityFor === 'function' ? window.hybridRarityFor(s.hybrid) : null;
   const breed = BREEDS[s.breed];
   const persona = PERSONALITIES[s.personality];
   const isActive = state.activeId === s.id && !s.retired;
@@ -177,11 +555,12 @@ function openSpriteDetail(id) {
   const diet = dietInfo(s);
   const readyDiet = diet.filter((d) => d.points >= d.need);
   const evo = stageEvolutionInfo(s);
+  const ascendedFrame = !evo.egg && (evo.final || s.level >= MAX_LEVEL);
   const bondRank = bondRankFor(s.bond || 0);
   const formsForDiet = (key) => Object.values(EVOLUTION_FORMS).filter((f) => f.diet === key);
   const evolutionLabel = (f) => f.id === 'titan' ? (TITAN_NAMES[s.element] || 'Titan') : `${el.name} ${f.label}`;
   const body = `
-    <div class="detail-hero"><div class="glow" style="background:radial-gradient(circle, ${el.primary}66, transparent 65%)"></div>
+    <div class="detail-hero${ascendedFrame ? ' is-ascended' : ''}" data-rarity="${spriteRarityKey(s)}" data-frame-element="${typeof elementFrameKey === 'function' ? (elementFrameKey(s.element) || '') : ''}" style="--rarity:${tier.color};--rarity-gradient:${tier.gradient || tier.color};--rarity-glow:${tier.frameGlow || tier.color}"><div class="glow" style="background:radial-gradient(circle, ${el.primary}66, transparent 65%)"></div>
       ${s.stage === 'egg' ? eggSVG(s, { progress: s.hatch }) : spriteSVG(s, { expr: expressionFor(s) })}
     </div>
     <div style="text-align:center">
@@ -190,10 +569,10 @@ function openSpriteDetail(id) {
       <div class="row" style="justify-content:center;flex-wrap:wrap;gap:5px;margin-top:8px">
         <span class="chip">Lv ${s.level}${s.level >= MAX_LEVEL ? ' · MAX' : ''}</span>
         <span class="chip gender-chip" style="color:${genderOf(s).color}" title="${esc(genderOf(s).blurb)}">${genderOf(s).symbol} ${esc(genderOf(s).name)}</span>
-        <span class="chip">${s.hybrid ? 'Hybrid' : ELEMENTS[s.element].name}</span>
+        <span class="chip"${hybridInfo ? ` style="border-color:${hybridInfo.tier.color}" title="${esc(hybridInfo.species.look)}"` : ''}>${hybridInfo ? `${hybridInfo.tier.icon} ${esc(hybridInfo.tier.name)}` : s.hybrid ? 'Hybrid' : ELEMENTS[s.element].name}</span>
         <span class="chip">${SIZES[s.size]?.name || 'Standard'}</span>
         <span class="chip">Gen ${(s.gen || 0) + 1}</span>
-        <span class="chip chip-tier" style="--tier:${tier.color}">${tier.name}</span>
+        <span class="chip chip-tier" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color}">${tier.name}</span>
         ${s.rarityBoost ? `<span class="chip" title="A permanent rarity boost — from trails or a tier egg">✦ Rarity +${s.rarityBoost}</span>` : ''}
         ${s.sugar ? `<span class="chip">🍬 Sugar ${s.sugar}/3</span>` : ''}
         ${s.shiny ? '<span class="chip chip-shine" title="A rare, permanent sparkle">✨ Shiny</span>' : ''}
@@ -202,6 +581,17 @@ function openSpriteDetail(id) {
         ${s.retired ? '<span class="chip">🏡 Retired</span>' : ''}
         ${combo ? `<span class="chip chip-mut">✦ ${esc(combo.name)}</span>` : s.mutation ? `<span class="chip chip-mut">✦ ${esc(s.mutation)}</span>` : ''}
       </div>
+      <details class="rarity-frame-prompt" style="--rarity:${tier.color}">
+        <summary>🎨 ${tier.name} frame · ${esc(tier.frameTheme || 'Rarity frame')}</summary>
+        <p>${esc(tier.framePrompt || '')}</p>
+      </details>
+      <details class="rarity-frame-prompt" style="--rarity:${tier.color}">
+        <summary>✨ ${tier.name} animation · ${esc(tier.frameAnimationSpeed || 'Looping')}</summary>
+        <p>${esc(tier.frameAnimationPrompt || '')}</p>
+        ${tier.frameAnimationSpecial ? `<p><b>Special:</b> ${esc(tier.frameAnimationSpecial)}</p>` : ''}
+        ${tier.idlePrompt ? `<p><b>Idle card:</b> ${esc(tier.idlePrompt)}</p>` : ''}
+        ${tier.idleBackgroundPrompt ? `<p><b>Background layer:</b> ${esc(tier.idleBackgroundPrompt)}</p>` : ''}
+      </details>
     </div>
     ${(() => {
       const traits = breed && typeof BREED_TRAITS !== 'undefined' ? BREED_TRAITS[s.breed] : null;
@@ -224,6 +614,7 @@ function openSpriteDetail(id) {
         <div class="between"><span class="small"><b>${s.hatch >= 100 ? 'Ready to hatch' : 'Warm this egg'}</b></span><span class="tiny muted">${Math.round(s.hatch)}%</span></div>
         <div class="egg-progress" style="margin-top:8px"><i style="width:${s.hatch}%"></i></div>
         <button class="btn btn-primary btn-block" data-warm style="margin-top:12px">${s.hatch >= 100 ? 'Hatch now' : 'Warm it'}</button>
+        <div style="margin-top:8px">${typeof Wishlist !== 'undefined' ? Wishlist.pinButtonHTML(s.element, { block: true, short: true }) : ''}</div>
       </div>`
       : `
       <div class="detail-stats">
@@ -257,14 +648,16 @@ function openSpriteDetail(id) {
           <span style="flex:1;min-width:0"><b>${esc(p.name || p.kind)}</b><span class="power-kind">${p.kind}</span><div class="tiny muted" style="margin-top:1px">${esc(p.desc || '')}</div></span>
         </div>`).join('')}
       </div>
+      ${typeof spriteSeasonBonusHTML === 'function' ? spriteSeasonBonusHTML(s) : ''}
       <div class="card" style="padding:12px;margin-top:10px">
         <div class="between"><div class="tiny muted" style="font-weight:800;letter-spacing:.08em">PARENTS &amp; BREEDING</div><span class="chip">${breedingPairsFor(s.element).length} pairs</span></div>
         ${s.hybridParents ? `<div class="tiny muted" style="margin-top:6px">${s.hybridParents.length > 2 ? 'Tribrid of' : 'Hybrid of'} <b style="color:var(--text)">${esc(s.hybridParents.map((el) => ELEMENTS[el]?.name || el).join('</b> × <b style="color:var(--text)">'))}</b></div>` : ''}
+        ${hybridInfo ? `<div class="tiny muted" style="margin-top:4px">Hybrid rarity: <b style="color:${hybridInfo.tier.color}">${hybridInfo.tier.icon} ${esc(hybridInfo.tier.name)}</b> — ${esc(hybridInfo.species.look)}</div>` : ''}
         <div class="tiny muted" style="margin-top:6px">Gene power: <b style="color:var(--text)">${GENE_POWERS[s.element]?.icon || ''} ${esc(GENE_POWERS[s.element]?.name || 'None')}</b></div>
         <div class="tiny muted" style="margin-top:2px">Breed habit: <b style="color:var(--text)">${HABITS[s.breed]?.icon || ''} ${esc(HABITS[s.breed]?.name || 'None')}</b></div>
         <button class="btn btn-soft btn-block" data-breed-open style="margin-top:9px">See ${esc(el.name)} breeding pairs</button>
       </div>
-      <div class="card evolution-card" style="padding:12px;margin-top:10px">
+      <div class="card evolution-card${ascendedFrame ? ' ascended-frame' : ''}" data-rarity="${spriteRarityKey(s)}" style="--rarity:${tier.color};--rarity-gradient:${tier.gradient || tier.color};--rarity-glow:${tier.frameGlow || tier.color};padding:12px;margin-top:10px">
         <div class="between"><div class="tiny muted" style="font-weight:800;letter-spacing:.08em">EVOLUTION</div><span class="chip">${form ? `${form.icon} evolved` : `Level ${EVOLUTION_LEVEL}+`}</span></div>
         ${form ? `
           <div class="evo-current"><span class="evo-icon">${form.icon}</span><div><b>${esc(formName(s))}</b><div class="tiny muted">${esc(form.desc)}</div><div class="tiny" style="color:var(--accent);margin-top:3px">${form.power.icon} ${esc(form.power.name)} — ${esc(form.power.desc)}</div></div></div>
@@ -280,10 +673,14 @@ function openSpriteDetail(id) {
         `}
       </div>
       ${s.stage !== 'egg' ? `<div class="card" style="padding:12px;margin-top:10px;font-size:11.5px;line-height:1.6;color:var(--muted)">🍬 <b style="color:var(--text)">Candy sugar ${s.sugar || 0}/3.</b> Feeding candy treats builds sugar. At 3, this sprite transforms into a random candy species.</div>` : ''}
+      ${abilityPathCardHTML(s)}
+      ${puffleEvolutionCardHTML(s)}
+      ${typeof spritePuffleFamilyPanelHTML === 'function' ? spritePuffleFamilyPanelHTML(s) : ''}
       <div class="detail-actions">
         <button class="btn ${isActive ? 'btn-ghost' : 'btn-primary'}" data-set-active ${isActive || s.retired ? 'disabled' : ''}>${s.retired ? 'Retired' : isActive ? 'Currently active' : 'Set active'}</button>
         ${s.level >= STAGE_LEVEL.elder && STAGE_ORDER.indexOf(s.stage) >= STAGE_ORDER.indexOf('elder') && s.element !== MASTER_CHEAT_SPECIES ? `<button class="btn btn-soft" data-retire>${s.retired ? 'Bring back' : 'Retire'}</button>` : ''}
         ${s.stage !== 'egg' && s.level >= MAX_LEVEL ? `<button class="btn btn-gold" data-rebirth>🌱 Rebirth (${foodCount('rebirthmeal')})</button>` : ''}
+        ${typeof Wishlist !== 'undefined' ? Wishlist.pinButtonHTML(s.element, { short: true }) : ''}
         <button class="btn btn-soft" data-talk>${icon('chat')} Talk</button>
         <button class="btn" data-style>${icon('palette')} Style</button>
         <button class="btn" data-rename>${icon('dice')} Rename</button>
@@ -298,6 +695,9 @@ function openSpriteDetail(id) {
     body,
     onMount: (root, close) => {
       root.querySelector('[data-warm]')?.addEventListener('click', () => { close(); App.openHatch(s.id); });
+      root.querySelector('[data-wishlist-toggle]')?.addEventListener('click', () => {
+        if (typeof Wishlist !== 'undefined') Wishlist.toggleWithUI(s.element);
+      });
       root.querySelector('[data-set-active]')?.addEventListener('click', () => {
         Actions.setActive(s.id);
         Sfx.pop();
@@ -328,6 +728,7 @@ function openSpriteDetail(id) {
         close();
         App.refresh();
       });
+      bindAbilityPathCard(root, s, close);
       root.querySelector('[data-rename]')?.addEventListener('click', () => {
         close();
         openRenameModal(s.id);
@@ -343,7 +744,9 @@ function openSpriteDetail(id) {
           close();
           toast(`${displayName(s)} evolved into ${formName(res.sprite)}!`, res.form.icon);
           Sfx.win();
-          setTimeout(() => openSpriteDetail(s.id), 380);
+          /* The reveal waits for the manifest's evolve animation to finish. */
+          const evolveMs = typeof spriteAnimationDuration === 'function' ? spriteAnimationDuration('evolve', 380) : 380;
+          setTimeout(() => openSpriteDetail(s.id), Math.max(380, Math.min(1400, evolveMs)));
         });
       });
       root.querySelector('[data-pet]')?.addEventListener('click', (e) => {
@@ -353,6 +756,119 @@ function openSpriteDetail(id) {
         burstOn(e.currentTarget, ['💛', '💗'], 5);
         toast(reactionLine(s, 'pet'), '💗');
       });
+      /* Family Puffles get their own interactive sheet: real petting and
+         feeding, play catch, variant previews and the after-a-while notice. */
+      const familyRow = typeof spritePuffleFamilyFor === 'function' ? spritePuffleFamilyFor(s) : null;
+      if (familyRow) {
+        root.querySelector('[data-family-pet]')?.addEventListener('click', (e) => {
+          const r = Actions.pet(s.id);
+          Sfx.spriteCry(s);
+          if (r && r.coins) coinFly(e.currentTarget, 1);
+          burstOn(e.currentTarget, ['💛', '💗'], 5);
+          toast(reactionLine(s, 'pet'), '💗');
+        });
+        root.querySelector('[data-family-feed]')?.addEventListener('click', () => {
+          if (typeof openHomeFeedPicker === 'function') openHomeFeedPicker(s.id, () => { App.refresh(); });
+          else toast('Open the Nest to feed this Puffle.', '🍽');
+        });
+        root.querySelector('[data-family-play]')?.addEventListener('click', (e) => {
+          if (typeof Actions.playCatch !== 'function') return;
+          const r = Actions.playCatch(s.id, 'throw', 4);
+          if (!r || r.ok === false) {
+            toast('This Puffle is too tired to play right now.', '🎾');
+            Sfx.error();
+            return;
+          }
+          Sfx.pop();
+          burstOn(e.currentTarget, ['🎾', '✨'], 5);
+          toast(`${displayName(s)} pounces on the ball!`, '🎾');
+        });
+        root.querySelector('[data-family-home]')?.addEventListener('click', () => {
+          if (typeof openHomesSheet !== 'function') return;
+          close();
+          setTimeout(() => openHomesSheet(), 140);
+        });
+        root.querySelector('[data-family-photo]')?.addEventListener('click', () => {
+          /* Photo Mode reads the sprite's saved look, so unsaved previews never
+             leak into a portrait. Apply first to photograph new choices. */
+          close();
+          setTimeout(() => {
+            if (typeof openPufflePhoto === 'function') openPufflePhoto(s);
+          }, 140);
+        });
+        const familyPreview = root.querySelector('[data-family-variant-preview]');
+        const paintFamilyPreview = (puffleVariant) => {
+          if (!familyPreview || typeof spriteSVG !== 'function') return;
+          const accessory = familyPreview.dataset.accessory || s.accessory || 'none';
+          const finish = familyPreview.dataset.finish || '';
+          familyPreview.innerHTML = spriteSVG({ ...s, puffleVariant, variant: finish || null, accessory }, { still: true })
+            .replace('<svg ', '<svg width="108" height="108" ');
+        };
+        root.querySelectorAll('[data-family-variant]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.familyVariant;
+            paintFamilyPreview(key);
+            root.querySelectorAll('[data-family-variant]').forEach((other) => other.classList.toggle('on', other === btn));
+          });
+        });
+        root.querySelectorAll('[data-family-finish]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.familyFinish;
+            if (familyPreview) familyPreview.dataset.finish = key;
+            const puffleVariant = (root.querySelector('[data-family-variant].on')?.dataset.familyVariant) || familyRow.key;
+            paintFamilyPreview(puffleVariant);
+            root.querySelectorAll('[data-family-finish]').forEach((other) => other.classList.toggle('on', other === btn));
+            Sfx.pop();
+          });
+        });
+        root.querySelectorAll('[data-family-cosmetic]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const accessory = btn.dataset.familyCosmetic;
+            const variant = (root.querySelector('[data-family-variant].on')?.dataset.familyVariant) || familyRow.key;
+            if (familyPreview) {
+              familyPreview.dataset.accessory = accessory;
+              paintFamilyPreview(variant);
+            }
+            root.querySelectorAll('[data-family-cosmetic]').forEach((other) => other.classList.toggle('on', other === btn));
+            Sfx.pop();
+          });
+        });
+        root.querySelector('[data-family-apply]')?.addEventListener('click', () => {
+          const variant = root.querySelector('[data-family-variant].on')?.dataset.familyVariant || familyRow.key;
+          const finish = familyPreview ? familyPreview.dataset.finish || '' : '';
+          const accessory = familyPreview ? familyPreview.dataset.accessory || 'none' : 'none';
+          const result = typeof Actions.applyPuffleLook === 'function'
+            ? Actions.applyPuffleLook(s.id, { puffleVariant: variant, finish, accessory })
+            : { ok: false, reason: 'unsupported' };
+          const status = root.querySelector('[data-family-apply-status]');
+          if (!result || result.ok === false) {
+            if (result && result.reason === 'locked') toast(`${FINISHES[result.finish]?.name || 'That finish'} is not owned yet.`, '🔒');
+            else if (result && result.reason === 'forced') toast(`${FINISHES[result.finish]?.name || 'This'} is this species' innate finish.`, '🔒');
+            else toast('That look could not be saved.', '⚠️');
+            if (status) status.textContent = 'Not saved';
+            Sfx.pop();
+            return;
+          }
+          if (status) status.textContent = 'Saved';
+          toast('Look saved for this Sprite Puffle.', '✨');
+          Sfx.pop();
+        });
+        const bubble = root.querySelector('[data-family-bubble]');
+        const calm = document.documentElement.classList.contains('reduce-motion')
+          || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        if (bubble && !calm) {
+          root._familyNotice = setTimeout(() => {
+            if (!root.isConnected) return;
+            bubble.hidden = false;
+            root.querySelector('[data-family-showcase]')?.classList.add('family-noticed');
+            const art = root.querySelector('.detail-hero .sprite-motion');
+            if (art) {
+              art.classList.add('puffle-wave');
+              setTimeout(() => art.classList.remove('puffle-wave'), 1400);
+            }
+          }, 6500);
+        }
+      }
     },
   });
   return overlay;
@@ -445,4 +961,225 @@ function openRenameModal(id) {
     },
   });
   return modal;
+}
+
+
+/* A read-only look at one named form: its sprite, its rarity rung and the stats
+   it would carry. Every form is rendered into the same sheet and Prev/Next just
+   swaps panels, so stepping never stacks overlays or loses the scroll position. */
+function openEvolutionFormPreview(chainKey, elementKey, formIndex, ownedIndex) {
+  const chain = window.PUFFLE_EVOLUTION_CHAINS ? window.PUFFLE_EVOLUTION_CHAINS[chainKey] : null;
+  if (!chain || typeof openSheet !== 'function') return;
+  const count = chain.stages.length;
+  const clampIndex = (i) => Math.max(0, Math.min(count - 1, Number(i) || 0));
+  /* The form this sprite has actually reached, if the caller knows it: it is
+     marked so the preview makes clear which one is already yours. */
+  const mine = (ownedIndex !== null && ownedIndex !== undefined && ownedIndex !== '' && Number.isFinite(Number(ownedIndex)))
+    ? clampIndex(ownedIndex) : null;
+  const ladder = typeof window.puffleRarityForChain === 'function' ? (window.puffleRarityForChain(chainKey) || []) : [];
+  const panel = (i) => {
+    const stage = ['baby', 'sprite', 'youngadult', 'elder', 'apex'][i] || 'baby';
+    const tier = ladder[i] || null;
+    const stats = typeof puffleStatsFor === 'function' ? puffleStatsFor(elementKey, Math.min(3, i)) : null;
+    const isMine = mine !== null && i === mine;
+    return `<div data-evo-panel="${i}"${isMine ? ' data-evo-mine="1"' : ''} style="${isMine ? 'border:1px solid var(--accent);border-radius:16px;padding:10px;margin:-10px' : ''}">
+      <div style="text-align:center;margin-bottom:10px">${typeof spriteSVG === 'function' ? spriteSVG({ element: elementKey, stage }, { still: true }).replace('<svg ', '<svg width="156" height="156" shape-rendering="geometricPrecision" ') : ''}</div>
+      <div class="row" style="justify-content:center;gap:6px;margin-bottom:10px">
+        ${tier ? `<span class="chip" style="border-color:${tier.color}">${tier.icon} ${esc(tier.name)} ${'★'.repeat(tier.stars)}</span><span class="chip" style="border-color:${tier.color}">${esc(typeof window.puffleBadgeFor === 'function' ? window.puffleBadgeFor(tier.key, chainKey + ':' + i) : tier.badge)}</span>` : ''}
+        <span class="chip">${esc(stage)}</span>
+        ${isMine ? '<span class="chip" style="border-color:var(--accent);font-weight:800">★ Yours</span>' : ''}
+      </div>
+      ${stats ? `<div class="card" style="padding:12px">${['hp', 'atk', 'mag', 'def', 'res', 'spd'].filter((k) => typeof stats[k] === 'number').map((k) => `<div class="between" style="margin-bottom:5px"><span class="tiny muted">${k.toUpperCase()}</span><b>${stats[k].toLocaleString()}</b></div>`).join('')}<div class="between" style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px"><span class="tiny muted">TOTAL</span><b>${(stats.total || 0).toLocaleString()}</b></div></div>` : ''}
+    </div>`;
+  };
+  const start = clampIndex(formIndex);
+  const body = `${chain.stages.map((_, i) => panel(i)).join('')}
+    <p class="tiny muted" data-evo-form-label style="margin:10px 0 0;line-height:1.5"></p>
+    <div class="row" style="gap:8px;margin-top:12px;justify-content:center">
+      <button class="btn btn-soft" type="button" data-evo-step="-1">◀ Previous</button>
+      <button class="btn btn-soft" type="button" data-evo-step="1">Next ▶</button>
+    </div>`;
+  openSheet({
+    title: chain.stages[start],
+    sub: `${chain.family} line · form ${start + 1} of ${count}`,
+    body,
+    key: 'evo-form',
+    onMount: (sheet, close) => {
+      let current = start;
+      const host = sheet.querySelector('[data-evo-panel="0"]') ? sheet : (sheet.closest('.sheet') || document);
+      const panels = [...host.querySelectorAll('[data-evo-panel]')];
+      const prev = sheet.querySelector('[data-evo-step="-1"]');
+      const next = sheet.querySelector('[data-evo-step="1"]');
+      const label = sheet.querySelector('[data-evo-form-label]');
+      /* The sheet body sits inside the overlay, so climb to the overlay root
+         before looking for the heading — the page's own h2 is a different node. */
+      const overlayRoot = sheet.closest('.game-overlay, .sheet, .overlay') || sheet;
+      const heading = overlayRoot.querySelector('h2, .sheet-title, .sheet-head h2');
+      const paint = () => {
+        panels.forEach((node) => { node.hidden = Number(node.dataset.evoPanel) !== current; });
+        if (prev) prev.disabled = current === 0;
+        if (next) next.disabled = current === count - 1;
+        if (label) {
+          label.textContent = mine !== null
+            ? `Form ${current + 1} of ${count} · your sprite is on form ${mine + 1}${current === mine ? ' (this one)' : ''}. Preview only.`
+            : `Form ${current + 1} of ${count} · preview only. Your sprite keeps its current stage.`;
+        }
+        if (heading) heading.textContent = chain.stages[current];
+      };
+      const step = (delta) => {
+        const target = current + delta;
+        if (target < 0 || target > count - 1) return;
+        current = target;
+        paint();
+      };
+      if (prev) prev.addEventListener('click', () => step(-1));
+      if (next) next.addEventListener('click', () => step(1));
+      paint();
+    },
+  });
+}
+
+/* Colourway copy: the hexes are what the Studio dye wheel takes, so the card can
+   hand them over in one tap. Clipboard access can be refused (older browsers,
+   insecure contexts), so there is a textarea fallback before giving up. */
+function copyColourwayText(text, label) {
+  const ok = () => { if (typeof toast === 'function') toast(`${label} — paste it into the Studio dye wheel.`, '🎨'); };
+  const fallback = () => {
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+      document.body.appendChild(area);
+      area.select();
+      const copied = document.execCommand('copy');
+      area.remove();
+      if (copied) ok();
+      else if (typeof toast === 'function') toast('The browser blocked the copy.', '⚠️');
+    } catch (e) {
+      if (typeof toast === 'function') toast('The browser blocked the copy.', '⚠️');
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(ok).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+if (typeof window !== 'undefined' && !window.__evoFormPreviewBound) {
+  window.__evoFormPreviewBound = true;
+  document.addEventListener('click', (event) => {
+    const copyBtn = event.target && event.target.closest ? event.target.closest('[data-colourway-copy]') : null;
+    if (copyBtn) {
+      event.preventDefault();
+      copyColourwayText(copyBtn.dataset.colourwayCopy, 'Colourway copied');
+      return;
+    }
+    const swatch = event.target && event.target.closest ? event.target.closest('[data-colourway-hex]') : null;
+    if (swatch) {
+      event.preventDefault();
+      copyColourwayText(swatch.dataset.colourwayHex, `${swatch.dataset.colourwayHex} copied`);
+      return;
+    }
+    const target = event.target && event.target.closest ? event.target.closest('[data-evo-form]') : null;
+    if (target) {
+      event.preventDefault();
+      openEvolutionFormPreview(target.dataset.evoChain, target.dataset.evoElement, Number(target.dataset.evoForm) || 0, target.dataset.evoOwned);
+      return;
+    }
+    /* Tapping the card away from a stage button opens the line at the form the
+       sprite has reached, so the preview starts where the player already is. */
+    const card = event.target && event.target.closest ? event.target.closest('[data-evo-card-line]') : null;
+    if (!card) return;
+    event.preventDefault();
+    openEvolutionFormPreview(card.dataset.evoCardLine, card.dataset.evoCardElement, Number(card.dataset.evoCardForm) || 0, card.dataset.evoCardForm);
+  });
+}
+/* Ability paths: one signature ability, three branches, then the rarity extras
+   (mastery, mutation, Star Cores, Creator paths) that layer on top. */
+function abilityPathCardHTML(s) {
+  if (!s || s.stage === 'egg' || typeof abilityPathTree !== 'function') return '';
+  const tree = abilityPathTree(s);
+  if (!tree) return '';
+  const element = abilityPathElement(s);
+  const elementName = (typeof ELEMENTS !== 'undefined' && ELEMENTS[s.element] && ELEMENTS[s.element].name) || 'Element';
+  const rank = abilityRarityIndex(s);
+  const choice = abilityPathChoice(s);
+  const picked = abilityPathAbility(s);
+  const tier = abilityPathTier(s);
+  const level = Number(s.level) || 1;
+  const toEvolve = Math.max(1, ABILITY_PATH_EVOLVE_LEVEL - level);
+  const mastery = rank >= 4 && ABILITY_MASTERIES[element] ? ABILITY_MASTERIES[element] : null;
+  const coreCount = typeof abilityCoreTier === 'function' ? abilityCoreTier(s) : 0;
+  const isCreator = rank >= 9;
+  const labels = { atk: 'ATK', mag: 'MAG', def: 'DEF', spd: 'SPD', crit: 'CRIT', dodge: 'DODGE', winChance: 'WIN', xp: 'XP', bond: 'BOND' };
+  const pills = (mods) => Object.keys(mods || {}).slice(0, 3).map((key) => {
+    const value = mods[key];
+    const pct = key === 'crit' || key === 'dodge' || key === 'winChance' ? Math.round(value * 100) : Math.round((value - 1) * 100);
+    return `<span>${labels[key] || key} +${pct}%</span>`;
+  }).join('');
+  return `<div class="card ap-card" style="margin-top:10px">
+    <div class="between"><div class="tiny muted" style="font-weight:800;letter-spacing:.08em">ABILITY PATH</div><span class="chip">${tree.base.icon} ${esc(tree.base.name)}</span></div>
+    <div class="tiny muted" style="margin-top:5px">${esc(elementName)} branch — pick one path. Another ${esc(elementName)} Puffle can pick a different one.</div>
+    ${picked ? `<div class="ap-signature"><span class="ap-sig-icon">${picked.icon}</span><div style="flex:1;min-width:0"><b>${esc(picked.name)}</b><div class="tiny muted">${esc(picked.form.blurb)}</div><div class="ap-pills">${pills(picked.form.mods)}</div>${mastery ? `<div class="ap-mastery">${mastery.icon} ${esc(mastery.name)} — ${esc(mastery.blurb)}</div>` : ''}${picked.mutation ? `<div class="ap-mutation">🌈 ${esc(picked.mutation.blurb)}</div>` : ''}</div></div>` : ''}
+    <div class="ap-branches">${tree.branches.map((branch) => {
+      const chosen = !!(choice && choice.key === branch.key);
+      return `<div class="ap-branch${chosen ? ' is-chosen' : ''}">
+        <span class="ap-b-icon">${branch.t1.icon}</span>
+        <div class="ap-b-main"><div class="ap-b-name">${esc(branch.t1.name)}<span class="ap-arrow">→</span>${esc(branch.t2.name)}</div><div class="tiny muted">${esc(branch.t1.blurb)}</div><div class="ap-pills">${pills(branch.t1.mods)}</div></div>
+        ${chosen ? '<span class="chip ap-on">Chosen</span>' : `<button class="btn btn-soft ap-pick" data-path-pick="${branch.key}">${choice ? `Change · ${AP_PATH_CHANGE_COST}🪙` : 'Choose'}</button>`}
+      </div>`;
+    }).join('')}</div>
+    <div class="tiny muted ap-foot">${picked ? (tier === 1 ? `Evolves into <b style="color:var(--text)">${esc(picked.branch.t2.name)}</b> at level ${ABILITY_PATH_EVOLVE_LEVEL} — ${toEvolve} to go.` : 'Evolved form active.') : 'The first path is free. Changing it later costs ${AP_PATH_CHANGE_COST} coins.'}</div>
+    ${coreCount || rank >= 8 ? `<div class="ap-cores">${CELESTIAL_CORES.map((core, i) => `<span class="ap-core${i < coreCount ? ' is-on' : ''}" title="${esc(core.name)} — level ${core.level}">${core.icon}</span>`).join('')}<span class="tiny muted" style="align-self:center;margin-left:4px">${coreCount}/${CELESTIAL_CORES.length} Star Cores</span></div>` : ''}
+    ${isCreator ? `<div class="ap-creator"><div class="tiny muted" style="font-weight:800;letter-spacing:.08em;margin-top:10px">CREATOR PATH</div><div class="ap-branches">${CREATOR_PATHS.map((path) => `<div class="ap-branch${s.creatorPath === path.key ? ' is-chosen' : ''}"><span class="ap-b-icon">${path.icon}</span><div class="ap-b-main"><div class="ap-b-name">${esc(path.name)}</div><div class="tiny muted">${esc(path.blurb)}</div><div class="ap-pills">${pills(path.mods)}</div></div>${s.creatorPath === path.key ? '<span class="chip ap-on">Chosen</span>' : `<button class="btn btn-soft ap-pick" data-creator-pick="${path.key}">Choose</button>`}</div>`).join('')}</div><div class="tiny muted ap-foot">${level >= CREATOR_FINAL.level ? `<b style="color:#ffd166">${CREATOR_FINAL.icon} ${esc(CREATOR_FINAL.name)}</b> unlocked — ${esc(CREATOR_FINAL.blurb)}` : `${CREATOR_FINAL.icon} ${esc(CREATOR_FINAL.name)} unlocks at level ${CREATOR_FINAL.level} — ${CREATOR_FINAL.level - level} to go.`}</div></div>` : ''}
+  </div>`;
+}
+
+function bindAbilityPathCard(root, s, close) {
+  root.querySelectorAll('[data-path-pick]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tree = abilityPathTree(s);
+      const branch = tree && tree.branches.find((b) => b.key === btn.dataset.pathPick);
+      if (!branch) return;
+      const changing = !!(s.abilityPath && s.abilityPath.branch);
+      if (changing) {
+        const cost = typeof AP_PATH_CHANGE_COST === 'number' ? AP_PATH_CHANGE_COST : 60;
+        if ((state.coins || 0) < cost) {
+          toast(`Changing a path costs ${cost} coins — you have ${Math.floor(state.coins || 0)}.`, '🪙');
+          Sfx.error();
+          return;
+        }
+        state.coins -= cost;
+      }
+      s.abilityPath = { element: abilityPathElement(s), branch: branch.key, at: Date.now() };
+      if (typeof saveState === 'function') saveState(true);
+      Sfx.win();
+      burstOn(btn, [branch.t1.icon], 6);
+      toast(`${displayName(s)} now follows ${branch.t1.name}.`, branch.t1.icon);
+      close();
+      setTimeout(() => openSpriteDetail(s.id), 180);
+    });
+  });
+  root.querySelectorAll('[data-creator-pick]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const path = CREATOR_PATHS.find((p) => p.key === btn.dataset.creatorPick);
+      if (!path) return;
+      const cost = typeof AP_PATH_CHANGE_COST === 'number' ? AP_PATH_CHANGE_COST : 60;
+      if (s.creatorPath && s.creatorPath !== path.key && (state.coins || 0) < cost) {
+        toast(`Changing a Creator path costs ${cost} coins — you have ${Math.floor(state.coins || 0)}.`, '🪙');
+        Sfx.error();
+        return;
+      }
+      if (s.creatorPath && s.creatorPath !== path.key) state.coins -= cost;
+      s.creatorPath = path.key;
+      if (typeof saveState === 'function') saveState(true);
+      Sfx.win();
+      burstOn(btn, [path.icon], 6);
+      toast(`${displayName(s)} walks the ${path.name} path.`, path.icon);
+      close();
+      setTimeout(() => openSpriteDetail(s.id), 180);
+    });
+  });
 }

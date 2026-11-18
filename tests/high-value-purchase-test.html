@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>High-value purchase guard regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'high-value purchase guard regression',
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined"',
+      seed: {
+        v: 2,
+        started: true,
+        coins: 30000,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        activeId: 'purchase-guard-pip',
+        sprites: [{
+          id: 'purchase-guard-pip', name: 'Pip', element: 'normal', stage: 'baby',
+          breed: 'puff', level: 5, gen: 0, hatch: 100, born: 1, atHome: false,
+          needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+        }],
+      },
+      script: 'high-value-purchase.test.js',
+      run: 'runHighValuePurchaseTest',
+    });
+  </script>
+</body>
+</html>

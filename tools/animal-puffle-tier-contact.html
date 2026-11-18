@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<title>Animal Puffle guardian tier contact sheet</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  :root { color-scheme: dark; }
+  html, body { background: #080910; }
+  body {
+    display: block !important; width: 1240px; min-height: 1060px; margin: 0; padding: 18px 18px 22px; box-sizing: border-box;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #f2efff;
+  }
+  .cs-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 0 0 14px; }
+  .cs-head h1 { margin: 0; font-size: 25px; letter-spacing: -.03em; }
+  .cs-head p { margin: 4px 0 0; font-size: 12px; color: #9e98b8; }
+  .cs-count { font: 800 11px/1 ui-monospace, monospace; color: #8e86ad; }
+  .cs-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; align-items: start; }
+  .cs-tier {
+    min-width: 0; padding: 8px 7px 9px; border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--ap-aura) 48%, #28263a);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--ap-aura) 13%, #12111d), #0d0d16 78%);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--ap-glow) 16%, transparent);
+  }
+  .cs-tier-head { display: flex; align-items: center; gap: 5px; min-height: 21px; padding: 0 2px 7px; }
+  .cs-tier-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; letter-spacing: .01em; }
+  .cs-tier-head small { margin-left: auto; color: color-mix(in srgb, var(--ap-aura) 74%, #d9d4ef); font: 800 9px/1 ui-monospace, monospace; }
+  .cs-stack { display: flex; flex-direction: column; gap: 6px; }
+  .cs-card {
+    min-width: 0; padding: 6px 5px 7px; border-radius: 11px;
+    border: 1px solid color-mix(in srgb, var(--ap-aura) 24%, #29273b);
+    background: rgba(255, 255, 255, .025);
+  }
+  .cs-card .ap-portrait { display: block; width: 78px; height: 78px; margin: 0 auto 5px; }
+  .cs-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 800; }
+  .cs-guardian { display: block; min-height: 2.35em; margin-top: 2px; font-size: 8px; line-height: 1.18; color: #a9a2c1; }
+  .cs-effect { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; font-size: 7.5px; font-weight: 700; color: color-mix(in srgb, var(--ap-aura) 80%, #fff); }
+  .cs-note { margin: 12px 2px 0; font-size: 10px; color: #817a9c; }
+  .cs-hi-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 18px 0 9px; }
+  .cs-hi-head h2 { margin: 0; font-size: 19px; letter-spacing: -.02em; }
+  .cs-hi-head p { margin: 3px 0 0; font-size: 11px; color: #9e98b8; }
+  .cs-hi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .cs-hi-card { min-width: 0; padding: 8px 8px 9px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ap-aura) 28%, #29273b); background: rgba(255, 255, 255, .025); }
+  .cs-hi-name { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 1px; }
+  .cs-hi-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; }
+  .cs-hi-name small { flex: none; font: 800 7px/1 ui-monospace, monospace; color: color-mix(in srgb, var(--ap-aura) 80%, #fff); }
+  .cs-hi-effect { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 6px; font-size: 7.5px; font-weight: 700; color: #a9a2c1; }
+  .cs-stage-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .cs-stage-cell { min-width: 0; text-align: center; }
+  .cs-stage-cell .ap-portrait { display: block; width: 58px; height: 58px; margin: 0 auto 3px; }
+  .cs-stage-cell .ap-portrait-tag { display: none; }
+  .cs-stage-cell b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 7px; font-weight: 800; color: color-mix(in srgb, var(--ap-aura) 78%, #fff); }
+  body.sil .ap-portrait { background: #16151f; }
+  body.sil .ap-portrait-art { display: none; }
+  body.sil .ap-portrait-tag { display: none; }
+  body.sil .ap-portrait-silhouette { color: #ece8ff; opacity: 1; filter: none; }
+  body.sil .ap-portrait-trace { color: #ffd166; opacity: 1; }
+</style>
+</head>
+<body>
+<div class="cs-head">
+  <div>
+    <h1>Animal Puffle guardian portraits</h1>
+    <p>Every family at its guardian stage, arranged side by side by rarity. The final three columns are the high-rarity guardian set, followed by the full baby → sprite → guardian comparison.</p>
+  </div>
+  <span class="cs-count" id="count">loading</span>
+</div>
+<div class="cs-grid" id="sheet"></div>
+<div class="cs-hi-head">
+  <div>
+    <h2>High-rarity stage comparison</h2>
+    <p>Every Mythic, Secret and Ultra Secret family at all three stages.</p>
+  </div>
+  <span class="cs-count" id="hi-count">loading</span>
+</div>
+<div class="cs-hi-grid" id="hi-sheet"></div>
+<p class="cs-note">Portraits use the shipped stage kit art with each family’s own silhouette profile and aura. Mythic starts the high-rarity block beside Secret and Ultra Secret.</p>
+<script src="src/data-rarity-colors.js"></script>
+<script src="src/lumi-assets.js"></script>
+<script src="src/data-animal-puffles.js"></script>
+<script>
+  const styleFor = (tier) => (typeof RARITY_TIER_STYLES !== 'undefined' && RARITY_TIER_STYLES[tier]) || {
+    name: tier, color: '#C9CDD2', glow: 'rgba(201,205,210,.5)', icon: '⚪',
+  };
+  const stageLabels = ['Baby', 'Sprite', 'Guardian'];
+  const highRarityTiers = ['mythic', 'secret', 'ultra_secret'];
+  const sheet = document.getElementById('sheet');
+  sheet.innerHTML = ANIMAL_PUFFLE_TIERS.map((tier) => {
+    const style = styleFor(tier);
+    const families = ANIMAL_PUFFLE_FAMILIES.filter((family) => family.tier === tier);
+    const cards = families.map((family) => `<article class="cs-card" data-ap-family="${family.id}" title="${apEsc(family.name)} — ${apEsc(family.effect)}">
+      ${apGuardianPortrait(family)}
+      <b class="cs-name">${apEsc(family.name)}</b>
+      <span class="cs-guardian">${apEsc(family.stages[2])}</span>
+      <span class="cs-effect">${apEsc(family.effect)}</span>
+    </article>`).join('');
+    return `<section class="cs-tier" data-tier="${tier}" style="--ap-aura:${style.color};--ap-glow:${style.glow || style.color}">
+      <header class="cs-tier-head"><span>${style.icon}</span><b>${apEsc(style.name)}</b><small>${families.length}</small></header>
+      <div class="cs-stack">${cards}</div>
+    </section>`;
+  }).join('');
+  const highRarity = ANIMAL_PUFFLE_FAMILIES.filter((family) => highRarityTiers.includes(family.tier));
+  const highSheet = document.getElementById('hi-sheet');
+  highSheet.innerHTML = highRarity.map((family) => {
+    const style = styleFor(family.tier);
+    return `<article class="cs-hi-card" data-ap-family="${family.id}" style="--ap-aura:${style.color};--ap-glow:${style.glow || style.color}">
+      <div class="cs-hi-name"><b>${apEsc(family.name)}</b><small>${apEsc(style.name)}</small></div>
+      <span class="cs-hi-effect">${apEsc(family.effect)}</span>
+      <div class="cs-stage-strip">${family.stages.map((stage, index) => `<div class="cs-stage-cell" title="${apEsc(stage)}" data-ap-stage="${stageLabels[index].toLowerCase()}">${apStagePortrait(family, index)}<b>${stageLabels[index]}</b></div>`).join('')}</div>
+    </article>`;
+  }).join('');
+  document.body.classList.toggle('sil', new URLSearchParams(location.search).has('sil'));
+  document.getElementById('count').textContent = `${ANIMAL_PUFFLE_FAMILIES.length} families · ${ANIMAL_PUFFLE_TIERS.length} tiers`;
+  document.getElementById('hi-count').textContent = `${highRarity.length} families · ${highRarity.length * 3} portraits`;
+  window.__contact = {
+    families: ANIMAL_PUFFLE_FAMILIES.length,
+    tiers: ANIMAL_PUFFLE_TIERS.length,
+    cards: document.querySelectorAll('.cs-card').length,
+    portraits: document.querySelectorAll('.cs-card .ap-portrait').length,
+    highRarityFamilies: highRarity.length,
+    highRarityPortraits: highSheet.querySelectorAll('.ap-portrait').length,
+    highRarityStages: [...highSheet.querySelectorAll('.cs-hi-card')].map((card) => card.querySelectorAll('.ap-portrait').length),
+  };
+</script>
+</body>
+</html>

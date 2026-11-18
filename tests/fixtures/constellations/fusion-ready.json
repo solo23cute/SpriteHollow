@@ -1,0 +1,13 @@
+{
+  "v": 2,
+  "started": true,
+  "hollowName": "Fusion Ready",
+  "coins": 500,
+  "theme": { "scene": "ember" },
+  "sprites": [
+    { "id": "earth-1", "element": "earth", "stage": "baby", "level": 5 },
+    { "id": "fire-1", "element": "fire", "stage": "baby", "level": 4 },
+    { "id": "hybrid-1", "element": "ember", "stage": "baby", "level": 4, "hybrid": "Glowseed Puffle", "hybridParents": ["ember", "radiant"] },
+    { "id": "plain-1", "element": "puffle_volt", "stage": "baby", "level": 7 }
+  ]
+}

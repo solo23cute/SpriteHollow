@@ -27,6 +27,16 @@ from urllib.parse import urlparse
 
 PACKAGE = 'com.spritehollow.game'
 DEFAULT_WIDTH, DEFAULT_HEIGHT = 411, 866
+FORWARD_READY_ATTEMPTS = 40
+FORWARD_READY_PAUSE = 0.25
+
+# the family sprite sheet is optional art: the game falls back to its procedural
+# sprites when the PNG is not there. Only tolerate its 404 while the packaged
+# build really lacks the file, so the same error is fatal once the sheet ships.
+SHEET_PNG = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         'assets', 'www', 'freebuff', 'assets', 'sprite-hollow',
+                         'sprite_hollow_master_atlas.png')
+SHEET_OPTIONAL_ABSENT = not os.path.exists(SHEET_PNG)
 
 HELPERS = (
     "const R=(q)=>{const e=document.querySelector(q); if(!e) return null;"
@@ -41,10 +51,13 @@ HOME_JS = (
     "(() => {" + HELPERS +
     " const s=document.querySelector('#screen');"
     " const sb=R('#screen'), db=R('.care-dock'), tb=R('.tabbar');"
+    " const dockEl=document.querySelector('.care-dock'), tabEl=document.querySelector('.tabbar');"
     " return {screen:sb, dock:db, tabbar:tb, noHScroll:NOH(),"
     " dockFits:INSIDE(db) && db.x>=8,"
-    # Home must fit without scrolling in portrait; a short landscape screen scrolls.
-    " fitsInside:s.scrollHeight<=s.clientHeight+2 || innerWidth>innerHeight,"
+    # Home must keep its care dock clear of the tab bar in portrait; scrollHeight
+    # includes the screen's bottom padding, so compare the two visible edges.
+    " fitsInside:(dockEl && tabEl ? dockEl.getBoundingClientRect().bottom <= tabEl.getBoundingClientRect().top+0.5"
+    " : s.scrollHeight<=s.clientHeight+2) || innerWidth>innerHeight,"
     # Portrait keeps the bottom bar centred; landscape turns it into a left rail.
     " tabbarCentred:!!tb && (Math.abs((tb.x+tb.w/2)-innerWidth/2)<2 "
     " || (Math.round(tb.w)===60 && tb.x<12 && tb.h>innerHeight*0.6))}; })()"
@@ -220,7 +233,7 @@ WHEEL_JS = (
     " const dot=document.querySelector('.sheet [data-wheel-dot]');"
     " return {missing:false,"
     "   top:+bb.top.toFixed(1), inside:bb.left>=-0.5 && bb.right<=innerWidth+0.5,"
-    "   framed:bb.top>=-1 && bb.top<=innerHeight*0.5,"
+    "   framed:cb.top>=-1 && cb.bottom<=innerHeight+1,"
     "   canvas:Math.round(cb.width)+'x'+Math.round(cb.height), coverage, mean, samples, light,"
     "   slots:slots.length, labels:slots.map(s=>s.textContent.trim()),"
     "   sheets:document.querySelectorAll('.sheet').length,"
@@ -228,6 +241,867 @@ WHEEL_JS = (
     "   readout:(document.querySelector('.sheet [data-wheel-hex]')||{}).textContent||null,"
     "   all:(document.querySelector('.sheet [data-wheel-all]')||{}).textContent||null,"
     "   noHScroll:NOH()}; })()"
+)
+
+# Frozen breeds are the one hatch path that can silently regress: the egg is
+# born with a breed that refuses ordinary warmth, so a missing gate would still
+# look like a working Nest. Build a frozen egg of our own, prove a heat source
+# stalls it, then prove the Chill Stone warms and hatches it, and drop the test
+# sprite again so repeated gate runs do not grow the save.
+COLD_HATCH_JS = (
+    "(() => (async () => {"
+    " const wait=(ms)=>new Promise(r=>setTimeout(r,ms));"
+    " const out={};"
+    " if (typeof Actions==='undefined' || !Actions.warmEgg || typeof makeSprite!=='function')"
+    "   return {missingApi:true};"
+    " document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
+    " document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));"
+    " const prevInc = typeof getIncubatorState==='function' ? getIncubatorState().active : 'warm';"
+    " App.go('nest');"
+    " for (let i=0;i<12;i++) { if (document.querySelector('[data-incubator=\"chill\"]')) break; await wait(250); }"
+    " out.chillButton = !!document.querySelector('[data-incubator=\"chill\"]');"
+    " out.heatOffButton = !!document.querySelector('[data-incubator=\"off\"]');"
+    " const egg = makeSprite({ element: 'water', breed: 'frozenpuff', stage: 'egg', level: 1,"
+    "   palette: 'native', pattern: 'spots', accessory: 'none', personality: 'sunny',"
+    "   needs: { hunger: 80, energy: 80, joy: 80, clean: 80 }, hatch: 10, bond: 0 });"
+    " egg.name = 'Smoke Frost Egg';"
+    " state.sprites.unshift(egg);"
+    " if (typeof saveState==='function') saveState();"
+    " const cardNote=(id)=>{"
+    "   const card=[...document.querySelectorAll('.egg-card[data-hatch]')]"
+    "     .find(c=>c.dataset.hatch===id)||null;"
+    "   const note=card?card.querySelector('.ec-chill'):null;"
+    "   return {card:!!card, note:!!note, role:note?note.getAttribute('role'):null,"
+    "     text:note?(note.textContent||'').trim():null};"
+    " };"
+    " Actions.setIncubator('warm');"
+    " const refused = Actions.warmEgg(egg.id, 5);"
+    " out.refused = !!refused && refused.ok===false && refused.reason==='cold';"
+    " out.hatchAfterRefusal = Math.round(egg.hatch);"
+    " out.blockedNote=cardNote(egg.id);"
+    " for(let i=0;i<12 && !out.blockedNote.note;i++){ await wait(100); out.blockedNote=cardNote(egg.id); }"
+    " Actions.setIncubator('chill');"
+    " await wait(150);"
+    " out.chilledNote=cardNote(egg.id);"
+    " out.noteOnlyWhileBlocked = !!out.blockedNote.note && !out.chilledNote.note;"
+    " let warmed=null;"
+    " for (let i=0;i<12 && egg.hatch<100;i++) warmed = Actions.warmEgg(egg.id, 25);"
+    " out.chillWarmed = !!warmed && warmed.ok===true;"
+    " out.hatch = Math.round(egg.hatch);"
+    " const hatched = egg.hatch>=100 ? Actions.hatchEgg(egg.id) : null;"
+    " out.hatched = !!hatched && hatched.ok===true && egg.stage==='baby';"
+    " out.breed = egg.breed;"
+    # The free Heat off button must only stop the warmth bonus, not every hatch:
+    # an ordinary egg still has to warm at its own pace.
+    " const plain = makeSprite({ element: 'bloom', breed: 'floof', stage: 'egg', level: 1,"
+    "   palette: 'native', pattern: 'spots', accessory: 'none', personality: 'sunny',"
+    "   needs: { hunger: 80, energy: 80, joy: 80, clean: 80 }, hatch: 10, bond: 0 });"
+    " plain.name = 'Smoke Warm Egg';"
+    " state.sprites.unshift(plain);"
+    " Actions.setIncubator('off');"
+    " const offRes = Actions.warmEgg(plain.id, 5);"
+    " out.offWarmed = !!offRes && offRes.ok===true;"
+    " out.offGain = Math.round(plain.hatch) - 10;"
+    # Leave no trace: the gate must not change the collection it just measured.
+    " state.sprites = state.sprites.filter(s=>s.id!==egg.id && s.id!==plain.id);"
+    " if (typeof saveState==='function') saveState();"
+    " Actions.setIncubator(prevInc);"
+    " App.go('nest');"
+    " await wait(300);"
+    " return out;"
+    " })())()"
+)
+
+# The Eternal Harmony card is the widest collectible in the game, so a phone is
+# where its layout breaks: the legend banner, a full art window with a five-gem
+# stat strip, and the copy column all have to stack inside the sheet without
+# spilling past its edges. The card only exists inside the turtle guide.
+ETERNAL_HARMONY_FRAME_JS = (
+    "(() => {"
+    " const card=document.querySelector('.sheet .ehc-showcase');"
+    " if(!card) return {scrolled:null, top:null, scroll:null};"
+    " let el=card.parentElement, sc=null;"
+    " while(el && el!==document.body){"
+    "   const s=getComputedStyle(el);"
+    "   if(/(auto|scroll)/.test(s.overflowY) && el.scrollHeight>el.clientHeight+2){sc=el; break;}"
+    "   el=el.parentElement;"
+    " }"
+    " if(!sc) return {scrolled:null, top:null, scroll:null};"
+    " const b=sc.getBoundingClientRect();"
+    " const delta=card.getBoundingClientRect().top-b.top;"
+    " sc.scrollTop=Math.max(0, sc.scrollTop+delta-10);"
+    " try{sc.scrollTo({top:sc.scrollTop, behavior:'instant'});}catch(e){}"
+    " return {scrolled:Math.round(sc.scrollTop), top:+card.getBoundingClientRect().top.toFixed(1),"
+    "   scroll:sc.className || sc.tagName.toLowerCase()};"
+    " })()"
+)
+
+ETERNAL_HARMONY_JS = (
+    "(() => {" + HELPERS +
+    " const show=R('.sheet .ehc-showcase');"
+    " const card=document.querySelector('.sheet .ehc-card');"
+    " const layout=document.querySelector('.sheet .ehc-layout');"
+    " const art=document.querySelector('.sheet .ehc-art-window');"
+    " const svg=document.querySelector('.sheet .ehc-art-window .ehc-art');"
+    " const stats=document.querySelector('.sheet .ehc-stats-corner');"
+    " const copy=document.querySelector('.sheet .ehc-copy');"
+    " if(!show || !card || !layout) return {missing:true, noHScroll:NOH()};"
+    " const cb=R('.sheet .ehc-card'), lb=layout.getBoundingClientRect();"
+    " const ct=card.getBoundingClientRect().top;"
+    " const ab=art?art.getBoundingClientRect():null, sb=stats?stats.getBoundingClientRect():null;"
+    " const cols=getComputedStyle(layout).gridTemplateColumns.split(' ').filter(Boolean).length;"
+    " return {missing:false, phone:innerWidth<=520,"
+    "   cols,"
+    "   card:cb, inside:INSIDE(show) && INSIDE(cb),"
+    "   framed:ct>=-1 && ct<=innerHeight*0.85,"
+    # The card is width-capped and centred, so compare it with the grid it sits in
+    # rather than with the viewport: the sheet adds its own padding.
+    "   cardFits:!!cb && cb.x>=lb.x-0.5 && cb.r<=lb.x+lb.width+0.5,"
+    "   centred:!!cb && Math.abs((cb.x+cb.w/2)-(lb.x+lb.width/2))<=2,"
+    "   bannerInside:INSIDE(R('.sheet .ehc-banner')),"
+    "   stripInside:INSIDE(R('.sheet .ehc-strip')),"
+    "   copyInside:INSIDE(R('.sheet .ehc-copy')),"
+    "   art:!!svg && svg.getBoundingClientRect().width>40,"
+    "   artFills:!!svg && !!ab && Math.abs(svg.getBoundingClientRect().width-ab.width)<=2,"
+    "   statsPos:stats?getComputedStyle(stats).position:null,"
+    "   statsCols:stats?getComputedStyle(stats).gridTemplateColumns.split(' ').filter(Boolean).length:0,"
+    # At phone width the gem readout becomes a strip along the bottom of the art
+    # window, still inside its rounded frame, and spans the five gems.
+    "   statsStacked:!!stats && getComputedStyle(stats).position==='relative',"
+    "   statsInside:!!ab && !!sb && sb.x>=ab.x-0.5 && sb.x+sb.width<=ab.x+ab.width+0.5"
+    "     && sb.y>=ab.y-0.5 && sb.y+sb.height<=ab.y+ab.height+0.5,"
+    # These boxes clip their overflow, so scrollWidth is the only way to see a
+    # child that is wider than the face it is painted in.
+    "   cardHScroll:card.scrollWidth<=card.clientWidth+1,"
+    "   copyHScroll:!!copy && copy.scrollWidth<=copy.clientWidth+1,"
+    "   sheets:document.querySelectorAll('.sheet').length,"
+    "   noHScroll:NOH()}; })()"
+)
+
+# The turtle guide ends in two fusion guardians, each carrying a chip row for all
+# eight bloodlines. The cards are wider than an element card (260px minimum), so
+# at phone width they are where a chip row or a note can push past the sheet.
+FUSION_FRAME_JS = (
+    "(() => {"
+    " const sec=document.querySelector('.sheet .spt-fusion');"
+    " if(!sec) return {scrolled:null, top:null};"
+    " let el=sec.parentElement, sc=null;"
+    " while(el && el!==document.body){"
+    "   const s=getComputedStyle(el);"
+    "   if(/(auto|scroll)/.test(s.overflowY) && el.scrollHeight>el.clientHeight+2){sc=el; break;}"
+    "   el=el.parentElement;"
+    " }"
+    " if(!sc) return {scrolled:null, top:null};"
+    " const b=sc.getBoundingClientRect();"
+    " sc.scrollTop=Math.max(0, sc.scrollTop+(sec.getBoundingClientRect().top-b.top)-10);"
+    " try{sc.scrollTo({top:sc.scrollTop, behavior:'instant'});}catch(e){}"
+    " return {scrolled:Math.round(sc.scrollTop), top:+sec.getBoundingClientRect().top.toFixed(1)};"
+    " })()"
+)
+
+FUSION_JS = (
+    "(() => {" + HELPERS +
+    " const sec=document.querySelector('.sheet .spt-fusion');"
+    " if(!sec) return {missing:true, noHScroll:NOH()};"
+    " const grid=sec.querySelector('.ap-grid');"
+    " const cards=[...sec.querySelectorAll('.spt-fusion-card')];"
+    " if(!cards.length) return {missing:true, noHScroll:NOH()};"
+    " const bs=cards.map(e=>e.getBoundingClientRect());"
+    " const chips=[...sec.querySelectorAll('.spt-fusion-card .family-chip-row')].map(e=>e.getBoundingClientRect());"
+    " const body=document.querySelector('.sheet-body')||document.querySelector('.sheet');"
+    " const bb=body?body.getBoundingClientRect():null;"
+    # The card face clips its children, so a long guardian name or note only
+    # shows up in scrollWidth or by escaping the card box.
+    " const texts=[...sec.querySelectorAll('.spt-fusion-card .ap-family b, .spt-fusion-card .ap-family small, .spt-fusion-card .ap-note, .spt-fusion-card .ap-effect')];"
+    " const textClipped=texts.filter(e=>e.scrollWidth>e.clientWidth+1);"
+    " const textOutside=texts.filter(e=>{const r=e.getBoundingClientRect();"
+    "   const c=e.closest('.spt-fusion-card').getBoundingClientRect();"
+    "   return r.left<c.left-0.5 || r.right>c.right+0.5;});"
+    " return {missing:false, cards:cards.length, phone:innerWidth<=520,"
+    "   cols:grid?getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length:0,"
+    "   cardW:bs.length?+bs[0].width.toFixed(1):null,"
+    "   allInside:ALL(bs), sectionInside:INSIDE(R('.sheet .spt-fusion')),"
+    "   chipsInside:ALL(chips),"
+    "   cardFitsBody:!!bb && bs.every(b=>b.x>=bb.x-0.5 && b.x+b.width<=bb.x+bb.width+0.5),"
+    "   bodyBox:bb?{x:+bb.x.toFixed(1), w:+bb.width.toFixed(1), r:+(bb.x+bb.width).toFixed(1)}:null,"
+    "   cardsBox:bs.length?{l:+Math.min(...bs.map(b=>b.x)).toFixed(1), r:+Math.max(...bs.map(b=>b.x+b.width)).toFixed(1)}:null,"
+    # Both rows clip their overflow, so a chip wider than the card only shows up
+    # in scrollWidth, not in the box it reports.
+    "   cardsNoHScroll:cards.every(c=>c.scrollWidth<=c.clientWidth+1),"
+    "   bodyHScroll:body?body.scrollWidth<=body.clientWidth+1:null,"
+    "   chipRows:chips.length,"
+    "   textClipped:textClipped.length,"
+    "   textOutside:textOutside.length,"
+    "   textSample:textClipped.slice(0,3).map(e=>(e.textContent||'').trim().slice(0,26)),"
+    "   art:sec.querySelectorAll('.spt-fusion-card .ap-portrait-art').length,"
+    "   sheets:document.querySelectorAll('.sheet').length, noHScroll:NOH()}; })()"
+)
+
+# The Animal Puffle encyclopedia is the widest grid in the wiki: at tablet width
+# it has to keep the two-column silhouette cards without clipping a guardian or
+# stage name, and without the page scrolling sideways.
+GUARDIAN_GRID_JS = (
+    "(() => {" + HELPERS +
+    " const sec=document.querySelector('.sheet .ap-tier');"
+    " if(!sec) return {missing:true, noHScroll:NOH()};"
+    " const grid=sec.querySelector('.ap-grid');"
+    " const cards=[...sec.querySelectorAll('.ap-card')];"
+    " if(!grid || !cards.length) return {missing:true, noHScroll:NOH()};"
+    " const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;"
+    # Buttons and small text clip their overflow, so scrollWidth is the only way
+    # to see a guardian name wider than the card face it is painted in.
+    " const text=[...sec.querySelectorAll('.ap-family b, .ap-family small, .ap-stage > span:not(.ap-orb-slot), .ap-note, .ap-effect')];"
+    " const clipped=text.filter(e=>e.scrollWidth>e.clientWidth+1);"
+    " const outside=text.filter(e=>{const r=e.getBoundingClientRect();"
+    "   const c=e.closest('.ap-card').getBoundingClientRect();"
+    "   return r.left<c.left-0.5 || r.right>c.right+0.5;});"
+    " const bs=cards.map(e=>e.getBoundingClientRect());"
+    " return {missing:false, cols, twoCols:cols===2, narrow:innerWidth<=900, tiny:innerWidth<=360, cards:cards.length,"
+    "   cardW:+bs[0].width.toFixed(1), allInside:ALL(bs), sectionInside:INSIDE(sec),"
+    "   textNodes:text.length, clipped:clipped.length,"
+    "   clippedSample:clipped.slice(0,3).map(e=>(e.textContent||'').trim().slice(0,26)),"
+    "   outside:outside.length,"
+    "   medals:sec.querySelectorAll('.ap-orb-slot .ap-orb-sil').length,"
+    "   sheets:document.querySelectorAll('.sheet').length, noHScroll:NOH()}; })()"
+)
+
+SUMMON_FLOW_JS = r"""
+(() => (async () => {
+ const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+ const out={};
+ const KEY='__SUMMON_KEY__';
+ const COVERS=__SUMMON_COVERS__;
+ const PRICE=__SUMMON_PRICE__;
+ if (typeof openSummonFlow!=='function' || typeof state!=='object') return {missingApi:true};
+ document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());
+ document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));
+ const snap={coins:state.coins, summons:state.stats.summons||0,
+   shinies:state.stats.shinies||0, activeId:state.activeId,
+   ids:state.sprites.map(s=>s.id),
+   pity:localStorage.getItem('sprite-hollow.summon-pity.v1'),
+   history:localStorage.getItem('sprite-hollow.summon-history.v1'),
+   covers:state.theme?state.theme.summonCovers:null};
+ window.__shSummon=snap;
+ state.coins=Math.max(state.coins, PRICE);
+ if(COVERS){
+   App.go('studio'); await wait(250);
+   if(typeof openStudioSheet==='function') openStudioSheet();
+   await wait(450);
+   let sw=document.querySelector('[data-toggle="summonCovers"]');
+   out.studioSwitch=!!sw;
+   out.studioBefore=!!(state.theme&&state.theme.summonCovers);
+   if(sw && state.theme.summonCovers!==true) sw.click();
+   await wait(300);
+   sw=document.querySelector('[data-toggle="summonCovers"]');
+   out.studioAfter=!!(state.theme&&state.theme.summonCovers);
+   out.studioOn=!!sw && sw.classList.contains('on');
+   document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());
+   document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));
+ } else if(state.theme) state.theme.summonCovers=false;
+ out.coversSetting=!!(state.theme&&state.theme.summonCovers);
+ App.go('summon');
+ await wait(400);
+ const quick=KEY==='omni'?document.querySelector('[data-summon-quick="omni"]'):null;
+ const banner=KEY==='astral'?document.querySelector('[data-summon-banner="astral"]'):null;
+ out.gate=KEY==='omni'?!!quick:!!banner;
+ if(quick) quick.click(); else if(banner) banner.click(); else openSummonFlow(KEY);
+ await wait(150);
+ const cinema=document.querySelector('.summon-cinema');
+ out.cinema=!!cinema;
+ out.banner=cinema?cinema.dataset.summonBanner:null;
+ out.orbs=cinema?cinema.querySelectorAll('.summon-orb').length:0;
+ const stage=cinema?cinema.querySelector('.summon-cinema-stage'):null;
+ out.stageLabel=stage?stage.getAttribute('aria-label'):null;
+ out.phaseAtTap=stage?Number(stage.dataset.phase||0):null;
+ out.phone=innerWidth<=599;
+ const t0=performance.now();
+ if(stage) stage.click();
+ let res=null, maxPhase=out.phaseAtTap||0;
+ for(let i=0;i<80;i++){res=document.querySelector('[data-summon-results]');
+   if(res) break;
+   const cur=document.querySelector('.summon-cinema-stage');
+   if(cur) maxPhase=Math.max(maxPhase, Number(cur.dataset.phase||0));
+   await wait(100);}
+ out.maxPhase=maxPhase;
+ out.skipMs=Math.round(performance.now()-t0);
+ out.results=!!res;
+ out.cinemaGone=!document.querySelector('.summon-cinema');
+ if(!res) return out;
+ const cards=[...res.querySelectorAll('[data-summon-result]')];
+ out.count=cards.length;
+ out.dataCount=Number(res.dataset.count||0);
+ out.mobile=res.classList.contains('is-mobile');
+ out.big=res.classList.contains('is-big');
+ for(let i=0;i<200;i++){
+   if(!res.querySelectorAll('[data-summon-art]:not([data-art-ready="1"])').length) break;
+   await wait(80);
+ }
+ out.pendingArt=res.querySelectorAll('[data-summon-art]:not([data-art-ready="1"])').length;
+ out.placeholders=res.querySelectorAll('.src-art-ph').length;
+ out.svgCards=res.querySelectorAll('.src-art svg').length;
+ out.revealAll=!!res.querySelector('[data-summon-reveal-all]');
+ const countCovered=()=>cards.filter(c=>{const cv=c.querySelector('.src-cover');
+   return !!cv && Number(getComputedStyle(cv).opacity)>0.01;}).length;
+ out.initialFaceUp=cards.filter(c=>c.dataset.revealed==='1').length;
+ out.initialCovered=countCovered();
+ if(COVERS){
+   const first=cards.find(c=>c.dataset.revealed==='0')||cards[0];
+   if(first) first.click();
+   await wait(600);
+   out.tapFaceUp=cards.filter(c=>c.dataset.revealed==='1').length;
+   out.tapCovered=countCovered();
+   out.tapPreview=!!document.querySelector('.summon-preview');
+   const all=res.querySelector('[data-summon-reveal-all]');
+   if(all) all.click();
+   for(let i=0;i<40;i++){
+     if(!cards.some(c=>c.dataset.revealed==='0')) break;
+     await wait(100);
+   }
+   await wait(450);
+   out.revealAllDone=!!all && all.classList.contains('is-done');
+   out.revealAllText=all?all.textContent.trim():null;
+ }
+ out.faceUp=cards.filter(c=>c.dataset.revealed==='1').length;
+ out.covered=countCovered();
+ out.filters=res.querySelectorAll('[data-summon-filter]').length;
+ out.sort=!!res.querySelector('[data-summon-sort]');
+ out.continueBtn=!!res.querySelector('[data-summon-continue]');
+ out.newSprites=state.sprites.filter(s=>!snap.ids.includes(s.id)).length;
+ out.coins=state.coins;
+ const grid=res.querySelector('.summon-result-grid');
+ const cardsBox=cards.map(c=>c.getBoundingClientRect());
+ const gb=grid?grid.getBoundingClientRect():null;
+ out.gridCols=grid?getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length:0;
+ out.gridInside=!!gb && gb.left>=-0.5 && gb.right<=innerWidth+0.5;
+ out.cardW=cardsBox.length?+cardsBox[0].width.toFixed(1):null;
+ out.allInside=cardsBox.length>0 && cardsBox.every(b=>b.left>=-0.5 && b.right<=innerWidth+0.5);
+ out.gridScroll=!!grid && grid.scrollWidth<=grid.clientWidth+2;
+ out.noHScroll=document.documentElement.scrollWidth<=document.documentElement.clientWidth;
+ return out;
+})())()
+"""
+
+SUMMON_CLEAR_JS = (
+    "(() => {"
+    " const snap=window.__shSummon;"
+    " if(!snap) return 'no-snapshot';"
+    " const res=document.querySelector('[data-summon-results]');"
+    " const closeBtn=res?res.querySelector('[data-close]'):null;"
+    " if(closeBtn) closeBtn.click();"
+    " document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));"
+    # Any overlay that outlived its close button has to go, or a later screen reads
+    # a stale copy of the page.
+    " document.querySelectorAll('.summon-results, .summon-cinema, .summon-preview').forEach(el=>{"
+    "   const ov=el.closest('.overlay'); if(ov) ov.remove();"
+    " });"
+    " const ids=new Set(snap.ids);"
+    " const before=state.sprites.length;"
+    " state.sprites=state.sprites.filter(s=>ids.has(s.id));"
+    " state.coins=snap.coins;"
+    " if(state.stats){ state.stats.summons=snap.summons; state.stats.shinies=snap.shinies; }"
+    " state.activeId=snap.activeId;"
+    " if(state.theme) state.theme.summonCovers=snap.covers;"
+    " try{ if(snap.pity==null) localStorage.removeItem('sprite-hollow.summon-pity.v1');"
+    "   else localStorage.setItem('sprite-hollow.summon-pity.v1', snap.pity); }catch(e){}"
+    " try{ if(snap.history==null) localStorage.removeItem('sprite-hollow.summon-history.v1');"
+    "   else localStorage.setItem('sprite-hollow.summon-history.v1', snap.history); }catch(e){}"
+    " if(typeof saveState==='function') saveState();"
+    " delete window.__shSummon;"
+    " if(typeof App!=='undefined') App.go('hollow');"
+    " return {removed:before-state.sprites.length, coins:state.coins};"
+    " })()"
+)
+
+def summon_flow_js(name):
+    key = 'omni' if name == 'omni' else 'astral'
+    price = 18000 if key == 'omni' else 7500
+    covers = 'true' if name == 'astralcovers' else 'false'
+    return (SUMMON_FLOW_JS.replace('__SUMMON_KEY__', key)
+            .replace('__SUMMON_COVERS__', covers)
+            .replace('__SUMMON_PRICE__', str(price)))
+
+
+# The seasonal bonus card on a sprite's detail sheet promises a jump straight to
+# the matching wardrobe set. Wear a known set, open the detail sheet, and the
+# card's button has to carry that set and its shelf -- then the wardrobe has to
+# open on the collection itself rather than the shelf's first set.
+SEASON_CARD_JS = (
+    "(() => (async () => {"
+    " const wait=(ms)=>new Promise(r=>setTimeout(r,ms));"
+    " const out={};"
+    " if (typeof openSpriteDetail!=='function' || typeof state!=='object'"
+    "   || typeof FASHION_COLLECTIONS==='undefined' || !FASHION_COLLECTIONS.length"
+    "   || typeof FASHION_TABS==='undefined' || !FASHION_TABS.length)"
+    "   return {missingApi:true};"
+    " document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
+    " document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));"
+    " const sprite=state.sprites.find(s=>s.id===state.activeId && s.stage!=='egg')"
+    "   || state.sprites.find(s=>s.stage!=='egg');"
+    " if(!sprite) return {missingSprite:true};"
+    " const tab=FASHION_TABS[0];"
+    " const set=FASHION_COLLECTIONS.find(c=>c.id===((tab.sets||[])[0])) || FASHION_COLLECTIONS[0];"
+    " out.sprite=sprite.id; out.set=set.id; out.setName=set.name; out.tab=tab.id;"
+    " window.__shSeasonCard={sprite:sprite.id, look:sprite.wardrobeLook||null};"
+    # Put the set on first: the card is about the look the sprite is wearing.
+    " sprite.wardrobeLook={ setId:set.id };"
+    " openSpriteDetail(sprite.id);"
+    " for(let i=0;i<60;i++){ if(document.querySelector('.wd-season-card [data-wardrobe-open]')) break; await wait(100);}"
+    " const card=document.querySelector('.wd-season-card');"
+    " out.card=!!card;"
+    " const link=card?card.querySelector('[data-wardrobe-open]'):null;"
+    " out.link=!!link;"
+    " out.linkSet=link?link.dataset.wardrobeSet:null;"
+    " out.linkTab=link?link.dataset.wardrobeTab:null;"
+    " out.linkSprite=link?link.dataset.spriteId:null;"
+    " out.label=link?link.textContent.trim():null;"
+    " if(link) link.click();"
+    " for(let i=0;i<60;i++){ if(document.querySelector('[data-wardrobe-body] .wd-detail')) break; await wait(100);}"
+    " const body=document.querySelector('[data-wardrobe-body]');"
+    " out.wardrobe=!!body;"
+    " const detail=body?body.querySelector('.wd-detail'):null;"
+    " out.detail=!!detail;"
+    " out.head=detail?((detail.querySelector('.wd-detail-head b')||{}).textContent||'').trim():null;"
+    " out.preview=((body||document).querySelector('.wd-preview-label b')||{}).textContent||null;"
+    " out.back=!!(body && body.querySelector('[data-wd-nav=\"outfits\"]'));"
+    " const strip=body?body.querySelector('[data-wd-tabs]'):null;"
+    " const next=body?body.querySelector('[data-wd-tabs-next]'):null;"
+    " out.chevron=!!(strip && next);"
+    " if(strip && next){"
+    "   const hidden=()=>next.classList.contains('is-hidden');"
+    "   out.chevronOverflow=strip.scrollWidth>strip.clientWidth+2;"
+    "   out.chevronStartVisible=!hidden() && getComputedStyle(next).visibility!=='hidden';"
+    "   const start=strip.scrollLeft; out.chevronStartLeft=Math.round(start);"
+    "   if(out.chevronOverflow){"
+    "     for(let attempt=0;attempt<3 && strip.scrollLeft<=start+1;attempt+=1){"
+    "       next.click();"
+    "       for(let i=0;i<20 && strip.scrollLeft<=start+1;i++){ await wait(100); }"
+    "     }"
+    "     out.chevronScrolled=strip.scrollLeft>start+1;"
+    "     out.chevronClickedLeft=Math.round(strip.scrollLeft);"
+    "     for(let i=0;i<40;i++){"
+    "       const remaining=strip.scrollWidth-strip.clientWidth-strip.scrollLeft;"
+    "       if(remaining<=2) break;"
+    "       next.click(); await wait(250);"
+    "     }"
+    "     await wait(220);"
+    "     out.chevronRemaining=Math.round(strip.scrollWidth-strip.clientWidth-strip.scrollLeft);"
+    "     out.chevronAtEnd=out.chevronRemaining<=2;"
+    "   } else {"
+    "     out.chevronScrolled=false;"
+    "     out.chevronClickedLeft=Math.round(strip.scrollLeft);"
+    "     out.chevronRemaining=Math.round(strip.scrollWidth-strip.clientWidth-strip.scrollLeft);"
+    "     out.chevronAtEnd=true;"
+    "   }"
+    "   out.chevronEndHidden=hidden();"
+    "   out.chevronEndVisibility=getComputedStyle(next).visibility;"
+    " }"
+    " out.pieces=detail?detail.querySelectorAll('.wd-pieces li').length:0;"
+    " out.setPieces=set.sprite.length+set.puffle.length;"
+    " out.sheets=document.querySelectorAll('.sheet').length;"
+    " return out;"
+    " })())()"
+)
+
+SEASON_CARD_CLEAR_JS = (
+    "(() => {"
+    " const snap=window.__shSeasonCard;"
+    " const sprite=snap && typeof state==='object' ? state.sprites.find(s=>s.id===snap.sprite) : null;"
+    " if(sprite) sprite.wardrobeLook=snap.look;"
+    " document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
+    " document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));"
+    " document.querySelectorAll('[data-wardrobe-body]').forEach(el=>{"
+    "   const ov=el.closest('.overlay'); if(ov) ov.remove();"
+    " });"
+    " if(typeof saveState==='function') saveState();"
+    " delete window.__shSeasonCard;"
+    " if(typeof App!=='undefined') App.go('hollow');"
+    " return {restored: !sprite || sprite.wardrobeLook===snap.look};"
+    " })()"
+)
+
+# The detail sheet's seasonal card and the wardrobe's seasonal banner are built
+# from the same shelf table. Drive the current-season, off-season and mixed-look
+# states, compare what both screens print, and check each state's live flag.
+SEASON_MODS_JS = (
+    "(() => (async () => {"
+    " const wait=(ms)=>new Promise(r=>setTimeout(r,ms));"
+    " const norm=(t)=>String(t||'').replace(/\\s+/g,' ').trim();"
+    " const readMods=(root)=>root?[...root.querySelectorAll('[data-wd-season-mod]')].map(e=>({"
+    "   kind:e.dataset.wdSeasonMod, active:e.dataset.wdActive==='true', text:norm(e.textContent)"
+    " })):[];"
+    " const MODE='__MODE__';"
+    " const out={mode:MODE};"
+    " if (typeof openSpriteDetail!=='function' || typeof state!=='object'"
+    "   || typeof FASHION_TABS==='undefined' || typeof FASHION_COLLECTIONS==='undefined'"
+    "   || typeof seasonOf!=='function' || typeof fashionMixInfo!=='function') return {missingApi:true};"
+    " const season=seasonOf().key;"
+    " let tab=null, set=null, mixPieces=null, mixPuffle=null;"
+    " if(MODE==='offseason'){"
+    "   tab=FASHION_TABS.find(t=>t.id!==season && ['spring','summer','autumn','winter'].includes(t.id));"
+    "   if(!tab) return {skipped:true, season};"
+    "   set=FASHION_COLLECTIONS.find(c=>(tab.sets||[]).includes(c.id));"
+    "   if(!set) return {skipped:true, season, tab:tab.id};"
+    "   out.tab=(typeof fashionTabForSet==='function' && fashionTabForSet(set)) || tab.id;"
+    "   out.set=set.id; out.setName=set.name;"
+    " } else if(MODE==='mixed'){"
+    "   tab=FASHION_TABS.find(t=>t.id===season);"
+    "   if(!tab) return {skipped:true, season};"
+    "   const base=FASHION_COLLECTIONS.filter(c=>(tab.sets||[]).includes(c.id));"
+    "   if(!base.length) return {skipped:true, season, tab:tab.id};"
+    "   let pick=null;"
+    "   for(const a of base){ for(const b of base){ if(a.id===b.id) continue;"
+    "     const sp=a.sprite.concat(b.sprite.slice(0,1)); const pf=a.puffle.concat(b.puffle.slice(0,1));"
+    "     const info=fashionMixInfo(sp,pf);"
+    "     if(info.score>=FASHION_MIX_HARMONY && info.season && info.season.toLowerCase()===season){ pick={sprite:sp,puffle:pf}; break; } }"
+    "     if(pick) break; }"
+    "   if(!pick){ const a=base[0]; pick={sprite:a.sprite.slice(), puffle:a.puffle.slice()}; }"
+    "   mixPieces=pick.sprite; mixPuffle=pick.puffle;"
+    "   const info=fashionMixInfo(mixPieces,mixPuffle);"
+    "   out.tab=season; out.set='mixed'; out.setName='Mixed look'; out.mixScore=info.score; out.mixSeason=info.season;"
+    "   if(info.score<FASHION_MIX_HARMONY || !info.season) return {skipped:true, reason:'mix did not harmonise', season, score:info.score};"
+    " } else if(MODE==='puffle'){"
+    "   tab=FASHION_TABS.find(t=>t.id===season);"
+    "   if(!tab) return {skipped:true, season};"
+    "   set=FASHION_COLLECTIONS.find(c=>(tab.sets||[]).includes(c.id));"
+    "   if(!set) return {skipped:true, season, tab:tab.id};"
+    "   out.tab=tab.id; out.set=set.id; out.setName=set.name;"
+    " } else {"
+    "   tab=FASHION_TABS.find(t=>t.id===season);"
+    "   if(!tab) return {skipped:true, season};"
+    "   set=FASHION_COLLECTIONS.find(c=>(tab.sets||[]).includes(c.id));"
+    "   if(!set) return {skipped:true, season, tab:tab.id};"
+    "   out.tab=tab.id; out.set=set.id; out.setName=set.name;"
+    " }"
+    " out.tabName=(FASHION_TABS.find(t=>t.id===out.tab)||{}).name||null;"
+    " document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
+    " document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));"
+    " const sprite=state.sprites.find(s=>s.id===state.activeId && s.stage!=='egg')"
+    "   || state.sprites.find(s=>s.stage!=='egg');"
+    " if(!sprite) return {missingSprite:true};"
+    " window.__shSeasonMods={sprite:sprite.id, look:sprite.wardrobeLook||null, puffle:sprite.puffleWardrobeLook||null};"
+    " if(MODE==='puffle'){"
+    "   sprite.wardrobeLook=null;"
+    "   sprite.puffleWardrobeLook={setId:set.id};"
+    "   openWardrobeSheet({tab:tab.id});"
+    "   for(let i=0;i<60;i++){ if(document.querySelector('[data-wardrobe-body] .wd-bonus')) break; await wait(100);}"
+    "   const wbody=document.querySelector('[data-wardrobe-body]');"
+    "   out.wardrobe=!!wbody; if(!wbody) return out;"
+    "   const bonus=wbody.querySelector('.wd-bonus'); out.bonus=!!bonus;"
+    "   if(!bonus) return out;"
+    "   out.wardrobeLive=bonus.classList.contains('is-live') && /active/.test((bonus.querySelector('b')||{}).textContent||'');"
+    "   out.wardrobeHead=((bonus.querySelector('b')||{}).textContent||'').trim();"
+    "   out.wardrobeNote=((bonus.querySelector('small')||{}).textContent||'').trim();"
+    "   out.bannerMods=readMods(bonus);"
+    "   const item=wbody.querySelector('[data-wd-card=\"'+set.id+'\"]');"
+    "   out.itemCard=!!item;"
+    "   out.itemLabel=item?((item.querySelector('.wd-badge')||{}).textContent||'').trim():null;"
+    "   out.itemMods=readMods(item);"
+    "   const on=wbody.querySelector('.wd-tab.on');"
+    "   out.wardrobeShelf=on?on.dataset.wdTab:null;"
+    "   out.sheets=document.querySelectorAll('.sheet').length;"
+    "   return out;"
+    " }"
+    " sprite.wardrobeLook=MODE==='mixed' ? {setId:'mixed', pieces:mixPieces, name:'Mixed look'} : {setId:set.id};"
+    " if(MODE==='mixed') sprite.puffleWardrobeLook={setId:'mixed', pieces:mixPuffle};"
+    " openSpriteDetail(sprite.id);"
+    " for(let i=0;i<60;i++){ if(document.querySelector('.wd-season-card')) break; await wait(100);}"
+    " const card=document.querySelector('.wd-season-card');"
+    " out.card=!!card;"
+    " if(!card) return out;"
+    " const statusEl=card.querySelector('.between .chip');"
+    " out.status=statusEl?statusEl.textContent.trim():null;"
+    " out.detailLive=!!out.status && /active/.test(out.status);"
+    " out.detailChips=[...card.querySelectorAll('.chip')].map(c=>c.textContent.trim()).filter(t=>/[+-]\\d+\\s*%/.test(t)).map(norm);"
+    " const link=card.querySelector('[data-wardrobe-open]');"
+    " out.link=!!link;"
+    " out.linkTab=link?(link.dataset.wardrobeTab||null):null;"
+    " out.linkSet=link?(link.dataset.wardrobeSet||null):null;"
+    " if(link) link.click();"
+    " for(let i=0;i<60;i++){ if(document.querySelector('[data-wardrobe-body] .wd-detail, [data-wardrobe-body] .wd-bonus')) break; await wait(100);}"
+    " const wbody=document.querySelector('[data-wardrobe-body]');"
+    " out.wardrobe=!!wbody;"
+    " out.detailMods=wbody?readMods(wbody.querySelector('.wd-detail')):[];"
+    " const back=wbody?wbody.querySelector('[data-wd-nav=outfits]'):null;"
+    " out.back=!!back;"
+    " const openHead=wbody?wbody.querySelector('.wd-detail-head b'):null;"
+    " out.openHead=openHead?openHead.textContent.trim():null;"
+    " if(back) back.click();"
+    " for(let i=0;i<40;i++){ if(wbody && wbody.querySelector('.wd-bonus')) break; await wait(100);}"
+    " const bonus=wbody?wbody.querySelector('.wd-bonus'):null;"
+    " out.bonus=!!bonus;"
+    " if(!bonus) return out;"
+    " out.wardrobeLive=bonus.classList.contains('is-live') && /active/.test((bonus.querySelector('b')||{}).textContent||'');"
+    " out.wardrobeHead=((bonus.querySelector('b')||{}).textContent||'').trim();"
+    " out.wardrobeNote=((bonus.querySelector('small')||{}).textContent||'').trim();"
+    " out.bannerMods=readMods(bonus);"
+    " out.wardrobeChips=[...bonus.querySelectorAll('span')].map(s=>norm(s.textContent));"
+    " const on=wbody?wbody.querySelector('.wd-tab.on'):null;"
+    " out.wardrobeShelf=on?on.dataset.wdTab:null;"
+    " out.sheets=document.querySelectorAll('.sheet').length;"
+    " return out;"
+    " })())()"
+)
+
+SEASON_STATE_MODES = {'seasonmods': 'current', 'seasonoff': 'offseason', 'seasonmix': 'mixed', 'seasonpuffle': 'puffle'}
+
+
+def season_state_js(name):
+    return SEASON_MODS_JS.replace('__MODE__', SEASON_STATE_MODES[name])
+
+
+SEASON_MODS_CLEAR_JS = (
+    "(() => {"
+    " const snap=window.__shSeasonMods;"
+    " const sprite=snap && typeof state==='object' ? state.sprites.find(s=>s.id===snap.sprite) : null;"
+    " if(sprite){ sprite.wardrobeLook=snap.look; sprite.puffleWardrobeLook=snap.puffle; }"
+    " document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
+    " document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));"
+    " document.querySelectorAll('[data-wardrobe-body]').forEach(el=>{"
+    "   const ov=el.closest('.overlay'); if(ov) ov.remove();"
+    " });"
+    " if(typeof saveState==='function') saveState();"
+    " delete window.__shSeasonMods;"
+    " if(typeof App!=='undefined') App.go('hollow');"
+    " return {restored: !sprite || sprite.wardrobeLook===snap.look};"
+    " })()"
+)
+
+# The seasonal card has to be a real route to wearing a set: open the wardrobe
+# from the card, pick the collection it opens, wear it with the wardrobe's own
+# button, then come back to the detail card and check the bonus went live.
+SEASON_WEAR_JS = (
+    "(() => (async () => {"
+    " const wait=(ms)=>new Promise(r=>setTimeout(r,ms));"
+    " const norm=(t)=>String(t||'').replace(/\\s+/g,' ').trim();"
+    " const readMods=(root)=>root?[...root.querySelectorAll('[data-wd-season-mod]')].map(e=>({"
+    "   kind:e.dataset.wdSeasonMod, active:e.dataset.wdActive==='true', text:norm(e.textContent)"
+    " })):[];"
+    " const out={mode:'wear'};"
+    " if (typeof openSpriteDetail!=='function' || typeof state!=='object'"
+    "   || typeof FASHION_TABS==='undefined' || typeof FASHION_COLLECTIONS==='undefined'"
+    "   || typeof seasonOf!=='function') return {missingApi:true};"
+    " const season=seasonOf().key;"
+    " const tab=FASHION_TABS.find(t=>t.id===season);"
+    " if(!tab) return {skipped:true, season};"
+    " const candidates=(tab.sets||[]).map(id=>FASHION_COLLECTIONS.find(c=>c.id===id)).filter(Boolean);"
+    " const unlocked=candidates.filter(c=>typeof wardrobeSetUnlocked!=='function'||wardrobeSetUnlocked(c));"
+    " const set=unlocked[0]||candidates[0];"
+    " if(!set) return {skipped:true, season, tab:tab.id};"
+    " out.season=season; out.tab=tab.id; out.tabName=tab.name;"
+    " out.set=set.id; out.setName=set.name; out.unlocked=!!unlocked.length;"
+    " out.shelfChips=(tab.bonuses||[]).map(norm);"
+    " document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
+    " document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));"
+    " document.querySelectorAll('[data-wardrobe-body]').forEach(el=>{"
+    "   const ov=el.closest('.overlay'); if(ov) ov.remove();"
+    " });"
+    " const sprite=state.sprites.find(s=>s.id===state.activeId && s.stage!=='egg')"
+    "   || state.sprites.find(s=>s.stage!=='egg');"
+    " if(!sprite) return {missingSprite:true};"
+    " window.__shSeasonWear={sprite:sprite.id, look:sprite.wardrobeLook||null, puffle:sprite.puffleWardrobeLook||null};"
+    " sprite.wardrobeLook=null; sprite.puffleWardrobeLook=null;"
+    " openSpriteDetail(sprite.id);"
+    " for(let i=0;i<60;i++){ if(document.querySelector('.wd-season-card')) break; await wait(100);}"
+    " const card=document.querySelector('.wd-season-card');"
+    " out.card=!!card; if(!card) return out;"
+    " const statusOf=(c)=>{ const el=c&&c.querySelector('.between .chip'); return el?el.textContent.trim():null; };"
+    " const chipsOf=(root)=>[...root.querySelectorAll('.chip')].map(c=>c.textContent.trim()).filter(t=>/[+-]\\d+\\s*%/.test(t)).map(norm);"
+    " out.beforeStatus=statusOf(card); out.beforeLive=/active/.test(out.beforeStatus||'');"
+    " out.beforeChips=chipsOf(card);"
+    " const link=card.querySelector('[data-wardrobe-open]');"
+    " out.linkTab=link?(link.dataset.wardrobeTab||null):null;"
+    " out.linkSet=link?(link.dataset.wardrobeSet||null):null;"
+    " if(link) link.click();"
+    " for(let i=0;i<60;i++){ if(document.querySelector('[data-wardrobe-body] .wd-item, [data-wardrobe-body] .wd-detail')) break; await wait(100);}"
+    " const wbody=document.querySelector('[data-wardrobe-body]');"
+    " out.wardrobe=!!wbody; if(!wbody) return out;"
+    " const on=wbody.querySelector('.wd-tab.on');"
+    " out.wardrobeShelf=on?on.dataset.wdTab:null;"
+    " const item=wbody.querySelector('[data-wd-card=\"'+set.id+'\"]');"
+    " out.setCard=!!item;"
+    " if(item) item.click();"
+    " for(let i=0;i<40;i++){ if(wbody.querySelector('.wd-detail')) break; await wait(100);}"
+    " const detail=wbody.querySelector('.wd-detail'); out.setDetail=!!detail;"
+    " const wearBtn=detail?detail.querySelector('[data-wd-wear=\"both\"]'):null;"
+    " out.wearButton=!!wearBtn;"
+    " if(wearBtn) wearBtn.click();"
+    " for(let i=0;i<40;i++){ if(sprite.wardrobeLook && sprite.wardrobeLook.setId===set.id) break; await wait(100);}"
+    " out.worn=!!(sprite.wardrobeLook && sprite.wardrobeLook.setId===set.id);"
+    " const back=wbody.querySelector('[data-wd-nav=outfits]'); if(back) back.click();"
+    " for(let i=0;i<40;i++){ if(wbody.querySelector('.wd-bonus')) break; await wait(100);}"
+    " const bonus=wbody.querySelector('.wd-bonus'); out.wardrobeBonus=!!bonus;"
+    " out.wardrobeLive=!!bonus && bonus.classList.contains('is-live') && /active/.test((bonus.querySelector('b')||{}).textContent||'');"
+    " out.wardrobeMods=readMods(bonus);"
+    " out.wardrobeChips=bonus?[...bonus.querySelectorAll('span')].map(s=>norm(s.textContent)):[];"
+    " out.wardrobeNote=bonus?((bonus.querySelector('small')||{}).textContent||'').trim():null;"
+    " document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
+    " openSpriteDetail(sprite.id);"
+    " for(let i=0;i<60;i++){ if(document.querySelector('.wd-season-card')) break; await wait(100);}"
+    " const after=document.querySelector('.wd-season-card');"
+    " out.afterCard=!!after;"
+    " if(after){"
+    "   out.afterStatus=statusOf(after); out.afterLive=/active/.test(out.afterStatus||'');"
+    "   out.afterLiveClass=after.classList.contains('is-live');"
+    "   out.afterChips=chipsOf(after);"
+    "   const worn=after.querySelector('.row b'); out.afterWorn=worn?worn.textContent.trim():null;"
+    " }"
+    " out.sheets=document.querySelectorAll('.sheet').length;"
+    " return out;"
+    " })())()"
+)
+
+SEASON_WEAR_CLEAR_JS = (
+    "(() => {"
+    " const snap=window.__shSeasonWear;"
+    " const sprite=snap && typeof state==='object' ? state.sprites.find(s=>s.id===snap.sprite) : null;"
+    " if(sprite){ sprite.wardrobeLook=snap.look; sprite.puffleWardrobeLook=snap.puffle; }"
+    " document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
+    " document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));"
+    " document.querySelectorAll('[data-wardrobe-body]').forEach(el=>{"
+    "   const ov=el.closest('.overlay'); if(ov) ov.remove();"
+    " });"
+    " if(typeof saveState==='function') saveState();"
+    " delete window.__shSeasonWear;"
+    " if(typeof App!=='undefined') App.go('hollow');"
+    " return {restored: !sprite || sprite.wardrobeLook===snap.look};"
+        " })()"
+)
+
+# A saved mixed look is worn as a pair even when it has no Pufflea pieces.
+# Applying one has to replace the companion's old collection instead of leaving
+# it half dressed from the previous look. Drive the real Looks-tab Apply button.
+SAVED_MIXED_LOOK_JS = (
+    "(() => (async () => {"
+    " const wait=(ms)=>new Promise(r=>setTimeout(r,ms));"
+    " const clone=(v)=>v?JSON.parse(JSON.stringify(v)):null;"
+    " const SNAP_KEY='sprite-hollow.smoke.saved-mixed-look';"
+    " const out={mode:'saved-mixed-look'};"
+    " if (typeof openWardrobeSheet!=='function' || typeof Actions!=='object'"
+    "   || !Actions.wearLook || !Actions.saveLook || !Actions.applyLook"
+    "   || typeof state!=='object') return {missingApi:true};"
+    " document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
+    " document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));"
+    " document.querySelectorAll('[data-wardrobe-body]').forEach(el=>{"
+    "   const ov=el.closest('.overlay'); if(ov) ov.remove();"
+    " });"
+    " const sprite=state.sprites.find(s=>s.id===state.activeId && s.stage!=='egg')"
+    "   || state.sprites.find(s=>s.stage!=='egg');"
+    " if(!sprite) return {missingSprite:true};"
+    " out.spriteId=sprite.id;"
+    " const set=(typeof FASHION_COLLECTIONS!=='undefined' && FASHION_COLLECTIONS[0])||null;"
+    " const spritePiece=set&&set.sprite&&set.sprite[0] ? set.sprite[0] : 'Smoke sprite piece';"
+    " const pufflePiece=set&&set.puffle&&set.puffle[0] ? set.puffle[0] : 'Smoke old Pufflea piece';"
+    " const oldSetId=set?set.id:'smoke-old';"
+    " window.__shSavedLook={sprite:sprite.id, look:clone(sprite.wardrobeLook),"
+    "   puffle:clone(sprite.puffleWardrobeLook), outfit:sprite.outfit||null,"
+    "   puffleOutfit:sprite.puffleOutfit||null, looks:clone(state.looks||[]),"
+    "   clothes:clone(state.customClothes||[])};"
+    " try{localStorage.setItem(SNAP_KEY, JSON.stringify(window.__shSavedLook));}catch(e){}"
+    " const old=Actions.wearLook({spriteId:sprite.id, target:'both',"
+    "   name:'Smoke old pair', setId:oldSetId, style:'cape', pattern:'plain',"
+    "   primary:'#123456', secondary:'#654321', effects:[],"
+    "   pieces:[spritePiece],"
+    "   puffle:{setId:oldSetId, name:'Smoke old Pufflea', style:'cape',"
+    "     pattern:'plain', primary:'#654321', secondary:'#123456', effects:[],"
+    "     pieces:[pufflePiece]}});"
+    " out.oldWear=!!old && old.ok;"
+    " const oldPuffle=clone(sprite.puffleWardrobeLook);"
+    " const oldPuffleOutfit=sprite.puffleOutfit||null;"
+    " out.oldPuffleId=oldPuffle?oldPuffle.setId:null;"
+    " out.oldPufflePieces=oldPuffle&&Array.isArray(oldPuffle.pieces)?oldPuffle.pieces.slice():[];"
+    " const saved=Actions.saveLook({spriteId:sprite.id, name:'Smoke mixed no Pufflea',"
+    "   setId:'mixed', style:'cape', pattern:'plain',"
+    "   colors:{primary:'#8b7bff', secondary:'#ffd166', glow:'#bde8ff', particle:'#ffe58a'},"
+    "   effects:['sparkle'], pieces:[spritePiece], puffle:null});"
+    " out.saved=!!saved && saved.ok;"
+    " if(!out.saved) return out;"
+    " out.lookId=saved.look.id; out.lookPuffle=saved.look.puffle;"
+    " out.spritePiece=spritePiece;"
+    " out.savedPieces=Array.isArray(saved.look.pieces)?saved.look.pieces.slice():[];"
+    " window.__shSavedLook.lookId=saved.look.id; window.__shSavedLook.spriteId=sprite.id;"
+    " window.__shSavedLook.spritePiece=spritePiece;"
+    " try{localStorage.setItem(SNAP_KEY, JSON.stringify(window.__shSavedLook));}catch(e){}"
+    " openWardrobeSheet({spriteId:sprite.id});"
+    " await wait(450);"
+    " const body=document.querySelector('[data-wardrobe-body]');"
+    " out.wardrobe=!!body; if(!body) return out;"
+    " const looksNav=body.querySelector('[data-wd-nav=looks]');"
+    " out.looksNav=!!looksNav; if(looksNav) looksNav.click();"
+    " await wait(250);"
+    " const applyBtn=[...body.querySelectorAll('[data-wd-apply]')]"
+    "   .find(b=>b.dataset.wdApply===saved.look.id)||null;"
+    " out.applyButton=!!applyBtn; if(applyBtn) applyBtn.click();"
+    " await wait(350);"
+    " out.spriteLook=clone(sprite.wardrobeLook);"
+    " out.newPuffle=clone(sprite.puffleWardrobeLook);"
+    " out.oldPuffleOutfit=oldPuffleOutfit; out.newPuffleOutfit=sprite.puffleOutfit||null;"
+    " out.puffleReplaced=!!sprite.puffleOutfit && sprite.puffleOutfit!==oldPuffleOutfit;"
+    " out.newPufflePieces=out.newPuffle&&Array.isArray(out.newPuffle.pieces)?out.newPuffle.pieces.slice():null;"
+    " out.newPufflePieceCount=Array.isArray(out.newPufflePieces)?out.newPufflePieces.length:null;"
+    " out.oldPiecesGone=!out.newPufflePieces || !out.newPufflePieces.includes(pufflePiece);"
+    " out.spriteLookMixed=!!(sprite.wardrobeLook && sprite.wardrobeLook.setId==='mixed'"
+    "   && Array.isArray(sprite.wardrobeLook.pieces) && sprite.wardrobeLook.pieces.includes(spritePiece));"
+    " out.puffleLookMixed=!!(sprite.puffleWardrobeLook && sprite.puffleWardrobeLook.setId==='mixed');"
+    " out.sheets=document.querySelectorAll('.sheet').length;"
+    # Flush the applied look before the Python side reloads the page; the normal
+    # commit save is debounced, and a reload must not race that timer.
+    " if(typeof saveState==='function') saveState(true);"
+    " return out;"
+    " })())()"
+)
+
+# After applying the Sprite-only mixed look, the Python side reloads the page
+# and this probe reads the restored save. It is the regression that proves the
+# pair survives an app restart, not just the in-memory Apply click.
+SAVED_MIXED_LOOK_RELOAD_JS = (
+    "(() => {"
+    " const SNAP_KEY='sprite-hollow.smoke.saved-mixed-look';"
+    " let snap=null;"
+    " try{ const raw=localStorage.getItem(SNAP_KEY); snap=raw?JSON.parse(raw):null; }catch(e){}"
+    " if(!snap) return {missingSnapshot:true};"
+    " const sprite=typeof state==='object' ? state.sprites.find(s=>s.id===snap.spriteId) : null;"
+    " if(!sprite) return {missingSprite:true, snapshot:!!snap};"
+    " const puffle=sprite.puffleWardrobeLook||null;"
+    " const look=(state.looks||[]).find(entry=>entry.id===snap.lookId)||null;"
+    " const spritePieces=sprite.wardrobeLook&&Array.isArray(sprite.wardrobeLook.pieces)?sprite.wardrobeLook.pieces:[];"
+    " const pufflePieces=puffle&&Array.isArray(puffle.pieces)?puffle.pieces:[];"
+    " return {loaded:true, savedAt:Number(state.savedAt)||0,"
+    "   spriteLookMixed:!!(sprite.wardrobeLook&&sprite.wardrobeLook.setId==='mixed'"
+    "     && spritePieces.includes(snap.spritePiece)),"
+    "   spritePieces,spritePiece:snap.spritePiece,"
+    "   puffleLookMixed:!!(puffle&&puffle.setId==='mixed'),"
+    "   pufflePieces:pufflePieces.slice(),pufflePieceCount:pufflePieces.length,"
+    "   puffleOutfit:sprite.puffleOutfit||null,"
+    "   pufflePaired:!!(sprite.puffleOutfit&&puffle&&puffle.setId==='mixed'),"
+    "   lookPresent:!!look,lookPuffle:look?look.puffle:null,"
+    "   lookPieces:look&&Array.isArray(look.pieces)?look.pieces.slice():[]};"
+    " })()"
+)
+
+SAVED_MIXED_LOOK_CLEAR_JS = (
+    "(() => {"
+    " const SNAP_KEY='sprite-hollow.smoke.saved-mixed-look';"
+    " let snap=window.__shSavedLook;"
+    " if(!snap){ try{ const raw=localStorage.getItem(SNAP_KEY); snap=raw?JSON.parse(raw):null; }catch(e){} }"
+    " const sprite=snap && typeof state==='object' ? state.sprites.find(s=>s.id===snap.sprite) : null;"
+    " if(sprite){"
+    "   sprite.wardrobeLook=snap.look; sprite.puffleWardrobeLook=snap.puffle;"
+    "   sprite.outfit=snap.outfit; sprite.puffleOutfit=snap.puffleOutfit;"
+    " }"
+    " if(snap && Array.isArray(state.looks)) state.looks=snap.looks;"
+    " if(snap && Array.isArray(state.customClothes)) state.customClothes=snap.clothes;"
+    " document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
+    " document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));"
+    " document.querySelectorAll('[data-wardrobe-body]').forEach(el=>{"
+    "   const ov=el.closest('.overlay'); if(ov) ov.remove();"
+    " });"
+    " try{localStorage.removeItem(SNAP_KEY);}catch(e){}"
+    " if(typeof saveState==='function') saveState(true);"
+    " delete window.__shSavedLook;"
+    " if(typeof App!=='undefined') App.go('hollow');"
+    " return {restored: !!sprite && sprite.wardrobeLook===snap.look"
+    "   && sprite.puffleWardrobeLook===snap.puffle};"
+    " })()"
 )
 
 COLLECTION_JS = (
@@ -246,15 +1120,193 @@ COLLECTION_JS = (
     " allInside:ALL(bs), noHScroll:NOH()}; })()"
 )
 
+# Every themed species names its own Puffle style. If the Collection falls back
+# to the common style, a themed card paints the wrong badge (and wrong eyes).
+# This walks every themed element, then checks the unthemed and explicit cases.
+BADGES_JS = (
+    "(() => {"
+    " const out={themed:0, mismatched:[], fallback:[], missing:[]};"
+    " if(typeof ELEMENTS==='undefined' || typeof puffleVariantOf!=='function'"
+    "   || typeof puffleVariantBadge!=='function') return {missingApi:true};"
+    " const keys=Object.keys(ELEMENTS).filter(k=>ELEMENTS[k] && ELEMENTS[k].puffleStyle);"
+    " out.themed=keys.length;"
+    " keys.forEach(k=>{"
+    "   const style=ELEMENTS[k].puffleStyle;"
+    "   const sample={element:k};"
+    "   const got=puffleVariantOf(sample);"
+    "   const badge=puffleVariantBadge(sample);"
+    "   if(got!==style) out.mismatched.push(k+':'+got);"
+    "   if(got==='common'||badge.indexOf('data-variant-badge=\"common\"')>=0) out.fallback.push(k);"
+    "   if(!badge||badge.indexOf('data-variant-badge=\"'+style+'\"')<0) out.missing.push(k);"
+    " });"
+    " const plain=Object.keys(ELEMENTS).find(k=>ELEMENTS[k] && !ELEMENTS[k].puffleStyle);"
+    " if(plain){"
+    "   const got=puffleVariantOf({element:plain});"
+    "   const badge=puffleVariantBadge({element:plain});"
+    "   out.plain={key:plain, style:got, badge:badge};"
+    "   if(got!==''||badge!=='') out.fallback.push('plain:'+plain);"
+    " }"
+    " const explicit=puffleVariantOf({element:plain, puffleVariant:'moonlight'});"
+    " const explicitBadge=puffleVariantBadge({element:plain, puffleVariant:'moonlight'});"
+    " out.explicit={style:explicit, hasBadge:explicitBadge.indexOf('data-variant-badge=\"moonlight\"')>=0};"
+    " if(explicit!=='moonlight'||!out.explicit.hasBadge) out.mismatched.push('explicit:moonlight');"
+    " return out; })()"
+)
+
+# Surprise me has to return a cross-collection mix at or above the harmony bar,
+# and the builder has to name the seasonal/palette theme it chose. Roll three
+# times through the real button so a lucky first result cannot hide a failure.
+SURPRISE_JS = (
+    "(() => (async () => {"
+    " const wait=(ms)=>new Promise(r=>setTimeout(r,ms));"
+    " const out={rolls:[], missing:null};"
+    " if(typeof openWardrobeSheet!=='function' || typeof fashionMixInfo!=='function'"
+    "   || typeof FASHION_MIX_HARMONY==='undefined') return {missingApi:true};"
+    " document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
+    " document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));"
+    " if(!openWardrobeSheet({})) return {noWardrobe:true};"
+    " let body=null;"
+    " for(let i=0;i<60;i++){ body=document.querySelector('[data-wardrobe-body]'); if(body) break; await wait(100);}"
+    " if(!body) return {noWardrobe:true};"
+    " body.querySelector('[data-wd-nav=\"match\"]')?.click();"
+    " for(let i=0;i<40;i++){ if(body.querySelector('[data-wd-mix-surprise]')) break; await wait(100);}"
+    " out.button=!!body.querySelector('[data-wd-mix-surprise]');"
+    " if(!out.button) return out;"
+    " for(let roll=0;roll<3;roll++){"
+    "   body.querySelector('[data-wd-mix-surprise]').click();"
+    "   await wait(250);"
+    "   const sprite=[...body.querySelectorAll('[data-wd-mix^=\"sprite:\"]')].map(s=>s.value).filter(Boolean);"
+    "   const puffle=[...body.querySelectorAll('[data-wd-mix^=\"puffle:\"]')].map(s=>s.value).filter(Boolean);"
+    "   const info=fashionMixInfo(sprite,puffle);"
+    "   const theme=body.querySelector('[data-wd-mix-theme]');"
+    "   out.rolls.push({score:info.score, collections:info.sets.length, palette:info.palette,"
+    "     seasonScore:info.seasonScore, season:info.season, pieces:sprite.length+puffle.length,"
+    "     theme:theme?theme.textContent.trim():null,"
+    "     themeSeason:theme?theme.dataset.themeSeason:null,"
+    "     themePalette:theme?Number(theme.dataset.themePalette):null});"
+    " }"
+    " document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
+    " document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'));"
+    " return out; })())()"
+)
+
+# The Wiki's quick-jump strip is the first thing under the search box. Turtles is
+# meant to lead it, and the leading chip must be readable without scrolling the
+# strip sideways on a phone.
+WIKI_JUMP_JS = (
+    "(() => {" + HELPERS +
+    " const strip=document.querySelector('.wiki-shortcuts');"
+    " if(!strip) return {missing:true, noHScroll:NOH(),"
+    "   tab:typeof App!=='undefined'?App.tab:null,"
+    "   h1:((document.querySelector('.screen-head h1')||{}).textContent||'').trim()||null,"
+    "   screens:document.querySelectorAll('.screen').length,"
+    "   chips:document.querySelectorAll('.chip').length};"
+    " const chips=[...strip.querySelectorAll('.chip')];"
+    " const first=chips[0]||null;"
+    " const r=first?first.getBoundingClientRect():null;"
+    " const sr=strip.getBoundingClientRect();"
+    " return {missing:false, chips:chips.length,"
+    "   first:first?(first.textContent||'').trim():null,"
+    "   firstTurtles:!!first && /Turtles/i.test(first.textContent||''),"
+    "   firstInside:!!r && r.left>=sr.left-0.5 && r.right<=sr.right+0.5,"
+    "   firstVisible:!!r && r.left>=-0.5 && r.right<=innerWidth+0.5,"
+    "   firstUnclipped:!!r && r.left>=-0.5 && r.right<=innerWidth+0.5"
+    "     && r.left>=sr.left-0.5 && r.right<=sr.right+0.5,"
+    "   stripStart:strip.scrollLeft<=0.5,"
+    "   scrollLeft:+strip.scrollLeft.toFixed(1),"
+    "   stripScrolls:strip.scrollWidth>strip.clientWidth,"
+    "   stripInside:INSIDE(R('.wiki-shortcuts')),"
+    "   noHScroll:NOH()}; })()"
+)
+
+# Screen and toon hybrids keep their hard split rail and round fluff halo on
+# both summon results and home cards. Build one of each wave from the live
+# sprite data, attach the real card markup offscreen, and read the pseudo
+# elements so a missing selector cannot pass on the data attribute alone.
+HYBRID_FRAME_JS = r"""
+(() => {
+ const base = (state.sprites || []).find((s) => s && s.stage !== 'egg') || (state.sprites || [])[0];
+ if (!base) return { missing: true, reason: 'no sprite' };
+ const make = (parents) => {
+   const s = JSON.parse(JSON.stringify(base));
+   s.hybridParents = parents;
+   s.hybrid = 'Smoke Hybrid';
+   s.stage = 'sprite';
+   s.level = Math.max(5, Number(s.level) || 5);
+   s.retired = false;
+   s.atHome = false;
+   s.asleep = false;
+   s.hatch = 100;
+   return s;
+ };
+ const host = document.createElement('div');
+ host.id = '__hybrid_frame_probe';
+ host.style.cssText = 'position:fixed;left:-10000px;top:0;width:360px;display:block;visibility:visible;pointer-events:none';
+ document.body.appendChild(host);
+ const pseudo = (el, which) => {
+   const cs = getComputedStyle(el, which);
+   return {
+     content: cs.content, width: cs.width, height: cs.height,
+     backgroundImage: cs.backgroundImage, borderRadius: cs.borderRadius,
+     animationName: cs.animationName, left: cs.left,
+   };
+ };
+ const card = (wrap, kind) => {
+   const el = wrap.querySelector(kind === 'summon' ? '.summon-result-card' : '.home-window');
+   const art = el && el.querySelector(kind === 'summon' ? '.src-art' : '.home-actor');
+   return {
+     split: el ? el.getAttribute('data-frame-split') : null,
+     a: el ? el.style.getPropertyValue('--split-a') : '',
+     b: el ? el.style.getPropertyValue('--split-b') : '',
+     rail: el ? pseudo(el, '::before') : null,
+     halo: art ? pseudo(art, '::before') : null,
+   };
+ };
+ const out = { missing: false, cards: [] };
+ const cases = [
+   { wave: 'screen', parents: ['toonster', 'gaggle'] },
+   { wave: 'toon', parents: ['rubberhose', 'pieeye'] },
+ ];
+ for (const item of cases) {
+   const s = make(item.parents);
+   const wrap = document.createElement('div');
+   wrap.innerHTML = summonResultCardHTML(s, {}) + homeWindowHTML(s);
+   host.appendChild(wrap);
+   out.cards.push({
+     wave: item.wave,
+     summon: card(wrap, 'summon'),
+     home: card(wrap, 'home'),
+   });
+ }
+ const control = make(null);
+ delete control.hybridParents;
+ control.hybrid = '';
+ const wrap = document.createElement('div');
+ wrap.innerHTML = summonResultCardHTML(control, {}) + homeWindowHTML(control);
+ host.appendChild(wrap);
+ out.control = {
+   summonSplit: wrap.querySelector('.summon-result-card')?.getAttribute('data-frame-split') || null,
+   homeSplit: wrap.querySelector('.home-window')?.getAttribute('data-frame-split') || null,
+ };
+ host.remove();
+ return out;
+})()
+"""
+
 # name -> (screen id, selector to wait for, probe, extra check names)
 SCREENS = {
+    'wikijump': ('wiki', '.wiki-shortcuts .chip', WIKI_JUMP_JS, ('pill',)),
     'home': ('hollow', '.care-btn', HOME_JS, ('pill',)),
     'nest': ('nest', '.egg-card', NEST_JS, ('pill',)),
     'roster': ('roster', '.roster-card', ROSTER_JS, ('pill',)),
     'foods': ('foods', '.food-card', FOODS_JS, ('pill',)),
     'collection': ('collection', '.sprite-card', COLLECTION_JS, ('pill',)),
+    'badges': ('collection', '.sprite-card', BADGES_JS, ('pill',)),
+    'surprise': ('hollow', '.care-btn', SURPRISE_JS, ('pill',)),
 }
-ORDER = ['home', 'nest', 'roster', 'foods', 'studio', 'collection', 'wheel', 'boot']
+ORDER = ['home', 'nest', 'roster', 'foods', 'studio', 'collection', 'badges', 'wikijump', 'guardiangrid', 'wheel',
+         'eternalharmony', 'fusioncards', 'astral', 'astralcovers', 'omni', 'seasoncard', 'seasonmods', 'seasonoff',
+         'seasonmix', 'seasonpuffle', 'seasonwear', 'surprise', 'savedlook', 'hybridframes', 'boot']
 
 
 # The studio's title preview replays the app's own opening. It has to close the
@@ -444,7 +1496,13 @@ class CDP:
         elif method == 'Log.entryAdded':
             entry = params.get('entry') or {}
             if entry.get('level') in ('error', 'warning'):
-                self.events.append((self.label, 'log', str(entry.get('text'))[:300]))
+                text = str(entry.get('text'))[:300]
+                # Browser log entries name the file only in entry.url; without it
+                # a failed-resource line cannot be tied to an optional asset.
+                url = str(entry.get('url') or '')
+                if url:
+                    text = '%s @ %s' % (text, url)
+                self.events.append((self.label, 'log', text))
         elif method == 'Page.screencastFrame':
             metadata = params.get('metadata') or {}
             data = params.get('data')
@@ -489,10 +1547,15 @@ class CDP:
 
 def find_adb():
     sdk = os.environ.get('ANDROID_SDK_ROOT') or os.environ.get('ANDROID_HOME')
+    exe = 'adb.exe' if os.name == 'nt' else 'adb'
     candidates = []
     if sdk:
-        candidates.append(os.path.join(sdk, 'platform-tools',
-                                       'adb.exe' if os.name == 'nt' else 'adb'))
+        candidates.append(os.path.join(sdk, 'platform-tools', exe))
+    local = os.environ.get('LOCALAPPDATA')
+    if local:
+        candidates.append(os.path.join(local, 'Android', 'Sdk', 'platform-tools', exe))
+    candidates.append(os.path.join(os.path.expanduser('~'), 'AppData', 'Local',
+                                   'Android', 'Sdk', 'platform-tools', exe))
     candidates.append('adb')
     for path in candidates:
         try:
@@ -532,17 +1595,46 @@ def open_socket(adb, port):
         subprocess.run([adb, 'forward', 'tcp:%d' % port,
                         'localabstract:webview_devtools_remote_%s' % pid],
                        capture_output=True, check=False)
-    try:
-        targets = json.load(urllib.request.urlopen('http://127.0.0.1:%d/json' % port, timeout=20))
-    except OSError as err:
-        sys.exit('Cannot reach the WebView on port %d (%s). Is the build debuggable '
-                 'and running?' % (port, err))
+    # adb returns from `forward` before the local port is actually accepting
+    # connections, so a single immediate probe races the forward and fails.
+    targets = None
+    err = None
+    for attempt in range(FORWARD_READY_ATTEMPTS):
+        try:
+            with urllib.request.urlopen('http://127.0.0.1:%d/json' % port, timeout=20) as response:
+                targets = json.load(response)
+            break
+        except OSError as exc:
+            err = exc
+            if attempt + 1 < FORWARD_READY_ATTEMPTS:
+                time.sleep(FORWARD_READY_PAUSE)
+    if targets is None:
+        sys.exit('Cannot reach the WebView on port %d after %.1fs (%s). Is the build '
+                 'debuggable and running?' % (port, FORWARD_READY_ATTEMPTS * FORWARD_READY_PAUSE, err))
     if not targets:
         sys.exit('No WebView target on port %d.' % port)
     return CDP(targets[0]['webSocketDebuggerUrl'])
 
 
-def verdict(name, data):
+def verdict(name, data, width=None):
+    """Judge a probe against the requested viewport.
+
+    The probe also reports its own phone/narrow flags, but those come from the
+    live WebView and can lag a device-metrics resize. The CLI width is the
+    authority for layout verdicts, so a 1366px run never applies a phone-only
+    cover-flow, one-column, or two-column rule by accident.
+    """
+    def at_most(limit, flag):
+        return width <= limit if width is not None else bool(data.get(flag))
+
+    def between(low, high, flag):
+        return low < width <= high if width is not None else bool(data.get(flag))
+
+    phone_results = at_most(599, 'phone')
+    phone_520 = at_most(520, 'phone')
+    guardian_tiny = at_most(360, 'tiny')
+    guardian_narrow = between(360, 900, 'narrow')
+
     if data.get('skipped'):
         return []
     bad = []
@@ -584,6 +1676,23 @@ def verdict(name, data):
             bad.append('egg decorator shows no patterns')
         if not data.get('eggSwatches'):
             bad.append('egg decorator shows no colours')
+    elif name == 'guardiangrid':
+        if data.get('missing'):
+            bad.append('Animal Puffle guide missing')
+        else:
+            if guardian_tiny:
+                if (data.get('cols') or 0) != 1:
+                    bad.append('small-phone guardian grid is not one column')
+            elif guardian_narrow and not data.get('twoCols'):
+                bad.append('guardian grid is not two columns')
+            if data.get('clipped'):
+                bad.append('%d name(s) clipped' % data['clipped'])
+            if data.get('outside'):
+                bad.append('%d label(s) outside their card' % data['outside'])
+            if not data.get('allInside'):
+                bad.append('guardian card clipped')
+            if (data.get('medals') or 0) < 3:
+                bad.append('stage medallion silhouettes missing')
     elif name == 'wheel':
         if data.get('missing'):
             bad.append('colour wheel missing')
@@ -651,8 +1760,499 @@ def verdict(name, data):
                 bad.append('replay did not land on the Hollow')
             if after.get('noHScroll') is False:
                 bad.append('document scrolls sideways after the replay')
+    elif name == 'eternalharmony':
+        if data.get('missing'):
+            bad.append('Eternal Harmony card missing')
+        else:
+            if not data.get('framed'):
+                bad.append('Eternal Harmony card not in frame')
+            if not data.get('inside'):
+                bad.append('Eternal Harmony card clipped')
+            if not data.get('cardFits'):
+                bad.append('Eternal Harmony card wider than its column')
+            if not data.get('bannerInside') or not data.get('stripInside'):
+                bad.append('Eternal Harmony card face clipped')
+            if not data.get('copyInside'):
+                bad.append('Eternal Harmony copy column clipped')
+            if not data.get('art'):
+                bad.append('Eternal Harmony card art missing')
+            if not data.get('artFills'):
+                bad.append('Eternal Harmony card art does not fill the window')
+            if (data.get('cols') or 0) < 1:
+                bad.append('Eternal Harmony layout has no columns')
+            if data.get('cardHScroll') is False or data.get('copyHScroll') is False:
+                bad.append('Eternal Harmony card scrolls sideways')
+            if phone_520:
+                # A phone is the layout this check exists for: one column, the card
+                # centred, and the gem readout stacked under the art.
+                if data.get('cols') != 1:
+                    bad.append('phone card is not stacked over its copy')
+                if not data.get('centred'):
+                    bad.append('phone card off centre')
+                if not data.get('statsStacked') or not data.get('statsInside'):
+                    bad.append('phone gem readout not stacked in the art window')
+                if (data.get('statsCols') or 0) < 5:
+                    bad.append('phone gem readout lost columns')
+            if (data.get('sheets') or 0) > 1:
+                bad.append('leftover sheets on the page')
+    elif name == 'wikijump':
+        if data.get('missing'):
+            bad.append('Wiki quick-jump strip missing')
+        else:
+            if not data.get('firstTurtles'):
+                bad.append('Wiki quick-jump strip does not start on Turtles (%s)' % data.get('first'))
+            if not data.get('firstInside') or not data.get('firstVisible') or not data.get('firstUnclipped'):
+                bad.append('leading Turtles chip is clipped by the strip or viewport')
+            if not data.get('stripStart'):
+                bad.append('Wiki quick-jump strip is not at its start (scrollLeft=%s)'
+                           % data.get('scrollLeft'))
+            if not data.get('stripInside'):
+                bad.append('Wiki quick-jump strip clipped')
+            if (data.get('chips') or 0) < 10:
+                bad.append('Wiki quick-jump strip lost its guide chips')
+            if data.get('noHScroll') is False:
+                bad.append('Wiki page scrolls sideways')
+    elif name == 'fusioncards':
+        if data.get('missing'):
+            bad.append('fusion guardian cards missing')
+        else:
+            if data.get('cards') != 2:
+                bad.append('expected 2 fusion guardian cards, found %s' % data.get('cards'))
+            if not data.get('allInside') or not data.get('sectionInside'):
+                bad.append('fusion guardian cards clipped')
+            if not data.get('chipsInside'):
+                bad.append('fusion bloodline chips spill out of their card')
+            if data.get('textClipped'):
+                bad.append('%d fusion label(s) clipped' % data['textClipped'])
+            if data.get('textOutside'):
+                bad.append('%d fusion label(s) outside their card' % data['textOutside'])
+            if data.get('cardFitsBody') is False:
+                bad.append('fusion card wider than the sheet body')
+            if data.get('cardsNoHScroll') is False or data.get('bodyHScroll') is False:
+                bad.append('fusion cards scroll sideways')
+            if (data.get('art') or 0) != 2:
+                bad.append('fusion portraits missing')
+            if (data.get('chipRows') or 0) < 3:
+                bad.append('fusion cards lost a bloodline or tag row')
+            if phone_520 and (data.get('cols') or 0) != 1:
+                bad.append('phone fusion cards are not one per row')
+            if (data.get('sheets') or 0) > 1:
+                bad.append('leftover sheets on the page')
+    elif name in ('astral', 'astralcovers', 'omni'):
+        expected = 100 if name == 'omni' else 50
+        key = 'omni' if name == 'omni' else 'astral'
+        if data.get('missingApi'):
+            bad.append('summon API missing, %s gate could not run' % key)
+        elif not data.get('results'):
+            bad.append('%s gate never reached results after the tap' % key)
+        else:
+            if not data.get('cinema'):
+                bad.append('%s gate opened no cinematic to skip' % key)
+            if data.get('banner') != key:
+                bad.append('wrong gate opened (%s)' % data.get('banner'))
+            if (data.get('orbs') or 0) != expected:
+                bad.append('cinematic did not stage %d shells' % expected)
+            if data.get('cinemaGone') is False:
+                bad.append('cinematic stayed on screen after the tap')
+            if (data.get('maxPhase') or 0) > 1:
+                bad.append('cinematic kept playing after the tap')
+            # The whole animation is about three seconds; a tap that lands after
+            # that did not skip anything, it just waited for the reveal.
+            if (data.get('skipMs') or 0) >= 2900:
+                bad.append('tap did not skip the cinematic (%sms)' % data.get('skipMs'))
+            if data.get('count') != expected or data.get('dataCount') != expected:
+                bad.append('results did not list %d new friends' % expected)
+            if data.get('newSprites') != expected:
+                bad.append('results did not add %d sprites' % expected)
+            if data.get('pendingArt') or data.get('placeholders'):
+                bad.append('lazy card art never finished')
+            if (data.get('svgCards') or 0) != (data.get('count') or -1):
+                bad.append('results cards without art')
+            if not data.get('gridInside') or not data.get('allInside'):
+                bad.append('results grid clipped')
+            if data.get('gridScroll') is False:
+                bad.append('results grid scrolls sideways')
+            if not data.get('sort') or not data.get('continueBtn'):
+                bad.append('results controls missing')
+            if (data.get('filters') or 0) < 1:
+                bad.append('results have no rarity filters')
+            if phone_results:
+                if not data.get('mobile') or not data.get('big'):
+                    bad.append('phone results missing their layout class')
+                if data.get('gridCols') != 2:
+                    bad.append('phone results grid is not two cards wide')
+            if name == 'astralcovers':
+                if not data.get('studioSwitch'):
+                    bad.append('Studio has no tap-to-reveal switch')
+                if not data.get('studioAfter') or not data.get('studioOn'):
+                    bad.append('Studio switch did not turn tap-to-reveal on')
+                # The cover flow is a phone reveal: desktop results stay face up.
+                if phone_results:
+                    if data.get('initialFaceUp') != 0:
+                        bad.append('50x cover flow did not start face down')
+                    if data.get('initialCovered') != expected:
+                        bad.append('50x cover flow did not cover every card')
+                    if not data.get('revealAll'):
+                        bad.append('covered results have no Reveal all button')
+                    if data.get('tapFaceUp') != 1:
+                        bad.append('tapping one cover did not reveal one card')
+                    if data.get('tapCovered') != expected - 1:
+                        bad.append('tapping one cover left the wrong number covered')
+                    if data.get('tapPreview'):
+                        bad.append('tapping a cover opened the preview instead of flipping')
+                    if data.get('faceUp') != expected:
+                        bad.append('Reveal all did not turn every card face up')
+                    if data.get('covered'):
+                        bad.append('Reveal all left covers on the results')
+                    if not data.get('revealAllDone'):
+                        bad.append('Reveal all button did not mark itself done')
+                    if 'Revealed' not in (data.get('revealAllText') or ''):
+                        bad.append('Reveal all button did not change its label')
+            else:
+                if data.get('faceUp') != expected:
+                    bad.append('results are not face up by default')
+                if data.get('covered'):
+                    bad.append('face-up results still sit behind covers')
+                if data.get('revealAll'):
+                    bad.append('face-up results still offer Reveal all')
+            if name == 'omni' and not data.get('gate'):
+                bad.append('100x Omni Genesis quick gate missing')
+    elif name == 'seasoncard':
+        if data.get('missingApi'):
+            bad.append('detail or outfit API missing, seasonal card could not run')
+        elif data.get('missingSprite'):
+            bad.append('no grown sprite for the seasonal card')
+        elif not data.get('card'):
+            bad.append('sprite detail has no seasonal bonus card')
+        elif not data.get('link'):
+            bad.append('seasonal card has no wardrobe button')
+        else:
+            if data.get('linkSet') != data.get('set'):
+                bad.append('seasonal card links to the wrong set')
+            if data.get('linkTab') != data.get('tab'):
+                bad.append('seasonal card links to the wrong shelf')
+            if data.get('linkSprite') != data.get('sprite'):
+                bad.append('seasonal card links to the wrong sprite')
+            if data.get('setName') and data.get('setName') not in (data.get('label') or ''):
+                bad.append('seasonal card button does not name its set')
+            if not data.get('wardrobe'):
+                bad.append('wardrobe never opened from the seasonal card')
+            elif not data.get('detail'):
+                bad.append('wardrobe opened on the shelf instead of the set')
+            else:
+                if data.get('head') != data.get('setName'):
+                    bad.append('wardrobe opened the wrong collection')
+                if data.get('preview') != data.get('setName'):
+                    bad.append('wardrobe preview shows the wrong collection')
+                if not data.get('back'):
+                    bad.append('wardrobe set has no way back to the shelf')
+                if (data.get('pieces') or 0) != (data.get('setPieces') or -1):
+                    bad.append('wardrobe set lost its pieces')
+                if not data.get('chevron'):
+                    bad.append('wardrobe tab strip has no chevron')
+                elif data.get('chevronOverflow'):
+                    if not data.get('chevronStartVisible'):
+                        bad.append('wardrobe chevron is hidden before the strip is scrolled')
+                    elif not data.get('chevronScrolled'):
+                        bad.append('wardrobe chevron did not scroll the strip')
+                    elif not data.get('chevronAtEnd') or not data.get('chevronEndHidden'):
+                        bad.append('wardrobe chevron did not hide at the end of the strip')
+                elif data.get('chevronStartVisible'):
+                    bad.append('wardrobe chevron is visible on a strip that fits')
+                elif not data.get('chevronEndHidden'):
+                    bad.append('wardrobe chevron did not hide on a strip that fits')
+    elif name == 'seasonwear':
+        if data.get('missingApi'):
+            bad.append('season or wardrobe API missing, wear check could not run')
+        elif data.get('missingSprite'):
+            bad.append('no grown sprite for the seasonal wear check')
+        elif data.get('skipped') or not data.get('unlocked'):
+            bad.append('no unlocked current-season set to wear')
+        elif not data.get('card'):
+            bad.append('sprite detail has no seasonal card before wearing')
+        elif data.get('beforeLive'):
+            bad.append('bonus was already live before the set was worn')
+        elif data.get('linkTab') != data.get('tab') or data.get('linkSet'):
+            bad.append('seasonal card does not link to the current shelf')
+        elif not data.get('setCard') or not data.get('setDetail') or not data.get('wearButton'):
+            bad.append('wardrobe did not open the set with a wear button')
+        elif data.get('wardrobeShelf') != data.get('tab'):
+            bad.append('wardrobe opened on the wrong shelf')
+        elif not data.get('worn'):
+            bad.append('wearing the set did not update the sprite')
+        elif not data.get('wardrobeLive'):
+            bad.append('wardrobe banner did not go live after wearing the set')
+        elif not data.get('afterCard'):
+            bad.append('seasonal card missing after returning to the detail')
+        elif not data.get('afterLive') or not data.get('afterLiveClass'):
+            bad.append('detail card did not turn the bonus live after wearing the set')
+        elif data.get('setName') not in (data.get('afterWorn') or ''):
+            bad.append('detail card does not name the newly worn set')
+        elif data.get('beforeChips') != data.get('shelfChips'):
+            bad.append('detail chips before wearing differ from the shelf')
+        elif data.get('afterChips') != data.get('shelfChips'):
+            bad.append('detail chips after wearing differ from the shelf')
+        elif not data.get('wardrobeMods'):
+            bad.append('wardrobe banner has no live multipliers after wearing the set')
+        elif any(not mod.get('active') for mod in data['wardrobeMods']):
+            bad.append('wardrobe banner multipliers are not active after wearing the set')
+        elif any('\u00d7' not in (mod.get('text') or '') for mod in data['wardrobeMods']):
+            bad.append('wardrobe banner multipliers lost their \u00d7 values')
+    elif name in ('seasonmods', 'seasonoff', 'seasonmix'):
+        if data.get('missingApi'):
+            bad.append('season or outfit API missing, modifiers could not be read')
+        elif data.get('missingSprite'):
+            bad.append('no grown sprite for the seasonal modifiers')
+        elif data.get('skipped'):
+            bad.append('seasonal state could not be set up (%s)'
+                       % (data.get('reason') or 'no matching shelf'))
+        elif not data.get('card'):
+            bad.append('sprite detail has no seasonal bonus card')
+        elif not data.get('link') or not data.get('wardrobe'):
+            bad.append('wardrobe could not be opened to compare values')
+        elif not data.get('bonus'):
+            bad.append('wardrobe seasonal banner missing')
+        else:
+            banner = data.get('bannerMods') or []
+            if not data.get('detailChips'):
+                bad.append('detail card lists no modifiers')
+            if not banner:
+                bad.append('wardrobe seasonal banner lists no live multipliers')
+            elif any('\u00d7' not in (mod.get('text') or '') for mod in banner):
+                bad.append('wardrobe seasonal banner lost its \u00d7 values')
+            if name == 'seasonoff':
+                if any(mod.get('active') for mod in banner):
+                    bad.append('off-season wardrobe multiplier is still active')
+            elif any(not mod.get('active') for mod in banner):
+                bad.append('seasonal wardrobe multiplier is not active')
+            if name != 'seasonmix':
+                if not data.get('detailMods'):
+                    bad.append('wardrobe collection does not list its multipliers')
+                elif data.get('detailMods') != banner:
+                    bad.append('collection multipliers differ from the banner (%s vs %s)'
+                               % (data.get('detailMods'), banner))
+            if data.get('linkTab') != data.get('tab'):
+                bad.append('seasonal card links to the wrong shelf')
+            if name == 'seasonmix':
+                if data.get('linkSet'):
+                    bad.append('mixed seasonal card links to a whole set')
+            elif data.get('linkSet') != data.get('set'):
+                bad.append('seasonal card links to the wrong set')
+            if data.get('wardrobeShelf') != data.get('linkTab'):
+                bad.append('opened wardrobe is on the wrong shelf')
+            if name != 'seasonmix' and data.get('setName') and data.get('openHead') != data.get('setName'):
+                bad.append('opened wardrobe is on the wrong collection')
+            if name == 'seasonoff':
+                if data.get('detailLive'):
+                    bad.append('off-season detail still marks the bonus live')
+                if data.get('wardrobeLive'):
+                    bad.append('off-season wardrobe still marks the bonus live')
+                if 'off-season' not in (data.get('status') or ''):
+                    bad.append('detail card does not mark the set off-season')
+                if not data.get('tabName') or data.get('tabName') not in (data.get('wardrobeNote') or ''):
+                    bad.append('off-season wardrobe note names the wrong shelf')
+            else:
+                if not data.get('detailLive'):
+                    bad.append('detail card does not mark the bonus live')
+                if not data.get('wardrobeLive'):
+                    bad.append('wardrobe does not mark the bonus live')
+                if data.get('setName') and data.get('setName') not in (data.get('wardrobeNote') or ''):
+                    bad.append('wardrobe banner names the wrong worn set')
+    elif name == 'seasonpuffle':
+        if data.get('missingApi'):
+            bad.append('season or outfit API missing, Puffle-only modifiers could not be read')
+        elif data.get('missingSprite'):
+            bad.append('no grown sprite for the Puffle-only seasonal modifiers')
+        elif data.get('skipped'):
+            bad.append('Puffle-only state could not be set up (%s)'
+                       % (data.get('reason') or 'no matching shelf'))
+        elif not data.get('wardrobe') or not data.get('bonus'):
+            bad.append('Puffle-only wardrobe seasonal banner missing')
+        else:
+            banner = data.get('bannerMods') or []
+            items = data.get('itemMods') or []
+            if data.get('wardrobeLive'):
+                bad.append('Puffle-only wardrobe banner is marked live')
+            if not banner:
+                bad.append('Puffle-only wardrobe banner lists no multipliers')
+            elif any('\u00d7' not in (mod.get('text') or '') for mod in banner):
+                bad.append('Puffle-only wardrobe banner lost its \u00d7 values')
+            elif any(mod.get('active') for mod in banner):
+                bad.append('Puffle-only wardrobe banner multipliers are active')
+            if not data.get('itemCard'):
+                bad.append('Puffle-only collection card is missing')
+            elif data.get('itemLabel') != 'PUFFLE':
+                bad.append('collection card is not marked Puffle-only (%s)' % data.get('itemLabel'))
+            elif not items:
+                bad.append('Puffle-only collection card lists no multipliers')
+            elif any(mod.get('active') for mod in items):
+                bad.append('Puffle-only collection card multipliers are active')
+            elif items != banner:
+                bad.append('Puffle-only card multipliers differ from the banner (%s vs %s)'
+                           % (items, banner))
+            if data.get('wardrobeShelf') != data.get('tab'):
+                bad.append('Puffle-only wardrobe opened on the wrong shelf')
+    elif name == 'savedlook':
+        if data.get('missingApi'):
+            bad.append('wardrobe or saved-look API missing, mixed look could not run')
+        elif data.get('missingSprite'):
+            bad.append('no grown sprite for the saved mixed look')
+        elif not data.get('oldWear'):
+            bad.append('could not install an old Pufflea outfit')
+        elif not data.get('oldPuffleId') or not data.get('oldPufflePieces'):
+            bad.append('old Pufflea outfit was not recorded')
+        elif not data.get('saved') or data.get('lookPuffle'):
+            bad.append('mixed look saved as a pair instead of Sprite-only pieces')
+        elif not data.get('savedPieces') or data.get('savedPieces') != [data.get('spritePiece')]:
+            bad.append('saved mixed look lost its Sprite piece')
+        elif not data.get('wardrobe') or not data.get('looksNav'):
+            bad.append('wardrobe saved-looks tab did not open')
+        elif not data.get('applyButton'):
+            bad.append('saved mixed look has no Apply button')
+        elif not data.get('spriteLookMixed'):
+            bad.append('applying the saved mixed look did not dress the Sprite')
+        elif not data.get('puffleLookMixed'):
+            bad.append('applying the saved mixed look left the old Pufflea collection on')
+        elif data.get('newPufflePieceCount') != 0:
+            bad.append('saved mixed look carried %s Pufflea pieces'
+                       % data.get('newPufflePieceCount'))
+        elif not data.get('puffleReplaced'):
+            bad.append('applying the saved mixed look did not replace the companion outfit')
+        elif not data.get('oldPiecesGone'):
+            bad.append('old Pufflea pieces remained on the companion')
+        else:
+            reload = data.get('reload') or {}
+            if reload.get('missingApp') or reload.get('error'):
+                bad.append('could not reload the app for the saved mixed look (%s)'
+                           % (reload.get('error') or 'no app shell'))
+            elif not reload.get('loaded'):
+                bad.append('saved mixed look disappeared after reload')
+            elif not reload.get('spriteLookMixed'):
+                bad.append('saved mixed look lost its Sprite pieces after reload')
+            elif not reload.get('puffleLookMixed') or not reload.get('pufflePaired'):
+                bad.append('saved mixed look left the pair split after reload')
+            elif reload.get('pufflePieceCount') != 0:
+                bad.append('saved mixed look gained %s Pufflea pieces after reload'
+                           % reload.get('pufflePieceCount'))
+            elif not reload.get('lookPresent') or reload.get('lookPuffle'):
+                bad.append('saved mixed look was not restored as a Sprite-only look after reload')
+            elif reload.get('lookPieces') != [data.get('spritePiece')]:
+                bad.append('saved mixed look changed its pieces after reload')
+    elif name == 'hybridframes':
+        if data.get('missing'):
+            bad.append('hybrid frame probe could not find a sprite (%s)' % data.get('reason'))
+        else:
+            control = data.get('control') or {}
+            if control.get('summonSplit') or control.get('homeSplit'):
+                bad.append('non-hybrid cards gained a split frame')
+            cards = data.get('cards') or []
+            if len(cards) != 2:
+                bad.append('expected screen and toon hybrid cards, found %d' % len(cards))
+            for expected in ('screen', 'toon'):
+                item = next((c for c in cards if c.get('wave') == expected), None)
+                if not item:
+                    bad.append('%s hybrid card case missing' % expected)
+                    continue
+                for where in ('summon', 'home'):
+                    part = item.get(where) or {}
+                    label = '%s %s' % (expected, where)
+                    if part.get('split') != expected:
+                        bad.append('%s card has no %s split frame (%s)' % (label, expected, part.get('split')))
+                    if not part.get('a') or not part.get('b') or part.get('a') == part.get('b'):
+                        bad.append('%s card has no two-colour split palette' % label)
+                    rail = part.get('rail') or {}
+                    if rail.get('content') in (None, 'none', 'normal', ''):
+                        bad.append('%s card has no split rail' % label)
+                    elif rail.get('height') != '3px' or 'linear-gradient' not in (rail.get('backgroundImage') or ''):
+                        bad.append('%s split rail is not a 3px hard gradient' % label)
+                    halo = part.get('halo') or {}
+                    if halo.get('content') in (None, 'none', 'normal', ''):
+                        bad.append('%s card has no fluff halo' % label)
+                    elif 'conic-gradient' not in (halo.get('backgroundImage') or ''):
+                        bad.append('%s fluff halo is not a two-colour ring' % label)
+                    elif '50%' not in (halo.get('borderRadius') or ''):
+                        bad.append('%s fluff halo is not round' % label)
+                    elif halo.get('width') in (None, '0px', 'auto') or halo.get('height') in (None, '0px', 'auto'):
+                        bad.append('%s fluff halo has no size' % label)
+    elif name == 'coldhatch':
+        blocked_note = data.get('blockedNote') or {}
+        chilled_note = data.get('chilledNote') or {}
+        if data.get('missingApi'):
+            bad.append('nest API missing, cold hatch could not run')
+        else:
+            if not blocked_note.get('card'):
+                bad.append('frozen egg card is missing from the Nest')
+            elif not blocked_note.get('note'):
+                bad.append('frozen egg card has no note while the egg is blocked')
+            elif blocked_note.get('role') != 'note':
+                bad.append('cold-hatch note is not exposed as a note')
+            elif 'Only warms under the Chill Stone' not in (blocked_note.get('text') or ''):
+                bad.append('cold-hatch note does not name the Chill Stone')
+            elif not chilled_note.get('card'):
+                bad.append('frozen egg card disappeared under the Chill Stone')
+            elif chilled_note.get('note'):
+                bad.append('cold-hatch note stayed after switching to the Chill Stone')
+            elif not data.get('noteOnlyWhileBlocked'):
+                bad.append('Nest card note did not appear only while the egg was blocked')
+            if not data.get('chillButton'):
+                bad.append('nest has no Chill Stone button')
+            if not data.get('heatOffButton'):
+                bad.append('nest has no heat-off button')
+            if not data.get('refused'):
+                bad.append('frozen egg warmed on a heat source')
+            if data.get('hatchAfterRefusal') != 10:
+                bad.append('heat source still advanced the frozen egg')
+            if not data.get('chillWarmed'):
+                bad.append('frozen egg never warmed under the Chill Stone')
+            if not data.get('hatched'):
+                bad.append('frozen egg never hatched')
+            if data.get('breed') != 'frozenpuff':
+                bad.append('hatched sprite lost its frozen breed')
+            if not data.get('offWarmed'):
+                bad.append('normal egg would not warm with the heat off')
+            if data.get('offGain') != 5:
+                bad.append('heat off changed the warm-up amount')
     if name == 'collection' and not data.get('artCentred'):
         bad.append('sprite art off centre')
+    if name == 'badges':
+        if data.get('missingApi'):
+            bad.append('Collection badge API missing, themed styles could not run')
+        else:
+            if not data.get('themed'):
+                bad.append('no themed species declared a Puffle style')
+            if data.get('mismatched'):
+                bad.append('themed species resolved the wrong Puffle style: %s' % data['mismatched'][:4])
+            if data.get('fallback'):
+                bad.append('fallback Puffle badge found: %s' % data['fallback'][:4])
+            if data.get('missing'):
+                bad.append('themed species has no Puffle badge: %s' % data['missing'][:4])
+            plain = data.get('plain') or {}
+            if plain and (plain.get('style') != '' or plain.get('badge')):
+                bad.append('unthemed species gained a Puffle badge')
+            if not (data.get('explicit') or {}).get('hasBadge'):
+                bad.append('an explicit Puffle style no longer wins')
+    elif name == 'surprise':
+        if data.get('missingApi') or data.get('noWardrobe'):
+            bad.append('wardrobe/fashion API missing, Surprise me could not run')
+        elif not data.get('button'):
+            bad.append('Matching builder has no Surprise me button')
+        elif len(data.get('rolls') or []) < 3:
+            bad.append('Surprise me did not complete three rolls')
+        else:
+            for i, roll in enumerate(data['rolls']):
+                tag = 'roll %d' % (i + 1)
+                if roll.get('score', 0) < 80:
+                    bad.append('%s is below the harmony bar (%s)' % (tag, roll.get('score')))
+                if roll.get('collections', 0) < 2:
+                    bad.append('%s did not cross collections' % tag)
+                if not roll.get('theme'):
+                    bad.append('%s did not show its theme in the builder' % tag)
+                if roll.get('themeSeason') != (roll.get('season') or ''):
+                    bad.append('%s theme season does not match the mix' % tag)
+                if roll.get('themePalette') != roll.get('palette'):
+                    bad.append('%s theme palette does not match the mix' % tag)
+                if roll.get('palette', 0) < 20 or roll.get('seasonScore', 0) < 20:
+                    bad.append('%s did not prefer a strong palette/season theme' % tag)
     return bad
 
 
@@ -770,12 +2370,13 @@ SHOT_TIMEOUT = 45
 
 
 def wait_for_app(c, seconds=25):
+    """Wait through a reload; a missing execution context is transient."""
     for _ in range(int(seconds / 0.5)):
         try:
-            if c.eval("!!document.querySelector('.topbar')", timeout=10):
+            if c.eval("typeof state==='object' && !!document.querySelector('.topbar')", timeout=10):
                 return True
         except (TimeoutError, ConnectionError, RuntimeError, OSError):
-            return False
+            pass
         time.sleep(0.5)
     return False
 
@@ -873,6 +2474,8 @@ def main():
         sys.exit('Unknown screen(s): %s. Choose from %s.' % (', '.join(unknown), ', '.join(ORDER)))
 
     adb = find_adb()
+    if not adb:
+        sys.exit('Cannot find adb; set ANDROID_SDK_ROOT or put it on PATH.')
     wake_device(adb)
     c = open_socket(adb, args.port)
     c.call('Runtime.enable')
@@ -928,6 +2531,96 @@ def main():
             print('wheel frame:', json.dumps(c.eval(WHEEL_FRAME_JS)))
             time.sleep(0.7)
             data = c.eval(WHEEL_JS)
+        elif name == 'eternalharmony':
+            # The card lives in the turtle guide, so open that guide and frame the
+            # showcase top, the way the studio passes frame their sheets.
+            c.eval("document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click())")
+            c.eval("document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
+            c.eval("openWikiGuide('turtles')")
+            for _ in range(60):
+                if c.eval("!!document.querySelector('.sheet .ehc-showcase')"):
+                    break
+                time.sleep(0.4)
+            time.sleep(1.2)
+            print('card frame:', json.dumps(c.eval(ETERNAL_HARMONY_FRAME_JS)))
+            time.sleep(0.8)
+            data = c.eval(ETERNAL_HARMONY_JS)
+        elif name == 'fusioncards':
+            # The two fusion guardians sit at the end of the turtle guide; frame
+            # them the way the Eternal Harmony card is framed, then measure both
+            # cards and their eight-bloodline chip rows.
+            c.eval("document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click())")
+            c.eval("document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
+            c.eval("openWikiGuide('turtles')")
+            for _ in range(60):
+                if c.eval("!!document.querySelector('.sheet .spt-fusion .ap-card')"):
+                    break
+                time.sleep(0.4)
+            time.sleep(1.2)
+            print('fusion frame:', json.dumps(c.eval(FUSION_FRAME_JS)))
+            time.sleep(0.8)
+            data = c.eval(FUSION_JS)
+        elif name == 'guardiangrid':
+            # The Animal Puffle guide is the one card grid built for tablet too:
+            # open it and measure the first tier at the current viewport (768px).
+            c.eval("document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click())")
+            c.eval("document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
+            c.eval("openWikiGuide('animalpuffles')")
+            for _ in range(60):
+                if c.eval("!!document.querySelector('.sheet .ap-grid .ap-card')"):
+                    break
+                time.sleep(0.4)
+            time.sleep(1.2)
+            data = c.eval(GUARDIAN_GRID_JS)
+        elif name in ('astral', 'astralcovers', 'omni'):
+            # Behaviour, not layout: the 50x cover flow and the 100x Omni gate
+            # must skip on one tap, lay out every card, and restore the save.
+            data = c.eval(summon_flow_js(name), timeout=180)
+        elif name == 'seasoncard':
+            # Behaviour, not layout: the detail card's button has to land in the
+            # wardrobe on the worn collection. The clear pass puts the look back.
+            data = c.eval(SEASON_CARD_JS, timeout=120)
+        elif name == 'seasonwear':
+            # Behaviour, not layout: wear the set the card's wardrobe opens, then
+            # come back to the detail card and confirm the bonus is live.
+            data = c.eval(SEASON_WEAR_JS, timeout=120)
+        elif name == 'savedlook':
+            # Apply a saved mixed look with no Pufflea pieces from the Looks tab,
+            # capture that state, then reload the app and prove the pair survived.
+            data = c.eval(SAVED_MIXED_LOOK_JS, timeout=120)
+            if not data.get('missingApi') and not data.get('missingSprite') and data.get('saved'):
+                if not args.no_shots:
+                    shot = c.shot('%s-%s-%dx%d.png'
+                                  % (args.shots, name, args.width, args.height))
+                try:
+                    c.call('Page.reload', {'ignoreCache': True})
+                    # Page.reload returns before the old context is gone; wait for
+                    # the restored sprite itself, not just for a topbar to exist.
+                    sprite_id = data.get('spriteId')
+                    ready = False
+                    for _ in range(70):
+                        time.sleep(0.5)
+                        try:
+                            if c.eval("typeof state==='object' && (state.sprites||[]).some(s=>s.id===%s)"
+                                      % json.dumps(sprite_id), timeout=10):
+                                ready = True
+                                break
+                        except (TimeoutError, ConnectionError, RuntimeError, OSError):
+                            continue
+                    if ready:
+                        data['reload'] = c.eval(SAVED_MIXED_LOOK_RELOAD_JS, timeout=60)
+                    else:
+                        data['reload'] = {'missingApp': True}
+                except (TimeoutError, ConnectionError, RuntimeError, OSError) as err:
+                    data['reload'] = {'error': str(err)}
+        elif name == 'hybridframes':
+            # Build screen and toon hybrid cards from the live card helpers and
+            # verify the split rail and fluff halo in summon and home layouts.
+            data = c.eval(HYBRID_FRAME_JS, timeout=60)
+        elif name in ('seasonmods', 'seasonoff', 'seasonmix', 'seasonpuffle'):
+            # Behaviour, not layout: read both screens' printed modifiers and
+            # their live state for the current, off-season, mixed and Puffle-only states.
+            data = c.eval(season_state_js(name), timeout=120)
         elif name == 'boot':
             # The studio's title preview replays the app's own opening sequence,
             # so walk it the way a player does: the splash, the Hollow loading
@@ -1009,15 +2702,35 @@ def main():
             shot = c.shot(path)
         print('%-10s %s%s' % (name, json.dumps(data), ' (%d bytes)' % shot if shot else ''))
         results.append((name, data))
-        if name in ('studio', 'wheel'):
+        if name in ('studio', 'wheel', 'eternalharmony', 'fusioncards', 'guardiangrid'):
             # App.closeSheet is not an entry point the app exposes, so the try/catch
             # that used to sit here silently left every sheet in the DOM. Click the
             # sheet's own close button, which is what removes the overlay.
             c.eval("document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click());"
                    "document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
-            # Leave the hollow as it was found, so the next size's nests do not
-            # gain an egg the previous release never captured.
-            print('egg cleared:', c.eval(STUDIO_EGG_CLEAR_JS))
+            if name in ('studio', 'wheel'):
+                # Leave the hollow as it was found, so the next size's nests do not
+                # gain an egg the previous release never captured.
+                print('egg cleared:', c.eval(STUDIO_EGG_CLEAR_JS))
+        if name in ('astral', 'astralcovers', 'omni'):
+            # Restore the coins, sprites and history the gate spent and added.
+            print('%s cleared:' % name, json.dumps(c.eval(SUMMON_CLEAR_JS)))
+        if name == 'seasoncard':
+            print('season card cleared:', json.dumps(c.eval(SEASON_CARD_CLEAR_JS)))
+        if name == 'seasonwear':
+            print('season wear cleared:', json.dumps(c.eval(SEASON_WEAR_CLEAR_JS)))
+        elif name == 'savedlook':
+            print('saved look cleared:', json.dumps(c.eval(SAVED_MIXED_LOOK_CLEAR_JS)))
+        elif name in ('seasonmods', 'seasonoff', 'seasonmix', 'seasonpuffle'):
+            print('season state cleared:', json.dumps(c.eval(SEASON_MODS_CLEAR_JS)))
+
+    # The Nest's cold hatch is behaviour, not layout, so it runs as its own
+    # named check after the shots are taken and needs a live screen to drive.
+    if 'nest' in wanted:
+        c.label = 'coldhatch'
+        cold = c.eval(COLD_HATCH_JS, timeout=90)
+        print('%-10s %s' % ('coldhatch', json.dumps(cold)))
+        results.append(('coldhatch', cold))
 
     # Weather and day phase are frozen for the main capture so it stays
     # comparable, which would leave those layers untested; sweep them instead and
@@ -1058,8 +2771,15 @@ def main():
             json.dump(merged, fh, indent=1, sort_keys=True)
 
     print('\n== console errors ==')
-    if c.events:
-        for label, kind, text in c.events:
+    events = c.events
+    if SHEET_OPTIONAL_ABSENT and events:
+        expected = [e for e in events if 'sprite_hollow_master_atlas.png' in e[2]]
+        if expected:
+            events = [e for e in events if e not in expected]
+            print('ignored    %d optional family-sheet 404(s); the PNG is not in this build'
+                  % len(expected))
+    if events:
+        for label, kind, text in events:
             print('%-10s %-9s %s' % (label, kind, text))
     else:
         print('none')
@@ -1067,14 +2787,14 @@ def main():
     print('\n== smoke test verdict ==')
     failed = False
     for name, data in results:
-        bad = verdict(name, data)
+        bad = verdict(name, data, args.width)
         failed = failed or bool(bad)
         print('%-10s %s' % (name, 'PASS' if not bad else 'FAIL (' + '; '.join(bad) + ')'))
-    if c.events and not args.ignore_console:
-        print('console   FAIL (%d problem%s)' % (len(c.events), '' if len(c.events) == 1 else 's'))
+    if events and not args.ignore_console:
+        print('console   FAIL (%d problem%s)' % (len(events), '' if len(events) == 1 else 's'))
         failed = True
     else:
-        print('console   PASS' if not c.events else 'console   PASS (ignored)')
+        print('console   PASS' if not events else 'console   PASS (ignored)')
     print('OVERALL:', 'FAIL' if failed else 'PASS')
     return 1 if failed else 0
 

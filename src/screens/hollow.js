@@ -77,32 +77,86 @@ function buildSceneDecor(scene) {
 /* Weather particles layered over the scene, under the sprites. */
 function buildWeatherFx(key) {
   const span = (cls, style, text = '') => `<span class="${cls}" style="${style}">${text}</span>`;
-  if (key === 'snow') {
-    return Array.from({ length: 30 }, () => span('flake', `left:${rand(0, 100)}%;width:${rand(2, 5)}px;height:${rand(2, 5)}px;animation-duration:${rand(6, 12)}s;animation-delay:${rand(-12, 0)}s;--drift:${rand(-28, 28)}px;opacity:${rand(0.45, 0.95)}`)).join('');
+  const many = (count, build) => Array.from({ length: count }, (_, i) => build(i)).join('');
+  const flakes = (count, durationMin, durationMax, delayMin, delayMax, driftMin, driftMax) => many(count,
+    () => span('flake', `left:${rand(0, 100)}%;width:${rand(2, 5)}px;height:${rand(2, 5)}px;animation-duration:${rand(durationMin, durationMax)}s;animation-delay:${rand(delayMin, delayMax)}s;--drift:${rand(driftMin, driftMax)}px;opacity:${rand(0.45, 0.95)}`));
+  const raindrops = (count, cls, durationMin, durationMax, delayMin, delayMax, opacityMin, opacityMax) => many(count,
+    () => span(cls, `left:${rand(0, 100)}%;animation-duration:${rand(durationMin, durationMax)}s;animation-delay:${rand(delayMin, delayMax)}s;opacity:${rand(opacityMin, opacityMax)}`));
+  const stars = (count, topMax, opacityMin, opacityMax) => many(count,
+    () => span('celestial-star', `left:${rand(2, 98)}%;top:${rand(2, topMax)}%;animation-delay:${rand(0, 5)}s;opacity:${rand(opacityMin, opacityMax)}`));
+  switch (key) {
+    case 'snow':
+      return flakes(30, 6, 12, -12, 0, -28, 28);
+    case 'rain':
+    case 'storm':
+      return raindrops(26, 'raindrop', 0.55, 1.1, -1.2, 0, 0.35, 0.75)
+        + (key === 'storm' ? '<span class="storm-flash"></span>' : '');
+    case 'petals':
+      return many(14, () => span('petal', `left:${rand(0, 100)}%;animation-duration:${rand(7, 13)}s;animation-delay:${rand(-13, 0)}s;--drift:${rand(-50, 50)}px`, '🌸'));
+    case 'leaves':
+      return many(14, () => span('petal leaf', `left:${rand(0, 100)}%;animation-duration:${rand(7, 14)}s;animation-delay:${rand(-14, 0)}s;--drift:${rand(-60, 60)}px`, '🍂'));
+    case 'fog':
+      return many(5, () => span('fog-band', `top:${rand(20, 72)}%;animation-duration:${rand(16, 28)}s;animation-delay:${rand(-20, 0)}s;opacity:${rand(0.22, 0.5)}`));
+    case 'heat':
+      return span('sun-haze', '') + many(4, () => span('heat-band', `top:${rand(30, 80)}%;animation-delay:${rand(0, 4)}s`));
+    case 'frost':
+      return many(12, () => span('frost-spark', `left:${rand(4, 96)}%;top:${rand(40, 92)}%;animation-delay:${rand(0, 3)}s`));
+    case 'breeze':
+      return many(10, () => span('breeze-dot', `left:${rand(0, 100)}%;top:${rand(20, 80)}%;animation-delay:${rand(0, 5)}s;animation-duration:${rand(4, 8)}s`));
+    case 'rainbow':
+      return '<span class="rainbow-arch"></span>'
+        + many(10, () => span('petal', `left:${rand(0, 100)}%;animation-duration:${rand(8, 14)}s;animation-delay:${rand(-14, 0)}s;--drift:${rand(-40, 40)}px`, '🌸'))
+        + many(5, () => span('butterfly', `left:${rand(6, 90)}%;top:${rand(28, 62)}%;animation-delay:${rand(0, 5)}s;animation-duration:${rand(6, 9)}s`, '🦋'));
+    case 'celestial':
+      return '<span class="constellation"></span>'
+        + stars(22, 52, 0.4, 1)
+        + many(3, (i) => span('moonbeam', `left:${12 + i * 34}%;animation-delay:${rand(0, 3)}s;opacity:${rand(0.16, 0.3)}`));
+    case 'genesis':
+      return '<span class="genesis-glow"></span>'
+        + many(9, (i) => span('genesis-sprout', `left:${6 + i * 10}%;bottom:${rand(4, 12)}%;animation-delay:${rand(0, 2)}s`, '🌱'))
+        + many(14, () => span('genesis-mote', `left:${rand(2, 98)}%;bottom:${rand(4, 60)}%;animation-delay:${rand(0, 4)}s;animation-duration:${rand(4, 8)}s`));
+    case 'drizzle':
+      return raindrops(16, 'raindrop drizzle-drop', 1.1, 1.9, -2, 0, 0.18, 0.42);
+    case 'hail':
+      return many(20, () => span('hailstone', `left:${rand(0, 100)}%;animation-duration:${rand(0.8, 1.5)}s;animation-delay:${rand(-1.5, 0)}s;--drift:${rand(-10, 10)}px`))
+        + '<span class="hail-haze"></span>';
+    case 'sandstorm':
+      return '<span class="sand-haze"></span>'
+        + many(30, () => span('sand-grain', `left:${rand(0, 100)}%;top:${rand(8, 90)}%;animation-duration:${rand(0.7, 1.8)}s;animation-delay:${rand(-2, 0)}s;opacity:${rand(0.2, 0.6)}`));
+    case 'mist':
+      return many(5, () => span('fog-band mist-band', `top:${rand(42, 82)}%;animation-duration:${rand(20, 34)}s;animation-delay:${rand(-24, 0)}s;opacity:${rand(0.3, 0.62)}`));
+    case 'aurora':
+      return many(4, (i) => span('aurora-ribbon', `left:${8 + i * 24}%;top:${rand(8, 24)}%;animation-delay:${rand(0, 4)}s;animation-duration:${rand(7, 12)}s;--hue:${[145, 175, 265, 315][i]}`))
+        + stars(18, 40, 0.35, 0.95);
+    case 'ashfall':
+      return '<span class="ash-haze"></span>'
+        + many(22, () => span('ash-fleck', `left:${rand(0, 100)}%;animation-duration:${rand(6, 12)}s;animation-delay:${rand(-12, 0)}s;--drift:${rand(-34, 34)}px;opacity:${rand(0.25, 0.7)}`));
+    case 'fireflies':
+      return many(18, () => span('firefly-spark', `left:${rand(2, 98)}%;top:${rand(28, 88)}%;animation-delay:${rand(0, 5)}s;animation-duration:${rand(2.8, 6)}s`));
+    case 'meteor':
+      return stars(16, 46, 0.35, 0.9)
+        + many(7, () => span('meteor-streak', `left:${rand(6, 92)}%;top:${rand(4, 38)}%;animation-delay:${rand(0, 7)}s;animation-duration:${rand(1.4, 2.8)}s`));
+    case 'sunshower':
+      return '<span class="rainbow-arch"></span>'
+        + raindrops(18, 'raindrop drizzle-drop', 1, 1.8, -2, 0, 0.2, 0.5)
+        + many(6, () => span('breeze-dot', `left:${rand(0, 100)}%;top:${rand(20, 70)}%;animation-delay:${rand(0, 4)}s`));
+    case 'thundersnow':
+      return flakes(26, 5, 10, -10, 0, -24, 24)
+        + '<span class="storm-flash"></span>';
+    case 'blossomwind':
+      return many(18, () => span('petal', `left:${rand(0, 100)}%;animation-duration:${rand(5, 10)}s;animation-delay:${rand(-10, 0)}s;--drift:${rand(-60, 60)}px`, '🌸'))
+        + many(8, () => span('breeze-dot', `left:${rand(0, 100)}%;top:${rand(18, 80)}%;animation-delay:${rand(0, 5)}s;animation-duration:${rand(3, 6)}s`));
+    case 'starfall':
+      return stars(20, 46, 0.4, 1)
+        + many(9, () => span('meteor-streak', `left:${rand(6, 92)}%;top:${rand(4, 44)}%;animation-delay:${rand(0, 8)}s;animation-duration:${rand(2, 4)}s`));
+    default:
+      return '';
   }
-  if (key === 'rain' || key === 'storm') {
-    const drops = Array.from({ length: 26 }, () => span('raindrop', `left:${rand(0, 100)}%;animation-duration:${rand(0.55, 1.1)}s;animation-delay:${rand(-1.2, 0)}s;opacity:${rand(0.35, 0.75)}`)).join('');
-    return drops + (key === 'storm' ? '<span class="storm-flash"></span>' : '');
-  }
-  if (key === 'petals') {
-    return Array.from({ length: 14 }, () => span('petal', `left:${rand(0, 100)}%;animation-duration:${rand(7, 13)}s;animation-delay:${rand(-13, 0)}s;--drift:${rand(-50, 50)}px`, '🌸')).join('');
-  }
-  if (key === 'leaves') {
-    return Array.from({ length: 14 }, () => span('petal leaf', `left:${rand(0, 100)}%;animation-duration:${rand(7, 14)}s;animation-delay:${rand(-14, 0)}s;--drift:${rand(-60, 60)}px`, '🍂')).join('');
-  }
-  if (key === 'fog') {
-    return Array.from({ length: 5 }, () => span('fog-band', `top:${rand(20, 72)}%;animation-duration:${rand(16, 28)}s;animation-delay:${rand(-20, 0)}s;opacity:${rand(0.22, 0.5)}`)).join('');
-  }
-  if (key === 'heat') {
-    return span('sun-haze', '') + Array.from({ length: 4 }, () => span('heat-band', `top:${rand(30, 80)}%;animation-delay:${rand(0, 4)}s`)).join('');
-  }
-  if (key === 'frost') {
-    return Array.from({ length: 12 }, () => span('frost-spark', `left:${rand(4, 96)}%;top:${rand(40, 92)}%;animation-delay:${rand(0, 3)}s`)).join('');
-  }
-  if (key === 'breeze') {
-    return Array.from({ length: 10 }, () => span('breeze-dot', `left:${rand(0, 100)}%;top:${rand(20, 80)}%;animation-delay:${rand(0, 5)}s;animation-duration:${rand(4, 8)}s`)).join('');
-  }
-  return '';
+}
+
+function currentEventPreset() {
+  const key = state.world && state.world.eventPreset;
+  return key && typeof EVENT_PRESETS !== 'undefined' ? EVENT_PRESETS[key] || null : null;
 }
 
 function openWeatherSheet() {
@@ -116,7 +170,22 @@ function openWeatherSheet() {
       return `<button class="style-opt ${seasonSel === key ? 'on' : ''}" data-season-key="${key}"><span class="sw acc">${season.icon}</span>${season.name}</button>`;
     }),
   ].join('');
+  /* The shelf keeps every preset the Hollow has ever hosted. Empty slots stay
+     visible so it reads as a collection rather than a list of missed names. */
+  const shelfBadges = Array.isArray(state.world?.badges) ? state.world.badges : [];
+  const badgeShelf = EVENT_PRESET_KEYS.map((key) => {
+    const preset = EVENT_PRESETS[key];
+    const entry = shelfBadges.find((badge) => badge && badge.key === key);
+    const live = state.world?.eventPreset === key;
+    const last = entry && entry.last ? new Date(entry.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+    return `<div class="event-shelf-badge ${entry ? 'is-earned' : 'is-empty'}${live ? ' is-live' : ''}" style="--badge:${preset.tint};--badge2:${preset.tint2}" data-shelf-badge="${key}">
+      <span class="esb-icon" aria-hidden="true">${entry ? preset.icon : '·'}</span>
+      <span class="esb-copy"><b>${esc(preset.badge)}</b><small>${entry ? `${esc(preset.name)} · ${entry.count}×` : 'Not collected yet'}</small>${last ? `<small>Last seen ${esc(last)}</small>` : ''}</span>
+      ${live ? '<span class="esb-live">LIVE</span>' : ''}
+    </div>`;
+  }).join('');
   const options = [
+    `<button class="style-opt weather-off-opt ${selected === 'off' ? 'on' : ''}" data-weather-key="off"><span class="sw acc">🚫</span>Off</button>`,
     `<button class="style-opt ${selected === 'auto' ? 'on' : ''}" data-weather-key="auto"><span class="sw acc">🔄</span>Auto</button>`,
     ...WEATHER_KEYS.map((key) => {
       const weather = WEATHERS[key];
@@ -131,6 +200,16 @@ function openWeatherSheet() {
       <p class="tiny muted" style="margin:7px 2px 12px;line-height:1.5">Manual seasons change the light, day length, and which weather Auto picks.</p>
       <div class="tiny muted" style="font-weight:800;letter-spacing:.08em;margin:2px 2px 6px">WEATHER</div>
       <div class="style-picker weather-picker">${options}</div>
+      <p class="tiny muted" style="margin:7px 2px 0;line-height:1.5"><b style="color:var(--text)">Off</b> hides every weather effect and pauses weather needs modifiers, while leaving the season and climate light alone.</p>
+      <div class="tiny muted" style="font-weight:800;letter-spacing:.08em;margin:12px 2px 6px">EVENT PRESETS</div>
+      <div class="style-picker weather-picker" data-event-picker>${EVENT_PRESET_KEYS.map((key) => {
+        const preset = EVENT_PRESETS[key];
+        const on = state.world?.eventPreset === key;
+        return `<button class="style-opt ${on ? 'on' : ''}" data-event-preset="${key}"><span class="sw acc">${preset.icon}</span>${esc(preset.name)}</button>`;
+      }).join('')}</div>
+      <div class="tiny muted" style="font-weight:800;letter-spacing:.08em;margin:12px 2px 6px">BADGE SHELF</div>
+      <div class="event-shelf" data-event-shelf>${badgeShelf}</div>
+      <p class="tiny muted" style="margin:5px 2px 10px;line-height:1.5">Badges stay on the shelf after a preset ends, so a past Prismatic, Celestial or Genesis moment is never lost.</p>
       <div class="card" style="padding:11px;margin-top:10px;font-size:11px;line-height:1.55;color:var(--muted)">
         <b style="color:var(--text)">${wx.icon} ${wx.name}</b> — ${wx.blurb}
         <div class="tiny" style="margin-top:5px">Manual weather overrides each biome's local ambience until you choose Auto.</div>
@@ -147,13 +226,26 @@ function openWeatherSheet() {
           if (typeof App !== 'undefined' && App.refresh) App.refresh();
         });
       });
+      root.querySelectorAll('[data-event-preset]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const key = button.dataset.eventPreset;
+          const res = Actions.applyEventPreset(key);
+          Sfx.click();
+          close();
+          if (!res.ok) { toast('That event is not available.', '✨'); Sfx.error(); return; }
+          toast(`${res.preset.icon} ${res.preset.name} — ${res.preset.badge} badge on the Hollow.`, res.preset.icon);
+          if (typeof App !== 'undefined' && App.refresh) App.refresh();
+        });
+      });
       root.querySelectorAll('[data-weather-key]').forEach((button) => {
         button.addEventListener('click', () => {
           const key = button.dataset.weatherKey;
           Actions.setWeather(key === 'auto' ? null : key);
           Sfx.click();
           close();
-          toast(key === 'auto' ? 'Weather is following the season again.' : `${WEATHERS[key].icon} ${WEATHERS[key].name} — the Hollow sky changes now.`, key === 'auto' ? '🔄' : WEATHERS[key].icon);
+          if (key === 'off') toast('Weather effects are off. The climate and season still shape the light.', '🚫');
+          else if (key === 'auto') toast('Weather is following the season again.', '🔄');
+          else toast(`${WEATHERS[key].icon} ${WEATHERS[key].name} — the Hollow sky changes now.`, WEATHERS[key].icon);
           if (typeof App !== 'undefined' && App.refresh) App.refresh();
         });
       });
@@ -166,6 +258,90 @@ function spriteSize(stage, size = 'standard') {
   // Wide layouts enlarge actors through --sprite-scale in CSS, so resizing the
   // window re-scales them without waiting for a re-render.
   return Math.round(base * (SIZES[size]?.scale || 1));
+}
+
+/* One transition per adjacent scene pair. Scenes are a ring in SCENE_KEYS, so
+   each neighbour pair is described once and both directions are generated:
+   every travel between touching biomes gets its own overlay, title and motif. */
+const SCENE_TRANSITION_MOTIFS = {
+  grove: 'sprout', night: 'star', tide: 'foam', neon: 'spark', aurora: 'flake',
+  crystal: 'shard', ember: 'ember', sugar: 'sprinkle', dream: 'mote', reef: 'bubble', savanna: 'grass',
+};
+const SCENE_TRANSITION_COLOURS = {
+  grove: '#8fe07a', night: '#4a4f9e', tide: '#5ad6ff', neon: '#b967ff', aurora: '#bde8ff',
+  crystal: '#a78bfa', ember: '#ff9a3c', sugar: '#ff9ec7', dream: '#c7b8ff', reef: '#ff9a8c', savanna: '#ffd166',
+};
+const SCENE_TRANSITIONS = {};
+
+function buildSceneTransition(a, b) {
+  const A = SCENES[a];
+  const B = SCENES[b];
+  if (!A || !B) return null;
+  return {
+    key: `${a}-${b}`,
+    motif: SCENE_TRANSITION_MOTIFS[b] || 'mote',
+    washFrom: SCENE_TRANSITION_COLOURS[a] || A.accent || '#ffffff',
+    washTo: SCENE_TRANSITION_COLOURS[b] || B.accent || '#ffffff',
+    title: `${A.name} gives way to ${B.name}`,
+    caption: B.blurb,
+  };
+}
+
+/* Scenes form a ring, so each neighbour pair is generated in both directions.
+   Runtime scenes (custom biomes) join the ring, so this re-runs and fills only
+   the pairs that do not exist yet instead of rebuilding the whole map. */
+function syncSceneTransitions() {
+  SCENE_KEYS.forEach((from, i) => {
+    const to = SCENE_KEYS[(i + 1) % SCENE_KEYS.length];
+    [[from, to], [to, from]].forEach(([a, b]) => {
+      const key = `${a}>${b}`;
+      if (SCENE_TRANSITIONS[key]) return;
+      const def = buildSceneTransition(a, b);
+      if (def) SCENE_TRANSITIONS[key] = def;
+    });
+  });
+  return SCENE_TRANSITIONS;
+}
+syncSceneTransitions();
+let pendingSceneTransition = null;
+
+function queueSceneTransition(from, to) {
+  syncSceneTransitions();
+  const def = SCENE_TRANSITIONS[`${from}>${to}`];
+  if (!def) return false;
+  pendingSceneTransition = { ...def, from, to };
+  if (typeof document !== 'undefined' && document.body) mountSceneTransition(document.body);
+  return true;
+}
+
+function mountSceneTransition(host) {
+  const def = pendingSceneTransition;
+  if (!def || !host) return;
+  pendingSceneTransition = null;
+  host.querySelectorAll('.scene-transition').forEach((old) => old.remove());
+  const el = document.createElement('div');
+  el.className = `scene-transition st-${def.key}`;
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  el.setAttribute('aria-label', def.title);
+  /* The queued record carries scene ids in from/to, so the wash keeps its own
+     colour fields rather than being overwritten by the pair. */
+  el.style.setProperty('--st-from', def.washFrom || '#ffffff');
+  el.style.setProperty('--st-to', def.washTo || '#ffffff');
+  el.innerHTML = `<span class="st-wash" aria-hidden="true"></span>
+    <span class="st-motif" aria-hidden="true">${Array.from({ length: 16 }, () => `<i class="st-mote st-mote-${def.motif}" style="left:${rand(4, 96)}%;animation-delay:${rand(0, 0.7)}s"></i>`).join('')}</span>
+    <span class="st-caption"><b>${esc(def.title)}</b><span>${esc(def.caption)} · tap to skip</span></span>`;
+  host.appendChild(el);
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    el.classList.add('is-done');
+    setTimeout(() => el.remove(), 240);
+  };
+  el.addEventListener('click', finish);
+  el.addEventListener('animationend', (event) => { if (event.target === el) finish(); });
+  setTimeout(finish, 1900);
 }
 
 function hollowScreen(root) {
@@ -182,6 +358,7 @@ function hollowScreen(root) {
       ? `${atHomeCount} sprite${atHomeCount === 1 ? ' is' : 's are'} resting in their own biome. Call someone back, or visit a room to spend time together.`
       : 'Hatch your first egg in the Nest, then come back and say hello.';
     root.innerHTML = `<div class="screen-head"><div><div class="eyebrow">Your hollow</div><h1>${esc(state.hollowName)}</h1></div></div>
+      <div data-flight-card></div>
       <div class="card empty-state">
         <div style="font-size:38px">${atHomeCount ? '🏡' : '🥚'}</div>
         <h3 style="font-size:16px;margin:8px 0 4px">${homeCopy}</h3>
@@ -193,11 +370,25 @@ function hollowScreen(root) {
       </div>`;
     root.querySelector('[data-go-nest]').onclick = () => App.go('nest');
     root.querySelector('[data-go-homes]')?.addEventListener('click', () => { Sfx.click(); openHomesSheet(); });
-    return () => {};
+    const stopFlightCard = typeof mountFlightCard === 'function' ? mountFlightCard(root) : () => {};
+    return () => { stopFlightCard(); };
   }
 
   const hab0 = habitatFor(s0);
 
+  /* Hoisted once so the stage class and the badge chip read the same preset. */
+  const eventPreset = currentEventPreset();
+  const eventBadges = Array.isArray(state.world?.badges) ? state.world.badges : [];
+  /* Built as a list rather than inline interpolations: the stage carries the
+     travel class, weather and event in one predictable string. */
+  const stageClass = [
+    'stage',
+    `scene-${state.theme.scene}`,
+    `phase-${timePhase().key}`,
+    `season-${seasonOf().key}`,
+    `weather-${currentWeather().key}`,
+    eventPreset ? `event-${eventPreset.key}` : '',
+  ].filter(Boolean).join(' ');
   const activeScene = SCENES[state.theme.scene] || SCENES.grove;
   const customSceneStyle = activeScene.custom
     ? ` style="background:linear-gradient(180deg, ${activeScene.sky} 0%, ${activeScene.sky} 55%, ${activeScene.ground} 56%, ${activeScene.ground} 100%)"`
@@ -214,8 +405,11 @@ function hollowScreen(root) {
         <button class="icon-btn" data-open-detail aria-label="Sprite details">${icon('chevron')}</button>
       </div>
       <div class="hollow-quick">
+        <button class="chip" type="button" data-find-resident title="Search residents by name, family, habitat or home status">🔍 Find</button>
         <button class="chip" type="button" data-world title="Change the season and weather">${seasonOf().icon} ${esc(seasonLabel(seasonOf(), state.world?.climate))} · ${esc(CLIMATES[state.world?.climate]?.name || 'Temperate')} · change</button>
         <button class="chip weather-chip" type="button" data-weather title="Change the Hollow weather">${currentWeather().icon} ${currentWeather().name} · change</button>
+        <button class="chip badge-shelf-chip" type="button" data-badge-shelf title="Every event badge the Hollow has hosted" ${eventBadges.length ? '' : 'hidden'}>🏅 ${eventBadges.length} event badge${eventBadges.length === 1 ? '' : 's'}</button>
+        ${eventPreset ? `<button class="chip event-chip" type="button" data-event-chip title="${esc(eventPreset.blurb)}">${eventPreset.icon} ${esc(eventPreset.badge)} · ${esc(eventPreset.name)}</button>` : ''}
         <button class="chip habitat-chip" type="button" data-habitat title="${esc(hab0.scene.habitat)} habitat — ${hab0.scene.name}">${hab0.scene.emoji} ${esc(hab0.scene.habitat)} · +${hab0.percent}% XP</button>
         <button class="chip" type="button" data-warm title="Warm clothes" hidden></button>
         <span class="chip" data-phase>${timePhase().icon} ${timePhase().label}</span>
@@ -228,19 +422,27 @@ function hollowScreen(root) {
         <button class="chip gift-chip" data-gift-chip>🎁 Gift</button>
       </div>
       ${typeof questTrackHtml === 'function' ? questTrackHtml() : ''}
+      <div data-flight-card></div>
       <div class="needs-strip" data-needs>
         ${['hunger', 'energy', 'joy', 'clean'].map((k) => `<div class="need"><div class="need-label"><span>${k === 'hunger' ? 'Food' : k === 'energy' ? 'Rest' : k === 'joy' ? 'Joy' : 'Clean'}</span><b data-need-val="${k}">0</b></div><div class="bar ${k}"><i data-need-bar="${k}" style="width:0%"></i></div></div>`).join('')}
       </div>
     </div>
     <div class="stage-wrap">
-      <div class="stage scene-${state.theme.scene} phase-${timePhase().key} season-${seasonOf().key} weather-${currentWeather().key}"${customSceneStyle} data-stage>
+      <div class="${stageClass}"${customSceneStyle} data-stage>
         <div class="sky-orb" data-sky>${timePhase().key === 'night' ? '🌙' : timePhase().key === 'day' ? '☀️' : timePhase().key === 'dawn' ? '🌅' : '🌇'}</div>
         <div class="season-wash"></div>
         <div class="time-tint"></div>
+        <div class="event-wash" aria-hidden="true"></div>
         <div class="scene-decor" data-decor>${buildSceneDecor(state.theme.scene)}</div>
         <div class="weather-fx" data-weather-fx></div>
         <div data-actors></div>
         <div class="hollow-hint">Tap a sprite to pet · hold still and they’ll come say hi</div>
+      </div>
+      <div class="hollow-pager" data-pager hidden aria-label="Hollow pages">
+        <button class="hollow-page-btn" type="button" data-page-prev aria-label="Previous Hollow page">‹</button>
+        <select class="hollow-page-select" data-page-select aria-label="Jump to a Hollow page"></select>
+        <span class="hollow-page-range" data-page-range></span>
+        <button class="hollow-page-btn" type="button" data-page-next aria-label="Next Hollow page">›</button>
       </div>
       <div class="whisper">${icon('sparkle')}<span data-whisper>${esc(idleLine(s0))}</span></div>
     </div>
@@ -270,16 +472,25 @@ function hollowScreen(root) {
 
   root.querySelector('[data-world]')?.addEventListener('click', () => { Sfx.click(); openWeatherSheet(); });
   root.querySelector('[data-weather]')?.addEventListener('click', () => { Sfx.click(); openWeatherSheet(); });
+  root.querySelector('[data-badge-shelf]')?.addEventListener('click', () => { Sfx.click(); openWeatherSheet(); });
   root.querySelector('[data-habitat]')?.addEventListener('click', () => { Sfx.click(); openStudioSheet(); });
   root.querySelector('[data-warm]')?.addEventListener('click', () => { Sfx.click(); openStudioSheet(); });
   root.querySelector('[data-bedroom]')?.addEventListener('click', () => { Sfx.click(); openBedroomSheet(); });
   root.querySelector('[data-homes]')?.addEventListener('click', () => { Sfx.click(); openHomesSheet(); });
+  root.querySelector('[data-find-resident]')?.addEventListener('click', () => { Sfx.click(); openResidentFinder(); });
   root.querySelector('[data-senthome-link]')?.addEventListener('click', () => { Sfx.click(); App.go('senthome'); });
   root.querySelector('[data-quest-tracker]')?.addEventListener('click', () => { Sfx.click(); if (typeof openDistrictQuests === 'function') openDistrictQuests(); });
   root.querySelector('[data-guardians-link]')?.addEventListener('click', () => { Sfx.click(); if (typeof openGuardianGallery === 'function') openGuardianGallery(); });
   root.querySelector('[data-duel-link]')?.addEventListener('click', () => { Sfx.click(); if (typeof openHollowDuelGame === 'function') openHollowDuelGame(); });
 
   const stageEl = root.querySelector('[data-stage]');
+  /* Applied straight to the rendered stage: the tint class and its two colours
+     drive the event wash, and rebuilding the screen clears them with the DOM. */
+  if (stageEl && eventPreset) {
+    stageEl.classList.add(`event-${eventPreset.key}`);
+    stageEl.style.setProperty('--event-tint', eventPreset.tint);
+    stageEl.style.setProperty('--event-tint-2', eventPreset.tint2);
+  }
   if (stageEl && sceneUsesTint(state.theme.scene) && !SCENES[state.theme.scene]?.custom) {
     const tint = sceneTint(state.theme.scene);
     stageEl.style.background = `linear-gradient(180deg, ${tint.b2} 0%, ${tint.b1} 58%, ${tint.b2} 100%)`;
@@ -299,15 +510,26 @@ function hollowScreen(root) {
   };
 
   function roster() {
-    const all = (typeof hollowSprites === 'function' ? hollowSprites() : grownSprites())
+    return (typeof hollowSprites === 'function' ? hollowSprites() : grownSprites())
       .filter((s) => s.stage !== 'egg' && !s.retired && !s.atHome);
-    const current = activeSprite();
-    const list = current && all.some((s) => s.id === current.id)
-      ? [current, ...all.filter((s) => s.id !== current.id)]
-      : all.slice();
-    /* Every sprite that is not at home shares the Hollow. Custom and open
-       scenes have no resident cap, so do not silently hide the rest. */
-    return list;
+  }
+  /* Each sprite is a large inline SVG, so only one page of friends is mounted
+     at a time. Every non-egg, non-retired sprite outside a home stays in this
+     roster and can be reached with the pager. */
+  const HOLLOW_PAGE_SIZE = 20;
+  let hollowPage = 0;
+  let pagerPages = 1;
+  let lastPageActiveId = null;
+
+  function pageCount(full) {
+    return Math.max(1, Math.ceil(full.length / HOLLOW_PAGE_SIZE));
+  }
+
+  function visibleRoster(full = roster()) {
+    const pages = pageCount(full);
+    hollowPage = Math.max(0, Math.min(pages - 1, hollowPage));
+    const start = hollowPage * HOLLOW_PAGE_SIZE;
+    return full.slice(start, start + HOLLOW_PAGE_SIZE);
   }
 
   function currentSprite() {
@@ -316,8 +538,61 @@ function hollowScreen(root) {
     return roster()[0] || null;
   }
 
+  function resetPageToActive() {
+    const full = roster();
+    const active = currentSprite();
+    const index = active ? full.findIndex((s) => s.id === active.id) : -1;
+    hollowPage = index >= 0 ? Math.floor(index / HOLLOW_PAGE_SIZE) : 0;
+    lastPageActiveId = active?.id || null;
+  }
+
+  function ensurePageForActive(active) {
+    if (!active || active.id === lastPageActiveId) return;
+    lastPageActiveId = active.id;
+    const full = roster();
+    const index = full.findIndex((s) => s.id === active.id);
+    const page = index >= 0 ? Math.floor(index / HOLLOW_PAGE_SIZE) : 0;
+    if (page !== hollowPage) {
+      hollowPage = page;
+      renderRoster();
+    }
+  }
+
+  function goToPage(index) {
+    const next = Math.max(0, Math.min(pageCount(roster()) - 1, Number(index) || 0));
+    if (next === hollowPage) return;
+    hollowPage = next;
+    renderRoster();
+    paint();
+  }
+
+  function paintPager(full) {
+    const pager = root.querySelector('[data-pager]');
+    if (!pager) return;
+    const pages = pageCount(full);
+    pagerPages = pages;
+    pager.hidden = pages <= 1;
+    if (pager.hidden) return;
+    const start = hollowPage * HOLLOW_PAGE_SIZE;
+    const first = start + 1;
+    const last = Math.min(full.length, start + HOLLOW_PAGE_SIZE);
+    const select = pager.querySelector('[data-page-select]');
+    const range = pager.querySelector('[data-page-range]');
+    const prev = pager.querySelector('[data-page-prev]');
+    const next = pager.querySelector('[data-page-next]');
+    if (select) {
+      select.innerHTML = Array.from({ length: pages }, (_, i) => `<option value="${i}">Page ${i + 1} of ${pages}</option>`).join('');
+      select.value = String(hollowPage);
+    }
+    if (range) range.textContent = `${first}–${last} of ${full.length}`;
+    if (prev) prev.disabled = hollowPage <= 0;
+    if (next) next.disabled = hollowPage >= pages - 1;
+  }
+
   function renderRoster() {
-    const list = roster();
+    const full = roster();
+    const list = visibleRoster(full);
+    paintPager(full);
     const sig = list.map((s) => s.id).join('|');
     const activeId = currentSprite()?.id;
     if (sig === rosterSignature) {
@@ -365,10 +640,17 @@ function hollowScreen(root) {
       actor.style.top = `${cy}%`;
       const giftHere = state.gift && state.gift.spriteId === sprite.id && giftReady();
       actor.innerHTML = `<span class="ground-shadow"></span>
-        <div class="sprite-body">${spriteSVG(sprite, { expr: expressionFor(sprite) })}</div>
+        <div class="sprite-body">${stageBodyMarkup(sprite)}</div>
         <span class="sprite-tag">${esc(displayName(sprite))}${sprite.asleep ? ' 💤' : ''}</span>
         ${sprite.asleep ? '<span class="sprite-zzz">💤</span>' : ''}
         ${giftHere ? '<span class="gift-bubble">🎁</span>' : ''}`;
+      const bodyEl = actor.querySelector('.sprite-body');
+      if (bodyEl) {
+        const fpsVar = typeof spriteAnimationFps === 'function' ? spriteAnimationFps('idle', 10) : 10;
+        bodyEl.style.animationDuration = `${(26 / Math.max(1, fpsVar)).toFixed(2)}s`;
+        const aura = typeof spriteAuraFor === 'function' ? spriteAuraFor(sprite) : null;
+        if (aura) actor.dataset.aura = aura;
+      }
       actor.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
         const fresh = findSprite(sprite.id);
@@ -379,9 +661,12 @@ function hollowScreen(root) {
         }
         if (fresh.asleep) {
           Actions.wake(fresh.id);
+          napPropFade(actor);
           Sfx.spriteBabble(fresh);
           setWhisper(`${displayName(fresh)} stretches and blinks awake.`);
           paint();
+          /* paint() may rebuild the body for the new mood, so flash afterwards. */
+          familyAtlasFlash(actor, 'curious', 1200);
           return;
         }
         if (activeSprite()?.id !== fresh.id) Actions.setActive(fresh.id);
@@ -396,15 +681,26 @@ function hollowScreen(root) {
         setTimeout(() => actor.classList.remove('react-hop'), 720);
         setWhisper(reactionLine(fresh, 'pet'));
         paint();
+        familyAtlasPlay(actor, 'jumpStart');
       });
       actorsEl.appendChild(actor);
       actors.set(sprite.id, actor);
       visualSignatures.set(sprite.id, stageSig(sprite));
     });
+    /* Dream-coated sprites leave starlight behind them as they move. */
+    startDreamTrails(actorsEl);
+  }
+
+  /* Use the same renderer as the gallery, roster and every card. The old
+     family-atlas fallback painted a static PNG in the Hollow only, so the same
+     pet changed skin when it moved between the Hollow and the collection. */
+  function stageBodyMarkup(s) {
+    if (typeof spriteSVG === 'function') return spriteSVG(s, { expr: expressionFor(s) });
+    return typeof familyAtlasBody === 'function' ? familyAtlasBody(s, { expr: expressionFor(s) }) : '';
   }
 
   function stageSig(s) {
-    return [s.stage, s.element, s.hybrid, s.breed, s.palette, s.pattern, s.arms, s.legs, s.accessory, s.outfit, s.custom?.body, s.size, s.form, s.special, s.asleep, moodOf(s).key].join(',');
+    return [s.stage, s.element, s.hybrid, s.breed, s.palette, s.garment, s.puffleVariant, s.pattern, s.arms, s.legs, s.accessory, s.outfit, s.custom?.body, s.size, s.form, s.special, s.skin, s.asleep, moodOf(s).key].join(',');
   }
 
   function refreshActor(s) {
@@ -415,7 +711,7 @@ function hollowScreen(root) {
     if (visualSignatures.get(s.id) !== sig) {
       visualSignatures.set(s.id, sig);
       const body = node.querySelector('.sprite-body');
-      body.innerHTML = spriteSVG(s, { expr: expressionFor(s) });
+      body.innerHTML = stageBodyMarkup(s);
       const tag = node.querySelector('.sprite-tag');
       tag.textContent = `${displayName(s)}${s.asleep ? ' 💤' : ''}`;
       let zzz = node.querySelector('.sprite-zzz');
@@ -468,13 +764,27 @@ function hollowScreen(root) {
   let lastWorldSig = '';
   function applyStageLook() {
     if (!stageEl) return;
+    /* The update loop runs after every render, so the event tint is
+       re-asserted here instead of relying on one template evaluation. */
+    const liveEvent = currentEventPreset();
+    /* The stage class is rebuilt below, so the event class is appended to
+       that string instead of being toggled separately (a separate toggle
+       was erased one line later). */
+    const eventClass = liveEvent ? ` event-${liveEvent.key}` : '';
+    if (liveEvent) {
+      stageEl.style.setProperty('--event-tint', liveEvent.tint);
+      stageEl.style.setProperty('--event-tint-2', liveEvent.tint2);
+    } else {
+      stageEl.style.removeProperty('--event-tint');
+      stageEl.style.removeProperty('--event-tint-2');
+    }
     const phase = timePhase();
     const season = seasonOf();
     const wx = currentWeather();
     const localWeather = state.world?.weather ? null : (typeof sceneWeatherKey === 'function' ? sceneWeatherKey(state.theme.scene) : null);
     const wxKey = localWeather || wx.key;
     const climate = state.world?.climate || 'temperate';
-    stageEl.className = `stage scene-${state.theme.scene} phase-${phase.key} season-${season.key} weather-${wxKey}`;
+    stageEl.className = `stage scene-${state.theme.scene} phase-${phase.key} season-${season.key} weather-${wxKey}${eventClass}`;
     const scene = SCENES[state.theme.scene];
     stageEl.style.background = scene?.custom
       ? `linear-gradient(180deg, ${scene.sky} 0%, ${scene.sky} 55%, ${scene.ground} 56%, ${scene.ground} 100%)`
@@ -492,8 +802,32 @@ function hollowScreen(root) {
     }
     const weatherChip = root.querySelector('[data-weather]');
     if (weatherChip) {
-      weatherChip.textContent = `${wx.icon} ${wx.name}${state.world?.weather ? ' · set' : ' · change'}`;
-      weatherChip.title = `${wx.blurb} ${state.world?.weather ? 'Tap to change it or return to Auto.' : 'Tap to change the weather.'}`;
+      weatherChip.textContent = `${wx.icon} ${wx.name}${wx.off ? ' · off' : state.world?.weather ? ' · set' : ' · change'}`;
+      weatherChip.title = `${wx.blurb} ${wx.off ? 'Tap to turn weather back on.' : state.world?.weather ? 'Tap to change it or return to Auto.' : 'Tap to change the weather.'}`;
+    }
+    /* The badge chip has to exist even when the preset is applied while the
+       screen is already mounted, so it is created on demand here. */
+    let eventChip = root.querySelector('[data-event-chip]');
+    if (liveEvent) {
+      if (!eventChip) {
+        eventChip = document.createElement('button');
+        eventChip.type = 'button';
+        eventChip.className = 'chip event-chip';
+        eventChip.dataset.eventChip = '';
+        eventChip.addEventListener('click', () => openWeatherSheet());
+        const weatherAnchor = root.querySelector('[data-weather]');
+        if (weatherAnchor && weatherAnchor.parentNode) weatherAnchor.parentNode.insertBefore(eventChip, weatherAnchor.nextSibling);
+      }
+      eventChip.textContent = `${liveEvent.icon} ${liveEvent.badge} · ${liveEvent.name}`;
+      eventChip.title = liveEvent.blurb;
+    } else if (eventChip) {
+      eventChip.remove();
+    }
+    const badgeChip = root.querySelector('[data-badge-shelf]');
+    if (badgeChip) {
+      const badges = Array.isArray(state.world?.badges) ? state.world.badges : [];
+      badgeChip.hidden = !badges.length;
+      badgeChip.textContent = `🏅 ${badges.length} event badge${badges.length === 1 ? '' : 's'}`;
     }
     const warmChip = root.querySelector('[data-warm]');
     if (warmChip) {
@@ -512,6 +846,10 @@ function hollowScreen(root) {
     const weatherEl = root.querySelector('[data-weather-fx]');
     if (weatherEl && sig !== lastWorldSig) {
       lastWorldSig = sig;
+      /* The weather particles are built with the screen; the startup render
+         budget keeps their motion off until the first frame is committed.
+         Building them later would only move that work into the window where
+         Android is handing the app focus. */
       weatherEl.innerHTML = buildWeatherFx(wxKey);
       if (typeof WeatherSound !== 'undefined') WeatherSound.set(wxKey);
     }
@@ -567,9 +905,17 @@ function hollowScreen(root) {
   function paint() {
     const s = currentSprite();
     if (!s) return;
-    root.querySelector('[data-name]').textContent = displayName(s);
-    root.querySelector('[data-mood]').innerHTML = moodChip(s);
-    root.querySelector('[data-meta]').textContent = `${spriteSubtitle(s)} · Lv ${s.level}${s.level >= MAX_LEVEL ? ' · MAX' : ''}`;
+    /* paint() can run after the screen has been replaced (an overlay closed, a
+       route changed), so missing nodes mean "this root is stale" — bail out
+       instead of dereferencing null. */
+    const nameEl = root.querySelector('[data-name]');
+    if (!nameEl) return;
+    ensurePageForActive(s);
+    nameEl.textContent = displayName(s);
+    const moodEl = root.querySelector('[data-mood]');
+    if (moodEl) moodEl.innerHTML = moodChip(s);
+    const metaEl = root.querySelector('[data-meta]');
+    if (metaEl) metaEl.textContent = `${spriteSubtitle(s)} · Lv ${s.level}${s.level >= MAX_LEVEL ? ' · MAX' : ''}`;
     const sizeChip = root.querySelector('[data-size-chip]');
     if (sizeChip) sizeChip.textContent = `${SIZES[s.size]?.name || 'Standard'}${formName(s) ? ` · ${formName(s)}` : ''}`;
     const habitatChip = root.querySelector('[data-habitat]');
@@ -591,13 +937,13 @@ function hollowScreen(root) {
       avatarEl.dataset.sig = stageSig(s);
       avatarEl.innerHTML = spriteSVG(s, { expr: expressionFor(s) });
     }
-    roster().forEach(refreshActor);
+    visibleRoster().forEach(refreshActor);
     actors.forEach((node, id) => node.classList.toggle('active', id === s.id));
     paintGiftChip();
   }
 
   function moveSprites() {
-    const list = roster().filter((s) => !s.asleep);
+    const list = visibleRoster().filter((s) => !s.asleep);
     if (!list.length) return;
     list.forEach((s) => {
       const node = actors.get(s.id);
@@ -642,7 +988,7 @@ function hollowScreen(root) {
   }
 
   function ambientInteraction() {
-    const list = roster().filter((s) => !s.asleep);
+    const list = visibleRoster().filter((s) => !s.asleep);
     if (list.length < 2) return;
     const a = pick(list);
     const b = pick(list.filter((s) => s.id !== a.id));
@@ -682,7 +1028,7 @@ function hollowScreen(root) {
     if (Date.now() - lastWhisper < 9000) return;
     const s = currentSprite();
     if (!s) return;
-    const line = idleLine(pick(roster()));
+    const line = idleLine(pick(visibleRoster()));
     setWhisper(line);
   }
 
@@ -706,9 +1052,12 @@ function hollowScreen(root) {
       void node.offsetWidth;
       node.classList.add('react-hop');
       setTimeout(() => node.classList.remove('react-hop'), 720);
+      fluffShed(node, s, 'rub');
+      wagTail(node, s);
     }
     emote(s.id, '💗');
     Sfx.purr();
+    if (typeof lumiPlayClip === 'function') lumiPlayClip(actors.get(s.id), 'relax', 1700);
     setWhisper(`${displayName(s)} flops over for a belly rub. Ten out of ten.`);
     paint();
   });
@@ -720,6 +1069,7 @@ function hollowScreen(root) {
     if (!s) return;
     if (s.asleep) {
       Actions.wake(s.id);
+      napPropFade(actors.get(s.id));
       setWhisper(`${displayName(s)} blinks awake and stretches.`);
       Sfx.pop();
     } else {
@@ -735,7 +1085,10 @@ function hollowScreen(root) {
   });
   root.querySelector('[data-care="chat"]').addEventListener('click', () => {
     const s = currentSprite();
-    if (s) App.openChat(s.id);
+    if (s) {
+      if (typeof lumiPlayClip === 'function') lumiPlayClip(actors.get(s.id), 'speak', 3200);
+      App.openChat(s.id);
+    }
   });
   root.querySelector('[data-open-detail]').addEventListener('click', () => {
     const s = currentSprite();
@@ -750,6 +1103,128 @@ function hollowScreen(root) {
       toast('No gift is being wrapped right now. Pet a sprite and check back soon.', '🎁');
     }
   });
+
+  function openResidentFinder() {
+    /* One row per living resident, whatever its home status. Build the search
+       and filter data once so typing never re-derives it for every sprite. */
+    let picker = null;
+    const pool = state.sprites.filter((s) => s.stage !== 'egg' && !s.retired);
+    const familyLabel = (key) => speciesFamilyLabel(key) || key;
+    const residents = pool.map((s) => {
+      const name = displayName(s);
+      const species = (ELEMENTS[s.element] || {}).name || s.element;
+      const family = typeof speciesFamilyFor === 'function' ? speciesFamilyFor(s.element) : null;
+      const sceneKey = homeSceneFor(s);
+      const scene = SCENES[sceneKey] || SCENES.grove;
+      return {
+        sprite: s,
+        name,
+        species,
+        family: family ? family.id : 'hollow',
+        familyName: family ? family.label || family.id : 'hollow',
+        scene,
+        habitat: scene.habitat || 'Elsewhere',
+        atHome: !!s.atHome,
+        search: `${name} ${species}`.toLowerCase(),
+      };
+    }).sort((a, b) => a.name.localeCompare(b.name));
+
+    const families = [...new Set(residents.map((r) => r.family))]
+      .sort((a, b) => familyLabel(a).localeCompare(familyLabel(b)));
+    const habitats = [...new Set(residents.map((r) => r.habitat))].sort((a, b) => a.localeCompare(b));
+    const counts = { all: residents.length, hollow: 0, home: 0 };
+    residents.forEach((r) => { counts[r.atHome ? 'home' : 'hollow'] += 1; });
+    let query = '';
+    let family = 'all';
+    let habitat = 'all';
+    let home = 'all';
+
+    const filtered = () => residents.filter((r) => (
+      (home === 'all' || (home === 'home' ? r.atHome : !r.atHome))
+      && (family === 'all' || r.family === family)
+      && (habitat === 'all' || r.habitat === habitat)
+      && (!query || r.search.includes(query))
+    ));
+
+    const rowHTML = (r) => `<button class="resident-row${r.sprite.id === state.activeId ? ' is-active' : ''}${r.atHome ? ' is-home' : ''}" type="button" data-resident-id="${r.sprite.id}">
+        <span class="resident-mark" aria-hidden="true">${r.scene.emoji || '🐾'}</span>
+        <span class="resident-copy"><b>${esc(r.name)}</b><small>${esc(r.species)} · ${esc(r.familyName)}</small></span>
+        <span class="resident-where">${r.scene.emoji || ''} ${esc(r.habitat)}<small>${r.atHome ? '🏡 At home' : '🐾 In Hollow'}</small></span>
+        <span class="resident-go" aria-hidden="true">›</span>
+      </button>`;
+
+    const { close } = openSheet({
+      title: 'Find a resident',
+      sub: 'Search every living sprite, then jump to their Hollow page or open their room.',
+      body: `<div class="resident-finder">
+        <label class="resident-search"><span aria-hidden="true">🔍</span><input type="search" data-resident-name placeholder="Search by name or species…" aria-label="Search residents by name"></label>
+        <div class="resident-filter-row">
+          <label class="resident-field"><span>Family</span><select data-resident-family aria-label="Filter residents by family"><option value="all">All families</option>${families.map((key) => `<option value="${esc(key)}">${esc(familyLabel(key))}</option>`).join('')}</select></label>
+          <label class="resident-field"><span>Habitat</span><select data-resident-habitat aria-label="Filter residents by habitat"><option value="all">All habitats</option>${habitats.map((key) => `<option value="${esc(key)}">${esc(key)}</option>`).join('')}</select></label>
+        </div>
+        <div class="resident-home-filter" data-resident-home role="group" aria-label="Filter residents by home status">
+          <button class="chip on" type="button" data-home-status="all">🪟 All · ${counts.all}</button>
+          <button class="chip" type="button" data-home-status="hollow">🐾 Hollow · ${counts.hollow}</button>
+          <button class="chip" type="button" data-home-status="home">🏡 Home · ${counts.home}</button>
+        </div>
+        <div class="resident-count" data-resident-count aria-live="polite"></div>
+        <div class="resident-results" data-resident-results></div>
+        <div class="resident-empty" data-resident-empty role="status" hidden></div>
+      </div>`,
+      onClose: () => { picker?.clear(); picker = null; },
+      onMount: (sheet) => {
+        const input = sheet.querySelector('[data-resident-name]');
+        const familySelect = sheet.querySelector('[data-resident-family]');
+        const habitatSelect = sheet.querySelector('[data-resident-habitat]');
+        const count = sheet.querySelector('[data-resident-count]');
+        const empty = sheet.querySelector('[data-resident-empty]');
+        const results = sheet.querySelector('[data-resident-results]');
+        picker = createPickerGrid({
+          container: results,
+          options: { batchSize: 80, rootMargin: '500px 0px', virtual: true, windowSize: 320 },
+          renderItem: rowHTML,
+          count,
+          empty,
+        });
+        const draw = () => {
+          const rows = filtered();
+          const where = home === 'all' ? '' : home === 'home' ? ' at home' : ' in the Hollow';
+          const countText = `${rows.length.toLocaleString()} resident${rows.length === 1 ? '' : 's'}${where}`;
+          const emptyText = residents.length
+            ? (query ? `No residents match “${input.value.trim()}”.` : 'No residents match those filters.')
+            : 'No living residents yet. Hatch an egg in the Nest to meet your first friend.';
+          picker.update(rows, countText, emptyText);
+        };
+        input.addEventListener('input', () => { query = input.value.trim().toLowerCase(); draw(); });
+        familySelect.addEventListener('change', () => { family = familySelect.value; draw(); });
+        habitatSelect.addEventListener('change', () => { habitat = habitatSelect.value; draw(); });
+        sheet.querySelectorAll('[data-home-status]').forEach((button) => {
+          button.addEventListener('click', () => {
+            home = button.dataset.homeStatus;
+            sheet.querySelectorAll('[data-home-status]').forEach((other) => other.classList.toggle('on', other === button));
+            draw();
+          });
+        });
+        results.addEventListener('click', (event) => {
+          const row = event.target.closest('[data-resident-id]');
+          if (!row) return;
+          const s = findSprite(row.dataset.residentId);
+          if (!s) return;
+          Sfx.click();
+          close();
+          if (s.atHome) {
+            App.openDetail(s.id);
+            return;
+          }
+          Actions.setActive(s.id);
+          resetPageToActive();
+          renderRoster();
+          paint();
+        });
+        draw();
+      },
+    });
+  }
 
   function openFeedSheet() {
     const s = currentSprite();
@@ -769,7 +1244,10 @@ function hollowScreen(root) {
         burstAt(r.left + r.width / 2, r.top + r.height / 2, [item.emoji, '✨', '💛'], 7);
         node.classList.add('react-hop');
         setTimeout(() => node.classList.remove('react-hop'), 720);
+        if (typeof lumiPlayClip === 'function') lumiPlayClip(node, item.cat === 'drink' ? 'drink' : 'eat', 1900);
         emote(s.id, item.emoji);
+        fluffShed(node, s, 'feed');
+        wagTail(node, s);
       }
       setWhisper(reactionLine(s, 'feed'));
       toast(`${displayName(s)} loved the ${item.name}`, item.emoji);
@@ -810,10 +1288,12 @@ function hollowScreen(root) {
         if (!keys.length) return '';
         const rows = keys.map((key) => {
           const f = FOODS[key];
-          return `<button class="food-card" data-buy-food="${key}" ${state.coins < f.price ? 'disabled style="opacity:.5"' : ''}>
+          const recipe = typeof cafeRecipeForFood === 'function' ? cafeRecipeForFood(key) : null;
+          const recipeLocked = !!recipe && !cafeRecipeUnlocked(key);
+          return `<button class="food-card" ${recipeLocked ? `data-recipe-hint="${key}"` : `data-buy-food="${key}"`} ${!recipeLocked && state.coins < f.price ? 'disabled style="opacity:.5"' : ''}>
             <span class="food-emoji">${f.emoji}</span>
-            <span style="flex:1"><h4>${f.name}</h4><p>${f.desc}${dietTag(key)}</p></span>
-            <span class="price">${icon('coin')}${f.price}</span>
+            <span style="flex:1"><h4>${f.name}</h4><p>${f.desc}${dietTag(key)}${recipeLocked ? ` · ☕ ${recipe.title} recipe` : ''}</p></span>
+            <span class="price">${recipeLocked ? '🔒 recipe' : `${icon('coin')}${f.price}`}</span>
           </button>`;
         }).join('');
         return `<div class="food-cat">${cat.icon} ${cat.name}</div><div class="list-gap">${rows}</div>`;
@@ -852,7 +1332,15 @@ function hollowScreen(root) {
                 Sfx.coin();
                 toast(`${res.food.name} stocked in the pantry.`, '🧺');
                 draw();
+              } else if (res.reason === 'recipe' && res.recipe) {
+                toast(`Finish one ${res.recipe.title} run to unlock ${FOODS[res.recipe.food].name}.`, '☕');
               }
+            });
+          });
+          body.querySelectorAll('[data-recipe-hint]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const recipe = typeof cafeRecipeForFood === 'function' ? cafeRecipeForFood(btn.dataset.recipeHint) : null;
+              if (recipe) toast(`Finish one ${recipe.title} run to unlock ${FOODS[recipe.food].name}.`, '☕');
             });
           });
           body.querySelector('[data-earn]').addEventListener('click', () => {
@@ -929,6 +1417,7 @@ function hollowScreen(root) {
         const target = overlay.querySelector('[data-scrub]');
         const bar = overlay.querySelector('[data-scrub-bar]');
         const hint = overlay.querySelector('[data-scrub-hint]');
+        if (typeof lumiPlayClip === 'function') lumiPlayClip(overlay.querySelector('[data-bath-sprite]'), 'wash', 8000);
         target.addEventListener('pointerdown', (e) => {
           if (scrubs >= total) return;
           scrubs++;
@@ -937,14 +1426,19 @@ function hollowScreen(root) {
           burstAt(e.clientX, e.clientY, ['🫧', '✨', '💙'], 3);
           if (scrubs % 2 === 0) Sfx.bath();
           if (scrubs >= total) {
-            Actions.bathe(s.id);
-            soapBubbles(target, 16);
-            toast(`${displayName(s)} is squeaky clean!`, '🫧');
-            Sfx.win();
-            const rect = target.getBoundingClientRect();
-            burstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, ['🫧', '✨', '💛'], 10);
-            setWhisper(reactionLine(s, 'bath'));
-            paint();
+            const bath = Actions.bathe(s.id);
+            if (bath && bath.cooled) {
+              toast(`${displayName(s)} is still fresh from the last bath.`, '🫧');
+            } else {
+              soapBubbles(target, 16);
+              toast(`${displayName(s)} is squeaky clean!`, '🫧');
+              fluffShed(actors.get(s.id), s, 'bath');
+              Sfx.win();
+              const rect = target.getBoundingClientRect();
+              burstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, ['🫧', '✨', '💛'], 10);
+              setWhisper(reactionLine(s, 'bath'));
+              paint();
+            }
             setTimeout(close, 550);
           }
         });
@@ -955,6 +1449,10 @@ function hollowScreen(root) {
   function openFetchGame(mode) {
     const s = currentSprite();
     if (!s) return;
+    /* Sheet pets throw on the throw round and catch on the catch round. */
+    queueMicrotask(() => {
+      if (typeof lumiPlayClip === 'function') lumiPlayClip(document.querySelector('.fetch-sprite'), mode === 'catch' ? 'catch' : 'throw', 8000);
+    });
     if (s.asleep) Actions.wake(s.id);
     const total = 5;
     const isCatch = mode === 'catch';
@@ -1018,15 +1516,31 @@ function hollowScreen(root) {
     return close;
   }
 
+  root.querySelector('[data-page-prev]')?.addEventListener('click', () => {
+    Sfx.click();
+    goToPage(hollowPage - 1);
+  });
+  root.querySelector('[data-page-next]')?.addEventListener('click', () => {
+    Sfx.click();
+    goToPage(hollowPage + 1);
+  });
+  root.querySelector('[data-page-select]')?.addEventListener('change', (event) => {
+    Sfx.click();
+    goToPage(Number(event.target.value));
+  });
+
   applyStageLook();
+  resetPageToActive();
   renderRoster();
   paint();
 
   const unsub = subscribeState((detail) => {
     if (detail.type === 'ambient') return;
-    const ids = roster().map((s) => s.id).join('|');
-    if (ids !== rosterSignature) renderRoster();
+    const full = roster();
+    const ids = visibleRoster(full).map((s) => s.id).join('|');
+    if (ids !== rosterSignature || pageCount(full) !== pagerPages) renderRoster();
     paint();
+    if (detail.type === 'world') applyStageLook();
   });
 
   const moveTimer = setInterval(() => { moveSprites(); paint(); }, 3000);
@@ -1046,7 +1560,10 @@ function hollowScreen(root) {
     paintGiftChip();
   }, 1000);
 
+  const stopFlightCard = typeof mountFlightCard === 'function' ? mountFlightCard(root) : () => {};
+
   const cleanup = () => {
+    stopFlightCard();
     unsub();
     clearInterval(moveTimer);
     clearInterval(ambientTimer);

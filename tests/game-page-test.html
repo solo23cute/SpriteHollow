@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Game page regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    const baseSeed = { v: 2, started: true, seen: { intro: true, tour: true } };
+    const cases = {
+      'codex-family-search': {
+        label: 'Codex family search regression',
+        ready: 'typeof App !== "undefined" && typeof SPECIES_FAMILY_GROUPS !== "undefined"',
+        seed: {
+          ...baseSeed,
+          sprites: [{
+            id: 'codex-family-search', name: 'Pip', element: 'normal', stage: 'baby',
+            level: 3, hatch: 100, born: 1, atHome: false,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          }],
+          activeId: 'codex-family-search',
+        },
+        script: 'codex-family-search.test.js',
+        run: 'runCodexFamilySearchTest',
+      },
+      'legwear-tier-measurement': {
+        label: 'legwear tier measurement QA',
+        ready: 'typeof App !== \"undefined\" && typeof spriteSVG === \"function\" && typeof spriteDetailTierForWidth === \"function\"',
+        viewport: { width: 1200, height: 900 },
+        seed: {
+          ...baseSeed,
+          sprites: [{
+            id: 'legwear-measure-pet', name: 'Pip', element: 'bloom', stage: 'sprite',
+            level: 8, hatch: 100, born: 1, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          }],
+          activeId: 'legwear-measure-pet',
+        },
+        script: 'legwear-tier-measurement.test.js',
+        run: 'runLegwearTierMeasurementTest',
+      },
+      'finish-collection': {
+        label: 'finish collection regression',
+        ready: 'typeof App !== "undefined" && typeof FINISH_KEYS !== "undefined" && typeof finishOwnedCounts === "function"',
+        requireEmptySave: true,
+        seed: {
+          ...baseSeed,
+          hollowName: 'Finish Collection Regression Hollow',
+          sprites: [
+            { id: 'finish-gold-normal', name: 'Aurum', element: 'normal', variant: 'gold', stage: 'baby', level: 5, hatch: 100, born: 1, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 } },
+            { id: 'finish-gold-bloom', name: 'Marigold', element: 'bloom', variant: 'gold', stage: 'baby', level: 4, hatch: 100, born: 2, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 } },
+            { id: 'finish-gummy-duck', name: 'Gumdrop', element: 'duck', variant: 'gummy', stage: 'baby', level: 3, hatch: 100, born: 3, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 } },
+            { id: 'finish-cursed-normal', name: 'Hex', element: 'normal', variant: 'cursed', stage: 'baby', level: 2, hatch: 100, born: 4, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 } },
+            { id: 'finish-none-bloom', name: 'Plain', element: 'bloom', stage: 'baby', level: 1, hatch: 100, born: 5, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 } },
+            { id: 'finish-gold-retired', name: 'Old Gold', element: 'ember', variant: 'gold', stage: 'baby', level: 10, retired: true, retiredAt: 6, hatch: 100, born: 6, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 } },
+          ],
+          activeId: 'finish-gold-normal',
+        },
+        script: 'finish-collection.test.js',
+        run: 'runFinishCollectionTest',
+      },
+      'finish-lab': {
+        label: 'finish lab regression',
+        ready: 'typeof App !== "undefined" && typeof openFinishLab === "function" && typeof LazyGrid === "function"',
+        requireEmptySave: true,
+        seed: {
+          ...baseSeed,
+          hollowName: 'Finish Lab Regression Hollow',
+          sprites: [{
+            id: 'finish-lab-owner', name: 'Pip', element: 'normal', stage: 'baby',
+            level: 3, hatch: 100, born: 1, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          }],
+          activeId: 'finish-lab-owner',
+        },
+        script: 'finish-lab.test.js',
+        run: 'runFinishLabTest',
+      },
+      'club-medals': {
+        label: 'Club medal regression',
+        ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof gameMedalForScore === "function"',
+        requireEmptySave: true,
+        seed: {
+          ...baseSeed,
+          coins: 500,
+          waveGames: {
+            pizzaparlor: { plays: 2, best: 45 },
+            pufflepatrol: { plays: 1, best: 18 },
+            jetpackjaunt: { plays: 0, best: 0 },
+          },
+          inventory: { snacks: { water: 2 }, foods: {} },
+          sprites: [{
+            id: 'club-medal-pet', name: 'Pip', element: 'normal', stage: 'baby',
+            level: 3, hatch: 100, born: 1, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          }],
+          activeId: 'club-medal-pet',
+        },
+        script: 'club-medals.test.js',
+        run: 'runClubMedalsTest',
+      },
+      'cafe-economy': {
+        label: 'cafe economy regression',
+        ready: 'typeof App !== "undefined" && typeof FOODS !== "undefined" && typeof CAFE_FOODS !== "undefined" && typeof hydrateSave === "function"',
+        requireEmptySave: true,
+        seed: {
+          ...baseSeed,
+          coins: 500,
+          cafeRecipes: [],
+          inventory: { snacks: { water: 2 }, foods: {} },
+          sprites: [{
+            id: 'cafe-economy-pet', name: 'Pip', element: 'normal', stage: 'baby',
+            level: 3, hatch: 100, born: 1, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          }],
+          activeId: 'cafe-economy-pet',
+        },
+        script: 'cafe-economy.test.js',
+        run: 'runCafeEconomyTest',
+      },
+      'cafe-recipes': {
+        label: 'cafe recipe regression',
+        ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof cafeRecipeForGame === "function"',
+        requireEmptySave: true,
+        seed: {
+          ...baseSeed,
+          coins: 500,
+          cafeRecipes: [],
+          inventory: { snacks: { water: 2 }, foods: {} },
+          sprites: [{
+            id: 'cafe-recipe-pet', name: 'Pip', element: 'normal', stage: 'baby',
+            level: 3, hatch: 100, born: 1, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          }],
+          activeId: 'cafe-recipe-pet',
+        },
+        script: 'cafe-recipes.test.js',
+        run: 'runCafeRecipesTest',
+      },
+      'egg-merge': {
+        label: 'egg merge regression',
+        ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof findSprite === "function"',
+        seed: {
+          ...baseSeed,
+          coins: 500,
+          stats: { merges: 0, hatches: 0 },
+          sprites: [
+            {
+              id: 'egg-merge-first', name: 'Puff shell', element: 'bloom', breed: 'puff', stage: 'egg',
+              hatch: 40, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            },
+            {
+              id: 'egg-merge-second', name: 'Sprig shell', element: 'ember', breed: 'sprig', stage: 'egg',
+              hatch: 40, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            },
+            {
+              id: 'egg-merge-grown', name: 'Grown', element: 'normal', breed: 'puff', stage: 'baby',
+              level: 5, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            },
+          ],
+          activeId: 'egg-merge-grown',
+        },
+        script: 'egg-merge.test.js',
+        run: 'runEggMergeTest',
+      },
+      'resident-home': {
+        label: 'resident home regression',
+        ready: 'typeof App !== "undefined" && typeof homesView === "function" && typeof homeWindowHTML === "function"',
+        seed: {
+          ...baseSeed,
+          /* One London and one Liberty City resident, so each district filter
+             has a real neighbour to exclude. */
+          sprites: [
+            {
+              id: 'resident-home-london', name: 'Maurice', element: 'gta1_mauricaine', stage: 'baby',
+              level: 5, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            },
+            {
+              id: 'resident-home-liberty', name: 'Samuel Deever', element: 'gta1_deever', stage: 'baby',
+              level: 5, needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            },
+          ],
+          activeId: 'resident-home-london',
+        },
+        script: 'resident-home.test.js',
+        run: 'runResidentHomeTest',
+      },
+    };
+
+    const key = new URLSearchParams(location.search).get('case');
+    if (!cases[key]) throw new Error(`unknown game page case: ${key}`);
+    runGamePage(cases[key]);
+  </script>
+</body>
+</html>

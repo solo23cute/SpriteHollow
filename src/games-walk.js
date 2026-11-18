@@ -133,6 +133,8 @@ function openWalkGame(kind) {
     </div>`;
 
   const pet = board.querySelector('[data-walk-pet]');
+  /* A sheet-skinned pet steps through the walk clip for the whole route. */
+  if (typeof lumiPlayClip === 'function') lumiPlayClip(pet, 'walk', route.duration + 4000);
   const targetArea = board.querySelector('[data-walk-targets]');
   const message = board.querySelector('[data-walk-message]');
   shell.hintEl.textContent = 'Tap the trail. Every pawprint is a step.';
@@ -246,6 +248,7 @@ function showWalkResult(shell, data) {
   result.className = 'game-result';
   result.innerHTML = `<div class="gr-inner">
       <div class="gr-emoji">🥾</div>
+      <div class="gr-score" data-final-score><span>Final score</span><b>${(Number(data.score) || 0).toLocaleString('en-US')}</b></div>
       <h3>${esc(route.title)} complete!</h3>
       <p class="muted small">${displayName(activeSprite())} walked ${data.distance.toLocaleString()} m and came home glowing.</p>
       <div class="gr-rewards">
@@ -281,6 +284,11 @@ function showWalkResult(shell, data) {
     toast(message, '🥾');
     burstOn(event.currentTarget, ['🥾', '🪙', '✨', '💗'], 10);
     Sfx.win();
+    /* The trail summary celebrates for the manifest's walk animation. */
+    const walkArt = result.querySelector('.gr-emoji');
+    if (walkArt && typeof spriteAnimationDuration === 'function') {
+      walkArt.style.animationDuration = `${spriteAnimationDuration('walk', 900)}ms`;
+    }
     shell.close();
     if (typeof App !== 'undefined' && App.refresh) App.refresh();
   });

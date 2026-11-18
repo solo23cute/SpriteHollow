@@ -367,11 +367,18 @@ const GTA_WAVE = registerFranchiseWave({
 const GTA_SPECIES = GTA_WAVE.species;
 
 /* Every GTA sprite wakes up in its own game's district instead of a generic
-   meadow, so the homes picker lands somewhere that fits the character. */
+   meadow, so the homes picker lands somewhere that fits the character. GTA 1
+   spans Liberty City, San Andreas, and London in one group, so each of those
+   residents follows its own district label rather than the group's first home. */
+const GTA_DISTRICT_BY_HABITAT = Object.fromEntries(
+  Object.entries(GTA_BIOME_DEFS).map(([key, def]) => [def.habitat, key]),
+);
 GTA_SPECIES.forEach((key) => {
   const meta = ELEMENTS[key];
   const group = GTA_GROUPS[meta.gtaGroup];
-  if (group && group.homes && group.homes[0]) meta.gtaHome = group.homes[0];
+  const ownDistrict = meta.gtaGroup === 'gta1' ? GTA_DISTRICT_BY_HABITAT[meta.gtaGame] : null;
+  if (ownDistrict) meta.gtaHome = ownDistrict;
+  else if (group && group.homes && group.homes[0]) meta.gtaHome = group.homes[0];
 });
 const GTA_BY_GROUP = GTA_WAVE.byGroup;
 const GTA_TOTAL = GTA_WAVE.total;
