@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-18T18:08:54.879732+00:00",
+  "generated_at": "2026-11-18T18:35:55.131279+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -975,9 +975,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 3865260,
-      "sha256": "568eb9b97e9d14e9dfb46aac6e1896401a634640d02051e34bacc513c0560c0a",
-      "version": "568eb9b97e"
+      "bytes": 3867328,
+      "sha256": "09e7ff0aef96fba8ea90e2907ef97e804f51cbae1ddcfff28c0c8ffc1e682756",
+      "version": "09e7ff0aef"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1138,7 +1138,7 @@
     "src/bond-chapters.js?v=2": "ec20072226f6883886534a0900efbcfb761c2b3a591f26e9ad7e3e6a5b9924bc",
     "src/coin-bank.js?v=1": "56545cd858fcd1c31dee503782b038d0681930c230113aad6bd97b9242cbdc6f",
     "src/family-completion.js?v=1": "50a71d9ab6626925ac874e711eb9e951d118c0a180232bf62447792a101c045a",
-    "src/state.js?v=4.11.39": "e6d78fa2da7bbcb651d9eabd16f479ad9567ab7a613ad05c063e08c6f163c0e4",
+    "src/state.js?v=4.11.39": "0262ff548a345f3bcadbde4848473a7c60b3474fbe5f1a3360ced450f147b260",
     "src/save-code.js?v=4.9.16": "74e5739482e6239c21b7e6cd63f362b767084a5120af0e753f20f2808059b1fb",
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
     "src/save-conflict.js?v=1": "f4a2afe4674f08c841a4e9f3863e6af19efc583404c4c2f471922206e403f408",
@@ -1185,7 +1185,7 @@
     "src/screens/collection.js?v=137": "3c33a3d415b70f5a8ad0efc2f16ed44230e7b0963ab50698c652a8496e5ad660",
     "src/screens/foods.js?v=30": "2f3f54e330c0dfe9bba219e3e0b2f1c808c350a38396172669c6c60d0b15f9b0",
     "src/nest-batch.js?v=1": "4d2cc0af1665d1ace6556cce6cc838af8bf19d00a80b499e29858fc0ed7241c2",
-    "src/screens/nest.js?v=4.9.65.46": "31a5f055cb6de521890df052d64bee90ed738be3455baf0738d626199ebf5806",
+    "src/screens/nest.js?v=4.9.65.46": "18ae6d877d35ea48fd8c1cec28fbe1fe82993cb91db50ebbf49dc098b2480e76",
     "src/screens/summon.js?v=15": "b8b8929496a4bcbe0b294da2e06103fd9be23ce63f3f05b07d42895f78ed5b29",
     "src/daily-wheel.js?v=1": "9903c0b04e765e72f8edaf281da8782fbe616169f51b2d092cdc6cbd1c0a9f80",
     "src/screens/play.js?v=4.9.23": "5505e4e7baf9028afb1c9fd4b07b4727a72a8955aec44238fe6e5e2de55e674b",
@@ -1204,7 +1204,7 @@
     "src/screens/furniture.js?v=1.2.1": "f39c0db209e681b6ce3a405e064ad53b76c8719818d6e5b32579d8d092fd6580",
     "src/screens/quests.js?v=2026.11.14": "cc943951ffda5ad82658de520ff00abf87d8bb5cd54aec8081cc10e5ec68fb1e",
     "src/screens/chatview.js?v=4.9.1": "6ee01d9737720bb7100cc85d36f975d76d4b94eeb0a3c964f91c7e6f597ea25d",
-    "src/screens/hatch.js?v=85": "6f182a47c134f10f4db8312e0a8bfff320eafe872b8b4fe2a19eb128b7380b1c",
+    "src/screens/hatch.js?v=85": "20b1ca2ffab373cbb5cab54198bf663f13828cbbf2dde59145fec8b6d0c6603f",
     "src/screens/intro.js": "47c57a667bd79f5cf10e152d327b1d3b23cd727a51d162dd2a94d8a46aa83b6f",
     "src/screens/gender.js?v=81": "22bc48d5e1ea84c954a4e13fd4e50358f98b0334e8859d487518a4a5b285171b",
     "src/screens/codex.js?v=4.8.12": "8aeeff9e86278ae1361312868f5923a15a4292143cd0320748f3fa7e6f8546b3",

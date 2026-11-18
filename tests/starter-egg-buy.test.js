@@ -69,16 +69,23 @@ async function runStarterEggBuyTest() {
       !starterIsOwned(card) && price > 0,
       `${starterText(card.querySelector('.starter-state'))} at ${price}`);
 
+    /* The row disables on the first commit, but a double-tap can reach the
+       listener twice before the repaint. Only one egg and one charge may land. */
+    card.click();
     card.click();
     const splashEggs = state.sprites.filter((sprite) => sprite.stage === 'egg' && sprite.element === 'splash');
 
     starterCheck('buying the starter deducts its price',
       beforeCoins - state.coins === price,
       `${beforeCoins} -> ${state.coins}, price ${price}`);
-    starterCheck('buying adds exactly one splash egg', splashEggs.length === 1, String(splashEggs.length));
+    starterCheck('a double tap buys exactly one splash egg', splashEggs.length === 1, String(splashEggs.length));
 
     const ownedCard = await starterWaitFor(() => (starterIsOwned(splashCard()) ? splashCard() : null), 'owned starter step');
     starterCheck('starter step reads Owned after purchase', starterIsOwned(ownedCard), starterText(ownedCard.querySelector('.starter-state')));
+
+    /* The purchased breed is random. The Chill Stone warms every breed, so use
+       it instead of switching the cold-hatch rule off just for this pass. */
+    Actions.setIncubator('chill');
 
     /* Walk the real hatch flow: warm the bought egg to 100%, hatch, adopt. */
     const eggId = splashEggs[0].id;
@@ -116,12 +123,15 @@ async function runStarterEggBuyTest() {
       (Number(state.stats.hatches) || 0) === hatchesBefore + 1,
       `${hatchesBefore} -> ${state.stats.hatches}`);
 
+    const activeBefore = state.activeId;
+    const adoptedName = 'Splashy';
+    completedModal.querySelector('#hatch-name').value = adoptedName;
     completedModal.querySelector('[data-adopt]').click();
     starterCancelPendingSave();
     await starterWaitFor(() => !document.querySelector('.overlay.center .modal'), 'hatch modal to close');
-    starterCheck('adopting makes the hatch the active sprite',
-      state.activeId === eggId,
-      `${state.activeId} -> ${eggId}`);
+    starterCheck('adopting saves the name and makes the hatch active',
+      state.activeId === eggId && findSprite(eggId).name === adoptedName,
+      `${activeBefore} -> ${state.activeId} · ${findSprite(eggId).name}`);
 
     document.querySelector('[data-tab="nest"]').click();
     const finalCard = await starterWaitFor(splashCard, 'starter step after hatch');
@@ -136,6 +146,7 @@ async function runStarterEggBuyTest() {
 
     snapshot = {
       spriteId: eggId,
+      name: findSprite(eggId).name,
       sprites: state.sprites.length,
       hatches: Number(state.stats.hatches) || 0,
     };
@@ -156,6 +167,9 @@ async function runStarterEggPersistenceTest(snapshot) {
     starterCheck('hatched sprite survives the reload',
       !!sprite && sprite.stage !== 'egg' && sprite.hatch === 100,
       sprite ? `${sprite.element} ${sprite.stage} at ${sprite.hatch}%` : 'missing');
+    starterCheck('the adopted name survives the reload',
+      !!sprite && sprite.name === snapshot.name,
+      `${snapshot.name} -> ${sprite ? sprite.name : 'missing'}`);
 
     starterCheck('the adopted sprite is still active after reload',
       state.activeId === snapshot.spriteId,
@@ -179,58 +193,88 @@ async function runStarterEggPersistenceTest(snapshot) {
       (Number(state.stats.hatches) || 0) === snapshot.hatches,
       `${snapshot.hatches} -> ${state.stats.hatches}`);
 
-    await runStarterEggColdHatchTest();
+    /* Saves are not close-only: the normal debounce must write a rename too. */
+    Actions.rename(snapshot.spriteId, 'Evening');
+    await starterSleep(320);
+    const savedName = () => {
+      const saved = JSON.parse(localStorage.getItem('sprite-hollow.save.v2') || '{}');
+      return (saved.sprites || []).find((entry) => entry.id === snapshot.spriteId)?.name || '';
+    };
+    starterCheck('the normal debounced save writes a rename without a close',
+      savedName() === 'Evening',
+      savedName() || 'missing');
+
+    /* Mobile close is a visibility change, not an unload. Hide the page with a
+       pending rename and the close-path writer must flush it. */
+    Actions.rename(snapshot.spriteId, 'Nightlight');
+    starterCancelPendingSave();
+    const savedBeforeHide = savedName();
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await starterSleep(20);
+    const savedAfterHide = savedName();
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+    starterCheck('hiding the page flushes a pending save',
+      savedAfterHide === 'Nightlight' && savedBeforeHide !== 'Nightlight',
+      `${savedBeforeHide || 'missing'} -> ${savedAfterHide || 'missing'}`);
   } catch (err) {
     starterCheck('starter persistence after reload completed', false, err && err.message ? err.message : String(err));
   }
 
+  /* The cold gate is a separate concern from persistence, so run it even if
+     a reload assertion above failed. */
+  await runStarterEggColdHatchTest();
   return starterResult();
 }
 
-/* The disposable save carries one frozen starter egg so the cold-hatch gate
-   is exercised through the real hatch modal, not only through Actions.warmEgg. */
+/* The disposable save carries one frozen starter-path egg so the cold-hatch
+   gate runs through the real hatch modal, not only through Actions.warmEgg. */
 async function runStarterEggColdHatchTest() {
-  Actions.setTheme({ coldHatch: true });
-  Actions.setIncubator('warm');
-  App.openHatch(FROZEN_EGG_ID);
+  try {
+    await starterWaitFor(() => document.querySelector('[data-tab="nest"]'), 'Nest for frozen egg');
+    document.querySelector('[data-tab="nest"]').click();
+    Actions.setIncubator('warm');
+    App.openHatch(FROZEN_EGG_ID);
 
-  const coldModal = await starterWaitFor(() => {
-    const current = document.querySelector('.overlay.center .modal');
-    return current && current.querySelector('[data-chill]') ? current : null;
-  }, 'frozen starter cold note');
-  const coldNote = coldModal.querySelector('.hatch-cold');
-  const coldNoteText = starterText(coldNote).replace(/\s+/g, ' ');
+    const modal = await starterWaitFor(() => {
+      const current = document.querySelector('.overlay.center .modal');
+      return current && current.querySelector('[data-chill]') ? current : null;
+    }, 'frozen starter cold note');
+    const note = modal.querySelector('.hatch-cold');
+    starterCheck('frozen starter egg shows the Chill Stone note',
+      /Chill Stone/i.test(starterText(note)),
+      starterText(note).replace(/\s+/g, ' '));
 
-  starterCheck('frozen starter shows the Chill Stone note',
-    /Chill Stone/i.test(coldNoteText),
-    coldNoteText);
+    const before = findSprite(FROZEN_EGG_ID).hatch;
+    modal.querySelector('[data-warm]').click();
+    await starterSleep(40);
+    const blocked = findSprite(FROZEN_EGG_ID).hatch;
+    starterCheck('warm taps do nothing before the Chill Stone',
+      blocked === before,
+      `${before} -> ${blocked}`);
 
-  const before = findSprite(FROZEN_EGG_ID).hatch;
-  coldModal.querySelector('[data-warm]').click();
-  await starterSleep(20);
-  const blockedHatch = findSprite(FROZEN_EGG_ID).hatch;
-  starterCheck('warm taps do nothing before the Chill Stone',
-    blockedHatch === before,
-    `${before} -> ${blockedHatch}`);
+    modal.querySelector('[data-chill]').click();
+    const warmAfterSwitch = await starterWaitFor(
+      () => activeIncubator().key === 'chill' && !modal.querySelector('.hatch-cold')
+        ? modal.querySelector('[data-warm]') : null,
+      'Chill Stone switch',
+    );
+    starterCheck('the Chill Stone switch changes the Nest and clears the note',
+      activeIncubator().key === 'chill' && !modal.querySelector('.hatch-cold'),
+      activeIncubator().name);
 
-  coldModal.querySelector('[data-chill]').click();
-  await starterSleep(20);
-  starterCheck('Chill Stone button switches the Nest',
-    activeIncubator().key === 'chill',
-    activeIncubator().name);
-  const lingeringNote = document.querySelector('.overlay.center .modal .hatch-cold');
-  starterCheck('cold note clears after the Chill Stone',
-    !lingeringNote,
-    lingeringNote ? starterText(lingeringNote).replace(/\s+/g, ' ') : 'cleared');
+    warmAfterSwitch.click();
+    const warmed = await starterWaitFor(() => {
+      const hatch = findSprite(FROZEN_EGG_ID).hatch;
+      return hatch > blocked ? hatch : 0;
+    }, 'warming after the Chill Stone');
+    starterCheck('the Chill Stone unblocks warming',
+      warmed > blocked,
+      `${blocked} -> ${warmed}`);
+  } catch (err) {
+    starterCheck('frozen starter egg case completed', false, err && err.message ? err.message : String(err));
+  }
 
-  const warmButton = await starterWaitFor(
-    () => document.querySelector('.overlay.center .modal [data-warm]'),
-    'frozen starter warm control',
-  );
-  warmButton.click();
-  await starterSleep(20);
-  const warmedHatch = findSprite(FROZEN_EGG_ID).hatch;
-  starterCheck('Chill Stone unblocks warming',
-    warmedHatch > blockedHatch,
-    `${blockedHatch} -> ${warmedHatch}`);
+  return starterResult();
 }

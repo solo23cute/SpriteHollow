@@ -57,8 +57,9 @@ async function runTypeEggFamilyTest() {
 
     const sortSelect = await waitFor(() => document.querySelector('[data-type-sort]'), 'type sort control');
     const sortLabels = [...sortSelect.options].map((option) => option.textContent.trim());
-    check('the type shelf offers cheapest, rarest, name, and missing-first sorting',
-      sortLabels.join('|') === 'Cheapest|Rarest|Name|Missing first', sortLabels.join(' · '));
+    check('the type shelf offers price, rarity, name, and cheapest-missing sorting',
+      sortLabels.join('|') === 'Price · low to high|Rarity · high to low|Name · A to Z|Cheapest missing',
+      sortLabels.join(' · '));
     check('the type shelf defaults to cheapest for a new save',
       sortSelect.value === 'cheapest' && state.typeEggSort === 'cheapest',
       `${sortSelect.value} · ${state.typeEggSort}`);
@@ -196,9 +197,12 @@ async function runTypeEggFamilyTest() {
 
     await chooseSort('missing-first');
     const missingFirstCards = typeCards();
-    check('missing-first starts with eggs that are not in the Hollow',
-      missingFirstCards.length > 0 && missingFirstCards.every((card) => !owned.has(card.key)),
-      missingFirstCards.slice(0, 3).map((card) => card.name).join(' · '));
+    check('cheapest missing starts with unowned eggs in price order',
+      missingFirstCards.length > 1
+        && missingFirstCards.every((card) => !owned.has(card.key))
+        && missingFirstCards.every((card, index) => index === 0
+          || missingFirstCards[index - 1].price <= card.price),
+      missingFirstCards.slice(0, 3).map((card) => `${card.name} ${card.price}`).join(' · '));
 
     const mixedRank = RARITY_TIER_ORDER.find((key) => {
       const roster = TYPE_EGG_SPECIES.filter((species) => typeEggRarity(species) === key);
@@ -210,7 +214,7 @@ async function runTypeEggFamilyTest() {
       pick('rarity', mixedRank);
       await waitFor(() => totalFiltered() === mixedRoster.length, `${mixedRank} sort filter`);
       const mixedCards = typeCards();
-      check('missing-first puts every unowned egg before owned eggs within a rank',
+      check('cheapest missing puts every unowned egg before owned eggs within a rank',
         mixedCards.length === mixedRoster.length
           && mixedCards.every((card, index) => index === 0
             || (owned.has(mixedCards[index - 1].key) ? 1 : 0) <= (owned.has(card.key) ? 1 : 0)),
@@ -218,6 +222,31 @@ async function runTypeEggFamilyTest() {
       pick('rarity', 'all');
       await waitFor(() => totalFiltered() === TYPE_EGG_SPECIES.length, 'rank filter cleared after sort check');
     }
+
+    /* Affordable is a live wallet check, not a saved preference: lower the
+       wallet, toggle it, and only eggs at or under that price should remain. */
+    const affordableButton = await waitFor(() => document.querySelector('[data-type-affordable]'), 'affordable filter');
+    const coinsBeforeAffordable = state.coins;
+    state.coins = 200;
+    affordableButton.click();
+    const affordableExpected = TYPE_EGG_SPECIES
+      .filter((key) => (TYPE_EGG_PRICE[key] || 120) <= 200).length;
+    await waitFor(() => totalFiltered() === affordableExpected, 'affordable filter count');
+    const affordableSummary = textOf(document.querySelector('[data-type-filter-summary]')).toLowerCase();
+    check('Affordable keeps only eggs at or under the wallet',
+      affordableExpected > 0 && affordableExpected < TYPE_EGG_SPECIES.length
+        && typeCards().every((card) => card.price <= 200)
+        && affordableButton.getAttribute('aria-pressed') === 'true'
+        && affordableSummary.includes('affordable'),
+      `${affordableExpected} of ${TYPE_EGG_SPECIES.length} at 200 coins`);
+    state.coins = coinsBeforeAffordable;
+    affordableButton.click();
+    await waitFor(() => totalFiltered() === TYPE_EGG_SPECIES.length
+      && affordableButton.getAttribute('aria-pressed') === 'false', 'affordable filter off');
+    check('turning Affordable off restores every egg and hides the summary',
+      totalFiltered() === TYPE_EGG_SPECIES.length
+        && document.querySelector('[data-type-filter-summary]').hidden
+        && document.querySelector('[data-type-clear]').hidden);
 
     /* Owned means a living, hatched sprite, not an egg or a retirement-home
        sprite. Add both cases temporarily so the filter count and card badges
@@ -300,6 +329,174 @@ async function runTypeEggFamilyTest() {
     check('the family browser virtualizes its initial window',
       familyOptions().length > 0 && familyOptions().length < TYPE_FAMILY_ROWS.length + 1,
       `${familyOptions().length} of ${TYPE_FAMILY_ROWS.length + 1} rows mounted`);
+
+    /* Each row doubles as a completion readout, counting living, hatched
+       species the same way the family overview does. */
+    const allOption = await waitFor(() => familyBrowser.querySelector('[data-type-family-list] [data-type-family-option=""]'), 'All families row');
+    const allOwnedBadge = allOption.querySelector('.tfo-owned');
+    const typeOwned = TYPE_EGG_SPECIES.filter((key) => owned.has(key)).length;
+    check('the All families row counts every owned living species',
+      textOf(allOwnedBadge) === `${typeOwned}/${TYPE_EGG_SPECIES.length}`
+        && allOwnedBadge.getAttribute('aria-label') === `${typeOwned} of ${TYPE_EGG_SPECIES.length} owned`,
+      textOf(allOwnedBadge));
+    const badgeFamily = TYPE_FAMILY_ROWS.find((family) => family.species.includes('normal'));
+    const badgeSearch = familyBrowser.querySelector('[data-type-family-search]');
+    badgeSearch.value = badgeFamily.id;
+    badgeSearch.dispatchEvent(new Event('input', { bubbles: true }));
+    await waitFor(() => familyOptions().length === 1, 'badge family search');
+    const badgeOwned = badgeFamily.species.filter((key) => owned.has(key)).length;
+    check('a family row counts its owned living species',
+      textOf(familyOptions()[0].querySelector('.tfo-owned')) === `${badgeOwned}/${badgeFamily.count}`
+        && familyOptions()[0].querySelector('.tfo-owned').getAttribute('aria-label') === `${badgeOwned} of ${badgeFamily.count} owned`,
+      `${badgeOwned}/${badgeFamily.count} · ${badgeFamily.label}`);
+    badgeSearch.value = '';
+    badgeSearch.dispatchEvent(new Event('input', { bubbles: true }));
+    await waitFor(() => familyOptions()[0]?.dataset.typeFamilyOption === '', 'badge search clear');
+
+    /* At 390px the picker is a fixed search field over an inner scrolling
+       options grid; the page behind it must not be what scrolls. */
+    const familyList = familyBrowser.querySelector('[data-type-family-list]');
+    const familySearchField = familyBrowser.querySelector('[data-type-family-search]');
+    const nearestScroller = (node) => {
+      let current = node ? node.parentElement : null;
+      while (current && current !== document.body) {
+        const style = getComputedStyle(current);
+        if (/(auto|scroll)/.test(style.overflowY) && current.scrollHeight > current.clientHeight + 1) return current;
+        current = current.parentElement;
+      }
+      return null;
+    };
+    const listRect = familyList.getBoundingClientRect();
+    const searchRect = familySearchField.getBoundingClientRect();
+    check('the family picker scrolls inside its options grid',
+      window.innerWidth === 390
+        && nearestScroller(familyOptions()[0]) === familyList
+        && /(auto|scroll)/.test(getComputedStyle(familyList).overflowY)
+        && familyList.scrollHeight > familyList.clientHeight + 1
+        && listRect.height > 0 && listRect.height <= 341
+        && familyBrowser.scrollHeight <= familyBrowser.clientHeight + 1
+        && searchRect.bottom <= listRect.top + 0.5,
+      `${window.innerWidth}px viewport · ${familyList.clientHeight}px grid · ${familyList.scrollHeight}px rows`);
+
+    /* Showing the picker restarts the screen-rise animation on it: every
+       direct child of #screen animates 7px -> 0 for .32s with a per-child
+       delay, so the whole panel - search field and options grid together -
+       is still drifting for a moment after it opens. Wait for that to finish,
+       and compare the search field against the grid it sits above rather than
+       against the viewport, so a settle margin is never read as the grid
+       scrolling the page. */
+    await waitFor(() => {
+      const transform = getComputedStyle(familyBrowser).transform;
+      return (transform === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(transform))
+        && !familyBrowser.getAnimations().some((animation) => animation.playState === 'running');
+    }, 'family picker settle');
+    const searchGapBefore = listRect.top - searchRect.bottom;
+    const screenScroller = document.querySelector('#screen');
+    const searchTopBefore = familySearchField.getBoundingClientRect().top;
+    const screenBeforeScroll = screenScroller.scrollTop;
+    const windowBeforeScroll = document.scrollingElement?.scrollTop || 0;
+    familyList.scrollTop = Math.min(220, familyList.scrollHeight - familyList.clientHeight);
+    familyList.dispatchEvent(new Event('scroll'));
+    await sleep(180);
+    const searchTopAfter = familySearchField.getBoundingClientRect().top;
+    const searchGapAfter = familyList.getBoundingClientRect().top - familySearchField.getBoundingClientRect().bottom;
+    const screenDelta = screenScroller.scrollTop - screenBeforeScroll;
+    const windowDelta = (document.scrollingElement?.scrollTop || 0) - windowBeforeScroll;
+    check('the family search field stays fixed while the options grid scrolls',
+      familyList.scrollTop > 0
+        && Math.abs(searchTopAfter - searchTopBefore) <= 1
+        && Math.abs(searchGapAfter - searchGapBefore) <= 1
+        && Math.abs(screenDelta) <= 1
+        && Math.abs(windowDelta) <= 1
+        && familySearchField.getBoundingClientRect().bottom <= familyList.getBoundingClientRect().top + 0.5,
+      `scroll ${familyList.scrollTop}px · search Δ${(searchTopAfter - searchTopBefore).toFixed(1)}px`
+        + ` · gap ${searchGapBefore.toFixed(1)}->${searchGapAfter.toFixed(1)} · screen Δ${screenDelta} · window Δ${windowDelta}`);
+    familyList.scrollTop = 0;
+    familyList.dispatchEvent(new Event('scroll'));
+    await sleep(120);
+
+    /* The same contract at the smallest supported phone width. */
+    await setViewport(320);
+    await waitFor(() => {
+      const transform = getComputedStyle(familyBrowser).transform;
+      return transform === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(transform);
+    }, '320px picker settle');
+    const smallListRect = familyList.getBoundingClientRect();
+    const smallBrowserRect = familyBrowser.getBoundingClientRect();
+    const smallHeadRect = familyBrowser.querySelector('.type-family-head').getBoundingClientRect();
+    const smallHeadCopy = familyBrowser.querySelector('.type-family-head > div');
+    const smallHeadButton = familyBrowser.querySelector('[data-type-family-close]').getBoundingClientRect();
+    check('the family picker scrolls inside its options grid at 320px',
+      window.innerWidth === 320
+        && nearestScroller(familyOptions()[0]) === familyList
+        && /(auto|scroll)/.test(getComputedStyle(familyList).overflowY)
+        && familyList.scrollHeight > familyList.clientHeight + 1
+        && smallListRect.height > 0 && smallListRect.height <= 341
+        && familyBrowser.scrollHeight <= familyBrowser.clientHeight + 1
+        && familyBrowser.scrollWidth <= familyBrowser.clientWidth + 1,
+      `${window.innerWidth}px · ${familyList.clientHeight}px grid · ${familyList.scrollHeight}px rows · ${familyBrowser.scrollWidth}/${familyBrowser.clientWidth} wide`);
+
+    const smallSearchRect = familySearchField.getBoundingClientRect();
+    check('the 320px family search header stays above the grid without clipping',
+      smallSearchRect.width > 80
+        && smallSearchRect.left >= smallBrowserRect.left - 0.5
+        && smallSearchRect.right <= smallBrowserRect.right + 0.5
+        && smallSearchRect.bottom <= smallListRect.top + 0.5
+        && smallHeadRect.bottom <= smallSearchRect.top + 0.5
+        && smallHeadCopy.scrollWidth <= smallHeadCopy.clientWidth + 1
+        && smallHeadButton.right <= smallBrowserRect.right + 0.5
+        && smallHeadCopy.getBoundingClientRect().right <= smallHeadButton.left + 0.5,
+      `search ${smallSearchRect.width.toFixed(1)}px · head copy ${smallHeadCopy.scrollWidth}/${smallHeadCopy.clientWidth} · done ${smallHeadButton.right.toFixed(1)}/${smallBrowserRect.right.toFixed(1)}`);
+
+    const smallScreenBefore = screenScroller.scrollTop;
+    const smallWindowBefore = document.scrollingElement?.scrollTop || 0;
+    const smallSearchTopBefore = smallSearchRect.top;
+    familyList.scrollTop = Math.min(200, familyList.scrollHeight - familyList.clientHeight);
+    familyList.dispatchEvent(new Event('scroll'));
+    await sleep(180);
+    const smallSearchTopAfter = familySearchField.getBoundingClientRect().top;
+    check('the 320px family search header stays fixed while the grid scrolls',
+      familyList.scrollTop > 0
+        && Math.abs(smallSearchTopAfter - smallSearchTopBefore) <= 1
+        && Math.abs(screenScroller.scrollTop - smallScreenBefore) <= 1
+        && Math.abs((document.scrollingElement?.scrollTop || 0) - smallWindowBefore) <= 1
+        && familySearchField.getBoundingClientRect().bottom <= familyList.getBoundingClientRect().top + 0.5,
+      `scroll ${familyList.scrollTop}px · search Δ${(smallSearchTopAfter - smallSearchTopBefore).toFixed(1)}px`);
+    familyList.scrollTop = 0;
+    familyList.dispatchEvent(new Event('scroll'));
+    await sleep(120);
+
+    /* A short phone still keeps the header visible and the grid scrollable. */
+    window.frameElement.style.height = '568px';
+    window.dispatchEvent(new Event('resize'));
+    await sleep(220);
+    familySearchField.focus({ preventScroll: false });
+    await sleep(120);
+    const shortListRect = familyList.getBoundingClientRect();
+    const shortSearchRect = familySearchField.getBoundingClientRect();
+    const shortGrid = Math.min(window.innerHeight * 0.42, 340);
+    check('the 320×568 picker keeps the search header visible above a scrollable grid',
+      Math.abs(shortListRect.height - shortGrid) <= 2
+        && shortSearchRect.top >= -0.5
+        && shortSearchRect.bottom <= window.innerHeight + 0.5
+        && shortListRect.top >= shortSearchRect.bottom - 0.5
+        && nearestScroller(familyOptions()[0]) === familyList,
+      `${window.innerWidth}×${window.innerHeight} · grid ${shortListRect.height.toFixed(1)}px · search ${shortSearchRect.top.toFixed(1)}–${shortSearchRect.bottom.toFixed(1)}`);
+    const shortScreenBefore = screenScroller.scrollTop;
+    familyList.scrollTop = Math.min(160, familyList.scrollHeight - familyList.clientHeight);
+    familyList.dispatchEvent(new Event('scroll'));
+    await sleep(180);
+    check('the short-phone grid scrolls beneath a fixed search header',
+      familyList.scrollTop > 0
+        && Math.abs(familySearchField.getBoundingClientRect().top - shortSearchRect.top) <= 1
+        && Math.abs(screenScroller.scrollTop - shortScreenBefore) <= 1
+        && familySearchField.getBoundingClientRect().bottom <= familyList.getBoundingClientRect().top + 0.5,
+      `scroll ${familyList.scrollTop}px · search Δ${(familySearchField.getBoundingClientRect().top - shortSearchRect.top).toFixed(1)}px`);
+    familyList.scrollTop = 0;
+    familyList.dispatchEvent(new Event('scroll'));
+    await sleep(120);
+    await setViewport(390);
+    await sleep(160);
     familyOptions()[0].focus();
     document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     await waitFor(() => document.activeElement?.dataset.familyIndex === String(TYPE_FAMILY_ROWS.length), 'family End');
@@ -339,6 +536,20 @@ async function runTypeEggFamilyTest() {
     check('family label search still returns its family',
       familyOptions().some((node) => node.dataset.typeFamilyOption === targetFamily.id),
       `"${targetFamily.label}" -> ${familyOptions().length} families`);
+
+    /* The index includes every species name, so a player who knows the
+       creature but not the taxonomy still lands on the right family. */
+    const speciesProbe = targetFamily.species
+      .map((key) => String(ELEMENTS[key]?.name || key))
+      .find((name) => name.length > 4
+        && TYPE_FAMILY_ROWS.filter((row) => row.search.includes(name.toLowerCase())).length === 1);
+    if (!speciesProbe) throw new Error('no unique species name available for family search');
+    familySearch.value = speciesProbe;
+    familySearch.dispatchEvent(new Event('input', { bubbles: true }));
+    await waitFor(() => familyOptions().length === 1, 'species-name search');
+    check('family search finds a family by one of its species names',
+      familyOptions()[0].dataset.typeFamilyOption === targetFamily.id,
+      `"${speciesProbe}" -> ${familyOptions().length} family`);
 
     familySearch.value = `  ${targetFamily.label.toUpperCase()}  `;
     familySearch.dispatchEvent(new Event('input', { bubbles: true }));
@@ -480,6 +691,12 @@ async function runTypeEggFamilyTest() {
     /* The All row is the picker's escape hatch. */
     document.querySelector('[data-type-family-toggle]').click();
     await waitFor(() => !familyBrowserNow.hidden, 'family browser reopen');
+    const allList = familyBrowserNow.querySelector('[data-type-family-list]');
+    if (allList && allList.scrollTop > 0) {
+      allList.scrollTop = 0;
+      allList.dispatchEvent(new Event('scroll'));
+      await sleep(120);
+    }
     const allRow = await waitFor(() => familyBrowserNow.querySelector('[data-type-family-option=""]'), 'All families row');
     allRow.click();
     await waitFor(() => familyBrowser.hidden && totalFiltered() === TYPE_EGG_SPECIES.length, 'All families selection');
@@ -493,6 +710,20 @@ async function runTypeEggFamilyTest() {
     await waitFor(() => !familyBrowserNow.hidden, 'family browser reopen for Escape');
     const escapeSearch = familyBrowserNow.querySelector('[data-type-family-search]');
     escapeSearch.focus();
+    escapeSearch.value = 'zzzz-no-such-family';
+    escapeSearch.dispatchEvent(new Event('input', { bubbles: true }));
+    await waitFor(() => familyBrowserNow.querySelectorAll('[data-type-family-option]').length === 0, 'empty Escape search');
+    escapeSearch.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await waitFor(() => !familyBrowserNow.hidden
+      && escapeSearch.value === ''
+      && familyBrowserNow.querySelector('[data-type-family-option=""]')
+      && familyBrowserNow.querySelector('[data-type-family-empty]').hidden, 'Escape clears family search');
+    check('Escape clears a typed family search before closing the picker',
+      !familyBrowserNow.hidden
+        && escapeSearch.value === ''
+        && !!familyBrowserNow.querySelector('[data-type-family-option=""]')
+        && familyBrowserNow.querySelector('[data-type-family-empty]').hidden,
+      familyBrowserNow.hidden ? 'closed' : 'open with clear search');
     escapeSearch.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await waitFor(() => familyBrowserNow.hidden, 'Escape closes family browser');
     check('Escape closes the family browser and returns focus to its toggle',
@@ -1033,6 +1264,39 @@ async function runTypeEggFamilyTest() {
         && state.familyClaims[claimFamily.id] === 1
         && /Claimed/.test(textOf(document.querySelector('[data-type-family-overview]'))),
       `${claimFamily.label}: +${state.coins - coinsBeforeClaim} coins`);
+
+    /* Reopening the picker should land on the family the player chose
+       instead of dumping them back at the top of 124 rows. */
+    const farFamily = TYPE_FAMILY_ROWS[TYPE_FAMILY_ROWS.length - 1];
+    document.querySelector('[data-type-family-toggle]').click();
+    const farBrowser = await waitFor(() => {
+      const node = document.querySelector('[data-type-family-browser]');
+      return node && !node.hidden ? node : null;
+    }, 'far family picker');
+    const farSearch = farBrowser.querySelector('[data-type-family-search]');
+    farSearch.value = farFamily.id;
+    farSearch.dispatchEvent(new Event('input', { bubbles: true }));
+    const farRow = await waitFor(() => [...farBrowser.querySelectorAll('[data-type-family-option]')]
+      .find((node) => node.dataset.typeFamilyOption === farFamily.id), 'far family row');
+    farRow.click();
+    await waitFor(() => typeFilter.family === farFamily.id, 'far family selected');
+    document.querySelector('[data-type-family-toggle]').click();
+    const reopened = await waitFor(() => {
+      const node = document.querySelector('[data-type-family-browser]');
+      return node && !node.hidden ? node : null;
+    }, 'selected family reopen');
+    const reopenedList = reopened.querySelector('[data-type-family-list]');
+    await waitFor(() => reopenedList.scrollTop > 0
+      && reopened.querySelector(`[data-type-family-option="${farFamily.id}"]`), 'selected family revealed');
+    const revealed = reopened.querySelector(`[data-type-family-option="${farFamily.id}"]`);
+    const reopenedBox = reopenedList.getBoundingClientRect();
+    const revealedBox = revealed.getBoundingClientRect();
+    check('reopening the picker reveals the family already chosen',
+      reopenedList.scrollTop > 0
+        && revealed.getAttribute('aria-selected') === 'true'
+        && revealedBox.top >= reopenedBox.top - 1
+        && revealedBox.bottom <= reopenedBox.bottom + 1,
+      `${farFamily.label} · scroll ${reopenedList.scrollTop}px`);
   } catch (err) {
     const detail = err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : (err && err.message ? err.message : String(err));
     check('type egg filter and starter regression completed', false, detail);

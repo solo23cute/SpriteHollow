@@ -762,6 +762,14 @@ input { user-select: text; -webkit-user-select: text; }
 .tfo-copy b, .tfo-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tfo-copy b { font-size: 11px; }
 .tfo-copy span { font-size: 9px; color: var(--muted); }
+.tfo-owned {
+  flex: 0 0 auto; padding: 2px 5px; border-radius: 6px;
+  background: rgba(255, 255, 255, .06); color: var(--muted);
+  font-size: 9px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.type-family-option.on .tfo-owned {
+  color: var(--text); background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
 .tfo-check { flex: 0 0 14px; color: var(--accent); font-size: 13px; font-weight: 900; text-align: center; }
 .type-family-empty { margin: 8px 2px 0; }
 .type-filter-group { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }

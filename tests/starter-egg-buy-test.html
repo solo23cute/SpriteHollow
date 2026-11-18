@@ -16,7 +16,7 @@
 </head>
 <body>
   <h1>Starter egg purchase, hatch, and reload regression</h1>
-  <p>Boots the real game with a disposable save, buys the missing Splash starter egg, warms and hatches it, adopts it, then reloads from that same save and checks the hatch stuck: sprite present, no duplicate egg, starter step still Owned. The reload is the first save after hatching, so it must come from the real close path.</p>
+  <p>Boots the real game with a disposable save, buys the missing Splash starter egg, warms and hatches it, adopts it, then reloads from that same save and checks the hatch stuck: sprite present, no duplicate egg, starter step still Owned. The reload is the first save after hatching, so it must come from the real close path. Finally it opens the frozen starter egg: the hatch modal names the Chill Stone, warm taps stall, and warming starts once the Nest switches.</p>
   <pre id="out">running…</pre>
   <iframe id="game" title="Sprite Hollow starter egg test" aria-hidden="true" tabindex="-1"></iframe>
   <script>
@@ -71,7 +71,7 @@
       try {
         /* The runner uses a temporary browser profile, so this save is the only
            one in localStorage. One owned starter-path species, enough coins to
-           buy the next; everything else is normal sprite defaults. */
+           buy the next, plus a frozen starter egg for the cold-hatch pass. */
         localStorage.setItem('sprite-hollow.save.v2', JSON.stringify({
           v: 2,
           started: true,
@@ -79,13 +79,12 @@
           coins: 500,
           sprites: [
             { id: 'regression-normal-starter', element: 'normal', stage: 'baby', level: 1, hatch: 100 },
-            { id: 'regression-frozen-starter', element: 'snow', breed: 'frozenpuff', stage: 'egg', hatch: 0, starter: true },
+            { id: 'regression-frozen-starter', element: 'snow', breed: 'frozenpuff', stage: 'egg', hatch: 0 },
           ],
           activeId: 'regression-normal-starter',
-          /* The bought egg rolls a random breed, and frozen breeds refuse warm
-             taps unless the Nest is on the Chill Stone. That gate is not what
-             this test covers, so it is pinned off to keep warming deterministic. */
-          theme: { coldHatch: false },
+          /* The save shape requires a theme object; defaults keep cold hatching
+             on, which is the state the frozen-egg pass needs. */
+          theme: {},
           seen: { intro: true, tour: true },
           lastTick: Date.now(),
         }));

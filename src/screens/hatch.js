@@ -283,13 +283,12 @@ function openHatchFlow(spriteId, opts = {}) {
       Sfx.pop();
     });
     modal.querySelector('[data-adopt]').addEventListener('click', () => {
-      const name = modal.querySelector('#hatch-name').value;
-      Actions.rename(s.id, name);
-      Actions.setActive(s.id);
+      const adopted = Actions.adoptHatch(s.id, modal.querySelector('#hatch-name').value);
+      if (!adopted.ok) return;
       Sfx.win();
       close();
-      toast(`${esc(displayName(findSprite(s.id)))} joined the Hollow!`, '🎉');
-      if (opts.onDone) opts.onDone(findSprite(s.id));
+      toast(`${esc(displayName(adopted.sprite))} joined the Hollow!`, '🎉');
+      if (opts.onDone) opts.onDone(adopted.sprite);
       else App.go('hollow');
     });
     const input = modal.querySelector('#hatch-name');

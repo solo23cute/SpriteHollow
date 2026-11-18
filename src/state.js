@@ -306,6 +306,12 @@ function cleanSpriteName(value) {
   return String(value || '').replace(/[<>]/g, '');
 }
 
+/* Rename and adopt both store the same trimmed, 16-character name. */
+function applySpriteName(sprite, name) {
+  const clean = cleanSpriteName(name).trim().slice(0, 16);
+  sprite.name = clean || sprite.name || makeName(sprite.element);
+}
+
 function normalizeSprite(raw) {
   const s = raw || {};
   // The Master Cheat is unlisted and ignores the normal rules: it always loads
@@ -2282,6 +2288,17 @@ const Actions = {
     commit('active', { spriteId: id });
   },
 
+  /* Adoption is one change: the name and the active slot are written before a
+     single commit, so the Hollow never saves or paints them apart. */
+  adoptHatch(id, name) {
+    const s = findSprite(id);
+    if (!s || s.stage === 'egg' || s.retired) return { ok: false };
+    applySpriteName(s, name);
+    state.activeId = id;
+    commit('adopt', { spriteId: id });
+    return { ok: true, sprite: s };
+  },
+
   retire(id) {
     const s = findSprite(id);
     if (!s || s.level < STAGE_LEVEL.elder || STAGE_ORDER.indexOf(s.stage) < STAGE_ORDER.indexOf('elder')) return { ok: false, reason: 'elder' };
@@ -4011,8 +4028,7 @@ const Actions = {
   rename(id, name) {
     const s = findSprite(id);
     if (!s) return;
-    const clean = cleanSpriteName(name).trim().slice(0, 16);
-    s.name = clean || s.name || makeName(s.element);
+    applySpriteName(s, name);
     commit('rename', { spriteId: id });
   },
 

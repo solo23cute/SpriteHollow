@@ -18,7 +18,7 @@ function ownedTypeEggSpecies() {
     .filter((s) => s && s.stage !== 'egg' && !s.retired)
     .map((s) => s.element));
 }
-const TYPE_FILTER_DEFAULTS = Object.freeze({ q: '', rarity: 'all', owned: 'all', family: '', pin: null });
+const TYPE_FILTER_DEFAULTS = Object.freeze({ q: '', rarity: 'all', owned: 'all', affordable: false, family: '', pin: null });
 const TYPE_EGG_SPECIES_SET = new Set(TYPE_EGG_SPECIES);
 /* The taxonomy script loads after the screen script, so build this table when
    the Nest mounts. Keep only families that currently expose a type egg. */
@@ -47,10 +47,10 @@ function loadTypeFamilyRows() {
   TYPE_FAMILY_BY_ID = new Map(TYPE_FAMILY_ROWS.map((family) => [family.id, family]));
 }
 const TYPE_EGG_SORT_OPTIONS = Object.freeze([
-  { key: 'cheapest', label: 'Cheapest' },
-  { key: 'rarest', label: 'Rarest' },
-  { key: 'name', label: 'Name' },
-  { key: 'missing-first', label: 'Missing first' },
+  { key: 'cheapest', label: 'Price · low to high' },
+  { key: 'rarest', label: 'Rarity · high to low' },
+  { key: 'name', label: 'Name · A to Z' },
+  { key: 'missing-first', label: 'Cheapest missing' },
 ]);
 const TYPE_EGG_SORT_DEFAULT = 'cheapest';
 const TYPE_EGG_NAME_ORDER = (a, b) => a.name.localeCompare(b.name) || a.key.localeCompare(b.key);
@@ -300,10 +300,11 @@ function nestScreen(root) {
         </select>
         <div class="type-filter-group type-filter-show">
           <span class="type-filter-label" data-type-group-label="show" aria-hidden="true">Show</span>
-          <div class="type-owned" role="group" aria-label="Filter type eggs by ownership">
+          <div class="type-owned" role="group" aria-label="Filter type eggs by ownership or budget">
             <button class="chip type-owned-btn on" type="button" data-owned="all">All</button>
             <button class="chip type-owned-btn" type="button" data-owned="owned">Owned</button>
             <button class="chip type-owned-btn" type="button" data-owned="missing">Missing</button>
+            <button class="chip type-owned-btn type-affordable" type="button" data-type-affordable aria-pressed="false">💰 Affordable</button>
           </div>
         </div>
       </div>
@@ -320,7 +321,7 @@ function nestScreen(root) {
         <div><b>Browse species families</b><span data-type-family-count role="status" aria-live="polite" aria-atomic="true"></span></div>
         <button class="btn btn-ghost btn-sm" type="button" data-type-family-close>Done</button>
       </div>
-      <input class="type-search type-family-search" type="search" data-type-family-search placeholder="Search species families…" aria-label="Search species families" aria-controls="nest-type-family-list" autocomplete="off">
+      <input class="type-search type-family-search" type="search" data-type-family-search placeholder="Search families or species…" aria-label="Search families or species" aria-controls="nest-type-family-list" autocomplete="off">
       <div class="type-family-list" id="nest-type-family-list" data-type-family-list role="listbox" aria-label="Species families"></div>
       <p class="tiny muted type-family-empty" data-type-family-empty hidden>No family matches that search.</p>
     </div>
@@ -355,6 +356,7 @@ function nestScreen(root) {
     return !!typeFilter.q.trim()
       || typeFilter.rarity !== 'all'
       || typeFilter.owned !== 'all'
+      || !!typeFilter.affordable
       || !!typeFilter.family;
   }
 
@@ -368,6 +370,7 @@ function nestScreen(root) {
     if (typeFilter.family) labels.push(`Family: ${TYPE_FAMILY_BY_ID.get(typeFilter.family)?.label || typeFilter.family}`);
     if (typeFilter.rarity !== 'all') labels.push(TYPE_EGG_RARITIES[typeFilter.rarity]?.name || typeFilter.rarity);
     if (typeFilter.owned !== 'all') labels.push(typeFilter.owned === 'owned' ? 'Owned' : 'Missing');
+    if (typeFilter.affordable) labels.push('Affordable');
     if (typeFilter.pin && ELEMENTS[typeFilter.pin]) labels.push(`Pinned: ${ELEMENTS[typeFilter.pin].name}`);
     return labels;
   }
@@ -408,6 +411,11 @@ function nestScreen(root) {
     };
     syncChoice('.type-owned [data-owned]', 'owned', typeFilter.owned);
     syncChoice('.type-rarities [data-rarity]', 'rarity', typeFilter.rarity);
+    const affordable = root.querySelector('[data-type-affordable]');
+    if (affordable) {
+      affordable.classList.toggle('on', !!typeFilter.affordable);
+      affordable.setAttribute('aria-pressed', typeFilter.affordable ? 'true' : 'false');
+    }
     const toggle = root.querySelector('[data-type-family-toggle]');
     if (toggle) {
       const family = typeFilter.family ? TYPE_FAMILY_BY_ID.get(typeFilter.family) : null;
@@ -428,12 +436,12 @@ function nestScreen(root) {
     paintTypeFilterControls();
   }
 
-  function orderedTypeEggs(matches, owned) {
+  function orderedTypeEggs(matches, owned, apexRank = null) {
     const sort = currentTypeSort();
     const rows = matches.map((key) => ({
       key,
       name: String(ELEMENTS[key]?.name || key),
-      price: Number(TYPE_EGG_PRICE[key]) || 120,
+      price: apexRank ? typeEggApexPrice(key, apexRank) : (Number(TYPE_EGG_PRICE[key]) || 120),
       rarity: RARITY_TIER_ORDER.indexOf(typeEggRarity(key)),
       owned: owned.has(key),
     }));
@@ -507,6 +515,11 @@ function nestScreen(root) {
   };
   bindTypeFilterGroup('.type-rarities', 'rarity', (value) => { typeFilter.rarity = value; });
   bindTypeFilterGroup('.type-owned', 'owned', (value) => { typeFilter.owned = value; });
+  root.querySelector('[data-type-affordable]')?.addEventListener('click', () => {
+    typeFilter.affordable = !typeFilter.affordable;
+    paintTypeFilterControls();
+    resetTypePaging();
+  });
 
   function showBatchHatchResult(hatched, skipped = []) {
     const summary = NestBatch.summarize(hatched, skipped, (sprite) => typeName(sprite) || displayName(sprite));
@@ -1214,22 +1227,32 @@ function nestScreen(root) {
     const count = row.all ? TYPE_EGG_SPECIES.length : row.count;
     const countLabel = `${count} type egg${count === 1 ? '' : 's'}`;
     const detail = row.all ? 'Every type egg' : row.preview;
+    const owned = Number(row.owned) || 0;
     return `<button class="type-family-option${selected ? ' on' : ''}" type="button" role="option" aria-selected="${selected ? 'true' : 'false'}" aria-posinset="${index + 1}" aria-setsize="${total}" data-type-family-option="${row.id}" data-family-index="${index}" style="--family-tint:${row.color || '#8b7bff'}">
       <span class="tfo-icon" aria-hidden="true">${row.icon || '🧬'}</span>
       <span class="tfo-copy"><b>${esc(row.label)}</b><span>${esc(countLabel)}${detail ? ` · ${esc(detail)}` : ''}</span></span>
+      <span class="tfo-owned" aria-label="${owned} of ${count} owned">${owned}/${count}</span>
       <span class="tfo-check" aria-hidden="true">${selected ? '✓' : ''}</span>
     </button>`;
   }
 
   function familyBrowserItems() {
     const q = familyQuery.trim().toLowerCase();
+    /* Completion counts living, hatched species only, matching the overview. */
+    const owned = ownedTypeEggSpecies();
+    const withOwned = (row) => ({
+      ...row,
+      owned: row.all
+        ? [...owned].filter((key) => TYPE_EGG_SPECIES_SET.has(key)).length
+        : row.species.filter((key) => owned.has(key)).length,
+    });
     const matches = (q ? TYPE_FAMILY_ROWS.filter((row) => row.search.includes(q)) : TYPE_FAMILY_ROWS)
-      .map((row) => ({ ...row }));
+      .map(withOwned);
     if (q) return matches;
-    return [{
+    return [withOwned({
       id: '', label: 'All families', all: true, count: TYPE_EGG_SPECIES.length,
       icon: '🌐', color: 'var(--accent)', preview: 'Every type egg',
-    }, ...matches];
+    }), ...matches];
   }
 
   function paintFamilyBrowser(resetScroll = false) {
@@ -1250,6 +1273,17 @@ function nestScreen(root) {
     if (empty) empty.hidden = items.length > 0;
   }
 
+  function revealFamilySelection() {
+    if (!familyShelf || !typeFilter.family) return;
+    const index = familyShelf.items.findIndex((row) => (row.id || '') === typeFilter.family);
+    const step = familyShelf.rowStep || 0;
+    const view = familyShelf.scroller?.clientHeight || 0;
+    if (index <= 0 || !step || !view) return;
+    /* Center the chosen row so the picker reopens where the player left it. */
+    familyShelf.scroller.scrollTop = Math.max(0, Math.round(index * step - Math.max(0, (view - step) / 2)));
+    familyShelf.paint();
+  }
+
   function openFamilyBrowser() {
     const browser = root.querySelector('[data-type-family-browser]');
     const toggle = root.querySelector('[data-type-family-toggle]');
@@ -1258,6 +1292,7 @@ function nestScreen(root) {
     browser.hidden = false;
     if (toggle) toggle.setAttribute('aria-expanded', 'true');
     paintFamilyBrowser(true);
+    revealFamilySelection();
     if (search) search.focus({ preventScroll: false });
   }
 
@@ -1316,6 +1351,14 @@ function nestScreen(root) {
       familyShelf.focusIndex(familyShelf.items.length - 1);
     } else if (event.key === 'Escape') {
       event.preventDefault();
+      /* A typed search is cheap to lose; clear it before closing the picker. */
+      if (familyQuery.trim()) {
+        familyQuery = '';
+        const search = root.querySelector('[data-type-family-search]');
+        if (search) search.value = '';
+        paintFamilyBrowser(true);
+        return;
+      }
       closeFamilyBrowser(true);
     }
   }
@@ -1337,9 +1380,11 @@ function nestScreen(root) {
     paintFamilyOverview(activeFamily);
     const q = typeFilter.q.trim().toLowerCase();
     const wantsOwned = typeFilter.owned === 'owned';
+    const budget = Math.max(0, Number(state.coins) || 0);
     const matches = typeRoster.filter((key) => {
       const searchable = `${ELEMENTS[key]?.name || key} ${key}`.toLowerCase();
       if (q && !searchable.includes(q)) return false;
+      if (typeFilter.affordable && (apexRank ? typeEggApexPrice(key, apexRank) : (TYPE_EGG_PRICE[key] || 120)) > budget) return false;
       if (activeFamily && !activeFamily.speciesSet.has(key)) return false;
       if (!apexRank && typeFilter.rarity !== 'all' && typeEggRarity(key) !== typeFilter.rarity) return false;
       if (typeFilter.owned !== 'all' && owned.has(key) !== wantsOwned) return false;
@@ -1351,7 +1396,7 @@ function nestScreen(root) {
     paintStarterPath(new Set(state.sprites.map((s) => s.element)));
     /* A deep-linked species stays first so its card is the one in view, even
        when the player changes the shelf's order. */
-    const orderedMatches = orderedTypeEggs(matches, owned);
+    const orderedMatches = orderedTypeEggs(matches, owned, apexRank);
     const pinned = typeFilter.pin && matches.includes(typeFilter.pin) ? typeFilter.pin : null;
     const ordered = pinned ? [pinned, ...orderedMatches.filter((key) => key !== pinned)] : orderedMatches;
     const signature = `${apexRank}|${typeFilter.q}|${typeFilter.family}|${typeFilter.rarity}|${typeFilter.owned}|${currentTypeSort()}|${pinned || ''}|${matches.length}`;
