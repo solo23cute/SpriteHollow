@@ -93,7 +93,7 @@ def main():
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         url = f'http://127.0.0.1:{port}{PAGE}'
-        with tempfile.TemporaryDirectory(prefix='sprite-hollow-audit-') as profile:
+        with tempfile.TemporaryDirectory(prefix='sprite-hollow-audit-', ignore_cleanup_errors=True) as profile:
             command = [
                 browser,
                 '--headless=new',

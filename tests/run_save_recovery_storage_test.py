@@ -41,7 +41,7 @@ def main():
         port = httpd.server_address[1]
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         url = f'http://127.0.0.1:{port}{PAGE}'
-        with tempfile.TemporaryDirectory(prefix='sprite-hollow-storage-recovery-') as profile:
+        with tempfile.TemporaryDirectory(prefix='sprite-hollow-storage-recovery-', ignore_cleanup_errors=True) as profile:
             command = [
                 browser,
                 '--headless=new',

@@ -241,7 +241,10 @@ def run_realtime(url, label, timeout):
     Browser.close ends the run.
     """
     browser = find_browser()
-    with tempfile.TemporaryDirectory(prefix='sprite-hollow-live-') as profile:
+    # Chrome can still be writing into its profile when the run ends, so a
+    # close race can leave a file behind; a stranded temp dir must not turn a
+    # passing page test into a failure.
+    with tempfile.TemporaryDirectory(prefix='sprite-hollow-live-', ignore_cleanup_errors=True) as profile:
         command = [
             browser,
             '--headless=new',
@@ -345,7 +348,7 @@ def main(page, label, default_timeout=90, virtual_time_budget=45000, realtime=Fa
                 return 1
             return print_report(label, result)
 
-        with tempfile.TemporaryDirectory(prefix=f'sprite-hollow-{slug}-') as profile:
+        with tempfile.TemporaryDirectory(prefix=f'sprite-hollow-{slug}-', ignore_cleanup_errors=True) as profile:
             command = [
                 browser,
                 '--headless=new',
