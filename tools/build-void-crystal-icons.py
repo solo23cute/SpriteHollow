@@ -1,7 +1,7 @@
 """Build the Void Crystal dark-mode icon sheet for Sprite Hollow.
 
-Outputs assets/void-crystal/void-crystal-icons.svg (64 icons on an 8x8 grid,
-transparent background) and a preview page that renders it on the dark app
+Outputs assets/void-crystal/void-crystal-icons.svg (8 icons per row, transparent
+background, one 64-unit cell each) and a preview page that renders it on the dark app
 background with a legend.
 """
 from pathlib import Path
@@ -40,10 +40,17 @@ def add(id_, label, body):
     items.append((id_, label, body.strip()))
 
 
-def gem(cx, cy, r, fill, stroke=None, sw=0):
-    s = f' stroke="{stroke}" stroke-width="{sw}"' if stroke else ""
+def sparkle(cx, cy, r, fill):
+    """A four-point star, used for the celestial accents."""
+    w = round(r * 0.34, 2)
+    return (f'<path d="M{cx} {cy - r} L{cx + w} {cy - w} L{cx + r} {cy} L{cx + w} {cy + w} '
+            f'L{cx} {cy + r} L{cx - w} {cy + w} L{cx - r} {cy} L{cx - w} {cy - w} Z" fill="{fill}"/>')
+
+
+def gem(cx, cy, r, fill):
+    """A four-point gem; the light rim is part of the house style."""
     return (f'<path d="M{cx} {cy - r} L{cx + r} {cy} L{cx} {cy + r} L{cx - r} {cy} Z" '
-            f'fill="{fill}"{s}/>')
+            f'fill="{fill}" stroke="{TEXT}" stroke-opacity=".55" stroke-width="1"/>')
 
 
 # ---------------------------------------------------------------- UI (18)
@@ -51,14 +58,14 @@ add("ui-home", "Home crystal cottage", f"""
 <path d="M32 12 L56 32 H8 Z" fill="url(#gCrystal)"/>
 <rect x="14" y="32" width="36" height="22" rx="5" fill="{SURFACE}" stroke="{GLOW}" stroke-width="2"/>
 <rect x="27" y="40" width="10" height="14" rx="5" fill="url(#gCyan)"/>
-{gem(32, 6, 6, GOLD, TEXT, 0.6)}
+{gem(32, 8, 5, GOLD)}
 """)
 
 add("ui-codex", "SpriteDex magical book", f"""
 <path d="M32 16C24 10 12 10 8 13v31c4-3 16-3 24 3z" fill="{SURFACE}" stroke="{GLOW}" stroke-width="2"/>
 <path d="M32 16c8-6 20-6 24-3v31c-4-3-16-3-24 3z" fill="{SURFACE}" stroke="{GLOW}" stroke-width="2"/>
 <path d="M14 24h10M14 31h10M40 24h10M40 31h10" stroke="{TEXT}" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
-{gem(32, 9, 5, "url(#gCrystal)", TEXT, 0.5)}
+{gem(32, 9, 5, "url(#gCrystal)")}
 """)
 
 add("ui-adventure", "Adventure sword and staff", f"""
@@ -80,11 +87,13 @@ add("ui-evolution", "Evolution spiral", f"""
 """)
 
 add("ui-habitat", "Habitat crystal island", f"""
-<path d="M14 42 32 58 50 42Z" fill="url(#gVoid)" stroke="{GLOW}" stroke-width="2.4"/>
-<ellipse cx="32" cy="42" rx="26" ry="8" fill="{SURFACE}" stroke="{GLOW}" stroke-width="2.6"/>
-<path d="M32 4 43 28 32 38 21 28Z" fill="url(#gCrystal)" stroke="{TEXT}" stroke-width="1.8" stroke-opacity=".85"/>
-<path d="M11 22 16 40 6 40Z" fill="{GLOW}"/>
-<path d="M53 24 58 40 48 40Z" fill="{CRYSTAL}"/>
+<path d="M8 34c0-10 11-16 24-16s24 6 24 16c0 10-6 18-13 24H21C14 52 8 44 8 34Z" fill="url(#gVoid)" stroke="{GLOW}" stroke-width="2.4"/>
+<path d="M8 34c0 5 11 9 24 9s24-4 24-9" fill="none" stroke="{CRYSTAL}" stroke-opacity=".7" stroke-width="1.4"/>
+<ellipse cx="32" cy="33" rx="24" ry="7" fill="{SURFACE}" stroke="{GLOW}" stroke-width="2.4"/>
+<path d="M32 4 41 25 32 35 23 25Z" fill="url(#gCrystal)" stroke="{TEXT}" stroke-width="1.8" stroke-opacity=".9"/>
+<path d="M15 20 20 32 10 32Z" fill="{GLOW}"/>
+<path d="M48 22 53 32 43 32Z" fill="{CRYSTAL}"/>
+<path d="M26 46 29 55 23 53Z" fill="{GLOW}" opacity=".95"/>
 """)
 
 add("ui-shop", "Shop treasure chest", f"""
@@ -126,7 +135,7 @@ add("ui-settings", "Settings crystal gear", f"""
 {''.join(f'<rect x="29" y="4" width="6" height="12" rx="2" transform="rotate({a} 32 32)"/>' for a in range(0, 360, 45))}
 <circle cx="32" cy="32" r="17" fill="{SURFACE}" stroke="{GLOW}" stroke-width="2"/>
 </g>
-{gem(32, 32, 7, "url(#gCrystal)", TEXT, 0.6)}
+{gem(32, 32, 7, "url(#gCrystal)")}
 """)
 
 add("ui-events", "Events glowing calendar", f"""
@@ -160,7 +169,7 @@ add("ui-battle", "Battle crossed weapons", f"""
 <path d="M38 14 48 8 46 20Z" fill="{TEXT}" opacity=".85"/>
 <path d="M26 14 16 8 18 20Z" fill="{TEXT}" opacity=".85"/>
 </g>
-{gem(32, 38, 6, DANGER, TEXT, 0.7)}
+{gem(32, 38, 6, DANGER)}
 """)
 
 add("ui-breeding", "Breeding magical egg", f"""
@@ -206,11 +215,14 @@ add("cur-spore", "Dream spore", f"""
 """)
 
 add("cur-seed", "Celestial seed", f"""
-<path d="M30 58C18 58 12 48 12 38 12 27 22 17 30 9c8 8 18 18 18 29 0 10-6 20-18 20z" fill="url(#gGold)" stroke="{TEXT}" stroke-width="1.8" stroke-opacity=".6"/>
-<path d="M30 14V4" stroke="{OK}" stroke-width="4.5" stroke-linecap="round"/>
-<path d="M30 9C22 9 17 5 17 0c7 0 11 4 13 9z" fill="{OK}"/>
-<path d="M23 38c0-6 3-10 7-13" stroke="{TEXT}" stroke-opacity=".38" stroke-width="3" stroke-linecap="round"/>
-{gem(49, 27, 5, GLOW, TEXT, 1)}
+<path d="M13 57q19-9 38 0z" fill="{SURFACE}" stroke="{GLOW}" stroke-width="2"/>
+<path d="M32 14c9 0 15 9 15 20 0 12-7 20-15 20s-15-8-15-20c0-11 6-20 15-20z" fill="url(#gGold)" stroke="{TEXT}" stroke-width="1.8" stroke-opacity=".65"/>
+<path d="M32 18v10l-4 4 5 4-2 9" fill="none" stroke="{VOID}" stroke-width="2.2" stroke-opacity=".55" stroke-linejoin="round"/>
+<path d="M32 16V5" stroke="{OK}" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M32 11C24 11 20 7 20 2c7 0 11 4 12 9z" fill="{OK}"/>
+<path d="M32 11c8 0 12-4 12-9-7 0-11 4-12 9z" fill="{OK}"/>
+{sparkle(12, 31, 5, GLOW)}
+{sparkle(52, 43, 4, GOLD)}
 """)
 
 add("cur-coins", "Gold coins", f"""
@@ -218,23 +230,24 @@ add("cur-coins", "Gold coins", f"""
 <ellipse cx="32" cy="36" rx="20" ry="8" fill="url(#gGold)" stroke="{GOLD}" stroke-width="1.6"/>
 <ellipse cx="32" cy="27" rx="20" ry="8" fill="url(#gGold)" stroke="{GOLD}" stroke-width="1.6"/>
 <ellipse cx="32" cy="18" rx="20" ry="8" fill="url(#gGold)" stroke="{TEXT}" stroke-opacity=".5" stroke-width="1.2"/>
-{gem(32, 18, 4, VOID, GOLD, 0.8)}
+{gem(32, 18, 4, VOID)}
 """)
 
 add("cur-moon", "Moon gems", f"""
 <circle cx="30" cy="30" r="22" fill="url(#gCyan)" opacity=".16"/>
 <path d="M40 8a22 22 0 1 0 0 44 18 18 0 0 1 0-44z" fill="url(#gCyan)" stroke="{TEXT}" stroke-width="1.4" stroke-opacity=".7"/>
 <path d="M36 26l4 5-4 5-4-5z" fill="{BG}" opacity=".9"/>
-{gem(48, 44, 7, "url(#gCrystal)", TEXT, 1)}
+{gem(48, 44, 7, "url(#gCrystal)")}
 {gem(19, 13, 4.5, GOLD)}
 """)
 
 add("cur-shard", "Void shards", f"""
-<path d="M14 54 21 16 29 54Z" fill="url(#gCrystal)" stroke="{TEXT}" stroke-width="1.8" stroke-opacity=".75"/>
-<path d="M27 56 35 22 43 56Z" fill="url(#gCyan)" stroke="{TEXT}" stroke-width="1.6" stroke-opacity=".7"/>
-<path d="M41 54 47 32 54 54Z" fill="{GLOW}" stroke="{TEXT}" stroke-width="1.6" stroke-opacity=".8"/>
-<rect x="10" y="54" width="46" height="4" rx="2" fill="{GLOW}" opacity=".45"/>
-{gem(50, 12, 4.5, GLOW)}
+<path d="M11 56 19 18 30 33 26 56Z" fill="url(#gCrystal)" stroke="{TEXT}" stroke-width="2" stroke-opacity=".85"/>
+<path d="M30 58 36 24 47 38 42 58Z" fill="url(#gCyan)" stroke="{TEXT}" stroke-width="1.8" stroke-opacity=".8"/>
+<path d="M44 56 50 34 57 43 55 56Z" fill="{GLOW}" stroke="{TEXT}" stroke-width="1.6" stroke-opacity=".85"/>
+<path d="M20 24 24 47" stroke="{VOID}" stroke-width="2.2" stroke-opacity=".5"/>
+<path d="M37 31 40 51" stroke="{VOID}" stroke-width="2" stroke-opacity=".4"/>
+{gem(12, 12, 4, GLOW)}
 """)
 
 # ------------------------------------------------------------ rarity (8)
@@ -243,7 +256,7 @@ for key, color in RARITY.items():
     add(f"rar-{key}", f"Rarity badge - {key}", f"""
 <path d="M32 5 55 13v17c0 15-10 24-23 29C19 54 9 45 9 30V13z" fill="{color}" stroke="{ring}" stroke-width="1.6" stroke-opacity=".8"/>
 <path d="M32 13 49 19v11c0 11-7 18-17 22-10-4-17-11-17-22V19z" fill="{BG}" opacity=".55"/>
-{gem(32, 30, 7, color, TEXT, 1)}
+{gem(32, 30, 7, color)}
 """)
 
 # ----------------------------------------------------------- buttons (12)
@@ -293,7 +306,7 @@ add("hb-key", "Hollow key", f"""
 add("hb-relic", "Forgotten relic", f"""
 <path d="M32 8 52 24 44 52H20L12 24Z" fill="url(#gVoid)" stroke="{GLOW}" stroke-width="2.2"/>
 <path d="M32 16v26M22 26l20 16M42 26 22 42" stroke="{TEXT}" stroke-opacity=".6" stroke-width="1.8"/>
-{gem(32, 33, 6, GLOW, TEXT, 0.8)}
+{gem(32, 33, 6, GLOW)}
 """)
 
 add("hb-eclipse", "Eclipse symbol", f"""
@@ -324,34 +337,6 @@ add("hb-badge", "Ultimate hollowborn badge", f"""
 """)
 
 # ------------------------------------------ pack extras (app + states) (5)
-add("app-icon", "App icon - royal hollow puff", f"""
-<rect x="2" y="2" width="60" height="60" rx="16" fill="{BG}"/>
-<rect x="2" y="2" width="60" height="60" rx="16" fill="url(#gVoidGlow)" opacity=".8"/>
-<path d="M12 30c-4 6-4 14 2 18M52 30c4 6 4 14-2 18" fill="none" stroke="{GLOW}" stroke-opacity=".8" stroke-width="2.4" stroke-linecap="round"/>
-<circle cx="32" cy="38" r="15" fill="{TEXT}"/>
-<circle cx="22" cy="26" r="6" fill="{TEXT}"/><circle cx="42" cy="26" r="6" fill="{TEXT}"/>
-<circle cx="26" cy="36" r="3" fill="{GLOW}"/><circle cx="38" cy="36" r="3" fill="{GLOW}"/>
-<path d="M27 45q5 4 10 0" stroke="{BG}" stroke-width="2" fill="none" stroke-linecap="round"/>
-<path d="M18 20 21 8 27 16 32 6 37 16 43 8 46 20z" fill="url(#gCrystal)" stroke="{GLOW}" stroke-width="1.2"/>
-{gem(32, 15, 2.4, GLOW)}
-""")
-
-add("app-icon-void", "App icon - hollowborn variant", f"""
-<rect x="2" y="2" width="60" height="60" rx="16" fill="{VOID}"/>
-<rect x="2" y="2" width="60" height="60" rx="16" fill="url(#gVoidGlow)" opacity=".9"/>
-<circle cx="32" cy="36" r="15" fill="#2E1B4A" stroke="{GLOW}" stroke-width="1.6"/>
-<circle cx="26" cy="34" r="3" fill="{GLOW}"/><circle cx="38" cy="34" r="3" fill="{GLOW}"/>
-<path d="M20 20 24 8 30 16 32 6 34 16 40 8 44 20z" fill="{BG}" stroke="{GLOW}" stroke-width="1.4"/>
-<path d="M24 44h16" stroke="{GLOW}" stroke-width="2" stroke-linecap="round"/>
-""")
-
-add("logo-crest", "Sprite Hollow crest", f"""
-<path d="M32 4 56 14v18c0 16-11 25-24 30C19 57 8 48 8 32V14z" fill="{VOID}" stroke="{GLOW}" stroke-width="2"/>
-<path d="M32 14l14 6v10c0 11-7 18-14 21-7-3-14-10-14-21V20z" fill="{BG}" opacity=".6"/>
-{gem(32, 30, 9, "url(#gCrystal)", GLOW, 1.2)}
-<path d="M18 46h28" stroke="{CRYSTAL}" stroke-opacity=".7" stroke-width="1.6"/>
-""")
-
 add("state-locked", "State - locked", f"""
 <rect x="12" y="28" width="40" height="28" rx="8" fill="{SURFACE}" stroke="{GLOW}" stroke-width="2"/>
 <path d="M22 28v-7a10 10 0 0 1 20 0v7" fill="none" stroke="{GLOW}" stroke-width="3"/>
@@ -375,39 +360,6 @@ add("state-timer", "State - timer", f"""
 add("state-energy", "State - energy", f"""
 <path d="M36 4 16 36h12l-4 24 20-32H32z" fill="url(#gGold)" stroke="{GOLD}" stroke-width="1.6"/>
 <path d="M36 4 16 36h12" fill="{TEXT}" opacity=".18"/>
-""")
-
-add("ui-daily", "Daily crystal gift", f"""
-<rect x="10" y="28" width="44" height="26" rx="6" fill="{SURFACE}" stroke="{GLOW}" stroke-width="2"/>
-<rect x="6" y="20" width="52" height="10" rx="5" fill="url(#gCrystal)"/>
-<path d="M32 20v34" stroke="{GLOW}" stroke-width="2"/>
-<path d="M32 20c-8 0-12-4-12-8s8-4 12 8c4-12 12-12 12-8s-4 8-12 8z" fill="{GOLD}"/>
-""")
-
-add("ui-map", "Realm map crystal compass", f"""
-<path d="M32 4 56 16v32L32 60 8 48V16z" fill="{SURFACE}" stroke="{GLOW}" stroke-width="2"/>
-<path d="M32 4v56M8 16l48 32M56 16L8 48" stroke="{GLOW}" stroke-opacity=".35" stroke-width="1.4"/>
-{gem(32, 30, 8, "url(#gCrystal)", TEXT, 0.8)}
-<path d="M32 18v6M32 36v6" stroke="{GOLD}" stroke-width="2"/>
-""")
-
-add("ui-vault", "Crystal storage vault", f"""
-<rect x="8" y="16" width="48" height="32" rx="8" fill="{SURFACE}" stroke="{CRYSTAL}" stroke-width="2"/>
-<circle cx="32" cy="32" r="11" fill="{VOID}" stroke="{GLOW}" stroke-width="2"/>
-<path d="M32 22v-6M32 48v-6M20 32h-6M48 32h6" stroke="{GLOW}" stroke-width="1.8"/>
-{gem(32, 32, 4, GLOW)}
-""")
-
-add("btn-primary", "Button - primary crystal", f"""
-<rect x="3" y="17" width="58" height="30" rx="15" fill="url(#gCrystal)" stroke="{GLOW}" stroke-width="1.8"/>
-<rect x="7" y="21" width="50" height="10" rx="5" fill="{TEXT}" opacity=".16"/>
-{gem(32, 32, 6, TEXT, BG, 1.2)}
-""")
-
-add("btn-danger", "Button - danger", f"""
-<rect x="4" y="19" width="56" height="26" rx="13" fill="{DANGER}" opacity=".92" stroke="{TEXT}" stroke-width="1.2" stroke-opacity=".45"/>
-<rect x="8" y="23" width="48" height="8" rx="4" fill="{TEXT}" opacity=".14"/>
-<path d="M26 32h12M32 26v12" stroke="{TEXT}" stroke-width="2.6" stroke-linecap="round"/>
 """)
 
 # ----------------------------------------------------------- sheet build
@@ -440,9 +392,6 @@ svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
     <linearGradient id="gVoid" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="{CRYSTAL}"/><stop offset="1" stop-color="{VOID}"/>
     </linearGradient>
-    <radialGradient id="gVoidGlow" cx="50%" cy="20%" r="80%">
-      <stop offset="0" stop-color="{CRYSTAL}" stop-opacity=".55"/><stop offset="1" stop-color="{BG}" stop-opacity="0"/>
-    </radialGradient>
     <linearGradient id="gRainbow" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="{CRYSTAL}"/><stop offset=".35" stop-color="{GLOW}"/>
       <stop offset=".6" stop-color="{OK}"/><stop offset=".8" stop-color="{GOLD}"/>
