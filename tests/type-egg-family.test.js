@@ -64,11 +64,11 @@ async function runTypeEggFamilyTest() {
       sortSelect.value === 'cheapest' && state.typeEggSort === 'cheapest',
       `${sortSelect.value} · ${state.typeEggSort}`);
 
-    const setViewport = async (width) => {
+    const setViewport = async (width, height = 844) => {
       const frame = window.frameElement;
       if (!frame) throw new Error('layout check needs the test harness frame');
       frame.style.width = `${width}px`;
-      frame.style.height = '844px';
+      frame.style.height = `${height}px`;
       window.dispatchEvent(new Event('resize'));
       await sleep(200);
     };
@@ -85,6 +85,23 @@ async function runTypeEggFamilyTest() {
         .filter((label) => label.scrollWidth > label.clientWidth + 1)
         .map((label) => textOf(label));
       if (clipped.length) problems.push(`${width}px clipped ranks ${clipped.join(', ')}`);
+
+      /* The Show row now carries four chips: each has to fit its own label and
+         stay inside the row, on one line or wrapped, never squeezed or clipped. */
+      const showChips = [...tools.querySelectorAll('.type-owned-btn')];
+      if (showChips.length !== 4) problems.push(`${width}px has ${showChips.length} show chips, expected 4`);
+      const showGroupBox = tools.querySelector('.type-owned').getBoundingClientRect();
+      for (const chip of showChips) {
+        const box = chip.getBoundingClientRect();
+        const name = textOf(chip);
+        if (chip.scrollWidth > chip.clientWidth + 1) {
+          problems.push(`${width}px clipped chip "${name}" ${chip.scrollWidth}/${chip.clientWidth}`);
+        }
+        if (box.left < showGroupBox.left - 0.5 || box.right > showGroupBox.right + 0.5) {
+          problems.push(`${width}px chip "${name}" leaves the show row`);
+        }
+        if (box.height < 20) problems.push(`${width}px chip "${name}" collapsed to ${box.height.toFixed(1)}px`);
+      }
 
       for (const key of ['show', 'rank']) {
         const label = tools.querySelector(`[data-type-group-label='${key}']`);
@@ -415,61 +432,64 @@ async function runTypeEggFamilyTest() {
     familyList.dispatchEvent(new Event('scroll'));
     await sleep(120);
 
-    /* The same contract at the smallest supported phone width. */
-    await setViewport(320);
-    await waitFor(() => {
-      const transform = getComputedStyle(familyBrowser).transform;
-      return transform === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(transform);
-    }, '320px picker settle');
-    const smallListRect = familyList.getBoundingClientRect();
-    const smallBrowserRect = familyBrowser.getBoundingClientRect();
-    const smallHeadRect = familyBrowser.querySelector('.type-family-head').getBoundingClientRect();
-    const smallHeadCopy = familyBrowser.querySelector('.type-family-head > div');
-    const smallHeadButton = familyBrowser.querySelector('[data-type-family-close]').getBoundingClientRect();
-    check('the family picker scrolls inside its options grid at 320px',
-      window.innerWidth === 320
-        && nearestScroller(familyOptions()[0]) === familyList
-        && /(auto|scroll)/.test(getComputedStyle(familyList).overflowY)
-        && familyList.scrollHeight > familyList.clientHeight + 1
-        && smallListRect.height > 0 && smallListRect.height <= 341
-        && familyBrowser.scrollHeight <= familyBrowser.clientHeight + 1
-        && familyBrowser.scrollWidth <= familyBrowser.clientWidth + 1,
-      `${window.innerWidth}px · ${familyList.clientHeight}px grid · ${familyList.scrollHeight}px rows · ${familyBrowser.scrollWidth}/${familyBrowser.clientWidth} wide`);
+    /* The same contract at the smallest supported phone widths. */
+    const verifySmallPicker = async (width) => {
+      await setViewport(width);
+      await waitFor(() => {
+        const transform = getComputedStyle(familyBrowser).transform;
+        return (transform === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(transform))
+          && !familyBrowser.getAnimations().some((animation) => animation.playState === 'running');
+      }, `${width}px picker settle`);
+      const smallListRect = familyList.getBoundingClientRect();
+      const smallBrowserRect = familyBrowser.getBoundingClientRect();
+      const smallHeadRect = familyBrowser.querySelector('.type-family-head').getBoundingClientRect();
+      const smallHeadCopy = familyBrowser.querySelector('.type-family-head > div');
+      const smallHeadButton = familyBrowser.querySelector('[data-type-family-close]').getBoundingClientRect();
+      check(`the family picker scrolls inside its options grid at ${width}px`,
+        window.innerWidth === width
+          && nearestScroller(familyOptions()[0]) === familyList
+          && /(auto|scroll)/.test(getComputedStyle(familyList).overflowY)
+          && familyList.scrollHeight > familyList.clientHeight + 1
+          && smallListRect.height > 0 && smallListRect.height <= 341
+          && familyBrowser.scrollHeight <= familyBrowser.clientHeight + 1
+          && familyBrowser.scrollWidth <= familyBrowser.clientWidth + 1,
+        `${window.innerWidth}px · ${familyList.clientHeight}px grid · ${familyList.scrollHeight}px rows · ${familyBrowser.scrollWidth}/${familyBrowser.clientWidth} wide`);
 
-    const smallSearchRect = familySearchField.getBoundingClientRect();
-    check('the 320px family search header stays above the grid without clipping',
-      smallSearchRect.width > 80
-        && smallSearchRect.left >= smallBrowserRect.left - 0.5
-        && smallSearchRect.right <= smallBrowserRect.right + 0.5
-        && smallSearchRect.bottom <= smallListRect.top + 0.5
-        && smallHeadRect.bottom <= smallSearchRect.top + 0.5
-        && smallHeadCopy.scrollWidth <= smallHeadCopy.clientWidth + 1
-        && smallHeadButton.right <= smallBrowserRect.right + 0.5
-        && smallHeadCopy.getBoundingClientRect().right <= smallHeadButton.left + 0.5,
-      `search ${smallSearchRect.width.toFixed(1)}px · head copy ${smallHeadCopy.scrollWidth}/${smallHeadCopy.clientWidth} · done ${smallHeadButton.right.toFixed(1)}/${smallBrowserRect.right.toFixed(1)}`);
+      const smallSearchRect = familySearchField.getBoundingClientRect();
+      check(`the ${width}px family search header stays above the grid without clipping`,
+        smallSearchRect.width > 80
+          && smallSearchRect.left >= smallBrowserRect.left - 0.5
+          && smallSearchRect.right <= smallBrowserRect.right + 0.5
+          && smallSearchRect.bottom <= smallListRect.top + 0.5
+          && smallHeadRect.bottom <= smallSearchRect.top + 0.5
+          && smallHeadCopy.scrollWidth <= smallHeadCopy.clientWidth + 1
+          && smallHeadButton.right <= smallBrowserRect.right + 0.5
+          && smallHeadCopy.getBoundingClientRect().right <= smallHeadButton.left + 0.5,
+        `search ${smallSearchRect.width.toFixed(1)}px · head copy ${smallHeadCopy.scrollWidth}/${smallHeadCopy.clientWidth} · done ${smallHeadButton.right.toFixed(1)}/${smallBrowserRect.right.toFixed(1)}`);
 
-    const smallScreenBefore = screenScroller.scrollTop;
-    const smallWindowBefore = document.scrollingElement?.scrollTop || 0;
-    const smallSearchTopBefore = smallSearchRect.top;
-    familyList.scrollTop = Math.min(200, familyList.scrollHeight - familyList.clientHeight);
-    familyList.dispatchEvent(new Event('scroll'));
-    await sleep(180);
-    const smallSearchTopAfter = familySearchField.getBoundingClientRect().top;
-    check('the 320px family search header stays fixed while the grid scrolls',
-      familyList.scrollTop > 0
-        && Math.abs(smallSearchTopAfter - smallSearchTopBefore) <= 1
-        && Math.abs(screenScroller.scrollTop - smallScreenBefore) <= 1
-        && Math.abs((document.scrollingElement?.scrollTop || 0) - smallWindowBefore) <= 1
-        && familySearchField.getBoundingClientRect().bottom <= familyList.getBoundingClientRect().top + 0.5,
-      `scroll ${familyList.scrollTop}px · search Δ${(smallSearchTopAfter - smallSearchTopBefore).toFixed(1)}px`);
-    familyList.scrollTop = 0;
-    familyList.dispatchEvent(new Event('scroll'));
-    await sleep(120);
+      const smallScreenBefore = screenScroller.scrollTop;
+      const smallWindowBefore = document.scrollingElement?.scrollTop || 0;
+      const smallSearchTopBefore = smallSearchRect.top;
+      familyList.scrollTop = Math.min(200, familyList.scrollHeight - familyList.clientHeight);
+      familyList.dispatchEvent(new Event('scroll'));
+      await sleep(180);
+      const smallSearchTopAfter = familySearchField.getBoundingClientRect().top;
+      check(`the ${width}px family search header stays fixed while the grid scrolls`,
+        familyList.scrollTop > 0
+          && Math.abs(smallSearchTopAfter - smallSearchTopBefore) <= 1
+          && Math.abs(screenScroller.scrollTop - smallScreenBefore) <= 1
+          && Math.abs((document.scrollingElement?.scrollTop || 0) - smallWindowBefore) <= 1
+          && familySearchField.getBoundingClientRect().bottom <= familyList.getBoundingClientRect().top + 0.5,
+        `scroll ${familyList.scrollTop}px · search Δ${(smallSearchTopAfter - smallSearchTopBefore).toFixed(1)}px`);
+      familyList.scrollTop = 0;
+      familyList.dispatchEvent(new Event('scroll'));
+      await sleep(120);
+    };
+    await verifySmallPicker(320);
+    await verifySmallPicker(360);
 
     /* A short phone still keeps the header visible and the grid scrollable. */
-    window.frameElement.style.height = '568px';
-    window.dispatchEvent(new Event('resize'));
-    await sleep(220);
+    await setViewport(320, 568);
     familySearchField.focus({ preventScroll: false });
     await sleep(120);
     const shortListRect = familyList.getBoundingClientRect();
