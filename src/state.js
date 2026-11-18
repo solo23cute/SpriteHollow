@@ -273,6 +273,9 @@ function freshState() {
        carried one. Applying a finish never consumes it or its ownership. */
     finishUnlocks: [],
     codeRedeems: {},
+    /* Second Flight: the one path picked after First Flight is claimed. Only
+       the pick and the dismissal are stored; the action is derived. */
+    flight2: { picked: null, dismissed: false, startedAt: 0 },
     /* First Flight: the guided first session. Only flags and the start stamp
        are stored; which step is next is always derived from the save. */
     flight: {
@@ -545,6 +548,7 @@ function hydrateSave(parsed) {
     /* First Flight is additive. A Hollow that predates it is marked migrated
        so an established save never receives the tutorial. */
     merged.flight = typeof FirstFlight !== 'undefined' ? FirstFlight.sanitize(parsed.flight) : Object.assign({}, base.flight);
+    merged.flight2 = typeof SecondFlight !== 'undefined' ? SecondFlight.sanitize(parsed.flight2) : Object.assign({}, base.flight2);
     if (!parsed.flight && parsed.started) {
       merged.flight.migrated = true;
     }
@@ -3210,6 +3214,37 @@ const Actions = {
     toast('First Flight complete · +' + reward.coins + ' coins', '🕊️');
     commit('flightClaim', { coins: reward.coins, snack: snackKey });
     return { ok: true, coins: reward.coins, snackKey };
+  },
+
+  /* ---------------- Second Flight ---------------- */
+  /* One path, one derived action, and a dismissal. Nothing here rewards the
+     player, so the pick can be changed or put away at any time. */
+  flight2Pick(pathId) {
+    const path = typeof SecondFlight !== 'undefined' ? SecondFlight.pathById(pathId) : null;
+    if (!path) return { ok: false, reason: 'missing' };
+    if (!state.flight || !state.flight.claimed) return { ok: false, reason: 'locked' };
+    const current = SecondFlight.sanitize(state.flight2);
+    state.flight2 = SecondFlight.sanitize({ ...current, picked: path.id, dismissed: false, startedAt: current.startedAt || Date.now() });
+    commit('flight2Pick', { path: path.id });
+    return { ok: true, path };
+  },
+
+  flight2Clear() {
+    if (typeof SecondFlight === 'undefined') return { ok: false, reason: 'missing' };
+    const current = SecondFlight.sanitize(state.flight2);
+    state.flight2 = SecondFlight.sanitize({ ...current, picked: null });
+    commit('flight2Clear', {});
+    return { ok: true };
+  },
+
+  flight2Dismiss() {
+    if (!state.flight || !state.flight.claimed) return { ok: false, reason: 'locked' };
+    const current = typeof SecondFlight !== 'undefined'
+      ? SecondFlight.sanitize(state.flight2)
+      : { picked: null, dismissed: false, startedAt: 0 };
+    state.flight2 = Object.assign({}, current, { dismissed: true });
+    commit('flight2Dismiss', {});
+    return { ok: true };
   },
 
   claimTask(taskId, period = 'daily') {

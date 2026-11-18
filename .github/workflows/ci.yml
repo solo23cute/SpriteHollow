@@ -64,6 +64,7 @@ jobs:
             tests/run_nest_queue_test.py
             tests/run_puffle_photo_sync_test.py
             tests/run_resident_home_test.py
+            tests/run_second_flight_test.py
             tests/run_starter_egg_buy_test.py
             tests/run_task_hatch_xp_test.py
             tests/run_type_egg_family_test.py

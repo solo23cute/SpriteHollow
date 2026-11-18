@@ -359,6 +359,7 @@ function hollowScreen(root) {
       : 'Hatch your first egg in the Nest, then come back and say hello.';
     root.innerHTML = `<div class="screen-head"><div><div class="eyebrow">Your hollow</div><h1>${esc(state.hollowName)}</h1></div></div>
       <div data-flight-card></div>
+      <div data-flight2-card></div>
       <div class="card empty-state">
         <div style="font-size:38px">${atHomeCount ? '🏡' : '🥚'}</div>
         <h3 style="font-size:16px;margin:8px 0 4px">${homeCopy}</h3>
@@ -371,7 +372,8 @@ function hollowScreen(root) {
     root.querySelector('[data-go-nest]').onclick = () => App.go('nest');
     root.querySelector('[data-go-homes]')?.addEventListener('click', () => { Sfx.click(); openHomesSheet(); });
     const stopFlightCard = typeof mountFlightCard === 'function' ? mountFlightCard(root) : () => {};
-    return () => { stopFlightCard(); };
+    const stopSecondFlightCard = typeof mountSecondFlightCard === 'function' ? mountSecondFlightCard(root) : () => {};
+    return () => { stopFlightCard(); stopSecondFlightCard(); };
   }
 
   const hab0 = habitatFor(s0);
@@ -423,6 +425,7 @@ function hollowScreen(root) {
       </div>
       ${typeof questTrackHtml === 'function' ? questTrackHtml() : ''}
       <div data-flight-card></div>
+      <div data-flight2-card></div>
       <div class="needs-strip" data-needs>
         ${['hunger', 'energy', 'joy', 'clean'].map((k) => `<div class="need"><div class="need-label"><span>${k === 'hunger' ? 'Food' : k === 'energy' ? 'Rest' : k === 'joy' ? 'Joy' : 'Clean'}</span><b data-need-val="${k}">0</b></div><div class="bar ${k}"><i data-need-bar="${k}" style="width:0%"></i></div></div>`).join('')}
       </div>
@@ -1562,8 +1565,11 @@ function hollowScreen(root) {
 
   const stopFlightCard = typeof mountFlightCard === 'function' ? mountFlightCard(root) : () => {};
 
+  const stopSecondFlightCard = typeof mountSecondFlightCard === 'function' ? mountSecondFlightCard(root) : () => {};
+
   const cleanup = () => {
     stopFlightCard();
+    stopSecondFlightCard();
     unsub();
     clearInterval(moveTimer);
     clearInterval(ambientTimer);

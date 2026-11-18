@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Second Flight regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'second flight regression',
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof SecondFlight !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 400,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 2, merges: 1, games: 0, baths: 0 },
+        flight: { startedAt: Date.now() - 60000, claimed: true, giftClaimed: true, fusionId: null },
+        activeId: 'second-flight-pip',
+        sprites: [{
+          id: 'second-flight-pip',
+          name: 'Pip',
+          element: 'normal',
+          stage: 'baby',
+          breed: 'puff',
+          level: 3,
+          xp: 0,
+          gen: 0,
+          hatch: 100,
+          born: 1,
+          needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+        }],
+      },
+      script: 'second-flight.test.js',
+      run: 'runSecondFlightTest',
+    });
+  </script>
+</body>
+</html>
