@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-18T17:10:20.700984+00:00",
+  "generated_at": "2026-11-18T17:11:41.765436+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -596,8 +596,16 @@
       "tag": "<script src=\"src/save-code.js?v=4.9.16\"></script>"
     },
     {
+      "src": "src/save-handoff.js?v=1",
+      "tag": "<script src=\"src/save-handoff.js?v=1\"></script>"
+    },
+    {
       "src": "src/save-conflict.js?v=1",
       "tag": "<script src=\"src/save-conflict.js?v=1\"></script>"
+    },
+    {
+      "src": "src/save-handoff-panels.js?v=1",
+      "tag": "<script src=\"src/save-handoff-panels.js?v=1\"></script>"
     },
     {
       "src": "src/save-slots.js?v=7",
@@ -955,9 +963,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 3821763,
-      "sha256": "570e6f3b3da16cb7ea34630fec990988d2b6e0dab917242785acb95a5ded2e29",
-      "version": "570e6f3b3d"
+      "bytes": 3840312,
+      "sha256": "6dfd53970b96683a339f1a7605ccfde84ec631c71dc6b42dacd18eca4d67a28d",
+      "version": "6dfd53970b"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1116,10 +1124,12 @@
     "src/bond-chapters.js?v=2": "ec20072226f6883886534a0900efbcfb761c2b3a591f26e9ad7e3e6a5b9924bc",
     "src/coin-bank.js?v=1": "56545cd858fcd1c31dee503782b038d0681930c230113aad6bd97b9242cbdc6f",
     "src/state.js?v=4.11.39": "0d13569ea337911ebd7257ed03294e26a1f700f54959b9be17c861a7c2af4fe1",
-    "src/save-code.js?v=4.9.16": "a4f3104cfc59e1ea730dd6bc16c0b88b80fc5418f76d2bf95f0c94af6e708f32",
+    "src/save-code.js?v=4.9.16": "74e5739482e6239c21b7e6cd63f362b767084a5120af0e753f20f2808059b1fb",
+    "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
     "src/save-conflict.js?v=1": "f4a2afe4674f08c841a4e9f3863e6af19efc583404c4c2f471922206e403f408",
+    "src/save-handoff-panels.js?v=1": "cdb7f76b7a41af971a0dfdc93b341a14c3f6f8e27210a5b7b91f84e711f04ab9",
     "src/save-slots.js?v=7": "f63de55330c5edafd5fc7f9a586a091035d095e0f37f4bb0d17f601db1783c04",
-    "src/screens/health.js?v=12": "e282dac8e0c2095baf5d67082424164f2607b835029a5c464eba20bd7df9d767",
+    "src/screens/health.js?v=12": "248885b6b9fee843e01f761b6ff2870420d971a56770f9cd2035652cf43f19c7",
     "src/voice.js?v=4.9.3": "ce9cbb65c9df4374008044e8b93646a231f6af5fce6c7c73cdbf0307f74b2f56",
     "src/chat.js?v=4.9.3": "0fa832f22a4e788e08f74f60cde4a573804f54abf0dc220e4437dcfe7d6be6f6",
     "src/games.js?v=4.9.70": "7afa1cab6df2d95118d899305f81fc3787d147ec6507da551f62291692a1df3d",
@@ -1152,7 +1162,7 @@
     "src/games-sim-music.js?v=81": "8175e9571c06900d981f63c307c785a0b00fcc5b4a81a680c3f2995786e51895",
     "src/screens/world-evolution.js?v=84": "95b4eea8af3cd1d24d8ac687bbef03d349f3b275f90bd7ba62e6ab7a846206c3",
     "src/screens/bonds.js?v=75": "480da002fc7560ee849422575481e3e008b4ecec8116a0507338853879bef220",
-    "src/screens/hollow.js?v=4.9.60": "ced169ebbf4d550d17a10bd78444b90cac078aa606b2b3d7310b5a9cb721b0a0",
+    "src/screens/hollow.js?v=4.9.60": "d39db74a42a7fdeca0b01a7acb6710c26c09da7888f49822e15cd05b75980cb8",
     "src/data-ability-paths.js?v=2": "36fcf76fce23a950de4b628767a55a780e2e1fe33c6a2d04efa695e71d373f18",
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
     "src/data-personality.js?v=5": "a8633b9f2e253cdc92cbcd84a2bb75482a97ddd4acf803c12e94e743a491192e",
