@@ -4,6 +4,7 @@ Outputs assets/void-crystal/void-crystal-icons.svg (8 icons per row, transparent
 background, one 64-unit cell each) and a preview page that renders it on the dark app
 background with a legend.
 """
+import importlib.util
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -263,11 +264,11 @@ for key, color in RARITY.items():
 BUTTONS = [
     ("btn-play", "Play", "url(#gCrystal)", GLOW),
     ("btn-claim", "Claim", "url(#gGold)", GOLD),
-    ("btn-collect", "Collect all", "url(#gCrystal)", GLOW),
+    ("btn-collect", "Collect", "url(#gCrystal)", GLOW),
     ("btn-summon", "Summon", "url(#gVoid)", CRYSTAL),
     ("btn-evolve", "Evolve", "url(#gCyan)", GLOW),
     ("btn-feed", "Feed", "url(#gGold)", GOLD),
-    ("btn-shop", "Shop now", "url(#gCrystal)", GLOW),
+    ("btn-shop", "Shop", "url(#gCrystal)", GLOW),
     ("btn-equip", "Equip", "url(#gCyan)", GLOW),
     ("btn-upgrade", "Upgrade", "url(#gGold)", GOLD),
     ("btn-continue", "Continue", "url(#gCrystal)", GLOW),
@@ -275,7 +276,7 @@ BUTTONS = [
     ("btn-close", "Close", "url(#gVoid)", DANGER),
 ]
 for bid, label, fill, rim in BUTTONS:
-    size = 13 if len(label) <= 6 else 11
+    size = 13 if len(label) <= 6 else 11 if len(label) <= 7 else 10
     add(bid, f"Button - {label}", f"""
 <rect x="4" y="19" width="56" height="26" rx="13" fill="{fill}" stroke="{rim}" stroke-width="1.6"/>
 <rect x="8" y="23" width="48" height="8" rx="4" fill="{TEXT}" opacity=".12"/>
@@ -367,6 +368,18 @@ CELL = 128
 COLS = 8
 ROWS = (len(items) + COLS - 1) // COLS
 W, H = COLS * CELL, ROWS * CELL
+
+# Boundary guard, run as part of the build: an icon that escapes its 64-unit
+# cell fails generation here instead of waiting for a hand-run script.
+spec = importlib.util.spec_from_file_location(
+    "void_crystal_cells", Path(__file__).with_name("check-void-crystal-cells.py"))
+cells = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cells)
+problems, tightest = cells.check_bodies({id_: body for id_, _, body in items})
+if problems:
+    raise SystemExit("cell bounds check failed:\n  " + "\n  ".join(problems))
+print(f"boundary guard: all {len(items)} icons inside the 64-unit cell, "
+      f"tightest margin {tightest:.2f} units")
 
 uses = "\n".join(
     f'  <use href="#{id_}" x="{(i % COLS) * CELL}" y="{(i // COLS) * CELL}" width="{CELL}" height="{CELL}"/>'

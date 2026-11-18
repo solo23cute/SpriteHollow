@@ -4,6 +4,12 @@ Symbols clip to their viewBox, so a screenshot can't reveal overflow. This walks
 the actual geometry instead: path commands are parsed (relative/absolute,
 H/V, cubic/quadratic, arcs) and every coordinate plus stroke overhang is
 compared against the 0..64 cell.
+
+The generator imports this module and runs check_bodies() before it writes the
+sheet, so an icon that escapes its cell fails the build. The CLI form re-checks
+a sheet that already exists:
+
+    python tools/check-void-crystal-cells.py
 """
 import math
 import re
@@ -11,6 +17,7 @@ import sys
 from pathlib import Path
 
 SHEET = Path(__file__).resolve().parent.parent / "assets" / "void-crystal" / "void-crystal-icons.svg"
+CELL = 64.0
 NUM = r"-?\d*\.?\d+(?:e-?\d+)?"
 token = re.compile(rf"[MmLlHhVvCcSsQqTtAaZz]|{NUM}")
 
@@ -146,7 +153,7 @@ def element_bounds(tag_text, name):
     elif name == "text":
         x, y = float(a.get("x", 0)), float(a.get("y", 0))
         size = float(a.get("font-size", 10))
-        label = re.sub(r"<[^>]+>", "", tag_text.split(">", 1)[1])
+        label = re.sub(r"<[^>]+>", "", tag_text.split(">", 1)[1]).strip()
         width = len(label) * size * 0.62
         pts = [(x - width / 2, y - size * 0.78), (x + width / 2, y + size * 0.24)]
     if not pts:
@@ -156,16 +163,19 @@ def element_bounds(tag_text, name):
     return (min(xs) - stroke, min(ys) - stroke, max(xs) + stroke, max(ys) + stroke)
 
 
-def main():
-    text = SHEET.read_text(encoding="utf-8")
-    symbols = re.findall(r'<symbol id="([^"]+)" viewBox="0 0 64 64">(.*?)</symbol>', text, re.S)
-    if not symbols:
-        print("FAIL no symbols found", file=sys.stderr)
-        return 1
+ELEMENT = re.compile(r"<(path|rect|circle|ellipse)\b[^>]*>|<text\b[^>]*>[^<]*</text>", re.S)
+
+
+def check_bodies(bodies):
+    """Bounds-check symbol bodies. Returns (problems, tightest margin).
+
+    `bodies` maps a symbol id to its inner markup, so the generator can guard
+    icons before writing and the CLI can guard a sheet that already exists.
+    """
     problems, tightest = [], None
-    for sid, body in symbols:
+    for sid, body in bodies.items():
         boxes = []
-        for m in re.finditer(r"<(path|rect|circle|ellipse|text)\b[^>]*>", body):
+        for m in ELEMENT.finditer(body):
             name = re.match(r"<(\w+)", m.group(0)).group(1)
             box = element_bounds(m.group(0), name)
             if box:
@@ -177,10 +187,21 @@ def main():
         miny = min(b[1] for b in boxes)
         maxx = max(b[2] for b in boxes)
         maxy = max(b[3] for b in boxes)
-        margin = min(minx, miny, 64 - maxx, 64 - maxy)
+        margin = min(minx, miny, CELL - maxx, CELL - maxy)
         tightest = margin if tightest is None else min(tightest, margin)
-        if minx < 0 or miny < 0 or maxx > 64 or maxy > 64:
-            problems.append(f"{sid}: bounds ({minx:.1f}, {miny:.1f})-({maxx:.1f}, {maxy:.1f}) leave the cell")
+        if minx < 0 or miny < 0 or maxx > CELL or maxy > CELL:
+            problems.append(
+                f"{sid}: bounds ({minx:.1f}, {miny:.1f})-({maxx:.1f}, {maxy:.1f}) leave the cell")
+    return problems, tightest
+
+
+def main():
+    text = SHEET.read_text(encoding="utf-8")
+    symbols = re.findall(r'<symbol id="([^"]+)" viewBox="0 0 64 64">(.*?)</symbol>', text, re.S)
+    if not symbols:
+        print("FAIL no symbols found", file=sys.stderr)
+        return 1
+    problems, tightest = check_bodies(dict(symbols))
     print(f"checked {len(symbols)} symbols in {SHEET.name}")
     print(f"tightest margin inside the 64-unit cell: {tightest:.2f} units")
     for line in problems:
