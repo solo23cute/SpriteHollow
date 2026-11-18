@@ -105,6 +105,45 @@ async function runEggMergeTest() {
         && normalWhy.includes('>Type<')
         && normalWhy.includes('>Breed<')
         && normalWhy.includes('>Palette<'));
+
+    /* The gate's number lives in one place. The merge refusal and the pair
+       step's copy read MERGE_LEVEL, so raising the gate cannot leave a "level
+       3" behind: the rendered strings are compared against the constant, and
+       the sources are read to prove each one interpolates it rather than
+       repeating a number that happens to equal it today. */
+    const gate = FirstFlight.MERGE_LEVEL;
+    const pairStep = FirstFlight.STEPS.find((step) => step.id === 'level_pair');
+    check('the pair step quotes the merge gate',
+      !!pairStep
+        && pairStep.title === `Get both to level ${gate}`
+        && pairStep.blurb.includes(`both reach level ${gate} together`),
+      pairStep ? `${pairStep.title} / ${pairStep.blurb}` : 'no level_pair step');
+
+    const below = [1, 2].map((n) => makeSprite({
+      element: 'tide', breed: 'sprig', stage: 'elder', level: gate - 1, name: `Below Gate ${n}`, palette: 'aurora',
+    }));
+    state.sprites.push(...below);
+    const gated = Actions.previewMerge(below[0].id, below[1].id);
+    check('a pair below the gate is refused at the constant',
+      gated.error === `Both sprites must be level ${gate} to merge.`,
+      gated.error || 'merge allowed below the gate');
+
+    const sources = {};
+    for (const file of ['src/state.js', 'src/first-flight.js']) {
+      const response = await fetch(`/${file}`, { cache: 'no-store' });
+      sources[file] = response.ok ? await response.text() : '';
+    }
+    const stateSource = sources['src/state.js'];
+    const flightSource = sources['src/first-flight.js'];
+    check('the merge error interpolates MERGE_LEVEL',
+      stateSource.includes('must be level ${MERGE_LEVEL} to merge')
+        && !/must be level \d+ to merge/.test(stateSource),
+      stateSource ? 'read src/state.js' : 'could not read src/state.js');
+    check('the pair step copy interpolates MERGE_LEVEL',
+      flightSource.includes('Get both to level ${MERGE_LEVEL}')
+        && flightSource.includes('both reach level ${MERGE_LEVEL} together')
+        && !/\b(?:Get both to level|both reach level) \d+/.test(flightSource),
+      flightSource ? 'read src/first-flight.js' : 'could not read src/first-flight.js');
   } catch (err) {
     check('egg merge regression completed', false, err && err.message ? err.message : String(err));
   }
