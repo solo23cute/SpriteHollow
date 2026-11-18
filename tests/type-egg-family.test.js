@@ -869,13 +869,17 @@ async function runTypeEggFamilyTest() {
         && totalFiltered() === TYPE_EGG_SPECIES.length;
     }, 'clear base pin while scrolled');
     const firstAfterPinClear = pinShelf.querySelector('[data-buy-type]')?.dataset.buyType;
+    /* Dropping the pinned first card re-anchors the list by up to one row, and
+       the browser snaps scrollTop to whole pixels, so compare in rows with a
+       little slack instead of against exactly one row step. */
+    const pinClearDriftRows = Math.abs(screen.scrollTop - pinScrollTop) / pinRowStep;
     check('clearing a pin while scrolled restores normal order without moving the window',
       typeFilter.pin === null
         && !pinShelf.querySelector('.apex-focus')
         && Number(pinShelf.dataset.windowStart) > 0
         && firstAfterPinClear !== baseSpecies
-        && Math.abs(screen.scrollTop - pinScrollTop) <= pinRowStep,
-      `${firstAfterPinClear || 'none'} first · ${pinShelf.querySelectorAll('.apex-focus').length} apex · window ${pinShelf.dataset.windowStart}+${pinShelf.dataset.windowSize} · scroll ${screen.scrollTop}/${pinScrollTop.toFixed(1)}`);
+        && pinClearDriftRows <= 1.05,
+      `${firstAfterPinClear || 'none'} first · ${pinShelf.querySelectorAll('.apex-focus').length} apex · window ${pinShelf.dataset.windowStart}+${pinShelf.dataset.windowSize} · scroll ${screen.scrollTop}/${pinScrollTop.toFixed(1)} · drift ${pinClearDriftRows.toFixed(3)} rows`);
     screen.scrollTop = 0;
     screen.dispatchEvent(new Event('scroll'));
     await waitFor(() => Number(pinShelf.dataset.windowStart) === 0, 'base pin-clear scroll reset');
