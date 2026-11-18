@@ -109,7 +109,7 @@ async function runEggMergeTest() {
     /* The gate's number lives in one place. The merge refusal and the pair
        step's copy read MERGE_LEVEL, so raising the gate cannot leave a "level
        3" behind: the rendered strings are compared against the constant, and
-       the sources are read to prove each one interpolates it rather than
+       the sources are read to prove each one is built from it rather than
        repeating a number that happens to equal it today. */
     const gate = FirstFlight.MERGE_LEVEL;
     const pairStep = FirstFlight.STEPS.find((step) => step.id === 'level_pair');
@@ -135,15 +135,42 @@ async function runEggMergeTest() {
     }
     const stateSource = sources['src/state.js'];
     const flightSource = sources['src/first-flight.js'];
+    /* Any construction that reads the gate counts: a template literal, string
+       concatenation, or a helper called with the constant. So find the
+       expression around each piece of copy and require MERGE_LEVEL to appear
+       in it, or in the body of a helper it calls. A number written into that
+       expression fails, which is what re-hardcoding the gate looks like. */
+    const expressionAround = (source, anchor) => {
+      const at = source.indexOf(anchor);
+      if (at < 0) return '';
+      let start = at;
+      while (start > 0 && !'([{;,=\n'.includes(source[start - 1])) start -= 1;
+      let end = at;
+      while (end < source.length && !')]};,\n'.includes(source[end])) end += 1;
+      return source.slice(start, end + 1);
+    };
+    const helperReadsGate = (source, name) => {
+      const definition = new RegExp(`(?:function\\s+${name}\\b|(?:const|let|var)\\s+${name}\\s*=)`).exec(source);
+      return !!definition && source.slice(definition.index, definition.index + 1600).includes('MERGE_LEVEL');
+    };
+    const gateCopy = (source, anchor) => {
+      const expression = expressionAround(source, anchor);
+      if (!expression) return `no copy reading ${JSON.stringify(anchor)}`;
+      if (/[0-9]/.test(expression)) return `a number is written into ${JSON.stringify(expression.trim())}`;
+      if (/\bMERGE_LEVEL\b/.test(expression)) return '';
+      const calls = [...expression.matchAll(/([A-Za-z_$][\w$]*)\s*\(/g)].map((match) => match[1]);
+      return calls.some((name) => helperReadsGate(source, name))
+        ? '' : `${JSON.stringify(expression.trim())} never reads MERGE_LEVEL`;
+    };
+    const stateCopy = stateSource ? gateCopy(stateSource, 'must be level ') : 'could not read src/state.js';
+    const titleCopy = flightSource ? gateCopy(flightSource, 'Get both to level ') : 'could not read src/first-flight.js';
+    const blurbCopy = flightSource ? gateCopy(flightSource, 'both reach level ') : 'could not read src/first-flight.js';
     check('the merge error interpolates MERGE_LEVEL',
-      stateSource.includes('must be level ${MERGE_LEVEL} to merge')
-        && !/must be level \d+ to merge/.test(stateSource),
-      stateSource ? 'read src/state.js' : 'could not read src/state.js');
+      !stateCopy && !/must be level \d+ to merge/.test(stateSource),
+      stateCopy || 'read src/state.js');
     check('the pair step copy interpolates MERGE_LEVEL',
-      flightSource.includes('Get both to level ${MERGE_LEVEL}')
-        && flightSource.includes('both reach level ${MERGE_LEVEL} together')
-        && !/\b(?:Get both to level|both reach level) \d+/.test(flightSource),
-      flightSource ? 'read src/first-flight.js' : 'could not read src/first-flight.js');
+      !titleCopy && !blurbCopy && !/\b(?:Get both to level|both reach level) \d+/.test(flightSource),
+      titleCopy || blurbCopy || 'read src/first-flight.js');
   } catch (err) {
     check('egg merge regression completed', false, err && err.message ? err.message : String(err));
   }
