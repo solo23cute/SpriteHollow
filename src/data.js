@@ -2686,7 +2686,7 @@ const TASK_POOL = [
 ];
 
 const THEMES = {
-  prism: { name: 'Prism', accent: '#8b7bff', accent2: '#ff7ac8', bg: '#0b0a16', bg2: '#14112b', text: '#f4f1ff', muted: '#a49ec4', swatch: ['#8b7bff', '#ff7ac8'] },
+  prism: { name: 'Prism', accent: '#7c5cff', accent2: '#5ce1e6', bg: '#0b0a16', bg2: '#14112b', text: '#f4f1ff', muted: '#a49ec4', swatch: ['#7c5cff', '#5ce1e6'] },
   bloom: { name: 'Bloom', accent: '#4ade80', accent2: '#a3e635', bg: '#07130d', bg2: '#0e2017', text: '#f0fff6', muted: '#94b8a4', swatch: ['#34d399', '#a3e635'] },
   candy: { name: 'Candy', accent: '#ff6bc1', accent2: '#ffb86b', bg: '#160b18', bg2: '#25102a', text: '#fff4fb', muted: '#c29bb9', swatch: ['#ff6bc1', '#ffb86b'] },
   tide: { name: 'Tide', accent: '#38bdf8', accent2: '#2dd4bf', bg: '#04111a', bg2: '#08202e', text: '#effbff', muted: '#8fb3c4', swatch: ['#38bdf8', '#2dd4bf'] },
