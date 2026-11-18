@@ -14,6 +14,7 @@
     START: 'ff_start',
     STEP: 'ff_step',
     SKIP: 'ff_skip',
+    CLAIM: 'ff_claim',
   });
   const FALLBACK_STEPS = Object.freeze([
     { id: 'hatch_starter', title: 'Hatch your starter' },
@@ -113,6 +114,7 @@
       if (step.done) add(EVENTS.STEP, step.id);
     });
     if (flight.skipped) add(EVENTS.SKIP);
+    if (flight.claimed) add(EVENTS.CLAIM);
 
     if (!changed) {
       lastSyncFingerprint = fingerprint;
@@ -128,7 +130,7 @@
     const runs = new Map();
     events.forEach((event) => {
       const run = event.run || 'local';
-      if (!runs.has(run)) runs.set(run, { start: null, steps: new Map(), skip: false });
+      if (!runs.has(run)) runs.set(run, { start: null, steps: new Map(), skip: false, claim: false });
       const entry = runs.get(run);
       if (event.name === EVENTS.START) {
         entry.start = entry.start === null ? event.at : Math.min(entry.start, event.at);
@@ -137,6 +139,8 @@
         if (previous === undefined || event.at < previous) entry.steps.set(event.step, event.at);
       } else if (event.name === EVENTS.SKIP) {
         entry.skip = true;
+      } else if (event.name === EVENTS.CLAIM) {
+        entry.claim = true;
       }
     });
 
@@ -144,6 +148,7 @@
     const ids = stepList.map((step) => step.id);
     const starts = [...runs.values()].filter((run) => run.start !== null);
     const skips = starts.filter((run) => run.skip).length;
+    const claims = starts.filter((run) => run.claim).length;
     const stepStats = stepList.map((step) => {
       const index = ids.indexOf(step.id);
       let count = 0;
@@ -177,6 +182,7 @@
     return {
       starts: starts.length,
       skips,
+      claims,
       skipRate: starts.length ? skips / starts.length : 0,
       events: events.length,
       steps: stepStats,

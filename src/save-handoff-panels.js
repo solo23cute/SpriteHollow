@@ -346,12 +346,9 @@ function mountHandoffNudge(root) {
   host.addEventListener('click', onClick);
   paint();
   const unsubscribe = typeof subscribeState === 'function' ? subscribeState(paint) : () => {};
-  const onTourVisibility = () => paint();
-  if (typeof document !== 'undefined') document.addEventListener('tour-visibility', onTourVisibility);
 
   return () => {
     host.removeEventListener('click', onClick);
     unsubscribe();
-    if (typeof document !== 'undefined') document.removeEventListener('tour-visibility', onTourVisibility);
   };
 }

@@ -37,6 +37,7 @@ function loadTypeFamilyRows() {
       species,
       speciesSet: new Set(species),
       count: species.length,
+      description: typeof family.description === 'string' ? family.description : '',
       preview: names.slice(0, 3).join(' · '),
       icon: ELEMENTS[species[0]]?.icon || '🧬',
       color: ELEMENTS[species[0]]?.primary || '#8b7bff',
@@ -145,9 +146,10 @@ function undoPurchasedEggs(purchase) {
   return Actions.undoEggPurchase(ids, purchase.price);
 }
 
-async function buyEggAndOpen(label, price, run, done) {
-  const res = await guardedPurchase(label, price, run, undoPurchasedEggs, { done });
+async function buyEggAndOpen(label, price, run, done, options = {}) {
+  const res = await guardedPurchase(label, price, run, undoPurchasedEggs, { done, ...options });
   if (res) App.openHatch(res.egg.id);
+  return res;
 }
 
 function mergeWhyParentRef(res, from) {
@@ -322,6 +324,7 @@ function nestScreen(root) {
       <div class="type-family-list" id="nest-type-family-list" data-type-family-list role="listbox" aria-label="Species families"></div>
       <p class="tiny muted type-family-empty" data-type-family-empty hidden>No family matches that search.</p>
     </div>
+    <div class="type-family-overview" data-type-family-overview hidden></div>
     <div class="type-filter-summary" data-type-filter-summary hidden>
       <div class="type-summary-copy">
         <b class="type-summary-count" data-type-summary-count></b>
@@ -853,7 +856,12 @@ function nestScreen(root) {
         </button>`;
       }).join('')}</div>`;
     box.querySelectorAll('[data-starter-key]').forEach((btn) => {
-      btn.addEventListener('click', () => buyType(btn.dataset.starterKey, null));
+      btn.addEventListener('click', () => {
+        /* The row disables owned steps, but a double-tap can still reach this
+           listener before the repaint: never charge for a starter twice. */
+        if (state.sprites.some((sprite) => sprite && sprite.element === btn.dataset.starterKey)) return;
+        buyType(btn.dataset.starterKey, null);
+      });
     });
   }
 
@@ -901,6 +909,31 @@ function nestScreen(root) {
       () => Actions.buyTypeEgg(key, rank),
       `${label} joined the Nest.`,
     );
+  }
+
+  /* Fill the selected family's cheapest gap with one named egg: always
+     confirmed, capped, duplicate-safe, and undoable through the shared
+     purchase toast. */
+  async function buyFamilyMissing(familyId) {
+    const family = familyId ? TYPE_FAMILY_BY_ID.get(familyId) : null;
+    if (!family || typeof FamilyCompletion === 'undefined') return;
+    const candidate = FamilyCompletion.missingEgg(family, state.sprites);
+    if (!candidate) {
+      toast('Every type egg in this family is home.', '🧬');
+      return;
+    }
+    if (candidate.overCap) {
+      toast(`${candidate.name} costs ${candidate.price.toLocaleString()} coins — over the ${candidate.cap.toLocaleString()} family cap.`, '🪙');
+      return;
+    }
+    const res = await buyEggAndOpen(
+      `${candidate.name} egg`,
+      candidate.price,
+      () => Actions.buyFamilyMissing(family.id),
+      `${candidate.name} joined the Nest!`,
+      { alwaysConfirm: true },
+    );
+    if (res) paintTypeShop();
   }
 
   /* The pinned card also gets a bar of its own, so one tap buys the egg that
@@ -1100,6 +1133,81 @@ function nestScreen(root) {
     bindTypeGridEvents();
   }
 
+  /* A snapshot of the chosen family: what it is, how much of it is home, the
+     cheapest gap, and the milestone rewards still to claim. */
+  function paintFamilyOverview(family) {
+    const box = root.querySelector('[data-type-family-overview]');
+    if (!box) return;
+    if (!family) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    const sortedNames = family.species
+      .map((key) => ELEMENTS[key]?.name || key)
+      .sort((a, b) => a.localeCompare(b));
+    const description = family.description
+      || (family.count === 1
+        ? `A single type egg: ${sortedNames[0]}.`
+        : `A ${family.count}-egg family, from ${sortedNames[0]} to ${sortedNames[sortedNames.length - 1]}.`);
+    const owned = typeof FamilyCompletion !== 'undefined'
+      ? FamilyCompletion.ownedSet(family, state.sprites)
+      : new Set(state.sprites.filter((sprite) => sprite.stage !== 'egg' && !sprite.retired).map((sprite) => sprite.element));
+    const completion = typeof FamilyCompletion !== 'undefined'
+      ? FamilyCompletion.status(family, state.sprites, state.familyClaims)
+      : null;
+    const ownedCount = owned.size;
+    const missingCount = family.count - ownedCount;
+    const prices = family.species.map((key) => TYPE_EGG_PRICE[key] || 120);
+    const minPrice = Math.min(...prices);
+    const maxPrice = Math.max(...prices);
+    const rarities = RARITY_TIER_ORDER.map((key) => ({
+      key,
+      tier: TYPE_EGG_RARITIES[key],
+      count: family.species.filter((species) => typeEggRarity(species) === key).length,
+    })).filter((entry) => entry.count > 0);
+    const buyGap = typeof FamilyCompletion !== 'undefined'
+      ? FamilyCompletion.missingEgg(family, state.sprites)
+      : null;
+    const buyCap = typeof FamilyCompletion !== 'undefined' ? FamilyCompletion.BUY_CAP : 1000;
+    const milestoneRows = completion ? completion.milestones.map((milestone, index) => {
+      const claimed = index < completion.claimed;
+      const ready = !claimed && index === completion.claimed && ownedCount >= milestone.need;
+      const remaining = Math.max(0, milestone.need - ownedCount);
+      return `<div class="tfo-milestone${claimed ? ' is-claimed' : ready ? ' is-ready' : ''}">
+        <span class="tfo-ms-share">${milestone.percent}%</span>
+        <span class="tfo-ms-need">${milestone.need} species · ${milestone.coins.toLocaleString()} 🪙</span>
+        ${claimed ? '<em>Claimed</em>' : ready
+          ? `<button class="btn btn-primary btn-sm" type="button" data-family-claim="${index}">Claim</button>`
+          : `<em>${remaining} to go</em>`}
+      </div>`;
+    }).join('') : '';
+    box.innerHTML = `
+      <div class="tfo-head">
+        <div><div class="eyebrow">Family overview</div><h3 data-family-title>${esc(family.label)}</h3></div>
+        <span class="chip">${ownedCount} / ${family.count} owned</span>
+      </div>
+      <p class="tiny muted tfo-desc" data-family-description>${esc(description)}</p>
+      <div class="health-stats tfo-stats">
+        <div><b data-family-owned>${ownedCount}</b><span>owned</span></div>
+        <div><b data-family-missing>${missingCount}</b><span>missing</span></div>
+        <div><b data-family-price-range>${minPrice.toLocaleString()}–${maxPrice.toLocaleString()}</b><span>coin range</span></div>
+      </div>
+      <div class="row tfo-rarities">${rarities.map((entry) => `<span class="chip" data-family-rarity="${entry.key}" data-family-rarity-count="${entry.count}" style="border-color:${entry.tier.color}66"><span class="te-dot" style="background:${entry.tier.color}"></span>${entry.tier.name} ${entry.count}</span>`).join('')}</div>
+      ${buyGap ? `<div class="tfo-buy${buyGap.overCap ? ' is-locked' : ''}" data-family-cheapest="${buyGap.key}">
+        <div class="tfo-buy-copy">
+          <b>Cheapest unowned · ${esc(buyGap.name)}</b>
+          <span>${buyGap.price.toLocaleString()} 🪙 · no duplicate species${buyGap.overCap ? ` · over the ${buyGap.cap.toLocaleString()} 🪙 family cap` : ''}</span>
+        </div>
+        ${buyGap.overCap
+          ? '<span class="chip">Over cap</span>'
+          : `<button class="btn btn-gold btn-sm" type="button" data-family-buy-missing ${state.coins < buyGap.price ? 'disabled' : ''}>Buy · ${buyGap.price.toLocaleString()} 🪙</button>`}
+      </div>` : '<p class="tiny muted tfo-cheapest" data-family-cheapest="">Every type egg in this family is home.</p>'}
+      <div class="tfo-milestones">${milestoneRows}</div>
+      <p class="tiny muted tfo-rule">Only hatched sprites living in the Hollow count — eggs and retired sprites do not. Family buys never repeat a species and cap at ${buyCap.toLocaleString()} 🪙.</p>`;
+    box.hidden = false;
+  }
+
   function typeFamilyOptionHTML(row, index) {
     const selected = (typeFilter.family || '') === row.id;
     const total = familyShelf ? familyShelf.items.length : 0;
@@ -1226,6 +1334,7 @@ function nestScreen(root) {
     paintApexBundle(apexRank);
     const owned = ownedTypeEggSpecies();
     typeWindowOwned = owned;
+    paintFamilyOverview(activeFamily);
     const q = typeFilter.q.trim().toLowerCase();
     const wantsOwned = typeFilter.owned === 'owned';
     const matches = typeRoster.filter((key) => {
@@ -1487,6 +1596,20 @@ function nestScreen(root) {
       });
       familySearch.addEventListener('keydown', onFamilySearchKeydown);
     }
+    root.querySelector('[data-type-family-overview]')?.addEventListener('click', (event) => {
+      if (event.target.closest('[data-family-buy-missing]')) {
+        if (typeFilter.family) buyFamilyMissing(typeFilter.family);
+        return;
+      }
+      const button = event.target.closest('[data-family-claim]');
+      if (!button || !typeFilter.family) return;
+      const res = Actions.claimFamilyMilestone(typeFilter.family);
+      if (!res.ok) {
+        toast(res.reason === 'complete' ? 'Every milestone here is claimed.' : 'That milestone is still locked.', '🧬');
+        return;
+      }
+      paintTypeShop();
+    });
     root.querySelector('[data-type-family-toggle]')?.addEventListener('click', () => {
       const browser = root.querySelector('[data-type-family-browser]');
       if (!browser) return;

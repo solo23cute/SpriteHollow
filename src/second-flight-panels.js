@@ -5,10 +5,9 @@
    card repaints from the save like the First Flight card does. */
 
 function secondFlightPanelProgress() {
-  if (typeof state === 'undefined') return null;
-  /* The induction tour owns the first-session screen; a Studio replay can be
-     open long after First Flight, so follow the same guard. */
-  if (typeof tourSheetVisible === 'function' && tourSheetVisible()) return null;
+  /* The same tour gate as the First Flight card, so a replay cannot sit under
+     the Second Flight card either. */
+  if (onboardingTourBlocks()) return null;
   return typeof SecondFlight !== 'undefined' ? SecondFlight.progressFromSave(state) : null;
 }
 

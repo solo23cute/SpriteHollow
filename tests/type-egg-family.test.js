@@ -315,6 +315,39 @@ async function runTypeEggFamilyTest() {
     const targetFamily = TYPE_FAMILY_ROWS.find((family) => family.count > 0) || TYPE_FAMILY_ROWS[0];
     const familySearch = familyBrowser.querySelector('[data-type-family-search]');
     familySearch.focus();
+
+    /* The row shows "N type eggs", but that count is a label, not search text:
+       a numeric query must not match every family that happens to have it. */
+    const countProbe = `${targetFamily.count} type eggs`;
+    if (TYPE_FAMILY_ROWS.some((row) => row.search.includes(countProbe.toLowerCase()))) {
+      throw new Error(`count probe "${countProbe}" collides with family search text`);
+    }
+    familySearch.value = countProbe;
+    familySearch.dispatchEvent(new Event('input', { bubbles: true }));
+    await waitFor(() => familyOptions().length === 0, 'family count search');
+    check('family search ignores the visible egg count',
+      familyOptions().length === 0
+        && !familyBrowser.querySelector('[data-type-family-empty]').hidden,
+      `"${countProbe}" -> 0 families`);
+
+    /* The count check above must not pass just because every query is empty:
+       the real label still has to find its own family. */
+    familySearch.value = targetFamily.label;
+    familySearch.dispatchEvent(new Event('input', { bubbles: true }));
+    await waitFor(() => familyOptions().some((node) => node.dataset.typeFamilyOption === targetFamily.id),
+      'family label search');
+    check('family label search still returns its family',
+      familyOptions().some((node) => node.dataset.typeFamilyOption === targetFamily.id),
+      `"${targetFamily.label}" -> ${familyOptions().length} families`);
+
+    familySearch.value = `  ${targetFamily.label.toUpperCase()}  `;
+    familySearch.dispatchEvent(new Event('input', { bubbles: true }));
+    await waitFor(() => familyOptions().some((node) => node.dataset.typeFamilyOption === targetFamily.id),
+      'family case-insensitive search');
+    check('family search ignores case and surrounding spaces',
+      familyOptions().some((node) => node.dataset.typeFamilyOption === targetFamily.id),
+      `"${familySearch.value}" -> ${familyOptions().length} families`);
+
     familySearch.value = targetFamily.id;
     familySearch.dispatchEvent(new Event('input', { bubbles: true }));
     await waitFor(() => familyOptions().length === 1, 'family search result');
@@ -323,6 +356,21 @@ async function runTypeEggFamilyTest() {
         && familyOptions().length === 1
         && familyOptions()[0].dataset.typeFamilyOption === targetFamily.id,
       `${familyOptions().length} result · ${targetFamily.label}`);
+
+    familySearch.value = '';
+    familySearch.dispatchEvent(new Event('input', { bubbles: true }));
+    await waitFor(() => familyOptions()[0]?.dataset.typeFamilyOption === '', 'family search clear');
+    const familyCountText = textOf(familyBrowser.querySelector('[data-type-family-count]'));
+    check('clearing the family search restores the full picker',
+      familyOptions()[0].dataset.typeFamilyOption === ''
+        && textOf(familyOptions()[0]).includes('All families')
+        && familyCountText === `${TYPE_FAMILY_ROWS.length} families · ${TYPE_EGG_SPECIES.length} type eggs`
+        && familyBrowser.querySelector('[data-type-family-empty]').hidden,
+      familyCountText);
+
+    familySearch.value = targetFamily.id;
+    familySearch.dispatchEvent(new Event('input', { bubbles: true }));
+    await waitFor(() => familyOptions().length === 1, 'family search restored for selection');
     familySearch.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     await waitFor(() => document.activeElement?.dataset.typeFamilyOption === targetFamily.id, 'family keyboard focus');
     check('family options expose one roving tab stop after keyboard navigation',
@@ -338,8 +386,118 @@ async function runTypeEggFamilyTest() {
         && textOf(document.querySelector('[data-type-summary-chips]')).includes(targetFamily.label)
         && textOf(document.querySelector('[data-type-family-toggle-label]')) === targetFamily.label,
       `${targetFamily.label}: ${totalFiltered()} eggs`);
-    document.querySelector('[data-type-clear]').click();
-    await waitFor(() => totalFiltered() === TYPE_EGG_SPECIES.length, 'family filter clear');
+
+    const overview = await waitFor(() => {
+      const node = document.querySelector('[data-type-family-overview]');
+      return node && !node.hidden ? node : null;
+    }, 'family overview');
+    const familyLiving = new Set(state.sprites
+      .filter((sprite) => sprite.stage !== 'egg' && !sprite.retired)
+      .map((sprite) => sprite.element));
+    const overviewOwned = targetFamily.species.filter((key) => familyLiving.has(key)).length;
+    const overviewPrices = targetFamily.species.map((key) => TYPE_EGG_PRICE[key] || 120);
+    const overviewMin = Math.min(...overviewPrices);
+    const overviewMax = Math.max(...overviewPrices);
+    const overviewMissing = targetFamily.species
+      .filter((key) => !state.sprites.some((sprite) => sprite.element === key))
+      .sort((a, b) => (TYPE_EGG_PRICE[a] || 120) - (TYPE_EGG_PRICE[b] || 120)
+        || String(ELEMENTS[a]?.name || a).localeCompare(String(ELEMENTS[b]?.name || b)));
+    const overviewCheapest = overviewMissing[0] || '';
+    const rarityTotal = [...overview.querySelectorAll('[data-family-rarity-count]')]
+      .reduce((sum, node) => sum + Number(node.dataset.familyRarityCount), 0);
+    check('choosing a family shows its overview and completion',
+      textOf(overview.querySelector('[data-family-title]')) === targetFamily.label
+        && Number(textOf(overview.querySelector('[data-family-owned]'))) === overviewOwned
+        && Number(textOf(overview.querySelector('[data-family-missing]'))) === targetFamily.count - overviewOwned
+        && textOf(overview.querySelector('[data-family-price-range]')) === `${overviewMin.toLocaleString()}–${overviewMax.toLocaleString()}`
+        && textOf(overview.querySelector('[data-family-description]')).length > 20
+        && rarityTotal === targetFamily.count
+        && overview.querySelector('[data-family-cheapest]').dataset.familyCheapest === overviewCheapest
+        && (!overviewCheapest || textOf(overview.querySelector('[data-family-cheapest]')).includes(ELEMENTS[overviewCheapest]?.name || overviewCheapest))
+        && overview.querySelectorAll('.tfo-milestone').length === 4
+        && overview.querySelectorAll('[data-buy-type], [data-buy]').length === 0
+        && overview.querySelectorAll('[data-family-claim]').length === 0
+        && /eggs/i.test(textOf(overview.querySelector('.tfo-rule'))),
+      `${overviewOwned}/${targetFamily.count} · ${rarityTotal} in mix · cheapest ${overviewCheapest || 'none'}`);
+
+    /* One named, capped, confirmed, undoable purchase — never a random roll. */
+    const familyBuy = await waitFor(() => document.querySelector('[data-family-buy-missing]'), 'family buy button');
+    const buyPrice = TYPE_EGG_PRICE[overviewCheapest] || 120;
+    check('the family buy shows one named egg and its price',
+      textOf(familyBuy) === `Buy · ${buyPrice.toLocaleString()} 🪙`
+        && textOf(overview.querySelector('[data-family-cheapest]')).includes(ELEMENTS[overviewCheapest].name),
+      textOf(overview.querySelector('[data-family-cheapest]')));
+    const coinsBeforeFamilyBuy = state.coins;
+    const familyEggsBefore = state.sprites.filter((sprite) => sprite.element === overviewCheapest).length;
+    familyBuy.click();
+    const familyConfirm = await waitFor(() => document.querySelector('.overlay.center .modal'), 'family buy confirmation');
+    check('the family buy confirms the named egg and price',
+      textOf(familyConfirm).includes(ELEMENTS[overviewCheapest].name)
+        && textOf(familyConfirm).includes(buyPrice.toLocaleString()),
+      textOf(familyConfirm).slice(0, 120));
+    familyConfirm.querySelector('[data-no]').click();
+    await sleep(60);
+    check('cancelling the family buy spends nothing',
+      state.coins === coinsBeforeFamilyBuy
+        && state.sprites.filter((sprite) => sprite.element === overviewCheapest).length === familyEggsBefore);
+    const familyBuyAgain = await waitFor(() => document.querySelector('[data-family-buy-missing]'), 'family buy button again');
+    familyBuyAgain.click();
+    const familyYes = await waitFor(() => document.querySelector('.overlay.center .modal [data-yes]'), 'family buy confirm');
+    familyYes.click();
+    await waitFor(() => state.sprites.some((sprite) => sprite.element === overviewCheapest && sprite.stage === 'egg'), 'family egg');
+    check('the family buy charges the listed price and adds that species',
+      state.coins === coinsBeforeFamilyBuy - buyPrice
+        && state.sprites.filter((sprite) => sprite.element === overviewCheapest && sprite.stage === 'egg').length === familyEggsBefore + 1,
+      `${state.coins} coins · ${overviewCheapest}`);
+    const familyUndo = await waitFor(() => document.querySelector('[data-toast-action]'), 'family buy undo');
+    familyUndo.click();
+    await waitFor(() => state.coins === coinsBeforeFamilyBuy, 'family buy refund');
+    check('undo refunds the family buy and removes the egg',
+      state.coins === coinsBeforeFamilyBuy
+        && state.sprites.filter((sprite) => sprite.element === overviewCheapest).length === familyEggsBefore
+        && !document.querySelector('.overlay.center .modal'),
+      `${state.coins} coins`);
+
+    /* Family and text search combine instead of one replacing the other. */
+    const outsideSpecies = TYPE_EGG_SPECIES.find((key) => !targetFamily.speciesSet.has(key));
+    searchTerm(outsideSpecies);
+    await waitFor(() => totalFiltered() === 0, 'family + outside search');
+    check('a family filter and the text search compose',
+      totalFiltered() === 0 && countCards() === 0,
+      `outside ${outsideSpecies} -> ${totalFiltered()} eggs`);
+    searchTerm(targetFamily.species[0]);
+    await waitFor(() => totalFiltered() >= 1, 'family + inside search');
+    check('a family filter keeps its own species searchable',
+      totalFiltered() >= 1 && totalFiltered() <= targetFamily.count
+        && textOf(document.querySelector('[data-type-family-toggle-label]')) === targetFamily.label,
+      `${targetFamily.species[0]} -> ${totalFiltered()} of ${targetFamily.count} eggs`);
+    searchTerm('');
+    await waitFor(() => totalFiltered() === targetFamily.count, 'family count after search clear');
+
+    /* The Nest remount replaced the picker node, so re-query it. */
+    const familyBrowserNow = document.querySelector('[data-type-family-browser]');
+
+    /* The All row is the picker's escape hatch. */
+    document.querySelector('[data-type-family-toggle]').click();
+    await waitFor(() => !familyBrowserNow.hidden, 'family browser reopen');
+    const allRow = await waitFor(() => familyBrowserNow.querySelector('[data-type-family-option=""]'), 'All families row');
+    allRow.click();
+    await waitFor(() => familyBrowser.hidden && totalFiltered() === TYPE_EGG_SPECIES.length, 'All families selection');
+    check('All families clears the chosen family',
+      totalFiltered() === TYPE_EGG_SPECIES.length
+        && textOf(document.querySelector('[data-type-family-toggle-label]')) === 'All families'
+        && document.querySelector('[data-type-family-overview]').hidden,
+      `${totalFiltered()} eggs`);
+
+    document.querySelector('[data-type-family-toggle]').click();
+    await waitFor(() => !familyBrowserNow.hidden, 'family browser reopen for Escape');
+    const escapeSearch = familyBrowserNow.querySelector('[data-type-family-search]');
+    escapeSearch.focus();
+    escapeSearch.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await waitFor(() => familyBrowserNow.hidden, 'Escape closes family browser');
+    check('Escape closes the family browser and returns focus to its toggle',
+      familyBrowserNow.hidden && document.activeElement === document.querySelector('[data-type-family-toggle]'),
+      familyBrowserNow.hidden ? 'closed' : 'open');
 
     const ownedTotal = TYPE_EGG_SPECIES.filter((key) => owned.has(key)).length;
     pick('owned', 'owned');
@@ -443,16 +601,35 @@ async function runTypeEggFamilyTest() {
     const gridRowStep = shelf.querySelector('.type-egg').offsetHeight
       + (parseFloat(getComputedStyle(shelf).rowGap) || 0);
     const initialCardX = shelf.querySelector('[data-buy-type]').offsetLeft;
-    screen.scrollTop = gridTop + gridRowStep;
-    screen.dispatchEvent(new Event('scroll'));
+    const scrollToRow = (rows) => {
+      screen.scrollTop = gridTop + gridRowStep * rows;
+      screen.dispatchEvent(new Event('scroll'));
+    };
+    scrollToRow(1);
     await sleep(220);
+    /* The one-row scroll has to actually move the screen, or "the window
+       stayed put" would also pass on a page that never scrolled at all. */
     check('a small scroll stays inside the window hysteresis',
-      Number(shelf.dataset.windowStart) === start,
-      `${shelf.dataset.windowStart} + ${countCards()} cards after one row`);
+      Number(shelf.dataset.windowStart) === start && screen.scrollTop > gridTop,
+      `${shelf.dataset.windowStart} + ${countCards()} cards after one row · scrollTop ${Math.round(screen.scrollTop)} vs grid top ${Math.round(gridTop)}`);
 
     const liveBeforeScrollAdvance = textOf(liveRegion);
-    screen.scrollTop = gridTop + gridRowStep * 4;
-    screen.dispatchEvent(new Event('scroll'));
+    /* The list keeps its lead while the viewport is still inside the rows it
+       already covers and the move is within its hysteresis of one row, so the
+       exact scroll distance that shifts the window depends on how many rows
+       fit the viewport — which follows the platform's font metrics. Walk down
+       until the window follows instead of assuming a fixed four rows, and
+       report the measurements if it never does. */
+    const windowRowCount = Math.ceil(Number(shelf.dataset.windowSize) / Math.max(1, Number(shelf.dataset.columns) || 1));
+    let scrolledRows = 1;
+    while (Number(shelf.dataset.windowStart) === start && scrolledRows < windowRowCount + 4) {
+      scrolledRows += 1;
+      scrollToRow(scrolledRows);
+      await sleep(140);
+    }
+    check('scrolling past the window leads the virtualized grid to follow',
+      Number(shelf.dataset.windowStart) > start,
+      `${scrolledRows} rows · start ${shelf.dataset.windowStart} · ${Math.round(gridRowStep)}px rows · ${screen.clientHeight}px viewport · ${shelf.dataset.columns} columns · scrollTop ${Math.round(screen.scrollTop)}`);
     await waitFor(() => Number(shelf.dataset.windowStart) > start, 'vertical grid window advance');
     const advancedStart = Number(shelf.dataset.windowStart);
     const advancedCard = shelf.querySelector('[data-buy-type]');
@@ -578,6 +755,20 @@ async function runTypeEggFamilyTest() {
     const price = Number(TYPE_EGG_PRICE.splash);
     const coinsBefore = state.coins;
     const splashBefore = state.sprites.filter((sprite) => sprite.stage === 'egg' && sprite.element === 'splash').length;
+    const starterChipBefore = textOf(document.querySelector('[data-type-starter] .starter-head .chip'));
+
+    /* Lowering the wallet leaves this already-rendered card enabled; the
+       purchase guard must still refuse it without charging or opening a hatch. */
+    state.coins = price - 1;
+    splashCard.click();
+    await sleep(120);
+    check('an unaffordable starter egg is refused without charging or hatching',
+      state.coins === price - 1
+        && state.sprites.filter((sprite) => sprite.stage === 'egg' && sprite.element === 'splash').length === splashBefore
+        && !document.querySelector('.overlay.center .modal'),
+      `coins ${state.coins} · ${splashBefore} eggs`);
+    state.coins = coinsBefore;
+
     splashCard.click();
     const modal = await waitFor(() => document.querySelector('.overlay.center .modal'), 'starter hatch modal');
     const splashAfter = state.sprites.filter((sprite) => sprite.stage === 'egg' && sprite.element === 'splash').length;
@@ -594,6 +785,23 @@ async function runTypeEggFamilyTest() {
     check('the starter step becomes Owned',
       textOf(ownedSplash.querySelector('.starter-state')) === 'Owned' && !!ownedSplash.disabled,
       textOf(ownedSplash.querySelector('.starter-state')));
+
+    const starterChipAfter = textOf(document.querySelector('[data-type-starter] .starter-head .chip'));
+    check('the starter path counts the bought egg',
+      Number(starterChipAfter.split('/')[0]) === Number(starterChipBefore.split('/')[0]) + 1,
+      `${starterChipBefore} -> ${starterChipAfter}`);
+    const promotedStarter = document.querySelector('[data-starter-key].next');
+    check('the next starter step is promoted after a purchase',
+      !!promotedStarter && promotedStarter.dataset.starterKey !== 'splash',
+      promotedStarter ? promotedStarter.dataset.starterKey : 'none');
+
+    const coinsAfterBuy = state.coins;
+    splashCard.click();
+    await sleep(120);
+    check('a starter egg already in the Nest is not bought twice',
+      state.coins === coinsAfterBuy
+        && state.sprites.filter((sprite) => sprite.stage === 'egg' && sprite.element === 'splash').length === splashAfter,
+      `coins ${state.coins} · ${state.sprites.filter((sprite) => sprite.stage === 'egg' && sprite.element === 'splash').length} eggs`);
 
     /* A 'base' deep link from a constellation must pin the ordinary egg card,
        not an apex card, and keep the ordinary price in both the card and quick
@@ -759,6 +967,68 @@ async function runTypeEggFamilyTest() {
         && document.querySelector('[data-type-clear]').hidden
         && document.querySelector('[data-type-filter-summary]').hidden
         && document.querySelector('[data-type-empty]').hidden);
+
+    /* Filter state lives outside the Nest mount, so a chosen family must come
+       back after a detour through the Hollow. This remounts the screen, so it
+       runs last, after every check that holds a node reference. */
+    const persistFamily = TYPE_FAMILY_ROWS.find((family) => family.count > 0) || TYPE_FAMILY_ROWS[0];
+    document.querySelector('[data-type-family-toggle]').click();
+    const persistBrowser = await waitFor(() => {
+      const node = document.querySelector('[data-type-family-browser]');
+      return node && !node.hidden ? node : null;
+    }, 'family browser for persistence');
+    const persistSearch = persistBrowser.querySelector('[data-type-family-search]');
+    persistSearch.value = persistFamily.label;
+    persistSearch.dispatchEvent(new Event('input', { bubbles: true }));
+    const persistRow = await waitFor(() => [...persistBrowser.querySelectorAll('[data-type-family-option]')]
+      .find((node) => node.dataset.typeFamilyOption === persistFamily.id), 'family row for persistence');
+    persistRow.click();
+    await waitFor(() => totalFiltered() === persistFamily.count, 'family selected for persistence');
+    document.querySelector('[data-tab="hollow"]').click();
+    await waitFor(() => !document.querySelector('[data-type-search]'), 'Nest unmount for family persistence');
+    document.querySelector('[data-tab="nest"]').click();
+    await waitFor(() => document.querySelector('[data-type-search]'), 'Nest remount for family persistence');
+    await waitFor(() => totalFiltered() === persistFamily.count, 'family filter persistence');
+    check('a chosen family survives leaving and returning to the Nest',
+      totalFiltered() === persistFamily.count
+        && textOf(document.querySelector('[data-type-family-toggle-label]')) === persistFamily.label,
+      `${persistFamily.label}: ${totalFiltered()} eggs`);
+    document.querySelector('[data-type-clear]').click();
+    await waitFor(() => totalFiltered() === TYPE_EGG_SPECIES.length, 'family persistence clear');
+
+    /* A small family with one seeded resident makes the first milestone ready:
+       claim it and confirm the reward is paid once and recorded. */
+    const claimFamily = TYPE_FAMILY_ROWS
+      .filter((family) => family.count >= 2 && family.count <= 4)
+      .find((family) => family.species.every((key) => !state.sprites
+        .some((sprite) => sprite.stage !== 'egg' && sprite.element === key)));
+    if (!claimFamily) throw new Error('no small unowned family to claim');
+    const firstMilestone = FamilyCompletion.milestones(claimFamily)[0];
+    state.sprites.push({
+      id: 'family-claim-seed', element: claimFamily.species[0],
+      stage: 'grown', level: 3, name: 'Claim helper',
+    });
+    document.querySelector('[data-type-family-toggle]').click();
+    const claimBrowser = await waitFor(() => {
+      const node = document.querySelector('[data-type-family-browser]');
+      return node && !node.hidden ? node : null;
+    }, 'claim family browser');
+    const claimSearch = claimBrowser.querySelector('[data-type-family-search]');
+    claimSearch.value = claimFamily.label;
+    claimSearch.dispatchEvent(new Event('input', { bubbles: true }));
+    const claimRow = await waitFor(() => [...claimBrowser.querySelectorAll('[data-type-family-option]')]
+      .find((node) => node.dataset.typeFamilyOption === claimFamily.id), 'claim family row');
+    claimRow.click();
+    await waitFor(() => totalFiltered() === claimFamily.count, 'claim family selected');
+    const coinsBeforeClaim = state.coins;
+    const claimButton = await waitFor(() => document.querySelector('[data-family-claim]'), 'family claim button');
+    claimButton.click();
+    await waitFor(() => state.familyClaims && state.familyClaims[claimFamily.id] === 1, 'family claim recorded');
+    check('claiming a family milestone pays its reward and records it',
+      state.coins === coinsBeforeClaim + firstMilestone.coins
+        && state.familyClaims[claimFamily.id] === 1
+        && /Claimed/.test(textOf(document.querySelector('[data-type-family-overview]'))),
+      `${claimFamily.label}: +${state.coins - coinsBeforeClaim} coins`);
   } catch (err) {
     const detail = err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : (err && err.message ? err.message : String(err));
     check('type egg filter and starter regression completed', false, detail);

@@ -6,13 +6,9 @@
    completion-only mode after the first fusion. */
 
 function flightPanelProgress() {
-  /* The induction tour owns the first-session screen. Keep this second
-     tutorial out of sight until that tour has been finished, skipped, or
-     dismissed; completing its action commits state and repaints this card. */
-  if (typeof state === 'undefined' || !state.seen || !state.seen.tour) return null;
-  /* A Studio replay is already marked seen, so it needs its own guard: while
-     the tour sheet is open this card stays hidden and comes back on close. */
-  if (typeof tourSheetVisible === 'function' && tourSheetVisible()) return null;
+  /* The induction tour owns the first-session screen. onboardingTourBlocks()
+     covers both an unseen tour and a replayed tour whose sheet is open. */
+  if (onboardingTourBlocks()) return null;
   return typeof FirstFlight !== 'undefined' ? FirstFlight.progressFromSave(state) : null;
 }
 
@@ -21,6 +17,22 @@ function flightDotsHTML(progress) {
     const cls = step.done ? 'is-done' : progress.next && step.id === progress.next.id ? 'is-now' : '';
     return `<i class="${cls}" title="${esc(step.title)}"></i>`;
   }).join('');
+}
+
+function flightRailHTML(progress) {
+  const current = progress.done ? progress.total : Math.min(progress.nextIndex + 1, progress.total);
+  return `<div class="flight-rail" role="img" aria-label="Step ${current} of ${progress.total}">${flightDotsHTML(progress)}</div>`;
+}
+
+function flightPairHintHTML() {
+  const pair = typeof FirstFlight !== 'undefined' && typeof FirstFlight.pairProgress === 'function'
+    ? FirstFlight.pairProgress(state)
+    : [];
+  if (!pair.length) return '';
+  return `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:7px">${pair.map((s) => {
+    const name = s.name || (ELEMENTS[s.element] && ELEMENTS[s.element].name) || 'Sprite';
+    return `<span class="chip">${esc(name)} Lv ${s.level}</span>`;
+  }).join('')}</div>`;
 }
 
 function flightCardBodyHTML(progress) {
@@ -34,7 +46,8 @@ function flightCardBodyHTML(progress) {
     </div>
     <b class="flight-title">${complete ? 'First Flight complete' : esc(next.title)}</b>
     <p class="flight-blurb">${complete ? `Claim ${reward.coins} coins${reward.snacks ? ' and a snack' : ''} for your first fusion.` : esc(next.blurb)}</p>
-    <div class="flight-rail">${flightDotsHTML(progress)}</div>
+    ${!complete && next.id === 'level_pair' ? flightPairHintHTML() : ''}
+    ${flightRailHTML(progress)}
     <div class="row" style="gap:8px;margin-top:10px">
       ${complete
         ? `<button class="btn btn-primary btn-sm" data-flight-claim-card>Claim ${reward.coins} coins</button>`
@@ -50,7 +63,6 @@ function claimFlight(close) {
     toast(res.reason === 'claimed' ? 'Already claimed.' : 'Finish every step first.', '🕊️');
     return;
   }
-  toast(`First Flight complete · +${res.coins} coins`, '🕊️');
   if (close) close();
   App.refresh();
 }
@@ -115,6 +127,7 @@ function flightStepRowHTML(step, progress) {
     <div class="fs-body">
       <b>${esc(step.title)}</b>
       <span>${esc(step.blurb)}</span>
+      ${isNext && step.id === 'level_pair' ? flightPairHintHTML() : ''}
       ${isNext ? `<button class="btn ${step.target === 'gift' ? 'btn-primary' : 'btn-soft'} btn-sm" style="margin-top:7px"
         data-flight-step-go="${esc(step.id)}">${esc(step.cta)}</button>` : ''}
       ${step.done ? '<em>Done</em>' : ''}
@@ -139,7 +152,7 @@ function openFlightSheet() {
   const body = `
     <div class="flight-head">
       <p class="flight-sub">Your first session, one step at a time. Steps unlock as you finish them.</p>
-      <div class="flight-rail">${flightDotsHTML(progress)}</div>
+      ${flightRailHTML(progress)}
     </div>
     <div class="flight-steps">${revealed.map((step) => flightStepRowHTML(step, progress)).join('')}</div>
     ${locked > 0 ? `<p class="flight-locked">${locked} more step${locked === 1 ? '' : 's'} unlock as you go.</p>` : ''}
@@ -153,7 +166,7 @@ function openFlightSheet() {
     </div>`;
   return openSheet({
     title: 'First Flight',
-    sub: progress.started ? `Started ${progress.completed} of ${progress.total} steps` : 'A short guided start',
+    sub: progress.started ? `${progress.completed} of ${progress.total} steps done` : 'A short guided start',
     body,
     onMount: (root, close) => {
       root.querySelector('[data-flight-skip]')?.addEventListener('click', () => {
@@ -224,6 +237,7 @@ function openFirstFlightFunnel() {
           <div class="health-stats">
             <div><b>${aggregate.starts}</b><span>starts</span></div>
             <div><b>${aggregate.skips}</b><span>skips</span></div>
+            <div><b>${aggregate.claims}</b><span>claims</span></div>
             <div><b>${flightFunnelRate(aggregate.skipRate)}</b><span>skip rate</span></div>
           </div>
           <p class="tiny muted" style="margin:8px 2px 0;line-height:1.5">${data.events.length} local events${last ? ` · last ${esc(last.name)}${last.step ? ` (${esc(last.step)})` : ''} at ${flightFunnelWhen(last.at)}` : ''}.</p>

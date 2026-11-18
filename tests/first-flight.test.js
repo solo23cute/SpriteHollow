@@ -99,6 +99,8 @@ async function runFirstFlightTest() {
     progress(save({ stats: { baths: 1 } })).steps[1].done);
   add('care ignores warm taps',
     !progress(save({ stats: { warms: 9 } })).steps[1].done);
+  add('care completes on a nap',
+    progress(save({ stats: { naps: 1 } })).steps[1].done);
 
   add('gift step needs the claimed flag',
     !progress(save()).steps[2].done
@@ -108,6 +110,11 @@ async function runFirstFlightTest() {
   add('second hatch needs two hatches',
     !progress(save({ stats: { hatches: 1 } })).steps[3].done
     && progress(save({ stats: { hatches: 2 } })).steps[3].done);
+
+  add('pair progress lists the closest two grown sprites',
+    FF.pairProgress(save({ sprites: twoGrown([2, 1]) })).map((s) => s.level).join(',') === '2,1');
+  add('pair progress ignores eggs and retired sprites',
+    FF.pairProgress(save({ sprites: [{ id: 'egg', element: 'fire', stage: 'egg', level: 5 }] })).length === 0);
 
   add('level pair needs two sprites',
     !progress(save({ sprites: twoGrown([3, 3]).slice(0, 1) })).steps[4].done);
@@ -178,11 +185,13 @@ async function runFirstFlightTest() {
     { name: 'ff_skip', at: 10000, run: 'a' },
     { name: 'ff_start', at: 20000, run: 'b' },
     { name: 'ff_step', at: 30000, run: 'b', step: 'hatch_starter' },
+    { name: 'ff_claim', at: 31000, run: 'b' },
   ];
   const funnelAggregate = Funnel.aggregate(funnelEvents);
-  add('funnel counts starts, skips, and skip rate',
-    funnelAggregate.starts === 2 && funnelAggregate.skips === 1 && funnelAggregate.skipRate === 0.5,
-    JSON.stringify({ starts: funnelAggregate.starts, skips: funnelAggregate.skips, rate: funnelAggregate.skipRate }));
+  add('funnel counts starts, skips, claims, and skip rate',
+    funnelAggregate.starts === 2 && funnelAggregate.skips === 1 && funnelAggregate.claims === 1
+    && funnelAggregate.skipRate === 0.5,
+    JSON.stringify({ starts: funnelAggregate.starts, skips: funnelAggregate.skips, claims: funnelAggregate.claims, rate: funnelAggregate.skipRate }));
   const funnelStep = (id) => funnelAggregate.steps.find((step) => step.id === id);
   add('funnel counts per-step completions',
     funnelStep('hatch_starter').count === 2 && funnelStep('care_once').count === 1
@@ -192,7 +201,7 @@ async function runFirstFlightTest() {
     JSON.stringify({ hatch: funnelStep('hatch_starter').avgMs, care: funnelStep('care_once').avgMs }));
   const exported = JSON.parse(Funnel.exportJSON(funnelEvents));
   add('funnel exports aggregate and raw local events',
-    exported.kind === 'first-flight-funnel' && exported.events.length === 6
+    exported.kind === 'first-flight-funnel' && exported.events.length === 7
     && exported.aggregate.starts === 2);
 
   Funnel.clear();
@@ -217,6 +226,11 @@ async function runFirstFlightTest() {
   synced = Funnel.snapshot();
   add('funnel sync records a skip',
     synced.aggregate.skips === 1 && synced.aggregate.skipRate === 1);
+  syncSave.flight.claimed = true;
+  Funnel.sync(syncSave, 11000);
+  synced = Funnel.snapshot();
+  add('funnel sync records a claim', synced.aggregate.claims === 1,
+    JSON.stringify({ claims: synced.aggregate.claims }));
   Funnel.clear();
   if (previousFunnelEvents.length) localStorage.setItem(Funnel.KEY, JSON.stringify(previousFunnelEvents));
 

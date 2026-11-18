@@ -3256,6 +3256,29 @@ const Actions = {
     return res;
   },
 
+  /* Fill the cheapest gap in one family without a random roll. The candidate
+     is recomputed here, so a stale card cannot buy a species that arrived in
+     the Hollow between render and tap. */
+  buyFamilyMissing(familyId) {
+    const family = typeof SPECIES_FAMILY_GROUPS !== 'undefined'
+      ? SPECIES_FAMILY_GROUPS.find((entry) => entry.id === familyId)
+      : null;
+    if (!family) return { ok: false, reason: 'family' };
+    if (typeof FamilyCompletion === 'undefined') return { ok: false, reason: 'unavailable' };
+    const candidate = FamilyCompletion.missingEgg(family, state.sprites);
+    if (!candidate) return { ok: false, reason: 'complete' };
+    if (candidate.overCap) {
+      return { ok: false, reason: 'cap', price: candidate.price, cap: candidate.cap };
+    }
+    if (state.coins < candidate.price) return { ok: false, reason: 'coins', price: candidate.price };
+    if (state.sprites.some((sprite) => sprite.element === candidate.key)) {
+      return { ok: false, reason: 'duplicate' };
+    }
+    const res = Actions.buyTypeEgg(candidate.key);
+    if (!res.ok) return res;
+    return { ok: true, egg: res.egg, price: res.price, key: candidate.key, name: candidate.name };
+  },
+
   /* ---------------- Second Flight ---------------- */
   /* One path, one derived action, and a dismissal. Nothing here rewards the
      player, so the pick can be changed or put away at any time. */

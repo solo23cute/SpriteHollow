@@ -462,10 +462,17 @@ function setTourSheetVisible(open) {
   }
 }
 
+/* The one gate for cards that would compete with the tour: hidden until the
+   induction tour is seen, and hidden again while its sheet is open, which the
+   save alone cannot tell apart because a Studio replay happens after seen. */
+function onboardingTourBlocks() {
+  if (typeof state === 'undefined' || !state.seen || !state.seen.tour) return true;
+  return tourSheetVisible();
+}
+
 function startTour({ fromStudio = false } = {}) {
   let index = 0;
   let settled = false;
-  let unlocked = null;
   let speaking = false;
   let voiceWanted = typeof Voice !== 'undefined' && Voice.enabled();
   let voiceOverride = false;
@@ -473,6 +480,7 @@ function startTour({ fromStudio = false } = {}) {
   const speechTimers = new Set();
 
   const { overlay, close } = openSheet({
+    key: 'tour',
     title: t('tour.title'),
     sub: fromStudio ? t('tour.subReplay') : `${TOUR_STEPS.length} ${t('tour.sub')}`,
     body: '<div data-tour-body></div>',
@@ -616,7 +624,7 @@ function startTour({ fromStudio = false } = {}) {
       stopSpeech();
       if (last) {
         settled = true;
-        if (typeof Actions.completeTour === 'function') unlocked = Actions.completeTour();
+        const unlocked = typeof Actions.completeTour === 'function' ? Actions.completeTour() : null;
         close();
         if (unlocked) toast(`${unlocked.name} joined your Hollow. Check the Secret Vault in Types.`, '🔐');
         else toast('Tour complete. The Hollow is yours.', '🧭');

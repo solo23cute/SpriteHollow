@@ -212,9 +212,19 @@ function renderShell() {
    frame is still being painted. */
 function scheduleBootTour(delay) {
   ShBootBudget.after(() => {
+    const open = () => { if (!state.seen.tour) startTour(); };
     setTimeout(() => {
-      if (document.visibilityState === 'hidden') return;
-      if (!state.seen.tour) startTour();
+      /* A tab that boots in the background would otherwise drop the only
+         automatic tour, and the First Flight card waits on seen.tour. */
+      if (document.visibilityState === 'hidden') {
+        document.addEventListener('visibilitychange', function retry() {
+          if (document.visibilityState === 'hidden') return;
+          document.removeEventListener('visibilitychange', retry);
+          open();
+        });
+        return;
+      }
+      open();
     }, delay);
   });
 }

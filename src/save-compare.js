@@ -478,6 +478,7 @@
       badges: mergeBadges(object(base.world).badges, object(other.world).badges),
     });
     merged.flight = mergeFlight(base.flight, other.flight);
+    merged.familyClaims = mergeNumericMaps(other.familyClaims, base.familyClaims);
 
     const ids = new Set(merged.sprites.map((sprite, i) => spriteId(sprite, i)));
     if (!merged.activeId || !ids.has(merged.activeId)) {
