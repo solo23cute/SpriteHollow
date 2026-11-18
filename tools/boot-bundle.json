@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-18T19:33:10.944328+00:00",
+  "generated_at": "2026-11-18T22:01:31.464470+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -816,10 +816,6 @@
       "tag": "<script src=\"src/screens/loading.js?v=4.9.67\"></script>"
     },
     {
-      "src": "src/screens/boot.js?v=4.9.39",
-      "tag": "<script src=\"src/screens/boot.js?v=4.9.39\"></script>"
-    },
-    {
       "src": "src/screens/today.js?v=4.9.32",
       "tag": "<script src=\"src/screens/today.js?v=4.9.32\"></script>"
     },
@@ -975,9 +971,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 3867328,
-      "sha256": "2f8d0e6d618457412ffb7a60151b64dfd720445bd52e7f771838779023f5d3bb",
-      "version": "2f8d0e6d61"
+      "bytes": 3863351,
+      "sha256": "9192805fc0dbd217aa8f4abda3a960586214a6e844d535acf6bdfd3a0ee0c371",
+      "version": "9192805fc0"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1192,7 +1188,6 @@
     "src/screens/egggift.js?v=4.9.70": "f40ca23d9095bcb774568c6cc44e3e45d1dda73ef3350eccc48d97a6d4a12020",
     "src/screens/evolution.js?v=4.9.80": "d8c520b510ab0422873bda2e574d11a74cb3619924b103a74dbb43ce715aab53",
     "src/screens/loading.js?v=4.9.67": "601ccf0708a0cfa1fa639397d06a5c3137dcd81252bd9ed7f7cf4f86dce794bf",
-    "src/screens/boot.js?v=4.9.39": "fc5ef02a525f9bb79a484ddbf726e1b6df05a2121a160fcaeadbf6f4618f5cf9",
     "src/screens/today.js?v=4.9.32": "bc1591f9e08b64bcf0c3e1329ea1781c0396c33c075e6c8573102e7ff976b284",
     "src/lumi-wardrobe.js?v=2": "3b64f7743c828caccf716ca76d01c00528c9f339d2286dc7432e29d9dd9e12f7",
     "src/screens/studio.js?v=2026.11.31": "89c1d965d2371b4317529bb4d761d7abc78fea07505fbf51baedb82f72cb2a03",

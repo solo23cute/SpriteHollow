@@ -38,6 +38,14 @@ SHEET_PNG = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                          'sprite_hollow_master_atlas.png')
 SHEET_OPTIONAL_ABSENT = not os.path.exists(SHEET_PNG)
 
+# The painted title plate is optional art too: the title screen probes for it
+# and keeps its vector scene when the file is not there. Tolerate those 404s
+# only while the packaged build really lacks the plate.
+ART_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                       'assets', 'www', 'assets', 'title-screen')
+ART_NAMES = ('key-art.webp', 'key-art.jpg', 'key-art.png')
+TITLE_ART_OPTIONAL_ABSENT = not any(os.path.exists(os.path.join(ART_DIR, name)) for name in ART_NAMES)
+
 HELPERS = (
     "const R=(q)=>{const e=document.querySelector(q); if(!e) return null;"
     " const b=e.getBoundingClientRect();"
@@ -1328,10 +1336,9 @@ BOOT_PREVIEW_JS = (
     "   overlays: document.querySelectorAll('.overlay').length,"
     "   hidden: document.querySelectorAll('.overlay.hidden').length,"
     "   boot: !!boot,"
-    "   hold: !!(boot && boot.classList.contains('is-hold')),"
-    "   hint: ((document.querySelector('.boot-hint') || {}).textContent || '').trim(),"
-    "   title: ((document.querySelector('.boot-title') || {}).textContent || '').trim(),"
-    "   version: ((document.querySelector('.boot-version') || {}).textContent || '').trim()"
+    "   hold: !!(boot && boot.dataset.hold === 'true'),"
+    "   title: ((document.querySelector('.sh-title__title') || {}).textContent || '').trim(),"
+    "   version: ((document.querySelector('.sh-title__version') || {}).textContent || '').trim()"
     " };"
     " })()"
 )
@@ -2647,22 +2654,20 @@ def main():
                        % json.dumps(saved_loader))
             data = c.eval(BOOT_PREVIEW_JS)
             data['loader'] = loader
-            # The splash's star sky is placed at random on every render, like the
-            # home particle layer, so settle it on Ready and drop the sky before the
-            # capture; otherwise the release comparison reports false drift.
+            # The splash holds at full with one action; the enabled Play button
+            # is the ready signal. Its star field is fixed, so the capture does
+            # not need the random-layer scrub the old splash needed.
             data['ready'] = False
             for _ in range(24):
-                line = c.eval("(document.querySelector('[data-boot-line]')||{}).textContent||''") or ''
-                if line.startswith('Ready'):
+                if c.eval("!!document.querySelector('[data-boot-enter]:not([disabled])')"):
                     data['ready'] = True
                     break
                 time.sleep(0.25)
-            c.eval("document.querySelector('.boot-sky')?.remove()")
             if not data.get('missing') and not args.no_shots:
                 shot = c.shot('%s-%s-%dx%d.png' % (args.shots, name, args.width, args.height))
             if not data.get('missing'):
-                # Both screens wait for a tap, so tap them like a player would.
-                c.eval("document.querySelector('.boot-screen')?.click()")
+                # The splash waits for its one action; press it like a player would.
+                c.eval("document.querySelector('[data-boot-enter]')?.click()")
                 for _ in range(48):
                     if c.eval("!!document.querySelector('.load-screen')"):
                         break
@@ -2777,6 +2782,12 @@ def main():
         if expected:
             events = [e for e in events if e not in expected]
             print('ignored    %d optional family-sheet 404(s); the PNG is not in this build'
+                  % len(expected))
+    if TITLE_ART_OPTIONAL_ABSENT and events:
+        expected = [e for e in events if any(name in e[2] for name in ART_NAMES)]
+        if expected:
+            events = [e for e in events if e not in expected]
+            print('ignored    %d optional title-plate 404(s); the plate is not in this build'
                   % len(expected))
     if events:
         for label, kind, text in events:
