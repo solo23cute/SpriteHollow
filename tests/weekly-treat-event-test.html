@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Free Treat Week regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Free Treat Week regression',
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof WeeklyChallenge !== "undefined" && typeof BREED_TRAITS !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 3, merges: 0, games: 0, baths: 0 },
+        flight: { startedAt: 1, migrated: true, skipped: false, claimed: true, giftClaimed: true, waiverUsed: true },
+        activeId: 'treat-mallow',
+        sprites: [
+          {
+            id: 'treat-mallow', name: 'Mallow', element: 'puffle_ember', stage: 'baby', breed: 'floof',
+            level: 4, xp: 10, gen: 0, hatch: 100, born: 1,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+          },
+          {
+            id: 'treat-pip', name: 'Pip', element: 'normal', stage: 'baby', breed: 'pufflet',
+            level: 4, xp: 10, gen: 0, hatch: 100, born: 1,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+          },
+        ],
+      },
+      script: 'weekly-treat-event.test.js',
+      run: 'runWeeklyTreatEventTest',
+    });
+  </script>
+</body>
+</html>

@@ -53,7 +53,9 @@ async function runTypeEggFamilyTest() {
         && textOf(liveRegion) === `Showing type eggs 1–${windowSize} of ${TYPE_EGG_SPECIES.length}.`
         && shelf.getAttribute('aria-label') === `Type eggs, showing 1–${windowSize} of ${TYPE_EGG_SPECIES.length}`,
       `${textOf(liveRegion)} · ${shelf.getAttribute('aria-label')}`);
-    const owned = new Set(state.sprites.map((sprite) => sprite.element));
+    const owned = new Set(state.sprites
+      .filter((sprite) => sprite.stage !== 'egg' && !sprite.retired)
+      .map((sprite) => sprite.element));
 
     const sortSelect = await waitFor(() => document.querySelector('[data-type-sort]'), 'type sort control');
     const sortLabels = [...sortSelect.options].map((option) => option.textContent.trim());
@@ -1031,13 +1033,13 @@ async function runTypeEggFamilyTest() {
     check('the starter purchase opens the hatch flow',
       !!modal.querySelector('[data-warm]') && !!modal.querySelector('[data-hatch]'));
 
-    const ownedSplash = await waitFor(() => {
+    const collectedSplash = await waitFor(() => {
       const card = document.querySelector('[data-starter-key="splash"]');
-      return card && card.classList.contains('owned') ? card : null;
-    }, 'owned Splash starter step');
-    check('the starter step becomes Owned',
-      textOf(ownedSplash.querySelector('.starter-state')) === 'Owned' && !!ownedSplash.disabled,
-      textOf(ownedSplash.querySelector('.starter-state')));
+      return card && card.classList.contains('collected') ? card : null;
+    }, 'collected Splash starter step');
+    check('the starter step becomes Collected',
+      textOf(collectedSplash.querySelector('.starter-state')) === 'Collected' && !!collectedSplash.disabled,
+      textOf(collectedSplash.querySelector('.starter-state')));
 
     const starterChipAfter = textOf(document.querySelector('[data-type-starter] .starter-head .chip'));
     check('the starter path counts the bought egg',
@@ -1055,6 +1057,11 @@ async function runTypeEggFamilyTest() {
       state.coins === coinsAfterBuy
         && state.sprites.filter((sprite) => sprite.stage === 'egg' && sprite.element === 'splash').length === splashAfter,
       `coins ${state.coins} · ${state.sprites.filter((sprite) => sprite.stage === 'egg' && sprite.element === 'splash').length} eggs`);
+
+    /* Leave the purchase modal open no longer than the purchase checks need;
+       the real hatch for the ownership regression runs at the end. */
+    modal.querySelector('[data-later]')?.click();
+    await waitFor(() => !document.querySelector('.overlay.center .modal'), 'starter hatch modal closed');
 
     /* A 'base' deep link from a constellation must pin the ordinary egg card,
        not an apex card, and keep the ordinary price in both the card and quick
@@ -1319,6 +1326,36 @@ async function runTypeEggFamilyTest() {
         && revealedBox.top >= reopenedBox.top - 1
         && revealedBox.bottom <= reopenedBox.bottom + 1,
       `${farFamily.label} · scroll ${reopenedList.scrollTop}px`);
+
+    /* Hatching a real type egg must move the shelf, not just the synthetic
+       egg and retired fixtures above. Clear the family picker, hatch the
+       Splash egg bought earlier, then prove the card badge and Owned filter
+       both count it only after the shell opens. */
+    document.querySelector('[data-type-family-close]')?.click();
+    document.querySelector('[data-type-clear]')?.click();
+    await waitFor(() => totalFiltered() === TYPE_EGG_SPECIES.length, 'ownership hatch filter cleanup');
+    const livingBeforeHatch = new Set(state.sprites
+      .filter((sprite) => sprite.stage !== 'egg' && !sprite.retired)
+      .map((sprite) => sprite.element));
+    const ownedBeforeHatch = TYPE_EGG_SPECIES.filter((key) => livingBeforeHatch.has(key)).length;
+    const splashEgg = state.sprites.find((sprite) => sprite.stage === 'egg' && sprite.element === 'splash');
+    if (!splashEgg) throw new Error('no bought Splash egg available for the ownership hatch check');
+    splashEgg.hatch = 100;
+    const hatchResult = Actions.hatchEgg(splashEgg.id);
+    check('the bought type egg hatches for the ownership regression',
+      !!hatchResult.ok && findSprite(splashEgg.id).stage !== 'egg',
+      hatchResult.ok ? findSprite(splashEgg.id).stage : hatchResult.reason || 'hatch failed');
+    pick('owned', 'owned');
+    await waitFor(() => totalFiltered() === ownedBeforeHatch + 1, 'Owned count after type egg hatch');
+    const splashOwnedCard = await waitFor(
+      () => document.querySelector('#nest-type-shop [data-buy-type="splash"]'),
+      'Splash card after type egg hatch',
+    );
+    check('hatching a type egg turns on its Owned badge and increases the Owned filter count',
+      !livingBeforeHatch.has('splash')
+        && totalFiltered() === ownedBeforeHatch + 1
+        && !!splashOwnedCard.querySelector('.te-owned'),
+      `${ownedBeforeHatch} -> ${totalFiltered()} owned · ${splashOwnedCard.querySelector('.te-owned') ? 'badge on' : 'badge off'}`);
   } catch (err) {
     const detail = err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : (err && err.message ? err.message : String(err));
     check('type egg filter and starter regression completed', false, detail);

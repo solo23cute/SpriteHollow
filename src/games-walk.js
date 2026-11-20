@@ -244,6 +244,12 @@ function openWalkGame(kind) {
 function showWalkResult(shell, data) {
   const route = WALK_ROUTES[data.route];
   const preview = gameCoinPayout(data.coins);
+  /* The action records `score || steps`, so the card reads the same number the
+     record will use even when a route finished with a zero score. */
+  const recordScore = Number(data.score) || Number(data.distance) || 0;
+  const bestRecord = typeof GameScores !== 'undefined' && typeof state !== 'undefined'
+    ? GameScores.card(state, data.route, recordScore)
+    : null;
   const result = document.createElement('div');
   result.className = 'game-result';
   result.innerHTML = `<div class="gr-inner">
@@ -258,6 +264,7 @@ function showWalkResult(shell, data) {
         ${route.foodChance ? '<span class="chip">🍲 food chance</span>' : ''}
         <span class="chip">🎲 tier · evolve · coins</span>
         ${data.giftTokens ? `<span class="chip">🎁 ${data.giftTokens} trail token${data.giftTokens === 1 ? '' : 's'}</span>` : ''}
+        ${bestChips(bestRecord, recordScore)}
       </div>
       <p class="tiny muted" style="margin:8px 0 0;line-height:1.5;text-align:center">Every ${WALK_GIFT_EVERY} walks opens a Trail Gift. Every third walk also pays bonus coins and a snack. Trail Upgrades can raise a type tier, evolve a stage, or add a coin bonus.</p>
       <button class="btn btn-gold btn-block" data-collect style="margin-top:14px">Collect rewards</button>
@@ -275,6 +282,7 @@ function showWalkResult(shell, data) {
     }
     let message = `+${res.coins.toLocaleString()} coins · +${res.xp} XP · +${Math.round(res.bond)} bond · ${res.distance} m`;
     if (res.foodKey) message += ` · ${FOODS[res.foodKey].emoji} ${FOODS[res.foodKey].name}`;
+    if (res.bestBonus) message += ` · 🏆 +${res.bestBonus} record bonus`;
     if (res.gift) message += ` · 🎁 Trail Gift: +${res.gift.coins} coins & ${SNACKS[res.gift.snackKey].name}`;
     if (res.unlocked?.length) message += ` · Unlocked ${res.unlocked.map((key) => WALK_ROUTES[key].title).join(' & ')}!`;
     if (res.trail?.kind === 'tier') message += ` · ✨ Tier up: ${res.trail.from} → ${res.trail.to}!`;
@@ -290,6 +298,21 @@ function showWalkResult(shell, data) {
       walkArt.style.animationDuration = `${spriteAnimationDuration('walk', 900)}ms`;
     }
     shell.close();
+    if (res.gift) {
+      gameGiftPop({
+        kind: 'trail',
+        icon: '🥾',
+        title: 'Trail Gift!',
+        detail: `+${res.gift.coins} coins · ${SNACKS[res.gift.snackKey]?.name || 'a snack'}`,
+      });
+    } else if (res.careGift) {
+      gameGiftPop({
+        kind: 'care',
+        icon: '🌈',
+        title: 'Care Package!',
+        detail: `+${res.careGift.coins} coins · +${res.careGift.xp} XP · ${SNACKS[res.careGift.snackKey]?.name || 'a snack'}`,
+      });
+    }
     if (typeof App !== 'undefined' && App.refresh) App.refresh();
   });
 }

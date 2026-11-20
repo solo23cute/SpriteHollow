@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Content-addressed title image test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+    iframe { position: fixed; width: 1px; height: 1px; left: -10000px; top: -10000px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Content-addressed title image test</h1>
+  <p>Checks that local saves use IndexedDB content references, that the same image is stored once across live and slot copies, and that save codes and portable exports still carry the actual image.</p>
+  <pre id="out">running…</pre>
+  <iframe id="game" title="Sprite Hollow title image test" aria-hidden="true" tabindex="-1"></iframe>
+
+  <script src="src/save-images.js?v=1"></script>
+  <script src="src/cloud-sync.js?v=4.9.10"></script>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var frame = document.getElementById('game');
+      var sleep = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var checks = [];
+      var finished = false;
+      var watchdog = null;
+
+      var IMAGE_A = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z0ZkAAAAASUVORK5CYII=';
+      var IMAGE_B = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lK3Q6wAAAABJRU5ErkJggg==';
+
+      function check(name, ok, detail) {
+        checks.push({ name: name, ok: !!ok, detail: String(detail || '') });
+      }
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        if (watchdog) clearTimeout(watchdog);
+        var pass = checks.length > 0 && checks.every(function (entry) { return entry.ok; });
+        var lines = checks.map(function (entry) {
+          return (entry.ok ? 'PASS ' : 'FAIL ') + entry.name + (entry.detail ? ' — ' + entry.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', encode({ pass: pass, checks: checks }));
+        document.title = (pass ? 'PASS' : 'FAIL') + ' content-addressed title image test';
+      }
+
+      function save(name, image) {
+        return JSON.stringify({
+          v: 2,
+          started: true,
+          createdAt: 1,
+          savedAt: 2,
+          hollowName: name,
+          coins: 42,
+          activeId: 'image-1',
+          theme: { scene: 'grove', titleBackdrop: image ? 'image' : 'theme', titleImage: image || '' },
+          sprites: [{
+            id: 'image-1', name: 'Pip', element: 'normal', breed: 'puff',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: 1, personality: 'sunny', starter: true,
+          }],
+        });
+      }
+
+      async function boot(query) {
+        frame.src = 'index.html?' + query + '&cache=' + Date.now();
+        for (var attempt = 0; attempt < 160; attempt += 1) {
+          try {
+            var win = frame.contentWindow;
+            if (win && frame.contentDocument.readyState === 'complete'
+              && frame.contentDocument.URL.indexOf(query) >= 0
+              && win.state && win.App && win.App.ready
+              && win.TitleImageStore) {
+              return win;
+            }
+          } catch (err) { /* frame mid-navigation */ }
+          await sleep(100);
+        }
+        return null;
+      }
+
+      watchdog = setTimeout(function () {
+        if (finished) return;
+        check('title image harness completed without hanging', false, 'watchdog timeout');
+        finish();
+      }, 30000);
+
+      try {
+        check('the title image store is loaded', !!TitleImageStore && typeof TitleImageStore.put === 'function');
+        localStorage.clear();
+        await TitleImageStore.clear();
+        localStorage.setItem('sprite-hollow.save.v2', save('Image migration Hollow', IMAGE_A));
+        localStorage.setItem('sprite-hollow.slot.1', save('Legacy Slot Hollow', IMAGE_A));
+        localStorage.setItem('sprite-hollow.backup.0', save('Legacy Backup Hollow', IMAGE_A));
+        localStorage.setItem('sprite-hollow.backup.meta', JSON.stringify([
+          { key: 'sprite-hollow.backup.0', slot: 0, at: 1000, reason: 'legacy' },
+        ]));
+
+        var win = await boot('boot=image-migrate');
+        check('the app boots with an inline title image', !!win && win.state.theme.titleImage === IMAGE_A,
+          win ? String(win.state.theme.titleImage).slice(0, 20) : ('no boot · url=' + frame.contentDocument.URL + ' · state=' + (!!(frame.contentWindow && frame.contentWindow.state)) + ' · app=' + (!!(frame.contentWindow && frame.contentWindow.App)) + ' · title=' + (!!(frame.contentWindow && frame.contentWindow.TitleImageStore))));
+        await win.eval('TitleImageStore.flush()');
+        var liveRaw = localStorage.getItem('sprite-hollow.save.v2');
+        var live = JSON.parse(liveRaw);
+        var ref = live.theme.titleImage;
+        check('the boot save writes a content reference, not the image bytes',
+          !!win && win.TitleImageStore.isReference(ref) && live.theme.titleImage !== IMAGE_A,
+          String(ref).slice(0, 28));
+        check('the in-memory theme still carries the real image',
+          !!win && win.state.theme.titleImage === IMAGE_A,
+          win ? String(win.state.theme.titleImage).slice(0, 20) : 'no boot');
+        check('the migrated image lands once in IndexedDB',
+          await win.eval('TitleImageStore.count()') === 1,
+          String(await win.eval('TitleImageStore.count()')));
+        check('an older slot image is migrated to the same reference',
+          JSON.parse(localStorage.getItem('sprite-hollow.slot.1')).theme.titleImage === ref,
+          String(JSON.parse(localStorage.getItem('sprite-hollow.slot.1')).theme.titleImage).slice(0, 28));
+        var archived = await win.eval('SaveArchive.storage().getItem("sprite-hollow.backup.0")');
+        check('an older archived copy is migrated to the same reference',
+          !!archived && JSON.parse(archived).theme.titleImage === ref,
+          archived ? String(JSON.parse(archived).theme.titleImage).slice(0, 28) : 'missing');
+
+        win.eval('writeSaveSlot(1)');
+        await win.eval('TitleImageStore.flush()');
+        var slot = JSON.parse(localStorage.getItem('sprite-hollow.slot.1'));
+        check('a slot save references the same image instead of copying it',
+          slot.theme.titleImage === ref,
+          String(slot.theme.titleImage).slice(0, 28));
+        check('live plus slot share one IndexedDB image record',
+          await TitleImageStore.count() === 1,
+          String(await TitleImageStore.count()));
+
+        win.eval('Actions.setTheme({ titleImage: ' + JSON.stringify(IMAGE_A) + ', titleBackdrop: \'image\' }); saveState(true)');
+        await win.eval('TitleImageStore.flush()');
+        check('setting the same image again does not create a second record',
+          await TitleImageStore.count() === 1,
+          String(await TitleImageStore.count()));
+
+        var code = await win.eval('buildSaveCode()');
+        var parsed = await win.eval('parseSaveCode(' + JSON.stringify(code) + ')');
+        check('a save code from the in-memory Hollow carries the actual image',
+          parsed.theme.titleImage === IMAGE_A,
+          String(parsed.theme.titleImage).slice(0, 20));
+
+        var liveObject = JSON.parse(localStorage.getItem('sprite-hollow.save.v2'));
+        var localCode = await win.eval('buildSaveCode(' + JSON.stringify(liveObject) + ')');
+        var localParsed = await win.eval('parseSaveCode(' + JSON.stringify(localCode) + ')');
+        check('a save code built from a reference re-expands the image',
+          localParsed.theme.titleImage === IMAGE_A,
+          String(localParsed.theme.titleImage).slice(0, 20));
+        var portable = await TitleImageStore.exportSave(liveObject);
+        check('the portable export used by cloud uploads carries the actual image',
+          portable.theme.titleImage === IMAGE_A,
+          String(portable.theme.titleImage).slice(0, 20));
+        var cloudSaved = null;
+        window.state = { savedAt: 2 };
+        window.initCloudSync = async function () {};
+        var fakeFirestore = function () {
+          return {
+            collection: function () {
+              return { doc: function () { return { set: async function (payload) { cloudSaved = payload; } }; } };
+            },
+          };
+        };
+        fakeFirestore.FieldValue = { serverTimestamp: function () { return 'server-time'; } };
+        window.firebase = {
+          auth: function () { return { currentUser: { uid: 'image-test', email: 'image@example.test', displayName: 'Image Test' } }; },
+          firestore: fakeFirestore,
+        };
+        await uploadSaveToCloud(liveObject);
+        var cloudPayload = cloudSaved && JSON.parse(cloudSaved.saveData);
+        check('the actual cloud upload payload carries the actual image',
+          !!cloudPayload && cloudPayload.theme.titleImage === IMAGE_A,
+          cloudPayload ? String(cloudPayload.theme.titleImage).slice(0, 20) : 'no upload');
+
+        await win.eval('TitleImageStore.put(' + JSON.stringify(IMAGE_B) + ')');
+        win.eval('Actions.setTheme({ titleImage: ' + JSON.stringify(IMAGE_B) + ', titleBackdrop: \'image\' }); saveState(true)');
+        await win.eval('TitleImageStore.flush()');
+        var second = JSON.parse(localStorage.getItem('sprite-hollow.save.v2'));
+        check('a different image gets a different content address',
+          second.theme.titleImage !== ref && win.TitleImageStore.isReference(second.theme.titleImage),
+          String(second.theme.titleImage).slice(0, 28));
+        check('two distinct images are kept as two records',
+          await TitleImageStore.count() === 2,
+          String(await TitleImageStore.count()));
+
+        win = await boot('boot=image-resolve');
+        check('a reload resolves the stored reference back to the actual image',
+          !!win && win.state.theme.titleImage === IMAGE_B,
+          win ? String(win.state.theme.titleImage).slice(0, 20) : 'no boot');
+
+        win.eval('lockSaves()');
+        var missing = JSON.parse(localStorage.getItem('sprite-hollow.save.v2'));
+        missing.theme.titleImage = 'idb-image:sha256:' + '0'.repeat(64);
+        localStorage.setItem('sprite-hollow.save.v2', JSON.stringify(missing));
+        var missingWin = await boot('boot=image-missing');
+        check('a missing image reference clears the backdrop instead of painting a bad URL',
+          !!missingWin && missingWin.state.theme.titleImage === '' && missingWin.state.theme.titleBackdrop === 'theme',
+          missingWin ? missingWin.state.theme.titleImage + '/' + missingWin.state.theme.titleBackdrop : 'no boot');
+
+        finish();
+      } catch (err) {
+        check('title image harness ran', false, err && err.message ? err.message : String(err));
+        finish();
+      }
+    })();
+  </script>
+</body>
+</html>

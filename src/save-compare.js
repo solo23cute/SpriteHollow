@@ -455,6 +455,7 @@
     merged.unlockedScenes = mergeUniqueArrays(base.unlockedScenes, other.unlockedScenes);
     merged.wardrobe = mergeUniqueArrays(base.wardrobe, other.wardrobe);
     merged.foodUnlocks = mergeUniqueArrays(base.foodUnlocks, other.foodUnlocks);
+    merged.favoriteGames = mergeUniqueArrays(base.favoriteGames, other.favoriteGames);
     merged.cafeRecipes = mergeUniqueArrays(base.cafeRecipes, other.cafeRecipes);
     merged.vaultDoors = mergeUniqueArrays(base.vaultDoors, other.vaultDoors);
     merged.customGuardians = mergeUniqueArrays(base.customGuardians, other.customGuardians);

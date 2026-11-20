@@ -85,6 +85,12 @@ function worldEvolutionSourceLabel(key) {
   return 'Type egg';
 }
 
+function worldEvolutionPathLabel(form) {
+  if (!form) return 'Evolution path';
+  if (form.cuisine) return `${CUISINE_PATHS[form.cuisine]?.icon || '🌍'} ${CUISINE_PATHS[form.cuisine]?.label || form.cuisine} World Kitchen`;
+  return `${DIET_PATHS[form.diet]?.icon || '🍲'} ${DIET_PATHS[form.diet]?.label || form.diet} diet`;
+}
+
 function worldEvolutionSignature(key) {
   const breed = BREEDS[BREED_KEYS[worldEvolutionHash(`${key}:breed`) % BREED_KEYS.length]];
   const personality = PERSONALITIES[PERSONALITY_KEYS[worldEvolutionHash(`${key}:personality`) % PERSONALITY_KEYS.length]];
@@ -120,6 +126,7 @@ function worldEvolutionEntry(key, formId) {
     signature: worldEvolutionSignature(key),
     sourceKey: worldEvolutionSourceKey(key),
     source: worldEvolutionSourceLabel(key),
+    path: worldEvolutionPathLabel(form),
     name: worldEvolutionName(key, formId),
   };
 }
@@ -183,7 +190,7 @@ function worldEvolutionRows(opts = {}) {
     if (environment !== 'all' && (WORLD_EVOLUTION_ENV_BY_SPECIES[row.key] || 'grove') !== environment) return false;
     if (!q) return true;
     const entry = worldEvolutionEntry(row.key, row.formId);
-    return `${entry.name} ${entry.el.name} ${row.key} ${entry.form.label} ${entry.env.name} ${entry.tier.name} ${entry.gene.name} ${entry.gene.desc} ${entry.parentTypes.join(' ')} ${entry.signature.breed.name} ${entry.signature.personality.name} ${entry.signature.finish.name} ${entry.source}`.toLowerCase().includes(q);
+    return `${entry.name} ${entry.el.name} ${row.key} ${entry.form.label} ${entry.path} ${entry.env.name} ${entry.tier.name} ${entry.gene.name} ${entry.gene.desc} ${entry.parentTypes.join(' ')} ${entry.signature.breed.name} ${entry.signature.personality.name} ${entry.signature.finish.name} ${entry.source}`.toLowerCase().includes(q);
   });
 }
 
@@ -192,7 +199,7 @@ function worldEvolutionFormSummaryHTML() {
     const form = EVOLUTION_FORMS[formId];
     return `<div class="world-evo-form-card">
       <span class="wef-icon">${form.icon}</span>
-      <span><b>${esc(form.label)}</b><span>${esc(DIET_PATHS[form.diet]?.label || form.diet)} · ${EVOLUTION_AFFINITY} pts at level ${EVOLUTION_LEVEL}+</span><span class="tiny muted">${esc(form.power.name)} · ${esc(form.power.desc)}</span></span>
+      <span><b>${esc(form.label)}</b><span>${esc(worldEvolutionPathLabel(form))} · ${EVOLUTION_AFFINITY} pts at level ${EVOLUTION_LEVEL}+</span><span class="tiny muted">${esc(form.power.name)} · ${esc(form.power.desc)}</span></span>
     </div>`;
   }).join('')}</div>`;
 }
@@ -220,6 +227,7 @@ function worldEvolutionWikiBody() {
       <li><b>Egg environment:</b> a type egg from the Nest, an exotic egg, or a Secret Vault door.</li>
       <li><b>Parents:</b> the child picks an element from either parent, then inherits breed, palette, pattern, accessory, personality, size, and finish through the merge rules.</li>
       <li><b>Diet affinity:</b> reach level ${EVOLUTION_LEVEL} and ${EVOLUTION_AFFINITY} points in Hearty, Sweet, Eerie, or Wild. The form is permanent and does not stack.</li>
+      <li><b>World Kitchen:</b> dishes from Africa, Asia, the Middle East, Europe, Latin America, North America, the Caribbean, and Oceania build their own cuisine. Fill one region to ${EVOLUTION_AFFINITY} for its regional form. Favourites add an extra point.</li>
       <li><b>Personality &amp; characteristics:</b> temperament, habit, finish, size, Titan name, and biome home all appear on every atlas card.</li>
     </ul>
     <h3>Every environment</h3>
@@ -240,7 +248,7 @@ function worldEvolutionCardHTML(row) {
     <span class="we-icon">${entry.form.icon}</span>
     <span class="we-copy">
       <span class="between"><b>${esc(entry.name)}</b><span class="chip" style="color:${entry.tier.color}">${entry.tier.name}</span></span>
-      <span>${entry.env.emoji} ${esc(entry.env.name)} · ${esc(entry.form.label)} form · ${esc(entry.source)}</span>
+      <span>${entry.env.emoji} ${esc(entry.env.name)} · ${esc(entry.form.label)} form · ${esc(entry.path)} · ${esc(entry.source)}</span>
       <span>${entry.gene.icon} ${esc(entry.gene.name)} · ${esc(entry.parentTypes.slice(0, 3).join(' · '))}</span>
     </span>
     <span class="we-arrow">›</span>
@@ -351,11 +359,13 @@ function openWorldEvolutionEntry(key, formId) {
     size: entry.form.size || 'standard',
   };
   const foods = Object.entries(FOODS)
-    .filter(([id, food]) => FOOD_DIET[id]?.path === entry.form.diet && !food.giftOnly)
+    .filter(([id, food]) => entry.form.cuisine
+      ? food.region === entry.form.cuisine && !food.giftOnly
+      : FOOD_DIET[id]?.path === entry.form.diet && !food.giftOnly)
     .slice(0, 6);
   const foodChips = foods.length
     ? foods.map(([, food]) => `<span class="chip">${food.emoji || '🍲'} ${esc(food.name)}</span>`).join('')
-    : '<span class="tiny muted">Any food on this diet path.</span>';
+    : `<span class="tiny muted">Any ${entry.form.cuisine ? 'World Kitchen dish from this region' : 'food on this diet path'}.</span>`;
   openSheet({
     title: `${entry.form.icon} ${entry.name}`,
     sub: `${entry.el.name} · ${entry.form.label} form · ${entry.tier.name}`,
@@ -384,7 +394,7 @@ function openWorldEvolutionEntry(key, formId) {
       <h3>Evolution recipe</h3>
       <div class="card" style="padding:12px;text-align:left">
         <div class="between"><b>${entry.form.icon} ${esc(entry.form.label)}</b><span class="chip">${EVOLUTION_AFFINITY} pts</span></div>
-        <p class="tiny muted" style="margin:5px 0 0;line-height:1.55">Reach level <b>${EVOLUTION_LEVEL}</b>, then build <b>${esc(DIET_PATHS[entry.form.diet]?.label || entry.form.diet)}</b> affinity to <b>${EVOLUTION_AFFINITY}</b>. The form is permanent and does not stack with another form.</p>
+        <p class="tiny muted" style="margin:5px 0 0;line-height:1.55">Reach level <b>${EVOLUTION_LEVEL}</b>, then build <b>${esc(worldEvolutionPathLabel(entry.form))}</b> affinity to <b>${EVOLUTION_AFFINITY}</b>. A favourite dish adds an extra point${entry.form.favorite && FOODS[entry.form.favorite] ? `, and this form’s own favourite is ${FOODS[entry.form.favorite].emoji} ${esc(FOODS[entry.form.favorite].name)}` : ''}. The form is permanent and does not stack with another form.</p>
         <div class="row" style="flex-wrap:wrap;gap:5px;margin-top:7px">${foodChips}</div>
       </div>
       <h3>What the child inherits</h3>

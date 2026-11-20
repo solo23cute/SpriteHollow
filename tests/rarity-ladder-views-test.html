@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Rarity ladder on roster and codex</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Rarity ladder on roster and codex',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 400,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 1, merges: 0, games: 0 },
+        activeId: 'ladder-keeper',
+        sprites: [
+          {
+            id: 'ladder-keeper', name: 'Floofleaf', element: 'bug', stage: 'adult', breed: 'puff',
+            level: 20, xp: 0, gen: 0, hatch: 100, born: 1,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          },
+        ],
+      },
+      script: 'rarity-ladder-views.test.js',
+      run: 'runRarityLadderViewsTest',
+    });
+  </script>
+</body>
+</html>

@@ -22,6 +22,27 @@ const VAULT_MONTH_DEFS = [
   ['vault_dec', 'Midwinter Host', 'The table is set', 'a midwinter feast', ['#f0f8ff', '#ffffff', '#5c7a9a', '#ffd166'], 'Hospitable — always has one more chair and one more cocoa.', 'Midwinter Table', '🕯️', 'Gifts arrive 40% sooner and pets build 30% more bond.', { giftSpeed: 1.4, petBond: 1.3 }],
 ];
 
+/* A second keeper for every month: both monthly windows are open in their own
+   month, so the Vault has two doors a month instead of one. The first set stays
+   the headline keeper; these are listed and installed the same way. */
+const VAULT_MONTH_EXTRA_DEFS = [
+  ['vault_jan_b', 'Penny Pledge', 'A new ledger', 'a first coin', ['#ffd166', '#fff8d0', '#6b4b00', '#ff9a3c'], 'Frugal — keeps the first coin of the year in a frame.', 'First Coin', '🪙', 'Games pay +2 coins and check-ins pay +2 bonus coins.', { gameCoins: 2, checkinCoins: 2 }],
+  ['vault_feb_b', 'Cocoa Courier', 'A warm delivery', 'a cocoa run', ['#ff9ec7', '#ffe3ec', '#6b1230', '#ffd166'], 'Attentive — remembers who takes marshmallows.', 'Cocoa Run', '☕', 'Chats pay +3 coins and energy fades 15% slower.', { chatCoins: 3, energyDecay: 0.85 }],
+  ['vault_mar_b', 'Puddle Skipper', 'A clean jump', 'a puddle hop', ['#5ad6b8', '#e0fff8', '#0f5c4a', '#8be9ff'], 'Lightfooted — lands on the dry half of every step.', 'Puddle Hop', '🌦️', 'Day games pay +3 coins and +10% XP.', { dayCoins: 3, xp: 1.1 }],
+  ['vault_apr_b', 'Seed Librarian', 'Every packet filed', 'a seed packet', ['#8fe07a', '#efffdc', '#2f5a1a', '#ff9ec7'], 'Organised — can find the one seed you actually wanted.', 'Seed Index', '🌱', 'Snacks give +25% XP and hunger fades 10% slower.', { snackXp: 1.25, hungerDecay: 0.9 }],
+  ['vault_may_b', 'Ribbon Referee', 'A fair race', 'a fair start', ['#b58ae8', '#f3e8ff', '#4a2a6b', '#ffd166'], 'Even-handed — starts every race at the same second.', 'Fair Start', '🪢', 'Games pay +3 coins and +10% XP.', { gameCoins: 3, xp: 1.1 }],
+  ['vault_jun_b', 'Lantern Lifeguard', 'Watch the water', 'a lantern buoy', ['#ffd166', '#fff8d0', '#6b4b00', '#5a9eff'], 'Watchful — never looks away from the deep end.', 'Lantern Buoy', '🛟', 'Night games pay +3 coins and needs fade 6% slower.', { nightCoins: 3, decay: 0.94 }],
+  ['vault_jul_b', 'Lemonade Ledger', 'Count the cups', 'a cold cup', ['#ffe066', '#fffbd1', '#6b5a00', '#ff9a3c'], 'Cheerful — turns a queue into a conversation.', 'Cold Cup', '🍋', 'Check-ins pay +3 coins and chats pay +2 coins.', { checkinCoins: 3, chatCoins: 2 }],
+  ['vault_aug_b', 'Night Market Scout', 'Find the stall', 'a market map', ['#5c5a9e', '#e8e6ff', '#1f1d4a', '#ffd166'], 'Curious — knows which stall closes last.', 'Market Map', '🏮', 'Night games pay +4 coins and gifts arrive 15% sooner.', { nightCoins: 4, giftSpeed: 1.15 }],
+  ['vault_sep_b', 'Cider Steward', 'Press the apples', 'a cider press', ['#d9a441', '#fff0c2', '#5c3a0a', '#ff8a5c'], 'Steady — keeps the press turning at the right speed.', 'Cider Press', '🍎', 'Snacks give +30% XP and pets build 20% more bond.', { snackXp: 1.3, petBond: 1.2 }],
+  ['vault_oct_b', 'Pumpkin Auditor', 'Weigh the harvest', 'a pumpkin weight', ['#e86a3a', '#ffe0c2', '#5c1a05', '#ffd166'], 'Exact — can tell a good pumpkin by the sound it makes.', 'Harvest Weight', '🎃', 'Hunger fades 15% slower and +15% XP.', { hungerDecay: 0.85, xp: 1.15 }],
+  ['vault_nov_b', 'Ember Storyteller', 'A tale by the fire', 'an ember tale', ['#e8574a', '#ffd9d4', '#5c1410', '#ffd166'], 'Warm — tells the story that makes the room lean in.', 'Ember Tale', '📖', 'Chats pay +3 coins and pets build 30% more bond.', { chatCoins: 3, petBond: 1.3 }],
+  ['vault_dec_b', 'Snowglobe Curator', 'A perfect flake', 'a snow globe', ['#7ad8e8', '#e8fbff', '#1f5c6b', '#ffd166'], 'Careful — shakes the globe exactly once.', 'Snow Globe', '🔮', 'Gifts arrive 30% sooner and energy fades 20% slower.', { giftSpeed: 1.3, energyDecay: 0.8 }],
+];
+
+/* A relay row names its window where a monthly keeper has a title and clue.
+   The map below normalizes every row to the same ten fields, so one destructure
+   installs all three sets and no row can shift a colour into the wrong slot. */
 const VAULT_WEEK_DEFS = [
   ['vault_dawn', 'Dawn Relay', 'Monday–Wednesday', ['#ffd166', '#fff8d0', '#6b4b00', '#8be9ff'], 'Early — finishes the first lap while the sky is still deciding.', 'Dawn Baton', '🌅', 'Day games pay +3 coins and gifts arrive 20% sooner.', { dayCoins: 3, giftSpeed: 1.2 }],
   ['vault_dusk', 'Dusk Relay', 'Thursday–Sunday', ['#c9a6f0', '#f7ecff', '#5a3a7e', '#ffe08a'], 'Twilight — hands off the baton just as the stars arrive.', 'Dusk Baton', '🌆', 'Night games pay +3 coins and chats pay +2 coins.', { nightCoins: 3, chatCoins: 2 }],
@@ -31,39 +52,23 @@ const VAULT_WEEK_DEFS = [
   ['vault_star', 'Star Relay', 'Thursday–Sunday', ['#ffd166', '#fff8d0', '#6b4b00', '#b58ae8'], 'Bright — runs best when the whole crowd is watching.', 'Star Baton', '⭐', 'Gifts arrive 25% sooner and +15% XP.', { giftSpeed: 1.25, xp: 1.15 }],
   ['vault_gear', 'Gear Relay', 'Monday–Wednesday', ['#b7b7ce', '#f0f0f8', '#55556e', '#8be9ff'], 'Mechanical — has a route for every weather and a spare spring.', 'Gear Baton', '⚙️', 'All needs fade 12% slower and energy fades 20% slower.', { decay: 0.88, energyDecay: 0.8 }],
   ['vault_veil', 'Veil Relay', 'Thursday–Sunday', ['#8a76b8', '#e8e0f2', '#2f1f4a', '#7affd8'], 'Quiet — finishes the lap without a single footprint.', 'Veil Baton', '🌙', 'Night games pay +4 coins and needs fade 10% slower.', { nightCoins: 4, decay: 0.9 }],
-];
+  /* Four more relays: the twice-weekly rotation is twelve deep now, so a given
+     relay returns about a month apart instead of fortnightly. Labels alternate
+     by index, which is what vaultCalendar assumes. */
+  ['vault_mist', 'Mist Relay', 'Monday–Wednesday', ['#a9c4d8', '#f0f8ff', '#3a5468', '#8be9ff'], 'Soft-footed — runs the first lap before the fog lifts.', 'Mist Baton', '🌫️', 'Chats pay +2 coins and needs fade 10% slower.', { chatCoins: 2, decay: 0.9 }],
+  ['vault_prisma', 'Prisma Relay', 'Thursday–Sunday', ['#b58ae8', '#f7ecff', '#4a2a6b', '#7affd8'], 'Colourful — leaves a different shade on every straight.', 'Prisma Baton', '🌈', 'Games pay +3 coins and +20% XP.', { gameCoins: 3, xp: 1.2 }],
+  ['vault_quartz', 'Quartz Relay', 'Monday–Wednesday', ['#c7e8f0', '#f4feff', '#3a5a66', '#ffd166'], 'Clear-headed — never trips on the same stone twice.', 'Quartz Baton', '💎', 'Day games pay +3 coins and energy fades 15% slower.', { dayCoins: 3, energyDecay: 0.85 }],
+  ['vault_halo', 'Halo Relay', 'Thursday–Sunday', ['#ffd166', '#fff8d0', '#6b4b00', '#f0f8ff'], 'Radiant — the whole track looks brighter behind them.', 'Halo Baton', '✨', 'Night games pay +3 coins and gifts arrive 20% sooner.', { nightCoins: 3, giftSpeed: 1.2 }],
+].map(([key, name, slot, palette, trait, geneName, icon, desc, effect]) => [
+  key, name, 'Twice-weekly relay', `Open during the ${slot} relay window — claim it before the baton passes.`, palette, trait, geneName, icon, desc, effect,
+]);
 
 function installRotatingVaultSecrets(meta) {
   if (!meta || meta.vault_jan) return;
+  /* Every def is one shape: [key, name, title, clue, palette, trait, gene,
+     icon, desc, effect]. VAULT_WEEK_DEFS normalizes its rows to it when built. */
   const install = (def, window) => {
-    /* Monthly defs are [key, name, title, clue, palette, trait, gene, icon, desc, effect].
-       Weekly defs are one field shorter: they carry their window label instead of a
-       title and clue. Destructuring both shapes the same way fed the window string
-       into the palette slot and the trait into the palette, so every relay got
-       single-letter colours ("T", "w", "i", "l") and rendered nearly black. */
-    const [key, name, ...rest] = def;
-    const fields = window.kind === 'week'
-      ? {
-        title: 'Twice-weekly relay',
-        clue: `Open during the ${rest[0]} relay window — claim it before the baton passes.`,
-        palette: rest[1],
-        trait: rest[2],
-        geneName: rest[3],
-        icon: rest[4],
-        desc: rest[5],
-        effect: rest[6],
-      }
-      : {
-        title: rest[0],
-        clue: rest[1],
-        palette: rest[2],
-        trait: rest[3],
-        geneName: rest[4],
-        icon: rest[5],
-        desc: rest[6],
-        effect: rest[7],
-      };
-    const { title, clue, palette, trait, geneName, icon, desc, effect } = fields;
+    const [key, name, title, clue, palette, trait, geneName, icon, desc, effect] = def;
     meta[key] = {
       name,
       title,
@@ -80,12 +85,16 @@ function installRotatingVaultSecrets(meta) {
     };
   };
   VAULT_MONTH_DEFS.forEach((def, month) => install(def, { kind: 'month', month }));
+  VAULT_MONTH_EXTRA_DEFS.forEach((def, month) => install(def, { kind: 'month', month }));
   VAULT_WEEK_DEFS.forEach((def, cycle) => install(def, { kind: 'week', cycle }));
 }
 
 const VAULT_MONTHLY_KEYS = VAULT_MONTH_DEFS.map((def) => def[0]);
+/* The second door of each month. Both are open in their own month; the first
+   set stays the headline keeper and the one the label names. */
+const VAULT_MONTH_EXTRA_KEYS = VAULT_MONTH_EXTRA_DEFS.map((def) => def[0]);
 const VAULT_WEEKLY_KEYS = VAULT_WEEK_DEFS.map((def) => def[0]);
-const VAULT_ROTATION_KEYS = [...VAULT_MONTHLY_KEYS, ...VAULT_WEEKLY_KEYS];
+const VAULT_ROTATION_KEYS = [...VAULT_MONTHLY_KEYS, ...VAULT_MONTH_EXTRA_KEYS, ...VAULT_WEEKLY_KEYS];
 
 function vaultCalendar(date = new Date()) {
   const yearStart = new Date(date.getFullYear(), 0, 1);
@@ -114,25 +123,42 @@ function vaultOpen(key, date = new Date()) {
   return false;
 }
 
+/* When a closed relay next opens. Cycles advance by two per week and alternate
+   halves, so the offset from the current cycle gives the week and the day; on
+   Thursday–Sunday this week's Monday slot is already gone. */
+function vaultNextRelay(cal, key) {
+  const total = VAULT_WEEKLY_KEYS.length;
+  const offset = (VAULT_WEEKLY_KEYS.indexOf(key) - cal.base + total) % total;
+  const weeks = cal.slot === 1 && offset === 0 ? total / 2 : Math.floor(offset / 2);
+  return { weeks, day: offset % 2 === 0 ? 'Monday' : 'Thursday' };
+}
+
 function vaultWindowLabel(key, date = new Date()) {
   const meta = typeof SECRET_SPECIES_META !== 'undefined' ? SECRET_SPECIES_META[key] : null;
   if (!meta || !meta.vaultWindow) return 'Progress secret';
   const cal = vaultCalendar(date);
   if (meta.vaultWindow.kind === 'month') {
     const month = VAULT_MONTH_NAMES[meta.vaultWindow.month];
-    return vaultOpen(key, date) ? `Open now · ${month} window` : `Opens in ${month}`;
+    if (vaultOpen(key, date)) {
+      const lastDay = new Date(date.getFullYear(), cal.month + 1, 0).getDate();
+      return `Open now · closes ${lastDay} ${month.slice(0, 3)}`;
+    }
+    const year = meta.vaultWindow.month < cal.month ? date.getFullYear() + 1 : date.getFullYear();
+    return `Opens 1 ${month.slice(0, 3)} ${year}`;
   }
   if (vaultOpen(key, date)) return `Open now · ${cal.slotWindow} window`;
-  return 'Returns in a future weekly window';
+  const next = vaultNextRelay(cal, key);
+  const when = next.weeks === 0 ? `this ${next.day}`
+    : next.weeks === 1 ? `next ${next.day}`
+      : `in ${next.weeks} weeks (${next.day})`;
+  return `Opens ${when} · ${meta.name}`;
 }
 
 function currentVaultKeys(date = new Date()) {
   const cal = vaultCalendar(date);
   return {
     calendar: cal,
-    monthly: VAULT_MONTHLY_KEYS[cal.month],
-    weekly: VAULT_WEEKLY_KEYS[cal.activeCycle],
-    open: [VAULT_MONTHLY_KEYS[cal.month], VAULT_WEEKLY_KEYS[cal.activeCycle]],
-    label: `${cal.monthName} monthly keeper · ${cal.slotWindow} relay`,
+    open: [VAULT_MONTHLY_KEYS[cal.month], VAULT_MONTH_EXTRA_KEYS[cal.month], VAULT_WEEKLY_KEYS[cal.activeCycle]].filter(Boolean),
+    label: `${cal.monthName} monthly keepers · ${cal.slotWindow} relay`,
   };
 }

@@ -211,7 +211,11 @@ def _devtools_port(profile, deadline):
     path = Path(profile) / 'DevToolsActivePort'
     while time.time() < deadline:
         if path.is_file():
-            lines = path.read_text(encoding='utf-8').splitlines()
+            try:
+                lines = path.read_text(encoding='utf-8').splitlines()
+            except OSError:
+                # Chrome can still hold the file open while it writes it.
+                lines = []
             if lines and lines[0].strip().isdigit():
                 return int(lines[0].strip())
         time.sleep(0.05)
@@ -232,7 +236,7 @@ def _page_socket_url(port, deadline):
     return None
 
 
-def run_realtime(url, label, timeout):
+def run_realtime(url, label, timeout, emulate_media=None, viewport=None):
     """Run the page on the wall clock and return (result, error).
 
     The DOM dump driver returns as soon as the virtual-time budget is spent, so
@@ -278,6 +282,18 @@ def run_realtime(url, label, timeout):
                 return None, 'the browser exposed no page target'
             client = DevToolsSocket(socket_url)
             client.call('Page.enable')
+            if viewport:
+                width, height = viewport
+                client.call('Emulation.setDeviceMetricsOverride', {
+                    'width': width, 'height': height, 'deviceScaleFactor': 1, 'mobile': False,
+                })
+            # Media features must be in place before the document boots, because
+            # a page reads them once (the splash picks its duration at show time).
+            # Pass a sequence of (name, value) pairs, even for one feature.
+            if emulate_media:
+                client.call('Emulation.setEmulatedMedia', {
+                    'features': [{'name': name, 'value': value} for name, value in emulate_media],
+                })
             client.call('Page.navigate', {'url': url})
             # Pages publish on #out or on <html>; look in both so a page that
             # only stamps documentElement still reports here.
@@ -320,7 +336,7 @@ def run_realtime(url, label, timeout):
                 pass
 
 
-def main(page, label, default_timeout=90, virtual_time_budget=45000, realtime=False):
+def main(page, label, default_timeout=90, virtual_time_budget=45000, realtime=False, emulate_media=None, viewport=None):
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     if hasattr(sys.stderr, 'reconfigure'):
@@ -341,7 +357,7 @@ def main(page, label, default_timeout=90, virtual_time_budget=45000, realtime=Fa
         url = f'http://127.0.0.1:{port}{page}'
 
         if realtime:
-            result, error = run_realtime(url, label, args.timeout)
+            result, error = run_realtime(url, label, args.timeout, emulate_media=emulate_media, viewport=viewport)
             httpd.shutdown()
             if not result:
                 print(f'FAIL {label} produced no result ({error})', file=sys.stderr)

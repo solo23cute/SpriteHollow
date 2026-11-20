@@ -59,9 +59,12 @@ The activity shows Android's own starting window first (`@drawable/
  splash_background`: the app mark over the brand gradient), then draws a native
 splash (`MainActivity.buildSplash`) and only creates the WebView after that
 splash frame is up, so the WebView's first paint cannot hold the launch behind a
-blank window. The splash stays until the page calls `HollowSplash.ready()` (from
-`src/boot-budget.js`, once the first app frame is committed), with a 9 s native
-fallback for a page that never gets there. Two extra marks come from
+blank window. The splash stays until the page calls `HollowSplash.ready()`: the
+title screen releases it on its first painted frame, and `src/boot-budget.js`
+calls it again once the first app frame is committed. At 9 s the shell stops
+waiting for a paint and keeps the branded splash up, revealing a slow-boot
+status line instead of fading to the WebView's unpainted surface; a later
+`ready()` still dismisses it normally. Two extra marks come from
 `SpriteHollowStartup` in logcat, both relative to `wm_create_activity`:
 
 - **Perceived startup** (`splash_drawn_ms`): `splash-drawn`, the first frame the
@@ -76,13 +79,12 @@ graded: a splash can always be drawn a frame sooner, and the hand-off is only as
 fast as the page's first frame.
 
 Nothing optional runs before that first committed frame. The notification
-permission prompt moved out of `onCreate` to 4.5 s after the hand-off (a system
-dialog during launch both delays the frame and takes focus from an app the
-player has not seen yet), the TTS engine is bound on the first utterance
-instead of in `startWebView`, `Voice.init()` runs from the boot budget's idle
-queue, and the induction tour still waits on the same queue. Firebase is not
-started at boot at all: `src/cloud-sync.js` loads its SDK on the first cloud
-sign-in or sync.
+permission prompt is not tied to launch at all: it is requested once after the
+first interaction on the Home or Play screen, so it cannot cover the title or
+first screen. The TTS engine is bound on the first utterance instead of in
+`startWebView`, `Voice.init()` runs from the boot budget's idle queue, and the
+induction tour still waits on the same queue. Firebase is not started at boot
+at all: `src/cloud-sync.js` loads its SDK on the first cloud sign-in or sync.
 
 ## Release gate in `release.sh`
 

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Save slots harness</title>
+</head>
+<body>
+  <p>Harness for the save-slot module. The parent test page drives it.</p>
+  <script src="src/save-slots.js?v=1"></script>
+  <script>
+    /* Only what the slot module reads at call time. The real game supplies
+       these from state.js, save-integrity.js and coin-bank.js. */
+    window.state = {
+      v: 2,
+      started: true,
+      createdAt: 1,
+      savedAt: 10,
+      hollowName: 'Old Hollow',
+      coins: 500,
+      activeId: 'old-1',
+      theme: { scene: 'grove' },
+      sprites: [
+        { id: 'old-1', name: 'Pip', element: 'normal', stage: 'baby', level: 4, xp: 0, bond: 50, hatch: 100, born: 1 },
+      ],
+    };
+    window.freshState = function () {
+      return {
+        v: 2, started: false, createdAt: 2, hollowName: 'Mosslight Hollow',
+        coins: 215, activeId: null, theme: { scene: 'grove' }, sprites: [],
+      };
+    };
+    window.saveStorageString = function (source) { return JSON.stringify(source || window.state); };
+    window.SAVE_KEY = 'sprite-hollow.save.v2';
+    window.SaveIntegrity = {
+      createRestorePoint: function () { return null; },
+      makeRoom: function () { return false; },
+    };
+    window.CoinBank = {
+      clear: function () { localStorage.removeItem('sprite-hollow.coin-bank.v1'); },
+    };
+    window.savesLocked = function () { return window.__savesLocked === true; };
+    window.setSaveBlocked = function (reason, message) {
+      window.__saveBlocked = reason + ': ' + message;
+    };
+    window.clearSaveBlocked = function () { window.__saveBlocked = ''; };
+    window.lockSaves = function () {
+      window.__savesLocked = true;
+      localStorage.setItem('test.saves-locked', '1');
+    };
+    window.esc = function (value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+    window.__harnessReady = true;
+  </script>
+</body>
+</html>

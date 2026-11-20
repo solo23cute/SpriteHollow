@@ -5,7 +5,7 @@ const SUMMON_PITY_LIMIT = 40;
 const SUMMON_JACKPOT_TIERS = ['secret', 'celestial', 'creator'];
 const SUMMON_RARITY_ORDER = typeof RARITY_LADDER !== 'undefined'
   ? RARITY_LADDER
-  : (typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER : ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'secret', 'divine', 'celestial', 'creator']);
+  : (typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER : []);
 
 const SUMMON_ELEMENT_PORTALS = [
   { icon: '🔥', color: '#ff8a3a' }, { icon: '💧', color: '#58b8ff' },
@@ -13,7 +13,7 @@ const SUMMON_ELEMENT_PORTALS = [
   { icon: '❄️', color: '#8fe3ff' }, { icon: '🌪️', color: '#b8f0e8' },
   { icon: '🪨', color: '#c49b6b' }, { icon: '☠️', color: '#b18cff' },
   { icon: '⚙️', color: '#c9d2de' }, { icon: '💎', color: '#ff8fd6' },
-  { icon: '☀️', color: '#fff4c4' }, { icon: '🌑', color: '#8b7bff' },
+  { icon: '☀️', color: '#fff4c4' }, { icon: '🌑', color: BRAND.accent },
   { icon: '🫧', color: '#8fe3ff' }, { icon: '🍬', color: '#ff8fd6' },
 ];
 
@@ -120,7 +120,7 @@ const SUMMON_BANNERS = [
     key: 'frost', group: 'event', world: true, count: 10, min: 'rare', price: 0, gen: 2, mutation: 0.24,
     elements: ['ice', 'wind', 'crystal'], color: '#8fe3ff', color2: '#d7f6ff',
     portal: '🧊',
-    portals: [{ icon: '❄️', color: '#8fe3ff' }, { icon: '🌪️', color: '#b8f0e8' }, { icon: '💎', color: '#ff8fd6' }, { icon: '🌑', color: '#8b7bff' }],
+    portals: [{ icon: '❄️', color: '#8fe3ff' }, { icon: '🌪️', color: '#b8f0e8' }, { icon: '💎', color: '#ff8fd6' }, { icon: '🌑', color: BRAND.accent }],
     name: 'Frost Expanse', icon: '❄️',
     subtitle: 'World gate · Ice, wind and crystal eggs', blurb: 'A frozen world cracks open at the edge of the sky. Ten bright shells drift through.',
     phases: ['The frozen sky splits.', 'Four cold portals breathe out.', 'Bright shells drift on the wind.', 'The expanse settles around a new friend.'],
@@ -749,10 +749,10 @@ function showSummonResults(run) {
   const specialCount = ordered.filter(specialOf).length;
   const filters = results.length > 1
     ? `<div class="summon-result-filters" data-summon-filters>
-        <button type="button" class="summon-filter is-active" data-summon-filter="all" style="--rarity:#ffd166">All ${results.length}</button>
+        <button type="button" class="summon-filter is-active" data-summon-filter="all" style="--rarity:var(--gold)">All ${results.length}</button>
         ${newCount ? `<button type="button" class="summon-filter" data-summon-filter="new" style="--rarity:#6fd6ff">New ${newCount}</button>` : ''}
         ${present.map((key) => `<button type="button" class="summon-filter" data-summon-filter="${key}" style="--rarity:${TYPE_EGG_RARITIES[key]?.color || '#fff'}">${esc(summonRarityName(key))} ${counts[key]}</button>`).join('')}
-        ${specialCount ? `<button type="button" class="summon-filter" data-summon-filter="special" style="--rarity:#ffd166">Special ${specialCount}</button>` : ''}
+        ${specialCount ? `<button type="button" class="summon-filter" data-summon-filter="special" style="--rarity:var(--gold)">Special ${specialCount}</button>` : ''}
       </div>`
     : '';
   const statsPanel = isBig
@@ -761,7 +761,7 @@ function showSummonResults(run) {
         <div class="summon-stats-grid">
           <div style="--rarity:#6fd6ff"><span>New species</span><b>${newCount}</b></div>
           ${present.map((key) => `<div style="--rarity:${TYPE_EGG_RARITIES[key]?.color || '#fff'}"><span>${esc(summonRarityName(key))}</span><b>${counts[key]}</b></div>`).join('')}
-          ${specialCount ? `<div style="--rarity:#ffd166"><span>Special</span><b>${specialCount}</b></div>` : ''}
+          ${specialCount ? `<div style="--rarity:var(--gold)"><span>Special</span><b>${specialCount}</b></div>` : ''}
         </div>
       </details>`
     : '';
@@ -812,7 +812,7 @@ function showSummonResults(run) {
     ${isSingle ? '' : `<div class="summon-result-highlight" style="--rarity:${topTier.color};--rarity-gradient:${topTier.gradient || topTier.color}">
       <span class="srh-icon">${topTier.icon}</span>
       <span><small>Best this pull</small><b>${esc(topTier.name)}</b><span>${top ? esc(displayName(top)) : ''}</span></span>
-      ${run.pity ? '<span class="chip" style="border-color:#ffd166">🎰 Pity broken</span>' : ''}
+      ${run.pity ? '<span class="chip" style="border-color:var(--gold)">🎰 Pity broken</span>' : ''}
     </div>
     <div class="summon-result-chips">${summary}</div>
     ${filters}

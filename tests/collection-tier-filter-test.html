@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Collection tier filter and ladder</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Collection tier filter and ladder',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 800,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 3, merges: 0, games: 0 },
+        activeId: 'tier-bug',
+        sprites: [
+          {
+            id: 'tier-bug', name: 'Floofleaf', element: 'bug', stage: 'adult', breed: 'puff',
+            level: 22, xp: 0, gen: 0, hatch: 100, born: 1,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          },
+          {
+            id: 'tier-shadow', name: 'Duskmoth', element: 'shadow', stage: 'adult', breed: 'puff',
+            level: 12, xp: 0, gen: 0, hatch: 100, born: 2,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          },
+          {
+            id: 'tier-king', name: 'Crownmoss', element: 'king', stage: 'adult', breed: 'puff',
+            level: 30, xp: 0, gen: 0, hatch: 100, born: 3,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          },
+          {
+            id: 'tier-rested', name: 'Oldking', element: 'king', stage: 'elderly', breed: 'puff',
+            level: 40, xp: 0, gen: 0, hatch: 100, born: 4, retired: true,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          },
+          {
+            id: 'tier-egg', name: 'Bug Egg', element: 'bug', stage: 'egg', breed: 'puff',
+            level: 0, xp: 0, gen: 0, hatch: 40, born: 5,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          },
+        ],
+      },
+      script: 'collection-tier-filter.test.js',
+      run: 'runCollectionTierFilterTest',
+    });
+  </script>
+</body>
+</html>

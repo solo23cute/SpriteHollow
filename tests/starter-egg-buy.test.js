@@ -23,9 +23,9 @@ const starterText = (node) => (node && node.textContent ? node.textContent.trim(
 const splashCard = () => document.querySelector('[data-starter-key="splash"]');
 const FROZEN_EGG_ID = 'regression-frozen-starter';
 
-/* Keep the hatch out of localStorage until the frame is unloaded. The test
-   then proves the real pagehide/beforeunload close path wrote it, rather than
-   a save forced by the first pass. */
+/* Keep the hatch and adoption out of localStorage until the frame is unloaded.
+   The test then proves the real pagehide/beforeunload close path wrote them,
+   rather than a save forced by the first pass. */
 const starterCancelPendingSave = () => {
   if (typeof saveTimer !== 'undefined' && saveTimer) {
     clearTimeout(saveTimer);
@@ -33,10 +33,10 @@ const starterCancelPendingSave = () => {
   }
 };
 
-/* The visible contract of an owned step: class, label, and no longer buyable. */
-const starterIsOwned = (card) => !!card
-  && card.classList.contains('owned')
-  && starterText(card.querySelector('.starter-state')) === 'Owned'
+/* The visible contract of a collected step: class, label, and no longer buyable. */
+const starterIsCollected = (card) => !!card
+  && card.classList.contains('collected')
+  && starterText(card.querySelector('.starter-state')) === 'Collected'
   && !!card.disabled;
 
 const starterDisplayedPrice = (card) => {
@@ -65,8 +65,8 @@ async function runStarterEggBuyTest() {
     const price = starterDisplayedPrice(card);
     const beforeCoins = state.coins;
 
-    starterCheck('starter card starts unowned with a price',
-      !starterIsOwned(card) && price > 0,
+    starterCheck('starter card starts uncollected with a price',
+      !starterIsCollected(card) && price > 0,
       `${starterText(card.querySelector('.starter-state'))} at ${price}`);
 
     /* The row disables on the first commit, but a double-tap can reach the
@@ -80,8 +80,8 @@ async function runStarterEggBuyTest() {
       `${beforeCoins} -> ${state.coins}, price ${price}`);
     starterCheck('a double tap buys exactly one splash egg', splashEggs.length === 1, String(splashEggs.length));
 
-    const ownedCard = await starterWaitFor(() => (starterIsOwned(splashCard()) ? splashCard() : null), 'owned starter step');
-    starterCheck('starter step reads Owned after purchase', starterIsOwned(ownedCard), starterText(ownedCard.querySelector('.starter-state')));
+    const collectedCard = await starterWaitFor(() => (starterIsCollected(splashCard()) ? splashCard() : null), 'collected starter step');
+    starterCheck('starter step reads Collected after purchase', starterIsCollected(collectedCard), starterText(collectedCard.querySelector('.starter-state')));
 
     /* The purchased breed is random. The Chill Stone warms every breed, so use
        it instead of switching the cold-hatch rule off just for this pass. */
@@ -135,18 +135,68 @@ async function runStarterEggBuyTest() {
 
     document.querySelector('[data-tab="nest"]').click();
     const finalCard = await starterWaitFor(splashCard, 'starter step after hatch');
-    starterCheck('starter step stays Owned after hatching', starterIsOwned(finalCard), starterText(finalCard.querySelector('.starter-state')));
+    starterCheck('starter step stays Collected after hatching', starterIsCollected(finalCard), starterText(finalCard.querySelector('.starter-state')));
 
+    /* A second starter egg hatches but is never adopted. The close path must
+       still save that hatch, keep the first adopted sprite active, and persist
+       the second purchase and wallet. */
+    const secondCard = await starterWaitFor(
+      () => document.querySelector('[data-type-starter] .starter-card.next:not([disabled])'),
+      'second starter step',
+    );
+    const secondKey = secondCard.dataset.starterKey;
+    const secondPrice = starterDisplayedPrice(secondCard);
+    const coinsBeforeSecond = state.coins;
+    secondCard.click();
+    const secondEgg = await starterWaitFor(
+      () => state.sprites.find((sprite) => sprite.stage === 'egg' && sprite.element === secondKey),
+      'second starter egg',
+    );
+    const secondId = secondEgg.id;
+    starterCheck('the second starter charges its listed price',
+      state.coins === coinsBeforeSecond - secondPrice,
+      `${coinsBeforeSecond} - ${secondPrice} -> ${state.coins}`);
+    let secondTaps = 0;
+    while (findSprite(secondId).hatch < 100) {
+      const warmButton = document.querySelector('.overlay.center .modal [data-warm]');
+      if (!warmButton) throw new Error('warming control disappeared before the second egg was ready');
+      warmButton.click();
+      secondTaps += 1;
+      if (secondTaps > 30) throw new Error(`second egg reached only ${findSprite(secondId).hatch}% in 30 taps`);
+      await starterSleep(20);
+    }
+    const secondHatchButton = await starterWaitFor(
+      () => document.querySelector('.overlay.center .modal [data-hatch]:not([disabled])'),
+      'second hatch button',
+    );
+    secondHatchButton.click();
     starterCancelPendingSave();
+    const secondHatched = await starterWaitFor(
+      () => (findSprite(secondId).stage !== 'egg' ? findSprite(secondId) : null),
+      'second hatch',
+    );
+    starterCheck('a second starter hatches without being adopted',
+      secondHatched.stage !== 'egg' && state.activeId === eggId,
+      `${secondHatched.stage} · active ${state.activeId === eggId ? 'splash' : state.activeId}`);
+
+    /* No queued debounce and no saved sprite means the reload below is the
+       first write, so only the real close path can persist these hatches. */
+    const pendingSave = typeof saveTimer !== 'undefined' && !!saveTimer;
     const savedBeforeReload = JSON.parse(localStorage.getItem('sprite-hollow.save.v2') || '{}');
     const spriteBeforeReload = (savedBeforeReload.sprites || []).find((entry) => entry.id === eggId);
-    starterCheck('the hatch is not saved before the close path',
-      !spriteBeforeReload || spriteBeforeReload.stage === 'egg',
-      spriteBeforeReload ? spriteBeforeReload.stage : 'no saved sprite yet');
+    const secondBeforeReload = (savedBeforeReload.sprites || []).find((entry) => entry.id === secondId);
+    starterCheck('the hatches are not saved before the close path',
+      !pendingSave
+        && (!spriteBeforeReload || spriteBeforeReload.stage === 'egg')
+        && !secondBeforeReload,
+      `${pendingSave ? 'save pending' : 'no save pending'} · ${spriteBeforeReload ? spriteBeforeReload.stage : 'no saved sprite yet'} · second ${secondBeforeReload ? secondBeforeReload.stage : 'absent'}`);
 
     snapshot = {
       spriteId: eggId,
       name: findSprite(eggId).name,
+      secondId,
+      secondKey,
+      coins: state.coins,
       sprites: state.sprites.length,
       hatches: Number(state.stats.hatches) || 0,
     };
@@ -170,6 +220,16 @@ async function runStarterEggPersistenceTest(snapshot) {
     starterCheck('the adopted name survives the reload',
       !!sprite && sprite.name === snapshot.name,
       `${snapshot.name} -> ${sprite ? sprite.name : 'missing'}`);
+    const secondSprite = findSprite(snapshot.secondId);
+    starterCheck('a hatch saved without adopting survives the reload',
+      !!secondSprite && secondSprite.stage !== 'egg' && secondSprite.hatch === 100,
+      secondSprite ? `${secondSprite.stage} at ${secondSprite.hatch}%` : 'missing');
+    starterCheck('closing before Adopt leaves the adopted sprite active',
+      state.activeId === snapshot.spriteId && !!secondSprite && secondSprite.stage !== 'egg',
+      `active ${state.activeId} · second ${secondSprite ? secondSprite.stage : 'missing'}`);
+    starterCheck('the wallet survives the reload',
+      state.coins === snapshot.coins,
+      `${snapshot.coins} -> ${state.coins}`);
 
     starterCheck('the adopted sprite is still active after reload',
       state.activeId === snapshot.spriteId,
@@ -188,7 +248,39 @@ async function runStarterEggPersistenceTest(snapshot) {
 
     document.querySelector('[data-tab="nest"]').click();
     const card = await starterWaitFor(splashCard, 'starter step after reload');
-    starterCheck('starter step is still Owned after reload', starterIsOwned(card), starterText(card.querySelector('.starter-state')));
+    starterCheck('starter step is still Collected after reload', starterIsCollected(card), starterText(card.querySelector('.starter-state')));
+    const secondStep = await starterWaitFor(
+      () => document.querySelector(`[data-starter-key="${snapshot.secondKey}"]`),
+      'second starter step after reload',
+    );
+    starterCheck('the second starter step reads Collected after the reload',
+      starterIsCollected(secondStep), starterText(secondStep.querySelector('.starter-state')));
+
+    /* With an empty wallet the card must disable itself and charge nothing. */
+    const uncollectedCard = [...document.querySelectorAll('[data-type-starter] [data-starter-key]')]
+      .find((button) => !button.classList.contains('collected'));
+    if (!uncollectedCard) throw new Error('no uncollected starter step for the affordability check');
+    const uncollectedKey = uncollectedCard.dataset.starterKey;
+    const uncollectedPrice = starterDisplayedPrice(uncollectedCard);
+    const eggsBeforeUnaffordable = state.sprites.filter((entry) => entry.element === uncollectedKey && entry.stage === 'egg').length;
+    const coinsBeforeUnaffordable = state.coins;
+    state.coins = 0;
+    commit('starter-affordability-test');
+    const unaffordable = await starterWaitFor(() => {
+      const button = document.querySelector(`[data-starter-key="${uncollectedKey}"]`);
+      return button && button.disabled ? button : null;
+    }, 'unaffordable starter step');
+    unaffordable.click();
+    await starterSleep(20);
+    const eggsAfterUnaffordable = state.sprites.filter((entry) => entry.element === uncollectedKey && entry.stage === 'egg').length;
+    starterCheck('an unaffordable starter step is disabled and cannot charge',
+      unaffordable.disabled
+        && starterText(unaffordable.querySelector('.starter-state')) === `Need ${uncollectedPrice}`
+        && state.coins === 0
+        && eggsAfterUnaffordable === eggsBeforeUnaffordable,
+      `${uncollectedKey} at ${uncollectedPrice} · ${state.coins} coins`);
+    state.coins = coinsBeforeUnaffordable;
+    commit('starter-affordability-restore');
     starterCheck('hatch count survives the reload',
       (Number(state.stats.hatches) || 0) === snapshot.hatches,
       `${snapshot.hatches} -> ${state.stats.hatches}`);
@@ -211,7 +303,6 @@ async function runStarterEggPersistenceTest(snapshot) {
     const savedBeforeHide = savedName();
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));
-    await starterSleep(20);
     const savedAfterHide = savedName();
     delete document.hidden;
     document.dispatchEvent(new Event('visibilitychange'));

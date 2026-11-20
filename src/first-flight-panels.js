@@ -144,29 +144,33 @@ function flightRewardHTML(progress) {
   </div>`;
 }
 
-function openFlightSheet() {
+/* `guide` opens the same sheet from the induction tour, which runs after a
+   replay too. A replay can no longer be eligible, so the guide shows every
+   step and drops the skip/claim-only affordances instead of refusing to open. */
+function openFlightSheet({ guide = false } = {}) {
   const progress = flightPanelProgress();
-  if (!progress || !progress.visible) return { close() {} };
-  const revealed = FirstFlight.revealedSteps(progress);
+  if (!progress) return { close() {} };
+  if (!progress.visible && !guide) return { close() {} };
+  const revealed = guide ? progress.steps : FirstFlight.revealedSteps(progress);
   const locked = progress.steps.length - revealed.length;
   const body = `
     <div class="flight-head">
-      <p class="flight-sub">Your first session, one step at a time. Steps unlock as you finish them.</p>
+      <p class="flight-sub">${guide ? 'The guided first session, all seven steps. The Hollow card keeps your place.' : 'Your first session, one step at a time. Steps unlock as you finish them.'}</p>
       ${flightRailHTML(progress)}
     </div>
     <div class="flight-steps">${revealed.map((step) => flightStepRowHTML(step, progress)).join('')}</div>
     ${locked > 0 ? `<p class="flight-locked">${locked} more step${locked === 1 ? '' : 's'} unlock as you go.</p>` : ''}
-    ${progress.done ? flightRewardHTML(progress) : ''}
+    ${progress.done && progress.visible ? flightRewardHTML(progress) : ''}
     <div class="between" style="margin-top:12px">
       <div class="row" style="gap:6px;flex-wrap:wrap">
-        <button class="btn btn-ghost btn-sm" data-flight-skip ${progress.done ? 'hidden' : ''}>Skip First Flight</button>
-        <button class="btn btn-ghost btn-sm" data-flight-funnel>Funnel debug</button>
+        ${guide ? '' : `<button class="btn btn-ghost btn-sm" data-flight-skip ${progress.done ? 'hidden' : ''}>Skip First Flight</button>
+        <button class="btn btn-ghost btn-sm" data-flight-funnel>Funnel debug</button>`}
       </div>
       <span class="tiny muted">${progress.done ? 'Flight complete' : `Step ${Math.min(progress.nextIndex + 1, progress.steps.length)} of ${progress.steps.length}`}</span>
     </div>`;
   return openSheet({
     title: 'First Flight',
-    sub: progress.started ? `${progress.completed} of ${progress.total} steps done` : 'A short guided start',
+    sub: guide ? 'Every step, in one place' : progress.started ? `${progress.completed} of ${progress.total} steps done` : 'A short guided start',
     body,
     onMount: (root, close) => {
       root.querySelector('[data-flight-skip]')?.addEventListener('click', () => {

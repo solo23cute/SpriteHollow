@@ -5,25 +5,287 @@
    until showBootLoading() is called. Load it before the app bundle so main.js
    finds the hook.
 
-   One way in: Play. Escape leaves from anywhere, including before the bar is
-   full. At 100% the copy clears, so the screen is only the crest, title, bar
-   and the button. */
+   One way in: Play. Escape leaves from anywhere, including while the copy is
+   still loading. At readiness the copy clears, the puffle perks up once, and the
+   button enables, so the screen is the logo cluster and the button, with the
+   painted plate (or the vector scene) behind them. */
 
 (function () {
   'use strict';
 
   const PACK = { crystal: '#7c5cff', glow: '#5ce1e6', gold: '#ffd166' };
+  /* The entry frame changes with the local day and the part of the day. Each
+     weekday owns the first colour; dawn, day, dusk and night own the second
+     and the glow, so the same Tuesday looks different at breakfast and at
+     night. Kept here because the splash paints before the app bundle loads. */
+  const FRAME_DAYS = [
+    { key: 'sun', name: 'Sunday', a: '#ffd166' },
+    { key: 'mon', name: 'Monday', a: '#a78bfa' },
+    { key: 'tue', name: 'Tuesday', a: '#5ce1e6' },
+    { key: 'wed', name: 'Wednesday', a: '#86efac' },
+    { key: 'thu', name: 'Thursday', a: '#ff9f43' },
+    { key: 'fri', name: 'Friday', a: '#ff7ac8' },
+    { key: 'sat', name: 'Saturday', a: '#6c8bff' },
+  ];
+  const FRAME_PHASES = {
+    dawn: { name: 'dawn', a: '#ffb07a', c: '#ffe4b5' },
+    day: { name: 'day', a: '#ffe08a', c: '#ffffff' },
+    dusk: { name: 'dusk', a: '#c084fc', c: '#ff7a9c' },
+    night: { name: 'night', a: '#5ce1e6', c: '#6c8bff' },
+  };
+  const FRAME_MOTIONS = {
+    sweep: { name: 'Sweep' },
+    breathe: { name: 'Glow' },
+    pulse: { name: 'Pulse' },
+    still: { name: 'Still' },
+  };
+  const FRAME_MOTION_KEYS = Object.keys(FRAME_MOTIONS);
+  const FRAME_DEFAULTS = {
+    mode: 'daily',
+    a: '#ff9f43',
+    b: '#5ce1e6',
+    c: '#6c8bff',
+    entry: 'sweep',
+    loading: 'sweep',
+    menu: 'sweep',
+  };
+  const FRAME_HEX = /^#[0-9a-f]{6}$/i;
+  const frameHex = (value, fallback) => (FRAME_HEX.test(String(value || '')) ? String(value).toLowerCase() : fallback);
+  const frameMotion = (value) => (FRAME_MOTION_KEYS.includes(value) ? value : 'sweep');
+
+  /* The frame settings live in the same save as the rest of the Studio theme.
+     They are read here because the splash paints before the app can install a
+     second copy of these defaults. */
+  function frameSettings() {
+    const saved = typeof state !== 'undefined' && state.theme && state.theme.frame
+      && typeof state.theme.frame === 'object' ? state.theme.frame : {};
+    return {
+      mode: saved.mode === 'custom' ? 'custom' : 'daily',
+      a: frameHex(saved.a, FRAME_DEFAULTS.a),
+      b: frameHex(saved.b, FRAME_DEFAULTS.b),
+      c: frameHex(saved.c, FRAME_DEFAULTS.c),
+      entry: frameMotion(saved.entry),
+      loading: frameMotion(saved.loading),
+      menu: frameMotion(saved.menu),
+    };
+  }
   const LOAD_LINES = [
     'Waking the Hollow…',
     'Lighting the crystal lanterns…',
     'Calling the puffles home…',
   ];
+  /* What a keeper does inside the Hollow: the task list (TASK_POOL) and the
+     care dock's own actions, in the order the loading screen shows them. The
+     splash runs before that script, so this is the fallback copy; the app hands
+     the splash the live list at boot, and the title contract test rebuilds both
+     from src/data.js and src/screens/loading.js so they cannot drift. */
+  const DO_LINES = [
+    { icon: '🐣', label: 'Hatch an egg' },
+    { icon: '🍓', label: 'Serve 3 snacks' },
+    { icon: '🤲', label: 'Rub Belly' },
+    { icon: '🎮', label: 'Play a sprite game' },
+    { icon: '🎾', label: 'Throw Ball' },
+    { icon: '🧤', label: 'Play Catch' },
+    { icon: '🥾', label: 'Walk' },
+    { icon: '💛', label: 'Pet your sprites' },
+    { icon: '😴', label: 'Nap' },
+    { icon: '🛏️', label: 'Bed' },
+    { icon: '💬', label: 'Talk' },
+    { icon: '🧬', label: 'Merge two sprites' },
+    { icon: '🫧', label: 'Give a bubble bath' },
+  ];
+  /* The four things the Hollow is for. The loading card carries the same row,
+     painted from this list through the scene object exported below, so the
+     splash names the game's shape and neither screen owns a second copy. */
+  const ACTIVITIES = [
+    { icon: '🏡', label: 'Care' },
+    { icon: '🎮', label: 'Play' },
+    { icon: '🥚', label: 'Hatch' },
+    { icon: '✨', label: 'Summon' },
+  ];
+  /* One action per beat while the Hollow wakes. */
+  const DO_BEAT_MS = 900;
   const NAV_ICONS = ['ui-home', 'ui-codex', 'ui-adventure', 'ui-evolution', 'ui-summon', 'ui-shop'];
   const ICON_SHEET = 'assets/void-crystal/void-crystal-icons.svg';
+  /* The painted title plate. Drop a file in beside this script under one of
+     the names below and it replaces the vector scene; if none of them loads,
+     the vector scene stays. No code change, no config.
+
+     The most specific name wins: a seasonal orientation plate, the seasonal
+     plate, the orientation plate, then the base plate. The winning file is
+     remembered, so later boots ask for it first instead of re-probing every
+     candidate. */
+  const PLATE_DIR = 'assets/title-screen/';
+  const PLATE_EXTS = ['webp', 'jpg', 'png'];
+  const PLATE_MEMORY = 'sh-title-plate';
+  const PLATE_MANIFEST = PLATE_DIR + 'key-art.manifest.json';
+
+  /* One puffle for startup: the transparent art from the launcher icon, so the
+     native splash, app icon and title all show the same character. The active
+     starter belongs to the Hollow; first boot must not swap it in here. The
+     drawn crest stays as the fallback if the image cannot load. */
+  const MASCOT_SRC = 'assets/title-screen/puffle-mascot.png?v=2';
+  function mascotMarkup() {
+    return `<img class="sh-title__puffle" data-title-mascot src="${MASCOT_SRC}"
+      alt="" width="384" height="384" decoding="async" fetchpriority="high">`;
+  }
+
+  function framePhaseKey(date) {
+    /* The app's own phase accounts for the season's daylight length; the
+       splash may run before it is defined, so keep a plain clock fallback. */
+    if (typeof timePhase === 'function') {
+      try { return timePhase(date).key; } catch (e) { /* use the clock fallback */ }
+    }
+    const hour = date.getHours();
+    if (hour >= 5 && hour < 8) return 'dawn';
+    if (hour >= 8 && hour < 18) return 'day';
+    if (hour >= 18 && hour < 21) return 'dusk';
+    return 'night';
+  }
+
+  function dailyFrame(date = new Date()) {
+    const settings = frameSettings();
+    if (settings.mode === 'custom') {
+      return {
+        id: 'custom',
+        dayName: 'Custom',
+        phase: 'custom',
+        a: settings.a,
+        b: settings.b,
+        c: settings.c,
+      };
+    }
+    const day = FRAME_DAYS[date.getDay()] || FRAME_DAYS[0];
+    const phaseKey = framePhaseKey(date);
+    const phase = FRAME_PHASES[phaseKey] || FRAME_PHASES.day;
+    return {
+      id: `${day.key}-${phaseKey}`,
+      dayName: day.name,
+      phase: phase.name,
+      a: day.a,
+      b: phase.a,
+      c: phase.c,
+    };
+  }
+
+  function frameMotionFor(kind) {
+    const settings = frameSettings();
+    return frameMotion(settings[kind] || 'sweep');
+  }
+
+  function applyDailyFrame(root, kind = 'entry') {
+    const frame = dailyFrame();
+    root.dataset.dayframe = frame.id;
+    root.dataset.frameMotion = frameMotionFor(kind);
+    root.style.setProperty('--sh-frame-a', frame.a);
+    root.style.setProperty('--sh-frame-b', frame.b);
+    root.style.setProperty('--sh-frame-c', frame.c);
+    return frame;
+  }
+
+  function dailyFrameEdges() {
+    return `
+      <span class="sh-dayframe__edge sh-dayframe__edge--top"></span>
+      <span class="sh-dayframe__edge sh-dayframe__edge--right"></span>
+      <span class="sh-dayframe__edge sh-dayframe__edge--bottom"></span>
+      <span class="sh-dayframe__edge sh-dayframe__edge--left"></span>`;
+  }
+
+  function dailyFrameMarkup(kind = 'entry', extraClass = '', extraAttrs = '') {
+    return `<div class="sh-dayframe${extraClass ? ` ${extraClass}` : ''}"${extraAttrs ? ` ${extraAttrs}` : ''} data-frame-kind="${kind}" data-frame-motion="${frameMotionFor(kind)}" aria-hidden="true">${dailyFrameEdges()}
+    </div>`;
+  }
+
+  function plateSeason() {
+    const month = new Date().getMonth();
+    if (month === 11 || month <= 1) return 'winter';
+    if (month <= 4) return 'spring';
+    if (month <= 7) return 'summer';
+    return 'autumn';
+  }
+
+  function plateCandidates() {
+    const season = plateSeason();
+    const wide = typeof window !== 'undefined' && window.innerWidth > window.innerHeight;
+    const orientation = wide ? 'wide' : 'tall';
+    const names = [
+      `key-art-${season}-${orientation}`,
+      `key-art-${season}`,
+      `key-art-${orientation}`,
+      'key-art',
+    ];
+    return names.flatMap((name) => PLATE_EXTS.map((ext) => `${PLATE_DIR}${name}.${ext}`));
+  }
+
+  /* The plate is backdrop art, never something the splash must have, so a
+     metered or data-saver connection keeps the vector scene. */
+  function plateAllowed(nav, media) {
+    const connection = nav && (nav.connection || nav.mozConnection || nav.webkitConnection);
+    if (connection && connection.saveData) return false;
+    if (connection && /(^|-)(slow-)?2g$/.test(String(connection.effectiveType || ''))) return false;
+    if (media && media('(prefers-reduced-data: reduce)').matches) return false;
+    return true;
+  }
+
+  function rememberedPlate() {
+    try { return localStorage.getItem(PLATE_MEMORY) || ''; } catch (e) { return ''; }
+  }
+
+  function rememberPlate(src) {
+    try {
+      if (src) localStorage.setItem(PLATE_MEMORY, src);
+      else localStorage.removeItem(PLATE_MEMORY);
+    } catch (e) { /* storage can be unavailable; the probe order still works */ }
+  }
+
+  /* The splash that is currently listening. A second preview must take the
+     keys and timers from the first, or Escape and the safety timer would keep
+     firing into a removed screen. */
+  let dismissActive = null;
+
+  /* The Android shell draws a native splash over the WebView until the page
+     says it has something painted. The title screen is that something, so
+     release it on the title's first frame instead of waiting for the app
+     frame behind it (which would hide the title entirely). */
+  function nativeSplashReady() {
+    try {
+      if (window.HollowSplash && typeof window.HollowSplash.ready === 'function') {
+        window.HollowSplash.ready();
+      }
+    } catch (e) { /* the native splash also has its own timeout */ }
+  }
 
   const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
   ));
+
+  /* The wordmark, in the one form both screens paint: the last word takes the
+     gold `<em>`. The splash and the card each split the title in their own copy
+     of this before; a rule (the gold last word) with two implementations drifts
+     the first time one of them changes. */
+  function wordmark(raw) {
+    const words = String(raw || '').trim().split(/\s+/).filter(Boolean);
+    const last = words.length > 1 ? words.pop() : '';
+    return `${esc(words.join(' '))}${last ? ` <em>${esc(last)}</em>` : ''}`;
+  }
+
+  /* The player's Studio backdrop as values, not markup: the splash paints them
+     as classes and CSS variables on its root, the card as a class and one style
+     string. Computed once here so "custom" cannot mean two things, and so the
+     card cannot keep building a backdrop nobody styles (which is what it did). */
+  function backdropFor(theme) {
+    const mode = (theme && theme.titleBackdrop) || 'theme';
+    const image = mode === 'image' ? String((theme && theme.titleImage) || '') : '';
+    return {
+      mode,
+      image,
+      custom: mode !== 'theme',
+      c1: (theme && theme.titleColor1) || '#1b1740',
+      c2: (theme && theme.titleColor2) || '#0b0a16',
+      angle: Number(theme && theme.titleAngle) || 145,
+      dim: Math.max(0, Math.min(90, Number(theme && theme.titleDim) || 45)) / 100,
+    };
+  }
 
   /* Mascot crest: Royal Hollow Puff, crystal crown, wings, pedestal. */
   const CREST = `
@@ -63,30 +325,94 @@
     <path d="M59 44h42" stroke="${PACK.gold}" stroke-width="2.4" stroke-linecap="round"/>
   </svg>`;
 
-  /* Crystal world tree behind the title. */
+  /* Crystal world tree behind the title. The geometry is declared once: the
+     solid branches and the dashed light that runs along them are two strokes
+     of the same list, so a branch can never be added to only one of them. */
+  const TREE_BRANCHES = [
+    'M200 400V214',
+    'M200 268c-26-10-44-34-52-62',
+    'M200 246c30-12 52-36 60-70',
+    'M158 236c-16-6-30-22-36-40',
+    'M244 226c18-10 30-26 34-46',
+    'M200 214c-18-22-22-48-14-74',
+    'M200 214c20-20 26-46 18-72',
+  ];
+  const branchPaths = () => TREE_BRANCHES.map((d) => `<path d="${d}"/>`).join('');
   const TREE = `
   <svg viewBox="0 0 400 400" aria-hidden="true">
-    <g fill="none" stroke="${PACK.crystal}" stroke-opacity=".55" stroke-width="7" stroke-linecap="round">
-      <path d="M200 400V214"/>
-      <path d="M200 268c-26-10-44-34-52-62"/>
-      <path d="M200 246c30-12 52-36 60-70"/>
-      <path d="M158 236c-16-6-30-22-36-40"/>
-      <path d="M244 226c18-10 30-26 34-46"/>
-      <path d="M200 214c-18-22-22-48-14-74"/>
-      <path d="M200 214c20-20 26-46 18-72"/>
-    </g>
-    <g fill="${PACK.glow}" opacity=".75">
+    <g class="sh-tree-branches" fill="none" stroke="${PACK.crystal}" stroke-opacity=".55" stroke-width="7" stroke-linecap="round">${branchPaths()}</g>
+    <!-- The same branches, dashed: the dashes travel, so light runs up the
+         tree instead of the canopy sitting still behind the copy. -->
+    <g class="sh-tree-flow" fill="none" stroke="${PACK.glow}" stroke-width="3.2" stroke-linecap="round" opacity=".9">${branchPaths()}</g>
+    <g class="sh-tree-leaves" fill="${PACK.glow}" opacity=".75">
       <path d="M148 206l10 20 20 10-20 10-10 20-10-20-20-10 20-10z"/>
       <path d="M252 180l8 16 16 8-16 8-8 16-8-16-16-8 16-8z"/>
       <path d="M200 140l9 18 18 9-18 9-9 18-9-18-18-9 18-9z"/>
       <path d="M124 196l6 12 12 6-12 6-6 12-6-12-12-6 12-6z"/>
       <path d="M276 176l6 12 12 6-12 6-6 12-6-12-12-6 12-6z"/>
     </g>
-    <g fill="${PACK.crystal}" opacity=".45">
+    <g class="sh-tree-crystals" fill="${PACK.crystal}" opacity=".22">
       <path d="M186 262l7 14 14 7-14 7-7 14-7-14-14-7 14-7z"/>
       <path d="M222 268l6 12 12 6-12 6-6 12-6-12-12-6 12-6z"/>
     </g>
   </svg>`;
+
+  /* The grove around the world tree: eight smaller crystal trees at the foot of
+     the scene, so the sky reads as the Hollow at dusk instead of one tree on an
+     empty hill. A tree is a trunk, two branches and a spray of four-point
+     leaves; every tree comes from this list, so another is one line. The card
+     paints this same string, which is why it is exported beside the big tree. */
+  const GROVE_TREES = [
+    { x: 24, h: 84, r: 13 },
+    { x: 58, h: 118, r: 17 },
+    { x: 92, h: 66, r: 10 },
+    { x: 128, h: 94, r: 13 },
+    { x: 272, h: 88, r: 12 },
+    { x: 310, h: 122, r: 17 },
+    { x: 346, h: 70, r: 11 },
+    { x: 380, h: 96, r: 14 },
+  ];
+  /* The four-point crystal leaf, the same diamond the world tree's canopy is
+     built from, so a small tree and the big one are the same material. This has
+     to emit the element, not the path data: a bare `M…z` in the group is a text
+     node, which SVG lays out as nothing — the crowns were invisible on both
+     screens, and the catch-the-light rule had no element to animate. */
+  const spark = (cx, cy, r) => `<path d="M${cx} ${cy - r}l${r} ${r}-${r} ${r}-${r}-${r}z"/>`;
+  const groveTree = (x, { h, r }) => {
+    const top = 152 - h;
+    const trunk = `<path d="M${x} 152V${top + r * 0.6}"/>`
+      + `<path d="M${x} ${152 - h * 0.45}l${-r} ${-r * 0.85}"/>`
+      + `<path d="M${x} ${152 - h * 0.62}l${r * 0.95} ${-r * 0.8}"/>`;
+    const crown = [spark(x, top, r),
+      spark(x - r * 1.3, top + r * 0.9, r * 0.6),
+      spark(x + r * 1.3, top + r * 0.9, r * 0.6),
+      spark(x - r * 0.1, top - r * 1.15, r * 0.45)].join('');
+    return `<g class="sh-grove-tree">`
+      + `<g class="sh-grove-trunks" fill="none" stroke="${PACK.crystal}" stroke-opacity=".62" stroke-width="3.4" stroke-linecap="round">${trunk}</g>`
+      + `<g class="sh-grove-crowns" fill="${PACK.glow}" opacity=".8">${crown}</g>`
+      + `</g>`;
+  };
+  const groveSvg = (width, cls, trees) =>
+    `<svg class="sh-grove ${cls}" viewBox="0 0 ${width} 152" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${trees}</svg>`;
+  /* One copy of the eight reaches only ~600px at the band's cap, so a wide
+     window got a copse under the hero with bare foot either side. Wide screens
+     paint three copies in one 1200-unit svg — built by the same groveTree, so a
+     tree cannot differ between the copies — and hide the near one; a phone
+     hides the wide one. Both ship in the one string the card paints, so the two
+     screens cannot disagree about which treeline they are drawing. */
+  /* Three copies of the same eight, so every window has a treeline that reaches
+     both edges without the crowns changing size: one copy at the cap covers
+     600px, two cover 1200, three 1800. A window picks the largest copy that
+     still fits its width (CSS), and each switch is a width the previous copy
+     has already run out of room at. */
+  const GROVE = groveSvg(400, 'sh-grove--near',
+    GROVE_TREES.map((tree) => groveTree(tree.x, tree)).join(''))
+    + groveSvg(800, 'sh-grove--mid', [0, 1]
+      .map((copy) => GROVE_TREES.map((tree) => groveTree(tree.x + copy * 400, tree)).join(''))
+      .join(''))
+    + groveSvg(1200, 'sh-grove--wide', [0, 1, 2]
+      .map((copy) => GROVE_TREES.map((tree) => groveTree(tree.x + copy * 400, tree)).join(''))
+      .join(''));
 
   const ISLE = `
   <svg viewBox="0 0 120 90" aria-hidden="true">
@@ -122,41 +448,147 @@
       });
   }
 
+  /* Read the build's small plate manifest, then request only files it lists.
+     This keeps the drop-in names and priority order, but an empty folder costs
+     one manifest read instead of twelve 404 probes. The vector scene remains
+     the fallback and the read starts after the first frame so it cannot compete
+     with boot data. */
+  function loadKeyArt(root, layer) {
+    if (!plateAllowed(navigator, window.matchMedia ? window.matchMedia.bind(window) : null)) {
+      root.dataset.plate = 'skipped';
+      layer.remove();
+      return;
+    }
+    const showPlate = (src) => {
+      if (!root.isConnected) return;
+      layer.src = src;
+      layer.decoding = 'async';
+      layer.dataset.plate = src.startsWith(PLATE_DIR) ? src.slice(PLATE_DIR.length) : src;
+      root.dataset.plate = 'art';
+      root.classList.add('has-art');
+      rememberPlate(src);
+    };
+    const settle = () => {
+      root.dataset.plate = 'none';
+      layer.remove();
+    };
+    const remembered = rememberedPlate();
+    const begin = () => {
+      if (!root.isConnected) return;
+      if (typeof fetch !== 'function') {
+        settle();
+        return;
+      }
+      fetch(PLATE_MANIFEST, { cache: 'no-store', priority: 'low' })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (!root.isConnected) return;
+          const available = new Set(Array.isArray(data && data.plates) ? data.plates : []);
+          const queue = [];
+          const seen = new Set();
+          const push = (src) => {
+            if (src && !seen.has(src)) { seen.add(src); queue.push(src); }
+          };
+          if (remembered && available.has(remembered)) push(remembered);
+          else if (remembered) rememberPlate('');
+          plateCandidates().filter((src) => available.has(src)).forEach(push);
+          if (!queue.length) {
+            settle();
+            return;
+          }
+          let next = 0;
+          const tryNext = () => {
+            if (!root.isConnected) return;
+            if (next >= queue.length) {
+              settle();
+              return;
+            }
+            const src = queue[next++];
+            const probe = new Image();
+            probe.fetchPriority = 'low';
+            probe.onload = () => showPlate(src);
+            probe.onerror = () => {
+              /* A remembered plate that no longer exists is dropped, so the
+                 next boot does not start on a stale miss. */
+              if (src === rememberedPlate()) rememberPlate('');
+              tryNext();
+            };
+            probe.src = src;
+          };
+          tryNext();
+        })
+        .catch(settle);
+    };
+    /* One small manifest read after the first frame is cheap; the twelve image
+       candidates only exist if the manifest names them. */
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(begin, { timeout: 300 });
+    } else {
+      setTimeout(begin, 0);
+    }
+  }
+
   function showBootLoading(done, opts) {
+    if (dismissActive) dismissActive();
     const hold = !!(opts && opts.hold);
+    /* A supplied promise is the real boot signal (sprite data). Without one,
+       the Studio preview and the focused splash regression keep the timed
+       path. The progress reader is optional so a simple promise still works. */
+    const readiness = opts && opts.ready;
+    const progressFn = opts && typeof opts.progress === 'function' ? opts.progress : null;
+    const hasReadiness = !!readiness;
+    /* The app passes its live task + care list, so the splash and the loading
+       card name the same things; the fallback above is for the standalone
+       splash (tests, the first paint before the game scripts load). */
+    const doActions = opts && Array.isArray(opts.actions) && opts.actions.length ? opts.actions : DO_LINES;
+    const safetyGrace = opts && Number.isFinite(Number(opts.safetyMs))
+      ? Math.max(0, Number(opts.safetyMs)) : 4000;
     const app = document.getElementById('app');
     if (!app) {
       if (typeof done === 'function') done();
       return;
     }
-    const reduce = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      || document.body.classList.contains('reduce-motion');
-    const duration = reduce ? 420 : 1500;
+    /* Calm lands on <html> (applyTheme), while the OS preference is a media
+       query. step() checks both while the splash is mounted, so a preference
+       switched on mid-splash shortens the hold without a change listener. */
+    const motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const reducedMotion = () => (motionQuery && motionQuery.matches)
+      || document.documentElement.classList.contains('reduce-motion');
+    let minimum = reducedMotion() ? 420 : 1500;
     const pal = typeof themePalette === 'function' && typeof state !== 'undefined'
       ? themePalette(state.theme)
       : { accent: PACK.crystal, accent2: PACK.glow };
     const theme = (typeof state !== 'undefined' && state.theme) || {};
-    const titleWords = String(theme.title || 'Sprite Hollow').trim().split(/\s+/);
-    const titleLast = titleWords.length > 1 ? titleWords.pop() : '';
-    const titleHTML = `${esc(titleWords.join(' '))}${titleLast ? ` <em>${esc(titleLast)}</em>` : ''}`;
-    const backdrop = theme.titleBackdrop || 'theme';
-    const backdropImage = backdrop === 'image' ? String(theme.titleImage || '') : '';
+    const titleHTML = wordmark(theme.title || 'Sprite Hollow');
+    const backdrop = backdropFor(theme);
+    /* The one data-saver verdict for this splash: the painted plate, the icon
+       sheet and the mascot image all read it, so a metered boot skips the whole
+       art budget instead of three quarters of it. */
+    const dataSaver = !plateAllowed(navigator,
+      window.matchMedia ? window.matchMedia.bind(window) : null);
 
     const root = document.createElement('div');
     root.className = 'boot-screen sh-title';
     if (hold) root.dataset.hold = 'true';
     root.style.setProperty('--shv-crystal', pal.accent);
     root.style.setProperty('--shv-glow', pal.accent2);
-    if (backdrop !== 'theme') {
+    applyDailyFrame(root);
+    if (backdrop.custom) {
       root.classList.add('is-custom');
-      root.style.setProperty('--boot-c1', theme.titleColor1 || '#1b1740');
-      root.style.setProperty('--boot-c2', theme.titleColor2 || '#0b0a16');
-      root.style.setProperty('--boot-angle', `${Number(theme.titleAngle) || 145}deg`);
-      root.style.setProperty('--boot-dim', String(Math.max(0, Math.min(90, Number(theme.titleDim) || 45)) / 100));
-      if (backdropImage) root.style.setProperty('--boot-image-layer', `url(${JSON.stringify(backdropImage)})`);
+      root.style.setProperty('--boot-c1', backdrop.c1);
+      root.style.setProperty('--boot-c2', backdrop.c2);
+      root.style.setProperty('--boot-angle', `${backdrop.angle}deg`);
+      root.style.setProperty('--boot-dim', String(backdrop.dim));
+      if (backdrop.image) root.style.setProperty('--boot-image-layer', `url(${JSON.stringify(backdrop.image)})`);
     }
     root.innerHTML = `<div class="sh-title__sky" aria-hidden="true">
       <span class="sh-title__stars"></span>
+      <span class="sh-title__stars sh-title__stars--far"></span>
+      <span class="sh-title__stars sh-title__stars--near"></span>
+      <div class="sh-title__clouds">
+        <span class="sh-cloud"></span><span class="sh-cloud"></span><span class="sh-cloud"></span><span class="sh-cloud"></span><span class="sh-cloud"></span>
+      </div>
+      <div class="sh-title__grove">${GROVE}</div>
       <div class="sh-title__tree">${TREE}</div>
       <div class="sh-title__isle sh-title__isle--l">${ISLE}</div>
       <div class="sh-title__isle sh-title__isle--r">${ISLE}</div>
@@ -165,85 +597,212 @@
       <span class="sh-title__shard sh-title__shard--c"></span>
       <span class="sh-title__fog"></span>
     </div>
+    <img class="sh-title__art" alt="" decoding="async">
     <div class="sh-title__scrim" aria-hidden="true"></div>
+    ${dailyFrameMarkup()}
     <div class="sh-title__inner">
-      <div class="sh-title__crest">${CREST}</div>
+      <div class="sh-title__crest" aria-hidden="true">${dataSaver ? CREST : mascotMarkup()}</div>
       <h1 class="sh-title__title">${titleHTML}</h1>
       <p class="sh-title__tag">${esc(theme.tagline || 'A tiny creature sanctuary')}</p>
       <div class="sh-title__nav" aria-hidden="true">
         ${NAV_ICONS.map((id) => `<span><svg viewBox="0 0 64 64"><use href="#${id}"/></svg></span>`).join('')}
       </div>
-      <div class="sh-title__bar" role="progressbar" aria-label="Loading" aria-valuemin="0"
-           aria-valuemax="100" aria-valuenow="0"><i class="sh-title__fill" data-boot-fill></i></div>
-      <div class="sh-title__line" data-boot-line>${esc(LOAD_LINES[0])}</div>
+      <div class="sh-title__acts act-pills" aria-hidden="true">${ACTIVITIES.map((act) => `<span>${act.icon} ${esc(act.label)}</span>`).join('')}</div>
+      <div class="sh-title__line" data-boot-line role="status" aria-live="polite" aria-atomic="true">${esc(LOAD_LINES[0])}</div>
+      <div class="sh-title__do" aria-hidden="true"><span data-boot-do>${doActions[0].icon} ${esc(doActions[0].label)}</span></div>
       <button type="button" class="sh-title__btn" data-boot-enter disabled>Play</button>
       <div class="sh-title__version">v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3'}</div>
     </div>`;
     app.innerHTML = '';
     app.appendChild(root);
-    inlineIconSheet(root);
+    /* The mascot is decorative, so a missing file quietly falls back to the
+       drawn crest instead of leaving an empty character slot. */
+    const mascot = root.querySelector('[data-title-mascot]');
+    if (mascot) {
+      const crestFallback = () => {
+        if (mascot.isConnected) mascot.outerHTML = CREST;
+      };
+      mascot.addEventListener('error', crestFallback, { once: true });
+      if (mascot.complete && !mascot.naturalWidth) crestFallback();
+    }
+    /* Two frames: one to mount, one to commit the title's first paint. If the
+       splash was replaced before that paint, its successor owns the release. */
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (root.isConnected) nativeSplashReady();
+    }));
+    /* The icon row is decoration, so a metered or data-saver connection keeps
+       the plain title instead of spending a request on it. */
+    if (!dataSaver) {
+      inlineIconSheet(root);
+    } else {
+      const nav = root.querySelector('.sh-title__nav');
+      if (nav) nav.remove();
+    }
+    const artLayer = root.querySelector('.sh-title__art');
+    /* A player's Studio backdrop already owns the background. */
+    if (artLayer && root.classList.contains('is-custom')) artLayer.remove();
+    else if (artLayer) loadKeyArt(root, artLayer);
 
-    const fill = root.querySelector('[data-boot-fill]');
-    const bar = root.querySelector('.sh-title__bar');
     const lineEl = root.querySelector('[data-boot-line]');
+    const doEl = root.querySelector('[data-boot-do]');
+    let doIndex = 0;
     const enterBtn = root.querySelector('[data-boot-enter]');
     const start = Date.now();
     let finished = false;
+    let released = false;
+    /* How long the readiness perk-up gets before a non-held splash fades out. */
+    const READY_BEAT_MS = 280;
+    let beat = 0;
+    let dataReady = !hasReadiness;
     let safety = 0;
+    let leaving = 0;
+
+    const readProgress = () => {
+      /* Without a reader, leave the first line up until readiness clears it;
+         there is no bar and no reason to claim a later phase. */
+      if (!progressFn) return 0;
+      try {
+        const value = progressFn();
+        const pct = typeof value === 'number' ? value : value && value.percent;
+        if (Number.isFinite(pct)) return Math.max(0, Math.min(100, pct));
+      } catch (e) { /* progress is a hint; readiness still releases the splash */ }
+      return 0;
+    };
+
+    const setLine = (pct) => {
+      if (!lineEl || pct >= 100) return;
+      const index = Math.min(LOAD_LINES.length - 1,
+        Math.floor((pct / 100) * LOAD_LINES.length));
+      lineEl.textContent = LOAD_LINES[index];
+    };
+
+    /* Give up the keys and timers. A replacement splash calls this so the old
+       one cannot finish into a screen that is no longer there. */
+    const detach = () => {
+      finished = true;
+      clearTimeout(safety);
+      clearTimeout(leaving);
+      clearTimeout(beat);
+      window.removeEventListener('keydown', onKey);
+      if (dismissActive === detach) dismissActive = null;
+    };
+    dismissActive = detach;
 
     const finish = () => {
       if (finished) return;
-      finished = true;
-      clearTimeout(safety);
-      window.removeEventListener('keydown', onKey);
-      if (fill) fill.style.width = '100%';
-      if (bar) bar.setAttribute('aria-valuenow', '100');
+      detach();
       root.classList.add('is-leaving');
-      setTimeout(() => {
+      /* Matches the opacity transition on .sh-title, so the fade completes. */
+      leaving = setTimeout(() => {
         root.remove();
         if (typeof done === 'function') done();
-      }, reduce ? 80 : 320);
+      }, reducedMotion() ? 80 : 420);
     };
 
     const ready = () => {
-      if (finished) return;
-      if (bar) bar.setAttribute('aria-valuenow', '100');
-      /* The bar and the button say everything now; clear the copy so the
-         screen does not announce "Ready" over the action. The line keeps its
-         reserved height, so nothing jumps when the text goes. */
+      if (finished || released) return;
+      released = true;
+      /* One perk-up, once: the class is the whole state, so the beat cannot
+         restart and nothing loops afterwards. */
+      root.classList.add('is-ready');
+      /* The button says everything now; clear the copy so the screen does not
+         announce "Ready" over the action. The line keeps its reserved height,
+         so nothing jumps when the text goes. */
       if (lineEl) lineEl.textContent = '';
+      /* Same rule as the copy: the hint clears too, so the ready screen is the
+         logo cluster, Play and the scene, with nothing left talking. */
+      if (doEl) doEl.textContent = '';
       if (enterBtn) {
         enterBtn.disabled = false;
         if (hold) {
           try { enterBtn.focus({ preventScroll: true }); } catch (e) { /* focus is optional */ }
         }
       }
-      if (!hold) finish();
+      if (hold) return;
+      /* Let the perk-up read before the fade. Without motion there is no beat
+         to watch, so the splash keeps its immediate handoff. */
+      if (reducedMotion()) finish();
+      else beat = setTimeout(finish, READY_BEAT_MS);
     };
 
     const step = () => {
-      if (finished) return;
-      const t = Math.min(1, (Date.now() - start) / duration);
-      const pct = Math.round(t * 100);
-      if (fill) fill.style.width = pct + '%';
-      if (bar) bar.setAttribute('aria-valuenow', String(pct));
-      if (lineEl && pct < 100) {
-        lineEl.textContent = LOAD_LINES[Math.min(LOAD_LINES.length - 1, Math.floor(t * LOAD_LINES.length))];
+      /* Readiness ends the copy: a second frame loop (the ready promise and the
+         mount both start one) must not repaint the line it just cleared. */
+      if (finished || released) return;
+      if (minimum > 420 && reducedMotion()) minimum = 420;
+      const elapsed = Date.now() - start;
+      /* The action line turns over on its own beat, on the bottom band with the
+         loading copy and well clear of the icon row. */
+      const wantedDo = Math.floor(elapsed / DO_BEAT_MS) % doActions.length;
+      if (doEl && wantedDo !== doIndex) {
+        doIndex = wantedDo;
+        doEl.textContent = `${doActions[doIndex].icon} ${doActions[doIndex].label}`;
+        doEl.classList.remove('is-swap');
+        void doEl.offsetWidth;
+        doEl.classList.add('is-swap');
       }
-      if (t >= 1) return ready();
+      if (!hasReadiness) {
+        const t = Math.min(1, elapsed / minimum);
+        const pct = Math.round(t * 100);
+        setLine(pct);
+        if (t >= 1) return ready();
+        requestAnimationFrame(step);
+        return;
+      }
+      /* The copy follows files actually loaded, capped at 99 until readiness
+         and the minimum hold are both satisfied. A slow data load therefore
+         looks slow instead of completing on a timer. */
+      const pct = Math.min(99, Math.round(readProgress()));
+      setLine(pct);
+      if (dataReady && elapsed >= minimum) return ready();
       requestAnimationFrame(step);
     };
+
+    /* A rejection still releases the splash: the loader records errors and
+       resolves, but a broken or replaced boot signal must not strand the UI. */
+    const settleReadiness = () => {
+      dataReady = true;
+      if (!finished) step();
+    };
+    if (hasReadiness) Promise.resolve(readiness).then(settleReadiness, settleReadiness);
     requestAnimationFrame(step);
 
     function onKey(event) {
-      if (event.key === 'Escape') finish();
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      finish();
     }
     enterBtn.addEventListener('click', finish);
     window.addEventListener('keydown', onKey);
-    /* A splash must never hold the app hostage; a held preview waits for the
-       player instead, because that is the thing it is previewing. */
-    if (!hold) safety = setTimeout(finish, duration + 4000);
+    /* A splash must never hold the app hostage. If sprite data is still slow
+       after the minimum hold plus the grace period, release the app anyway;
+       App.ready queues tabs until the data arrives. A held preview waits for
+       the player instead, because that is the thing it is previewing. */
+    if (!hold) {
+      safety = setTimeout(() => {
+        if (!finished) ready();
+      }, minimum + safetyGrace);
+    }
   }
 
   window.showBootLoading = showBootLoading;
+  /* The loading card paints this same world tree and its grove, so entering
+     the Hollow looks like the title screen carrying on instead of a separate
+     screen. */
+  window.titleScreenScene = {
+    tree: TREE,
+    grove: GROVE,
+    frame: dailyFrame,
+    frameMarkup: dailyFrameMarkup,
+    frameEdges: dailyFrameEdges,
+    settings: frameSettings,
+    motion: frameMotionFor,
+    motions: FRAME_MOTIONS,
+    activities: ACTIVITIES,
+    wordmark,
+    backdrop: backdropFor,
+    /* A function, not the value: a stale remembered plate is cleared after the
+       splash probes it, and the card must read what is true when it opens. */
+    plate: rememberedPlate,
+  };
 })();

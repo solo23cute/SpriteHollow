@@ -201,6 +201,7 @@ function rosterScreen(root) {
       <div class="bar"><i data-roster-progress></i></div>
       <span class="rs-total" data-roster-total></span>
     </div>
+    <div data-roster-ladder style="margin-bottom:10px"></div>
     <div class="roster-show-progress" data-roster-show-progress hidden></div>
     <div class="section-title"><h2 data-roster-title>Roster</h2><span data-roster-count></span></div>
     <div class="roster-grid" data-roster-grid></div>
@@ -226,6 +227,7 @@ function rosterScreen(root) {
   const totalEl = root.querySelector('[data-roster-total]');
   const progress = root.querySelector('[data-roster-progress]');
   const showProgress = root.querySelector('[data-roster-show-progress]');
+  const ladderBox = root.querySelector('[data-roster-ladder]');
 
   function ownedSet() {
     return new Set(state.sprites.map((sprite) => sprite.element));
@@ -256,6 +258,9 @@ function rosterScreen(root) {
   }
 
   function paint() {
+    /* The roster lists species, so the ladder is a legend here: the order is
+       stated with no rung lit rather than borrowed from a single sprite. */
+    if (ladderBox && typeof rarityLadderHTML === 'function') ladderBox.innerHTML = rarityLadderHTML();
     const tab = currentTab();
     const base = currentBase();
     const owned = ownedSet();

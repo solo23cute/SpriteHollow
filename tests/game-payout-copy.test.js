@@ -26,10 +26,18 @@ async function runGamePayoutCopyTest() {
       gameCoinPayout(0).payout === GAME_COIN_CAP,
       String(gameCoinPayout(0).payout));
 
+    /* The fortnight's event is the one boost applied after the cap, so the
+       challenge game pays the boosted cap during its own event. Deriving the
+       expectation keeps this true in every fortnight instead of only neutral
+       ones. */
+    const liveEvent = typeof WeeklyChallenge !== 'undefined' ? WeeklyChallenge.eventFor() : null;
+    const expectedPayout = liveEvent && liveEvent.game === 'catch'
+      ? Math.round(GAME_COIN_CAP * liveEvent.coinBoost)
+      : GAME_COIN_CAP;
     const game = Actions.finishGame({ game: 'catch', score: 12, coins: 0, xp: 10, joy: 2 });
-    check('a finished game pays the cap, not the nominal bonus',
-      game && game.coins === GAME_COIN_CAP,
-      game ? String(game.coins) : 'no result');
+    check('a finished game pays the cap, plus its live event boost',
+      game && game.coins === expectedPayout,
+      game ? `${game.coins} vs ${expectedPayout}` : 'no result');
 
     App.go('play');
     for (let attempt = 0; attempt < 60 && !document.querySelector('.play-rarity-chip'); attempt += 1) await sleep(50);

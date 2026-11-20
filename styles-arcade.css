@@ -31,7 +31,7 @@
 .arcade-progress-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 10px 0 5px; font-size: 9px; color: var(--muted); }
 .arcade-progress-row b { color: var(--text); }
 .arcade-bar { height: 9px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .06); }
-.arcade-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffd166, #ff9f43); transition: width .35s; }
+.arcade-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), #ff9f43); transition: width .35s; }
 .arcade-claim { margin-top: 8px; }
 .arcade-month {
   margin-top: 12px;
@@ -59,7 +59,7 @@
 .arcade-gift-main span { font-size: 8px; color: var(--muted); line-height: 1.4; }
 .arcade-gift .btn { flex: none; padding: 6px 9px; font-size: 8.5px; }
 .arcade-gift .arcade-mini-progress { height: 4px; margin-top: 4px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .08); }
-.arcade-gift .arcade-mini-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8b7bff, #ffd166); }
+.arcade-gift .arcade-mini-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--gold)); }
 .arcade-tag {
   display: inline-flex;
   align-items: center;
@@ -166,7 +166,7 @@
 .zombie-spells b { font-weight: 900; color: var(--gold); }
 .zombie-lane.frozen { background: linear-gradient(180deg, rgba(120, 210, 255, .16), rgba(120, 210, 255, .04)); }
 .zombie-lane.frozen::before { content: "❄️"; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); font-size: 26px; opacity: .45; }
-.zombie-shot { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); color: #ffd166; font-size: 20px; animation: zombieShot .3s ease forwards; pointer-events: none; }
+.zombie-shot { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); color: var(--gold); font-size: 20px; animation: zombieShot .3s ease forwards; pointer-events: none; }
 @keyframes zombieShot { from { opacity: 1; transform: translate(-50%, 40%) scale(.7); } to { opacity: 0; transform: translate(-50%, -60%) scale(1.5); } }
 .zombie-blast { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 40px; animation: zombieHit .46s ease forwards; pointer-events: none; }
 
@@ -176,7 +176,7 @@
 @keyframes warnPulse { 50% { transform: translateY(-100%) scale(1.18); } }
 .duel-fighter.enemy { position: relative; }
 .duel-super { position: relative; height: 15px; border-radius: 99px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .12); background: rgba(0, 0, 0, .26); }
-.duel-super i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #8b7bff, #8be9ff, #ffd166); transition: width .25s; }
+.duel-super i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent), #8be9ff, var(--gold)); transition: width .25s; }
 .duel-super span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 8px; font-weight: 900; letter-spacing: .06em; color: rgba(255, 255, 255, .82); text-transform: uppercase; }
 .duel-ult { padding: 9px; font-size: 11px; opacity: .55; }
 .duel-ult.ready { opacity: 1; box-shadow: 0 0 0 2px rgba(255, 209, 102, .3), 0 0 22px rgba(255, 209, 102, .35); animation: warnPulse 1.4s infinite; }
@@ -210,7 +210,7 @@
 .barrage-z.boss { font-size: 32px; filter: drop-shadow(0 0 10px rgba(201, 69, 92, .6)); }
 .barrage-z.hit { animation: barrageHit .18s ease; }
 @keyframes barrageHit { 50% { transform: translate(-50%, -50%) scale(1.2) rotate(-8deg); filter: brightness(2); } }
-.barrage-shot { position: absolute; bottom: 4%; transform: translate(-50%, 50%); color: #ffd166; font-size: 16px; animation: barrageShot .26s ease forwards; pointer-events: none; }
+.barrage-shot { position: absolute; bottom: 4%; transform: translate(-50%, 50%); color: var(--gold); font-size: 16px; animation: barrageShot .26s ease forwards; pointer-events: none; }
 @keyframes barrageShot { to { bottom: 80%; opacity: 0; } }
 .barrage-blast { position: absolute; transform: translate(-50%, -50%); font-size: 34px; animation: barrageBlast .42s ease forwards; pointer-events: none; }
 @keyframes barrageBlast { to { opacity: 0; transform: translate(-50%, -50%) scale(1.8); } }
@@ -274,7 +274,7 @@
 @keyframes kfBubble { 0% { opacity: 0; transform: translateY(6px) scale(.6); } 30% { opacity: .8; } 100% { opacity: 0; transform: translateY(-22px) scale(1.3); } }
 .kf-meter { position: relative; height: 15px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; }
 .kf-zone { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(126, 231, 135, .55), rgba(126, 231, 135, .3)); border-left: 2px solid #7ee787; border-right: 2px solid #7ee787; }
-.kf-meter i { position: absolute; top: -3px; bottom: -3px; width: 4px; margin-left: -2px; border-radius: 99px; background: #ffd166; box-shadow: 0 0 8px rgba(255, 209, 102, .9); }
+.kf-meter i { position: absolute; top: -3px; bottom: -3px; width: 4px; margin-left: -2px; border-radius: 99px; background: var(--gold); box-shadow: 0 0 8px rgba(255, 209, 102, .9); }
 .kf-tops { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
 .kf-top { padding: 9px 0; font-size: 20px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); cursor: pointer; }
 .kf-top:active { transform: scale(.94); }
@@ -310,7 +310,7 @@
 .sb-bin:active { transform: scale(.95); }
 [data-blend] { position: relative; overflow: hidden; }
 [data-blend].charging { background: linear-gradient(90deg, rgba(176, 107, 255, .55), rgba(86, 200, 232, .55)); }
-[data-blend].charging::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--charge, 0%); background: #ffd166; }
+[data-blend].charging::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--charge, 0%); background: var(--gold); }
 
 /* ---------- neon beatway ---------- */
 .beat { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 6px 8px 8px; }
@@ -372,3 +372,4 @@
 .slot-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .slot-badge { background:color-mix(in srgb, var(--accent) 30%, transparent); }
 .slot-actions { gap:6px; flex-wrap:wrap; margin-top:8px; }
+.slot-new { margin-top:8px; }

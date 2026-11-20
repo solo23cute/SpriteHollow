@@ -3,6 +3,28 @@
 /* Screens that live in a lazy route chunk (see src/boot-routes.js). */
 const LAZY_TAB_ROUTES = { wiki: 'codex', roster: 'codex' };
 
+/* The native shell asks for notification permission here, after the player has
+   actually touched Home or Play. Asking during startup covers the title/first
+   screen; asking once on either destination keeps it tied to a real action. */
+const ReminderPermission = {
+  asked: false,
+  ask() {
+    if (this.asked) return;
+    this.asked = true;
+    if (typeof Notifier !== 'undefined') Notifier.ask();
+  },
+  bind(tab, screen) {
+    if (this.asked || !screen || (tab !== 'hollow' && tab !== 'play')) return null;
+    const askAfterTap = () => {
+      if (this.asked) return;
+      /* Let the tap's own action run before the system dialog takes focus. */
+      setTimeout(() => this.ask(), 0);
+    };
+    screen.addEventListener('click', askAfterTap, { once: true });
+    return () => screen.removeEventListener('click', askAfterTap);
+  },
+};
+
 const App = {
   tab: 'hollow',
   cleanup: null,
@@ -93,7 +115,10 @@ const App = {
     };
     const name = screens[this.tab] || 'hollowScreen';
     const fn = typeof window[name] === 'function' ? window[name] : hollowScreen;
-    this.cleanup = fn(screen) || null;
+    const screenCleanup = fn(screen) || null;
+    const reminderCleanup = ReminderPermission.bind(this.tab, screen);
+    const cleanups = [screenCleanup, reminderCleanup].filter((cleanup) => typeof cleanup === 'function');
+    this.cleanup = cleanups.length ? () => cleanups.forEach((cleanup) => cleanup()) : null;
     if (typeof startBiomeAmbience === 'function') {
       if (this.tab === 'hollow') startBiomeAmbience(state.theme.scene);
       else if (typeof stopBiomeAmbience === 'function') stopBiomeAmbience();
@@ -101,6 +126,7 @@ const App = {
     document.querySelectorAll('.tab').forEach((t) => {
       t.classList.toggle('active', t.dataset.tab === (this.tab === 'wiki' || this.tab === 'roster' ? 'codex' : this.tab));
     });
+    syncAppDayFrame(this.tab);
     updateBadges();
     if (typeof mountAppLayoutDebug === 'function') mountAppLayoutDebug();
   },
@@ -159,6 +185,40 @@ function updateBadges() {
   if (nest) nest.hidden = !eggs().some((e) => e.hatch >= 100);
 }
 
+/* Every menu page shares the entry frame. Painting it once in the shell keeps
+   the edge fixed between the top bar and the nav while a page scrolls, and
+   gives every tab — including Today and its check-ins — the same weekday and
+   phase colours as the splash. */
+function menuFrameMarkup() {
+  const scene = typeof window !== 'undefined' ? window.titleScreenScene : null;
+  if (!scene || typeof scene.frameMarkup !== 'function') return '';
+  return scene.frameMarkup('menu', 'app-dayframe', 'data-app-frame');
+}
+
+/* The frame is already mounted, so a page change only refreshes its colours
+   and replays the short entrance. A refresh of the same page must not restart
+   it: mount() is called after routine actions too. */
+function syncAppDayFrame(tab) {
+  const frame = document.querySelector('[data-app-frame]');
+  if (!frame) return null;
+  const scene = typeof window !== 'undefined' ? window.titleScreenScene : null;
+  const daily = scene && typeof scene.frame === 'function' ? scene.frame() : null;
+  if (daily) {
+    frame.dataset.dayframe = daily.id;
+    frame.style.setProperty('--sh-frame-a', daily.a);
+    frame.style.setProperty('--sh-frame-b', daily.b);
+    frame.style.setProperty('--sh-frame-c', daily.c);
+    if (typeof scene.motion === 'function') frame.dataset.frameMotion = scene.motion('menu');
+  }
+  const stamp = `${tab || 'menu'}:${daily ? daily.id : 'none'}`;
+  if (frame.dataset.frameStamp === stamp) return daily;
+  frame.dataset.frameStamp = stamp;
+  frame.classList.remove('is-entering');
+  void frame.offsetWidth;
+  frame.classList.add('is-entering');
+  return daily;
+}
+
 function renderShell() {
   const app = document.getElementById('app');
   app.innerHTML = `
@@ -179,6 +239,7 @@ function renderShell() {
         </div>
       </header>
       <main class="screen is-hollow" id="screen"></main>
+      ${menuFrameMarkup()}
       <div class="cc-bar" data-cc-bar hidden aria-live="polite" aria-atomic="true"></div>
       <nav class="tabbar" aria-label="Main navigation">
         <button class="tab active" data-tab="hollow">${icon('hollow')}<span>${t('tab.hollow')}</span><span class="tab-badge" data-badge="hollow" hidden></span></button>
@@ -192,7 +253,11 @@ function renderShell() {
     </div>`;
 
   app.querySelectorAll('[data-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => App.requestTab(btn.dataset.tab));
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      App.requestTab(tab);
+      if (tab === 'hollow' || tab === 'play') ReminderPermission.ask();
+    });
   });
   App.setTabWaiting(!App.ready);
   app.querySelector('[data-layout-app-toggle]').addEventListener('click', () => toggleLayoutDebug());
@@ -374,29 +439,75 @@ function ensureTypeEggRoster() {
   TYPE_EGG_SPECIES.push(...unique);
 }
 
-function boot() {
-  /* The state module inspects the live save before hydrating it. If those bytes
-     are unreadable, show the recovery screen and stop here: boot must not run
-     its first save over the save the player is trying to recover. */
-  if (typeof bootSaveInspection !== 'undefined' && !bootSaveInspection.ok) {
+async function boot() {
+  /* Recovery candidates now live in IndexedDB. Wait for the archive to open,
+     migrate legacy keys, and hydrate its cache before deciding whether a
+     missing live save is a first run or a recovery. */
+  if (typeof SaveArchive !== 'undefined' && typeof SaveArchive.ready === 'function') {
+    try { await SaveArchive.ready(); } catch (err) { /* fall back to legacy storage */ }
+  }
+  /* The state module inspected an empty live key before that await. Re-inspect
+     now that archived copies are visible; a backup means recovery, not a new
+     Hollow. A readable live save was already hydrated and needs no second look. */
+  let bootInspection = bootSaveInspection;
+  if (bootInspection && bootInspection.empty && typeof inspectStoredSave === 'function') {
+    const refreshed = inspectStoredSave();
+    if (!refreshed.ok) bootInspection = refreshed;
+  }
+  /* A marker left by an earlier successful archive means cold copies should be
+     on this device. If IndexedDB could not open now, recover rather than let a
+     fresh Hollow overwrite the only path back. */
+  if (bootInspection && bootInspection.empty
+      && typeof SaveArchive !== 'undefined'
+      && typeof SaveArchive.expected === 'function'
+      && SaveArchive.expected()
+      && SaveArchive.readyState() !== 'ready') {
+    bootInspection = Object.assign({}, bootSaveInspection, {
+      ok: false,
+      status: 'missing-live-save',
+      message: 'Recovery copies are stored on this device, but the recovery archive could not be opened. Retry after freeing storage.',
+    });
+  }
+  /* If those bytes are unreadable, show the recovery screen and stop here: boot
+     must not run its first save over the save the player is trying to recover. */
+  if (bootInspection && !bootInspection.ok) {
     if (typeof lockSaves === 'function') lockSaves();
-    if (typeof showSaveRecovery === 'function') showSaveRecovery(bootSaveInspection);
+    if (typeof showSaveRecovery === 'function') showSaveRecovery(bootInspection);
     else if (document.getElementById('app')) {
       document.getElementById('app').textContent = 'Hollow Health could not open the recovery screen.';
     }
     return;
   }
 
+  /* Local saves name their title image by content address. Resolve it before
+     the boot splash or the shell paints, and migrate an older inline image
+     into the same store so the first save writes the short reference. */
+  if (state && state.theme && typeof TitleImageStore !== 'undefined'
+      && (TitleImageStore.isReference(state.theme.titleImage)
+        || TitleImageStore.isDataUrl(state.theme.titleImage))) {
+    try {
+      await TitleImageStore.ready();
+      await TitleImageStore.resolveTheme(state.theme);
+    } catch (err) {
+      if (typeof TitleImageStore.dropReference === 'function') TitleImageStore.dropReference(state.theme);
+      console.warn('Title image storage is unavailable; using the inline copy.', err);
+    }
+  }
+  /* Older saves and their archived copies may still contain the inline image.
+     Move those copies onto the same reference in one best-effort pass. */
+  if (typeof TitleImageStore !== 'undefined' && typeof TitleImageStore.migrateLocalSaves === 'function') {
+    try { await TitleImageStore.migrateLocalSaves(); } catch (err) { /* keep inline copies */ }
+  }
+
   ensureTypeEggRoster();
   /* Voice only has to exist once something speaks. The boot budget runs this
      after the first frame instead of holding startup for the speech bridge. */
   ShBootBudget.after(() => Voice.init());
-  if (typeof bootSaveInspection !== 'undefined' && !bootSaveInspection.empty
-      && typeof SaveIntegrity !== 'undefined') {
+  if (bootInspection && !bootInspection.empty && typeof SaveIntegrity !== 'undefined') {
     SaveIntegrity.setLastLoad({
       status: 'ok',
       message: '',
-      warnings: bootSaveInspection.warnings || [],
+      warnings: bootInspection.warnings || [],
     });
   }
   applyTheme();
@@ -417,25 +528,31 @@ function boot() {
 
   /* The wiki and sprite loader starts in sprite-data.js before this script.
      Wait for that shared promise (and an optional deferred-screen bundle)
-     before enabling tab navigation. A failed load still resolves the promise
-     and records its errors, so a bad asset cannot lock the shell forever. */
+     before enabling tab navigation and before the splash reaches Ready. A
+     failed load still resolves the promise and records its errors, so a bad
+     asset cannot lock the shell forever. */
   const readyWaits = [];
-  if (typeof spriteDataLoad === 'function') readyWaits.push(spriteDataLoad());
+  const spriteReady = typeof spriteDataLoad === 'function' ? spriteDataLoad() : null;
+  if (spriteReady) readyWaits.push(spriteReady);
   if (typeof window !== 'undefined' && window.DEFERRED_SCREENS_READY
       && typeof window.DEFERRED_SCREENS_READY.then === 'function') {
     readyWaits.push(window.DEFERRED_SCREENS_READY);
   }
-  Promise.all(readyWaits.map((wait) => Promise.resolve(wait).catch(() => null)))
-    .then(() => App.markReady());
+  /* One readiness promise for both the shell's tab gate and the splash. It
+     settles only when sprite data and every deferred screen wait have settled;
+     a rejected wait still counts as settled so one bad asset cannot lock boot. */
+  const bootReady = Promise.all(readyWaits.map((wait) => Promise.resolve(wait).catch(() => null)));
+  bootReady.then(() => App.markReady());
 
   const enterApp = () => {
     if (!state.started) {
       introScreen(document.getElementById('app'), startFromIntro);
-      ShBootBudget.commit();
     } else {
       renderShell();
       App.mount();
-      ShBootBudget.commit();
+    }
+    ShBootBudget.commit();
+    if (state.started) {
       setTimeout(() => Voice.welcome(), 900);
       scheduleBootTour(1200);
     }
@@ -458,7 +575,13 @@ function boot() {
     }
   };
 
-  if (typeof showBootLoading === 'function') showBootLoading(enterApp);
+  if (typeof showBootLoading === 'function') {
+    showBootLoading(enterApp, {
+      ready: bootReady,
+      progress: typeof spriteDataProgress === 'function' ? spriteDataProgress : null,
+      actions: typeof hollowLoadActions === 'function' ? hollowLoadActions() : null,
+    });
+  }
   else enterApp();
 }
 

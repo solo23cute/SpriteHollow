@@ -1,22 +1,8 @@
-/* Boot splash, Sent Home rooms, shared houses, and the new sports/arcade boards.
-   Loaded after styles.css and styles-arcade.css. */
+/* Shared boot backdrop, Sent Home rooms, shared houses, and the new
+   sports/arcade boards. Loaded after styles.css and styles-arcade.css. */
 
-/* ---------- app boot loading screen ---------- */
+/* ---------- shared boot backdrop (title splash + Hollow loading card) ---------- */
 .boot-screen { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 10%, #1b1740 0%, #0b0a16 55%, #05040c 100%); color: var(--text); animation: boot-fade .35s ease-out; }
-.boot-screen.boot-leaving { animation: boot-out .3s ease-in forwards; }
-.boot-stars span { position: absolute; color: #ffe9ac; font-size: 15px; animation: load-mote 2.4s ease-in-out infinite; opacity: .8; }
-.boot-inner { text-align: center; padding: 24px; }
-.boot-mark { width: 62px; height: 62px; margin: 0 auto 10px; display: grid; place-items: center; border-radius: 20px; background: linear-gradient(160deg, rgba(139, 123, 255, .35), rgba(255, 122, 200, .2)); border: 1px solid rgba(139, 123, 255, .4); box-shadow: 0 0 40px -8px #8b7bff; animation: load-bob 2s ease-in-out infinite; }
-.boot-mark svg { width: 30px; height: 30px; color: #ffe9ac; }
-.boot-title { font-size: 27px; margin: 0; letter-spacing: -.02em; }
-.boot-title em { font-style: normal; color: var(--accent-2, #ff7ac8); }
-.boot-tag { margin: 4px 0 16px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-.boot-bar { width: min(240px, 70vw); height: 7px; margin: 0 auto; border-radius: 99px; background: rgba(255, 255, 255, .1); overflow: hidden; }
-.boot-bar i { display: block; width: 0; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #8b7bff, #8be9ff, #ffd166); transition: width .08s linear; }
-.boot-line { margin-top: 9px; font-size: 11px; color: var(--muted); }
-.boot-version { margin-top: 14px; font-size: 9px; letter-spacing: .14em; color: rgba(255, 255, 255, .35); }
-.boot-hint { margin-top: 9px; font-size: 10.5px; letter-spacing: .04em; color: var(--boot-accent, #8b7bff); animation: boot-fade .5s ease-out .4s both; }
-.boot-screen.is-hold { cursor: pointer; }
 @keyframes boot-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes boot-out { to { opacity: 0; transform: scale(1.02); } }
 
@@ -54,7 +40,7 @@
 .sh-name b { font-size: 12px; }
 .sh-status { line-height: 1.4; }
 .sh-tag { font-size: 9px; color: var(--accent-2, #ff7ac8); line-height: 1.4; }
-.sh-coins { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 10.5px; font-weight: 800; color: var(--gold, #ffd166); }
+.sh-coins { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 10.5px; font-weight: 800; color: var(--gold, var(--gold)); }
 /* Card actions sit on one wrapped row instead of three stacked full-width buttons. */
 .sh-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
 .sh-actions .btn { width: auto; flex: 1 1 0; min-width: 0; padding-left: 5px; padding-right: 5px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -129,7 +115,7 @@
 /* ---------- new arcade boards ---------- */
 .beat-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(180deg, #1a1030, #2a1748); padding: 10px; }
 .beat-stage { position: relative; width: 100%; max-width: 320px; height: 52%; border-radius: 16px; background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .12); overflow: hidden; }
-.beat-line { position: absolute; left: 0; right: 0; bottom: 12%; height: 3px; background: linear-gradient(90deg, #8b7bff, #ff7ac8); box-shadow: 0 0 12px #ff7ac8; }
+.beat-line { position: absolute; left: 0; right: 0; bottom: 12%; height: 3px; background: linear-gradient(90deg, var(--accent), #ff7ac8); box-shadow: 0 0 12px #ff7ac8; }
 .beat-lanes { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
 .beat-lane { background: transparent; border: 0; border-right: 1px dashed rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .18); font-size: 15px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; }
 .beat-note { position: absolute; top: -8%; font-size: 19px; transform: translateX(-50%); }
@@ -155,8 +141,8 @@
 .tower-sky { position: relative; flex: 1; border-radius: 14px; overflow: hidden; background: radial-gradient(80% 60% at 50% 10%, rgba(139, 233, 255, .16), transparent 70%); border: 1px solid rgba(255, 255, 255, .1); }
 .tower-moon { position: absolute; right: 12px; top: 8px; font-size: 22px; }
 .tower-stack { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column-reverse; gap: 2px; padding-bottom: 4px; }
-.tower-block { display: block; height: 13px; border-radius: 4px; background: linear-gradient(90deg, #8be9ff, #8b7bff); box-shadow: 0 0 10px rgba(139, 233, 255, .4); }
-.tower-mover { position: absolute; top: 18%; height: 14px; border-radius: 4px; background: linear-gradient(90deg, #ffd166, #ff7ac8); box-shadow: 0 0 12px rgba(255, 209, 102, .6); }
+.tower-block { display: block; height: 13px; border-radius: 4px; background: linear-gradient(90deg, #8be9ff, var(--accent)); box-shadow: 0 0 10px rgba(139, 233, 255, .4); }
+.tower-mover { position: absolute; top: 18%; height: 14px; border-radius: 4px; background: linear-gradient(90deg, var(--gold), #ff7ac8); box-shadow: 0 0 12px rgba(255, 209, 102, .6); }
 .tower-hud { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: #fff; }
 .tower-tip { text-align: center; line-height: 1.4; }
 
@@ -181,16 +167,16 @@
 .gta-cityscape { position: absolute; left: 0; right: 0; bottom: 24%; height: 20%; background: repeating-linear-gradient(90deg, rgba(10, 10, 26, .8) 0 14px, rgba(26, 16, 40, .7) 14px 30px); opacity: .6; }
 .gta-heli { position: absolute; right: 18%; top: 16%; font-size: 18px; animation: gta-heli 12s ease-in-out infinite; }
 @keyframes gta-heli { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-70px, 10px); } }
-.gta-billboard { position: absolute; bottom: 36%; width: 70px; height: 28px; border-radius: 4px; background: linear-gradient(135deg, #ff7ac8, #8b7bff); box-shadow: 0 0 18px rgba(255, 122, 200, .5); }
+.gta-billboard { position: absolute; bottom: 36%; width: 70px; height: 28px; border-radius: 4px; background: linear-gradient(135deg, #ff7ac8, var(--accent)); box-shadow: 0 0 18px rgba(255, 122, 200, .5); }
 .gta-hill-line { position: absolute; left: 0; right: 0; bottom: 22%; height: 16%; background: #2a1a10; clip-path: polygon(0 100%, 0 60%, 18% 40%, 40% 58%, 60% 30%, 82% 52%, 100% 34%, 100% 100%); opacity: .7; }
 .gta-fog-band { position: absolute; left: 0; right: 0; bottom: 24%; height: 26%; background: linear-gradient(180deg, transparent, rgba(220, 230, 245, .28), transparent); filter: blur(2px); }
-.gta-cab { position: absolute; left: 12%; bottom: 24%; width: 52px; height: 18px; border-radius: 6px 6px 2px 2px; background: #16181f; box-shadow: inset 0 -3px 0 #ffd166; }
+.gta-cab { position: absolute; left: 12%; bottom: 24%; width: 52px; height: 18px; border-radius: 6px 6px 2px 2px; background: #16181f; box-shadow: inset 0 -3px 0 var(--gold); }
 .gta-umbrella { position: absolute; bottom: 30%; font-size: 20px; }
 .gta-lantern { position: absolute; top: 10%; font-size: 16px; animation: gta-sway 4s ease-in-out infinite; }
 @keyframes gta-sway { 50% { transform: rotate(9deg); } }
 .gta-crate { position: absolute; bottom: 23%; width: 24px; height: 18px; border-radius: 3px; background: repeating-linear-gradient(45deg, #8a5a3c 0 4px, #6b4227 4px 8px); }
 .gta-gridline { position: absolute; inset: auto 0 0 0; height: 26%; background: repeating-linear-gradient(90deg, rgba(120, 255, 220, .25) 0 1px, transparent 1px 26px), repeating-linear-gradient(0deg, rgba(120, 255, 220, .18) 0 1px, transparent 1px 20px); }
-.gta-taxi { position: absolute; left: 16%; bottom: 27%; width: 42px; height: 14px; border-radius: 5px; background: #ffd166; box-shadow: 0 0 12px rgba(255, 209, 102, .5); }
+.gta-taxi { position: absolute; left: 16%; bottom: 27%; width: 42px; height: 14px; border-radius: 5px; background: var(--gold); box-shadow: 0 0 12px rgba(255, 209, 102, .5); }
 
 /* ---------- biome scenery: exotic stages ---------- */
 .ex-beam { position: absolute; top: -10%; width: 22px; height: 70%; background: linear-gradient(180deg, rgba(255, 255, 255, .35), transparent); transform: rotate(14deg); filter: blur(3px); opacity: .5; animation: ex-beam 6s ease-in-out infinite; }
@@ -209,7 +195,7 @@
 .ex-storm-ring { position: absolute; left: 24%; top: 18%; width: 52%; height: 34%; border-radius: 50%; border: 3px dashed rgba(65, 224, 208, .6); box-shadow: 0 0 30px rgba(65, 224, 208, .4); animation: hollow-spin 14s linear infinite; }
 @keyframes hollow-spin { to { transform: rotate(360deg); } }
 .ex-spark { position: absolute; top: 34%; width: 3px; height: 3px; border-radius: 50%; background: #8be9ff; box-shadow: 0 0 8px #8be9ff; animation: gta-dust 4s linear infinite; }
-.ex-belt { position: absolute; bottom: 32%; width: 26px; height: 14px; border-radius: 5px; background: linear-gradient(180deg, #ffd166, #a8791b); box-shadow: 0 0 12px rgba(255, 209, 102, .6); }
+.ex-belt { position: absolute; bottom: 32%; width: 26px; height: 14px; border-radius: 5px; background: linear-gradient(180deg, var(--gold), #a8791b); box-shadow: 0 0 12px rgba(255, 209, 102, .6); }
 .ex-ring { position: absolute; left: 18%; right: 18%; bottom: 20%; height: 22%; border-radius: 12px; border: 3px solid rgba(255, 209, 102, .6); }
 
 /* ---------- shared-house hangout ---------- */
@@ -253,7 +239,7 @@
 .quest-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .quest-foot .tiny{flex:1;min-width:64px}
 .quest-intro{margin:0 0 8px;font-size:11px;line-height:1.55;color:var(--muted)}
-.quest-badge{position:absolute;top:6px;right:6px;padding:2px 6px;border-radius:99px;background:rgba(0,0,0,.42);color:#ffd166;font-size:9px;letter-spacing:.03em}
+.quest-badge{position:absolute;top:6px;right:6px;padding:2px 6px;border-radius:99px;background:rgba(0,0,0,.42);color:var(--gold);font-size:9px;letter-spacing:.03em}
 .quest-badge.done{color:#8ef0a0}
 .biome-card{position:relative}
 .chip.locked{opacity:.75}
@@ -278,7 +264,7 @@
 .sh-house-room-inner{position:absolute;inset:0;border-radius:10px;overflow:hidden}
 .sh-house-room-edit{position:absolute;right:5px;top:4px;z-index:3;font-size:9px;color:rgba(255,255,255,.62);background:rgba(0,0,0,.35);border-radius:99px;padding:1px 5px;pointer-events:none}
 .room-deco-tap{pointer-events:auto;cursor:pointer;border:0;background:none;padding:0;color:inherit;font:inherit;line-height:1}
-.room-deco-tap:focus-visible{outline:2px solid var(--gold,#ffd166);outline-offset:2px}
+.room-deco-tap:focus-visible{outline:2px solid var(--gold,var(--gold));outline-offset:2px}
 .room-deco-tap:active{filter:drop-shadow(0 0 7px rgba(255,209,102,.8))}
 .decor-row-focus{border-color:rgba(255,209,102,.6)!important;box-shadow:0 0 0 1px rgba(255,209,102,.35) inset}
 /* In-place decor picker that opens on the house card itself. */
@@ -299,10 +285,10 @@
 .sh-tint-clear{flex:0 0 auto;font-size:9.5px;padding:0 6px}
 .sh-decor-tint-presets{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 100%;margin-top:2px}
 .sh-tint-dot{width:19px;height:19px;border-radius:50%;border:1px solid rgba(255,255,255,.28);padding:0;cursor:pointer}
-.sh-tint-dot.on{outline:2px solid var(--gold,#ffd166);outline-offset:1px}
+.sh-tint-dot.on{outline:2px solid var(--gold,var(--gold));outline-offset:1px}
 .sh-decor-tint-strength{display:flex;align-items:center;gap:6px;flex:1 1 100%;margin-top:3px}
 .sh-decor-tint-strength span{flex:0 0 auto;font-size:8.5px;letter-spacing:.07em;text-transform:uppercase}
-.sh-decor-tint-strength input[type="range"]{flex:1 1 auto;min-width:0;height:16px;padding:0;margin:0;accent-color:var(--gold,#ffd166);background:transparent;cursor:pointer}
+.sh-decor-tint-strength input[type="range"]{flex:1 1 auto;min-width:0;height:16px;padding:0;margin:0;accent-color:var(--gold,var(--gold));background:transparent;cursor:pointer}
 .sh-decor-tint-strength input[type="range"]:disabled{cursor:default}
 .sh-decor-tint-strength b{flex:0 0 auto;min-width:27px;text-align:right;font-size:9px;font-weight:600;color:var(--text)}
 .sh-decor-tint-strength.is-off{opacity:.55}
@@ -328,7 +314,7 @@
 .qt-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .qt-copy b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qt-copy span{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qt-progress{font-size:11px;font-weight:700;color:#ffd166}
+.qt-progress{font-size:11px;font-weight:700;color:var(--gold)}
 
 /* ---- guardian duel ---- */
 .guardian-duel-stage{position:relative;height:140px;min-height:120px;border-radius:14px;overflow:hidden;display:flex;align-items:flex-end;justify-content:space-between;padding:8px 12px}
@@ -379,7 +365,7 @@
 .gc-art svg{width:100%;height:100%}
 
 /* ---- free decor, room colours, vault doors, custom guardians ---- */
-.room-wash{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;background:linear-gradient(180deg,var(--room-wall,#3a2f1b) 0%,transparent 62%),radial-gradient(circle at 50% 0%,var(--room-glow,#ffd166) 0%,transparent 58%);opacity:.42;mix-blend-mode:soft-light}
+.room-wash{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;background:linear-gradient(180deg,var(--room-wall,#3a2f1b) 0%,transparent 62%),radial-gradient(circle at 50% 0%,var(--room-glow,var(--gold)) 0%,transparent 58%);opacity:.42;mix-blend-mode:soft-light}
 .room-themed{position:relative;overflow:hidden}
 .free-deco{font-size:18px}
 .decor-split{margin:12px 0 4px;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -411,17 +397,17 @@ html, body, #app, .shell, .screen { max-width: 100%; }
 .home-plate b { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
 .home-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-plate b > .home-tier, .home-plate b > .gender-mark { flex: 0 0 auto; }
-.home-tier { padding: 1px 5px; border-radius: 99px; font-size: 7.5px; line-height: 1.4; font-weight: 900; color: var(--tier, #ffd166); background: color-mix(in srgb, var(--tier, #ffd166) 14%, transparent); border: 1px solid color-mix(in srgb, var(--tier, #ffd166) 36%, transparent); }
+.home-tier { padding: 1px 5px; border-radius: 99px; font-size: 7.5px; line-height: 1.4; font-weight: 900; color: var(--tier, var(--gold)); background: color-mix(in srgb, var(--tier, var(--gold)) 14%, transparent); border: 1px solid color-mix(in srgb, var(--tier, var(--gold)) 36%, transparent); }
 .home-toggle { margin-top: 3px; opacity: .92; }
 .home-window.is-away .home-pane { filter: saturate(.72); }
 .home-filter { display: flex; gap: 5px; overflow-x: auto; padding: 2px 1px 8px; scrollbar-width: none; }
 .home-filter-btn { flex: 0 0 auto; padding: 6px 8px; border-radius: 99px; border: 1px solid var(--line); background: rgba(255,255,255,.045); color: var(--muted); font-size: 9px; font-weight: 800; white-space: nowrap; }
-.home-filter-btn.on { color: var(--text); border-color: var(--gold, #ffd166); background: rgba(255,209,102,.1); }
+.home-filter-btn.on { color: var(--text); border-color: var(--gold, var(--gold)); background: rgba(255,209,102,.1); }
 .homes-grid { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
 .home-pick-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 .guardian-grid { grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); }
 .guardian-card { min-width: 0; }
-.guardian-tier { font-size: 7px; padding: 1px 5px; color: var(--tier, #ffd166); border-color: color-mix(in srgb, var(--tier, #ffd166) 36%, transparent); }
+.guardian-tier { font-size: 7px; padding: 1px 5px; color: var(--tier, var(--gold)); border-color: color-mix(in srgb, var(--tier, var(--gold)) 36%, transparent); }
 .duel-pick-copy span { overflow-wrap: anywhere; }
 .duel-picker { max-height: 100%; }
 .game-card .g-meta { min-width: 0; }
@@ -470,7 +456,7 @@ html, body, #app, .shell, .screen { max-width: 100%; }
    every sheet and dialog instead of stopping at the screen behind it. */
 .sheet, .modal {
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--panel, #231e42) 88%, var(--accent, #8b7bff) 12%),
+    color-mix(in srgb, var(--panel, #231e42) 88%, var(--accent, var(--accent)) 12%),
     color-mix(in srgb, var(--bg, #15122a) 86%, #000 14%));
 }
 .sheet-body,
@@ -486,22 +472,13 @@ html, body, #app, .shell, .screen { max-width: 100%; }
 .game-overlay .game-foot { padding: 8px calc(14px + var(--safe-r)) calc(10px + var(--safe-b)) calc(14px + var(--safe-l)); }
 .game-overlay .game-board { margin: 0; border-radius: 0; border-left: 0; border-right: 0; max-height: none; }
 
-/* The boot splash paints itself with the player's theme and loading pattern. */
-.boot-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* The shared boot screen paints itself with the player's theme. The title
+   splash and the Hollow loading card still build on .boot-screen/.boot-custom. */
 .boot-screen {
   background: radial-gradient(120% 90% at 50% 10%,
-    color-mix(in srgb, var(--boot-bg2, #1b1740) 88%, var(--boot-accent, #8b7bff)) 0%,
+    color-mix(in srgb, var(--boot-bg2, #1b1740) 88%, var(--boot-accent, var(--accent))) 0%,
     var(--boot-bg, #0b0a16) 58%, #05040c 100%);
 }
-.boot-title em { color: var(--boot-accent2, #ff7ac8); }
-.boot-mark {
-  background: linear-gradient(160deg,
-    color-mix(in srgb, var(--boot-accent, #8b7bff) 32%, transparent),
-    color-mix(in srgb, var(--boot-accent2, #ff7ac8) 22%, transparent));
-  border-color: color-mix(in srgb, var(--boot-accent, #8b7bff) 45%, transparent);
-  box-shadow: 0 0 40px -8px var(--boot-glow, var(--boot-accent, #8b7bff));
-}
-.boot-bar i { background: linear-gradient(90deg, var(--boot-accent, #8b7bff), var(--boot-accent2, #ff7ac8), var(--boot-glow, #ffd166)); }
 
 /* Short dialogs sit centred in their full-screen panel; long ones still
    scroll from the top because the spacers collapse to zero first. */
@@ -513,42 +490,9 @@ html, body, #app, .shell, .screen { max-width: 100%; }
 .modal .actions { flex: 0 0 auto; }
 
 /* ---------- animated opening: livelier mark and title, full-bleed loading ---------- */
-@keyframes boot-mark-float { 0%, 100% { transform: translateY(0) rotate(-1.2deg); } 50% { transform: translateY(-9px) rotate(1.2deg); } }
-@keyframes boot-mark-pulse {
-  0%, 100% { box-shadow: 0 0 24px -12px var(--boot-glow, #8b7bff), inset 0 0 0 rgba(255, 255, 255, 0); }
-  50% { box-shadow: 0 0 60px -4px var(--boot-glow, #8b7bff), inset 0 0 22px rgba(255, 255, 255, .14); }
-}
-@keyframes boot-halo-spin { to { transform: rotate(1turn); } }
-@keyframes boot-icon-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 40% { transform: scale(1.16) rotate(-8deg); } 70% { transform: scale(1.04) rotate(6deg); } }
-@keyframes boot-title-rise { from { opacity: 0; transform: translateY(14px) scale(.94); letter-spacing: .16em; } to { opacity: 1; transform: none; letter-spacing: -.02em; } }
-@keyframes boot-title-sway { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-@keyframes boot-shimmer { to { background-position: 220% 50%; } }
-@keyframes boot-tag-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes boot-bar-flow { to { background-position: 200% 50%; } }
-
-.boot-mark { position: relative; animation: boot-mark-float 3s ease-in-out infinite, boot-mark-pulse 2.4s ease-in-out infinite; }
-.boot-mark::before {
-  content: ''; position: absolute; inset: -16px; border-radius: 50%; z-index: 0;
-  background: conic-gradient(from 0deg, transparent 0 18%, var(--boot-accent, #8b7bff) 34%, transparent 52%, var(--boot-accent2, #ff7ac8) 72%, transparent 90%);
-  filter: blur(7px); opacity: .6;
-  animation: boot-halo-spin 6s linear infinite;
-}
-.boot-mark svg { position: relative; z-index: 1; animation: boot-icon-twinkle 2.6s ease-in-out infinite; }
-.boot-title { animation: boot-title-rise .7s cubic-bezier(.2, 1, .3, 1) both, boot-title-sway 4.4s ease-in-out .7s infinite; }
-.boot-title em { display: inline-block; }
-@keyframes boot-title-glow {
-  0%, 100% { text-shadow: 0 0 0 transparent; }
-  50% { text-shadow: 0 0 20px color-mix(in srgb, var(--boot-accent, #8b7bff) 75%, transparent); }
-}
-.boot-title em {
-  color: var(--boot-accent2, #ff7ac8);
-  -webkit-text-fill-color: currentColor;
-  animation: boot-title-glow 2.8s ease-in-out .7s infinite;
-}
-.boot-tag { animation: boot-tag-in .7s ease-out .2s both; }
-.boot-bar i { background-size: 200% 100%; animation: boot-bar-flow 1.8s linear infinite; }
+@keyframes load-art-float { 0%, 100% { transform: translateY(0) rotate(-1.2deg); } 50% { transform: translateY(-9px) rotate(1.2deg); } }
 .load-title { font-size: clamp(19px, 5vmin, 30px); }
-.load-art { animation: boot-mark-float 3.4s ease-in-out infinite; }
+.load-art { animation: load-art-float 3.4s ease-in-out infinite; }
 
 /* A player-supplied gradient or photo replaces the theme backdrop on both
    opening screens. */
@@ -566,7 +510,7 @@ html, body, #app, .shell, .screen { max-width: 100%; }
 }
 .boot-screen.boot-custom:not(.has-image)::after,
 .load-screen.boot-custom:not(.has-image)::after { background: rgba(4, 3, 10, .18); }
-.boot-inner, .load-screen.boot-custom > *:not(.load-sky) { position: relative; z-index: 1; }
+.load-screen.boot-custom > *:not(.load-sky) { position: relative; z-index: 1; }
 
 /* Studio controls for the title backdrop. */
 .studio-backdrop { margin: 10px 0 2px; }
@@ -579,11 +523,9 @@ html, body, #app, .shell, .screen { max-width: 100%; }
 .backdrop-thumb { height: 72px; margin-top: 8px; border-radius: 12px; border: 1px solid var(--line); background-size: cover; background-position: center; }
 
 @media (prefers-reduced-motion: reduce) {
-  .boot-mark, .boot-mark::before, .boot-mark svg, .boot-title, .boot-title em, .boot-tag, .boot-bar i, .load-art { animation: none !important; }
+  .load-art { animation: none !important; }
 }
-.reduce-motion .boot-mark, .reduce-motion .boot-mark::before, .reduce-motion .boot-mark svg,
-.reduce-motion .boot-title, .reduce-motion .boot-title em, .reduce-motion .boot-tag,
-.reduce-motion .boot-bar i, .reduce-motion .load-art { animation: none !important; }
+.reduce-motion .load-art { animation: none !important; }
 
 /* The Hollow loading screen is the whole screen at every size: force the
    viewport box even if a component rule tries to size it like a card. */
@@ -630,14 +572,14 @@ html, body, #app, .shell, .screen { max-width: 100%; }
 .reduce-motion .cloth, .reduce-motion .cloth-pattern { animation: none !important; }
 
 /* ---------- loading screen in any rotation ---------- */
-.load-screen { padding: clamp(16px, 3.4vmin, 32px); }
+/* The base padding lives with the card in styles.css; these are the rotation
+   and short-screen variants only. */
 .load-screen.is-short { gap: 3px; padding: 10px clamp(12px, 3vw, 22px); }
 .load-screen.is-wide .load-art { width: clamp(64px, 24vmin, 112px); }
 .load-screen.is-short .load-art { width: clamp(52px, 28vmin, 92px); }
 .load-screen.is-short .load-title { font-size: clamp(15px, 4.4vmin, 21px); }
 .load-screen.is-short .load-tagline,
-.load-screen.is-short .load-tip { display: none; }
-.load-screen.is-short .load-bar { margin: 2px auto; }
+.load-screen.is-short .load-actions { display: none; }
 
 /* ---------- Screen fit for every Android size ---------- */
 /* Samsung and other Android browsers inflate text after a rotation unless the
@@ -743,7 +685,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 .save-recovery-kicker {
   margin: 0;
-  color: var(--gold, #ffd166);
+  color: var(--gold, var(--gold));
   font-size: 9px;
   font-weight: 900;
   letter-spacing: .16em;
@@ -797,6 +739,17 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   line-height: 1.5;
 }
 .save-recovery-version { margin-top: 5px; opacity: .55; font-size: 8.5px; letter-spacing: .08em; }
+/* The sheet is the screen now, so on a wide window its header, section titles
+   and button rows ran edge to edge while its body sat in the 720px column
+   above — one sheet with two different widths. Cap the sheet's direct children
+   instead of its padding: the frame stays full-bleed with its safe-area inset,
+   and every part of the sheet lands on the same readthrough column. The body
+   was already capped; this brings the rest of the sheet onto its measure. */
+.sheet > * {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
 @media (max-width: 380px) {
   .save-recovery-card { padding: 18px 14px 14px; }
   .save-recovery-actions { grid-template-columns: 1fr; }

@@ -274,9 +274,47 @@ function collectionGoalRailBodyHTML() {
 }
 
 function collectionScreen(root) {
+  /* The rarity lens travels with the save, so leaving the Collection no longer
+     throws away the tier you were browsing. */
+  const savedPrefs = state.collection && typeof state.collection === 'object' ? state.collection : {};
   let filter = 'all';
   let finishFilter = 'all';
+  let tierFilter = typeof savedPrefs.tier === 'string' ? savedPrefs.tier : 'all';
+  let sortMode = savedPrefs.sort === 'rarity-desc' ? 'rarity-desc' : 'level';
   let query = '';
+  /* The rarity ladder is the order authority: filters and sorts both read it,
+     so a tier added to RARITY_TIER_ORDER shows up here without another list. */
+  const tierOrder = typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER : [];
+  /* Recomputed on every paint instead of once at mount: a sprite hatching into
+     a tier you did not own adds its chip while the screen is open. */
+  function ownedTierList() {
+    const keys = new Set(state.sprites.filter((s) => s.stage !== 'egg').map(spriteRarityKey));
+    return tierOrder.filter((key) => keys.has(key));
+  }
+  function writeTierPrefs() {
+    state.collection = { ...(state.collection || {}), tier: tierFilter, sort: sortMode };
+    if (typeof saveState === 'function') saveState();
+  }
+  function tierBarHTML(ownedTiers) {
+    if (!ownedTiers.length) return '';
+    return `<div class="collection-tier-bar">
+      <div class="style-picker tier-filters" data-tier-filters>
+        <button class="style-opt${tierFilter === 'all' ? ' on' : ''}" data-tier-filter="all">All tiers</button>
+        ${ownedTiers.map((key) => {
+          const tier = TYPE_EGG_RARITIES[key] || TYPE_EGG_RARITIES.common;
+          return `<button class="style-opt${tierFilter === key ? ' on' : ''}" data-tier-filter="${key}">
+            <span class="sw" style="background:${tier.gradient || tier.color}"></span>
+            ${esc(tier.name)}</button>`;
+        }).join('')}
+      </div>
+      <label class="tier-sort"><span>Sort</span>
+        <select data-tier-sort aria-label="Sort sprites">
+          <option value="level"${sortMode === 'level' ? ' selected' : ''}>Level</option>
+          <option value="rarity-desc"${sortMode === 'rarity-desc' ? ' selected' : ''}>Rarity · high first</option>
+        </select>
+      </label>
+    </div>`;
+  }
   /* Only offer filters for elements you actually own. */
   const owned = new Set(state.sprites.map((s) => s.element));
   const ownedCount = new Map();
@@ -308,6 +346,7 @@ function collectionScreen(root) {
         <span class="sw" style="${k === 'all' ? 'background:linear-gradient(135deg,var(--accent),var(--accent-2))' : `background:${ELEMENTS[k].primary}`}"></span>
         ${k === 'all' ? 'All' : ELEMENTS[k].name}</button>`).join('')}
     </div>
+    <div data-tier-bar></div>
     ${finishCollectionHTML()}
     <div class="collection-grid" data-grid></div>
     <div data-eggs></div>
@@ -398,6 +437,28 @@ function collectionScreen(root) {
     });
   });
 
+  /* Delegated, because the chip row is rebuilt whenever the owned tiers change. */
+  root.addEventListener('click', (event) => {
+    const btn = event.target instanceof Element ? event.target.closest('[data-tier-filter]') : null;
+    if (!btn) return;
+    tierFilter = btn.dataset.tierFilter;
+    resetGrid = true;
+    writeTierPrefs();
+    paint();
+    commit('collection-tier');
+    Sfx.click();
+  });
+
+  root.addEventListener('change', (event) => {
+    const select = event.target instanceof Element ? event.target.closest('[data-tier-sort]') : null;
+    if (!select) return;
+    sortMode = select.value === 'rarity-desc' ? 'rarity-desc' : 'level';
+    resetGrid = true;
+    writeTierPrefs();
+    paint();
+    commit('collection-sort');
+  });
+
   const grid = root.querySelector('[data-grid]');
   const retiredGridEl = root.querySelector('[data-retired-grid]');
   const retiredSection = root.querySelector('[data-retired]');
@@ -410,11 +471,32 @@ function collectionScreen(root) {
   bindCardClicks(grid);
   bindCardClicks(retiredGridEl);
 
+  let lastTierBar = '';
+
   function paint() {
+    const ownedTiers = ownedTierList();
+    if (tierFilter !== 'all' && !ownedTiers.includes(tierFilter)) {
+      /* The tier's last sprite left the collection, so its chip is gone; fall
+         back to all tiers rather than filtering to something unclickable. */
+      tierFilter = 'all';
+      writeTierPrefs();
+    }
+    const nextTierBar = tierBarHTML(ownedTiers);
+    const tierBar = root.querySelector('[data-tier-bar]');
+    if (tierBar && nextTierBar !== lastTierBar) {
+      tierBar.innerHTML = nextTierBar;
+      lastTierBar = nextTierBar;
+    }
     if (goalsBox) goalsBox.innerHTML = collectionGoalRailBodyHTML();
-    const grown = grownSprites().slice().sort((a, b) => b.level - a.level);
+    const rankOf = (s) => tierOrder.indexOf(spriteRarityKey(s));
+    const sorts = {
+      level: (a, b) => b.level - a.level || rankOf(b) - rankOf(a),
+      'rarity-desc': (a, b) => rankOf(b) - rankOf(a) || b.level - a.level,
+    };
+    const grown = grownSprites().slice().sort(sorts[sortMode] || sorts.level);
     const active = grown.filter((s) => !s.retired);
     const retired = grown.filter((s) => s.retired);
+    const allEggs = eggs();
     const q = query.trim().toLowerCase();
     const matchesQuery = (s) => {
       if (!q) return true;
@@ -429,17 +511,43 @@ function collectionScreen(root) {
     };
     const matchesFinish = (s) => finishFilter === 'all'
       || (finishFilter === 'none' ? !FINISHES[s.variant] : s.variant === finishFilter);
-    const filtered = (filter === 'all' ? active : active.filter((s) => s.element === filter))
-      .filter(matchesFinish)
-      .filter(matchesQuery);
-    const retiredFiltered = retired.filter(matchesFinish);
+    const matchesTier = (s) => tierFilter === 'all' || spriteRarityKey(s) === tierFilter;
+    const matchesElement = (s) => filter === 'all' || s.element === filter;
+    /* One chain for every list. The active grid, the retirement home and the
+       egg row narrow together, so a filter can never leave a matching Master
+       sitting in a section the strip above claims is empty. */
+    const matches = (s) => matchesElement(s) && matchesFinish(s) && matchesTier(s) && matchesQuery(s);
+    const filtered = active.filter(matches);
+    const retiredFiltered = retired.filter(matches);
+    const eggsShown = allEggs.filter(matches);
     const finishLabel = finishFilter === 'none' ? 'no finish' : (FINISHES[finishFilter]?.name || finishFilter);
-    root.querySelector('[data-count]').textContent = `${active.length} sprite${active.length === 1 ? '' : 's'} · ${retired.length} retired · ${eggs().length} egg${eggs().length === 1 ? '' : 's'}`;
+    const filtersOn = filter !== 'all' || finishFilter !== 'all' || tierFilter !== 'all' || !!q;
+    /* A filtered header says how much of the total is showing; an unfiltered one
+       just counts. */
+    const rowCount = (shown, total, word) => (filtersOn && shown !== total ? `${shown} of ${total} ${word}` : `${total} ${word}`);
+    root.querySelector('[data-count]').textContent = `${rowCount(filtered.length, active.length, active.length === 1 ? 'sprite' : 'sprites')} · ${rowCount(retiredFiltered.length, retired.length, 'retired')} · ${rowCount(eggsShown.length, allEggs.length, allEggs.length === 1 ? 'egg' : 'eggs')}`;
+    /* The grid is the active half of the collection, but the copy must not read
+       like a split any more: if a filter matches only resting sprites, say so
+       and point at them rather than denying they exist. */
+    const resting = retiredFiltered.length
+      ? ` ${retiredFiltered.length} resting ${retiredFiltered.length === 1 ? 'sprite matches' : 'sprites match'} below.`
+      : '';
+    const emptyCopy = q
+      ? `No sprites match “${esc(query.trim())}”. Try a name, a type, or “exotic”.${resting}`
+      : tierFilter !== 'all'
+        ? `No ${esc((TYPE_EGG_RARITIES[tierFilter] || {}).name || tierFilter)} sprites yet.${resting}`
+        : finishFilter !== 'all'
+          ? `No sprites with ${finishLabel} yet.${resting}`
+          : filter !== 'all'
+            ? `No ${esc(ELEMENTS[filter]?.name || 'such')} sprites yet.${resting || ' Try merging for hybrids!'}`
+            : grown.length
+              ? 'Everyone is retired right now. Bring someone back from the retirement home below.'
+              : 'No sprites yet. Warm an egg in the Nest to meet your first friend.';
     if (!filtered.length) {
       activeLazy.clear();
       grid.innerHTML = `<div class="card empty-state" style="grid-column:1/-1">
         <div style="font-size:30px">🫧</div>
-        <p>${q ? `No sprites match “${esc(query.trim())}”. Try a name, a type, or “exotic”.` : finishFilter !== 'all' ? `No active sprites with ${finishLabel}.` : active.length ? 'No sprites with that element yet. Try merging for hybrids!' : grown.length ? 'Everyone is retired right now. Bring someone back from the retirement home below.' : 'No sprites yet. Warm an egg in the Nest to meet your first friend.'}</p>
+        <p>${emptyCopy}</p>
         <button class="btn btn-primary" data-empty-nest style="margin-top:12px">Open the Nest</button>
       </div>`;
       grid.querySelector('[data-empty-nest]')?.addEventListener('click', () => App.go('nest'));
@@ -450,9 +558,9 @@ function collectionScreen(root) {
     }
     resetGrid = false;
     const eggBox = root.querySelector('[data-eggs]');
-    if (eggs().length) {
-      eggBox.innerHTML = `<div class="section-title" style="margin-top:18px"><h2>Eggs</h2><span>tap to warm</span></div>
-        <div class="egg-row">${eggs().map((e) => {
+    if (eggsShown.length) {
+      eggBox.innerHTML = `<div class="section-title" style="margin-top:18px"><h2>Eggs</h2><span>${filtersOn && eggsShown.length !== allEggs.length ? `${eggsShown.length} of ${allEggs.length} · tap to warm` : 'tap to warm'}</span></div>
+        <div class="egg-row">${eggsShown.map((e) => {
           const rarity = spriteRarity(e);
           return `<button class="egg-card" data-egg="${e.id}" data-rarity="${spriteRarityKey(e)}" style="--rarity:${rarity.color};--rarity-gradient:${rarity.gradient || rarity.color};--rarity-glow:${rarity.frameGlow || rarity.color}" title="${esc(rarity.name)} · ${esc(rarity.eggName || 'egg')} · ${esc(rarity.frameTheme || '')}">
           ${eggSVG(e, { progress: e.hatch })}
@@ -514,7 +622,7 @@ function spriteCardHTML(s) {
   const orbit = ['secret', 'celestial', 'creator'].includes(rarityKey)
     ? `<span class="sc-orbit" aria-hidden="true">${['🔥', '💧', '🌿', '⚡', '❄️', '🌪️'].map((icon, i) => `<i style="--orbit:${i * 60}deg">${icon}</i>`).join('')}</span>`
     : '';
-  return `<button class="sprite-card ${active ? 'is-active' : ''} ${s.retired ? 'is-retired' : ''} ${dark ? 'is-dark' : ''} ${ascended ? 'is-ascended' : ''}" data-sprite="${s.id}" data-rarity="${spriteRarityKey(s)}" data-idle="${spriteRarityKey(s)}" data-frame-element="${frameElement}"${hybridFrame ? ' data-frame-hybrid="1"' : ''}${splitFrame ? ` data-frame-split="${splitFrame.wave}"` : ''} style="--card-accent:${dark ? '#8b7bff' : el.primary};--rarity:${rarity.color};--rarity-gradient:${rarity.gradient || rarity.color};--rarity-glow:${rarity.frameGlow || rarity.color}${splitFrame ? `;--split-a:${splitFrame.a};--split-b:${splitFrame.b}` : ''}">
+  return `<button class="sprite-card ${active ? 'is-active' : ''} ${s.retired ? 'is-retired' : ''} ${dark ? 'is-dark' : ''} ${ascended ? 'is-ascended' : ''}" data-sprite="${s.id}" data-rarity="${spriteRarityKey(s)}" data-idle="${spriteRarityKey(s)}" data-frame-element="${frameElement}"${hybridFrame ? ' data-frame-hybrid="1"' : ''}${splitFrame ? ` data-frame-split="${splitFrame.wave}"` : ''} style="--card-accent:${el.primary};--rarity:${rarity.color};--rarity-gradient:${rarity.gradient || rarity.color};--rarity-glow:${rarity.frameGlow || rarity.color}${splitFrame ? `;--split-a:${splitFrame.a};--split-b:${splitFrame.b}` : ''}">
     <div class="sc-top">
       <span class="lv">Lv ${s.level}${s.level >= MAX_LEVEL ? ' · MAX' : ''}</span>
       <div class="sc-badges">
@@ -537,6 +645,55 @@ function spriteCardHTML(s) {
   </button>`;
 }
 
+/* The one ladder strip. Every screen that lists sprites reuses it, so the order
+   is stated in one place: master above ancient, ancient above exotic.
+
+   target may be a sprite (its computed tier), a tier key (a species' base tier)
+   or nothing at all — a browsing screen with no single subject shows the ladder
+   as a legend with no rung lit. Built from RARITY_TIER_ORDER every time. */
+/* The rung numbers are read from the rarity tables, never restated: the wild
+   share is RARITY_SPAWN_WEIGHT (already a percent, not a normalized weight) and
+   the coin line is RARITY_COIN_BONUS. A tier the tables have not filled in yet
+   shows a dash rather than a made-up number. The weights are authored to two
+   significant digits and every listed coin bonus is in the thousands, so neither
+   label needs a rounding rule of its own. */
+function ladderWildShare(tierKey) {
+  return (typeof RARITY_SPAWN_WEIGHT !== 'undefined' && RARITY_SPAWN_WEIGHT[tierKey]) || 0;
+}
+function ladderCoinBonus(tierKey) {
+  return (typeof RARITY_COIN_BONUS !== 'undefined' && RARITY_COIN_BONUS[tierKey]) || 0;
+}
+function ladderShareLabel(share) {
+  return share ? `${share}%` : '—';
+}
+function ladderCoinLabel(coins) {
+  return coins ? `${Number((coins / 1000).toFixed(2))}k` : '—';
+}
+
+function rarityLadderHTML(target) {
+  const order = typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER : [];
+  if (!order.length) return '';
+  const key = typeof target === 'string' ? target : target ? spriteRarityKey(target) : '';
+  const index = order.indexOf(key);
+  return `<div class="rarity-ladder" role="list" aria-label="Rarity ladder: wild hatch odds and coin bonus per tier">
+    <div class="rarity-ladder-head"><span>Rarity ladder</span><span>${index >= 0 ? `${index + 1} of ${order.length}` : `${order.length} tiers`}</span></div>
+    <div class="rarity-ladder-legend" aria-hidden="true">Wild odds · coin bonus</div>
+    <div class="rarity-ladder-track">
+      ${order.map((tierKey) => {
+        const tier = TYPE_EGG_RARITIES[tierKey] || TYPE_EGG_RARITIES.common;
+        const on = index >= 0 && tierKey === key;
+        const share = ladderWildShare(tierKey);
+        const coins = ladderCoinBonus(tierKey);
+        const shareLabel = ladderShareLabel(share);
+        const coinLabel = ladderCoinLabel(coins);
+        const label = `${tier.name}: ${share ? `${shareLabel} wild odds` : 'no wild odds listed'}, ${coins ? `${coinLabel} coin bonus` : 'no coin bonus listed'}`;
+        return `<span class="rl-step${on ? ' on' : ''}" role="listitem"${on ? ' aria-current="true"' : ''} style="--tier:${tier.color}" data-ladder-tier="${tierKey}" data-ladder-odds="${share}" data-ladder-coins="${coins}" aria-label="${esc(label)}">
+          <i aria-hidden="true"></i><span>${esc(tier.name)}</span><b class="rl-num">${shareLabel}</b><b class="rl-num rl-coin">${coinLabel} 🪙</b></span>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
 function openSpriteDetail(id) {
   const s = findSprite(id);
   if (!s) return;
@@ -554,10 +711,13 @@ function openSpriteDetail(id) {
   const finish = finishOf(s);
   const diet = dietInfo(s);
   const readyDiet = diet.filter((d) => d.points >= d.need);
+  const cuisine = cuisineInfo(s);
+  const readyCuisine = cuisine.filter((d) => d.points >= d.need);
   const evo = stageEvolutionInfo(s);
   const ascendedFrame = !evo.egg && (evo.final || s.level >= MAX_LEVEL);
   const bondRank = bondRankFor(s.bond || 0);
   const formsForDiet = (key) => Object.values(EVOLUTION_FORMS).filter((f) => f.diet === key);
+  const formsForCuisine = (key) => cuisineEvolutionForms(key);
   const evolutionLabel = (f) => f.id === 'titan' ? (TITAN_NAMES[s.element] || 'Titan') : `${el.name} ${f.label}`;
   const body = `
     <div class="detail-hero${ascendedFrame ? ' is-ascended' : ''}" data-rarity="${spriteRarityKey(s)}" data-frame-element="${typeof elementFrameKey === 'function' ? (elementFrameKey(s.element) || '') : ''}" style="--rarity:${tier.color};--rarity-gradient:${tier.gradient || tier.color};--rarity-glow:${tier.frameGlow || tier.color}"><div class="glow" style="background:radial-gradient(circle, ${el.primary}66, transparent 65%)"></div>
@@ -581,6 +741,7 @@ function openSpriteDetail(id) {
         ${s.retired ? '<span class="chip">🏡 Retired</span>' : ''}
         ${combo ? `<span class="chip chip-mut">✦ ${esc(combo.name)}</span>` : s.mutation ? `<span class="chip chip-mut">✦ ${esc(s.mutation)}</span>` : ''}
       </div>
+      ${rarityLadderHTML(s)}
       <details class="rarity-frame-prompt" style="--rarity:${tier.color}">
         <summary>🎨 ${tier.name} frame · ${esc(tier.frameTheme || 'Rarity frame')}</summary>
         <p>${esc(tier.framePrompt || '')}</p>
@@ -660,9 +821,9 @@ function openSpriteDetail(id) {
       <div class="card evolution-card${ascendedFrame ? ' ascended-frame' : ''}" data-rarity="${spriteRarityKey(s)}" style="--rarity:${tier.color};--rarity-gradient:${tier.gradient || tier.color};--rarity-glow:${tier.frameGlow || tier.color};padding:12px;margin-top:10px">
         <div class="between"><div class="tiny muted" style="font-weight:800;letter-spacing:.08em">EVOLUTION</div><span class="chip">${form ? `${form.icon} evolved` : `Level ${EVOLUTION_LEVEL}+`}</span></div>
         ${form ? `
-          <div class="evo-current"><span class="evo-icon">${form.icon}</span><div><b>${esc(formName(s))}</b><div class="tiny muted">${esc(form.desc)}</div><div class="tiny" style="color:var(--accent);margin-top:3px">${form.power.icon} ${esc(form.power.name)} — ${esc(form.power.desc)}</div></div></div>
+          <div class="evo-current"><span class="evo-icon">${form.icon}</span><div><b>${esc(formName(s))}</b><div class="tiny muted">${esc(form.desc)}</div>${form.favorite && FOODS[form.favorite] ? `<div class="tiny muted" style="margin-top:2px">Favourite: ${FOODS[form.favorite].emoji} ${esc(FOODS[form.favorite].name)}</div>` : ''}<div class="tiny" style="color:var(--accent);margin-top:3px">${form.power.icon} ${esc(form.power.name)} — ${esc(form.power.desc)}</div></div></div>
         ` : `
-          <p class="tiny muted" style="margin:7px 0 8px;line-height:1.55">Food builds four diet affinities. At level 10, fill a path to 12 and choose an evolution.</p>
+          <p class="tiny muted" style="margin:7px 0 8px;line-height:1.55">Food builds four diet affinities and eight World Kitchen cuisines. At level 10, fill a path to 12 and choose an evolution.</p>
           <div class="diet-list">${diet.map((d) => `<div class="diet-row ${d.points >= d.need ? 'ready' : ''}">
             <span class="dr-ico">${d.icon}</span>
             <span style="flex:1;min-width:0"><div class="between" style="margin-bottom:4px"><span class="tiny">${d.label}</span><b class="tiny">${d.points}/${d.need}</b></div><div class="bar" style="height:6px"><i style="width:${Math.min(100, (d.points / d.need) * 100)}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></i></div></span>
@@ -671,6 +832,20 @@ function openSpriteDetail(id) {
             return formsForDiet(d.key).map((f) => `<button class="btn btn-gold btn-block" data-evolve="${f.id}" style="margin-top:7px">${f.icon} Evolve into ${evolutionLabel(f)}</button>`).join('');
           }).join('') : s.level < EVOLUTION_LEVEL ? `<div class="tiny muted" style="margin-top:8px">Reach level ${EVOLUTION_LEVEL} to take a path. Keep feeding to prepare.</div>` : `<div class="tiny muted" style="margin-top:8px">Fill any affinity bar to 12 to unlock its evolution.</div>`}
         `}
+      </div>
+      <div class="card" style="padding:12px;margin-top:10px">
+        <div class="between"><div class="tiny muted" style="font-weight:800;letter-spacing:.08em">WORLD KITCHEN EVOLUTIONS</div><span class="chip">${form?.cuisine ? '🌍 evolved' : `Level ${EVOLUTION_LEVEL}+`}</span></div>
+        <p class="tiny muted" style="margin:7px 0 8px;line-height:1.55">Every World Kitchen dish builds its region's cuisine. At level ${EVOLUTION_LEVEL}, fill a region to ${EVOLUTION_AFFINITY} to take its regional form. A favourite dish adds an extra affinity point, and the form keeps your sprite's custom colours, stripes, and accessories.</p>
+        <details class="cuisine-paths">
+          <summary><b>🌍 Regional cuisine paths</b><span class="tiny muted">${readyCuisine.length} ready · ${cuisine.length} regions</span></summary>
+          <div class="diet-list" style="margin-top:8px">${cuisine.map((d) => `<div class="diet-row ${d.points >= d.need ? 'ready' : ''}">
+            <span class="dr-ico">${d.icon}</span>
+            <span style="flex:1;min-width:0"><div class="between" style="margin-bottom:4px"><span class="tiny">${d.label}</span><b class="tiny">${d.points}/${d.need}</b></div><div class="bar" style="height:6px"><i style="width:${Math.min(100, (d.points / d.need) * 100)}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></i></div></span>
+          </div>`).join('')}</div>
+        </details>
+        ${!form && s.level >= EVOLUTION_LEVEL && readyCuisine.length ? readyCuisine.map((d) => {
+          return formsForCuisine(d.key).map((f) => `<button class="btn btn-gold btn-block" data-evolve="${f.id}" style="margin-top:7px">${f.icon} Evolve into ${evolutionLabel(f)}</button>`).join('');
+        }).join('') : !form ? `<div class="tiny muted" style="margin-top:8px">${s.level < EVOLUTION_LEVEL ? `Reach level ${EVOLUTION_LEVEL} to take a regional form. Keep tasting dishes to prepare.` : 'Keep eating World Kitchen dishes to fill a region.'}</div>` : ''}
       </div>
       ${s.stage !== 'egg' ? `<div class="card" style="padding:12px;margin-top:10px;font-size:11.5px;line-height:1.6;color:var(--muted)">🍬 <b style="color:var(--text)">Candy sugar ${s.sugar || 0}/3.</b> Feeding candy treats builds sugar. At 3, this sprite transforms into a random candy species.</div>` : ''}
       ${abilityPathCardHTML(s)}
@@ -737,7 +912,7 @@ function openSpriteDetail(id) {
         btn.addEventListener('click', () => {
           const res = Actions.evolve(s.id, btn.dataset.evolve);
           if (!res.ok) {
-            toast(res.reason === 'level' ? `Reach level ${EVOLUTION_LEVEL} first.` : res.reason === 'diet' ? 'That diet path is not full yet.' : 'That evolution is not available.', '🧬');
+            toast(res.reason === 'level' ? `Reach level ${EVOLUTION_LEVEL} first.` : res.reason === 'diet' ? 'That diet path is not full yet.' : res.reason === 'cuisine' ? 'That World Kitchen region is not full yet.' : 'That evolution is not available.', '🧬');
             Sfx.error();
             return;
           }
@@ -880,6 +1055,7 @@ function openEvolutionForecast(id) {
   const evo = stageEvolutionInfo(s);
   const rank = bondRankFor(s.bond || 0);
   const diet = dietInfo(s);
+  const cuisine = cuisineInfo(s);
   const form = formOf(s);
   const forms = Object.values(EVOLUTION_FORMS);
   const stageRows = STAGE_ORDER.map((stage, index) => {
@@ -900,6 +1076,15 @@ function openEvolutionForecast(id) {
       <span style="flex:1;min-width:0"><span class="between"><b>${esc(d.label)}</b><span class="chip">${d.points}/${d.need}</span></span><span class="tiny muted">${labels ? esc(labels) : 'Diet path'} · ${ready ? 'Ready to evolve' : `Reach level ${EVOLUTION_LEVEL} and ${d.need} points`}</span><div class="bar" style="height:6px;margin-top:5px"><i style="width:${Math.min(100, (d.points / d.need) * 100)}%"></i></div></span>
     </div>`;
   }).join('');
+  const cuisineRows = cuisine.map((d) => {
+    const ready = s.level >= EVOLUTION_LEVEL && d.points >= d.need && !form;
+    const options = cuisineEvolutionForms(d.key);
+    const labels = options.map((item) => item.label).join(' / ');
+    return `<div class="evo-diet ${ready ? 'ready' : ''}">
+      <span class="evo-next-icon">${d.icon}</span>
+      <span style="flex:1;min-width:0"><span class="between"><b>${esc(d.label)} World Kitchen</b><span class="chip">${d.points}/${d.need}</span></span><span class="tiny muted">${labels ? esc(labels) : 'Regional cuisine'} · ${ready ? 'Ready to evolve' : `Reach level ${EVOLUTION_LEVEL} and ${d.need} points`}</span><div class="bar" style="height:6px;margin-top:5px"><i style="width:${Math.min(100, (d.points / d.need) * 100)}%"></i></div></span>
+    </div>`;
+  }).join('');
   openSheet({
     title: '🌟 Evolution path',
     sub: `${displayName(s)} · ${evo.final ? STAGE_LABELS[s.stage] : `${STAGE_LABELS[s.stage]} → ${evo.nextLabel}`}`,
@@ -913,8 +1098,11 @@ function openEvolutionForecast(id) {
       <h3>Bond rank</h3>
       <div class="card bond-now-card" style="padding:11px"><div class="between"><span class="tiny muted">${rank.icon} ${esc(rank.name)}</span><span class="chip">${Math.round(s.bond)} / 100</span></div><p class="tiny muted" style="margin:6px 0 0;line-height:1.5">${esc(rank.blurb)} · ${esc(bondEffectBits(rank.effect))}</p><button class="btn btn-soft btn-block" data-evo-bond style="margin-top:8px">Open Bond Codex</button></div>
       <h3>Diet evolutions</h3>
-      <p class="tiny muted">At level ${EVOLUTION_LEVEL}, fill any path to ${EVOLUTION_AFFINITY} for a permanent form.</p>
+      <p class="tiny muted">At level ${EVOLUTION_LEVEL}, fill any diet path to ${EVOLUTION_AFFINITY} for a permanent form.</p>
       <div class="evo-diet-list">${dietRows}</div>
+      <h3>World Kitchen evolutions</h3>
+      <p class="tiny muted">World Kitchen dishes build the cuisine of their region. Fill one to ${EVOLUTION_AFFINITY} at level ${EVOLUTION_LEVEL} for that region's form. Favourites add an extra point.</p>
+      <div class="evo-diet-list">${cuisineRows}</div>
       <button class="btn btn-soft btn-block" data-evo-world style="margin-top:9px">🧬 World evolution atlas for ${esc(s.element)}</button>
       ${form ? `<div class="card" style="padding:11px;margin-top:10px"><b>${form.icon} ${esc(formName(s))}</b><p class="tiny muted" style="margin:4px 0 0">${esc(form.desc)}</p></div>` : ''}
       <button class="btn btn-ghost btn-block" data-evo-back style="margin-top:10px">Back to sprite details</button>`,
@@ -1133,7 +1321,7 @@ function abilityPathCardHTML(s) {
     }).join('')}</div>
     <div class="tiny muted ap-foot">${picked ? (tier === 1 ? `Evolves into <b style="color:var(--text)">${esc(picked.branch.t2.name)}</b> at level ${ABILITY_PATH_EVOLVE_LEVEL} — ${toEvolve} to go.` : 'Evolved form active.') : 'The first path is free. Changing it later costs ${AP_PATH_CHANGE_COST} coins.'}</div>
     ${coreCount || rank >= 8 ? `<div class="ap-cores">${CELESTIAL_CORES.map((core, i) => `<span class="ap-core${i < coreCount ? ' is-on' : ''}" title="${esc(core.name)} — level ${core.level}">${core.icon}</span>`).join('')}<span class="tiny muted" style="align-self:center;margin-left:4px">${coreCount}/${CELESTIAL_CORES.length} Star Cores</span></div>` : ''}
-    ${isCreator ? `<div class="ap-creator"><div class="tiny muted" style="font-weight:800;letter-spacing:.08em;margin-top:10px">CREATOR PATH</div><div class="ap-branches">${CREATOR_PATHS.map((path) => `<div class="ap-branch${s.creatorPath === path.key ? ' is-chosen' : ''}"><span class="ap-b-icon">${path.icon}</span><div class="ap-b-main"><div class="ap-b-name">${esc(path.name)}</div><div class="tiny muted">${esc(path.blurb)}</div><div class="ap-pills">${pills(path.mods)}</div></div>${s.creatorPath === path.key ? '<span class="chip ap-on">Chosen</span>' : `<button class="btn btn-soft ap-pick" data-creator-pick="${path.key}">Choose</button>`}</div>`).join('')}</div><div class="tiny muted ap-foot">${level >= CREATOR_FINAL.level ? `<b style="color:#ffd166">${CREATOR_FINAL.icon} ${esc(CREATOR_FINAL.name)}</b> unlocked — ${esc(CREATOR_FINAL.blurb)}` : `${CREATOR_FINAL.icon} ${esc(CREATOR_FINAL.name)} unlocks at level ${CREATOR_FINAL.level} — ${CREATOR_FINAL.level - level} to go.`}</div></div>` : ''}
+    ${isCreator ? `<div class="ap-creator"><div class="tiny muted" style="font-weight:800;letter-spacing:.08em;margin-top:10px">CREATOR PATH</div><div class="ap-branches">${CREATOR_PATHS.map((path) => `<div class="ap-branch${s.creatorPath === path.key ? ' is-chosen' : ''}"><span class="ap-b-icon">${path.icon}</span><div class="ap-b-main"><div class="ap-b-name">${esc(path.name)}</div><div class="tiny muted">${esc(path.blurb)}</div><div class="ap-pills">${pills(path.mods)}</div></div>${s.creatorPath === path.key ? '<span class="chip ap-on">Chosen</span>' : `<button class="btn btn-soft ap-pick" data-creator-pick="${path.key}">Choose</button>`}</div>`).join('')}</div><div class="tiny muted ap-foot">${level >= CREATOR_FINAL.level ? `<b style="color:var(--gold)">${CREATOR_FINAL.icon} ${esc(CREATOR_FINAL.name)}</b> unlocked — ${esc(CREATOR_FINAL.blurb)}` : `${CREATOR_FINAL.icon} ${esc(CREATOR_FINAL.name)} unlocks at level ${CREATOR_FINAL.level} — ${CREATOR_FINAL.level - level} to go.`}</div></div>` : ''}
   </div>`;
 }
 

@@ -45,6 +45,14 @@
         return out;
       }
 
+      function archiveFingerprint(info) {
+        return ['backups', 'restorePoints', 'quarantine'].map(function (kind) {
+          return (info[kind] || []).map(function (entry) {
+            return entry.key + ':' + entry.at + ':' + entry.bytes;
+          }).join('|');
+        }).join('||');
+      }
+
       function sameSnapshot(a, b) {
         var left = Object.keys(a).sort();
         var right = Object.keys(b).sort();
@@ -159,7 +167,10 @@
       };
 
       async function ready(tag, previousDocument) {
-        for (var attempt = 0; attempt < 320; attempt += 1) {
+        /* 90s: a CI run shares its CPU with three other browsers, and a cold
+           frame boot has taken over 32s there. A boot that never finishes
+           still fails, with the same message. */
+        for (var attempt = 0; attempt < 900; attempt += 1) {
           try {
             var win = frame.contentWindow;
             if (win && frame.contentDocument.readyState === 'complete'
@@ -175,7 +186,7 @@
       }
 
       async function recoveryReady(tag) {
-        for (var attempt = 0; attempt < 320; attempt += 1) {
+        for (var attempt = 0; attempt < 900; attempt += 1) {
           try {
             var win = frame.contentWindow;
             if (win && frame.contentDocument.readyState === 'complete'
@@ -216,15 +227,15 @@
         var imageModeButton = frame.contentDocument.querySelector('[data-backdrop="image"]');
         if (imageModeButton) imageModeButton.click();
         await sleep(100);
+        var overLimitImage = win.SaveIntegrity.titleImageLimit();
         var titleLimitNote = frame.contentDocument.querySelector('[data-title-image-limit]');
         check('Studio shows the title-image cap and what it leaves room for',
-          !!titleLimitNote && /96 KB/.test(titleLimitNote.textContent)
+          !!titleLimitNote && titleLimitNote.textContent.indexOf(Math.round(overLimitImage.maxBytes / 1024) + ' KB') >= 0
             && /live save/.test(titleLimitNote.textContent)
             && /backups/.test(titleLimitNote.textContent)
             && /restore points/.test(titleLimitNote.textContent)
             && /quarantine/.test(titleLimitNote.textContent),
           titleLimitNote ? titleLimitNote.textContent.trim() : 'no limit note');
-        var overLimitImage = win.SaveIntegrity.titleImageLimit();
         var rejectedTitleImage = win.eval('Actions.setTheme({ titleImage: "data:image/png;base64," + "A".repeat(' + (overLimitImage.maxStoredChars + 1) + ') })');
         check('an over-limit title image is rejected by the central theme action',
           rejectedTitleImage && rejectedTitleImage.ok === false
@@ -440,7 +451,7 @@
         });
         if (!switchCopy) throw new Error('slot switch did not create a restore point');
         var switchCopyName = null;
-        try { switchCopyName = JSON.parse(localStorage.getItem(switchCopy.key)).hollowName; } catch (err) { switchCopyName = null; }
+        try { switchCopyName = JSON.parse(switchedWin.SaveIntegrity.readCopy(switchCopy.key)).hollowName; } catch (err) { switchCopyName = null; }
         check('switching save slots keeps a restore point of the Hollow left behind',
           switchCopyName === 'Health Regression Hollow', switchCopyName || 'no readable copy');
 
@@ -640,11 +651,12 @@
           recoveredWin.SaveIntegrity.quarantined().length + ' held');
         check('Restore preserves the exact pre-image',
           recoveredWin.SaveIntegrity.quarantined().some(function (entry) {
-            return localStorage.getItem(entry.key) === damagedRaw;
+            return recoveredWin.SaveIntegrity.readCopy(entry.key) === damagedRaw;
           }), 'damaged bytes in quarantine');
 
         /* A second damaged boot with no readable copy exercises Start over. */
         recoveredWin.lockSaves();
+        await recoveredWin.SaveArchive.clear();
         Object.keys(localStorage).forEach(function (key) {
           if (key.indexOf('sprite-hollow.backup.') === 0 || key.indexOf('sprite-hollow.restore.') === 0) {
             localStorage.removeItem(key);
@@ -658,7 +670,7 @@
         var noCopyQuarantine = noCopyWin.SaveIntegrity.quarantined().length;
         frame.contentDocument.querySelector('[data-recovery-start-over]').click();
         var startConfirm = null;
-        for (var s = 0; s < 60; s += 1) {
+        for (var s = 0; s < 300; s += 1) {
           startConfirm = frame.contentDocument.querySelector('[data-yes]');
           if (startConfirm) break;
           await sleep(100);
@@ -666,7 +678,7 @@
         check('Start over asks before clearing the live save', !!startConfirm);
         if (startConfirm) startConfirm.click();
         var freshWin = null;
-        for (var f = 0; f < 160; f += 1) {
+        for (var f = 0; f < 900; f += 1) {
           try {
             if (frame.contentDocument.readyState === 'complete'
               && frame.contentDocument.querySelector('[data-intro-restore]')) {
@@ -677,7 +689,9 @@
           await sleep(100);
         }
         check('Start over boots a fresh Hollow', !!freshWin && freshWin.eval('state.started') === false,
-          freshWin ? 'intro ready' : 'intro missing');
+          freshWin ? 'intro ready' : ('intro missing · ' + frame.contentDocument.URL
+            + ' · ' + (frame.contentDocument.querySelector('.save-recovery') ? 'recovery'
+              : (frame.contentDocument.getElementById('app').textContent || '').trim().slice(0, 80))));
         check('Start over does not overwrite the saved slot',
           localStorage.getItem('sprite-hollow.slot.1') === slotRaw);
         check('Start over clears the active-slot pointer',
@@ -754,7 +768,7 @@
           localStorage.getItem('sprite-hollow.save.v2') === quotaDamageRaw ? 'damaged bytes kept' : 'live changed');
         check('a quota-blocked Restore keeps the pre-image quarantined',
           quotaWin.SaveIntegrity.quarantined().some(function (entry) {
-            return localStorage.getItem(entry.key) === quotaDamageRaw;
+            return quotaWin.SaveIntegrity.readCopy(entry.key) === quotaDamageRaw;
           }), 'quota pre-image held');
 
         var slotsBeforeReset = snapshot(function (key) {
@@ -763,17 +777,20 @@
         });
         var backupsBeforeReset = snapshot(function (key) { return key.indexOf('sprite-hollow.backup.') === 0; });
         var quarantineBeforeReset = snapshot(function (key) { return key.indexOf('sprite-hollow.quarantine.') === 0; });
+        var archiveBeforeReset = archiveFingerprint(quotaWin.SaveIntegrity.health());
         var cloudBeforeReset = snapshot(function (key) { return key.indexOf('sprite-hollow.cloud-') === 0; });
         frame.contentDocument.querySelector('[data-recovery-start-over]').click();
         var resetConfirm = null;
-        for (var r = 0; r < 60; r += 1) {
+        for (var r = 0; r < 300; r += 1) {
           resetConfirm = frame.contentDocument.querySelector('[data-yes]');
           if (resetConfirm) break;
           await sleep(100);
         }
         if (resetConfirm) resetConfirm.click();
         var resetWin = null;
-        for (var z = 0; z < 160; z += 1) {
+        /* Same 90s budget as ready(): a reset reloads the frame, and CI load
+           has left this intro wait short of the boot it is waiting for. */
+        for (var z = 0; z < 900; z += 1) {
           try {
             if (frame.contentDocument.readyState === 'complete'
               && frame.contentDocument.querySelector('[data-intro-restore]')) {
@@ -792,9 +809,10 @@
         check('reset leaves backups untouched', sameSnapshot(backupsBeforeReset, snapshot(function (key) {
           return key.indexOf('sprite-hollow.backup.') === 0;
         })), Object.keys(backupsBeforeReset).length + ' backup keys');
-        check('reset leaves quarantine untouched', sameSnapshot(quarantineBeforeReset, snapshot(function (key) {
-          return key.indexOf('sprite-hollow.quarantine.') === 0;
-        })), Object.keys(quarantineBeforeReset).length + ' quarantine keys');
+
+        check('reset leaves the IndexedDB archive untouched',
+          !!resetWin && archiveFingerprint(resetWin.SaveIntegrity.health()) === archiveBeforeReset,
+          resetWin ? archiveFingerprint(resetWin.SaveIntegrity.health()) : 'no reset frame');
         check('reset leaves cloud data untouched', sameSnapshot(cloudBeforeReset, snapshot(function (key) {
           return key.indexOf('sprite-hollow.cloud-') === 0;
         })), Object.keys(cloudBeforeReset).length + ' cloud keys');
@@ -815,6 +833,9 @@
         localStorage.setItem('sprite-hollow.slot.active', '1');
         frame.src = 'index.html?boot=missing';
         var missingWin = await recoveryReady('boot=missing');
+        /* Earlier scenarios put copies in IndexedDB; clear them so this case
+           proves the active slot is the recovery source. */
+        await missingWin.SaveArchive.clear();
         check('a missing live save with an active slot opens recovery',
           !!frame.contentDocument.querySelector('.save-recovery'));
         check('a missing live save is named in the recovery reason',

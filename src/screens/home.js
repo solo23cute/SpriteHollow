@@ -78,9 +78,9 @@ function homeViewToolbar(room) {
     </div>
     ${room.houseId ? `<div class="hv-tool-row hv-tint-row">
       <span class="tiny muted">Room tint</span>
-      <input type="color" data-hv-tint-input value="${tint || '#ffd166'}" aria-label="Pick a room tint">
+      <input type="color" data-hv-tint-input value="${tint || BRAND.gold}" aria-label="Pick a room tint">
       ${tint ? '<button class="btn btn-ghost btn-sm" type="button" data-hv-tint-clear>Clear</button>' : ''}
-      <div class="hv-tint-dots">${['#ffd166', '#8fe0c0', '#b69cff', '#ff9ec7', '#5ad6ff', '#8fe07a', '#ff9a3c', '#e8e6f0'].map((color) => `<button class="sh-tint-dot ${tint === color ? 'on' : ''}" type="button" style="background:${color}" data-hv-tint="${color}" aria-label="Tint this room ${color}" aria-pressed="${tint === color}"></button>`).join('')}</div>
+      <div class="hv-tint-dots">${[BRAND.gold, '#8fe0c0', '#b69cff', '#ff9ec7', '#5ad6ff', '#8fe07a', '#ff9a3c', '#e8e6f0'].map((color) => `<button class="sh-tint-dot ${tint === color ? 'on' : ''}" type="button" style="background:${color}" data-hv-tint="${color}" aria-label="Tint this room ${color}" aria-pressed="${tint === color}"></button>`).join('')}</div>
       <label class="hv-stage-slider"><span class="tiny muted">Stage</span><input type="range" min="0" max="100" step="5" value="${strength}" data-hv-tint-strength ${tint ? '' : 'disabled'} aria-label="How strong the tint reads"><b data-hv-strength-out>${strength}%</b></label>
     </div>` : '<p class="tiny muted">Shared houses have a room tint. Send a friend home and share a house to unlock it.</p>'}
   </div>`;

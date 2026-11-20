@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Splash grove regression</title>
+  <link rel="stylesheet" href="assets/title-screen/title-screen.css?v=29">
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Splash grove regression</h1>
+  <p>The splash's treeline must paint behind the world tree and its crowns must take the shared catch-light animation, so the grove reads the same way here as on the loading card.</p>
+  <div id="app"></div>
+  <pre id="out">running…</pre>
+  <script src="assets/title-screen/title-screen.js?v=29"></script>
+  <script src="tests/splash-grove.test.js"></script>
+  <script>
+    (function () {
+      var out = document.getElementById('out');
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var finish = function (result) {
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n'
+          + (result.checks || []).map(function (check) {
+            return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+          }).join('\n');
+        out.className = result.pass ? 'pass' : 'fail';
+        document.documentElement.setAttribute('data-result-b64', encode(result));
+        document.title = result.pass ? 'PASS splash grove' : 'FAIL splash grove';
+      };
+      if (typeof window.showBootLoading !== 'function') {
+        finish({ pass: false, checks: [{ name: 'showBootLoading is available', ok: false, detail: 'missing' }] });
+        return;
+      }
+      /* Held up and mounted once, so the checks run against the splash the
+         player actually gets rather than a hand-built copy of its markup. */
+      var root = window.showBootLoading(function () {}, { hold: true })
+        || document.querySelector('#app .sh-title');
+      /* Two frames: the mount paints synchronously, but the stylesheet's
+         animation and the grove's band have to be laid out before they are read. */
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          var result;
+          try {
+            result = window.runSplashGroveTest(root);
+          } catch (err) {
+            result = { pass: false, checks: [{ name: 'splash grove checks ran', ok: false, detail: err && err.message ? err.message : String(err) }] };
+          }
+          finish(result);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

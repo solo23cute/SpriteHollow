@@ -3745,9 +3745,151 @@ function finishMarkup(sprite, c, clipId, hasSignature = false) {
   return '';
 }
 
+/* World Kitchen forms each wear a different regional silhouette. They sit on
+   the same puffle body, so a striped, dyed, or heavily customised sprite keeps
+   its own colours while the new shape reads clearly. */
+function cuisineFormMarkup(cuisine, c, layer) {
+  if (layer === 'back') {
+    if (cuisine === 'africa') {
+      return `<g opacity=".92">
+        <circle cx="60" cy="56" r="48" fill="none" stroke="${c.accent}" stroke-width="3" stroke-dasharray="15 9" opacity=".5"/>
+        <path d="M25 78c-7 10-4 20 4 26 2-8 7-13 14-15Z" fill="${c.accent}" opacity=".55"/>
+        <path d="M95 78c7 10 4 20-4 26-2-8-7-13-14-15Z" fill="${c.accent}" opacity=".55"/>
+        <path d="M78 92c13 4 20 12 21 21-11 1-19-4-25-12Z" fill="${c.body}" stroke="${c.deep}" stroke-width="1.2"/>
+      </g>`;
+    }
+    if (cuisine === 'asia') {
+      return `<g opacity=".9">
+        <path d="M71 86c16 11 29 9 41-2-7 18-25 24-43 13Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.2"/>
+        <path d="M30 48C17 36 8 37 3 45c9 13 19 18 28 14Z" fill="${c.light}" opacity=".62"/>
+        <path d="M32 78c-11 10-21 13-29 8 9-15 20-20 30-18Z" fill="${c.light}" opacity=".48"/>
+        <path d="M77 93c15 2 24 9 27 18-10 1-18-3-26-10Z" fill="${c.body}" stroke="${c.deep}" stroke-width="1.1"/>
+      </g>`;
+    }
+    if (cuisine === 'middleeast') {
+      return `<g opacity=".92">
+        <path d="M38 35C23 19 14 17 10 27c4 15 15 24 28 25Z" fill="${c.body}" stroke="${c.deep}" stroke-width="1.3"/>
+        <path d="M82 35c15-16 24-18 28-8-4 15-15 24-28 25Z" fill="${c.body}" stroke="${c.deep}" stroke-width="1.3"/>
+        <path d="M79 87c14 5 22 14 26 23-12 0-20-5-28-13Z" fill="${c.accent}" opacity=".6"/>
+      </g>`;
+    }
+    if (cuisine === 'europe') {
+      return `<g opacity=".94">
+        <path d="M45 35C35 20 26 14 17 18c2 10 8 17 17 22M45 35c-2-18-4-27-10-31" fill="none" stroke="${c.accent}" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M75 35c10-15 19-21 28-17-2 10-8 17-17 22M75 35c2-18 4-27 10-31" fill="none" stroke="${c.accent}" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M29 33l-4-6M91 33l4-6M37 25l-2-8M83 25l2-8" stroke="${c.light}" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>
+      </g>`;
+    }
+    if (cuisine === 'latin') {
+      return `<g opacity=".9">
+        <path d="M78 92c15 4 24 12 29 22-13 2-23-3-31-11Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.2"/>
+        <g fill="none" stroke="${c.deep}" stroke-width="1.3" opacity=".65">
+          <circle cx="25" cy="61" r="3.4"/><circle cx="32" cy="73" r="2.6"/>
+          <circle cx="96" cy="58" r="3.2"/><circle cx="90" cy="75" r="2.5"/>
+        </g>
+        <path d="M23 48c-3-8-8-12-14-12 2 8 6 13 13 15Z" fill="${c.body}" stroke="${c.deep}" stroke-width="1.1"/>
+        <path d="M97 48c3-8 8-12 14-12-2 8-6 13-13 15Z" fill="${c.body}" stroke="${c.deep}" stroke-width="1.1"/>
+      </g>`;
+    }
+    if (cuisine === 'northamerica') {
+      return `<g opacity=".94">
+        <path d="M30 49c-5-14 4-24 18-28 6-10 23-11 30-2 11 1 16 10 14 20 8 7 6 18-2 23-4 18-17 27-31 27S33 78 29 67c-4-5-3-13 1-18Z" fill="${c.body}" stroke="${c.deep}" stroke-width="1.4" opacity=".72"/>
+        <path d="M29 82c5 12 15 19 31 19s26-7 31-19c-10 5-20 7-31 7s-21-2-31-7Z" fill="${c.deep}" opacity=".45"/>
+      </g>`;
+    }
+    if (cuisine === 'caribbean') {
+      return `<g opacity=".94">
+        <path d="M73 83c4 17 12 28 24 34-2-14-7-26-15-35ZM64 87c-1 17 3 29 12 36 2-14 1-26-4-36ZM82 78c10 13 20 19 32 18-7-11-16-18-27-21Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.1"/>
+        <path d="M74 92c8 8 15 13 24 16" stroke="${c.light}" stroke-width="1.2" fill="none" opacity=".7"/>
+      </g>`;
+    }
+    if (cuisine === 'oceania') {
+      return `<g opacity=".92">
+        <path d="M32 65C16 51 4 53 2 68c10 10 23 12 33 4Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.3"/>
+        <path d="M88 65c16-14 28-12 30 3-10 10-23 12-33 4Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.3"/>
+        <path d="M77 91c12 4 20 12 23 22-11 0-19-5-26-13Z" fill="${c.body}" stroke="${c.deep}" stroke-width="1.2"/>
+        <path d="M18 68c6 4 11 6 17 7M102 68c-6 4-11 6-17 7" stroke="${c.light}" stroke-width="1.4" fill="none" opacity=".7"/>
+      </g>`;
+    }
+    return '';
+  }
+
+  if (cuisine === 'africa') {
+    return `<g>
+      <path d="M34 42c-8 8-10 19-5 30M86 42c8 8 10 19 5 30" stroke="${c.accent}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".85"/>
+      <path d="M53 39l7 5 7-5M46 72c8 6 20 6 28 0" stroke="${c.light}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M57 48c2 2 4 2 6 0" stroke="${c.deep}" stroke-width="1.4" fill="none"/>
+      <circle cx="96" cy="30" r="2.4" fill="${c.accent}" opacity=".9"/>
+    </g>`;
+  }
+  if (cuisine === 'asia') {
+    return `<g>
+      <path d="M53 29c-3-5-2-10 2-14M67 29c3-5 2-10-2-14" stroke="${c.accent}" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+      <path d="M45 72c5 3 10 3 15 0M60 72c5 3 10 3 15 0" stroke="${c.light}" stroke-width="1.3" fill="none" opacity=".6"/>
+      <path d="M41 51c4-4 8-5 12-3M79 51c-4-4-8-5-12-3" stroke="${c.accent}" stroke-width="1.4" fill="none"/>
+      <circle cx="34" cy="42" r="2" fill="${c.light}" opacity=".9"/>
+    </g>`;
+  }
+  if (cuisine === 'middleeast') {
+    return `<g>
+      <path d="M25 37c4 7 8 11 13 13M95 37c-4 7-8 11-13 13" stroke="${c.accent}" stroke-width="1.5" fill="none" opacity=".75"/>
+      <path d="M35 75c10 5 40 5 50 0l-3 9c-14 5-30 5-44 0Z" fill="${c.accent}" opacity=".8"/>
+      <path d="M42 51c4 3 8 3 12 0M66 51c4 3 8 3 12 0" stroke="${c.light}" stroke-width="1.3" fill="none"/>
+      <path d="M60 78l4 7-4 7-4-7Z" fill="${c.light}" opacity=".75"/>
+    </g>`;
+  }
+  if (cuisine === 'europe') {
+    return `<g>
+      <path d="M51 43l9 7 9-7" stroke="${c.accent}" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M55 52c3 3 7 3 10 0" stroke="${c.light}" stroke-width="1.4" fill="none"/>
+      <path d="M42 28c3-5 7-7 12-6M78 28c-3-5-7-7-12-6" stroke="${c.light}" stroke-width="1.5" fill="none" opacity=".8"/>
+      <circle cx="33" cy="56" r="1.8" fill="${c.accent}"/><circle cx="87" cy="56" r="1.8" fill="${c.accent}"/>
+    </g>`;
+  }
+  if (cuisine === 'latin') {
+    return `<g>
+      <g fill="none" stroke="${c.deep}" stroke-width="1.5">
+        <circle cx="43" cy="43" r="3"/><circle cx="77" cy="43" r="3"/>
+        <circle cx="39" cy="68" r="2.4"/><circle cx="81" cy="68" r="2.4"/>
+      </g>
+      <path d="M54 51c2 2 4 2 6 0M63 51c2 2 4 2 6 0" stroke="${c.accent}" stroke-width="1.5" fill="none"/>
+      <path d="M48 76c8 5 16 5 24 0" stroke="${c.light}" stroke-width="1.4" fill="none"/>
+      <path d="M28 38l-4-6M92 38l4-6" stroke="${c.light}" stroke-width="1.8" stroke-linecap="round"/>
+    </g>`;
+  }
+  if (cuisine === 'northamerica') {
+    return `<g>
+      <path d="M36 40c-9-2-14 4-13 13 3-5 7-7 13-5M84 40c9-2 14 4 13 13-3-5-7-7-13-5" fill="${c.light}" stroke="${c.deep}" stroke-width="1.2"/>
+      <path d="M48 75c8 4 16 4 24 0l-2 9c-7 3-13 3-20 0Z" fill="${c.accent}" opacity=".7"/>
+      <path d="M45 51c5 2 10 2 15 0M60 51c5 2 10 2 15 0" stroke="${c.deep}" stroke-width="1.3" fill="none" opacity=".65"/>
+      <circle cx="60" cy="31" r="2.2" fill="${c.light}"/>
+    </g>`;
+  }
+  if (cuisine === 'caribbean') {
+    return `<g>
+      <path d="M51 30c-5-8-4-14 1-19 4 5 6 11 3 19M64 29c1-9 5-14 11-16 1 7-1 13-6 18M58 27c-1-8 1-13 5-17" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.1"/>
+      <path d="M50 51l10 7 10-7-10 16Z" fill="${c.light}" stroke="${c.deep}" stroke-width="1.2"/>
+      <path d="M42 45c4 3 8 3 12 0M66 45c4 3 8 3 12 0" stroke="${c.deep}" stroke-width="1.3" fill="none"/>
+      <circle cx="38" cy="61" r="2" fill="${c.accent}" opacity=".85"/>
+    </g>`;
+  }
+  if (cuisine === 'oceania') {
+    return `<g>
+      <path d="M45 32c-6-6-12-7-17-3 3 6 8 9 14 9M75 32c6-6 12-7 17-3-3 6-8 9-14 9" fill="${c.light}" stroke="${c.deep}" stroke-width="1.2" opacity=".8"/>
+      <path d="M45 43c5-4 10-5 15-1M60 42c5-4 10-3 15 1" stroke="${c.accent}" stroke-width="1.5" fill="none"/>
+      <path d="M40 72c7 5 15 7 20 7s13-2 20-7" stroke="${c.light}" stroke-width="1.4" fill="none" opacity=".7"/>
+      <circle cx="34" cy="54" r="1.8" fill="${c.accent}"/><circle cx="86" cy="54" r="1.8" fill="${c.accent}"/>
+      <path d="M60 24l3 5-3 5-3-5Z" fill="${c.accent}"/>
+    </g>`;
+  }
+  return '';
+}
+
 function formMarkup(sprite, c, layer) {
   const form = sprite.form;
   if (!form) return '';
+  const formMeta = typeof EVOLUTION_FORMS !== 'undefined' ? EVOLUTION_FORMS[form] : null;
+  if (formMeta?.cuisine) return cuisineFormMarkup(formMeta.cuisine, c, layer);
   if (layer === 'back') {
     if (form === 'dragon') {
       return `<g opacity=".95">
@@ -4295,12 +4437,18 @@ function expressionFor(sprite) {
   if (!sprite) return 'idle';
   if (sprite.stage === 'egg') return 'idle';
   if (sprite.asleep) return 'sleep';
+  /* A sick sprite looks under the weather even when its needs are not low. */
+  if (sprite.illness) return 'grump';
   const n = sprite.needs || {};
   const mood = moodOf(sprite);
   if ((n.clean ?? 100) < 25) return 'dirty';
   if ((n.hunger ?? 100) < 18) return 'sad';
   if ((n.energy ?? 100) < 16) return 'grump';
   if (mood.key === 'radiant' || mood.key === 'happy') return 'happy';
+  /* Newer care feelings reuse the existing faces: the nose and the eyes are
+     drawn per expression, so a new name without new art would look wrong. */
+  if (mood.key === 'pampered' || mood.key === 'giddy') return 'happy';
+  if (mood.key === 'lonely' || mood.key === 'peckish') return 'sad';
   if (mood.key === 'grumpy') return 'grump';
   if (mood.key === 'restless') return 'sad';
   return 'idle';

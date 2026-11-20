@@ -2,7 +2,7 @@
    wardrobe, matching builder, dye workshop, photo studio and saved looks.
    Data lives in data-fashion-sets.js; this file is the sheet and its state. */
 
-const WARDROBE_DEFAULT_COLORS = { primary: '#ffb3d1', secondary: '#ffd166', glow: '#bde8ff', particle: '#ffe58a' };
+const WARDROBE_DEFAULT_COLORS = { primary: '#ffb3d1', secondary: BRAND.gold, glow: '#bde8ff', particle: '#ffe58a' };
 
 const WARDROBE_PHOTO_FILTERS = {
   'Soft glow': 'saturate(1.05) brightness(1.05)',
@@ -234,7 +234,7 @@ function openWardrobeSheet(opts = {}) {
 
   function pairPreviewHTML({ label, sub, art, companion, tone, frame, effects, actions }) {
     const effectChips = (effects || []).map((effect) => `<span class="wd-effect static">${fashionEffectIcon(effect)} ${esc(effect)}</span>`).join('');
-    return `<div class="wd-pair-preview" style="--wd-tone:${tone};--wd-frame:${frame ? frame.gradient : 'linear-gradient(135deg, #b18cff, #ffd166)'};--wd-frame-color:${frame ? frame.color : tone}">
+    return `<div class="wd-pair-preview" style="--wd-tone:${tone};--wd-frame:${frame ? frame.gradient : 'linear-gradient(135deg, #b18cff, var(--gold))'};--wd-frame-color:${frame ? frame.color : tone}">
       <div class="wd-pair-stage"><div class="wd-pair-sprite" aria-hidden="true">${art}</div><div class="wd-pair-puffle" aria-hidden="true">${companion}</div></div>
       <div class="wd-pair-label"><b>${esc(label)}</b><span>${esc(sub)}</span></div>
       ${effectChips ? `<div class="wd-effects">${effectChips}</div>` : ''}
@@ -351,7 +351,7 @@ function openWardrobeSheet(opts = {}) {
     const pair = pairArtFor(sprite, data.spriteCloth, data.puffleCloth);
     const frame = set
       ? wardrobeFrame(set)
-      : { name: 'Mixed pair', gradient: 'linear-gradient(135deg, #b18cff, #ffd166)', color: '#b18cff' };
+      : { name: 'Mixed pair', gradient: 'linear-gradient(135deg, #b18cff, var(--gold))', color: '#b18cff' };
     const effects = [...new Set([
       ...(Array.isArray(wornSprite.effects) ? wornSprite.effects : []),
       ...(Array.isArray(wornPuffle.effects) ? wornPuffle.effects : []),
@@ -396,7 +396,7 @@ function openWardrobeSheet(opts = {}) {
       style: look.style || (set ? wardrobeGarment(set) : 'cape'),
       pattern: look.pattern || (set ? set.pattern : 'plain') || 'plain',
       primary: lookColors.primary || (set ? set.tone : '#ffb3d1'),
-      secondary: lookColors.secondary || '#ffd166',
+      secondary: lookColors.secondary || BRAND.gold,
       stitch: 'medium',
     };
     const p = look.puffle;
@@ -427,7 +427,7 @@ function openWardrobeSheet(opts = {}) {
   function openPairPreviewForLook(look) {
     const data = lookPreviewCloths(look);
     const pair = pairArtFor(data.owner, data.spriteCloth, data.puffleCloth);
-    const frame = data.set ? wardrobeFrame(data.set) : { name: 'Mixed look', gradient: 'linear-gradient(135deg, #b18cff, #ffd166)', color: '#b18cff' };
+    const frame = data.set ? wardrobeFrame(data.set) : { name: 'Mixed look', gradient: 'linear-gradient(135deg, #b18cff, var(--gold))', color: '#b18cff' };
     openPairPreview({
       label: look.name,
       sub: `${look.setId === 'mixed' ? 'Mixed look' : data.set ? data.set.name : 'Custom look'} · ${look.puffle ? 'Sprite + Pufflea' : 'Sprite'} · ${(look.effects || []).length} effects`,

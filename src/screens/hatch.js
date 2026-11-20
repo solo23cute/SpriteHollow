@@ -50,7 +50,7 @@ function openHatchFlow(spriteId, opts = {}) {
           ${eggSVG(sprite, { progress: sprite.hatch })}
         </button>
       </div>
-      <div class="bar" style="height:9px"><i style="width:${sprite.hatch}%;background:linear-gradient(90deg,#ffd166,#ff9f43)"></i></div>
+      <div class="bar" style="height:9px"><i style="width:${sprite.hatch}%;background:linear-gradient(90deg,var(--gold),#ff9f43)"></i></div>
       <div class="hatch-hint">${coldBlocked && !ready
         ? 'The shell is cold to the touch — it will not warm under this incubator.'
         : ready

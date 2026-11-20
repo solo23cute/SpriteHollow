@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Save journal regression</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+    iframe { position: fixed; width: 1px; height: 1px; left: -10000px; top: -10000px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Save journal regression</h1>
+  <p>Exercises alternating live generations and the boot journal: finish a live overwrite from its newer generation, roll back when it is missing, finish or roll back slot-switch and slot-write phases, and prove a real boot finishes an interrupted switch. Also proves a damaged live key is left alone when no journal exists.</p>
+  <pre id="out">running…</pre>
+  <iframe id="game" title="Sprite Hollow save journal test" aria-hidden="true" tabindex="-1"></iframe>
+
+  <script src="src/save-schema.js?v=5"></script>
+  <script src="src/save-journal.js?v=1"></script>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var frame = document.getElementById('game');
+      var sleep = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var checks = [];
+      var finished = false;
+      var watchdog = setTimeout(function () {
+        if (finished) return;
+        check('the journal harness did not hang', false, 'watchdog timeout');
+        finish();
+      }, 30000);
+
+      function check(name, ok, detail) {
+        checks.push({ name: name, ok: !!ok, detail: String(detail || '') });
+      }
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        clearTimeout(watchdog);
+        var pass = checks.length > 0 && checks.every(function (entry) { return entry.ok; });
+        var lines = checks.map(function (entry) {
+          return (entry.ok ? 'PASS ' : 'FAIL ') + entry.name + (entry.detail ? ' — ' + entry.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', encode({ pass: pass, checks: checks }));
+        document.title = (pass ? 'PASS' : 'FAIL') + ' save journal regression';
+      }
+
+      function save(name, coins) {
+        return {
+          v: 2,
+          started: true,
+          createdAt: 1,
+          savedAt: coins,
+          hollowName: name,
+          coins: coins,
+          activeId: 'journal-1',
+          theme: { scene: 'grove' },
+          sprites: [{
+            id: 'journal-1', name: 'Pip', element: 'normal', breed: 'puff',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: 1, personality: 'sunny', starter: true,
+          }],
+        };
+      }
+
+      function setRaw(key, value) { localStorage.setItem(key, value); }
+
+      function reset() {
+        localStorage.clear();
+      }
+
+      function seedGeneration(raw, index) {
+        var text = JSON.stringify(raw);
+        setRaw(SaveJournal.SAVE_KEY, text);
+        setRaw(SaveJournal.GEN_PREFIX + index, text);
+        setRaw(SaveJournal.GEN_META_KEY, JSON.stringify({
+          v: 1,
+          current: index,
+          checksum: SaveJournal.checksum(text),
+          at: 1,
+        }));
+        return text;
+      }
+
+      function journalRaw() {
+        return localStorage.getItem(SaveJournal.JOURNAL_KEY);
+      }
+
+      function rawAt(key) {
+        return localStorage.getItem(key);
+      }
+
+      try {
+        var old = save('Journal old Hollow', 100);
+        var next = save('Journal new Hollow', 200);
+        var target = save('Journal target Hollow', 300);
+
+        /* 1. A live overwrite died after the new generation was verified. Boot
+           finishes from that generation instead of keeping the old key. */
+        reset();
+        var oldRaw = seedGeneration(old, 0);
+        var nextRaw = JSON.stringify(next);
+        SaveJournal.begin('live', { toChecksum: SaveJournal.checksum(nextRaw) });
+        SaveJournal.writeGeneration(nextRaw);
+        var liveFinish = SaveJournal.resolveOnBoot();
+        check('an interrupted live overwrite finishes from its newer generation',
+          liveFinish.action === 'finished'
+            && rawAt(SaveJournal.SAVE_KEY) === nextRaw
+            && rawAt(SaveJournal.GEN_PREFIX + 1) === nextRaw
+            && rawAt(SaveJournal.GEN_PREFIX + 0) === oldRaw,
+          liveFinish.action);
+        check('the finished generation becomes current',
+          JSON.parse(rawAt(SaveJournal.GEN_META_KEY) || '{}').current === 1,
+          rawAt(SaveJournal.GEN_META_KEY));
+        check('the committed journal is gone', journalRaw() === null);
+
+        /* 2. If the newer generation never landed, the old live key is kept. */
+        reset();
+        seedGeneration(old, 0);
+        SaveJournal.begin('live', { toChecksum: SaveJournal.checksum(nextRaw) });
+        var liveRollback = SaveJournal.resolveOnBoot();
+        check('an interrupted live overwrite rolls back when its new generation is missing',
+          liveRollback.action === 'rolled-back'
+            && rawAt(SaveJournal.SAVE_KEY) === oldRaw
+            && journalRaw() === null,
+          liveRollback.action);
+
+        /* 3. A switch wrote live + generation, then died before the pointer.
+           Boot finishes the pointer. */
+        reset();
+        var oldSwitchRaw = seedGeneration(old, 0);
+        var targetRaw = JSON.stringify(target);
+        setRaw('sprite-hollow.slot.1', oldSwitchRaw);
+        setRaw('sprite-hollow.slot.2', targetRaw);
+        setRaw(SaveJournal.POINTER_KEY, '1');
+        SaveJournal.begin('slot-switch', {
+          targetSlot: 2,
+          targetChecksum: SaveJournal.checksum(targetRaw),
+          liveChecksum: SaveJournal.checksum(targetRaw),
+          pointerBefore: '1',
+          pointerAfter: 2,
+        });
+        SaveJournal.writeGeneration(targetRaw);
+        setRaw(SaveJournal.SAVE_KEY, targetRaw);
+        SaveJournal.mark('live-written');
+        var switchFinish = SaveJournal.resolveOnBoot();
+        check('an interrupted slot switch finishes its live and pointer halves',
+          switchFinish.action === 'finished'
+            && rawAt(SaveJournal.SAVE_KEY) === targetRaw
+            && rawAt(SaveJournal.POINTER_KEY) === '2'
+            && rawAt('sprite-hollow.slot.2') === targetRaw
+            && journalRaw() === null,
+          switchFinish.action + ' · pointer ' + rawAt(SaveJournal.POINTER_KEY));
+
+        /* 4. A switch that never landed its target generation/live key rolls
+           back to the old live and pointer. */
+        reset();
+        var oldSwitchRaw2 = seedGeneration(old, 0);
+        setRaw('sprite-hollow.slot.2', targetRaw);
+        setRaw(SaveJournal.POINTER_KEY, '1');
+        SaveJournal.begin('slot-switch', {
+          targetSlot: 2,
+          targetChecksum: SaveJournal.checksum(targetRaw),
+          liveChecksum: SaveJournal.checksum(targetRaw),
+          pointerBefore: '1',
+          pointerAfter: 2,
+        });
+        var switchRollback = SaveJournal.resolveOnBoot();
+        check('an interrupted slot switch rolls back when its target never landed',
+          switchRollback.action === 'rolled-back'
+            && rawAt(SaveJournal.SAVE_KEY) === oldSwitchRaw2
+            && rawAt(SaveJournal.POINTER_KEY) === '1'
+            && journalRaw() === null,
+          switchRollback.action + ' · pointer ' + rawAt(SaveJournal.POINTER_KEY));
+
+        /* 5. A slot write landed but its pointer write did not. */
+        reset();
+        seedGeneration(old, 0);
+        setRaw('sprite-hollow.slot.2', targetRaw);
+        SaveJournal.begin('slot-write', {
+          targetSlot: 2,
+          slotChecksum: SaveJournal.checksum(targetRaw),
+          pointerAfter: 2,
+        });
+        SaveJournal.mark('slot-written');
+        var slotFinish = SaveJournal.resolveOnBoot();
+        check('an interrupted slot write finishes its pointer',
+          slotFinish.action === 'finished'
+            && rawAt(SaveJournal.POINTER_KEY) === '2'
+            && journalRaw() === null,
+          slotFinish.action + ' · pointer ' + rawAt(SaveJournal.POINTER_KEY));
+
+        /* 6. If the slot write itself never landed, do not activate it. */
+        reset();
+        seedGeneration(old, 0);
+        SaveJournal.begin('slot-write', {
+          targetSlot: 2,
+          slotChecksum: SaveJournal.checksum(targetRaw),
+          pointerAfter: 2,
+        });
+        var slotRollback = SaveJournal.resolveOnBoot();
+        check('an interrupted slot write does not activate a missing slot',
+          slotRollback.action === 'rolled-back'
+            && rawAt(SaveJournal.POINTER_KEY) === null
+            && journalRaw() === null,
+          slotRollback.action + ' · pointer ' + rawAt(SaveJournal.POINTER_KEY));
+
+        /* 7. No journal means no automatic generation restore: intentional
+           damage still reaches Hollow Health. */
+        reset();
+        var validGen = JSON.stringify(old);
+        setRaw(SaveJournal.GEN_PREFIX + 0, validGen);
+        setRaw(SaveJournal.SAVE_KEY, '{"v":2,');
+        var noJournal = SaveJournal.resolveOnBoot();
+        check('without a journal, generations do not mask a damaged live save',
+          noJournal.action === 'none'
+            && rawAt(SaveJournal.SAVE_KEY) === '{"v":2,',
+          noJournal.action);
+
+        /* 8. If neither the target nor the old generation is readable, keep the
+           journal and mark the boot unresolved instead of guessing. */
+        reset();
+        seedGeneration(old, 0);
+        setRaw(SaveJournal.SAVE_KEY, '{"v":2,');
+        SaveJournal.begin('live', { toChecksum: SaveJournal.checksum(nextRaw) });
+        localStorage.removeItem(SaveJournal.GEN_PREFIX + 0);
+        var unresolved = SaveJournal.resolveOnBoot();
+        check('an interrupted save with no readable generation is marked unresolved',
+          unresolved.action === 'unresolved' && SaveJournal.unresolved() === true
+            && journalRaw() !== null,
+          unresolved.action + ' · journal ' + (journalRaw() ? 'kept' : 'gone'));
+
+        /* 9. Real boot integration: a switch journal left at generation-written
+           must be finished before state is inspected. */
+        reset();
+        var bootOldRaw = seedGeneration(old, 0);
+        var bootTargetRaw = JSON.stringify(target);
+        setRaw('sprite-hollow.slot.1', bootOldRaw);
+        setRaw('sprite-hollow.slot.2', bootTargetRaw);
+        setRaw(SaveJournal.POINTER_KEY, '1');
+        SaveJournal.begin('slot-switch', {
+          targetSlot: 2,
+          targetChecksum: SaveJournal.checksum(bootTargetRaw),
+          liveChecksum: SaveJournal.checksum(bootTargetRaw),
+          pointerBefore: '1',
+          pointerAfter: 2,
+        });
+        SaveJournal.writeGeneration(bootTargetRaw);
+
+        frame.src = 'index.html?journal=switch';
+        var win = null;
+        for (var attempt = 0; attempt < 300; attempt += 1) {
+          try {
+            var candidate = frame.contentWindow;
+            if (candidate && frame.contentDocument.readyState === 'complete'
+              && frame.contentDocument.URL.indexOf('journal=switch') >= 0
+              && candidate.eval('typeof state !== "undefined" && state.hollowName === "Journal target Hollow"')) {
+              win = candidate;
+              break;
+            }
+          } catch (err) { /* frame mid-navigation */ }
+          await sleep(100);
+        }
+        check('the real boot finishes an interrupted slot switch',
+          !!win && win.eval('state.hollowName') === 'Journal target Hollow',
+          win ? win.eval('state.hollowName') : 'target state missing');
+        check('the real boot leaves the switched slot active',
+          !!win && win.eval('activeSaveSlot()') === 2,
+          win ? win.eval('activeSaveSlot()') : 'no boot');
+        check('the real boot clears the journal',
+          journalRaw() === null, journalRaw());
+        var liveAfterBoot = localStorage.getItem(SaveJournal.SAVE_KEY);
+        check('normal saves leave two alternating generation copies',
+          !!liveAfterBoot
+            && !!localStorage.getItem(SaveJournal.GEN_PREFIX + 0)
+            && !!localStorage.getItem(SaveJournal.GEN_PREFIX + 1)
+            && (localStorage.getItem(SaveJournal.GEN_PREFIX + 0) === liveAfterBoot
+              || localStorage.getItem(SaveJournal.GEN_PREFIX + 1) === liveAfterBoot),
+          'live matches a generation');
+
+        finish();
+      } catch (err) {
+        check('save journal harness ran', false, err && err.message ? err.message : String(err));
+        finish();
+      }
+    })();
+  </script>
+</body>
+</html>

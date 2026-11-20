@@ -14,4 +14,9 @@ import sys
 from run_page_test import main
 
 if __name__ == '__main__':
-    sys.exit(main('/tests/game-page-test.html?case=egg-merge', 'egg merge test'))
+    sys.exit(main(
+        '/tests/game-page-test.html?case=egg-merge',
+        'egg merge test',
+        default_timeout=150,
+        realtime=True,
+    ))

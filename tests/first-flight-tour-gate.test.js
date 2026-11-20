@@ -97,6 +97,83 @@ async function runFirstFlightTourGateTest() {
     await sleep(120);
     check('the card returns after the replacing tour closes', !!card());
 
+    /* Closing mid-tour keeps the page, and Studio can resume it or restart. */
+    const midTour = realStartTour({ fromStudio: true, restart: true });
+    await sleep(100);
+    document.querySelector('[data-tour-next]').click();
+    await sleep(70);
+    document.querySelector('[data-tour-next]').click();
+    await sleep(90);
+    const stepCount = document.querySelector('.tour-count')?.textContent.trim() || '';
+    check('the third tour step is showing before closing', /^3 \/ /.test(stepCount), stepCount);
+    midTour.close();
+    await sleep(160);
+    check('closing mid-tour saves the current step', state.tourStep === 2, String(state.tourStep));
+    check('closing mid-tour explains how to resume',
+      [...document.querySelectorAll('.toast')].some((t) => /step 3 of 30/.test(t.textContent)));
+
+    const resumed = realStartTour({ fromStudio: true });
+    await sleep(130);
+    const resumedCount = document.querySelector('.tour-count')?.textContent.trim() || '';
+    check('Studio resumes the saved step', resumedCount === stepCount, resumedCount + ' vs ' + stepCount);
+    resumed.close();
+    await sleep(130);
+
+    App.openStudio();
+    for (let attempt = 0; attempt < 120 && !document.querySelector('[data-tour-replay]'); attempt += 1) await sleep(50);
+    const studioResume = document.querySelector('[data-tour-replay]')?.textContent || '';
+    check('Studio offers to resume the saved step',
+      /Resume induction tour/.test(studioResume) && /3\/30/.test(studioResume), studioResume);
+    check('Studio offers a restart when a step is saved', !!document.querySelector('[data-tour-restart]'));
+    document.querySelector('.sheet [data-close]')?.click();
+    await sleep(150);
+
+    realStartTour({ fromStudio: true, restart: true });
+    await sleep(120);
+    const restartedCount = document.querySelector('.tour-count')?.textContent.trim() || '';
+    check('restart begins at the first step', /^1 \/ /.test(restartedCount), restartedCount);
+    document.querySelector('[data-tour-skip]').click();
+    await sleep(100);
+    check('skipping clears the saved step', state.tourStep === 0, String(state.tourStep));
+
+    /* The newest two steps are keyed translations, not English fallbacks. */
+    Actions.setTheme({ language: 'es' });
+    applyLanguage();
+    const extrasAt = TOUR_STEPS.findIndex((step) => step.key === 'dailyextras');
+    Actions.setTourStep(extrasAt);
+    const esTour = realStartTour({ fromStudio: true });
+    await sleep(140);
+    const extrasTitle = document.querySelector('[data-tour-body] h3')?.textContent || '';
+    check('the daily extras step is translated', /Ruleta, clínica, fotos y guardados seguros/.test(extrasTitle), extrasTitle);
+    document.querySelector('[data-tour-next]').click();
+    await sleep(90);
+    document.querySelector('[data-tour-next]').click();
+    await sleep(100);
+    const tutorialTitle = document.querySelector('[data-tour-body] h3')?.textContent || '';
+    check('the tutorial step is translated', /Empieza el tutorial guiado/.test(tutorialTitle), tutorialTitle);
+    esTour.close();
+    await sleep(120);
+
+    Actions.setTheme({ language: 'fr' });
+    applyLanguage();
+    Actions.setTourStep(extrasAt);
+    const frTour = realStartTour({ fromStudio: true });
+    await sleep(140);
+    const extrasFr = document.querySelector('[data-tour-body] h3')?.textContent || '';
+    check('the daily extras step is translated in French', /Roue, clinique, photos et sauvegardes/.test(extrasFr), extrasFr);
+    document.querySelector('[data-tour-next]').click();
+    await sleep(90);
+    document.querySelector('[data-tour-next]').click();
+    await sleep(100);
+    const tutorialFr = document.querySelector('[data-tour-body] h3')?.textContent || '';
+    check('the tutorial step is translated in French', /Commencez le tutoriel guidé/.test(tutorialFr), tutorialFr);
+    frTour.close();
+    await sleep(120);
+
+    Actions.setTheme({ language: 'en' });
+    applyLanguage();
+    Actions.clearTourStep();
+
     return { pass: checks.every((entry) => entry.ok), checks };
   } catch (err) {
     check('tour gate test ran', false, err && err.message ? err.message : String(err));

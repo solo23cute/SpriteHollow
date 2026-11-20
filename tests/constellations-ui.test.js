@@ -46,6 +46,23 @@ async function runConstellationsUiTest() {
     add('strip shows the three nearest charts', cards.length === 3, String(cards.length));
     add('strip starts with the closest chart', cards[0].dataset.constellation === 'tidepool-shallows', cards[0].dataset.constellation);
     add('strip card carries real progress', /4\/5/.test(cards[0].textContent), cards[0].textContent.trim().slice(0, 70));
+    add('strip cards show the constellation progress bar',
+      !!cards[0].querySelector('.constellation-bar') && !cards[0].querySelector('.cc-bar'),
+      cards[0].querySelector('.constellation-bar')?.outerHTML || 'missing');
+    add('strip progress matches the chart',
+      cards[0].querySelector('.constellation-bar i')?.style.width === '80%',
+      cards[0].querySelector('.constellation-bar i')?.style.width || 'missing');
+    const strip = document.querySelector('.constellation-strip');
+    add('the constellation strip keeps horizontal scrolling',
+      getComputedStyle(strip).overflowX === 'auto', getComputedStyle(strip).overflowX);
+    add('the constellation strip hides its scrollbar chrome',
+      getComputedStyle(document.querySelector('.constellation-strip')).scrollbarWidth === 'none'
+      && getComputedStyle(document.querySelector('.constellation-strip'), '::-webkit-scrollbar').display === 'none',
+      getComputedStyle(document.querySelector('.constellation-strip')).scrollbarWidth);
+    add('the next-goal rail hides its scrollbar chrome',
+      getComputedStyle(document.querySelector('.cgr-cards')).scrollbarWidth === 'none'
+      && getComputedStyle(document.querySelector('.cgr-cards'), '::-webkit-scrollbar').display === 'none',
+      getComputedStyle(document.querySelector('.cgr-cards')).scrollbarWidth);
     add('strip reports lit charts, not rewards', /1 lit/.test(text('[data-constellation-strip]')) && !/claimed|reward/i.test(text('[data-constellation-strip]')), text('[data-constellation-strip]').slice(0, 80));
     add('a finished chart is not ranked as nearest', Array.from(cards).every((card) => card.dataset.constellation !== 'meadow-kin'));
 

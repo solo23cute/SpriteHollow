@@ -45,11 +45,14 @@ jobs:
           set -u
           tests=(
             # Browser page suites
+            tests/run_brand_palette_test.py
+            tests/run_rarity_order_literals_test.py
             tests/run_batch_hatch_test.py
             tests/run_bond_chapters_test.py
             tests/run_codex_family_search_test.py
             tests/run_collection_goals_test.py
             tests/run_collection_live_refresh_test.py
+            tests/run_collection_tier_filter_test.py
             tests/run_egg_merge_test.py
             tests/run_first_flight_economy_test.py
             tests/run_first_flight_nest_card_test.py
@@ -63,15 +66,23 @@ jobs:
             tests/run_lazy_grid_sheet_test.py
             tests/run_lazy_grid_virtual_test.py
             tests/run_lazy_grid_virtual_fallback_test.py
+            tests/run_friday_crate_quiz_test.py
+            tests/run_card_duel_game_test.py
+            tests/run_elemental_temple_game_test.py
+            tests/run_slam_dunk_game_test.py
             tests/run_new_phone_handoff_test.py
             tests/run_nest_queue_test.py
             tests/run_puffle_photo_sync_test.py
+            tests/run_rarity_ladder_views_test.py
+            tests/run_rarity_tier_coverage_test.py
             tests/run_resident_home_test.py
             tests/run_second_flight_test.py
+            tests/run_splash_reduced_motion_test.py
             tests/run_starter_egg_buy_test.py
             tests/run_task_hatch_xp_test.py
             tests/run_type_egg_family_test.py
             tests/run_weekly_challenge_test.py
+            tests/run_weekly_treat_event_test.py
 
             # Build checks
             tests/run_boot_bundle_test.py
@@ -80,15 +91,33 @@ jobs:
             tests/run_legwear_tier_measurement_test.py
             tests/run_legwear_tier_mutation_test.py
 
+            # Title checks
+            tests/run_title_screen_contract_test.py
+            tests/run_card_layout_test.py
+            tests/run_splash_grove_test.py
+
+            # Care checks
+            tests/run_sickness_contract_test.py
+            tests/run_sickness_flow_test.py
+
+            # Feature checks
+            tests/run_feature_contract_test.py
+            tests/run_feature_flow_test.py
+
             # Content checks
             tests/run_content_audit.py
             tests/run_content_reachability_test.py
 
             # Save checks
+            tests/run_save_archive_fallback_test.py
+            tests/run_save_archive_test.py
             tests/run_save_conflict_test.py
             tests/run_save_integrity_test.py
+            tests/run_save_journal_test.py
             tests/run_save_recovery_storage_test.py
             tests/run_save_schema_test.py
+            tests/run_save_storage_fault_test.py
+            tests/run_save_title_image_test.py
           )
 
           status=0

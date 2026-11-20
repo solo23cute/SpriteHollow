@@ -1,4 +1,4 @@
-/* Food & rhythm wave: Hollow Kitchen, Smoothie Bar and Neon Beatway.
+/* Food & rhythm wave: Hollow Kitchen, Smoothie Smash and Neon Beatway.
    All three run inside the shared game shell, so rewards, the timer bar and
    the fullscreen button behave exactly like the rest of the arcade. */
 
@@ -8,8 +8,8 @@ Object.assign(GAME_INFO, {
     desc: 'Flip in the green band, then build the ticket.', g1: '#ffb347', g2: '#ff6b6b',
   },
   smoothie: {
-    title: 'Smoothie Bar', icon: '🥤', tag: 'Cooking & physics',
-    desc: 'Drag the fruit into the cup, then hold to blend.', g1: '#7fe0a0', g2: '#56c8e8',
+    title: 'Smoothie Smash', icon: '🥤', tag: 'Jump & blend',
+    desc: 'Stomp fruit and coffee ingredients, fill the blender, then serve the order.', g1: '#7fe0a0', g2: '#56c8e8',
   },
   musicjam: {
     title: 'Neon Beatway', icon: '🎹', tag: 'Rhythm',
@@ -266,6 +266,9 @@ const SMOOTHIE_FRUIT = [
 ];
 
 function openSmoothieGame() {
+  /* Smoothie Smash replaced the old drag-and-blend bar. Keep this fallback so
+     an older cached bundle can still open a playable smoothie game. */
+  if (typeof openSmoothieSmashGame === 'function') return openSmoothieSmashGame();
   const shell = gameOverlayShell('smoothie');
   shell.hintEl.textContent = 'Drag or flick a fruit into the cup — three per order, then hold Blend.';
   let score = 0;

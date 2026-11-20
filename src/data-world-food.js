@@ -135,6 +135,19 @@ const WORLD_FOODS = {
   hokeypokey: { id: 'hokeypokey', name: 'Hokey Pokey', emoji: '🍦', price: 9, hunger: 18, joy: 24, xp: 10, desc: '+18 food · +24 joy', cat: 'dessert', region: 'oceania' },
 };
 
+/* Regional feast dishes: each one gives a stronger World Kitchen push than an
+   everyday dish, giving every cuisine a deliberate evolution route. */
+Object.assign(WORLD_FOODS, {
+  moambe: { id: 'moambe', name: 'Moambe Feast', emoji: '🍲', price: 22, hunger: 60, joy: 14, energy: 8, xp: 20, cuisine: 2, desc: '+60 food · +14 joy · regional feast', cat: 'meal', region: 'africa' },
+  rendang: { id: 'rendang', name: 'Rendang Feast', emoji: '🍛', price: 22, hunger: 58, joy: 14, energy: 8, xp: 20, cuisine: 2, desc: '+58 food · +14 joy · regional feast', cat: 'meal', region: 'asia' },
+  maqluba: { id: 'maqluba', name: 'Maqluba Feast', emoji: '🍚', price: 22, hunger: 60, joy: 14, energy: 6, xp: 20, cuisine: 2, desc: '+60 food · +14 joy · regional feast', cat: 'meal', region: 'middleeast' },
+  fondue: { id: 'fondue', name: 'Alpine Fondue', emoji: '🫕', price: 22, hunger: 58, joy: 16, energy: 6, xp: 20, cuisine: 2, desc: '+58 food · +16 joy · regional feast', cat: 'meal', region: 'europe' },
+  moqueca: { id: 'moqueca', name: 'Moqueca Stew', emoji: '🥘', price: 22, hunger: 60, joy: 15, energy: 8, xp: 20, cuisine: 2, desc: '+60 food · +15 joy · regional feast', cat: 'meal', region: 'latin' },
+  lobsterroll: { id: 'lobsterroll', name: 'Lobster Roll', emoji: '🦞', price: 23, hunger: 56, joy: 16, energy: 6, xp: 21, cuisine: 2, desc: '+56 food · +16 joy · regional feast', cat: 'meal', region: 'northamerica' },
+  currygoat: { id: 'currygoat', name: 'Curry Goat', emoji: '🍛', price: 22, hunger: 60, joy: 14, energy: 8, xp: 20, cuisine: 2, desc: '+60 food · +14 joy · regional feast', cat: 'meal', region: 'caribbean' },
+  lovo: { id: 'lovo', name: 'Lovo Feast', emoji: '🍲', price: 22, hunger: 62, joy: 14, energy: 8, xp: 20, cuisine: 2, desc: '+62 food · +14 joy · regional feast', cat: 'meal', region: 'oceania' },
+});
+
 const WORLD_FOOD_KEYS = Object.keys(WORLD_FOODS);
 
 const WORLD_FOOD_DIET = {
@@ -177,6 +190,14 @@ const WORLD_FOOD_DIET = {
   philly: { path: 'hearty', gain: 2 }, smores: { path: 'sweet', gain: 2 },
   patty: { path: 'hearty', gain: 1 }, cocobread: { path: 'hearty', gain: 1 },
   hokeypokey: { path: 'sweet', gain: 2 },
+  moambe: { path: 'hearty', gain: 2 },
+  rendang: { path: 'hearty', gain: 2 },
+  maqluba: { path: 'hearty', gain: 2 },
+  fondue: { path: 'hearty', gain: 2 },
+  moqueca: { path: 'hearty', gain: 2 },
+  lobsterroll: { path: 'wild', gain: 2 },
+  currygoat: { path: 'hearty', gain: 2 },
+  lovo: { path: 'hearty', gain: 2 },
 };
 
 Object.assign(FOODS, WORLD_FOODS);

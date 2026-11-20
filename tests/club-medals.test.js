@@ -38,12 +38,15 @@ async function runClubMedalsTest() {
       pizzaCard);
 
     const resultChips = waveRewardChips('pizzaparlor', 72);
-    check('the result shows the new best, earned medal, and next threshold',
-      resultChips.includes('best 72')
-        && resultChips.includes('New best')
+    check('the result shows the earned medal and next threshold',
+      !resultChips.includes('best 72')
         && resultChips.includes('Silver')
         && resultChips.includes('next 🥇 100'),
       resultChips);
+    const bestLine = bestChips(GameScores.card(state, 'pizzaparlor', 72));
+    check('the shared best line names the run once',
+      bestLine.includes('Best 72') && bestLine.includes('New best'),
+      bestLine);
 
     const result = Actions.finishGame({ game: 'pizzaparlor', score: 72, coins: 24, xp: 10 });
     check('finishing the game records the new best',

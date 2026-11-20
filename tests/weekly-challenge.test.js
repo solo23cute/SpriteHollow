@@ -63,9 +63,24 @@ async function runWeeklyChallengeTest() {
     const card = document.querySelector('[data-weekly-card]');
     check('the Activities screen shows the weekly card', !!card);
     check('the card shows the personal best', !!card && card.textContent.includes('26'));
+    /* The weekly best resets on Monday. The game's own record does not, so a
+       card that only knows this week reads as a first run every week. */
+    state.gameScores.catch = { best: 40, plays: 3, last: 12 };
+    App.refresh();
+    await sleep(120);
+    const lifetimeCard = document.querySelector('[data-weekly-card]');
+    check('the card shows the lifetime best beside the weekly best',
+      !!lifetimeCard && lifetimeCard.textContent.includes('lifetime 40'),
+      lifetimeCard ? lifetimeCard.textContent.replace(/\s+/g, ' ').slice(0, 150) : 'no card');
     check('the card shows three medals', !!card && card.querySelectorAll('.weekly-medal').length === 3);
     check('the card marks the earned medals', !!card && card.querySelectorAll('.weekly-medal.is-earned').length === 2,
       card ? String(card.querySelectorAll('.weekly-medal.is-earned').length) : 'no card');
+    const liveEvent = WeeklyChallenge.eventFor();
+    check('the card names the live biweekly event',
+      !!document.querySelector('[data-weekly-event]')
+      && document.querySelector('[data-weekly-event]').textContent.includes(liveEvent.name),
+      document.querySelector('[data-weekly-event]')
+        ? document.querySelector('[data-weekly-event]').textContent.trim() : 'no event row');
     check('the share button is available after a run',
       !!document.querySelector('[data-weekly-share]') && !document.querySelector('[data-weekly-share]').disabled);
     check('the play button starts the featured game',
@@ -78,6 +93,48 @@ async function runWeeklyChallengeTest() {
     Actions.finishGame({ game: 'catch', score: 5, coins: 5, xp: 5, joy: 2 });
     check('a new week scores from zero', WeeklyChallenge.progressFromSave(state).best === 5,
       String(WeeklyChallenge.progressFromSave(state).best));
+
+    /* ---------------- biweekly events ---------------- */
+    const event = WeeklyChallenge.eventFor(now);
+    check('a biweekly challenge event is live', !!event && !!event.key && !!event.name, event && event.name);
+    check('the event names the challenge game', event.game === WeeklyChallenge.CHALLENGE.game, event && event.game);
+    check('the event lasts a fortnight',
+      new Date(event.endsAt) - new Date(event.startsAt) === 14 * 86400000,
+      `${event.startsAt} -> ${event.endsAt}`);
+    check('the same fortnight keeps its event',
+      WeeklyChallenge.eventFor(now + 6 * 86400000).key === event.key,
+      `${event.key} -> ${WeeklyChallenge.eventFor(now + 6 * 86400000).key}`);
+    check('the next fortnight changes the event',
+      WeeklyChallenge.eventFor(now + 14 * 86400000).key !== event.key,
+      `${event.key} -> ${WeeklyChallenge.eventFor(now + 14 * 86400000).key}`);
+    check('there are four events in the rotation', WeeklyChallenge.EVENTS.length === 4,
+      String(WeeklyChallenge.EVENTS.length));
+    const progress = WeeklyChallenge.progressFromSave(state);
+    check('the progress carries the live event', progress.event.key === event.key, progress.event.key);
+    check('easier medals come with their event',
+      progress.medals[0].score === Math.round(WeeklyChallenge.CHALLENGE.medals[0].score * event.medalScale),
+      progress.medals.map((medal) => medal.score).join(','));
+    /* Effects are pure functions of time, so an easier fortnight and a neutral
+       one can be compared without stubbing the clock: the same score has to
+       earn a medal in one and none in the other. */
+    let easierAt = null;
+    let neutralAt = null;
+    for (let step = 0; step < 8 && (!easierAt || !neutralAt); step += 1) {
+      const stamp = now + step * 14 * 86400000;
+      const candidate = WeeklyChallenge.eventFor(stamp);
+      if (!easierAt && candidate.medalScale !== 1) easierAt = stamp;
+      if (!neutralAt && candidate.medalScale === 1) neutralAt = stamp;
+    }
+    const bronze = WeeklyChallenge.CHALLENGE.medals[0].score;
+    const nearMiss = { challenge: { week: '', best: bronze - 1 } };
+    const medalAt = (stamp) => {
+      const save = JSON.parse(JSON.stringify(nearMiss));
+      save.challenge.week = WeeklyChallenge.weekKey(stamp);
+      return WeeklyChallenge.progressFromSave(save, stamp).medal;
+    };
+    check('a Golden Fortnight awards a medal the same score misses otherwise',
+      !!easierAt && !!neutralAt && medalAt(easierAt)?.id === 'bronze' && medalAt(neutralAt) === null,
+      `${bronze - 1} points: ${medalAt(easierAt)?.id || 'none'} vs ${medalAt(neutralAt)?.id || 'none'}`);
 
     check('a junk record sanitizes to an empty week',
       JSON.stringify(WeeklyChallenge.sanitize({ week: 'nonsense', best: -4 })) === '{"week":"","best":0}',

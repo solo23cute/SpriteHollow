@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Splash reduced-motion regression</title>
+  <link rel="stylesheet" href="assets/title-screen/title-screen.css?v=19">
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Splash reduced-motion regression</h1>
+  <p>With prefers-reduced-motion emulated or Calm enabled, the boot splash must run no animations, reach readiness quickly, clear its copy, and still leave on Escape.</p>
+  <div id="app"></div>
+  <pre id="out">running…</pre>
+  <script src="assets/title-screen/title-screen.js?v=24"></script>
+  <script src="tests/splash-reduced-motion.test.js"></script>
+  <script>
+    (function () {
+      var out = document.getElementById('out');
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var finish = function (result) {
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n'
+          + (result.checks || []).map(function (check) {
+            return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+          }).join('\n');
+        out.className = result.pass ? 'pass' : 'fail';
+        document.documentElement.setAttribute('data-result-b64', encode(result));
+        document.title = result.pass ? 'PASS splash reduced-motion' : 'FAIL splash reduced-motion';
+      };
+      Promise.resolve()
+        .then(function () { return runSplashReducedMotionTest(); })
+        .then(finish)
+        .catch(function (err) {
+          finish({ pass: false, checks: [{ name: 'splash reduced-motion tests ran', ok: false, detail: err && err.message ? err.message : String(err) }] });
+        });
+    })();
+  </script>
+</body>
+</html>

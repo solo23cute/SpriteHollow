@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live splash reduced-motion regression</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Live splash reduced-motion regression</h1>
+  <p>Seeds a real v2 save and boots index.html in an iframe under prefers-reduced-motion emulation.</p>
+  <pre id="out">running…</pre>
+  <script src="/tests/splash-live-boot.test.js"></script>
+  <script>
+    (function () {
+      var out = document.getElementById('out');
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var finish = function (result) {
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n'
+          + (result.checks || []).map(function (check) {
+            return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+          }).join('\n');
+        out.className = result.pass ? 'pass' : 'fail';
+        document.documentElement.setAttribute('data-result-b64', encode(result));
+        document.title = result.pass ? 'PASS live splash reduced-motion' : 'FAIL live splash reduced-motion';
+      };
+      Promise.resolve()
+        .then(function () { return runSplashLiveBootTest(); })
+        .then(finish)
+        .catch(function (err) {
+          finish({ pass: false, checks: [{ name: 'live splash tests ran', ok: false, detail: err && err.message ? err.message : String(err) }] });
+        });
+    })();
+  </script>
+</body>
+</html>

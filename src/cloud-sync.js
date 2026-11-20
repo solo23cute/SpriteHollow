@@ -321,9 +321,14 @@ async function uploadSaveToCloud(saveData) {
   const user = firebase.auth().currentUser;
   if (!user) throw new Error('Please sign in with Google first to sync to cloud.');
   cloudUser = user;
+  /* Cloud copies must remain portable, so carry the image rather than this
+     device's short content reference. */
+  const portable = typeof TitleImageStore !== 'undefined' && typeof TitleImageStore.exportSave === 'function'
+    ? await TitleImageStore.exportSave(saveData)
+    : saveData;
   await firebase.firestore().collection('hollow_saves').doc(user.uid).set({
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-    saveData: JSON.stringify(saveData),
+    saveData: JSON.stringify(portable),
     email: user.email || '',
     name: user.displayName || '',
     version: typeof APP_VERSION === 'string' ? APP_VERSION : '',
@@ -408,8 +413,9 @@ async function flushCloudBackup(force = false) {
    replaced. Without it, newest still wins and the losing copy becomes a normal
    restore point so Hollow Health can show it inside the same recovery budget. */
 function writeCloudRestoreSafetyCopy() {
+  const current = typeof saveStorageString === 'function' ? saveStorageString(state) : JSON.stringify(state);
   const made = typeof SaveIntegrity !== 'undefined'
-    && SaveIntegrity.createRestorePoint(JSON.stringify(state), 'before cloud restore');
+    && SaveIntegrity.createRestorePoint(current, 'before cloud restore');
   if (made) return true;
   const message = 'the local safety copy could not be written';
   console.warn('Cloud restore stopped: local safety copy failed');

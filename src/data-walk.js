@@ -133,22 +133,22 @@ const WALK_ROUTES = {
 
 const SPORT_GAMES = {
   hoop: {
-    title: 'Hoop Shot',
+    title: 'Slam Dunk',
     icon: '🏀',
     tag: 'Basketball',
     group: 'sport',
     sportGame: true,
     walkUnlock: 0,
-    desc: 'Time the moving shot meter, sink baskets, and earn a pantry food plus sport gifts.',
+    desc: 'Leap to the rim and tap SLAM to throw the ball down through the net.',
     g1: '#ffb15c',
     g2: '#ff6b4a',
-    duration: 22000,
-    shots: 10,
+    duration: 36000,
+    shots: 8,
     baseCoins: 35,
     baseXp: 22,
     baseBond: 8,
     foodChance: 1,
-    unit: 'basket',
+    unit: 'dunk',
   },
   goal: {
     title: 'Goal Kick',

@@ -3,7 +3,7 @@
 
 Boots the real game in headless Chrome (or Edge) with a temporary browser
 profile, seeds a disposable save, buys the missing Splash starter egg, warms
-and hatches it, and checks the coin deduction, hatch flow, and Owned starter
+and hatches it, and checks the coin deduction, hatch flow, and Collected starter
 step before and after hatching. No server needs to be running first.
 
     python tests/run_starter_egg_buy_test.py

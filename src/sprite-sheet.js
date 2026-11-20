@@ -1153,6 +1153,10 @@ function lumiPuffleAtlasMarkup(sprite, opts = {}) {
 function lumiSkinMarkup(sprite, opts = {}) {
   if (typeof SPRITE_SHEET === 'undefined') return null;
   if (!sprite) return null;
+  /* Floofs are the round fluffball breed: a painted sheet (or an elemental
+     atlas row) swaps their circle for a spiky silhouette, so they keep the
+     shared round puffle body instead. */
+  if (sprite.breed === 'floof') return null;
   /* Unhatched eggs keep their egg art; the Lumi body starts at the hatchling. */
   if (sprite.stage === 'egg' && String(sprite.skin || '').indexOf('lumi:') !== 0) return null;
   /* Customized pets draw their own sheet so every chosen part shows. */

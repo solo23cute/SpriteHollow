@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Slam Dunk regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Slam Dunk regression',
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof GAME_INFO !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 1, merges: 0, games: 0, sports: 0, baths: 0 },
+        flight: { startedAt: 1, migrated: true, skipped: false, claimed: true, giftClaimed: true, waiverUsed: true },
+        activeId: 'slam-pip',
+        sprites: [
+          {
+            id: 'slam-pip', name: 'Pip', element: 'puffle_ember', stage: 'baby', breed: 'puff',
+            level: 4, xp: 10, gen: 0, hatch: 100, born: 1,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+          },
+        ],
+      },
+      script: 'slam-dunk-game.test.js',
+      run: 'runSlamDunkGameTest',
+    });
+  </script>
+</body>
+</html>

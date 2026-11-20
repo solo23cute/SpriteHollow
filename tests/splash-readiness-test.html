@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Splash readiness regression</title>
+  <link rel="stylesheet" href="assets/title-screen/title-screen.css?v=19">
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Splash readiness regression</h1>
+  <p>The splash must follow the supplied sprite-data signal, hold its minimum, and still release when that signal never arrives.</p>
+  <div id="app"></div>
+  <pre id="out">running…</pre>
+  <script>
+    window.addEventListener('error', function (event) {
+      window.__splashTestError = event.message || String(event.error || 'unknown error');
+    });
+    window.addEventListener('unhandledrejection', function (event) {
+      window.__splashTestError = event.reason && event.reason.message ? event.reason.message : String(event.reason);
+    });
+    document.documentElement.classList.add('reduce-motion');
+  </script>
+  <script src="assets/title-screen/title-screen.js?v=24"></script>
+  <script src="tests/splash-readiness.test.js"></script>
+  <script>
+    (function () {
+      var out = document.getElementById('out');
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var finish = function (result) {
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n'
+          + (result.checks || []).map(function (check) {
+            return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+          }).join('\n');
+        out.className = result.pass ? 'pass' : 'fail';
+        document.documentElement.setAttribute('data-result-b64', encode(result));
+        document.title = result.pass ? 'PASS splash readiness' : 'FAIL splash readiness';
+      };
+      Promise.resolve()
+        .then(function () { return runSplashReadinessTest(); })
+        .then(finish)
+        .catch(function (err) {
+          finish({ pass: false, checks: [{ name: 'splash readiness tests ran', ok: false, detail: err && err.message ? err.message : String(err) }] });
+        });
+    })();
+  </script>
+</body>
+</html>

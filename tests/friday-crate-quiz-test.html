@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Friday crate and type quiz regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Friday crate and type quiz regression',
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof SECRET_SPECIES !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 3, merges: 0, games: 0, baths: 0 },
+        flight: { startedAt: 1, migrated: true, skipped: false, claimed: true, giftClaimed: true, waiverUsed: true },
+        activeId: 'friday-pip',
+        sprites: [
+          {
+            id: 'friday-pip', name: 'Pip', element: 'normal', stage: 'baby', breed: 'puff',
+            level: 4, xp: 10, gen: 0, hatch: 100, born: 1,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+          },
+          {
+            id: 'friday-ember', name: 'Ember', element: 'puffle_ember', stage: 'baby', breed: 'puff',
+            level: 4, xp: 10, gen: 0, hatch: 100, born: 1,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+          },
+          /* Named exactly like its type: the quiz must skip this one. */
+          {
+            id: 'friday-bloom', name: 'Bloom', element: 'bloom', stage: 'baby', breed: 'puff',
+            level: 4, xp: 10, gen: 0, hatch: 100, born: 1,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+          },
+        ],
+      },
+      script: 'friday-crate-quiz.test.js',
+      run: 'runFridayCrateQuizTest',
+    });
+  </script>
+</body>
+</html>

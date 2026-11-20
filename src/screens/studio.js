@@ -1,7 +1,7 @@
 /* Studio: customize the whole game and every sprite's look. */
 
 const DYE_PRESETS = [
-  '#ffb3d1', '#ff9f68', '#ffd166', '#a8d982', '#8fe0c0', '#5ad6ff', '#8be9ff', '#b69cff', '#ff7ac8', '#e8e6f0',
+  '#ffb3d1', '#ff9f68', BRAND.gold, '#a8d982', '#8fe0c0', '#5ad6ff', '#8be9ff', '#b69cff', '#ff7ac8', '#e8e6f0',
   '#c9a227', '#1d1734', '#6c7bd9', '#f2687e', '#7fe0c8', '#8b5fbf', '#ff8a3d', '#f0b429', '#4a4d5c', '#7affd8',
 ];
 
@@ -45,6 +45,7 @@ let studioTypeFilter = '';
 
 function openStudioSheet(opts = {}) {
   let targetId = opts.spriteId || state.activeId || grownSprites()[0]?.id || null;
+  const tourResume = typeof tourSavedProgress === 'function' ? tourSavedProgress() : { step: 0, total: 0, resume: false };
   let unsub = null;
   const imageLimit = typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.titleImageLimit === 'function'
     ? SaveIntegrity.titleImageLimit()
@@ -202,8 +203,8 @@ function openStudioSheet(opts = {}) {
         </select>
       </div>
       <div class="custom-maker-row">
-        <label class="color-field">Main <input type="color" id="cloth-primary" value="#8b7bff"></label>
-        <label class="color-field">Trim <input type="color" id="cloth-secondary" value="#ffd166"></label>
+        <label class="color-field">Main <input type="color" id="cloth-primary" value="${BRAND.accent}"></label>
+        <label class="color-field">Trim <input type="color" id="cloth-secondary" value="${BRAND.gold}"></label>
         <button class="btn btn-sm btn-primary" data-add-cloth>${icon('plus')} Add clothes</button>
       </div>
     </div>
@@ -220,6 +221,25 @@ function openStudioSheet(opts = {}) {
 
     <div class="section-title"><h2>UI theme</h2><span>colours & glow</span></div>
     <div class="theme-grid" data-themes></div>
+
+    <div class="section-title"><h2>Frame studio</h2><span>colours &amp; motion</span></div>
+    <div class="card frame-studio" data-frame-studio>
+      <div class="frame-studio-preview" data-frame-preview aria-hidden="true"></div>
+      <div class="frame-mode-row" role="group" aria-label="Frame colour source">
+        <button class="style-opt" type="button" data-frame-mode="daily" aria-pressed="false">Daily auto</button>
+        <button class="style-opt" type="button" data-frame-mode="custom" aria-pressed="false">Custom colours</button>
+      </div>
+      <div class="custom-maker-row frame-color-row">
+        <label class="color-field"><input type="color" data-frame-color="a" aria-label="First frame colour"><span class="cf-meta"><b>First</b><i data-frame-hex="a"></i></span></label>
+        <label class="color-field"><input type="color" data-frame-color="b" aria-label="Second frame colour"><span class="cf-meta"><b>Second</b><i data-frame-hex="b"></i></span></label>
+        <label class="color-field"><input type="color" data-frame-color="c" aria-label="Frame glow colour"><span class="cf-meta"><b>Glow</b><i data-frame-hex="c"></i></span></label>
+      </div>
+      <div class="frame-motion-list" data-frame-motions></div>
+      <div class="between frame-studio-foot">
+        <span class="tiny muted" data-frame-note></span>
+        <button class="btn btn-ghost btn-sm" type="button" id="frame-reset">Daily colours</button>
+      </div>
+    </div>
 
     <div class="section-title"><h2>Personaliser</h2><span>sprite colours, fonts &amp; UI colours</span></div>
     <div class="card custom-maker personaliser-card">
@@ -280,7 +300,7 @@ function openStudioSheet(opts = {}) {
       <div class="custom-maker-row">
         <label class="color-field">Sky <input type="color" id="scene-sky" value="#3b2f6b"></label>
         <label class="color-field">Ground <input type="color" id="scene-ground" value="#35603d"></label>
-        <label class="color-field">Glow <input type="color" id="scene-accent" value="#ffd166"></label>
+        <label class="color-field">Glow <input type="color" id="scene-accent" value="${BRAND.gold}"></label>
       </div>
       <button class="btn btn-sm btn-primary btn-block" data-add-scene style="margin-top:8px">${icon('plus')} Create &amp; visit biomes</button>
       <p class="tiny muted" style="margin:7px 2px 0;line-height:1.5">Every custom biome welcomes every species, and all of your grown sprites can appear in it at once — there is no resident limit.</p>
@@ -331,7 +351,8 @@ function openStudioSheet(opts = {}) {
     <div class="toggle-row"><div><h4>${t('settings.captions')}</h4><p>${t('settings.captionsNote')}</p></div><button class="switch" data-toggle="captions" aria-label="Toggle closed captions"></button></div>
 
     <div class="divider" style="margin:18px 0"></div>
-    <button class="btn btn-soft btn-block" data-tour-replay style="margin-bottom:10px">🧭 Replay induction tour</button>
+    <button class="btn btn-soft btn-block" data-tour-replay style="margin-bottom:10px">🧭 ${tourResume.resume ? `${t('tour.resume')} · ${tourResume.step + 1}/${tourResume.total}` : t('tour.replay')}</button>
+    ${tourResume.resume ? `<button class="btn btn-ghost btn-block" data-tour-restart style="margin-bottom:10px">↺ ${t('tour.restart')}</button>` : ''}
     <button class="btn btn-soft btn-block" data-save-backup style="margin-bottom:10px">💾 Save backup &amp; restore</button>
     <button class="btn btn-soft btn-block" data-save-slots style="margin-bottom:10px">🗂️ Hollow slots · switch saves</button>
     <button class="btn btn-soft btn-block" data-studio-health style="margin-bottom:10px">🩺 Hollow Health · check saves</button>
@@ -340,6 +361,7 @@ function openStudioSheet(opts = {}) {
       ${icon('trash')} Start a brand-new Hollow
     </button>
     <p class="tiny muted" style="text-align:center;margin-top:8px">This sends every sprite, egg and streak back to the start. Your coins stay with you.</p>
+    <p class="tiny muted" style="text-align:center;margin-top:6px">Want to keep this Hollow and begin a fresh one beside it? Use 🗂️ Hollow slots above to start a new Hollow in its own slot.</p>
     <p class="tiny muted" style="text-align:center;margin-top:16px">Sprite Hollow v${APP_VERSION} · offline save on this device</p>
   `;
 
@@ -355,9 +377,11 @@ function openStudioSheet(opts = {}) {
          the same engine the results screen uses, including the clean release. */
       const cueLab = root.querySelector('[data-cue-lab]');
       if (cueLab && typeof Sfx !== 'undefined' && typeof SUMMON_CUE_SPECS !== 'undefined') {
-        const cueOrder = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'divine', 'secret', 'celestial', 'creator'];
+        /* The ladder is the order, filtered to the tiers that have a cue. */
+        const cueOrder = (typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER : Object.keys(SUMMON_CUE_SPECS))
+          .filter((key) => SUMMON_CUE_SPECS[key]);
         const cueTier = (key) => (typeof TYPE_EGG_RARITIES !== 'undefined' && TYPE_EGG_RARITIES[key] ? TYPE_EGG_RARITIES[key] : null);
-        cueLab.innerHTML = cueOrder.filter((key) => SUMMON_CUE_SPECS[key]).map((key) => {
+        cueLab.innerHTML = cueOrder.map((key) => {
           const spec = SUMMON_CUE_SPECS[key];
           const tier = cueTier(key);
           const color = tier && tier.color ? tier.color : '#c9cdd2';
@@ -635,6 +659,117 @@ function openStudioSheet(opts = {}) {
         }
         paintPreview();
       };
+      /* Frame studio: one palette plus the motion of each kind of frame. The
+         entry and loading frames only paint when they next open, so the note
+         says that plainly; the menu frame updates live behind this sheet. */
+      const FRAME_KINDS = [['entry', 'Entry'], ['loading', 'Loading'], ['menu', 'Menus']];
+      const frameScene = typeof window !== 'undefined' ? window.titleScreenScene : null;
+      const frameMotionNames = frameScene && frameScene.motions
+        ? frameScene.motions
+        : { sweep: { name: 'Sweep' }, breathe: { name: 'Glow' }, pulse: { name: 'Pulse' }, still: { name: 'Still' } };
+      const frameCfg = () => (frameScene && typeof frameScene.settings === 'function'
+        ? frameScene.settings()
+        : { mode: 'daily', a: '#ff9f43', b: '#5ce1e6', c: '#6c8bff', entry: 'sweep', loading: 'sweep', menu: 'sweep' });
+      const frameToday = () => (frameScene && typeof frameScene.frame === 'function'
+        ? frameScene.frame()
+        : frameCfg());
+      const frameCard = root.querySelector('[data-frame-studio]');
+      const framePreview = root.querySelector('[data-frame-preview]');
+      const frameNote = root.querySelector('[data-frame-note]');
+      const frameColors = () => {
+        const cfg = frameCfg();
+        const today = frameToday();
+        return cfg.mode === 'custom' ? cfg : today;
+      };
+      const paintFramePalette = (palette) => {
+        if (!frameCard) return;
+        frameCard.style.setProperty('--sh-frame-a', palette.a);
+        frameCard.style.setProperty('--sh-frame-b', palette.b);
+        frameCard.style.setProperty('--sh-frame-c', palette.c);
+      };
+      const saveFrame = (patch) => {
+        const next = { ...frameCfg(), ...patch };
+        const res = Actions.setTheme({ frame: next });
+        if (res && res.ok === false) return;
+        if (typeof applyTheme === 'function') applyTheme();
+        if (typeof syncAppDayFrame === 'function') {
+          syncAppDayFrame((typeof App !== 'undefined' && App.tab) || 'menu');
+        }
+        renderFrameStudio();
+      };
+      const paintFrameStudio = () => {
+        if (!frameCard) return;
+        const cfg = frameCfg();
+        const palette = frameColors();
+        paintFramePalette(palette);
+        root.querySelectorAll('[data-frame-mode]').forEach((button) => {
+          const on = button.dataset.frameMode === cfg.mode;
+          button.classList.toggle('on', on);
+          button.setAttribute('aria-pressed', String(on));
+        });
+        root.querySelectorAll('[data-frame-color]').forEach((input) => {
+          const key = input.dataset.frameColor;
+          input.value = palette[key] || '#ffffff';
+          input.disabled = cfg.mode !== 'custom';
+          const hex = root.querySelector(`[data-frame-hex="${key}"]`);
+          if (hex) hex.textContent = String(input.value).toUpperCase();
+        });
+        if (framePreview && frameScene && typeof frameScene.frameMarkup === 'function') {
+          framePreview.innerHTML = FRAME_KINDS.map(([kind, label]) => `<div class="frame-preview-item">
+            <span class="frame-preview-label">${label}</span>
+            <span class="frame-preview-stage">${frameScene.frameMarkup(kind)}</span>
+          </div>`).join('');
+        }
+        const motions = root.querySelector('[data-frame-motions]');
+        if (motions) {
+          motions.innerHTML = FRAME_KINDS.map(([kind, label]) => `<div class="frame-motion-row">
+            <span class="frame-motion-label">${label} frame</span>
+            <span class="frame-motion-btns" role="group" aria-label="${label} frame motion">${Object.entries(frameMotionNames).map(([key, motion]) => `<button class="chip ${cfg[kind] === key ? 'on' : ''}" type="button" data-frame-motion-kind="${kind}" data-frame-motion-value="${key}" aria-pressed="${cfg[kind] === key}">${motion.name}</button>`).join('')}</span>
+          </div>`).join('');
+          motions.querySelectorAll('[data-frame-motion-kind]').forEach((button) => {
+            button.onclick = () => {
+              const kind = button.dataset.frameMotionKind;
+              const value = button.dataset.frameMotionValue;
+              if (frameCfg()[kind] === value) return;
+              saveFrame({ [kind]: value });
+              Sfx.click();
+            };
+          });
+        }
+        if (frameNote) {
+          frameNote.textContent = cfg.mode === 'custom'
+            ? 'Custom colours are fixed across the app. Entry and loading update the next time they open.'
+            : 'Following today’s weekday and time. Pick Custom colours to fix your own palette.';
+        }
+      };
+      const renderFrameStudio = paintFrameStudio;
+      root.querySelectorAll('[data-frame-mode]').forEach((button) => {
+        button.onclick = () => {
+          const mode = button.dataset.frameMode;
+          if (frameCfg().mode === mode) return;
+          const today = frameToday();
+          saveFrame(mode === 'custom'
+            ? { mode, a: today.a, b: today.b, c: today.c }
+            : { mode });
+          Sfx.click();
+        };
+      });
+      root.querySelectorAll('[data-frame-color]').forEach((input) => {
+        input.oninput = () => {
+          const palette = frameColors();
+          palette[input.dataset.frameColor] = input.value;
+          paintFramePalette(palette);
+          const hex = root.querySelector(`[data-frame-hex="${input.dataset.frameColor}"]`);
+          if (hex) hex.textContent = String(input.value).toUpperCase();
+        };
+        input.onchange = () => {
+          saveFrame({ mode: 'custom', [input.dataset.frameColor]: input.value });
+        };
+      });
+      const resetFrame = root.querySelector('#frame-reset');
+      if (resetFrame) resetFrame.onclick = () => { saveFrame({ mode: 'daily' }); Sfx.pop(); };
+      paintFrameStudio();
+
       // --- Sprite colour wheel -------------------------------------------------
       // The personaliser edits the same five dye colours as the Custom dye row,
       // but with a hue/saturation wheel: pick a slot, point at a colour, release.
@@ -693,7 +828,7 @@ function openStudioSheet(opts = {}) {
           body: hex,
           light: mix(hex, '#ffffff', 0.62),
           deep: mix(hex, '#000000', 0.42),
-          accent: mix(hex, '#ffd166', 0.5),
+          accent: mix(hex, BRAND.gold, 0.5),
           belly: mix(hex, '#ffffff', 0.8),
         }
         : { [wheelSlot]: hex });
@@ -787,7 +922,7 @@ function openStudioSheet(opts = {}) {
               wheelSlot = b.dataset.wheelSlot;
               const look = wheelTarget();
               if (look) {
-                const hsl = wheelHexHsl(resolvePalette(look)[wheelSlot] || '#8b7bff');
+                const hsl = wheelHexHsl(resolvePalette(look)[wheelSlot] || BRAND.accent);
                 wheelHue = hsl.h;
                 wheelSat = clamp(hsl.s, 0, 100);
                 wheelLight = Math.round(clamp(hsl.l, 10, 90));
@@ -1610,7 +1745,7 @@ function openStudioSheet(opts = {}) {
         }
         const irisPresets = root.querySelector('[data-iris-presets]');
         if (irisPresets) {
-          const swatches = ['#F2A33C', '#4FC3F7', '#8BC34A', '#FF6B9D', '#B388FF', '#FFD166', '#26C6DA', '#FF5252', '#66BB6A', '#AB47BC', '#FFA726', '#42A5F5'];
+          const swatches = ['#F2A33C', '#4FC3F7', '#8BC34A', '#FF6B9D', '#B388FF', BRAND.gold, '#26C6DA', '#FF5252', '#66BB6A', '#AB47BC', '#FFA726', '#42A5F5'];
           irisPresets.innerHTML = swatches.map((col) => `<button class="style-opt ${String(faceRoll.iris).toLowerCase() === col.toLowerCase() ? 'on' : ''}" data-iris-preset="${col}" title="Iris ${col}"><span class="sw" style="background:${col}"></span>${col.slice(1, 4)}</button>`).join('');
           irisPresets.querySelectorAll('[data-iris-preset]').forEach((b) => {
             b.addEventListener('click', () => { Actions.customize(t.id, { iris: b.dataset.irisPreset }); paint(); Sfx.pop(); });
@@ -1668,7 +1803,7 @@ function openStudioSheet(opts = {}) {
           const key = input.dataset.dye;
           const hexOut = root.querySelector(`[data-dye-hex="${key}"]`);
           const syncHex = () => { if (hexOut) hexOut.textContent = String(input.value).toUpperCase(); };
-          input.value = dyePalette[key] || '#8b7bff';
+          input.value = dyePalette[key] || BRAND.accent;
           syncHex();
           input.onchange = () => {
             const custom = {};
@@ -1682,7 +1817,7 @@ function openStudioSheet(opts = {}) {
         root.querySelectorAll('[data-dye-preset]').forEach((b) => {
           b.addEventListener('click', () => {
             const hex = b.dataset.dyePreset;
-            Actions.customize(t.id, { palette: 'custom', custom: { body: hex, light: mix(hex, '#ffffff', 0.62), deep: mix(hex, '#000000', 0.42), accent: mix(hex, '#ffd166', 0.5), belly: mix(hex, '#ffffff', 0.8) } });
+            Actions.customize(t.id, { palette: 'custom', custom: { body: hex, light: mix(hex, '#ffffff', 0.62), deep: mix(hex, '#000000', 0.42), accent: mix(hex, BRAND.gold, 0.5), belly: mix(hex, '#ffffff', 0.8) } });
             paint();
             Sfx.pop();
           });
@@ -1875,11 +2010,16 @@ function openStudioSheet(opts = {}) {
             if (!picked) return;
             if (picked.size > maxImageBytes) { toast(`Pick an image under ${maxImageLabel} so every saved copy fits on this device.`, '🖼️'); return; }
             const reader = new FileReader();
-            reader.onload = () => {
+            reader.onload = async () => {
               const dataUrl = String(reader.result || '');
               if (imageLimit && dataUrl.length > imageLimit.maxStoredChars) {
                 toast(`That image is over the ${maxImageLabel} saved-image limit after encoding.`, '🖼️');
                 return;
+              }
+              /* Land the image before committing, so the first save already
+                 names it by content instead of embedding another copy. */
+              if (typeof TitleImageStore !== 'undefined' && typeof TitleImageStore.put === 'function') {
+                try { await TitleImageStore.put(dataUrl); } catch (err) { /* inline fallback */ }
               }
               if (saveTheme({ titleImage: dataUrl, titleBackdrop: 'image' }) === false) return;
               paintThemeExtras();
@@ -1957,8 +2097,8 @@ function openStudioSheet(opts = {}) {
         style: root.querySelector('#cloth-style')?.value || 'cape',
         pattern: root.querySelector('#cloth-pattern')?.value || 'plain',
         stitch: root.querySelector('#cloth-stitch')?.value || 'medium',
-        primary: root.querySelector('#cloth-primary')?.value || '#8b7bff',
-        secondary: root.querySelector('#cloth-secondary')?.value || '#ffd166',
+        primary: root.querySelector('#cloth-primary')?.value || BRAND.accent,
+        secondary: root.querySelector('#cloth-secondary')?.value || BRAND.gold,
       });
       const paintClothPreview = () => {
         const host = root.querySelector('[data-cloth-preview]');
@@ -2281,6 +2421,10 @@ function openStudioSheet(opts = {}) {
       root.querySelector('[data-tour-replay]').addEventListener('click', () => {
         close();
         setTimeout(() => startTour({ fromStudio: true }), 180);
+      });
+      root.querySelector('[data-tour-restart]')?.addEventListener('click', () => {
+        close();
+        setTimeout(() => startTour({ fromStudio: true, restart: true }), 180);
       });
       root.querySelector('[data-save-backup]').addEventListener('click', () => {
         close();

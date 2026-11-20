@@ -10,13 +10,17 @@ const NEST_FOCUS_KEY = 'sprite-hollow.nest-focus.v1';
    Celestial/Divine/Eternal one. */
 const BASE_EGG_FOCUS_RANK = 'base';
 const TYPE_EGG_STARTER_PATH = ['normal', 'splash', 'rock', 'mushroom', 'snow', 'pc_breeze', 'evo_spark', 'pa_shadow_dusky_puffle'];
-/* Owned means a species has a hatched, non-retired sprite in the Hollow right
-   now. Waiting eggs and retirement-home sprites do not answer the shelf's
-   question: "which of these can I already raise?" */
+/* The type shelf's Owned badge and filter mean a species has a hatched,
+   non-retired sprite at home right now. The starter path asks a different
+   question: whether the species has ever joined the Nest, including as a
+   waiting egg or a retired friend. Keep the two answers separate. */
 function ownedTypeEggSpecies() {
   return new Set(state.sprites
     .filter((s) => s && s.stage !== 'egg' && !s.retired)
     .map((s) => s.element));
+}
+function collectedTypeEggSpecies() {
+  return new Set(state.sprites.map((s) => s.element));
 }
 const TYPE_FILTER_DEFAULTS = Object.freeze({ q: '', rarity: 'all', owned: 'all', affordable: false, family: '', pin: null });
 const TYPE_EGG_SPECIES_SET = new Set(TYPE_EGG_SPECIES);
@@ -40,7 +44,7 @@ function loadTypeFamilyRows() {
       description: typeof family.description === 'string' ? family.description : '',
       preview: names.slice(0, 3).join(' · '),
       icon: ELEMENTS[species[0]]?.icon || '🧬',
-      color: ELEMENTS[species[0]]?.primary || '#8b7bff',
+      color: ELEMENTS[species[0]]?.primary || BRAND.accent,
       search: `${family.label || family.id} ${family.id} ${names.join(' ')}`.toLowerCase(),
     };
   }).filter((family) => family.count > 0);
@@ -468,8 +472,9 @@ function nestScreen(root) {
     { key: 'eggtap', icon: '🔥', name: 'Warm the Nest', tag: 'Rapid taps', tint: '#ff8a3a' },
     { key: 'eggpaint', icon: '🎨', name: 'Egg Decorator', tag: 'Paint a game shell', tint: '#b69cff' },
     { key: 'eggmatch', icon: '🧩', name: 'Egg Memory', tag: 'Match the pairs', tint: '#8be9ff' },
-    { key: 'shellshine', icon: '✨', name: 'Shell Shine', tag: 'Catch the sparkle', tint: '#ffd166' },
+    { key: 'shellshine', icon: '✨', name: 'Shell Shine', tag: 'Catch the sparkle', tint: 'var(--gold)' },
     { key: 'emberrush', icon: '🪔', name: 'Incubator Rush', tag: 'Bank hatch warmth', tint: '#ff8a3a' },
+    { key: 'egghunt', icon: '🥚', name: 'Egg Hunt', tag: 'Find hidden eggs', tint: 'var(--gold)' },
     { key: 'decorate', icon: '🖌️', name: 'Shell Painting', tag: 'Keep a new look', tint: '#8fe07a' },
     { key: 'dragonnest', icon: '🐉', name: 'Dragon Nest', tag: 'Form every type', tint: '#7c4dff' },
   ];
@@ -669,15 +674,31 @@ function nestScreen(root) {
     const shop = root.querySelector('#nest-shop');
     shop.innerHTML = EGG_KEYS.map((key, i) => {
       const t = EGG_TIERS[key];
-      const mythic = key === 'mythic';
-      const sample = mythic
+      const pool = key === 'mythic' ? MYTHIC_EGG_POOL
+        : key === 'puffle' ? puffleEggPool()
+          : key === 'monthly' ? monthlyEggPool()
+            : null;
+      const theme = key === 'monthly' ? currentMonthlyEggTheme() : null;
+      const special = !!pool;
+      const sample = key === 'mythic'
         ? { id: `shop-${key}`, element: 'motherearth', stage: 'egg', palette: 'prism', pattern: 'spots' }
-        : { id: `shop-${key}`, element: ['tide', 'bloom', 'dusk'][i % 3], stage: 'egg', palette: i === 2 ? 'prism' : 'native', pattern: 'spots' };
-      const poolNames = mythic ? MYTHIC_EGG_POOL.slice(0, 3).map((k) => ELEMENTS[k].name).join(' · ') : '';
-      const poolRest = mythic ? MYTHIC_EGG_POOL.length - 3 : 0;
-      return `<div class="rowcard${mythic ? ' mythic-row' : ''}">
+        : key === 'puffle'
+          ? { id: `shop-${key}`, element: pool[i % pool.length] || 'bloom', stage: 'egg', palette: 'native', pattern: 'spots' }
+          : key === 'monthly'
+            ? { id: `shop-${key}`, element: pool[i % pool.length] || 'radiant', stage: 'egg', palette: 'prism', pattern: 'spots' }
+            : { id: `shop-${key}`, element: ['tide', 'bloom', 'dusk'][i % 3], stage: 'egg', palette: i === 2 ? 'prism' : 'native', pattern: 'spots' };
+      const poolNames = pool ? pool.slice(0, 3).map((k) => ELEMENTS[k]?.name || k).join(' · ') : '';
+      const poolRest = pool ? Math.max(0, pool.length - 3) : 0;
+      const badge = key === 'mythic'
+        ? '✦ MYTHIC POOL'
+        : key === 'puffle'
+          ? '🐾 PUFFLE POOL'
+          : key === 'monthly'
+            ? `${theme.icon} ${theme.name.toUpperCase()}`
+            : '';
+      return `<div class="rowcard${special ? ' mythic-row' : ''}">
         <span class="rc-art">${eggSVG(sample, { progress: 20 })}</span>
-        <span style="flex:1;min-width:0"><b style="font-size:12.5px">${t.name}${mythic ? ' <span class="mythic-badge">✦ MYTHIC POOL</span>' : ''}</b><br><span class="tiny muted">${t.desc}</span>${mythic ? `<span class="mythic-pool">${poolNames} + ${poolRest} more</span>` : ''}</span>
+        <span style="flex:1;min-width:0"><b style="font-size:12.5px">${t.name}${badge ? ` <span class="mythic-badge">${badge}</span>` : ''}</b><br><span class="tiny muted">${t.desc}</span>${special ? `<span class="mythic-pool">${key === 'monthly' ? `${theme.icon} ${theme.name} · ` : ''}${poolNames}${poolRest ? ` + ${poolRest} more` : ''}</span>` : ''}</span>
         <button class="btn btn-sm btn-gold" data-buy="${key}" ${state.coins < t.price ? 'disabled style="opacity:.5"' : ''}>${t.price} 🪙</button>
       </div>`;
     }).join('');
@@ -688,7 +709,13 @@ function nestScreen(root) {
           EGG_TIERS[key].name,
           EGG_TIERS[key].price,
           () => Actions.buyEgg(key),
-          key === 'mythic' ? 'A Mythic Egg joined the Nest — a legend is inside.' : 'A new egg joined the Nest!',
+          key === 'mythic'
+            ? 'A Mythic Egg joined the Nest — a legend is inside.'
+            : key === 'puffle'
+              ? 'A Puffle Egg joined the Nest — a puffle is inside.'
+              : key === 'monthly'
+                ? `A ${currentMonthlyEggTheme().name} Monthly Challenge Egg joined the Nest!`
+                : 'A new egg joined the Nest!',
         );
       });
     });
@@ -843,36 +870,36 @@ function nestScreen(root) {
     });
   }
 
-  function paintStarterPath(owned) {
+  function paintStarterPath(collected) {
     const box = root.querySelector('[data-type-starter]');
     if (!box) return;
     const filtering = typeShelfIsFiltered();
     box.hidden = filtering;
     if (filtering) return;
-    const done = starterEggs.filter((key) => owned.has(key)).length;
-    const next = starterEggs.find((key) => !owned.has(key));
-    box.innerHTML = `<div class="starter-head"><div><div class="eyebrow">A gentle first lap</div><h3>Starter path</h3></div><span class="chip">${done} / ${starterEggs.length} owned</span></div>
+    const done = starterEggs.filter((key) => collected.has(key)).length;
+    const next = starterEggs.find((key) => !collected.has(key));
+    box.innerHTML = `<div class="starter-head"><div><div class="eyebrow">A gentle first lap</div><h3>Starter path</h3></div><span class="chip">${done} / ${starterEggs.length} collected</span></div>
       <p class="tiny muted">Eight common eggs across the elements. Pick any next step; the path ticks off as they join your collection.</p>
       <div class="starter-row">${starterEggs.map((key, index) => {
         const element = ELEMENTS[key];
         const basePrice = TYPE_EGG_PRICE[key] || 120;
         const tier = TYPE_EGG_RARITIES[typeEggRarity(key)];
-        const isOwned = owned.has(key);
+        const isCollected = collected.has(key);
         const isNext = key === next;
-        const canBuy = !isOwned && state.coins >= basePrice;
-        return `<button class="starter-card${isOwned ? ' owned' : ''}${isNext ? ' next' : ''}" type="button" data-starter-key="${key}" ${isOwned || !canBuy ? 'disabled' : ''} title="${isOwned ? 'Already owned' : `${tier.name} ${element.name} egg — ${basePrice} coins`}" style="--tier:${tier.color};--egg:${element.primary}">
-          <span class="starter-step">${isOwned ? '✓' : index + 1}</span>
+        const canBuy = !isCollected && state.coins >= basePrice;
+        return `<button class="starter-card${isCollected ? ' collected' : ''}${isNext ? ' next' : ''}" type="button" data-starter-key="${key}" ${isCollected || !canBuy ? 'disabled' : ''} title="${isCollected ? 'Already collected' : `${tier.name} ${element.name} egg — ${basePrice} coins`}" style="--tier:${tier.color};--egg:${element.primary}">
+          <span class="starter-step">${isCollected ? '✓' : index + 1}</span>
           <span class="te-art"><i></i></span>
           <b>${esc(element.name)}</b>
           <small>${tier.name} · ${basePrice} 🪙</small>
-          <span class="starter-state">${isOwned ? 'Owned' : !canBuy ? `Need ${basePrice}` : isNext ? 'Next' : 'Buy'}</span>
+          <span class="starter-state">${isCollected ? 'Collected' : !canBuy ? `Need ${basePrice}` : isNext ? 'Next' : 'Buy'}</span>
         </button>`;
       }).join('')}</div>`;
     box.querySelectorAll('[data-starter-key]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        /* The row disables owned steps, but a double-tap can still reach this
-           listener before the repaint: never charge for a starter twice. */
-        if (state.sprites.some((sprite) => sprite && sprite.element === btn.dataset.starterKey)) return;
+        /* The row disables collected steps, but a double-tap can still reach
+           this listener before the repaint: recheck live state. */
+        if (collectedTypeEggSpecies().has(btn.dataset.starterKey)) return;
         buyType(btn.dataset.starterKey, null);
       });
     });
@@ -1163,9 +1190,8 @@ function nestScreen(root) {
       || (family.count === 1
         ? `A single type egg: ${sortedNames[0]}.`
         : `A ${family.count}-egg family, from ${sortedNames[0]} to ${sortedNames[sortedNames.length - 1]}.`);
-    const owned = typeof FamilyCompletion !== 'undefined'
-      ? FamilyCompletion.ownedSet(family, state.sprites)
-      : new Set(state.sprites.filter((sprite) => sprite.stage !== 'egg' && !sprite.retired).map((sprite) => sprite.element));
+    const living = ownedTypeEggSpecies();
+    const owned = new Set(family.species.filter((key) => living.has(key)));
     const completion = typeof FamilyCompletion !== 'undefined'
       ? FamilyCompletion.status(family, state.sprites, state.familyClaims)
       : null;
@@ -1228,7 +1254,7 @@ function nestScreen(root) {
     const countLabel = `${count} type egg${count === 1 ? '' : 's'}`;
     const detail = row.all ? 'Every type egg' : row.preview;
     const owned = Number(row.owned) || 0;
-    return `<button class="type-family-option${selected ? ' on' : ''}" type="button" role="option" aria-selected="${selected ? 'true' : 'false'}" aria-posinset="${index + 1}" aria-setsize="${total}" data-type-family-option="${row.id}" data-family-index="${index}" style="--family-tint:${row.color || '#8b7bff'}">
+    return `<button class="type-family-option${selected ? ' on' : ''}" type="button" role="option" aria-selected="${selected ? 'true' : 'false'}" aria-posinset="${index + 1}" aria-setsize="${total}" data-type-family-option="${row.id}" data-family-index="${index}" style="--family-tint:${row.color || 'var(--accent)'}">
       <span class="tfo-icon" aria-hidden="true">${row.icon || '🧬'}</span>
       <span class="tfo-copy"><b>${esc(row.label)}</b><span>${esc(countLabel)}${detail ? ` · ${esc(detail)}` : ''}</span></span>
       <span class="tfo-owned" aria-label="${owned} of ${count} owned">${owned}/${count}</span>
@@ -1390,10 +1416,7 @@ function nestScreen(root) {
       if (typeFilter.owned !== 'all' && owned.has(key) !== wantsOwned) return false;
       return true;
     });
-    /* The starter path is an acquisition checklist, so a bought egg or a
-       retired friend still ticks its step; the type shelf below uses the
-       living-sprite ownership set for filtering and badges. */
-    paintStarterPath(new Set(state.sprites.map((s) => s.element)));
+    paintStarterPath(collectedTypeEggSpecies());
     /* A deep-linked species stays first so its card is the one in view, even
        when the player changes the shelf's order. */
     const orderedMatches = orderedTypeEggs(matches, owned, apexRank);

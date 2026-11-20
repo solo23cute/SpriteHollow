@@ -202,12 +202,15 @@ async function runCollectionLiveRefreshTest() {
     await waitFor(() => !cardsIn('[data-grid]').length
       && document.querySelector('[data-grid] .empty-state'), 'empty search state');
     const emptyText = textOf(document.querySelector('[data-grid] .empty-state'));
-    check('an empty search shows the empty state with stable totals and scroll',
+    /* The search chain covers the retirement home now, so a query nothing
+       matches empties that grid too instead of leaving thirty cards below an
+       empty state that says nothing matched. */
+    check('an empty search empties every grid and keeps the scroll',
       emptyText.includes('No sprites match') && !document.querySelector('[data-grid] .lazy-grid-more')
         && /30 sprites.*30 retired.*0 eggs/.test(countText())
-        && cardsIn('[data-retired-grid]').length === 30
+        && cardsIn('[data-retired-grid]').length === 0
         && Math.abs(screen.scrollTop - resetScroll) <= 1,
-      `${emptyText.slice(0, 32)}… · ${countText()} · ${Math.round(screen.scrollTop)}px scroll`);
+      `${emptyText.slice(0, 32)}… · ${countText()} · ${cardsIn('[data-retired-grid]').length} retired · ${Math.round(screen.scrollTop)}px scroll`);
 
     search.value = '';
     search.dispatchEvent(new Event('input', { bubbles: true }));
@@ -219,6 +222,9 @@ async function runCollectionLiveRefreshTest() {
         && Math.abs(screen.scrollTop - resetScroll) <= 1,
       `${clearedCards.length} cards · ${document.querySelector('[data-grid] .lazy-grid-more')?.textContent || 'no sentinel'} · ${Math.round(screen.scrollTop)}px scroll`);
     await loadAll('[data-grid]', () => cardsIn('[data-grid]'), 'active collection after search');
+    /* Clearing the search remounts the retirement home lazily — the empty
+       state cleared it — so load it back before checking card transit. */
+    await loadAll('[data-retired-grid]', () => cardsIn('[data-retired-grid]'), 'retirement after search');
 
     /* A sprite crossing between the grids must arrive as a card without
        evicting one that was already mounted. */

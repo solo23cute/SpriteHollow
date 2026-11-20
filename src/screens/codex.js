@@ -546,6 +546,7 @@ function openTypeDetail(key) {
           ${biome ? `<span class="chip">${biome.emoji} ${esc(biome.name)}</span>` : ''}
         </div>
       </div>
+      ${typeof rarityLadderHTML === 'function' ? rarityLadderHTML(typeEggRarity(key)) : ''}
       <div class="card" style="padding:12px;margin-top:10px;text-align:left;font-size:12px;line-height:1.6">${el.blurb}</div>
       ${typeof puffleEvolutionCardHTML === 'function' ? puffleEvolutionCardHTML({ element: key, stage: 'baby' }) : ''}
       ${typeof puffleStatsHTML === 'function' ? puffleStatsHTML(key, 0) : ''}

@@ -97,6 +97,10 @@ async function runCoinBankTest() {
     Object.keys(localStorage).forEach((key) => {
       if (key.indexOf('sprite-hollow.') === 0 && key !== COIN_BANK_KEY) localStorage.removeItem(key);
     });
+    /* The rolling copies now live in IndexedDB. Deleting the save with the app
+       closed must delete those too, or their presence is a recovery, not a
+       first run. */
+    await w.SaveArchive.clear();
     check('every save key except the bank is gone',
       localStorage.getItem(COIN_BANK_SAVE_KEY) === null && coinBankRead() === COIN_BANK_SEEDED,
       localStorage.getItem(COIN_BANK_SAVE_KEY));
@@ -114,8 +118,10 @@ async function runCoinBankTest() {
       w2.eval('state.coins') === COIN_BANK_SEEDED,
       `${COIN_BANK_SEEDED} -> ${w2.eval('state.coins')}`);
     check('the bank still holds the kept coins', coinBankRead() === COIN_BANK_SEEDED, coinBankRead());
-    const freshSaved = JSON.parse(localStorage.getItem(COIN_BANK_SAVE_KEY) || '{}');
-    check('the fresh save stores the kept coins', freshSaved.coins === COIN_BANK_SEEDED, freshSaved.coins);
+    const freshSaveRaw = localStorage.getItem(COIN_BANK_SAVE_KEY);
+    const freshSaved = JSON.parse(freshSaveRaw || '{}');
+    check('the fresh save stores the kept coins', freshSaved.coins === COIN_BANK_SEEDED,
+      freshSaveRaw ? freshSaved.coins : 'save key missing');
 
     /* The in-app Start over path must bank the wallet too. Give it a seeded
        Hollow in its own frame so this is independent of the delete path. */

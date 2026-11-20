@@ -9,7 +9,7 @@
 const WHEEL_PRIZES = [
   { label: '10', coins: 10, color: '#ff9a5a' },
   { label: '25', coins: 25, color: '#56c8e8' },
-  { label: '5', coins: 5, color: '#8b7bff' },
+  { label: '5', coins: 5, color: 'var(--accent)' },
   { label: '100', coins: 100, color: '#ffd84d' },
   { label: '15', coins: 15, color: '#7ee787' },
   { label: 'Dud', coins: 0, color: '#574f7a' },
@@ -17,7 +17,7 @@ const WHEEL_PRIZES = [
   { label: '20', coins: 20, color: '#38bdf8' },
   { label: '75', coins: 75, color: '#f2a23c' },
   { label: '10', coins: 10, color: '#c084fc' },
-  { label: '250', coins: 250, color: '#ffd166' },
+  { label: '250', coins: 250, color: 'var(--gold)' },
   { label: '15', coins: 15, color: '#34d399' },
 ];
 const WHEEL_PAID_COST = 60;

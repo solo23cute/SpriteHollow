@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Save storage fault injection</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+    iframe { position: fixed; width: 1px; height: 1px; left: -10000px; top: -10000px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Save storage fault injection</h1>
+  <p>Injects quota failures, unavailable and evicted IndexedDB stores, a partial archive migration, partial slot operations, and interrupted save journals into the real storage paths.</p>
+  <pre id="out">running…</pre>
+  <iframe id="game" title="Sprite Hollow storage fault test" aria-hidden="true" tabindex="-1"></iframe>
+
+  <script>
+    (function () {
+      var mode = new URLSearchParams(location.search).get('idb') === 'off' ? 'off' : 'on';
+      window.__SAVE_FAULT_IDB_MODE__ = mode;
+      if (mode === 'off') {
+        try {
+          Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true });
+        } catch (err) { /* the page still reports the missing store */ }
+      }
+    })();
+  </script>
+  <script src="src/save-schema.js?v=5"></script>
+  <script src="src/save-journal.js?v=1"></script>
+  <script src="src/save-archive.js?v=1"></script>
+  <script src="src/save-integrity.js?v=8"></script>
+  <script src="src/save-images.js?v=1"></script>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var frame = document.getElementById('game');
+      var sleep = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var checks = [];
+      var finished = false;
+      var mode = window.__SAVE_FAULT_IDB_MODE__;
+      var watchdog = setTimeout(function () {
+        if (finished) return;
+        check('the storage fault harness did not hang', false, 'watchdog timeout');
+        finish();
+      }, 90000);
+
+      var IMAGE_A = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z0ZkAAAAASUVORK5CYII=';
+      var SAVE_KEY = 'sprite-hollow.save.v2';
+      var SLOT_KEY = 'sprite-hollow.slot.';
+      var POINTER_KEY = 'sprite-hollow.slot.active';
+      var IMAGE_DB = 'sprite-hollow.images.v1';
+      var ARCHIVE_DB = 'sprite-hollow.archive.v1';
+
+      function check(name, ok, detail) {
+        checks.push({ name: name, ok: !!ok, detail: String(detail || '') });
+      }
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        clearTimeout(watchdog);
+        var pass = checks.length > 0 && checks.every(function (entry) { return entry.ok; });
+        var lines = checks.map(function (entry) {
+          return (entry.ok ? 'PASS ' : 'FAIL ') + entry.name + (entry.detail ? ' — ' + entry.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', encode({ pass: pass, checks: checks }));
+        document.title = (pass ? 'PASS' : 'FAIL') + ' save storage fault injection';
+      }
+
+      function save(name, coins, image) {
+        return {
+          v: 2,
+          started: true,
+          createdAt: 1,
+          savedAt: coins,
+          hollowName: name,
+          coins: coins,
+          activeId: 'fault-1',
+          theme: { scene: 'grove', titleBackdrop: image ? 'image' : 'theme', titleImage: image || '' },
+          sprites: [{
+            id: 'fault-1', name: 'Pip', element: 'normal', breed: 'puff',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: 1, personality: 'sunny', starter: true,
+          }],
+        };
+      }
+
+      function raw(value) { return JSON.stringify(value); }
+
+      function deleteDatabase(name) {
+        if (!window.indexedDB) return Promise.resolve(false);
+        return new Promise(function (resolve) {
+          var request = indexedDB.deleteDatabase(name);
+          request.onsuccess = request.onerror = request.onblocked = function () { resolve(true); };
+        });
+      }
+
+      function clearObjectStore(name, storeName) {
+        if (!window.indexedDB) return Promise.resolve(false);
+        return new Promise(function (resolve, reject) {
+          var request = indexedDB.open(name, 1);
+          request.onupgradeneeded = function () {
+            if (!request.result.objectStoreNames.contains(storeName)) request.result.createObjectStore(storeName, { keyPath: storeName === 'images' ? 'ref' : 'key' });
+          };
+          request.onerror = function () { reject(request.error || new Error('could not open ' + name)); };
+          request.onsuccess = function () {
+            var db = request.result;
+            if (!db.objectStoreNames.contains(storeName)) { db.close(); resolve(false); return; }
+            var tx = db.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).clear();
+            tx.oncomplete = function () { db.close(); resolve(true); };
+            tx.onerror = tx.onabort = function () { db.close(); reject(tx.error || new Error('could not clear ' + name)); };
+          };
+        });
+      }
+
+      async function boot(tag) {
+        frame.src = 'index.html?' + tag + '&cache=' + Date.now();
+        for (var attempt = 0; attempt < 300; attempt += 1) {
+          try {
+            var win = frame.contentWindow;
+            if (win && frame.contentDocument.readyState === 'complete'
+              && frame.contentDocument.URL.indexOf(tag) >= 0
+              && win.state && win.state.started && win.App
+              && win.eval('!!document.querySelector("[data-tab]")')
+              && win.TitleImageStore) {
+              return win;
+            }
+          } catch (err) { /* frame mid-navigation */ }
+          await sleep(100);
+        }
+        return null;
+      }
+
+      async function stopFrame(win) {
+        try { if (win) win.eval('lockSaves()'); } catch (err) { /* old page already gone */ }
+        frame.src = 'about:blank';
+        await sleep(150);
+      }
+
+      async function resetGame(win) {
+        await stopFrame(win);
+        localStorage.clear();
+        try { await SaveArchive.clear(); } catch (err) { /* already empty */ }
+        try { await TitleImageStore.clear(); } catch (err) { /* already empty */ }
+      }
+
+      async function runUnavailable() {
+        localStorage.clear();
+        var ref = 'idb-image:sha256:' + 'a'.repeat(64);
+        check('the unavailable-IDB mode has no indexedDB', !window.indexedDB);
+        var rejected = false;
+        try { await TitleImageStore.ready(); } catch (err) { rejected = true; }
+        check('the title image store reports an unavailable IndexedDB', rejected && TitleImageStore.status().mode === 'unavailable',
+          TitleImageStore.status().mode);
+
+        var theme = { titleImage: ref, titleBackdrop: 'image' };
+        var resolved = await TitleImageStore.resolveTheme(theme);
+        check('an unresolved title image reference is removed instead of painted',
+          resolved === false && theme.titleImage === '' && theme.titleBackdrop === 'theme',
+          theme.titleImage + '/' + theme.titleBackdrop);
+
+        var bootTheme = { titleImage: ref, titleBackdrop: 'image' };
+        try {
+          await TitleImageStore.ready();
+          await TitleImageStore.resolveTheme(bootTheme);
+        } catch (err) {
+          TitleImageStore.dropReference(bootTheme);
+        }
+        check('the boot fallback drops a reference when the image store cannot open',
+          bootTheme.titleImage === '' && bootTheme.titleBackdrop === 'theme',
+          bootTheme.titleImage + '/' + bootTheme.titleBackdrop);
+
+        var inlineTheme = { titleImage: IMAGE_A, titleBackdrop: 'image' };
+        var inlineResolved = await TitleImageStore.resolveTheme(inlineTheme);
+        check('an inline title image survives an unavailable image store',
+          inlineResolved === true && inlineTheme.titleImage === IMAGE_A && inlineTheme.titleBackdrop === 'image',
+          inlineTheme.titleImage.slice(0, 20));
+
+        var legacyBackup = raw(save('Unavailable backup Hollow', 111));
+        localStorage.setItem('sprite-hollow.backup.0', legacyBackup);
+        localStorage.setItem('sprite-hollow.backup.meta', JSON.stringify([
+          { key: 'sprite-hollow.backup.0', slot: 0, at: 1000, reason: 'legacy' },
+        ]));
+        await SaveArchive.ready();
+        check('the archive falls back to localStorage without IndexedDB',
+          SaveArchive.readyState() === 'legacy' && SaveArchive.status().mode === 'legacy',
+          SaveArchive.readyState());
+        check('an unavailable archive leaves its legacy backup untouched',
+          localStorage.getItem('sprite-hollow.backup.0') === legacyBackup
+            && SaveIntegrity.backups().length === 1,
+          SaveArchive.status().legacyKeys + ' legacy keys');
+        check('the image cap stays at 96 KB without a verified archive migration',
+          SaveIntegrity.titleImageLimit().maxBytes === 96 * 1024,
+          SaveIntegrity.titleImageLimit().maxBytes / 1024 + ' KB');
+
+        /* Exercise the real boot path, not just the module fallback. The app is
+           loaded through srcdoc so indexedDB is absent before any boot script runs. */
+        localStorage.clear();
+        localStorage.setItem(SAVE_KEY, raw(save('Unavailable app Hollow', 901, ref)));
+        var appHtml = await fetch('index.html').then(function (response) { return response.text(); });
+        appHtml = appHtml.replace('<head>', '<head><base href="' + location.origin + '/">'
+          + '<script>try{Object.defineProperty(window,"indexedDB",{value:undefined,configurable:true})}catch(e){}<\/script>');
+        var probe = document.createElement('iframe');
+        probe.style.cssText = 'position:fixed;width:1px;height:1px;left:-10000px;top:-10000px;border:0';
+        probe.srcdoc = appHtml;
+        document.body.appendChild(probe);
+        var probeWin = null;
+        for (var p = 0; p < 300; p += 1) {
+          try {
+            var candidate = probe.contentWindow;
+            if (candidate && probe.contentDocument.readyState === 'complete'
+              && candidate.state && candidate.state.started
+              && probe.contentDocument.querySelector('[data-tab]')) {
+              probeWin = candidate;
+              break;
+            }
+          } catch (err) { /* probe mid-navigation */ }
+          await sleep(100);
+        }
+        check('the real app boots when IndexedDB is unavailable',
+          !!probeWin && probeWin.state.theme.titleImage === ''
+            && probeWin.state.theme.titleBackdrop === 'theme',
+          probeWin ? probeWin.state.theme.titleImage + '/' + probeWin.state.theme.titleBackdrop : 'no app boot');
+        try { probe.remove(); } catch (err) { /* already detached */ }
+        finish();
+      }
+
+      async function runFull() {
+        check('the storage modules are loaded',
+          !!TitleImageStore && !!SaveArchive && !!SaveIntegrity && !!SaveJournal);
+
+        /* 1. A key that fails during archive migration must keep its legacy
+           bytes, while the other keys still migrate and the cap stays small. */
+        localStorage.clear();
+        await deleteDatabase(ARCHIVE_DB);
+        var partialZero = raw(save('Partial backup Hollow', 101));
+        var partialOne = raw(save('Complete backup Hollow', 202));
+        var partialRestore = raw(save('Complete restore Hollow', 303));
+        localStorage.setItem('sprite-hollow.backup.0', partialZero);
+        localStorage.setItem('sprite-hollow.backup.1', partialOne);
+        localStorage.setItem('sprite-hollow.backup.meta', JSON.stringify([
+          { key: 'sprite-hollow.backup.0', slot: 0, at: 1000, reason: 'legacy' },
+          { key: 'sprite-hollow.backup.1', slot: 1, at: 1001, reason: 'legacy' },
+        ]));
+        localStorage.setItem('sprite-hollow.restore.2000', partialRestore);
+        localStorage.setItem('sprite-hollow.restore.meta', JSON.stringify([
+          { key: 'sprite-hollow.restore.2000', at: 2000, label: 'partial restore' },
+        ]));
+        var realIdbPut = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (record) {
+          if (record && record.key === 'sprite-hollow.backup.0') throw new DOMException('Quota exceeded', 'QuotaExceededError');
+          return realIdbPut.apply(this, arguments);
+        };
+        try { await SaveArchive.ready(); } finally { IDBObjectStore.prototype.put = realIdbPut; }
+        var partialStatus = SaveArchive.status();
+        check('a failed archive migration is reported as partial',
+          partialStatus.mode === 'idb' && partialStatus.migration.status === 'partial'
+            && partialStatus.migration.failed >= 1,
+          JSON.stringify(partialStatus.migration));
+        check('a failed migration keeps the failed legacy key byte-for-byte',
+          localStorage.getItem('sprite-hollow.backup.0') === partialZero,
+          localStorage.getItem('sprite-hollow.backup.0') ? 'kept' : 'lost');
+        check('a failed migration still removes verified legacy keys',
+          localStorage.getItem('sprite-hollow.backup.1') === null
+            && localStorage.getItem('sprite-hollow.restore.2000') === null,
+          partialStatus.legacyKeys + ' legacy keys');
+        var partialVerify = await SaveArchive.verify();
+        check('verification reports the interrupted archive entry',
+          partialVerify.ok === false && partialVerify.mismatches.indexOf('sprite-hollow.backup.0') >= 0,
+          partialVerify.mismatches.join(','));
+        check('recovery can still read both migrated and failed legacy copies',
+          SaveIntegrity.backups().length === 2
+            && SaveIntegrity.backups().some(function (entry) { return entry.hollowName === 'Partial backup Hollow'; })
+            && SaveIntegrity.backups().some(function (entry) { return entry.hollowName === 'Complete backup Hollow'; }),
+          SaveIntegrity.backups().length + ' backups');
+        check('an interrupted migration does not unlock the larger image cap',
+          SaveArchive.imageCapBytes() === 96 * 1024,
+          SaveArchive.imageCapBytes() / 1024 + ' KB');
+
+        await SaveArchive.clear();
+
+        /* 2. Quota on the archive's synchronous legacy handoff must not hide the
+           verified IndexedDB copy that persist() writes afterwards. */
+        var quotaArchiveKey = 'sprite-hollow.backup.quota';
+        var quotaArchiveRaw = raw(save('Archive quota Hollow', 404));
+        var realStorageSetItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+          if (key === quotaArchiveKey) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+          return realStorageSetItem.call(this, key, value);
+        };
+        var archiveWrote = false;
+        try {
+          archiveWrote = SaveArchive.storage().setItem(quotaArchiveKey, quotaArchiveRaw);
+        } finally {
+          Storage.prototype.setItem = realStorageSetItem;
+        }
+        await SaveArchive.flush();
+        var archiveVerify = await SaveArchive.verify();
+        check('an archive write survives a localStorage quota error', archiveWrote === true
+          && SaveIntegrity.readCopy(quotaArchiveKey) === quotaArchiveRaw
+          && archiveVerify.ok === true,
+          archiveWrote + ' · ' + archiveVerify.ok);
+        check('the quota-surviving archive copy did not need a legacy key',
+          localStorage.getItem(quotaArchiveKey) === null,
+          localStorage.getItem(quotaArchiveKey) ? 'legacy left' : 'IndexedDB only');
+        await SaveArchive.clear();
+
+        /* 3. Hot saves: a one-shot quota failure should shed a recovery copy and
+           retry, while a persistent failure must stay visible and leave the
+           previous live and slot bytes intact. */
+        localStorage.clear();
+        var liveOld = raw(save('Fault live Hollow', 100));
+        localStorage.setItem(SAVE_KEY, liveOld);
+        localStorage.setItem(SLOT_KEY + '1', liveOld);
+        localStorage.setItem(POINTER_KEY, '1');
+        var win = await boot('fault=hot');
+        var bootDetail = 'no boot';
+        if (win) bootDetail = win.eval('state.hollowName');
+        else {
+          try {
+            bootDetail = frame.contentDocument.URL + ' | ' +
+              (frame.contentDocument.body ? frame.contentDocument.body.textContent.slice(0, 240) : 'no body') +
+              ' | recovery=' + !!frame.contentDocument.querySelector('.save-recovery') +
+              ' | ' + (frame.contentWindow ? JSON.stringify(frame.contentWindow.eval('({started:typeof state!=="undefined" && state.started, ready:typeof App!=="undefined" && App.ready, tabs:!!document.querySelector("[data-tab]"), splash:!!document.querySelector(".splash"), title:!!window.TitleImageStore})')) : 'no window');
+          } catch (err) { bootDetail = 'no boot: ' + err.message; }
+        }
+        check('the fault-test game boots', !!win, bootDetail);
+        win.eval('SaveIntegrity.autoBackup(localStorage.getItem("sprite-hollow.save.v2"), {force:true, now:Date.now()})');
+        await win.eval('SaveArchive.flush()');
+        var backupsBeforeLiveQuota = win.eval('SaveIntegrity.backups().length');
+        var liveSetItem = win.Storage.prototype.setItem;
+        var liveFailedOnce = false;
+        win.Storage.prototype.setItem = function (key, value) {
+          if (key === SAVE_KEY && !liveFailedOnce) {
+            liveFailedOnce = true;
+            throw new DOMException('Quota exceeded', 'QuotaExceededError');
+          }
+          return liveSetItem.call(this, key, value);
+        };
+        win.eval('state.coins = 7001; saveState(true)');
+        win.Storage.prototype.setItem = liveSetItem;
+        var liveAfterQuota = JSON.parse(localStorage.getItem(SAVE_KEY));
+        var slotAfterQuota = JSON.parse(localStorage.getItem(SLOT_KEY + '1'));
+        check('a one-shot live quota failure retries after making room',
+          liveAfterQuota.coins === 7001 && slotAfterQuota.coins === 7001,
+          liveAfterQuota.coins + '/' + slotAfterQuota.coins);
+        check('making room for the live retry sheds a recovery copy',
+          win.eval('SaveIntegrity.backups().length') < backupsBeforeLiveQuota,
+          win.eval('SaveIntegrity.backups().length') + ' backups');
+        check('a successful live retry clears the blocked-save state',
+          win.eval('SaveIntegrity.lastLoad().status') === 'ok'
+            && win.eval('localStorage.getItem("sprite-hollow.save.journal.v1")') === null,
+          win.eval('SaveIntegrity.lastLoad().status'));
+
+        var liveBeforePersistentQuota = localStorage.getItem(SAVE_KEY);
+        var slotBeforePersistentQuota = localStorage.getItem(SLOT_KEY + '1');
+        win.Storage.prototype.setItem = function (key, value) {
+          if (key === SAVE_KEY) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+          return liveSetItem.call(this, key, value);
+        };
+        win.eval('state.coins = 7002; saveState(true)');
+        win.Storage.prototype.setItem = liveSetItem;
+        check('a persistent live quota failure leaves the previous live save intact',
+          localStorage.getItem(SAVE_KEY) === liveBeforePersistentQuota,
+          localStorage.getItem(SAVE_KEY) === liveBeforePersistentQuota ? 'old live kept' : 'live changed');
+        check('a persistent live quota failure does not mirror stale state into the slot',
+          localStorage.getItem(SLOT_KEY + '1') === slotBeforePersistentQuota,
+          localStorage.getItem(SLOT_KEY + '1') === slotBeforePersistentQuota ? 'old slot kept' : 'slot changed');
+        check('a persistent live quota failure is visible and leaves no journal',
+          win.eval('SaveIntegrity.lastLoad().status') === 'write-failed'
+            && win.eval('localStorage.getItem("sprite-hollow.save.journal.v1")') === null,
+          win.eval('SaveIntegrity.lastLoad().status'));
+
+        win.eval('SaveIntegrity.autoBackup(localStorage.getItem("sprite-hollow.save.v2"), {force:true, now:Date.now()})');
+        await win.eval('SaveArchive.flush()');
+        var backupsBeforeSlotQuota = win.eval('SaveIntegrity.backups().length');
+        var slotFailedOnce = false;
+        win.Storage.prototype.setItem = function (key, value) {
+          if (key === SLOT_KEY + '1' && !slotFailedOnce) {
+            slotFailedOnce = true;
+            throw new DOMException('Quota exceeded', 'QuotaExceededError');
+          }
+          return liveSetItem.call(this, key, value);
+        };
+        win.eval('state.coins = 7003; saveState(true)');
+        win.Storage.prototype.setItem = liveSetItem;
+        var slotAfterRetry = JSON.parse(localStorage.getItem(SLOT_KEY + '1'));
+        check('a one-shot slot quota failure retries after making room',
+          slotAfterRetry.coins === 7003 && JSON.parse(localStorage.getItem(SAVE_KEY)).coins === 7003,
+          slotAfterRetry.coins + ' slot');
+        check('making room for the slot retry sheds a recovery copy',
+          win.eval('SaveIntegrity.backups().length') < backupsBeforeSlotQuota,
+          win.eval('SaveIntegrity.backups().length') + ' backups');
+        check('a successful slot retry clears the blocked-save state',
+          win.eval('SaveIntegrity.lastLoad().status') === 'ok',
+          win.eval('SaveIntegrity.lastLoad().status'));
+
+        /* 4. A switch that writes live but cannot write the pointer must put
+           both halves back and must not leave an actionable journal. */
+        var switchTarget = save('Fault switch target', 8000);
+        localStorage.setItem(SLOT_KEY + '2', raw(switchTarget));
+        var liveBeforePointerFailure = localStorage.getItem(SAVE_KEY);
+        var pointerBeforeFailure = localStorage.getItem(POINTER_KEY);
+        var pointerFailed = false;
+        win.Storage.prototype.setItem = function (key, value) {
+          if (key === POINTER_KEY) {
+            pointerFailed = true;
+            throw new DOMException('Quota exceeded', 'QuotaExceededError');
+          }
+          return liveSetItem.call(this, key, value);
+        };
+        var switchResult = win.eval('switchToSaveSlot(2)');
+        win.Storage.prototype.setItem = liveSetItem;
+        check('a pointer failure makes the slot switch fail instead of reloading',
+          switchResult === false && pointerFailed === true,
+          switchResult + ' · ' + pointerFailed);
+        check('a pointer failure restores the previous live save',
+          localStorage.getItem(SAVE_KEY) === liveBeforePointerFailure,
+          localStorage.getItem(SAVE_KEY) === liveBeforePointerFailure ? 'old live kept' : 'live changed');
+        check('a pointer failure leaves the previous active slot and journal clean',
+          localStorage.getItem(POINTER_KEY) === pointerBeforeFailure
+            && localStorage.getItem('sprite-hollow.save.journal.v1') === null,
+          localStorage.getItem(POINTER_KEY) + ' · ' + localStorage.getItem('sprite-hollow.save.journal.v1'));
+        check('a partial slot switch is reported to health',
+          win.eval('SaveIntegrity.lastLoad().status') === 'slot-write-failed',
+          win.eval('SaveIntegrity.lastLoad().status'));
+
+        /* 5. Interrupted journals: a verified live generation finishes, a
+           written slot finishes its pointer, and a written switch finishes both
+           halves before the shell reads state. */
+        await resetGame(win);
+        var journalOld = raw(save('Journal old Hollow', 100));
+        var journalNew = raw(save('Journal new Hollow', 200));
+        localStorage.setItem(SAVE_KEY, journalOld);
+        localStorage.setItem(SaveJournal.GEN_PREFIX + 0, journalOld);
+        localStorage.setItem(SaveJournal.GEN_META_KEY, JSON.stringify({
+          v: 1, current: 0, checksum: SaveJournal.checksum(journalOld), at: 1,
+        }));
+        localStorage.setItem(SLOT_KEY + '1', journalOld);
+        localStorage.setItem(POINTER_KEY, '1');
+        SaveJournal.begin('live', { toChecksum: SaveJournal.checksum(journalNew) });
+        SaveJournal.writeGeneration(journalNew);
+        win = await boot('fault=journal-live');
+        check('boot finishes an interrupted live journal from its generation',
+          !!win && win.eval('state.hollowName') === 'Journal new Hollow'
+            && JSON.parse(localStorage.getItem(SAVE_KEY) || '{}').hollowName === 'Journal new Hollow',
+          win ? win.eval('state.hollowName') : 'no boot');
+        check('an interrupted live journal also refreshes the active slot',
+          JSON.parse(localStorage.getItem(SLOT_KEY + '1')).hollowName === 'Journal new Hollow'
+            && localStorage.getItem('sprite-hollow.save.journal.v1') === null,
+          JSON.parse(localStorage.getItem(SLOT_KEY + '1')).hollowName);
+
+        await resetGame(win);
+        var slotWriteTarget = raw(save('Journal slot target', 300));
+        localStorage.setItem(SAVE_KEY, journalOld);
+        localStorage.setItem(SaveJournal.GEN_PREFIX + 0, journalOld);
+        localStorage.setItem(SaveJournal.GEN_META_KEY, JSON.stringify({
+          v: 1, current: 0, checksum: SaveJournal.checksum(journalOld), at: 1,
+        }));
+        localStorage.setItem(SLOT_KEY + '1', journalOld);
+        localStorage.setItem(SLOT_KEY + '2', slotWriteTarget);
+        localStorage.setItem(POINTER_KEY, '1');
+        SaveJournal.begin('slot-write', {
+          targetSlot: 2, slotChecksum: SaveJournal.checksum(slotWriteTarget), pointerAfter: 2,
+        });
+        SaveJournal.mark('slot-written');
+        win = await boot('fault=journal-slot');
+        check('boot finishes an interrupted slot write pointer',
+          !!win && win.eval('activeSaveSlot()') === 2
+            && localStorage.getItem(POINTER_KEY) === '2'
+            && localStorage.getItem('sprite-hollow.save.journal.v1') === null,
+          win ? String(win.eval('activeSaveSlot()')) : 'no boot');
+
+        await resetGame(win);
+        var switchTargetRaw = raw(save('Journal switch target', 400));
+        localStorage.setItem(SAVE_KEY, journalOld);
+        localStorage.setItem(SaveJournal.GEN_PREFIX + 0, journalOld);
+        localStorage.setItem(SaveJournal.GEN_META_KEY, JSON.stringify({
+          v: 1, current: 0, checksum: SaveJournal.checksum(journalOld), at: 1,
+        }));
+        localStorage.setItem(SLOT_KEY + '1', journalOld);
+        localStorage.setItem(SLOT_KEY + '2', switchTargetRaw);
+        localStorage.setItem(POINTER_KEY, '1');
+        SaveJournal.begin('slot-switch', {
+          targetSlot: 2,
+          targetChecksum: SaveJournal.checksum(switchTargetRaw),
+          liveChecksum: SaveJournal.checksum(switchTargetRaw),
+          pointerBefore: '1',
+          pointerAfter: 2,
+        });
+        SaveJournal.writeGeneration(switchTargetRaw);
+        localStorage.setItem(SAVE_KEY, switchTargetRaw);
+        SaveJournal.mark('live-written');
+        win = await boot('fault=journal-switch');
+        check('boot finishes an interrupted slot switch after the live write',
+          !!win && win.eval('state.hollowName') === 'Journal switch target'
+            && win.eval('activeSaveSlot()') === 2
+            && localStorage.getItem('sprite-hollow.save.journal.v1') === null,
+          win ? win.eval('state.hollowName') + ' · slot ' + win.eval('activeSaveSlot()') : 'no boot');
+
+        /* 6. Evicted IndexedDB: an image reference must become a clean theme
+           backdrop, and an evicted archive must not prevent the intact live save
+           from loading. */
+        await resetGame(win);
+        var imageSave = raw(save('Evicted image Hollow', 500, IMAGE_A));
+        localStorage.setItem(SAVE_KEY, imageSave);
+        win = await boot('fault=image-put');
+        await win.eval('TitleImageStore.flush()');
+        var imageLiveRef = JSON.parse(localStorage.getItem(SAVE_KEY)).theme.titleImage;
+        check('the image is stored once before eviction',
+          win.TitleImageStore.isReference(imageLiveRef)
+            && await win.eval('TitleImageStore.count()') === 1,
+          imageLiveRef.slice(0, 28));
+        await clearObjectStore(IMAGE_DB, 'images');
+        try { win.eval('lockSaves()'); } catch (err) { /* frame is leaving */ }
+        win = await boot('fault=image-evicted');
+        check('an evicted image reference clears the image and backdrop',
+          !!win && win.state.theme.titleImage === '' && win.state.theme.titleBackdrop === 'theme',
+          win ? win.state.theme.titleImage + '/' + win.state.theme.titleBackdrop : 'no boot');
+
+        await resetGame(win);
+        var archiveLive = raw(save('Evicted archive live Hollow', 600));
+        var archiveOld = raw(save('Evicted archive old Hollow', 601));
+        localStorage.setItem(SAVE_KEY, archiveLive);
+        await SaveArchive.ready();
+        SaveIntegrity.autoBackup(archiveOld, { force: true, now: 1 });
+        await SaveArchive.flush();
+        var preEvictionVerify = await SaveArchive.verify();
+        check('an archive backup exists before eviction',
+          SaveIntegrity.backups().length === 1 && preEvictionVerify.ok === true,
+          SaveIntegrity.backups().length + ' backups · ' + JSON.stringify(preEvictionVerify));
+        win = await boot('fault=archive-live');
+        await clearObjectStore(ARCHIVE_DB, 'entries');
+        try { win.eval('lockSaves()'); } catch (err) { /* frame is leaving */ }
+        win = await boot('fault=archive-evicted');
+        var evictedBackups = win ? win.SaveIntegrity.backups() : [];
+        check('an evicted archive does not block the intact live save',
+          !!win && win.state.hollowName === 'Evicted archive live Hollow'
+            && !evictedBackups.some(function (entry) { return entry.hollowName === 'Evicted archive old Hollow'; }),
+          win ? win.state.hollowName + ' · ' + evictedBackups.map(function (entry) { return entry.hollowName; }).join(',') : 'no boot');
+
+        finish();
+      }
+
+      try {
+        if (mode === 'off') await runUnavailable();
+        else await runFull();
+      } catch (err) {
+        check('save storage fault harness ran', false, err && err.message ? err.message : String(err));
+        finish();
+      }
+    })();
+  </script>
+</body>
+</html>

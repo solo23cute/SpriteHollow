@@ -415,16 +415,6 @@ const SECRET_SPECIES_META = {
     master: true,
   },
   dailykeeper: {
-    name: 'Elder Keeper', title: 'Rest is part of the story',
-    clue: 'Retire your first Elderly sprite.',
-    palette: ['#c9a6ff', '#f4ecff', '#4a2a7a', '#ffd166'],
-    trait: 'Storied — every retirement adds a chapter to the Hollow’s library.',
-    blurb: 'A secret keeper who appears when a sprite finishes one long life and chooses to rest.',
-    greeting: 'Every ending is a shelf in my library. Welcome.', likes: 'Honey Tea',
-    gene: ['Long Story', '📖', '+14% XP and all needs fade 10% slower.', { xp: 1.14, decay: 0.9 }],
-    titan: 'Archive Titan',
-  },
-  elderkeeper: {
     name: 'Daily Keeper', title: 'Seven mornings make a habit',
     clue: 'Check in on seven separate days.',
     palette: ['#ffd166', '#fff7d6', '#8a5a00', '#8be9ff'],
@@ -433,6 +423,16 @@ const SECRET_SPECIES_META = {
     greeting: 'Seven mornings. I counted every one.', likes: 'Honey Tea',
     gene: ['Daily Ritual', '📅', '+16% XP and gifts arrive 18% sooner.', { xp: 1.16, giftSpeed: 1.18 }],
     titan: 'Ritual Titan',
+  },
+  elderkeeper: {
+    name: 'Elder Keeper', title: 'Rest is part of the story',
+    clue: 'Retire your first Elderly sprite.',
+    palette: ['#c9a6ff', '#f4ecff', '#4a2a7a', '#ffd166'],
+    trait: 'Storied — every retirement adds a chapter to the Hollow’s library.',
+    blurb: 'A secret keeper who appears when a sprite finishes one long life and chooses to rest.',
+    greeting: 'Every ending is a shelf in my library. Welcome.', likes: 'Honey Tea',
+    gene: ['Long Story', '📖', '+14% XP and all needs fade 10% slower.', { xp: 1.14, decay: 0.9 }],
+    titan: 'Archive Titan',
   },
   taskkeeper: {
     name: 'Task Keeper', title: 'Small goals, big garden',

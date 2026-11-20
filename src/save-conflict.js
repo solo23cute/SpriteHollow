@@ -167,7 +167,7 @@ async function installConflictSave(next, mode) {
     /* Use the in-memory state, not the live key: the last autosave may still
        be sitting in its short debounce when the chooser opens. */
     const current = typeof state !== 'undefined' && state && state.started
-      ? JSON.stringify(state)
+      ? (typeof saveStorageString === 'function' ? saveStorageString(state) : JSON.stringify(state))
       : localStorage.getItem(key);
     if (current && (typeof SaveIntegrity === 'undefined' || typeof SaveIntegrity.createRestorePoint !== 'function')) {
       toast('Save recovery is unavailable, so nothing was replaced.', '⚠️');
@@ -183,7 +183,10 @@ async function installConflictSave(next, mode) {
         return false;
       }
     }
-    localStorage.setItem(key, JSON.stringify(normalized));
+    if (typeof TitleImageStore !== 'undefined' && normalized.theme && normalized.theme.titleImage) {
+      try { await TitleImageStore.put(normalized.theme.titleImage); } catch (err) { /* inline fallback */ }
+    }
+    localStorage.setItem(key, typeof saveStorageString === 'function' ? saveStorageString(normalized) : JSON.stringify(normalized));
   } catch (err) {
     console.error('Could not apply the chosen save', err);
     toast('This device could not store the chosen save. Nothing was replaced.', '⚠️');

@@ -279,7 +279,7 @@ function homeDecorHidden(id) {
 }
 
 /* Visible room decor: bought furniture plus the always-free pieces. */
-const HOUSE_TINT_SWATCHES = ['#ffd166', '#8fe0c0', '#b69cff', '#ff9ec7', '#5ad6ff', '#8fe07a', '#ff9a3c', '#e8e6f0'];
+const HOUSE_TINT_SWATCHES = [BRAND.gold, '#8fe0c0', '#b69cff', '#ff9ec7', '#5ad6ff', '#8fe07a', '#ff9a3c', '#e8e6f0'];
 
 function houseTint(houseId) {
   const value = state.houseTints && state.houseTints[houseId];
@@ -330,7 +330,7 @@ function houseDecorPicker() {
     </div>
     <div class="sh-decor-tint">
       <span class="tiny muted">Room tint</span>
-      <input type="color" data-sh-house-tint-input value="${tint || '#ffd166'}" aria-label="Pick a room tint for this house">
+      <input type="color" data-sh-house-tint-input value="${tint || BRAND.gold}" aria-label="Pick a room tint for this house">
       ${tint ? '<button class="btn btn-ghost btn-sm sh-tint-clear" type="button" data-sh-house-tint-clear>Clear</button>' : ''}
       <div class="sh-decor-tint-presets">
         ${HOUSE_TINT_SWATCHES.map((color) => `<button class="sh-tint-dot ${tint === color ? 'on' : ''}" type="button" style="background:${color}" data-sh-house-tint="${color}" aria-label="Tint this room ${color}" aria-pressed="${tint === color}"></button>`).join('')}
@@ -368,9 +368,7 @@ function sentHomeSprites() {
 }
 
 function hollowSprites() {
-  return state.sprites
-    .filter((s) => s.stage !== 'egg' && !s.retired && !s.atHome)
-    .sort((a, b) => (b.born || 0) - (a.born || 0));
+  return awakeSprites().sort((a, b) => (b.born || 0) - (a.born || 0));
 }
 
 function homeCoinsFor(s) {

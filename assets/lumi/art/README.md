@@ -30,6 +30,7 @@ are the source of truth for anatomy, palette and layout.
 | --- | --- |
 | [world-biome-atlas.md](world-biome-atlas.md) | The 12 named biomes: transitions, weather, day/night and homes, written against existing `SCENES`. |
 | [home-ui-wireframes.md](home-ui-wireframes.md) | Home customisation UI: home view, decor mode, furniture card states and the re-skin decision. |
+| [title-screen-key-art.md](title-screen-key-art.md) | The painted title/loading plate: master prompt, the zones the splash reserves, and the filenames it probes. |
 
 ## Rendered art
 

@@ -183,14 +183,50 @@ const HOLIDAYS = {
   christmas: { name: 'Winterlight', icon: '🎄', start: [11, 1], end: [11, 31], color: '#7ee787', treat: 'hotcocoa', coinMult: 1.3, giftSpeed: 1.3, blurb: 'Lights in the windows, cocoa in the pantry, and gifts arriving early all month.' },
 };
 
-function holidayForDate(date = new Date()) {
+function holidayLength(holiday) {
+  const span = (holiday.end[0] - holiday.start[0]) * 31 + (holiday.end[1] - holiday.start[1]);
+  return Math.max(0, span);
+}
+
+/* A month-long festival and a one-day national day can share a date. The
+   shorter observance wins the day itself, so Bastille Day stays French on
+   July 14 even while a summer festival is running, and the longer festival
+   resumes the next morning. */
+function observancesForDate(date = new Date()) {
   const month = date.getMonth();
   const day = date.getDate();
-  return Object.entries(HOLIDAYS).find(([, h]) => {
-    const afterStart = month > h.start[0] || (month === h.start[0] && day >= h.start[1]);
-    const beforeEnd = month < h.end[0] || (month === h.end[0] && day <= h.end[1]);
-    return afterStart && beforeEnd;
-  }) || null;
+  return Object.entries(HOLIDAYS)
+    .filter(([, h]) => {
+      const afterStart = month > h.start[0] || (month === h.start[0] && day >= h.start[1]);
+      const beforeEnd = month < h.end[0] || (month === h.end[0] && day <= h.end[1]);
+      return afterStart && beforeEnd;
+    })
+    .map(([key, h]) => ({ key, ...h }))
+    .sort((a, b) => holidayLength(a) - holidayLength(b));
+}
+
+function holidayForDate(date = new Date()) {
+  const found = observancesForDate(date)[0];
+  return found ? [found.key, found] : null;
+}
+
+/* The next fixed-date observances, for the world-days shelf in the sky sheet:
+   an active one comes first, then the next few by calendar distance. */
+function upcomingObservances(count = 5, date = new Date()) {
+  const today = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  /* Only entries tagged with a kind are world days; Hollow festivals keep to
+     their own event shelf and are not repeated here. */
+  const ranked = Object.entries(HOLIDAYS).filter(([, h]) => !!h.kind).map(([key, h]) => {
+    let start = new Date(today.getFullYear(), h.start[0], h.start[1]);
+    if (start < today) start = new Date(today.getFullYear() + 1, h.start[0], h.start[1]);
+    return { key, ...h, start, days: Math.round((start - today) / 86400000) };
+  });
+  const active = observancesForDate(today).filter((day) => !!day.kind);
+  const head = active.length ? active : [];
+  const rest = ranked
+    .filter((entry) => !head.some((live) => live.key === entry.key))
+    .sort((a, b) => a.days - b.days || a.name.localeCompare(b.name));
+  return [...head, ...rest].slice(0, Math.max(1, count));
 }
 
 function activeHoliday(date = new Date()) {

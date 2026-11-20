@@ -114,10 +114,11 @@ function hash01(str) {
 }
 
 function seasonOf(d = new Date()) {
+  if (typeof state !== 'undefined' && state.world && state.world.season === 'off') return SEASON_OFF;
   const manual = (typeof state !== 'undefined' && state.world && SEASONS[state.world.season]) ? state.world.season : null;
   if (manual) return SEASONS[manual];
   const month = d.getMonth();
-  return SEASON_KEYS.map((k) => SEASONS[k]).find((s) => s.months.includes(month)) || SEASONS.spring;
+  return CALENDAR_SEASONS.find((s) => s.months.includes(month)) || SEASONS.spring;
 }
 
 /* Weather holds for a three-hour stretch so it feels like real weather. */

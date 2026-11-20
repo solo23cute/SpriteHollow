@@ -2203,6 +2203,20 @@ const DIET_PATHS = {
   wild: { label: 'Wild', icon: '🌿', desc: 'Fizzy, untamed snacks. Grows elemental titans and golems.' },
 };
 
+/* World Kitchen dishes build a second evolution track. Every region has its own
+   cuisine affinity, so the dish a sprite grows up on decides which regional
+   form it takes. */
+const CUISINE_PATHS = {
+  africa: { label: 'Africa', icon: '🦁', desc: 'Slow stews, spiced rice, and fire-roasted feasts.' },
+  asia: { label: 'Asia', icon: '🥢', desc: 'Noodles, rice bowls, dumplings, and tea-house sweets.' },
+  middleeast: { label: 'Middle East', icon: '🕌', desc: 'Grilled meats, sesame, herbs, and syrup-soaked pastries.' },
+  europe: { label: 'Europe', icon: '🏰', desc: 'Mediterranean comfort, alpine boards, and northern bakes.' },
+  latin: { label: 'Latin America', icon: '🌎', desc: 'Corn, beans, bright citrus, and fire-grilled plates.' },
+  northamerica: { label: 'North America', icon: '🍁', desc: 'Diner comfort, coastal seafood, and smokehouse barbecue.' },
+  caribbean: { label: 'Caribbean', icon: '🌴', desc: 'Pepper, plantain, coconut, and food made for sharing.' },
+  oceania: { label: 'Oceania', icon: '🐚', desc: 'Coastal seafood, earth ovens, and picnic sweets.' },
+};
+
 const FOOD_DIET = {
   berry: { path: 'eerie', gain: 1 },
   nectar: { path: 'sweet', gain: 1 },
@@ -2309,8 +2323,56 @@ const EVOLUTION_FORMS = {
     desc: 'Living stone laced with wild growth, steady as a hill.',
     power: { name: 'Runebound', icon: '🪨', desc: '+15% XP, +3 game coins, and all needs fade slower.', effect: { xp: 1.15, gameCoins: 3, decay: 0.9 } },
   },
+
+  /* World Kitchen forms. Each one is tied to a regional cuisine instead of a
+     diet path, so the food a puffle eats from around the world changes the
+     creature it becomes. */
+  savanna: {
+    id: 'savanna', label: 'Sunmane', icon: '🦁', cuisine: 'africa', size: 'large', favorite: 'moambe',
+    desc: 'A broad savanna guardian with a sunburst mane and a feast-day appetite.',
+    power: { name: 'Sunmane Roar', icon: '🌅', desc: '+18% XP, +3 game coins, and joy fades slower.', effect: { xp: 1.18, gameCoins: 3, joyDecay: 0.9 } },
+  },
+  koi: {
+    id: 'koi', label: 'Moon Koi', icon: '🐟', cuisine: 'asia', size: 'standard', favorite: 'rendang',
+    desc: 'A ribbon-tailed river spirit that carries tea-house luck in its fins.',
+    power: { name: 'Tide Dance', icon: '🌊', desc: '+20% XP, energy fades slower, and gifts arrive sooner.', effect: { xp: 1.2, energyDecay: 0.85, giftSpeed: 1.12 } },
+  },
+  dune: {
+    id: 'dune', label: 'Dune Fox', icon: '🦊', cuisine: 'middleeast', size: 'standard', favorite: 'maqluba',
+    desc: 'A wide-eared desert forager wrapped in a scarf of spice-market colours.',
+    power: { name: 'Caravan Call', icon: '🐪', desc: '+4 game coins, gifts arrive sooner, and grime fades slower.', effect: { gameCoins: 4, giftSpeed: 1.18, cleanDecay: 0.9 } },
+  },
+  stag: {
+    id: 'stag', label: 'Alpine Stag', icon: '🦌', cuisine: 'europe', size: 'large', favorite: 'fondue',
+    desc: 'A sure-footed mountain wanderer with a crown of branching antlers.',
+    power: { name: 'Alpine Grace', icon: '🏔️', desc: '+18% XP, pets build more bond, and energy fades slower.', effect: { xp: 1.18, petBond: 1.15, energyDecay: 0.88 } },
+  },
+  jaguar: {
+    id: 'jaguar', label: 'Jungle Jaguar', icon: '🐆', cuisine: 'latin', size: 'large', favorite: 'moqueca',
+    desc: 'A spotted night hunter with a long tail and a taste for fiesta food.',
+    power: { name: 'Jungle Pounce', icon: '🌙', desc: '+20% XP, +3 game coins, and night games pay +3 more.', effect: { xp: 1.2, gameCoins: 3, nightCoins: 3 } },
+  },
+  bison: {
+    id: 'bison', label: 'Prairie Bison', icon: '🦬', cuisine: 'northamerica', size: 'large', favorite: 'lobsterroll',
+    desc: 'A shaggy prairie friend with a broad hump and a patient herd heart.',
+    power: { name: 'Prairie Heart', icon: '🌾', desc: '+15% XP, hunger fades slower, and pets build more bond.', effect: { xp: 1.15, hungerDecay: 0.85, petBond: 1.18 } },
+  },
+  parrot: {
+    id: 'parrot', label: 'Coral Parrot', icon: '🦜', cuisine: 'caribbean', size: 'standard', favorite: 'currygoat',
+    desc: 'A bright island chatterbox with a crest of coral and a gift for gossip.',
+    power: { name: 'Carnival Call', icon: '🎉', desc: '+3 game coins, chats pay +2, and gifts arrive sooner.', effect: { gameCoins: 3, chatCoins: 2, giftSpeed: 1.15 } },
+  },
+  manta: {
+    id: 'manta', label: 'Reef Manta', icon: '🐋', cuisine: 'oceania', size: 'large', favorite: 'lovo',
+    desc: 'A wide-winged reef drifter that glides through island picnics like a tide.',
+    power: { name: 'Reef Drift', icon: '🌊', desc: '+18% XP, energy fades slower, and clean fades slower.', effect: { xp: 1.18, energyDecay: 0.85, cleanDecay: 0.9 } },
+  },
 };
 const EVOLUTION_FORM_KEYS = Object.keys(EVOLUTION_FORMS);
+
+function cuisineEvolutionForms(region) {
+  return Object.values(EVOLUTION_FORMS).filter((form) => form.cuisine === region);
+}
 
 const TITAN_NAMES = {
   ember: 'Inferno Titan',
@@ -2499,6 +2561,8 @@ const EGG_TIERS = {
   wild: { id: 'wild', name: 'Wild Egg', price: 85, emoji: '🌿', desc: 'Rougher shell, wilder colors. Better mutation odds.', mutation: 0.2, gen: 1 },
   prism: { id: 'prism', name: 'Prism Egg', price: 135, emoji: '🔮', desc: 'Crackles with color. High mutation chance.', mutation: 0.45, gen: 2 },
   mythic: { id: 'mythic', name: 'Mythic Egg', price: 210, emoji: '🌌', desc: 'A storm-wrapped relic. Always hatches a Legendary or Mythic type.', mutation: 0.55, gen: 2 },
+  puffle: { id: 'puffle', name: 'Puffle Egg', price: 260, emoji: '🐾', desc: 'A soft puffle-only shell. Always hatches a Puffle family species.', mutation: 0.5, gen: 2 },
+  monthly: { id: 'monthly', name: 'Monthly Challenge Egg', price: 240, emoji: '📅', desc: 'A rotating challenge pool that changes on the first of each month. Always Rare or better.', mutation: 0.5, gen: 2 },
 };
 const EGG_KEYS = Object.keys(EGG_TIERS);
 
@@ -2639,9 +2703,12 @@ function typeEggBulkPrice(rank, size) {
   if (!deal || !TYPE_EGG_APEX_PREMIUM[rank]) return 0;
   return Math.round((typeEggAverageApexPrice(rank) * size * (1 - deal.off)) / 5) * 5;
 }
+/* Listed coin bonuses: strictly up the ladder, so no two rungs tie. Uncommon
+   used to share common's 1,500; raising it to 2,000 fills the gap to rare
+   without touching what a Common earns. */
 const RARITY_COIN_BONUS = {
   common: 1500,
-  uncommon: 1500,
+  uncommon: 2000,
   rare: 2700,
   epic: 4000,
   legendary: 6750,
@@ -2673,6 +2740,49 @@ function rollMythicEggElement() {
   return chance(0.65) ? pick(MYTHIC_EGG_MYTHIC_POOL) : pick(MYTHIC_EGG_LEGENDARY_POOL);
 }
 
+/* A puffle-only pool. The painted puffle waves register after this file, so the
+   roster is read when the egg is bought instead of when data.js loads. */
+function puffleEggPool() {
+  const pool = ELEMENT_KEYS.filter((key) => key.startsWith('puffle_') && ELEMENTS[key]);
+  return pool.length ? pool : WILD_SPECIES;
+}
+function rollPuffleEggElement() {
+  return pick(puffleEggPool());
+}
+
+/* The Monthly Challenge Egg rotates its theme on the first of each month.
+   Every listed key is filtered against today's live roster, so a holiday that
+   is not loaded yet cannot leave the pool empty. */
+const MONTHLY_EGG_THEMES = [
+  { name: 'Frostfall', icon: '❄️', keys: ['frost', 'ice', 'snow', 'aurora', 'frozen', 'crystal', 'penguin'] },
+  { name: 'Sweetheart', icon: '💗', keys: ['cupid', 'charm', 'bestie', 'cuddle', 'candy', 'rose'] },
+  { name: 'Bloomtide', icon: '🌸', keys: ['bloom', 'bunny', 'springchick', 'floral', 'butterfly', 'honeybee'] },
+  { name: 'Egg Hunt', icon: '🥚', keys: ['egghunt', 'bunny', 'springchick', 'charm', 'holly', 'floral'] },
+  { name: 'Garden Party', icon: '🌷', keys: ['floral', 'bloom', 'butterfly', 'honeybee', 'mushroom', 'garden'] },
+  { name: 'Sunset Shore', icon: '🌅', keys: ['tide', 'water', 'splash', 'sunspark', 'beachball', 'dolphin'] },
+  { name: 'Solar Foundry', icon: '☀️', keys: ['solar', 'sunspark', 'fire', 'ember', 'beachball', 'shark'] },
+  { name: 'Deep Current', icon: '🌊', keys: ['tide', 'shark', 'dolphin', 'whitewhale', 'jellyfish', 'seahorse'] },
+  { name: 'Harvest Moon', icon: '🌾', keys: ['harvest', 'apple', 'scarecrow', 'pumpkin', 'honey', 'gingerbread'] },
+  { name: 'Hollow Haunt', icon: '🎃', keys: ['pumpkin', 'witch', 'ghost', 'scarecrow', 'blackcat', 'mummy'] },
+  { name: 'Golden Gather', icon: '🍂', keys: ['harvest', 'apple', 'honey', 'gingerbread', 'scarecrow', 'cocoa'] },
+  { name: 'Snowfall', icon: '🎄', keys: ['santa', 'reindeer', 'elf', 'gingerbread', 'snowman', 'holly', 'cocoa'] },
+];
+function currentMonthlyEggTheme(date = new Date()) {
+  return MONTHLY_EGG_THEMES[((date.getMonth() % 12) + 12) % 12];
+}
+function monthlyEggPool(date = new Date()) {
+  const theme = currentMonthlyEggTheme(date);
+  const pool = theme.keys.filter((key) => {
+    if (!ELEMENTS[key]) return false;
+    const secret = typeof isSecretSpecies === 'function' && isSecretSpecies(key);
+    return !secret;
+  });
+  return pool.length ? pool : MYTHIC_EGG_POOL;
+}
+function rollMonthlyEggElement(date = new Date()) {
+  return pick(monthlyEggPool(date));
+}
+
 const TASK_POOL = [
   { id: 'pets', icon: '💛', label: 'Pet your sprites', stat: 'pets', goal: 8, reward: 30, xp: 18 },
   { id: 'feeds', icon: '🍓', label: 'Serve 3 snacks', stat: 'feeds', goal: 3, reward: 32, xp: 20 },
@@ -2685,8 +2795,14 @@ const TASK_POOL = [
   { id: 'merges', icon: '🧬', label: 'Merge two sprites', stat: 'merges', goal: 1, reward: 60, xp: 36 },
 ];
 
+/* The brand identity, in one place. CSS mirrors this with --accent,
+   --accent-2 and --gold (styles.css :root); JS takes these values wherever a
+   real colour string is needed (colour inputs, palettes, canvas). Change the
+   palette here and in styles.css together. */
+const BRAND = Object.freeze({ accent: '#7c5cff', accent2: '#5ce1e6', gold: '#ffd166' });
+
 const THEMES = {
-  prism: { name: 'Prism', accent: '#7c5cff', accent2: '#5ce1e6', bg: '#0b0a16', bg2: '#14112b', text: '#f4f1ff', muted: '#a49ec4', swatch: ['#7c5cff', '#5ce1e6'] },
+  prism: { name: 'Prism', accent: BRAND.accent, accent2: BRAND.accent2, bg: '#0b0a16', bg2: '#14112b', text: '#f4f1ff', muted: '#a49ec4', swatch: ['#7c5cff', '#5ce1e6'] },
   bloom: { name: 'Bloom', accent: '#4ade80', accent2: '#a3e635', bg: '#07130d', bg2: '#0e2017', text: '#f0fff6', muted: '#94b8a4', swatch: ['#34d399', '#a3e635'] },
   candy: { name: 'Candy', accent: '#ff6bc1', accent2: '#ffb86b', bg: '#160b18', bg2: '#25102a', text: '#fff4fb', muted: '#c29bb9', swatch: ['#ff6bc1', '#ffb86b'] },
   tide: { name: 'Tide', accent: '#38bdf8', accent2: '#2dd4bf', bg: '#04111a', bg2: '#08202e', text: '#effbff', muted: '#8fb3c4', swatch: ['#38bdf8', '#2dd4bf'] },
@@ -2767,8 +2883,25 @@ const SEASONS = {
   summer: { key: 'summer', name: 'Summer', icon: '☀️', months: [5, 6, 7], blurb: 'Long light, warm grass, and sudden storms.', weather: ['sun', 'clear', 'heat', 'storm', 'fireflies', 'sunshower', 'starfall'] },
   autumn: { key: 'autumn', name: 'Autumn', icon: '🍂', months: [8, 9, 10], blurb: 'Gold leaves, cool air, and early dusk.', weather: ['clear', 'leaves', 'fog', 'rain', 'mist', 'starfall'] },
   winter: { key: 'winter', name: 'Winter', icon: '❄️', months: [11, 0, 1], blurb: 'Short days, frost, and settling snow.', weather: ['snow', 'frost', 'thundersnow', 'clear', 'fog', 'hail'] },
+
+  /* ---- custom seasons ---- */
+  /* Chosen in the weather sheet, never by the calendar: CALENDAR_SEASONS below
+     lists the four that follow the real months, and these carry no months. */
+  aurora: { key: 'aurora', name: 'Auroral', icon: '🌌', blurb: 'Green light over the snow and a sky that never quite darkens.', weather: ['aurora', 'starfall', 'frost', 'clear', 'mist'] },
+  emberfall: { key: 'emberfall', name: 'Emberfall', icon: '🔥', blurb: 'Warm ash drifts like leaves and the horizon glows after dark.', weather: ['ashfall', 'heat', 'meteor', 'storm', 'sun'] },
+  monsoon: { key: 'monsoon', name: 'Monsoon', icon: '🌧️', blurb: 'Rain arrives in sheets, then the whole Hollow steams.', weather: ['rain', 'drizzle', 'storm', 'fog', 'sunshower'] },
+  starfall: { key: 'starfall', name: 'Starfall', icon: '🌠', blurb: 'Meteors cross a clear sky and the fireflies come out to watch.', weather: ['starfall', 'meteor', 'fireflies', 'clear', 'celestial'] },
+  harvestmoon: { key: 'harvestmoon', name: 'Harvest Moon', icon: '🌕', blurb: 'Low gold light, early mist, and a moon that fills the field.', weather: ['clear', 'leaves', 'mist', 'fireflies', 'starfall'] },
+  frostfair: { key: 'frostfair', name: 'Frost Fair', icon: '⛸️', blurb: 'Hard frost, lantern light, and snow packed down into paths.', weather: ['snow', 'frost', 'hail', 'thundersnow', 'clear'] },
+  festival: { key: 'festival', name: 'Festival', icon: '🎊', blurb: 'Bunting between the trees, lantern light, and a sky that keeps dropping confetti.', weather: ['sunshower', 'rainbow', 'petals', 'fireflies', 'clear'] },
 };
 const SEASON_KEYS = Object.keys(SEASONS);
+/* The pause switch at the end of the season picker. Deliberately not in
+   SEASONS: it has no months and no place in any loop that walks seasons, but
+   seasonOf() returns it so the light and the sky hold still. */
+const SEASON_OFF = { key: 'off', name: 'No season', icon: '🚫', blurb: 'The calendar is paused. The Hollow keeps a plain, even light.', weather: ['clear'] };
+/* The four seasons the real calendar can pick; the rest are manual only. */
+const CALENDAR_SEASONS = ['spring', 'summer', 'autumn', 'winter'].map((key) => SEASONS[key]);
 
 const CLIMATES = {
   temperate: { key: 'temperate', name: 'Temperate', icon: '🌤️', blurb: 'Four even seasons and gentle weather.', bias: { clear: 1.5, sun: 1.1 } },

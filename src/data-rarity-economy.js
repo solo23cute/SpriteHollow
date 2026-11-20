@@ -14,12 +14,19 @@ const RARITY_PRICE_MULT = {
 };
 
 /* Relative wild weights: a Common is 60,000x likelier to wander in than an
-   Ultra Secret, which is the collection sheet's own 60% / 0.001% spread. */
+   Ultra Secret, which is the collection sheet's own 60% / 0.001% spread.
+
+   Every ladder tier must be strictly rarer than the one below it. Exotic and
+   secret were transposed (exotic read 0.02 against secret's 0.01), and the
+   three apex shares were entered out of order — ancient was the rarest of the
+   three at 0.0001 while celestial sat at 0.0005. The values are the same
+   numbers, reassigned to the tiers the ladder actually puts in that order;
+   tests/rarity-tier-coverage.test.js fails if that slips again. */
 const RARITY_SPAWN_WEIGHT = {
   common: 60, uncommon: 25, rare: 10, epic: 4,
-  legendary: 0.9, mythic: 0.09, secret: 0.01, ultra_secret: 0.001,
-  master: 0.001, exotic: 0.02, ancient: 0.0001, celestial: 0.0005,
-  divine: 0.0002, eternal: 0.00005, creator: 0.00001,
+  legendary: 0.9, mythic: 0.09, secret: 0.02, ultra_secret: 0.001,
+  master: 0.001, exotic: 0.01, ancient: 0.0005, celestial: 0.0002,
+  divine: 0.0001, eternal: 0.00005, creator: 0.00001,
 };
 
 const RARITY_LADDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'secret', 'exotic', 'master', 'ancient', 'celestial', 'divine', 'eternal', 'creator', 'ultra_secret'];

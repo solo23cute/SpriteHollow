@@ -1,16 +1,22 @@
 /* Rolling local backups, restore points, and corruption quarantine.
 
-   Everything lives in localStorage beside the live save. The live save key and
-   every save-slot key stay untouched, so slots, save codes, and cloud copies
-   keep working exactly as before. This module never hydrates a save: it only
-   stores raw strings, inspects them through SaveSchema, and hands the best
-   readable copy to the boot recovery screen. The normal load path only calls
-   it after the live save has been inspected and found readable.
+   Cold copies live in the IndexedDB archive (save-archive.js). The live save
+   and every save-slot key stay in localStorage, so slots, save codes, and
+   cloud copies keep working exactly as before. This module never hydrates a
+   save: it only stores raw strings, inspects them through SaveSchema, and hands
+   the best readable copy to the boot recovery screen. The normal load path only
+   calls it after the live save has been inspected and found readable.
+
+   SaveArchive hydrates a synchronous cache at boot and migrates legacy
+   localStorage copies only after verifying their IndexedDB readback. Before
+   that boot completes, and whenever the archive is unavailable, the helpers
+   fall back to localStorage so no recovery copy is lost.
 
    Budgets are deliberately small. A save can carry a title image, so the ring
    keeps three rotating copies, five manual restore points, and three
-   quarantined payloads. makeRoom() sheds quarantine first, then the oldest
-   backup, then the oldest restore point when quota bites. */
+   quarantined payloads. The 96 KB image cap remains until the migration and
+   hot-usage checks allow 256 KB. makeRoom() sheds quarantine first, then the
+   oldest backup, then the oldest restore point when quota bites. */
 
 (function (root) {
   'use strict';
@@ -25,6 +31,7 @@
      the live save, four slots, the backup ring, a cloud safety point, quarantine
      and five restore points can coexist on a typical 5 MB localStorage quota. */
   const TITLE_IMAGE_MAX_BYTES = 96 * 1024;
+  const LARGE_TITLE_IMAGE_MAX_BYTES = 256 * 1024;
   const TITLE_IMAGE_MAX_STORED_CHARS = Math.ceil(TITLE_IMAGE_MAX_BYTES * 4 / 3) + 64;
 
   const RING_PREFIX = 'sprite-hollow.backup.';
@@ -52,10 +59,19 @@
   };
   const BLOCKED_STATUSES = Object.keys(BLOCKED_COPY);
 
+  /* 96 KB stays the floor until SaveArchive has verified the legacy migration
+     and the live save plus slots pass its hot-usage check. Before archive boot
+     resolves, and on any archive failure, the old budget continues to apply. */
   function titleImageLimit() {
+    const archiveReady = root.SaveArchive
+      && typeof root.SaveArchive.readyState === 'function'
+      && root.SaveArchive.readyState() === 'ready';
+    const maxBytes = archiveReady && typeof root.SaveArchive.imageCapBytes === 'function'
+      ? root.SaveArchive.imageCapBytes()
+      : TITLE_IMAGE_MAX_BYTES;
     return {
-      maxBytes: TITLE_IMAGE_MAX_BYTES,
-      maxStoredChars: TITLE_IMAGE_MAX_STORED_CHARS,
+      maxBytes,
+      maxStoredChars: Math.ceil(maxBytes * 4 / 3) + 64,
     };
   }
 
@@ -100,8 +116,53 @@
     }
   }
 
+  /* Cold copies live in IndexedDB after SaveArchive boot. A caller that passes
+     its own storage (the pure integrity tests) keeps using that fake box. */
+  function archiveStore(storage) {
+    if (storage) return storage;
+    if (root.SaveArchive
+        && typeof root.SaveArchive.readyState === 'function'
+        && root.SaveArchive.readyState() === 'ready'
+        && typeof root.SaveArchive.storage === 'function') {
+      return root.SaveArchive.storage();
+    }
+    return store();
+  }
+
+  function archiveReadKey(key, storage) {
+    const box = archiveStore(storage);
+    if (!box) return null;
+    try {
+      return box.getItem(key);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function archiveWriteKey(key, value, storage) {
+    const box = archiveStore(storage);
+    if (!box) return false;
+    try {
+      box.setItem(key, value);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function archiveRemoveKey(key, storage) {
+    const box = archiveStore(storage);
+    if (!box) return false;
+    try {
+      box.removeItem(key);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
   function readMeta(key, storage) {
-    const raw = readKey(key, storage);
+    const raw = archiveReadKey(key, storage);
     if (!raw) return [];
     try {
       const list = JSON.parse(raw);
@@ -114,7 +175,7 @@
   }
 
   function writeMeta(key, list, storage) {
-    return writeKey(key, JSON.stringify(list), storage);
+    return archiveWriteKey(key, JSON.stringify(list), storage);
   }
 
   function number(value) {
@@ -173,30 +234,30 @@
   function inspectList(metaKey, storage) {
     return readMeta(metaKey, storage)
       .sort((a, b) => number(b.at) - number(a.at))
-      .map((entry) => stamp(readKey(entry.key, storage), entry))
+      .map((entry) => stamp(archiveReadKey(entry.key, storage), entry))
       .filter((entry) => entry.bytes > 0);
   }
 
   /* Quarantine is a damaged payload, not a recovery candidate. */
   function hasRecoverableCopy(storage) {
     return [RING_META, RESTORE_META]
-      .some((metaKey) => readMeta(metaKey, storage).some((entry) => !!readKey(entry.key, storage)));
+      .some((metaKey) => readMeta(metaKey, storage).some((entry) => !!archiveReadKey(entry.key, storage)));
   }
 
   /* Store one payload and keep its metadata list newest-first. The shared
      path makes restore points and quarantine identical at the boundary. */
   function keepCopy(prefix, metaKey, limit, raw, entry, storage) {
     const key = `${prefix}${entry.at}`;
-    if (!writeKey(key, raw, storage)) return null;
+    if (!archiveWriteKey(key, raw, storage)) return null;
     const meta = readMeta(metaKey, storage).filter((item) => item.key !== key);
     meta.push(Object.assign({ key }, entry));
     meta.sort((a, b) => number(b.at) - number(a.at));
     const kept = meta.slice(0, limit);
     if (!writeMeta(metaKey, kept, storage)) {
-      removeKey(key, storage);
+      archiveRemoveKey(key, storage);
       return null;
     }
-    meta.slice(limit).forEach((item) => removeKey(item.key, storage));
+    meta.slice(limit).forEach((item) => archiveRemoveKey(item.key, storage));
     return Object.assign({ key }, entry);
   }
 
@@ -234,12 +295,12 @@
       slot = oldest.slot;
     }
     const key = `${RING_PREFIX}${slot}`;
-    if (!writeKey(key, payload, storage)) return false;
+    if (!archiveWriteKey(key, payload, storage)) return false;
     const next = meta.filter((entry) => entry.key !== key);
     next.push({ key, slot, at: now, reason: String(opts.reason || 'auto') });
     next.sort((a, b) => number(b.at) - number(a.at));
     if (!writeMeta(RING_META, next.slice(0, RING_SIZE), storage)) {
-      removeKey(key, storage);
+      archiveRemoveKey(key, storage);
       return false;
     }
     return true;
@@ -264,7 +325,13 @@
 
   function deleteRestorePoint(key, storage) {
     const meta = readMeta(RESTORE_META, storage).filter((entry) => entry.key !== key);
-    return writeMeta(RESTORE_META, meta, storage) && removeKey(key, storage);
+    return writeMeta(RESTORE_META, meta, storage) && archiveRemoveKey(key, storage);
+  }
+
+  /* Read one archived payload for health/diagnostics and the recovery tests.
+     The live save key is deliberately not exposed here. */
+  function readCopy(key, storage) {
+    return archiveReadKey(key, storage);
   }
 
   function quarantine(raw, reason, options) {
@@ -290,7 +357,7 @@
         .map((entry) => Object.assign({ source: 'restore-point' }, entry)))
       .sort((a, b) => number(b.at) - number(a.at));
     for (const entry of candidates) {
-      const raw = readKey(entry.key, storage);
+      const raw = archiveReadKey(entry.key, storage);
       if (!raw) continue;
       const inspected = inspect(raw);
       if (!inspected.info.ok || !inspected.result) continue;
@@ -318,22 +385,39 @@
     const { metaKey, list } = groups[0];
     const victim = list.reduce((pick, entry) => (number(entry.at) < number(pick.at) ? entry : pick), list[0]);
     writeMeta(metaKey, list.filter((entry) => entry.key !== victim.key), storage);
-    removeKey(victim.key, storage);
+    archiveRemoveKey(victim.key, storage);
     return true;
   }
 
   function usage(storage) {
     const box = store(storage);
-    if (!box) return 0;
     let bytes = 0;
-    try {
-      for (let i = 0; i < box.length; i += 1) {
-        const key = box.key(i);
-        if (!key || key.indexOf('sprite-hollow.') !== 0) continue;
-        const value = box.getItem(key);
-        bytes += key.length + (value ? value.length : 0);
+    const liveKeys = new Set();
+    if (box) {
+      try {
+        for (let i = 0; i < box.length; i += 1) {
+          const key = box.key(i);
+          if (!key || key.indexOf('sprite-hollow.') !== 0) continue;
+          if (key === 'sprite-hollow.archive.outbox') continue;
+          const value = box.getItem(key);
+          bytes += key.length + (value ? value.length : 0);
+          liveKeys.add(key);
+        }
+      } catch (err) { /* return the bytes counted so far */ }
+    }
+    if (!storage) {
+      const archive = archiveStore();
+      if (archive && archive !== box) {
+        try {
+          for (let i = 0; i < archive.length; i += 1) {
+            const key = archive.key(i);
+            if (!key || liveKeys.has(key)) continue;
+            const value = archive.getItem(key);
+            bytes += key.length + (value ? value.length : 0);
+          }
+        } catch (err) { /* return the bytes counted so far */ }
       }
-    } catch (err) { /* return the bytes counted so far */ }
+    }
     return bytes;
   }
 
@@ -376,6 +460,10 @@
       restorePoints: points,
       quarantine: held,
       recoverable: rings.some((entry) => entry.ok) || points.some((entry) => entry.ok),
+      imageCapBytes: titleImageLimit().maxBytes,
+      archive: root.SaveArchive && typeof root.SaveArchive.status === 'function'
+        ? root.SaveArchive.status()
+        : null,
     };
   }
 
@@ -386,6 +474,7 @@
     QUARANTINE_LIMIT,
     AUTO_BACKUP_MS,
     TITLE_IMAGE_MAX_BYTES,
+    LARGE_TITLE_IMAGE_MAX_BYTES,
     TITLE_IMAGE_MAX_STORED_CHARS,
     SAVE_KEY,
     RING_META,
@@ -398,6 +487,7 @@
     createRestorePoint,
     restorePoints,
     deleteRestorePoint,
+    readCopy,
     quarantine,
     quarantined,
     recover,

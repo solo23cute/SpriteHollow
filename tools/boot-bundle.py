@@ -35,6 +35,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+# Keep drop-in title plates in the same build step as the boot bundle, so a new
+# key-art file cannot leave the client probing candidates that do not exist.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import title_plate_manifest  # noqa: E402
+
 try:
     import rjsmin
 except ImportError:
@@ -374,8 +379,10 @@ def build():
     meta['sources'] = {e['src']: digest(source_path(e['src']).read_text(encoding='utf-8'))
                        for e in scripts}
     MANIFEST.write_text(json.dumps(meta, indent=2) + '\n', encoding='utf-8')
+    plate_count = title_plate_manifest.write()
     print('bundled %d scripts -> core + %d route chunk(s)'
           % (len(scripts), len(route_map)))
+    print('title plate manifest: %d plate%s' % (plate_count, '' if plate_count == 1 else 's'))
     report(meta)
     return meta
 
@@ -420,6 +427,7 @@ def stale(meta):
         rel = path.relative_to(ROOT).as_posix()
         if path.resolve() not in bundled and rel not in EXTERNAL:
             problems.append('not in the boot bundle: %s' % rel)
+    problems.extend(title_plate_manifest.stale())
     return problems
 
 

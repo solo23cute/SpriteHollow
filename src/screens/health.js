@@ -125,7 +125,11 @@ function openHollowHealth() {
 
       const restoreFrom = async (key) => {
         let raw = null;
-        try { raw = localStorage.getItem(key); } catch (err) { raw = null; }
+        try {
+          raw = typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.readCopy === 'function'
+            ? SaveIntegrity.readCopy(key)
+            : localStorage.getItem(key);
+        } catch (err) { raw = null; }
         let check = null;
         try {
           check = raw && typeof SaveSchema !== 'undefined' ? SaveSchema.parse(raw) : null;
@@ -145,11 +149,12 @@ function openHollowHealth() {
         );
         if (!ok) return;
         try {
-          const current = typeof state !== 'undefined' ? JSON.stringify(state) : localStorage.getItem(SaveIntegrity.SAVE_KEY);
+          const current = typeof state !== 'undefined' ? saveStorageString(state) : localStorage.getItem(SaveIntegrity.SAVE_KEY);
           if (current && !SaveIntegrity.createRestorePoint(current, 'before restore')) {
             toast('Could not keep a copy of the current Hollow, so it was not replaced.', '⚠️');
             return;
           }
+          if (typeof SaveJournal !== 'undefined') SaveJournal.abort();
           localStorage.setItem(SaveIntegrity.SAVE_KEY, raw);
         } catch (err) {
           toast('This device could not store that copy.', '⚠️');
@@ -173,7 +178,7 @@ function openHollowHealth() {
           return;
         }
         if (event.target.closest('[data-health-point]')) {
-          const raw = typeof state !== 'undefined' && state.started ? JSON.stringify(state) : null;
+          const raw = typeof state !== 'undefined' && state.started ? saveStorageString(state) : null;
           const made = raw ? SaveIntegrity.createRestorePoint(raw, 'manual') : null;
           toast(made ? `Restore point saved · ${healthWhen(made.at)}` : 'There is no save to copy yet.', made ? '🩺' : '⚠️');
           paint();
@@ -289,7 +294,7 @@ function showSaveRecovery(initialInspection) {
   let inspection = initialInspection;
   let copy = recoveryReadableCopy();
   let quarantined = false;
-  if (typeof SaveIntegrity !== 'undefined' && inspection.raw) {
+  if (typeof SaveIntegrity !== 'undefined' && inspection.raw && inspection.status !== 'journal-unresolved') {
     quarantined = !!SaveIntegrity.quarantine(inspection.raw, inspection.status);
     SaveIntegrity.setLastLoad({
       status: 'needs-recovery',
@@ -319,7 +324,7 @@ function showSaveRecovery(initialInspection) {
         <p class="save-recovery-lede">The save on this device could not be found or read. Nothing has been overwritten.</p>
 
         <div class="save-recovery-reason">
-          <b>${esc(storageBlocked ? 'Storage unavailable' : inspection.status === 'missing-live-save' ? 'Missing live save' : inspection.status)}</b>
+          <b>${esc(storageBlocked ? 'Storage unavailable' : inspection.status === 'missing-live-save' ? 'Missing live save' : inspection.status === 'journal-unresolved' ? 'Save operation interrupted' : inspection.status)}</b>
           <span>${esc(inspection.message || 'The save could not be opened.')}</span>
         </div>
 
@@ -378,6 +383,7 @@ function showSaveRecovery(initialInspection) {
         quarantined = !!SaveIntegrity.quarantine(inspection.raw, inspection.status);
       }
       try {
+        if (typeof SaveJournal !== 'undefined') SaveJournal.abort();
         localStorage.setItem(SaveIntegrity.SAVE_KEY, copy.raw);
       } catch (err) {
         console.error(err);
@@ -425,7 +431,8 @@ function showSaveRecovery(initialInspection) {
            Otherwise the backup ring or the active slot would reopen recovery
            on the next boot and Start over could never finish. */
         const fresh = typeof freshState === 'function' ? freshState() : null;
-        if (fresh) localStorage.setItem(liveKey, JSON.stringify(fresh));
+        if (typeof SaveJournal !== 'undefined') SaveJournal.abort();
+        if (fresh) localStorage.setItem(liveKey, saveStorageString(fresh));
         else localStorage.removeItem(liveKey);
         /* Do not make the first fresh autosave mirror over the slot that held
            the damaged Hollow. The slot itself is left intact for later. */

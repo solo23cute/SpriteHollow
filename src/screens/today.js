@@ -19,7 +19,7 @@ function todayScreen(root) {
     <div data-weekly-event></div>
     <div data-egg-gift></div>
     <div data-weekend-event></div>
-    <div data-monthly-crate></div>
+    <div data-random-quiz></div>
     <div data-holiday-card></div>
     <div class="section-title"><h2>Streaks</h2><span>daily · weekly · monthly · yearly</span></div>
     <div class="stat-tiles" data-streaks></div>
@@ -36,9 +36,9 @@ function todayScreen(root) {
       <b style="color:var(--text)">How check-ins work</b><br>
       There are four check-in windows each day: morning, afternoon, evening, and night. Each one pays coins, and the first check-in of the day keeps your daily streak alive. Check in often enough in a week to earn snacks, a wild sprite, and a rare elderly sprite. Longer streaks unlock monthly and yearly rewards.
       <br><br><b style="color:var(--text)">Weekly events</b><br>
-      Every day brings a different free event: Monday XP, Tuesday meals, Wednesday desserts, Thursday drinks, Friday missing Vault sprites, Saturday unclaimed crates, and Sunday a grand feast. Claim each event once per week.
+      Every day brings a different free event: Monday XP, Tuesday meals, Wednesday desserts, Thursday drinks, Friday free crates, Saturday unclaimed crates, and Sunday a grand feast. Claim each event once per week. The first Friday crate you open each month also brings a free Secret Vault sprite.
       <br><br><b style="color:var(--text)">Growing up</b><br>
-      XP comes from petting, feeding, baths, chats, tasks and games. The age tiers are ${STAGE_ORDER.map((stage) => `${STAGE_LABELS[stage]} ${STAGE_LEVEL[stage]}`).join(', ')} — crossing one opens an evolution screen. Sensei is the final tier at level 1,000; retirement unlocks at Elderly level 100. At level 10, diet affinity can evolve a sprite into one of ${EVOLUTION_FORM_KEYS.length} permanent forms.
+      XP comes from petting, feeding, baths, chats, tasks and games. The age tiers are ${STAGE_ORDER.map((stage) => `${STAGE_LABELS[stage]} ${STAGE_LEVEL[stage]}`).join(', ')} — crossing one opens an evolution screen. Sensei is the final tier at level 1,000; retirement unlocks at Elderly level 100. At level 10, diet affinity or a World Kitchen cuisine can evolve a sprite into one of ${EVOLUTION_FORM_KEYS.length} permanent forms.
     </div>`;
 
   const dateEl = root.querySelector('[data-today-date]');
@@ -72,6 +72,209 @@ function todayScreen(root) {
           : `<button class="btn btn-sm ${complete ? 'btn-gold' : 'btn-ghost'}" data-claim="${t.id}" data-period="${period}" ${complete ? '' : 'disabled'}>${icon('coin')} +${t.reward}</button>`}
       </div>`;
     }).join('');
+  }
+
+  /* A small type question about a sprite the player already owns. It is a
+     standalone every-other-day event now, not a gate on the monthly secret. */
+  function makeQuizQuestion() {
+    const norm = (value) => String(value || '').trim().toLowerCase();
+    const owned = (state.sprites || []).filter((sprite) => sprite.stage !== 'egg' && ELEMENTS[sprite.element]);
+    /* A Vault sprite is named after its own type, so asking "What type is
+       Hollow Guide?" answers itself. Only ask about sprites whose display
+       name differs from the type name. */
+    const askable = owned.filter((sprite) => norm(displayName(sprite)) !== norm(ELEMENTS[sprite.element].name));
+    const subject = askable.length ? askable[Math.floor(Math.random() * askable.length)] : null;
+    if (!subject) {
+      toast(owned.length ? t('quiz.needNamedSprite') : t('quiz.needSprite'), '📦');
+      return null;
+    }
+    const answer = typeLabel(subject.element);
+    /* Three distinct type names, standard types first so the wrong answers
+       still read as types rather than random species. The subject's own name
+       is excluded too: a sprite called Ember must not sit beside an Ember
+       type option while the answer is Ember Puffle. */
+    const taken = new Set([norm(answer), norm(displayName(subject))]);
+    const names = [answer];
+    const baseKeys = ELEMENT_KEYS.slice(0, 18).filter((key) => key !== subject.element && ELEMENTS[key]);
+    const restKeys = ELEMENT_KEYS.filter((key) => key !== subject.element && ELEMENTS[key] && !baseKeys.includes(key));
+    for (const key of baseKeys.concat(restKeys)) {
+      const name = typeLabel(key);
+      if (!name || taken.has(norm(name))) continue;
+      taken.add(norm(name));
+      names.push(name);
+      if (names.length >= 3) break;
+    }
+    return {
+      answer,
+      options: names.sort(() => Math.random() - 0.5),
+      question: t('quiz.question', { name: displayName(subject) }),
+    };
+  }
+
+  function openTypeQuiz() {
+    const question = makeQuizQuestion();
+    if (!question) return;
+    const body = `<div class="monthly-quiz random-quiz">
+      <p class="tiny muted" style="line-height:1.6">${esc(t('quiz.intro'))}</p>
+      <b style="display:block;margin:10px 0 7px">${esc(question.question)}</b>
+      <div class="row" style="gap:6px;flex-wrap:wrap" data-quiz-options>${question.options.map((name) => `<button class="btn btn-soft btn-sm" data-quiz-answer="${esc(name)}">${esc(name)}</button>`).join('')}</div>
+      <div data-quiz-result style="margin-top:10px"></div>
+    </div>`;
+    const { overlay, close } = openSheet({ key: 'type-quiz', title: esc(t('quiz.title')), sub: esc(t('quiz.sub')), body });
+    const panel = overlay.querySelector('.random-quiz');
+
+    panel.addEventListener('click', (event) => {
+      if (event.target.closest('[data-quiz-close]')) {
+        close();
+        return;
+      }
+      const option = event.target.closest('[data-quiz-answer]');
+      if (!option) return;
+      if (option.dataset.quizAnswer !== question.answer) {
+        toast(t('quiz.wrong'), '📦');
+        Sfx.error();
+        return;
+      }
+      const result = panel.querySelector('[data-quiz-result]');
+      panel.querySelector('[data-quiz-options]')?.remove();
+      const saved = Actions.finishQuiz();
+      if (!saved.ok) {
+        toast(t('quiz.claimed'), '📦');
+        close();
+        paint();
+        return;
+      }
+      Sfx.win();
+      burstOn(option, ['✨', '🧠', '💛'], 9);
+      result.innerHTML = `<p class="tiny" style="color:var(--good);margin-bottom:9px">${esc(t('quiz.correct', { answer: question.answer }))}</p>
+        <button class="btn btn-gold btn-block" data-quiz-close>${esc(t('quiz.close'))}</button>`;
+      paint();
+    });
+  }
+
+  /* The first Friday crate opened each month carries one free Secret Vault
+     sprite. Choosing it and opening the crate are one claim, so a stale sheet
+     can never unlock a secret without consuming the Friday event. */
+  function openFridaySecretCrate() {
+    const norm = (value) => String(value || '').trim().toLowerCase();
+    const locked = SECRET_SPECIES.filter((key) => !(state.secretUnlocks || []).includes(key));
+    const body = `<div class="monthly-quiz friday-crate">
+      <p class="tiny muted" style="line-height:1.6">${esc(t('friday.pickerIntro'))}</p>
+      ${locked.length ? `
+        <input class="type-search monthly-secret-filter" type="search" data-secret-filter placeholder="${esc(t('friday.filterPlaceholder'))}" aria-label="${esc(t('friday.filterPlaceholder'))}" autocomplete="off">
+        <div class="tiny muted monthly-secret-count" data-secret-count>${esc(t('friday.lockedCount', { count: locked.length }))}</div>
+        <div class="secret-picker" data-secret-picker>${locked.map((key) => `<button class="btn btn-soft btn-sm" data-secret-pick="${key}" title="${esc(SECRET_SPECIES_META[key]?.gene?.[0] || '')}">${esc(secretName(key))}</button>`).join('')}</div>
+        <p class="tiny muted" data-secret-nomatch hidden>${esc(t('friday.noMatches'))}</p>
+        <div data-secret-detail hidden></div>` : `
+        <p class="tiny muted" style="margin-top:10px">${esc(t('friday.empty'))}</p>
+        <button class="btn btn-gold btn-block" data-secret-pick="" style="margin-top:8px">${esc(t('friday.claimEmpty'))}</button>`}
+    </div>`;
+    const { overlay, close } = openSheet({ key: 'friday-crate', title: esc(t('friday.title')), sub: esc(t('friday.sub')), body });
+    const panel = overlay.querySelector('.friday-crate');
+
+    function claimSecret(key, source) {
+      const res = Actions.claimFridayCrate(key);
+      if (!res.ok) {
+        toast(res.reason === 'claimed' ? t('friday.alreadyClaimed') : t('friday.secretUnavailable'), '📦');
+        close();
+        paint();
+        return;
+      }
+      Sfx.win();
+      burstOn(source || panel, ['📦', '🔐', '🪙'], 9);
+      toast(res.secret
+        ? t('friday.rewardSecret', { coins: res.coins, name: secretName(res.secret.element) })
+        : t('friday.reward', { coins: res.coins }), '📦');
+      paint();
+      close();
+    }
+
+    function filterSecrets() {
+      const input = panel.querySelector('[data-secret-filter]');
+      const count = panel.querySelector('[data-secret-count]');
+      const empty = panel.querySelector('[data-secret-nomatch]');
+      const q = norm(input ? input.value : '');
+      let shown = 0;
+      panel.querySelectorAll('[data-secret-pick]').forEach((button) => {
+        const key = button.dataset.secretPick;
+        if (!key) return;
+        const meta = SECRET_SPECIES_META[key] || {};
+        const hay = [meta.name, secretName(key), key, meta.title, meta.trait, meta.clue, meta.gene?.[0], meta.gene?.[2]].join(' ');
+        const match = !q || norm(hay).includes(q);
+        button.hidden = !match;
+        if (match) shown += 1;
+      });
+      if (count) {
+        count.textContent = q
+          ? t('friday.matches', { shown, count: locked.length })
+          : t('friday.lockedCount', { count: locked.length });
+      }
+      if (empty) empty.hidden = shown > 0;
+    }
+
+    function showSecretList() {
+      const list = panel.querySelector('[data-secret-list]');
+      const detail = panel.querySelector('[data-secret-detail]');
+      if (list) list.hidden = false;
+      if (detail) {
+        detail.hidden = true;
+        detail.innerHTML = '';
+      }
+      panel.querySelector('[data-secret-filter]')?.focus();
+    }
+
+    function showSecretPreview(key) {
+      const meta = SECRET_SPECIES_META[key] || {};
+      const gene = Array.isArray(meta.gene) ? meta.gene : [];
+      const list = panel.querySelector('[data-secret-list]');
+      const detail = panel.querySelector('[data-secret-detail]');
+      if (!detail) return;
+      if (list) list.hidden = true;
+      let art = '<span class="secret-preview-emoji">🔐</span>';
+      try {
+        if (typeof spriteSVG === 'function') {
+          art = spriteSVG({ element: key, stage: 'adult', level: 24, joy: 80 }, { expr: 'happy' });
+        }
+      } catch (err) { /* keep the lock fallback */ }
+      detail.hidden = false;
+      detail.innerHTML = `<div class="secret-preview" data-secret-preview>
+        <div class="secret-preview-art">${art}</div>
+        <div class="secret-preview-copy">
+          <h4>${esc(secretName(key))}</h4>
+          ${meta.title ? `<p class="secret-preview-title tiny muted">${esc(meta.title)}</p>` : ''}
+          ${meta.trait ? `<p class="secret-preview-trait">${esc(meta.trait)}</p>` : ''}
+          ${gene.length ? `<div class="secret-gene"><span class="secret-gene-icon">${esc(gene[1] || '✦')}</span><span><b>${esc(gene[0] || '')}</b><span>${esc(gene[2] || '')}</span></span></div>` : ''}
+          <div class="secret-preview-actions">
+            <button class="btn btn-gold btn-sm" data-secret-confirm="${esc(key)}">${esc(t('friday.claimSecret', { name: secretName(key) }))}</button>
+            <button class="btn btn-ghost btn-sm" data-secret-back>${esc(t('friday.chooseAnother'))}</button>
+          </div>
+        </div>
+      </div>`;
+      detail.querySelector('.secret-preview')?.scrollIntoView({ block: 'nearest' });
+    }
+
+    panel.addEventListener('click', (event) => {
+      const pickSecret = event.target.closest('[data-secret-pick]');
+      const confirmSecret = event.target.closest('[data-secret-confirm]');
+      const backSecret = event.target.closest('[data-secret-back]');
+      if (confirmSecret) {
+        claimSecret(confirmSecret.dataset.secretConfirm, confirmSecret);
+        return;
+      }
+      if (backSecret) {
+        showSecretList();
+        return;
+      }
+      if (!pickSecret) return;
+      const key = pickSecret.dataset.secretPick;
+      if (!key) {
+        claimSecret('', pickSecret);
+        return;
+      }
+      showSecretPreview(key);
+    });
+
+    panel.querySelector('[data-secret-filter]')?.addEventListener('input', filterSecrets);
   }
 
   function paint() {
@@ -170,6 +373,11 @@ function todayScreen(root) {
     const weeklyFoodCount = weeklyEventFoodKeys(weekly).length;
     const weeklyVaultCount = weeklyEventMissingVaultKeys().length;
     const weeklyCrates = weeklyEventMissingCrates(weekly);
+    const fridayCrate = weekly?.reward?.kind === 'friday-crate';
+    const fridaySecretDue = fridayCrate && c.monthCrateKey !== monthKey();
+    const fridayLockedCount = fridayCrate
+      ? SECRET_SPECIES.filter((key) => !(state.secretUnlocks || []).includes(key)).length
+      : 0;
     const weeklyBits = [];
     if (weekly?.effects?.xp) weeklyBits.push(`⚡ +${Math.round((weekly.effects.xp - 1) * 100)}% XP`);
     if (weekly?.effects?.coins) weeklyBits.push(`🪙 +${Math.round((weekly.effects.coins - 1) * 100)}% coins`);
@@ -177,14 +385,21 @@ function todayScreen(root) {
     if (weekly?.effects?.bond) weeklyBits.push(`💞 +${Math.round((weekly.effects.bond - 1) * 100)}% bond`);
     let weeklyReward = 'A small event crate.';
     if (weekly?.reward?.kind === 'vault') weeklyReward = weeklyVaultCount ? `${weeklyVaultCount} missing Vault sprite${weeklyVaultCount === 1 ? '' : 's'} come home.` : 'Vault already complete — take the coin crown instead.';
-    else if (weekly?.reward?.kind === 'crates') weeklyReward = `${weeklyCrates} unclaimed crate${weeklyCrates === 1 ? '' : 's'} this week, including the monthly crate when sealed.`;
-    else if (weekly?.reward?.foodCats?.length) weeklyReward = `${weeklyFoodCount} free ${weekly.reward.foodCats.includes('meal') && weekly.reward.foodCats.length === 1 ? 'meal' : weekly.reward.foodCats.includes('dessert') && weekly.reward.foodCats.length === 1 ? 'dessert' : weekly.reward.foodCats.includes('drink') && weekly.reward.foodCats.length === 1 ? 'drink' : 'meal, dessert, and drink'} item${weeklyFoodCount === 1 ? '' : 's'} for the pantry.`;
-    const weeklyButton = weeklyDone ? '✓ Claimed this week' : weekly?.reward?.kind === 'vault' ? (weeklyVaultCount ? `Rescue ${weeklyVaultCount} Vault sprites` : 'Claim Vault crown') : weekly?.reward?.kind === 'crates' ? `Open ${weeklyCrates} catch-up crate${weeklyCrates === 1 ? '' : 's'}` : weekly?.reward?.foodCats?.length ? `Claim ${weeklyFoodCount} free food${weeklyFoodCount === 1 ? '' : 's'}` : 'Claim event crate';
+    else if (weekly?.reward?.kind === 'crates') weeklyReward = `${weeklyCrates} unclaimed crate${weeklyCrates === 1 ? '' : 's'} this week.`;
+    else if (fridayCrate) weeklyReward = weeklyDone
+      ? t('friday.cardSecretDone')
+      : fridaySecretDue ? t('friday.cardSecretReady') : t('friday.cardReward');
+    else if (weekly?.reward?.foodCats?.length) {
+      const cats = weekly.reward.foodCats;
+      const catName = cats.length === 1 ? ({ meal: 'meal', dessert: 'dessert', drink: 'drink', treat: 'treat' }[cats[0]] || 'food') : 'meal, dessert, and drink';
+      weeklyReward = `${weeklyFoodCount} free ${catName} item${weeklyFoodCount === 1 ? '' : 's'} for the pantry.`;
+    }
+    const weeklyButton = weeklyDone ? (fridayCrate ? t('friday.claimed') : '✓ Claimed this week') : weekly?.reward?.kind === 'vault' ? (weeklyVaultCount ? `Rescue ${weeklyVaultCount} Vault sprites` : 'Claim Vault crown') : weekly?.reward?.kind === 'crates' ? `Open ${weeklyCrates} catch-up crate${weeklyCrates === 1 ? '' : 's'}` : fridayCrate ? (fridaySecretDue && fridayLockedCount ? t('friday.chooseSecret') : t('friday.claim')) : weekly?.reward?.foodCats?.length ? `Claim ${weeklyFoodCount} free food${weeklyFoodCount === 1 ? '' : 's'}` : 'Claim event crate';
     root.querySelector('[data-weekly-event]').innerHTML = `
-      <div class="card weekly-event-card" style="border-color:${weekly?.color || '#ffd166'}55">
+      <div class="card weekly-event-card" style="border-color:color-mix(in srgb, ${weekly?.color || 'var(--gold)'} 33%, transparent)">
         <div class="between" style="align-items:flex-start">
           <div><div class="eyebrow">Weekly event · ${esc(weekly?.dayLabel || 'Today')}</div><b style="font-size:13px">${weekly?.icon || '🎉'} ${esc(weekly?.name || 'Hollow event')}</b></div>
-          <span class="chip" style="color:${weekly?.color || '#ffd166'}">${weeklyDone ? '✓ claimed' : 'one claim'}</span>
+          <span class="chip" style="color:${weekly?.color || 'var(--gold)'}">${weeklyDone ? '✓ claimed' : 'one claim'}</span>
         </div>
         <p class="tiny muted" style="margin:6px 0 8px;line-height:1.55">${esc(weekly?.blurb || 'A special Hollow day.')}</p>
         <div class="weekly-day-strip">${WEEKLY_EVENTS.map((event) => `<div class="weekly-day ${event.key === weekly?.key ? 'on' : ''} ${weeklyEventClaimed(event) ? 'done' : ''}"><span>${event.dayLabel.slice(0, 3)}</span><b>${event.icon}</b><i>${weeklyEventClaimed(event) ? '✓' : event.key === weekly?.key ? 'now' : ''}</i></div>`).join('')}</div>
@@ -236,16 +451,28 @@ function todayScreen(root) {
         <p class="tiny muted" style="text-align:center;margin-top:6px;line-height:1.45">${esc(weekendHint)}</p>
       </div>`;
 
-    const monthNow = monthKey();
-    const monthClaimed = c.monthCrateKey === monthNow;
-    const nextMonthlyFood = MONTHLY_FOOD_KEYS.find((k) => !(state.foodUnlocks || []).includes(k));
-    const monthlyCoins = 100 + Math.min(50, (c.monthDays || 0) * 5);
-    root.querySelector('[data-monthly-crate]').innerHTML = `
-      <div class="card" style="padding:13px;margin-top:12px;border-color:rgba(255,209,102,.3)">
-        <div class="between"><div><div class="eyebrow">Monthly check-in</div><b style="font-size:13px">${monthClaimed ? 'Crate claimed' : 'Monthly pantry crate'}</b></div><span class="chip">📦 once a month</span></div>
-        <p class="tiny muted" style="margin:6px 0 8px;line-height:1.55">Coins, pantry food, and a brand-new food type. ${nextMonthlyFood ? `Next unlock: <b style="color:var(--text)">${FOODS[nextMonthlyFood].emoji} ${esc(FOODS[nextMonthlyFood].name)}</b>.` : 'Every monthly food is already unlocked.'}</p>
-        <div class="row" style="gap:5px;flex-wrap:wrap;margin-bottom:9px"><span class="chip">🪙 +${monthlyCoins}</span><span class="chip">🧺 3 pantry items</span><span class="chip">🆕 food unlock</span></div>
-        <button class="btn ${monthClaimed ? 'btn-ghost' : 'btn-gold'} btn-block" data-monthly-checkin ${monthClaimed ? 'disabled' : ''}>${monthClaimed ? 'Claimed this month' : 'Claim monthly crate'}</button>
+    const quiz = quizStatus();
+    const nextQuizText = new Date(quiz.next).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+    const quizReadyText = quiz.readyAt
+      ? new Date(quiz.readyAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+      : '';
+    const quizDone = quiz.done;
+    const quizReady = quiz.ready;
+    const quizCopy = quizDone
+      ? t('quiz.cardDone', { day: nextQuizText })
+      : !quiz.eligible ? t('quiz.cardOff', { day: nextQuizText })
+      : !quizReady ? t('quiz.cardWaiting', { time: quizReadyText })
+      : t('quiz.cardReady');
+    const quizChip = quizDone ? t('quiz.solved') : !quiz.eligible ? t('quiz.restDay') : !quizReady ? t('quiz.laterToday') : t('quiz.readyNow');
+    const quizButton = quizDone ? t('quiz.solved')
+      : !quiz.eligible ? t('quiz.next', { day: nextQuizText })
+      : !quizReady ? t('quiz.notYet', { time: quizReadyText })
+      : t('quiz.take');
+    root.querySelector('[data-random-quiz]').innerHTML = `
+      <div class="card" style="padding:13px;margin-top:12px;border-color:rgba(124,92,255,.3)">
+        <div class="between"><div><div class="eyebrow">${esc(t('quiz.eyebrow'))}</div><b style="font-size:13px">${esc(t('quiz.cardTitle'))}</b></div><span class="chip">${quizDone ? '✓' : '🧠'} ${esc(quizChip)}</span></div>
+        <p class="tiny muted" style="margin:6px 0 8px;line-height:1.55">${esc(quizCopy)}</p>
+        <button class="btn ${quizReady ? 'btn-gold' : 'btn-ghost'} btn-block" data-quiz-start ${quizReady ? '' : 'disabled'}>${esc(quizButton)}</button>
       </div>`;
 
     const holiday = typeof activeHoliday === 'function' ? activeHoliday() : null;
@@ -283,11 +510,11 @@ function todayScreen(root) {
     root.querySelector('[data-long-game]').innerHTML = `
       <div class="card" style="padding:13px;margin-top:10px">
         <div class="between"><b style="font-size:12.5px">This month · ${monthCount} check-ins</b><span class="tiny muted">${c.monthDays || 0} days</span></div>
-        <div class="bar" style="height:7px;margin:8px 0 9px"><i style="width:${Math.min(100, (monthCount / 48) * 100)}%;background:linear-gradient(90deg,#8b7bff,#ff7ac8)"></i></div>
+        <div class="bar" style="height:7px;margin:8px 0 9px"><i style="width:${Math.min(100, (monthCount / 48) * 100)}%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></i></div>
         <div class="milestone-list">${milestoneRows(MONTH_MILESTONES, monthCount, c.monthClaims || [])}</div>
         <div class="divider" style="margin:12px 0"></div>
         <div class="between"><b style="font-size:12.5px">This year · ${yearCount} check-ins</b><span class="tiny muted">${c.yearDays || 0} days</span></div>
-        <div class="bar" style="height:7px;margin:8px 0 9px"><i style="width:${Math.min(100, (yearCount / YEAR_MILESTONE.n) * 100)}%;background:linear-gradient(90deg,#ffd166,#ff9f43)"></i></div>
+        <div class="bar" style="height:7px;margin:8px 0 9px"><i style="width:${Math.min(100, (yearCount / YEAR_MILESTONE.n) * 100)}%;background:linear-gradient(90deg,var(--gold),#ff9f43)"></i></div>
         <div class="milestone-list">${milestoneRows([YEAR_MILESTONE], yearCount, c.yearClaims || [])}</div>
         <div class="tiny muted" style="margin-top:8px;line-height:1.55">A week streak counts weeks with 7+ check-ins. Month streaks need 12+ check-in days; year streaks need 120+ days. Period rewards claim automatically.</div>
       </div>`;
@@ -341,17 +568,31 @@ function todayScreen(root) {
     const weeklyClaim = e.target.closest('[data-weekly-claim]');
     if (weeklyClaim && !weeklyClaim.disabled) {
       const res = Actions.claimWeeklyEvent();
-      if (!res.ok) { toast(res.reason === 'claimed' ? 'That event is already claimed this week.' : 'No event is active right now.', '🎉'); paint(); return; }
+      if (!res.ok) {
+        if (res.reason === 'secret') { openFridaySecretCrate(); return; }
+        toast(res.reason === 'claimed' ? 'That event is already claimed this week.' : 'No event is active right now.', '🎉');
+        paint();
+        return;
+      }
       Sfx.win();
       burstOn(weeklyClaim, ['🎉', '✨', '🪙'], 9);
       let msg = `${res.event.icon} ${res.event.name}`;
-      if (res.vault.length) msg += ` · +${res.vault.length} Vault sprites`;
+      if (res.fridayCrate) msg += ' · free Friday crate';
+      if (res.secret) msg += ` · ${secretName(res.secret.element)} joined your Hollow`;
+      else if (res.monthly) msg += ' · monthly food unlocked';
       if (res.foods.length) msg += ` · +${res.foods.length} pantry foods`;
-      if (res.crates) msg += ` · +${res.crates} catch-up crates`;
-      if (res.monthly) msg += ' · monthly crate';
+      if (!res.fridayCrate && res.crates) msg += ` · +${res.crates} catch-up crates`;
       if (res.coins) msg += ` · +${res.coins} coins`;
       toast(msg, res.event.icon);
       paint();
+      return;
+    }
+
+    const quizStart = e.target.closest('[data-quiz-start]');
+    if (quizStart && !quizStart.disabled) {
+      const status = quizStatus();
+      if (!status.ready) { toast(t('quiz.notReady'), '🧠'); paint(); return; }
+      openTypeQuiz();
       return;
     }
 
@@ -396,19 +637,6 @@ function todayScreen(root) {
       Sfx.win();
       burstOn(weekendClaim, ['🛠️', '🥚', '✨'], 9);
       toast(`${res.event.icon} ${res.event.name}: ${ELEMENTS[res.element].name} egg + ${res.coins} coins`, res.event.icon);
-      paint();
-      return;
-    }
-
-    const monthly = e.target.closest('[data-monthly-checkin]');
-    if (monthly && !monthly.disabled) {
-      const res = Actions.claimMonthly();
-      if (!res.ok) { toast('This month’s crate is already claimed.', '📦'); paint(); return; }
-      Sfx.win();
-      burstOn(monthly, ['🪙', '🧺', '🆕'], 9);
-      let msg = `+${res.coins} coins · 3 pantry items`;
-      if (res.newFood) msg += ` · new food: ${FOODS[res.newFood].name}`;
-      toast(msg, '📦');
       paint();
       return;
     }

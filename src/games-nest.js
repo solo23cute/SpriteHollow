@@ -12,6 +12,7 @@ const NEST_GAMES_INFO = {
   eggmatch: { title: 'Egg Memory', icon: '🧩', tag: 'Nest Memory', desc: 'Flip egg cards and match every pair before time runs out!', g1: '#8be9ff', g2: '#b69cff' },
   shellshine: { title: 'Shell Shine', icon: '✨', tag: 'Nest Reflex', desc: 'Tap sparkling shells before they fade away!', g1: '#ffd166', g2: '#8fe07a' },
   emberrush: { title: 'Incubator Rush', icon: '🪔', tag: 'Warm the eggs', desc: 'Tap glowing eggs to bank hatch warmth with your active warmer!', g1: '#ff8a3a', g2: '#ffd166' },
+  egghunt: { title: 'Egg Hunt', icon: '🥚', tag: 'Nest search', desc: 'Tap the grass to uncover hidden eggs before the hunt ends!', g1: '#ffd166', g2: '#8fe07a' },
 };
 
 if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, NEST_GAMES_INFO);
@@ -488,6 +489,126 @@ function openEmberRushGame() {
   shell.addCleanup(() => { running = false; clearInterval(spawner); cancelAnimationFrame(raf); });
 }
 
+/* ---------------- 8. EGG HUNT ---------------- */
+function openEggHuntGame() {
+  const shell = gameOverlayShell('egghunt');
+  const { board } = shell;
+  board.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;gap:9px;padding:12px;overflow:auto">
+      <div class="between" style="align-items:center"><span class="chip" data-hunt-found>0 found</span><span class="chip">🥚 Hidden nest</span></div>
+      <div data-hunt-grid style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;flex:1;min-height:210px"></div>
+      <div class="tiny muted" data-hunt-note style="text-align:center">Tap the grass. Every egg you find warms the waiting clutch.</div>
+    </div>${gameMiniSprite()}`;
+  const grid = board.querySelector('[data-hunt-grid]');
+  const foundEl = board.querySelector('[data-hunt-found]');
+  const note = board.querySelector('[data-hunt-note]');
+  const cells = Array(16).fill(false);
+  const timers = new Set();
+  let score = 0;
+  let found = 0;
+  let running = true;
+  let locked = false;
+  let startedAt = performance.now();
+  const DURATION = 20000;
+  let raf = 0;
+
+  function fillEggs(count) {
+    for (let i = 0; i < count; i += 1) {
+      const empty = cells.map((hasEgg, index) => hasEgg ? -1 : index).filter((index) => index >= 0);
+      if (!empty.length) return;
+      cells[pick(empty)] = true;
+    }
+  }
+  fillEggs(5);
+
+  function paint() {
+    grid.innerHTML = cells.map((hasEgg, index) => `<button type="button" data-hunt-cell="${index}" aria-label="Grass patch ${index + 1}" style="min-height:42px;border-radius:12px;border:1px solid rgba(143,224,122,.35);background:linear-gradient(145deg,#31472d,#1b2c20);font-size:24px;line-height:1;cursor:pointer">🌿</button>`).join('');
+    foundEl.textContent = `${found} found`;
+    shell.scoreEl.textContent = score;
+  }
+
+  function later(fn, ms) {
+    const timer = setTimeout(() => { timers.delete(timer); if (running) fn(); }, ms);
+    timers.add(timer);
+  }
+
+  function tapCell(button) {
+    if (!running || locked) return;
+    const index = Number(button.dataset.huntCell);
+    if (!Number.isInteger(index) || !cells[index] && cells[index] !== false) return;
+    locked = true;
+    button.disabled = true;
+    if (cells[index]) {
+      cells[index] = false;
+      found += 1;
+      score += 10;
+      Sfx.coin();
+      button.textContent = '🥚';
+      button.style.background = 'linear-gradient(145deg,#ffe6a3,#ffb347)';
+      burstOn(button, ['🥚', '✨', '💛'], 5);
+      note.textContent = found >= 10 ? 'A basket full! Keep going.' : 'Found one! The next egg moved.';
+      fillEggs(1);
+      later(paint, 320);
+    } else {
+      score = Math.max(0, score - 2);
+      Sfx.error();
+      button.textContent = '🪨';
+      button.style.background = 'linear-gradient(145deg,#555,#2c2c34)';
+      note.textContent = 'Just a cold stone. Try another patch.';
+      later(() => { locked = false; paint(); }, 260);
+      return;
+    }
+    foundEl.textContent = `${found} found`;
+    shell.scoreEl.textContent = score;
+    later(() => { locked = false; paint(); }, 340);
+  }
+
+  grid.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-hunt-cell]') : null;
+    if (button) tapCell(button);
+  });
+
+  function finish() {
+    if (!running) return;
+    running = false;
+    cancelAnimationFrame(raf);
+    timers.forEach((timer) => clearTimeout(timer));
+    timers.clear();
+    const warming = typeof eggs === 'function' ? eggs().filter((egg) => egg && egg.hatch < 100) : [];
+    const amount = Math.min(30, 4 + found);
+    let warmed = 0;
+    warming.forEach((egg) => {
+      if (typeof Actions === 'undefined' || !Actions.warmEgg) return;
+      const res = Actions.warmEgg(egg.id, amount);
+      if (res && res.ok) warmed += 1;
+    });
+    showGameResult(shell, {
+      kind: 'egghunt', score,
+      coins: Math.min(125, 16 + score),
+      xp: 20 + found * 2,
+      blurb: warmed
+        ? `${found} egg${found === 1 ? '' : 's'} found — ${warmed} waiting egg${warmed === 1 ? '' : 's'} banked ${amount} warmth.`
+        : `${found} egg${found === 1 ? '' : 's'} found in the grass.`,
+    });
+  }
+
+  function loop(now) {
+    if (!running) return;
+    const left = Math.max(0, DURATION - (now - startedAt));
+    shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
+    shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
+    if (left <= 0) return finish();
+    raf = requestAnimationFrame(loop);
+  }
+  paint();
+  raf = requestAnimationFrame((now) => { startedAt = now; loop(now); });
+  shell.addCleanup(() => {
+    running = false;
+    cancelAnimationFrame(raf);
+    timers.forEach((timer) => clearTimeout(timer));
+    timers.clear();
+  });
+}
+
 /* ---------------- 7. DRAGON NEST ---------------- */
 const DRAGONNEST_INFO = {
   dragonnest: { title: 'Dragon Nest', icon: '🐉', tag: 'Form every type', desc: 'Match two eggs of a type to form its dragon — collect all six!', g1: '#7c4dff', g2: '#ffd700' },
@@ -613,6 +734,7 @@ if (typeof openGame !== 'undefined') {
     else if (kind === 'eggmatch') openEggMatchGame();
     else if (kind === 'shellshine') openShellShineGame();
     else if (kind === 'emberrush') openEmberRushGame();
+    else if (kind === 'egghunt') openEggHuntGame();
     else if (typeof prevOpenGame === 'function') prevOpenGame(kind);
   };
 }

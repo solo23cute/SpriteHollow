@@ -14,7 +14,10 @@
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:colorAccent">#8b7bff</item>
         <item name="android:windowSplashScreenBackground">#1b1740</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">#14112b</item>
+        <!-- The system splash draws the same transparent puffle crop, at the
+             same 128dp, that the starting window behind it draws. The launcher
+             icon and its plate are deliberately not used here: the plate used
+             to show for the first frame and then vanish at handoff. -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
     </style>
 </resources>

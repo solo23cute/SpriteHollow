@@ -20,6 +20,8 @@ const SPRITE_DATA = {
   config: null,
   layout: null,
   files: [],
+  expected: 0,
+  completed: 0,
   errors: [],
 };
 
@@ -74,6 +76,22 @@ function spriteDataErrors() {
 
 function spriteDataOk() {
   return SPRITE_DATA.ready && SPRITE_DATA.errors.length === 0;
+}
+
+/* Counted progress, so the boot splash can show real work instead of a
+   wall-clock animation. The index counts as the first completed file; the
+   expected total grows once that index names the files it will load. */
+function spriteDataProgress() {
+  const total = Math.max(0, Number(SPRITE_DATA.expected) || 0);
+  const completed = Math.max(0, Math.min(total, Number(SPRITE_DATA.completed) || 0));
+  return {
+    ready: !!SPRITE_DATA.ready,
+    percent: SPRITE_DATA.ready ? 100 : (total ? Math.round((completed / total) * 100) : 0),
+    completed,
+    total,
+    files: SPRITE_DATA.files.length,
+    errors: SPRITE_DATA.errors.length,
+  };
 }
 
 function spriteDataFetchJson(path) {
@@ -219,20 +237,38 @@ function spriteDataRecord(path, problems) {
 async function spriteDataLoad(options = {}) {
   if (SPRITE_DATA.loading) return SPRITE_DATA.loading;
   SPRITE_DATA.loading = (async () => {
+    /* The index is always the first file. Keep the count at zero while it is
+       in flight; the real total is only known after it arrives. If it fails,
+       it is also the only file, and readiness below still releases the
+       splash. */
+    SPRITE_DATA.expected = 0;
+    SPRITE_DATA.completed = 0;
     let index = null;
     try {
       index = await spriteDataFetchJson(options.index || SPRITE_DATA_INDEX);
+      SPRITE_DATA.completed = 1;
     } catch (err) {
       SPRITE_DATA.errors.push(`${options.index || SPRITE_DATA_INDEX}: ${err && err.message ? err.message : err}`);
+      SPRITE_DATA.expected = 1;
+      SPRITE_DATA.completed = 1;
       SPRITE_DATA.ready = true;
       return SPRITE_DATA;
     }
     const indexProblems = validateIndexFile(index);
     spriteDataRecord(options.index || SPRITE_DATA_INDEX, indexProblems);
     if (indexProblems.length) {
+      SPRITE_DATA.expected = 1;
+      SPRITE_DATA.completed = 1;
       SPRITE_DATA.ready = true;
       return SPRITE_DATA;
     }
+
+    /* Count each file fetch, including optional data. The progress total is
+       fixed before the parallel loads begin, so the bar never jumps backwards. */
+    const extraPaths = [index.effects, index.animations, index.sheet, index.layout]
+      .filter((path) => typeof path === 'string' && path);
+    SPRITE_DATA.expected = 1 + (index.species || []).length
+      + (index.lists || []).length + extraPaths.length;
 
     const load = async (path, validate) => {
       SPRITE_DATA.files.push(path);
@@ -244,6 +280,8 @@ async function spriteDataLoad(options = {}) {
       } catch (err) {
         SPRITE_DATA.errors.push(`${path}: ${err && err.message ? err.message : err}`);
         return null;
+      } finally {
+        SPRITE_DATA.completed += 1;
       }
     };
 
@@ -304,6 +342,7 @@ function spriteDataReport() {
     ready: SPRITE_DATA.ready,
     clean: SPRITE_DATA.ready && !SPRITE_DATA.errors.length,
     files: SPRITE_DATA.files.length,
+    progress: spriteDataProgress(),
     species: Object.keys(SPRITE_DATA.species).length,
     lists: Object.keys(SPRITE_DATA.lists).length,
     effects: Object.keys(SPRITE_DATA.effects).length,
@@ -330,6 +369,7 @@ if (typeof window !== 'undefined') {
   window.spriteConfig = spriteConfig;
   window.getFrameRect = getFrameRect;
   window.spriteFrameColumns = spriteFrameColumns;
+  window.spriteDataProgress = spriteDataProgress;
   window.spriteDataReport = spriteDataReport;
   window.reportSpriteDataProblems = reportSpriteDataProblems;
   /* Start once: a failure is recorded and then shown, never thrown. */

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>New Hollow in a slot regression</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+    iframe { position: fixed; width: 1px; height: 1px; left: -10000px; top: -10000px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>New Hollow in a slot regression</h1>
+  <p>Starts a brand-new Hollow in a chosen slot with the real slot module: the Hollow in use stays in its own slot, the chosen slot gets a fresh unstarted save, the live save becomes that new Hollow, and the banked coins do not follow it in.</p>
+  <pre id="out">running…</pre>
+  <iframe id="game" title="Sprite Hollow save slot harness" aria-hidden="true" tabindex="-1"></iframe>
+
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var frame = document.getElementById('game');
+      var sleep = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var checks = [];
+      var finished = false;
+      var watchdog = setTimeout(function () {
+        if (finished) return;
+        check('the slot harness did not hang', false, 'watchdog timeout');
+        finish();
+      }, 30000);
+
+      var LIVE = 'sprite-hollow.save.v2';
+      var POINTER = 'sprite-hollow.slot.active';
+      var BANK = 'sprite-hollow.coin-bank.v1';
+      var OLD = {
+        v: 2, started: true, createdAt: 1, savedAt: 10,
+        hollowName: 'Old Hollow', coins: 500, activeId: 'old-1',
+        theme: { scene: 'grove' },
+        sprites: [{ id: 'old-1', name: 'Pip', element: 'normal', stage: 'baby', level: 4, xp: 0, bond: 50, hatch: 100, born: 1 }],
+      };
+
+      function check(name, ok, detail) {
+        checks.push({ name: name, ok: !!ok, detail: String(detail || '') });
+      }
+
+      function parse(key) {
+        try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (error) { return null; }
+      }
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        clearTimeout(watchdog);
+        var pass = checks.length > 0 && checks.every(function (entry) { return entry.ok; });
+        var lines = checks.map(function (entry) {
+          return (entry.ok ? 'PASS ' : 'FAIL ') + entry.name + (entry.detail ? ' — ' + entry.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', encode({ pass: pass, checks: checks }));
+        document.title = (pass ? 'PASS' : 'FAIL') + ' new Hollow in a slot';
+      }
+
+      function boot() {
+        return new Promise(function (resolve) {
+          frame.onload = function () { resolve(); };
+          frame.src = 'tests/save-slots-harness.html';
+        });
+      }
+
+      try {
+        localStorage.clear();
+        localStorage.setItem(LIVE, JSON.stringify(OLD));
+        localStorage.setItem('sprite-hollow.slot.1', JSON.stringify(OLD));
+        localStorage.setItem('sprite-hollow.slot.label.1', 'Old Hollow');
+        localStorage.setItem(POINTER, '1');
+        localStorage.setItem(BANK, JSON.stringify({ coins: 500, at: 1 }));
+
+        await boot();
+        var win = frame.contentWindow;
+        check('the slot harness loaded the real module', win.__harnessReady === true && typeof win.startNewSaveSlot === 'function');
+
+        var emptyCard = win.saveSlotCardHTML(win.saveSlotInfo(2));
+        var activeCard = win.saveSlotCardHTML(win.saveSlotInfo(1));
+        check('an empty slot offers a new Hollow',
+          emptyCard.indexOf('data-slot-new="2"') !== -1 && emptyCard.indexOf('Start a new Hollow here') !== -1);
+        check('the Hollow in use offers starting over',
+          activeCard.indexOf('data-slot-new="1"') !== -1 && activeCard.indexOf('Start this Hollow over') !== -1);
+
+        win.__savesLocked = true;
+        check('a locked save refuses a new Hollow',
+          win.startNewSaveSlot(3) === false && localStorage.getItem('sprite-hollow.slot.3') === null,
+          JSON.stringify(localStorage.getItem('sprite-hollow.slot.3')));
+        win.__savesLocked = false;
+        check('an out-of-range slot is refused',
+          win.startNewSaveSlot(0) === false && win.startNewSaveSlot(9) === false);
+
+        var reloaded = new Promise(function (resolve) {
+          var seen = false;
+          frame.onload = function () { if (!seen) { seen = true; resolve(); } };
+        });
+        var started = win.startNewSaveSlot(2);
+        var reloadOutcome = await Promise.race([
+          reloaded.then(function () { return 'reloaded'; }),
+          sleep(2500).then(function () { return 'no reload'; }),
+        ]);
+        check('starting a new Hollow asks for a reload',
+          started === true && reloadOutcome === 'reloaded',
+          String(started) + ' · ' + reloadOutcome);
+        await sleep(200);
+
+        var pointer = localStorage.getItem(POINTER);
+        var slot1 = parse('sprite-hollow.slot.1');
+        var slot2 = parse('sprite-hollow.slot.2');
+        var live = parse(LIVE);
+        var bank = parse(BANK);
+
+        check('the new Hollow points at its own slot', pointer === '2', String(pointer));
+        check('the old Hollow stays saved in its slot',
+          !!slot1 && slot1.hollowName === 'Old Hollow' && slot1.sprites.length === 1 && slot1.coins === 500,
+          JSON.stringify(slot1 && { name: slot1.hollowName, sprites: slot1.sprites.length, coins: slot1.coins }));
+        check('the chosen slot holds a brand-new Hollow',
+          !!slot2 && slot2.started === false && slot2.sprites.length === 0 && slot2.coins === 215,
+          JSON.stringify(slot2 && { started: slot2.started, sprites: slot2.sprites.length, coins: slot2.coins }));
+        check('the live save is the new Hollow',
+          !!live && live.started === false && live.sprites.length === 0,
+          JSON.stringify(live && { started: live.started, sprites: live.sprites.length }));
+        check('the new slot carries no old label',
+          (localStorage.getItem('sprite-hollow.slot.label.2') || '') === '');
+        check('banked coins do not follow into the new Hollow',
+          !bank || Number(bank.coins) <= 215,
+          JSON.stringify(bank));
+        check('saves lock before the reload', localStorage.getItem('test.saves-locked') === '1');
+
+        localStorage.clear();
+      } catch (error) {
+        check('the slot harness ran without throwing', false,
+          (error && error.message) || String(error));
+      }
+      finish();
+    })();
+  </script>
+</body>
+</html>

@@ -79,7 +79,7 @@ function constellationCardHTML(progress) {
       : `${progress.total - progress.owned} to find`;
   return `<button class="constellation-card ${progress.complete ? 'is-complete' : ''} ${!completable ? 'is-uncompletable' : ''}" data-constellation="${progress.id}" title="${esc(progress.name)} · ${esc(meta.label)} · ${progress.owned}/${progress.total}">
     <span class="cc-top"><b>${esc(progress.name)}</b><span class="cc-family">${meta.icon} ${esc(meta.label)}</span></span>
-    ${completable ? `<span class="cc-bar"><i style="width:${pct}%"></i></span>` : ''}
+    ${completable ? `<span class="constellation-bar" role="progressbar" aria-label="${esc(progress.name)} progress" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.owned}"><i style="width:${pct}%"></i></span>` : ''}
     <span class="cc-meta">${progress.owned}/${progress.total} ${completable ? 'members' : 'forms seen'} · ${esc(status)}</span>
   </button>`;
 }

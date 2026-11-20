@@ -262,7 +262,7 @@ function confirmModal(title, body, confirmLabel = 'Confirm', { danger = false, c
 }
 
 function burstAt(x, y, chars = ['💛'], count = 6) {
-  if (document.body.classList.contains('reduce-motion')) return;
+  if (document.documentElement.classList.contains('reduce-motion')) return;
   const app = document.getElementById('app');
   const rect = app.getBoundingClientRect();
   for (let i = 0; i < count; i++) {
@@ -289,7 +289,7 @@ function burstOn(el, chars = ['💛'], count = 6) {
 
 /* A fluffy coat sheds a puff of soft motes when it is rubbed, fed or bathed. */
 function fluffShed(target, sprite, kind = 'rub', count = 9) {
-  if (!target || document.body.classList.contains('reduce-motion')) return;
+  if (!target || document.documentElement.classList.contains('reduce-motion')) return;
   const app = document.getElementById('app');
   if (!app) return;
   const c = typeof resolvePalette === 'function' ? resolvePalette(sprite || {}) : { light: '#f4ecff', accent: '#d9c7f2' };
@@ -473,7 +473,7 @@ function startDreamTrails(container) {
      when the window is in the background, and it stops with the stage. */
   const timer = setInterval(() => {
     if (!container.isConnected) { clearInterval(timer); return; }
-    if (document.body.classList.contains('reduce-motion') || document.visibilityState === 'hidden') return;
+    if (document.documentElement.classList.contains('reduce-motion') || document.visibilityState === 'hidden') return;
     container.querySelectorAll('.sprite-actor').forEach((actor) => {
       if (actor.classList.contains('sleeping')) return;
       const svg = actor.querySelector('svg[data-dream="1"]');
@@ -599,7 +599,7 @@ const THEME_LOADERS = {
   pulse: { name: 'Pulse', icon: '💫' },
 };
 
-const UI_PRESET_COLOURS = ['#8b7bff', '#5ad6ff', '#38bdf8', '#2dd4bf', '#4ade80', '#a3e635', '#ffd166', '#ff9a3c', '#f97362', '#ff6bc1', '#ff7ac8', '#e8e6f0'];
+const UI_PRESET_COLOURS = [BRAND.accent, '#5ad6ff', '#38bdf8', '#2dd4bf', '#4ade80', '#a3e635', BRAND.gold, '#ff9a3c', '#f97362', '#ff6bc1', '#ff7ac8', '#e8e6f0'];
 
 function themeHex(value, fallback) {
   const text = String(value || '').trim();
@@ -648,7 +648,7 @@ function setThemeVars(theme) {
   root.setProperty('--letter-spacing', font.spaced ? '0.04em' : '0em');
   document.body.dataset.glow = THEME_GLOWS[theme.glow] ? theme.glow : 'soft';
   document.body.dataset.loader = THEME_LOADERS[theme.loader] ? theme.loader : 'stars';
-  document.body.classList.toggle('reduce-motion', theme.motion === false);
+  document.body.classList.toggle('reduce-motion', theme.motion === 'calm' || theme.motion === false);
   document.body.dataset.haptics = theme.haptics === false ? 'off' : 'on';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
 }
@@ -657,7 +657,7 @@ function setThemeVars(theme) {
    element is passed in, then clean themselves up. */
 function soapBubbles(target, count = 12) {
   const el = typeof target === 'string' ? document.querySelector(target) : target;
-  if (!el || document.body.classList.contains('reduce-motion')) return;
+  if (!el || document.documentElement.classList.contains('reduce-motion')) return;
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
   for (let i = 0; i < count; i++) {
     const bubble = document.createElement('span');
@@ -687,6 +687,9 @@ function spriteTag(sprite) {
 function moodChip(sprite) {
   if (!sprite) return '';
   if (sprite.stage === 'egg') return `<span class="mood-pill">Egg</span>`;
+  if (typeof Sickness !== 'undefined' && Sickness.isSick(sprite)) {
+    return `<span class="mood-pill sick">${Sickness.info(sprite).icon} Sick</span>`;
+  }
   const m = moodOf(sprite);
   return `<span class="mood-pill">${m.icon} ${m.label}</span>`;
 }
@@ -701,7 +704,7 @@ function stageLabel(sprite) {
 function themePalette(theme) {
   const t = (typeof THEMES !== 'undefined' && THEMES[theme && theme.ui]) || (typeof THEMES !== 'undefined' ? THEMES.prism : null);
   const custom = theme && theme.custom && typeof theme.custom === 'object' ? theme.custom : {};
-  if (!t) return { bg: '#0b0a16', bg2: '#1b1740', accent: '#8b7bff', accent2: '#ff7ac8', glowKey: 'soft', loaderKey: 'stars' };
+  if (!t) return { bg: '#0b0a16', bg2: '#1b1740', accent: BRAND.accent, accent2: BRAND.accent2, glowKey: 'soft', loaderKey: 'stars' };
   return {
     bg: themeDarken(themeHex(custom.bg, t.bg), 0.02),
     bg2: themeDarken(themeHex(custom.bg2, t.bg2), 0.04),

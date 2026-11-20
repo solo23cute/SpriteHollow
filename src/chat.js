@@ -12,6 +12,11 @@ const CHAT_QUICK = [
   'Sing me something',
   'What is your favourite food?',
   'Boop',
+  'Any world days today?',
+  'What is your favourite game?',
+  'Do you have a story for me?',
+  'Happy holidays!',
+  'Are you cozy?',
 ];
 
 /* One flavour line per element, so a splice or a rare species has its own
@@ -202,8 +207,26 @@ function chatReply(s, text) {
       `If our baby gets my good looks and your patience, they’ll be unstoppable.`,
     ]);
   }
+  if (/\b(favou?rite game|best game|which game)\b/.test(t)) {
+    const favs = typeof favoriteGames === 'function' ? favoriteGames() : [];
+    const star = favs.length && typeof GAME_INFO !== 'undefined' ? GAME_INFO[favs[favs.length - 1]] : null;
+    return star
+      ? `You starred ${star.title}. I have been telling everyone, whether or not they asked.`
+      : 'You have not starred one yet. Tap the little star in a game and I will have an official favourite.';
+  }
+  if (/\b(holiday|festival|world day|national day|celebrat)\b/.test(t)) {
+    const day = typeof observancesForDate === 'function' ? observancesForDate()[0] : null;
+    if (day) return `${day.icon} ${day.name}${day.region ? ` — ${day.region}` : ''}. ${day.blurb}`;
+    return 'No world day today. The Hollow still finds reasons to celebrate, mostly snacks.';
+  }
   if (/\b(how are you|how you doing|you okay|feeling|mood)\b/.test(t)) {
     const lines = {
+      pampered: [`Pampered. Suspiciously pampered. Do not stop.`, `Every need full and a warm blanket. I am basically royalty now.`],
+      giddy: [`Giddy! My joy is doing somersaults and taking me with it.`, `I am so happy I keep forgetting what I was doing. It was snacks. It is still snacks.`],
+      cozy: [`Cozy. Warm gear, warm Hollow, warm everything.`, `I have achieved maximum blanket. This is the peak.`],
+      lonely: [`A bit lonely, honestly. You have been busy. Pat me?`, `I have been talking to Gerald the rock. He is not you.`],
+      peckish: [`Peckish. Not starving. Just thinking about snacks with my whole heart.`, `A little hungry. A small snack would be a big event.`],
+      muddy: [`Muddy. I found the one puddle in the Hollow. It found me back.`, `I am wearing the garden. A bath would be kind.`],
       radiant: [`Radiant! I’m practically vibrating. In a nice way.`, `So good. The sun is warm and you’re here.`],
       happy: [`Happy! My whole day is better now.`, `Pretty great. I found a good stick earlier.`],
       content: [`Content. Cozy. Could go for a snack, but when could I not.`, `I’m okay. The world is soft today.`],
@@ -262,7 +285,9 @@ function chatReply(s, text) {
   if (/\b(help|what can you do|how do i|tip)\b/.test(t)) {
     return 'You can feed me, pet me, give me a bath, tuck me in, play games, or talk to me. I personally recommend all of them, in that order, repeatedly.';
   }
-  if (/\b(what are you doing|what doing|doing)\b/.test(t)) {
+  if (/\b(what are you doing|what doing|doing|story|quest|errand)\b/.test(t)) {
+    const quest = typeof storyPrompt === 'function' ? storyPrompt() : '';
+    if (quest) return quest;
     return one([
       'Existing. Spectacularly.',
       'Thinking about a snack. Then I got distracted by you. Then I remembered the snack.',
@@ -345,6 +370,7 @@ function idleLine(s) {
   if (s.needs.clean < 25) return `${nameOf(s)} is leaving little dirt prints. “I found a puddle.”`;
   if (s.needs.energy < 25) return `${nameOf(s)} yawns so widely they almost fall over.`;
   if (s.needs.joy < 25) return `${nameOf(s)} is trying to get your attention by being dramatically bored.`;
+  if (typeof storyPrompt === 'function' && storyPrompt()) return `${nameOf(s)}: “${storyPrompt()}”`;
   const personal = {
     sunny: 'practices the same happy spin for no reason.',
     grump: 'sits facing away, then scoots three inches closer.',
@@ -364,6 +390,8 @@ function reactionLine(s, kind) {
   if (kind === 'pet') return one([`${name} melts into a puddle of happy.`, `${name} leans into your hand.`, `${name} purrs — the purr is mostly a rumble.`]);
   if (kind === 'bath') return one([`${name} is now 20% more sparkly.`, `${name} blows a heroic bubble.`, `${name} smells like a flower that has opinions.`]);
   if (kind === 'nap') return `${name} curls up and is out in three seconds.`;
+  if (kind === 'game') return one([`${name} wins and insists it was skill. It was mostly luck.`, `${name} does a victory lap of the whole Hollow.`]);
+  if (kind === 'chat') return one([`${name} talks with their whole body until the story is done.`, `${name} leans in, listening hard.`]);
   if (kind === 'merge') return `The nest glows. A new egg clicks into place.`;
   return '';
 }

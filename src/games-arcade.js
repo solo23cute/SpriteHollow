@@ -409,7 +409,7 @@ function openHollowDuelGame(opts = {}) {
   const shell = gameOverlayShell('duel');
   const { board } = shell;
   const active = activeSprite();
-  const out = typeof hollowSprites === 'function' ? hollowSprites() : grownSprites();
+  const out = awakeSprites();
   const fallbackHome = active && active.stage !== 'egg' && !active.retired ? active : null;
   const player = active && active.stage !== 'egg' && !active.retired && !active.atHome
     ? active
@@ -419,7 +419,7 @@ function openHollowDuelGame(opts = {}) {
     toast('Hatch a sprite first to duel.', '🥚');
     return;
   }
-  const roster = out.filter((s) => s && s.id !== player.id && s.stage !== 'egg' && !s.retired && !s.atHome);
+  const roster = out.filter((s) => s.id !== player.id);
   const brute = { id: 'bramble-brute', name: 'Bramble Brute', brute: true };
   const requested = opts.opponentId ? roster.find((s) => s.id === opts.opponentId) : null;
   let running = false;

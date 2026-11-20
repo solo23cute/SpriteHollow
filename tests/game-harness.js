@@ -50,7 +50,9 @@
       localStorage.setItem('sprite-hollow.save.v2', JSON.stringify(seeded));
       frame.src = 'index.html';
 
-      const deadline = Date.now() + 24000;
+      /* CI runs this suite several browsers wide; a cold frame boot has
+         taken over 24s under that load. A frame that never boots still fails. */
+      const deadline = Date.now() + 60000;
       let booted = false;
       let lastError = null;
       while (Date.now() < deadline) {
@@ -65,7 +67,7 @@
         }
         await sleep(100);
       }
-      if (!booted) throw new Error(lastError && lastError.message ? lastError.message : 'game did not boot within 24s');
+      if (!booted) throw new Error(lastError && lastError.message ? lastError.message : 'game did not boot within 60s');
 
       await new Promise((resolve, reject) => {
         const tag = frame.contentDocument.createElement('script');

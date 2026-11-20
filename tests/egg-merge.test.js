@@ -149,10 +149,65 @@ async function runEggMergeTest() {
       while (end < source.length && !')]};,\n'.includes(source[end])) end += 1;
       return source.slice(start, end + 1);
     };
-    const helperReadsGate = (source, name) => {
-      const definition = new RegExp(`(?:function\\s+${name}\\b|(?:const|let|var)\\s+${name}\\s*=)`).exec(source);
-      return !!definition && source.slice(definition.index, definition.index + 1600).includes('MERGE_LEVEL');
+    /* A helper counts only if its own body reads the gate. A fixed window of
+       characters after the definition would sweep up unrelated code that names
+       MERGE_LEVEL, letting a helper that returns 3 pass the check. */
+    const closingIndex = (source, open) => {
+      let depth = 0;
+      for (let i = open; i < source.length; i += 1) {
+        const ch = source[i];
+        if (ch === '"' || ch === "'" || ch === '`') {
+          i += 1;
+          while (i < source.length && source[i] !== ch) i += source[i] === '\\' ? 2 : 1;
+        } else if (ch === '(' || ch === '{' || ch === '[') depth += 1;
+        else if (ch === ')' || ch === '}' || ch === ']') {
+          depth -= 1;
+          if (depth === 0) return i;
+        }
+      }
+      return -1;
     };
+    const helperBody = (source, name) => {
+      const declaration = new RegExp(`\\b(?:function\\s+${name}|(?:const|let|var)\\s+${name}\\s*=)`).exec(source);
+      if (!declaration) return '';
+      let i = declaration.index + declaration[0].length;
+      const skipSpace = () => { while (i < source.length && /\s/.test(source[i])) i += 1; };
+      if (/function\s/.test(declaration[0])) {
+        while (i < source.length && source[i] !== '(') i += 1;
+        const close = closingIndex(source, i);
+        if (close < 0) return '';
+        i = close + 1;
+      }
+      skipSpace();
+      if (source.startsWith('function', i)) {
+        while (i < source.length && source[i] !== '(') i += 1;
+        i = closingIndex(source, i) + 1;
+        skipSpace();
+      } else if (source[i] === '(') {
+        i = closingIndex(source, i) + 1;
+        skipSpace();
+      } else if (/^[A-Za-z_$][\w$]*\s*=>/.test(source.slice(i, i + 80))) {
+        i += /^[A-Za-z_$][\w$]*/.exec(source.slice(i))[0].length;
+        skipSpace();
+      }
+      if (source.startsWith('=>', i)) { i += 2; skipSpace(); }
+      if (i >= source.length) return '';
+      if (source[i] === '{') {
+        const close = closingIndex(source, i);
+        return close < 0 ? source.slice(i) : source.slice(i, close + 1);
+      }
+      let end = i;
+      while (end < source.length && source[end] !== ';') {
+        const ch = source[end];
+        if (ch === '"' || ch === "'" || ch === '`') {
+          end += 1;
+          while (end < source.length && source[end] !== ch) end += source[end] === '\\' ? 2 : 1;
+        }
+        end += 1;
+      }
+      return source.slice(i, end);
+    };
+    const helperReadsGate = (source, name) => /\bMERGE_LEVEL\b/.test(helperBody(source, name));
     const gateCopy = (source, anchor) => {
       const expression = expressionAround(source, anchor);
       if (!expression) return `no copy reading ${JSON.stringify(anchor)}`;

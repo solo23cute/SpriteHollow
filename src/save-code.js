@@ -23,7 +23,12 @@ function saveBase64ToBytes(text) {
 }
 
 async function buildSaveCode(source = state) {
-  const raw = new TextEncoder().encode(JSON.stringify(source));
+  /* A portable code cannot depend on this device's IndexedDB, so pack the
+     actual title image even when the local save only carries its reference. */
+  const portable = typeof TitleImageStore !== 'undefined' && typeof TitleImageStore.exportSave === 'function'
+    ? await TitleImageStore.exportSave(source)
+    : source;
+  const raw = new TextEncoder().encode(JSON.stringify(portable));
   if (typeof CompressionStream === 'function') {
     try {
       const packed = await new Response(
@@ -160,7 +165,16 @@ async function applySaveCode(parsed, options = {}) {
       const live = localStorage.getItem(SAVE_KEY);
       if (live) SaveIntegrity.createRestorePoint(live, 'before save-code restore');
     }
-    localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+    if (typeof SaveJournal !== 'undefined') SaveJournal.abort();
+    /* Store the incoming image first, then write the short reference. If the
+       image store is unavailable the serializer keeps the inline data URL. */
+    if (typeof TitleImageStore !== 'undefined' && parsed.theme && parsed.theme.titleImage) {
+      try { await TitleImageStore.put(parsed.theme.titleImage); } catch (err) { /* inline fallback */ }
+    }
+    const stored = typeof saveStorageString === 'function'
+      ? saveStorageString(parsed)
+      : JSON.stringify(parsed);
+    localStorage.setItem(SAVE_KEY, stored);
   } catch (err) {
     console.error(err);
     toast('This device could not store that save.', '⚠️');

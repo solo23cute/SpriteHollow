@@ -79,8 +79,8 @@ function normalizeCustomCloth(raw) {
     id: String(s.id || uid('cloth')).replace(/[^a-zA-Z0-9_-]/g, '') || uid('cloth'),
     name: name || 'Custom outfit',
     style: CUSTOM_CLOTH_STYLES[s.style] ? s.style : 'cape',
-    primary: safeHexColor(s.primary, '#8b7bff'),
-    secondary: safeHexColor(s.secondary, '#ffd166'),
+    primary: safeHexColor(s.primary, BRAND.accent),
+    secondary: safeHexColor(s.secondary, BRAND.gold),
     pattern: CUSTOM_CLOTH_PATTERNS[s.pattern] ? s.pattern : 'plain',
     stitch: CUSTOM_CLOTH_SIZES[s.stitch] ? s.stitch : 'medium',
     createdAt: Number(s.createdAt) || Date.now(),
@@ -101,7 +101,7 @@ function normalizeLook(raw) {
     pattern: CUSTOM_CLOTH_PATTERNS[l.pattern] ? l.pattern : 'plain',
     colors: {
       primary: safeHexColor(colors.primary, '#ffb3d1'),
-      secondary: safeHexColor(colors.secondary, '#ffd166'),
+      secondary: safeHexColor(colors.secondary, BRAND.gold),
       glow: safeHexColor(colors.glow, '#bde8ff'),
       particle: safeHexColor(colors.particle, '#ffe58a'),
     },
@@ -133,7 +133,7 @@ function normalizePuffleLook(raw) {
     pattern: CUSTOM_CLOTH_PATTERNS[p.pattern] ? p.pattern : 'plain',
     colors: {
       primary: safeHexColor(colors.primary, '#ffb3d1'),
-      secondary: safeHexColor(colors.secondary, '#ffd166'),
+      secondary: safeHexColor(colors.secondary, BRAND.gold),
     },
     effects: Array.isArray(p.effects) ? p.effects.filter((e) => typeof e === 'string').slice(0, 12) : [],
     pieces: Array.isArray(p.pieces) ? p.pieces.filter((piece) => typeof piece === 'string').slice(0, 16) : [],
@@ -152,7 +152,7 @@ function normalizeWardrobeLook(raw) {
     pieces: Array.isArray(w.pieces) ? w.pieces.filter((piece) => typeof piece === 'string').slice(0, 16) : [],
     colors: {
       primary: safeHexColor(colors.primary, '#ffb3d1'),
-      secondary: safeHexColor(colors.secondary, '#ffd166'),
+      secondary: safeHexColor(colors.secondary, BRAND.gold),
       glow: safeHexColor(colors.glow, '#bde8ff'),
       particle: safeHexColor(colors.particle, '#ffe58a'),
     },
@@ -174,7 +174,7 @@ function normalizeCustomScene(raw) {
     emoji: String(s.emoji || '🌍').trim().slice(0, 4) || '🌍',
     sky: safeHexColor(s.sky, '#3b2f6b'),
     ground: safeHexColor(s.ground, '#35603d'),
-    accent: safeHexColor(s.accent, '#ffd166'),
+    accent: safeHexColor(s.accent, BRAND.gold),
     bonus: s.bonus === 0.4 || s.bonus === 0.45 ? s.bonus : 0.5,
     custom: true,
     allSprites: true,
@@ -208,7 +208,10 @@ function freshState() {
     coins: STARTING_COINS,
     sprites: [],
     activeId: null,
-    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', title: 'Sprite Hollow', tagline: 'A tiny creature sanctuary', titleBackdrop: 'theme', titleColor1: '#1b1740', titleColor2: '#0b0a16', titleAngle: 145, titleImage: '', titleDim: 45, sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true, fluff: 'soft', elementFx: 'soft', motion: 'full', musicVolume: 65, weatherVolume: 45, speciesFacades: true, summonVolume: 100, reminders: true, spriteVoice: true, coldHatch: true, summonCovers: false },
+    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', title: 'Sprite Hollow', tagline: 'A tiny creature sanctuary', titleBackdrop: 'theme', titleColor1: '#1b1740', titleColor2: '#0b0a16', titleAngle: 145, titleImage: '', titleDim: 45, frame: { mode: 'daily', a: '#ff9f43', b: '#5ce1e6', c: '#6c8bff', entry: 'sweep', loading: 'sweep', menu: 'sweep' }, sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true, fluff: 'soft', elementFx: 'soft', motion: 'full', musicVolume: 65, weatherVolume: 45, speciesFacades: true, summonVolume: 100, reminders: true, spriteVoice: true, coldHatch: true, summonCovers: false },
+    /* The Collection's rarity lens travels with the save: the tier chip and the
+       sort survive a tab change and an app restart, like the Nest's egg sort. */
+    collection: { tier: 'all', sort: 'level' },
     world: { climate: 'temperate', weather: null, eventPreset: null, badges: [] },
     wardrobe: [],
     customClothes: [],
@@ -220,7 +223,10 @@ function freshState() {
     weekly: null,
     monthly: null,
     weeklyEvents: { weekKey: null, claims: [] },
+    weeklyTreats: { week: null, claimed: [] },
+    quiz: { date: null, readyAt: 0, doneDate: null },
     waveGames: {},
+    favoriteGames: [],
     arcade: { coins: 0, bonusClaims: 0, monthKey: null, monthCoins: 0, monthClaims: [] },
     checkin: {
       last: null, streak: 0,
@@ -262,14 +268,18 @@ function freshState() {
     journal: [],
     stats: {
       pets: 0, feeds: 0, baths: 0, naps: 0, chats: 0, games: 0,
-      merges: 0, hatches: 0, earned: 0, spent: 0, bestGame: 0, bestStreak: 0,
+      merges: 0, hatches: 0, earned: 0, spent: 0, bestStreak: 0,
       checkins: 0, twins: 0, specials: 0, evolves: 0, gifts: 0, wild: 0, tucks: 0, shinies: 0, candyMorphs: 0,
       walks: 0, walkDistance: 0, bestWalk: 0, walkGifts: 0, sports: 0, sportGifts: 0,
       arcadeCoins: 0, arcadeGifts: 0, arcadeMonthGifts: 0, careGifts: 0, quests: 0, duels: 0, travels: 0,
       rubs: 0, throws: 0, catches: 0, tasksClaimed: 0, rebirths: 0,
       dailyEggs: 0, holidayGifts: 0, weekendGifts: 0, seasonEggs: 0,
+      temps: 0, medicines: 0, doctorVisits: 0, colds: 0, cured: 0,
     },
     seen: { intro: false, tour: false },
+    /* The induction tour's last open step, kept even after the sheet closes so
+       Studio can resume it. completeTour and Skip reset it to the first step. */
+    tourStep: 0,
     secretUnlocks: [],
     /* Finishes are permanent account-wide unlocks once a hatched sprite has
        carried one. Applying a finish never consumes it or its ownership. */
@@ -281,6 +291,9 @@ function freshState() {
     /* Weekly challenge: the week key and the local best only. Medals are
        derived, so nothing here can claim a score it did not earn. */
     challenge: { week: '', best: 0 },
+    /* Per-game score records: best, plays and the last run. Written by
+       Actions.finishGame, so every mini game has one. */
+    gameScores: {},
     /* First Flight: the guided first session. Only flags and the start stamp
        are stored; which step is next is always derived from the save. */
     flight: {
@@ -373,6 +386,10 @@ function normalizeSprite(raw) {
       eerie: Math.max(0, Number(s.diet?.eerie) || 0),
       wild: Math.max(0, Number(s.diet?.wild) || 0),
     },
+    cuisine: Object.keys(CUISINE_PATHS).reduce((out, key) => {
+      out[key] = Math.max(0, Number(s.cuisine?.[key]) || 0);
+      return out;
+    }, {}),
     sugar: Math.min(2, Math.max(0, Number(s.sugar) || 0)),
     rarityBoost: Math.max(0, Math.min(RARITY_BOOST_MAX, Math.floor(Number(s.rarityBoost) || 0))),
     form: EVOLUTION_FORMS[s.form] ? s.form : null,
@@ -395,6 +412,7 @@ function normalizeSprite(raw) {
       joy: clamp(Number(s.needs?.joy) ?? 70),
       clean: clamp(Number(s.needs?.clean) ?? 78),
     },
+    illness: normalizeIllness(s.illness),
     hatch: isMasterCheat ? 100 : clamp(Number(s.hatch) || 0),
     born: s.born || Date.now(),
     asleep: !!s.asleep,
@@ -466,6 +484,16 @@ function inspectStoredSave(raw) {
       message: readError && readError.message ? readError.message : 'storage access is blocked',
     });
   }
+  /* An interrupted multi-key save that could neither finish nor roll back is
+     never allowed to boot into the normal shell and overwrite its evidence. */
+  if (!arguments.length && typeof SaveJournal !== 'undefined'
+      && typeof SaveJournal.unresolved === 'function' && SaveJournal.unresolved()) {
+    return Object.assign(info, {
+      ok: false,
+      status: 'journal-unresolved',
+      message: 'A save operation was interrupted and could not be safely finished or rolled back.',
+    });
+  }
   if (!source) {
     if (arguments.length === 0 && hasBootRecoveryCopy()) {
       return Object.assign(info, {
@@ -506,6 +534,29 @@ function hydrateSave(parsed) {
        claims map so an older save loses it on the next write. */
     delete merged.constellationClaims;
     merged.theme = { ...base.theme, ...(parsed.theme || {}) };
+    /* Frame settings arrived after v2 was already in players' hands. Normalise
+       them at the same boundary as the other theme choices so an older save
+       gets the daily palette, and a hand-edited colour or motion name cannot
+       leave a frame that never paints. */
+    const savedFrame = parsed.theme && parsed.theme.frame
+      && typeof parsed.theme.frame === 'object' ? parsed.theme.frame : {};
+    const defaultFrame = base.theme.frame;
+    const frameHex = (value, fallback) => (/^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value).toLowerCase() : fallback);
+    const frameMotion = (value) => (['sweep', 'breathe', 'pulse', 'still'].includes(value) ? value : 'sweep');
+    merged.theme.frame = {
+      mode: savedFrame.mode === 'custom' ? 'custom' : 'daily',
+      a: frameHex(savedFrame.a, defaultFrame.a),
+      b: frameHex(savedFrame.b, defaultFrame.b),
+      c: frameHex(savedFrame.c, defaultFrame.c),
+      entry: frameMotion(savedFrame.entry),
+      loading: frameMotion(savedFrame.loading),
+      menu: frameMotion(savedFrame.menu),
+    };
+    const savedCollection = parsed.collection && typeof parsed.collection === 'object' ? parsed.collection : {};
+    merged.collection = {
+      tier: typeof savedCollection.tier === 'string' ? savedCollection.tier : base.collection.tier,
+      sort: savedCollection.sort === 'rarity-desc' ? 'rarity-desc' : base.collection.sort,
+    };
     merged.typeEggSort = ['cheapest', 'rarest', 'name', 'missing-first'].includes(merged.typeEggSort)
       ? merged.typeEggSort : 'cheapest';
     merged.familyClaims = typeof FamilyCompletion !== 'undefined'
@@ -556,6 +607,7 @@ function hydrateSave(parsed) {
     merged.checkin.monthClaims = Array.isArray(parsed.checkin?.monthClaims) ? parsed.checkin.monthClaims : [];
     merged.checkin.yearClaims = Array.isArray(parsed.checkin?.yearClaims) ? parsed.checkin.yearClaims : [];
     merged.seen = { ...base.seen, ...(parsed.seen || {}) };
+    merged.tourStep = Math.max(0, Math.floor(Number(parsed.tourStep) || 0));
     merged.secretUnlocks = Array.from(new Set((Array.isArray(parsed.secretUnlocks) ? parsed.secretUnlocks : [])
       .filter((k) => SECRET_SPECIES_META[k])));
     merged.codeRedeems = parsed.codeRedeems && typeof parsed.codeRedeems === 'object' ? parsed.codeRedeems : {};
@@ -564,6 +616,7 @@ function hydrateSave(parsed) {
     merged.flight = typeof FirstFlight !== 'undefined' ? FirstFlight.sanitize(parsed.flight) : Object.assign({}, base.flight);
     merged.flight2 = typeof SecondFlight !== 'undefined' ? SecondFlight.sanitize(parsed.flight2) : Object.assign({}, base.flight2);
     merged.challenge = typeof WeeklyChallenge !== 'undefined' ? WeeklyChallenge.sanitize(parsed.challenge) : Object.assign({}, base.challenge);
+    merged.gameScores = typeof GameScores !== 'undefined' ? GameScores.sanitize(parsed.gameScores) : {};
     if (!parsed.flight && parsed.started) {
       merged.flight.migrated = true;
     }
@@ -755,12 +808,21 @@ function hydrateSave(parsed) {
     };
     merged.foodUnlocks = Array.isArray(parsed.foodUnlocks) ? parsed.foodUnlocks.filter((k) => FOODS[k]?.monthly) : [];
     merged.checkin.monthCrateKey = parsed.checkin?.monthCrateKey || null;
+    const savedQuiz = parsed.quiz && typeof parsed.quiz === 'object' ? parsed.quiz : {};
+    merged.quiz = {
+      date: /^\d{4}-\d{2}-\d{2}$/.test(savedQuiz.date || '') ? savedQuiz.date : null,
+      readyAt: Math.max(0, Number(savedQuiz.readyAt) || 0),
+      doneDate: /^\d{4}-\d{2}-\d{2}$/.test(savedQuiz.doneDate || '') ? savedQuiz.doneDate : null,
+    };
     merged.weeklyEvents = {
       weekKey: parsed.weeklyEvents?.weekKey || null,
       claims: Array.isArray(parsed.weeklyEvents?.claims)
         ? Array.from(new Set(parsed.weeklyEvents.claims.filter((key) => WEEKLY_EVENT_BY_KEY[key])))
         : [],
     };
+    merged.weeklyTreats = typeof WeeklyChallenge !== 'undefined'
+      ? WeeklyChallenge.sanitizeTreat(parsed.weeklyTreats)
+      : { week: null, claimed: [] };
     const savedArcade = parsed.arcade && typeof parsed.arcade === 'object' ? parsed.arcade : {};
     merged.arcade = {
       coins: Math.max(0, Number(savedArcade.coins) || 0),
@@ -843,6 +905,13 @@ let saveTimer = null;
 let saveLocked = false;
 function lockSaves() { saveLocked = true; }
 function savesLocked() { return saveLocked; }
+
+/* The journal is synchronous and must be resolved before the live key is
+   inspected. This is the one point where an interrupted slot switch, pointer
+   write, or live overwrite is finished or rolled back. */
+if (typeof SaveJournal !== 'undefined' && typeof SaveJournal.resolveOnBoot === 'function') {
+  SaveJournal.resolveOnBoot();
+}
 
 const bootSaveInspection = inspectStoredSave();
 if (!bootSaveInspection.ok) lockSaves();
@@ -991,6 +1060,16 @@ function finishIsOwned(key) {
   return Array.isArray(state.finishUnlocks) && state.finishUnlocks.includes(key);
 }
 
+/* Local saves store a short content address for the title image when the
+   image is already in IndexedDB. While that write is pending, the data URL is
+   kept in the payload so a save can never point at an image that is not there. */
+function saveStorageString(source = state) {
+  if (typeof TitleImageStore !== 'undefined' && typeof TitleImageStore.storageString === 'function') {
+    try { return TitleImageStore.storageString(source); } catch (err) { /* fall back to inline data */ }
+  }
+  return JSON.stringify(source);
+}
+
 function saveState(immediate = false) {
   if (saveLocked) return;
   if (saveTimer) {
@@ -999,30 +1078,49 @@ function saveState(immediate = false) {
   }
   const write = () => {
     if (saveLocked) return;
-    const payload = JSON.stringify(state);
-    try {
-      /* Snapshot the save that is about to be replaced before overwriting it.
-         Hand autoBackup a lazy reader so a throttled rotation does not read,
-         parse, migrate, or validate the previous payload. */
-      if (typeof SaveIntegrity !== 'undefined') {
-        SaveIntegrity.autoBackup(() => localStorage.getItem(SAVE_KEY));
+    const payload = saveStorageString(state);
+    /* Snapshot the save that is about to be replaced before overwriting it.
+       Hand autoBackup a lazy reader so a throttled rotation does not read,
+       parse, migrate, or validate the previous payload. */
+    if (typeof SaveIntegrity !== 'undefined') {
+      SaveIntegrity.autoBackup(() => localStorage.getItem(SAVE_KEY));
+    }
+    /* Write the next alternating generation before the live key. If the page
+       dies after this and before the live key, boot finishes from the verified
+       generation; if it dies earlier, the old generation is the rollback. */
+    let journal = null;
+    if (typeof SaveJournal !== 'undefined' && typeof SaveJournal.begin === 'function') {
+      journal = SaveJournal.begin('live', { toChecksum: SaveJournal.checksum(payload) });
+      if (journal && typeof SaveJournal.writeGeneration === 'function'
+          && !SaveJournal.writeGeneration(payload)) {
+        SaveJournal.abort();
+        journal = null;
       }
+    }
+    try {
       localStorage.setItem(SAVE_KEY, payload);
-      markSaveWriteHealthy();
-      if (typeof mirrorActiveSaveSlot === 'function') mirrorActiveSaveSlot(payload);
     } catch (err) {
       /* Out of room: drop the oldest recovery copy and try once more. */
       if (typeof SaveIntegrity !== 'undefined' && SaveIntegrity.makeRoom()) {
         try {
           localStorage.setItem(SAVE_KEY, payload);
-          markSaveWriteHealthy();
-          if (typeof mirrorActiveSaveSlot === 'function') mirrorActiveSaveSlot(payload);
+        } catch (retryErr) {
+          if (journal) SaveJournal.abort();
+          setSaveBlocked('write-failed', err && err.message ? err.message : 'storage is full');
+          console.warn('Could not save', err);
           return;
-        } catch (retryErr) { /* fall through to the warning below */ }
+        }
+      } else {
+        if (journal) SaveJournal.abort();
+        setSaveBlocked('write-failed', err && err.message ? err.message : 'storage is full');
+        console.warn('Could not save', err);
+        return;
       }
-      setSaveBlocked('write-failed', err && err.message ? err.message : 'storage is full');
-      console.warn('Could not save', err);
     }
+    if (journal) SaveJournal.mark('live-written');
+    markSaveWriteHealthy();
+    if (typeof mirrorActiveSaveSlot === 'function') mirrorActiveSaveSlot(payload);
+    if (journal) SaveJournal.commit();
   };
   state.savedAt = Date.now();
   /* Every scheduled save refreshes the wallet record too, so a save that is
@@ -1082,6 +1180,20 @@ function activeSprite() {
 }
 function grownSprites() {
   return state.sprites.filter((s) => s.stage !== 'egg');
+}
+/* Every sprite out in the Hollow: not an egg, not retired, not home. The
+   Hollow roster, the duel roster and send-all-home all read this list. */
+function awakeSprites() {
+  return state.sprites.filter((s) => s && s.stage !== 'egg' && !s.retired && !s.atHome);
+}
+/* The one definition of a tuck-in, for one sprite or the whole Hollow. */
+function tuckIn(sprite, now) {
+  sprite.atHome = true;
+  sprite.homeSince = now;
+  sprite.asleep = false;
+  sprite.sleepUntil = 0;
+  sprite.sleepStart = 0;
+  sprite.sleepCycles = 0;
 }
 function isCareBearElement(key) {
   return !!(ELEMENTS[key] && ELEMENTS[key].careBearGroup);
@@ -1189,6 +1301,14 @@ function moodOf(s) {
   if (n.hunger < 14) return { key: 'starving', label: 'Starving', icon: '🍽️' };
   if (n.clean < 14) return { key: 'filthy', label: 'Grubby', icon: '🫧' };
   if (n.energy < 14) return { key: 'exhausted', label: 'Sleepy', icon: '💤' };
+  /* The warm end of the scale, then the quiet end: a cared-for sprite gets
+     names for how it *feels* about the care, not just how full it is. */
+  if (avg >= 92 && s.bond >= 55) return { key: 'pampered', label: 'Pampered', icon: '🛁' };
+  if (n.joy >= 93 && avg >= 60) return { key: 'giddy', label: 'Giddy', icon: '🤩' };
+  if (typeof warmScore === 'function' && warmScore(s) >= 2 && avg >= 55) return { key: 'cozy', label: 'Cozy', icon: '🧣' };
+  if (s.bond <= 18 && avg >= 55) return { key: 'lonely', label: 'Lonely', icon: '🫥' };
+  if (n.hunger < 35) return { key: 'peckish', label: 'Peckish', icon: '🍪' };
+  if (n.clean < 35) return { key: 'muddy', label: 'Muddy', icon: '🐾' };
   if (s.bond >= 85 && avg >= 66) return { key: 'bonded', label: 'Bonded', icon: '💖' };
   if (avg >= 78) return { key: 'radiant', label: 'Radiant', icon: '✨' };
   if (avg >= 62) return { key: 'happy', label: 'Happy', icon: '😊' };
@@ -1393,12 +1513,44 @@ function dietInfo(s) {
     ready: (s?.diet?.[key] || 0) >= EVOLUTION_AFFINITY,
   }));
 }
-function dietGainRaw(s, foodId) {
+function cuisineInfo(s) {
+  return Object.keys(CUISINE_PATHS).map((key) => ({
+    key,
+    ...CUISINE_PATHS[key],
+    points: Math.max(0, Number(s?.cuisine?.[key]) || 0),
+    need: EVOLUTION_AFFINITY,
+    ready: (Number(s?.cuisine?.[key]) || 0) >= EVOLUTION_AFFINITY,
+  }));
+}
+function isFavoriteFood(s, foodId) {
+  const traits = typeof BREED_TRAITS !== 'undefined' ? BREED_TRAITS[s?.breed] : null;
+  const formFavorite = s?.form ? EVOLUTION_FORMS[s.form]?.favorite : null;
+  return !!((traits && traits.favorite === foodId) || formFavorite === foodId);
+}
+function dietGainRaw(s, foodId, bonus = 0) {
   const diet = FOOD_DIET[foodId];
   if (!s || !diet) return null;
+  s.diet = s.diet || {};
   const before = s.diet[diet.path] || 0;
-  s.diet[diet.path] = before + diet.gain;
-  return { path: diet.path, before, after: s.diet[diet.path] };
+  const gain = Math.max(1, Number(diet.gain) || 1) + bonus;
+  s.diet[diet.path] = before + gain;
+  return { path: diet.path, before, after: s.diet[diet.path], gain };
+}
+function cuisineGainRaw(s, foodId, bonus = 0) {
+  const food = FOODS[foodId];
+  const region = food && food.region;
+  if (!s || !region || !CUISINE_PATHS[region]) return null;
+  s.cuisine = s.cuisine || {};
+  const before = Math.max(0, Number(s.cuisine[region]) || 0);
+  const gain = Math.max(1, Number(food.cuisine) || 1) + bonus;
+  s.cuisine[region] = before + gain;
+  return { region, before, after: s.cuisine[region], gain };
+}
+function announceEvolutionReady(s, diet, cuisine) {
+  if (!s || s.form || s.level < EVOLUTION_LEVEL) return;
+  const dietReady = diet && diet.before < EVOLUTION_AFFINITY && diet.after >= EVOLUTION_AFFINITY;
+  const cuisineReady = cuisine && cuisine.before < EVOLUTION_AFFINITY && cuisine.after >= EVOLUTION_AFFINITY;
+  if (dietReady || cuisineReady) toast(`${displayName(s)} is ready to evolve! Check their details.`, '🧬');
 }
 function snackCount(key) {
   return Math.max(0, Number(state.inventory?.snacks?.[key]) || 0);
@@ -1485,6 +1637,58 @@ function giftReady() {
 }
 
 /* ---------------- check-in & calendar periods ---------------- */
+/* The type quiz is a small standalone event: it appears every other local
+   calendar day, at one random morning-to-night time chosen when that day first
+   opens. The ready time is saved, so a reload cannot reroll it. */
+function quizDaySerial(date = new Date()) {
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+}
+function isQuizDay(date = new Date()) {
+  return Math.abs(quizDaySerial(date)) % 2 === 0;
+}
+function nextQuizDay(date = new Date()) {
+  for (let offset = 1; offset <= 2; offset += 1) {
+    const candidate = new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset);
+    if (isQuizDay(candidate)) return candidate;
+  }
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 2);
+}
+function ensureQuizPeriods() {
+  if (!state.quiz || typeof state.quiz !== 'object') {
+    state.quiz = { date: null, readyAt: 0, doneDate: null };
+  }
+  const today = dayKey();
+  if (isQuizDay() && state.quiz.date !== today) {
+    const startMinute = 8 * 60;
+    const endMinute = 22 * 60;
+    const minute = startMinute + Math.floor(Math.random() * (endMinute - startMinute));
+    const ready = new Date();
+    ready.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
+    state.quiz = {
+      date: today,
+      readyAt: ready.getTime(),
+      doneDate: state.quiz.doneDate || null,
+    };
+    saveState();
+  }
+  return state.quiz;
+}
+function quizStatus(now = Date.now()) {
+  const today = dayKey();
+  const eligible = isQuizDay();
+  const quiz = ensureQuizPeriods();
+  const scheduled = eligible && quiz.date === today;
+  const done = scheduled && quiz.doneDate === today;
+  return {
+    eligible,
+    scheduled,
+    done,
+    ready: scheduled && !done && now >= quiz.readyAt,
+    readyAt: scheduled ? quiz.readyAt : 0,
+    date: quiz.date,
+    next: nextQuizDay().getTime(),
+  };
+}
 function ensureCheckinPeriods() {
   const c = state.checkin;
   const today = dayKey();
@@ -1660,8 +1864,32 @@ function ensureQuests() {
     saveState();
   }
 }
+/* The arcade's favourites are a plain list of game keys. A key is dropped when
+   the game no longer exists, so a removed mini game cannot leave a dead star. */
+function favoriteGames() {
+  return (Array.isArray(state.favoriteGames) ? state.favoriteGames : [])
+    .filter((kind) => typeof GAME_INFO === 'undefined' || GAME_INFO[kind]);
+}
+
+function isFavoriteGame(kind) {
+  return favoriteGames().includes(kind);
+}
+
+function toggleFavoriteGame(kind) {
+  if (typeof GAME_INFO !== 'undefined' && !GAME_INFO[kind]) return { ok: false, reason: 'missing' };
+  const list = favoriteGames();
+  const on = !list.includes(kind);
+  state.favoriteGames = on ? [...list, kind] : list.filter((key) => key !== kind);
+  commit('favoriteGames', { kind, on });
+  return { ok: true, on, count: state.favoriteGames.length };
+}
+
 function bump(stat, n = 1) {
   if (typeof biomeQuestNote === 'function' && (stat === 'games' || stat === 'pets' || stat === 'feeds' || stat === 'baths' || stat === 'rubs')) biomeQuestNote(stat === 'games' ? 'game' : 'care');
+  /* Stories watch the same counters the daily tasks do: one care action can
+     advance the running story and, when nothing is running, start a new one. */
+  if (typeof storyNote === 'function') storyNote(stat);
+  if (typeof maybeStartStory === 'function') maybeStartStory();
   ensureDaily();
   ensureQuests();
   state.daily.counters[stat] = (state.daily.counters[stat] || 0) + n;
@@ -1720,7 +1948,6 @@ function weeklyEventMissingCrates(event = activeWeeklyEvent()) {
   for (let i = 0; i < index; i++) {
     if (!claims.includes(WEEKLY_EVENTS[i].key)) count += 1;
   }
-  if (state.checkin?.monthCrateKey !== monthKey()) count += 1;
   return count;
 }
 
@@ -2039,6 +2266,7 @@ function makeSprite(opts = {}) {
     shiny: !!(opts.shiny || ELEMENTS[element]?.alwaysShiny),
     size: SIZES[opts.size] ? opts.size : rollSize(),
     diet: opts.diet || { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+    cuisine: opts.cuisine || {},
     sugar: 0,
     rarityBoost: Math.max(0, Math.min(RARITY_BOOST_MAX, Math.floor(Number(opts.rarityBoost) || 0))),
     form: EVOLUTION_FORMS[opts.form] ? opts.form : null,
@@ -2050,6 +2278,7 @@ function makeSprite(opts = {}) {
     bond: opts.bond ?? 0,
     gen: opts.gen || 0,
     needs: opts.needs || { hunger: 68, energy: 72, joy: 70, clean: 78 },
+    illness: null,
     hatch: opts.hatch ?? 0,
     born: opts.born || Date.now(),
     asleep: false,
@@ -2259,6 +2488,10 @@ function hatchEggRaw(s) {
 }
 
 /* ---------------- actions ---------------- */
+/* The last Send all home, kept out of the save: it is a one-tap undo, not a
+   setting, and a reload should not be able to replay it. */
+let lastSendHome = null;
+
 const Actions = {
   startGame(element, breed) {
     state.started = true;
@@ -2435,25 +2668,23 @@ const Actions = {
     if (food.bond) addBondRaw(s, food.bond);
     addBondRaw(s, 1.2);
     addXpRaw(s, food.xp || 4);
-    const diet = dietGainRaw(s, foodId);
+    const loved = isFavoriteFood(s, foodId);
+    const diet = dietGainRaw(s, foodId, loved ? 1 : 0);
+    const cuisine = cuisineGainRaw(s, foodId, loved ? 1 : 0);
     const candy = candyMorphRaw(s, foodId);
     bump('feeds');
     state.stats.feeds += 1;
     Sfx.eat();
     if (food.clean && food.clean < 0) toast('A little messy, but worth it.', '🍲');
-    const traits = typeof BREED_TRAITS !== 'undefined' ? BREED_TRAITS[s.breed] : null;
-    const loved = !!(traits && traits.favorite === foodId);
     if (loved) {
       s.needs.joy = clamp(s.needs.joy + 8);
       addBondRaw(s, 3);
       addXpRaw(s, 6);
       toast(`${displayName(s)} loves ${food.name}!`, '💛');
     }
-    if (diet && diet.before < EVOLUTION_AFFINITY && diet.after >= EVOLUTION_AFFINITY && s.level >= EVOLUTION_LEVEL && !s.form) {
-      toast(`${displayName(s)} is ready to evolve! Check their details.`, '🧬');
-    }
+    announceEvolutionReady(s, diet, cuisine);
     commit('feed', { spriteId: id, foodId });
-    return { ok: true, food, diet, candy, loved };
+    return { ok: true, food, diet, cuisine, candy, loved };
   },
 
   buyFoodStock(foodId) {
@@ -2502,16 +2733,22 @@ const Actions = {
     addBondRaw(s, 1.2);
     addXpRaw(s, (food.xp || 4) * (fx.xp || 1));
     const stageBoost = food.stageBoost ? stageFeastRaw(s) : null;
-    const diet = dietGainRaw(s, foodId);
+    const loved = isFavoriteFood(s, foodId);
+    const diet = dietGainRaw(s, foodId, loved ? 1 : 0);
+    const cuisine = cuisineGainRaw(s, foodId, loved ? 1 : 0);
     const candy = candyMorphRaw(s, foodId);
     bump('feeds');
     state.stats.feeds += 1;
     Sfx.eat();
-    if (diet && diet.before < EVOLUTION_AFFINITY && diet.after >= EVOLUTION_AFFINITY && s.level >= EVOLUTION_LEVEL && !s.form) {
-      toast(`${displayName(s)} is ready to evolve! Check their details.`, '🧬');
+    if (loved) {
+      s.needs.joy = clamp(s.needs.joy + 8);
+      addBondRaw(s, 3);
+      addXpRaw(s, 6);
+      toast(`${displayName(s)} loves ${food.name}!`, '💛');
     }
+    announceEvolutionReady(s, diet, cuisine);
     commit('feedStock', { spriteId: id, foodId });
-    return { ok: true, food, diet, candy, stageBoost };
+    return { ok: true, food, diet, cuisine, candy, stageBoost, loved };
   },
 
   feedSnack(id, snackId) {
@@ -2536,16 +2773,22 @@ const Actions = {
     if (snack.bond) addBondRaw(s, snack.bond);
     addBondRaw(s, 1.2);
     addXpRaw(s, (snack.xp || 6) * (fx.snackXp || 1));
-    const diet = dietGainRaw(s, snackId);
+    const loved = isFavoriteFood(s, snackId);
+    const diet = dietGainRaw(s, snackId, loved ? 1 : 0);
+    const cuisine = cuisineGainRaw(s, snackId, loved ? 1 : 0);
     const candy = candyMorphRaw(s, snackId);
     bump('feeds');
     state.stats.feeds += 1;
     Sfx.eat();
-    if (diet && diet.before < EVOLUTION_AFFINITY && diet.after >= EVOLUTION_AFFINITY && s.level >= EVOLUTION_LEVEL && !s.form) {
-      toast(`${displayName(s)} is ready to evolve! Check their details.`, '🧬');
+    if (loved) {
+      s.needs.joy = clamp(s.needs.joy + 8);
+      addBondRaw(s, 3);
+      addXpRaw(s, 6);
+      toast(`${displayName(s)} loves ${snack.name}!`, '💛');
     }
+    announceEvolutionReady(s, diet, cuisine);
     commit('feedSnack', { spriteId: id, snackId });
-    return { ok: true, snack, diet, candy };
+    return { ok: true, snack, diet, cuisine, candy, loved };
   },
 
   bathe(id) {
@@ -2702,22 +2945,36 @@ const Actions = {
     return { coins };
   },
 
-  finishGame({ game = 'catch', score = 0, coins = 0, xp = 0, joy = 12 } = {}) {
+  finishGame({ game = 'catch', score = 0, coins = 0, xp = 0, joy = 12, foodKeys = [], distinctFoods = false } = {}) {
     const s = activeSprite();
     const reward = gameCoinPayout(coins);
-    const payout = reward.payout;
-    const boostedXp = Math.max(120, (Number(xp) || 25) * 4);
+    /* The biweekly challenge event only touches the challenge's own game. */
+    const biweekly = typeof WeeklyChallenge !== 'undefined' ? WeeklyChallenge.eventFor(Date.now()) : null;
+    const liveEvent = biweekly && biweekly.game === game ? biweekly : null;
+    /* The live fortnight is the one boost applied after the cap, and only for
+       the challenge's own game; the reward copy and the result preview say so. */
+    const payout = Math.round(reward.payout * (liveEvent ? liveEvent.coinBoost : 1));
+    const boostedXp = Math.round(Math.max(120, (Number(xp) || 25) * 4) * (liveEvent ? liveEvent.xpBoost : 1));
     if (s) {
       s.needs.joy = clamp(s.needs.joy + joy + 8);
       s.needs.energy = clamp(s.needs.energy - 2);
-      addBondRaw(s, 10);
+      addBondRaw(s, 10 + (liveEvent ? liveEvent.bondBonus : 0));
       awardXpWithPartner(s, boostedXp);
     }
     addCoinsRaw(payout);
     state.stats.games += 1;
-    state.stats.bestGame = Math.max(state.stats.bestGame || 0, score);
+    /* One record per game, so the shell can show a best while you play and the
+       result card can name a new one. */
+    const scoreRecord = typeof GameScores !== 'undefined'
+      ? GameScores.record(state, game, score)
+      : { best: Math.max(0, Math.floor(Number(score) || 0)), previous: 0, isBest: false, plays: 1, last: 0 };
     /* The weekly challenge only listens to its own game, and only raises its
        best inside the current week. */
+    /* A new record pays once, capped, so the number is worth chasing without
+       making practice runs a coin printer. */
+    const bestBonus = scoreRecord.isBest && typeof GameScores !== 'undefined'
+      ? GameScores.bonus(scoreRecord.last) : 0;
+    if (bestBonus) addCoinsRaw(bestBonus);
     if (typeof WeeklyChallenge !== 'undefined') {
       const weekly = WeeklyChallenge.progressFromSave(state);
       if (weekly.game === game) {
@@ -2731,11 +2988,29 @@ const Actions = {
     const availableFoods = typeof unlockedFoodKeys === 'function' ? unlockedFoodKeys() : (typeof FOOD_KEYS !== 'undefined' ? FOOD_KEYS : []);
     if (availableFoods.length) {
       const foodCount = 2 + (chance(0.5) ? 1 : 0);
+      const foodPool = distinctFoods ? availableFoods.slice() : null;
       for (let i = 0; i < foodCount; i++) {
-        const fk = pick(availableFoods);
+        /* Card Duel asks for a distinct set so two picks cannot land on the
+           same pantry food. Other games keep their existing random payout. */
+        const fk = distinctFoods
+          ? (foodPool.length ? foodPool.splice(Math.floor(Math.random() * foodPool.length), 1)[0] : null)
+          : pick(availableFoods);
         if (fk) {
           addFoodRaw(fk, 1);
           pantryFoods.push(fk);
+        }
+      }
+    }
+
+    /* A recipe game can name the exact foods it made. Keep them unique and
+       only accept keys that still exist, so an old save cannot add junk. */
+    const recipeFoods = [];
+    if (Array.isArray(foodKeys) && typeof FOODS !== 'undefined') {
+      for (const key of [...new Set(foodKeys)]) {
+        if (FOODS[key]) {
+          addFoodRaw(key, 1);
+          pantryFoods.push(key);
+          recipeFoods.push(key);
         }
       }
     }
@@ -2761,7 +3036,7 @@ const Actions = {
       arcade = { coins: payout, lifetime: a.coins, monthCoins: a.monthCoins, nextBonusAt: arcadeNextBonusAt(a) };
     }
     bump('games');
-    commit('game', { game, score, rarityBonus: reward.rarityBonus, arcade, careGift: !!careGift, feasts: 1, foods: pantryFoods, snacks });
+    commit('game', { game, score, rarityBonus: reward.rarityBonus, arcade, careGift: !!careGift, feasts: 1, foods: pantryFoods, recipeFoods, snacks, bestBonus });
     return {
       sprite: s,
       coins: payout,
@@ -2771,8 +3046,14 @@ const Actions = {
       careGift,
       feasts: 1,
       foods: pantryFoods,
+      recipeFoods,
       snacks,
       xp: boostedXp,
+      score: scoreRecord.last,
+      bestScore: scoreRecord.best,
+      newBest: scoreRecord.isBest,
+      bestBonus,
+      event: liveEvent ? liveEvent.key : null,
     };
   },
 
@@ -2834,7 +3115,14 @@ const Actions = {
     state.stats.walkDistance = (Number(state.stats.walkDistance) || 0) + steps;
     state.stats.bestWalk = Math.max(Number(state.stats.bestWalk) || 0, steps);
     state.stats.games = (state.stats.games || 0) + 1;
-    state.stats.bestGame = Math.max(Number(state.stats.bestGame) || 0, score);
+    /* Trails are scored on the same table too, keyed by their route. */
+    const walkRecord = typeof GameScores !== 'undefined'
+      ? GameScores.record(state, route, score || steps)
+      : { best: Math.max(0, Math.floor(Number(score) || 0)), isBest: false };
+    /* A trail best pays the same record bonus the arcade pays. */
+    const bestBonus = walkRecord.isBest && typeof GameScores !== 'undefined'
+      ? GameScores.bonus(score || steps) : 0;
+    if (bestBonus) addCoinsRaw(bestBonus);
     bump('walks');
     bump('games');
     const every = typeof WALK_GIFT_EVERY === 'number' ? WALK_GIFT_EVERY : 3;
@@ -2855,6 +3143,10 @@ const Actions = {
     return {
       ok: true, sprite: s, coins: payout, xp: trailXp, bond: bondGain,
       distance: steps, walks, foodKey, gift, unlocked, leveled: ups, rarityBonus: reward.rarityBonus, careGift, trail,
+      score: Math.max(0, Math.floor(Number(score) || steps)),
+      bestScore: walkRecord.best,
+      newBest: walkRecord.isBest,
+      bestBonus,
     };
   },
 
@@ -2876,8 +3168,15 @@ const Actions = {
     addCoinsRaw(payout);
     const sports = (Number(state.stats.sports) || 0) + 1;
     state.stats.sports = sports;
-    state.stats.bestGame = Math.max(Number(state.stats.bestGame) || 0, score);
     state.stats.games = (state.stats.games || 0) + 1;
+    /* Sports are scored on the same table as the arcade games. */
+    const sportRecord = typeof GameScores !== 'undefined'
+      ? GameScores.record(state, game, score)
+      : { best: Math.max(0, Math.floor(Number(score) || 0)), isBest: false };
+    /* A sport best pays the same record bonus the arcade pays. */
+    const bestBonus = sportRecord.isBest && typeof GameScores !== 'undefined'
+      ? GameScores.bonus(score) : 0;
+    if (bestBonus) addCoinsRaw(bestBonus);
     const foodChance = Math.max(0, Math.min(1, Number(info.foodChance) || 1));
     const foodKey = chance(foodChance) ? pick(unlockedFoodKeys()) : null;
     if (foodKey) addFoodRaw(foodKey, 1);
@@ -2898,7 +3197,21 @@ const Actions = {
     return {
       ok: true, sprite: s, coins: payout, xp: sportXp, bond: bondGain,
       foodKey, gift, sports, leveled: ups, rarityBonus: reward.rarityBonus, careGift,
+      score: Math.max(0, Math.floor(Number(score) || 0)),
+      bestScore: sportRecord.best,
+      newBest: sportRecord.isBest,
+      bestBonus,
     };
+  },
+
+  /* A duel ends with a score like every other game, but its line already pays
+     coins and season charges; the table entry is display only, so this records
+     the best without paying a record bonus. */
+  recordDuel(score = 0) {
+    if (typeof GameScores === 'undefined') return { ok: false, reason: 'scores' };
+    const record = GameScores.record(state, 'duel', score);
+    commit('game', { game: 'duel', score: record.last });
+    return { ok: true, best: record.best, isBest: record.isBest };
   },
 
   claimArcadeBonus() {
@@ -3022,9 +3335,21 @@ const Actions = {
       return { ok: false, reason: 'coins' };
     }
     addCoinsRaw(-tier.price);
-    const egg = tier.id === 'mythic'
-      ? rollEgg(tierId, { element: rollMythicEggElement(), eggLabel: 'Mythic Egg' })
-      : rollEgg(tierId);
+    let rollOptions = null;
+    if (tier.id === 'mythic') {
+      rollOptions = { element: rollMythicEggElement(), eggLabel: 'Mythic Egg' };
+    } else if (tier.id === 'puffle') {
+      rollOptions = { element: rollPuffleEggElement(), eggLabel: 'Puffle Egg' };
+    } else if (tier.id === 'monthly') {
+      const element = rollMonthlyEggElement();
+      const rank = RARITY_TIER_ORDER.indexOf(typeEggRarity(element));
+      rollOptions = {
+        element,
+        eggLabel: 'Monthly Challenge Egg',
+        rarityBoost: Math.max(0, RARITY_TIER_ORDER.indexOf('rare') - rank),
+      };
+    }
+    const egg = rollOptions ? rollEgg(tierId, rollOptions) : rollEgg(tierId);
     state.sprites.push(egg);
     commit('buyEgg', { spriteId: egg.id });
     return { ok: true, egg, price: tier.price };
@@ -3415,13 +3740,13 @@ const Actions = {
     };
   },
 
-  claimWeeklyEvent() {
+  claimWeeklyEvent(secretKey = '') {
     const event = activeWeeklyEvent();
     if (!event) return { ok: false, reason: 'event' };
     const weekly = ensureWeeklyEvents();
     if (weekly.claims.includes(event.key)) return { ok: false, reason: 'claimed', event };
     const reward = event.reward || {};
-    const result = { ok: true, event, coins: reward.coins || 0, snacks: [], foods: [], vault: [], crates: 0, monthly: null };
+    const result = { ok: true, event, coins: reward.coins || 0, snacks: [], foods: [], vault: [], crates: 0, monthly: null, fridayCrate: false, secret: null };
     if (reward.kind === 'vault') {
       const missing = weeklyEventMissingVaultKeys();
       missing.forEach((key) => {
@@ -3439,8 +3764,31 @@ const Actions = {
         addSnackRaw(snack, 1);
         result.snacks.push(snack);
       });
+    } else if (reward.kind === 'friday-crate') {
       const c = ensureCheckinPeriods();
-      if (c.monthCrateKey !== monthKey()) {
+      const month = monthKey();
+      const monthlyDue = c.monthCrateKey !== month;
+      const unlocked = Array.isArray(state.secretUnlocks) ? state.secretUnlocks : [];
+      const locked = SECRET_SPECIES.filter((key) => !unlocked.includes(key));
+      /* The first Friday crate opened each month carries the free Vault
+         choice. Validate the pick before granting anything so a stale or
+         forged key cannot consume the crate without a secret. When every
+         secret is home the crate claims normally with an empty key. */
+      if (monthlyDue && locked.length) {
+        if (!secretKey) return { ok: false, reason: 'secret', event };
+        if (!SECRET_SPECIES.includes(secretKey) || unlocked.includes(secretKey)) {
+          return { ok: false, reason: 'secret', event };
+        }
+      }
+      result.fridayCrate = true;
+      result.crates = 1;
+      for (let i = 0; i < 2; i += 1) {
+        const key = pick(unlockedFoodKeys());
+        if (!key) break;
+        addFoodRaw(key, 1);
+        result.foods.push(key);
+      }
+      if (monthlyDue) {
         const coins = 100 + Math.min(50, (c.monthDays || 0) * 5);
         const lockedFoods = MONTHLY_FOOD_KEYS.filter((key) => !(state.foodUnlocks || []).includes(key));
         const newFood = lockedFoods[0] || null;
@@ -3450,14 +3798,20 @@ const Actions = {
           addFoodRaw(newFood, 2);
         }
         const bundle = [];
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 3; i += 1) {
           const key = pick(unlockedFoodKeys());
+          if (!key) break;
           bundle.push(key);
           addFoodRaw(key, 1);
         }
-        c.monthCrateKey = monthKey();
+        const secret = secretKey ? unlockSecretRaw(secretKey) : null;
+        if (secret) {
+          result.secret = secret;
+          result.vault.push(secret);
+        }
+        c.monthCrateKey = month;
         state.stats.monthCrates = (state.stats.monthCrates || 0) + 1;
-        result.monthly = { coins, newFood, bundle };
+        result.monthly = { coins, newFood, bundle, secret: secretKey || null };
         result.coins += coins;
       }
     } else if (reward.foodCats?.length) {
@@ -3476,35 +3830,57 @@ const Actions = {
     addCoinsRaw(result.coins);
     weekly.claims.push(event.key);
     state.stats.weeklyEventClaims = (state.stats.weeklyEventClaims || 0) + 1;
-    commit('weekly-event', { event: event.key, coins: result.coins, vault: result.vault.length, foods: result.foods.length, crates: result.crates });
+    commit('weekly-event', {
+      event: event.key,
+      coins: result.coins,
+      vault: result.vault.length,
+      foods: result.foods.length,
+      crates: result.crates,
+      fridayCrate: result.fridayCrate,
+      monthly: !!result.monthly,
+      secret: result.secret ? result.secret.element : null,
+    });
     return result;
   },
 
-  claimMonthly() {
-    const c = ensureCheckinPeriods();
-    const month = monthKey();
-    if (c.monthCrateKey === month) return { ok: false, reason: 'claimed' };
-    const coins = 100 + Math.min(50, (c.monthDays || 0) * 5);
-    addCoinsRaw(coins);
-    const lockedFoods = MONTHLY_FOOD_KEYS.filter((k) => !(state.foodUnlocks || []).includes(k));
-    const newFood = lockedFoods[0] || null;
-    if (newFood) {
-      state.foodUnlocks = state.foodUnlocks || [];
-      state.foodUnlocks.push(newFood);
-      addFoodRaw(newFood, 2);
-    }
-    const pool = unlockedFoodKeys();
-    const bundle = [];
-    for (let i = 0; i < 3; i++) {
-      const key = pick(pool);
-      bundle.push(key);
-      addFoodRaw(key, 1);
-    }
-    c.monthCrateKey = month;
-    state.stats.monthCrates = (state.stats.monthCrates || 0) + 1;
-    Sfx.coin();
-    commit('monthly', { coins, newFood });
-    return { ok: true, coins, newFood, bundle };
+  /* The Friday event owns the crate and the monthly secret choice. */
+  claimFridayCrate(secretKey = '') {
+    return Actions.claimWeeklyEvent(secretKey);
+  },
+
+  claimWeeklyTreat(now = Date.now()) {
+    if (typeof WeeklyChallenge === 'undefined') return { ok: false, reason: 'unavailable' };
+    const info = WeeklyChallenge.treatProgressFromSave(state, now);
+    if (!info.week.active) return { ok: false, reason: 'inactive', info };
+    if (info.claimed) return { ok: false, reason: 'claimed', info };
+    if (!info.key || !info.food) return { ok: false, reason: 'food', info };
+    const date = new Date(Number(now) || 0);
+    const today = dayKey(date);
+    const record = WeeklyChallenge.sanitizeTreat(state.weeklyTreats);
+    const claimed = record.week === info.week.key ? record.claimed : [];
+    addFoodRaw(info.key, 1);
+    state.weeklyTreats = {
+      week: info.week.key,
+      claimed: Array.from(new Set([...claimed, today])).slice(0, 7),
+    };
+    commit('weeklyTreat', { food: info.key, day: today, week: info.week.key, favorite: info.favorite });
+    return {
+      ok: true,
+      key: info.key,
+      food: info.food,
+      favorite: info.favorite,
+      spriteName: info.spriteName,
+      day: info.day,
+      week: info.week,
+    };
+  },
+
+  finishQuiz() {
+    const status = quizStatus();
+    if (!status.ready) return { ok: false, reason: status.done ? 'done' : 'locked' };
+    state.quiz.doneDate = dayKey();
+    commit('quiz', { date: state.quiz.date });
+    return { ok: true, date: state.quiz.date };
   },
 
   claimWeekendGift() {
@@ -3605,7 +3981,11 @@ const Actions = {
     if (!s || s.stage === 'egg' || !form) return { ok: false, reason: 'missing' };
     if (s.form) return { ok: false, reason: 'already' };
     if (s.level < EVOLUTION_LEVEL) return { ok: false, reason: 'level' };
-    if ((s.diet?.[form.diet] || 0) < EVOLUTION_AFFINITY) return { ok: false, reason: 'diet' };
+    if (form.cuisine) {
+      if ((s.cuisine?.[form.cuisine] || 0) < EVOLUTION_AFFINITY) return { ok: false, reason: 'cuisine' };
+    } else if ((s.diet?.[form.diet] || 0) < EVOLUTION_AFFINITY) {
+      return { ok: false, reason: 'diet' };
+    }
     s.form = form.id;
     s.size = form.size;
     s.evolvedAt = Date.now();
@@ -3782,8 +4162,8 @@ const Actions = {
       name,
       style: CUSTOM_CLOTH_STYLES[data.style] ? data.style : 'cape',
       pattern: CUSTOM_CLOTH_PATTERNS[data.pattern] ? data.pattern : 'plain',
-      primary: safeHexColor(data.primary, '#8b7bff'),
-      secondary: safeHexColor(data.secondary, '#ffd166'),
+      primary: safeHexColor(data.primary, BRAND.accent),
+      secondary: safeHexColor(data.secondary, BRAND.gold),
       stitch: 'medium',
     };
     let cloth = null;
@@ -4038,6 +4418,14 @@ const Actions = {
         && String(patch.titleImage || '').length > SaveIntegrity.titleImageLimit().maxStoredChars) {
       return { ok: false, reason: 'title-image-too-large' };
     }
+    /* Start the content-addressed write immediately. Studio awaits the same
+       promise before committing, and every other caller still falls back to
+       the inline data URL if IndexedDB cannot take it. */
+    if (patch && typeof patch.titleImage === 'string'
+        && typeof TitleImageStore !== 'undefined' && typeof TitleImageStore.put === 'function'
+        && TitleImageStore.isDataUrl(patch.titleImage)) {
+      try { TitleImageStore.put(patch.titleImage).catch(() => null); } catch (err) { /* inline fallback */ }
+    }
     const previousScene = state.theme && state.theme.scene;
     let travelled = false;
     state.theme = { ...state.theme, ...patch };
@@ -4097,18 +4485,50 @@ const Actions = {
     const s = findSprite(id);
     if (!s || s.stage === 'egg' || s.retired) return { ok: false, reason: 'missing' };
     if (s.atHome) return { ok: false, reason: 'home' };
-    s.atHome = true;
-    s.homeSince = Date.now();
-    s.asleep = false;
-    s.sleepUntil = 0;
-    s.sleepStart = 0;
-    s.sleepCycles = 0;
-    if (state.activeId === id) {
-      const next = state.sprites.find((x) => x.id !== id && x.stage !== 'egg' && !x.retired && !x.atHome);
-      state.activeId = next ? next.id : null;
-    }
+    tuckIn(s, Date.now());
+    if (state.activeId === id) state.activeId = awakeSprites()[0]?.id || null;
     commit('sentHome', { spriteId: id });
     return { ok: true };
+  },
+
+  /* The whole Hollow at once: every awake sprite goes home in one commit, and
+     the active slot moves to whatever is left awake (or clears). */
+  sendAllHome() {
+    const awake = awakeSprites();
+    if (!awake.length) return { ok: true, sent: 0, skipped: state.sprites.length };
+    /* Remembered so one mis-tap can be taken back; only the last send. */
+    lastSendHome = { ids: awake.map((s) => s.id), activeId: state.activeId };
+    const now = Date.now();
+    awake.forEach((s) => tuckIn(s, now));
+    if (state.activeId && awake.some((s) => s.id === state.activeId)) {
+      state.activeId = awakeSprites()[0]?.id || null;
+    }
+    commit('sentHome', { spriteId: null, all: true, count: awake.length });
+    return { ok: true, sent: awake.length, skipped: state.sprites.length - awake.length };
+  },
+
+  canUndoSendAllHome() {
+    return !!lastSendHome;
+  },
+
+  /* Puts the last batch back out, without restarting their timers or paying
+     anything: exactly the sprites the send moved, and the slot they held. */
+  undoSendAllHome() {
+    const token = lastSendHome;
+    if (!token) return { ok: false, reason: 'none' };
+    lastSendHome = null;
+    const restored = [];
+    token.ids.forEach((id) => {
+      const s = findSprite(id);
+      if (!s || !s.atHome) return;
+      s.atHome = false;
+      s.homeSince = 0;
+      restored.push(id);
+    });
+    if (!restored.length) return { ok: false, reason: 'moved' };
+    if (token.activeId && findSprite(token.activeId)) state.activeId = token.activeId;
+    commit('sentHome', { spriteId: state.activeId || null, undo: true, count: restored.length });
+    return { ok: true, restored: restored.length, activeId: state.activeId };
   },
 
   callBack(id) {
@@ -4576,7 +4996,7 @@ const Actions = {
   },
 
   setSeason(key) {
-    const season = key && SEASONS[key] ? key : null;
+    const season = key === 'off' ? 'off' : (key && SEASONS[key] ? key : null);
     state.world = { ...(state.world || {}), season };
     commit('world', { season });
     return { ok: true, season };
@@ -4666,8 +5086,24 @@ const Actions = {
     return found;
   },
 
+  setTourStep(index) {
+    const step = Math.max(0, Math.floor(Number(index) || 0));
+    if (state.tourStep === step) return step;
+    state.tourStep = step;
+    commit('tourStep', { step });
+    return step;
+  },
+
+  clearTourStep() {
+    if (!state.tourStep) return 0;
+    state.tourStep = 0;
+    commit('tourStep', { step: 0 });
+    return 0;
+  },
+
   completeTour() {
     if (!state.seen.tour) state.seen.tour = true;
+    state.tourStep = 0;
     const guide = unlockSecret('hollowguide');
     checkProgressSecrets();
     commit('tour', { spriteId: guide?.id || null });
@@ -4733,7 +5169,8 @@ const Actions = {
     fresh.coins = banked;
     state.coins = banked;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(fresh));
+      if (typeof SaveJournal !== 'undefined') SaveJournal.abort();
+      localStorage.setItem(SAVE_KEY, saveStorageString(fresh));
     } catch (err) {
       console.warn('Could not write the fresh Hollow save', err);
       try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
@@ -4819,6 +5256,7 @@ function tick(force = false) {
   const min = sec / 60;
   let changed = false;
   let woke = [];
+  const healed = [];
   state.sprites.forEach((s) => {
     if (s.stage === 'egg' || s.retired) return;
     if (s.atHome) {
@@ -4834,6 +5272,10 @@ function tick(force = false) {
       const coinBoost = typeof homeCoinRateMult === 'function' ? homeCoinRateMult() : 1;
       const rate = (sec / 42) * coinBoost * (1 + Math.min(3, (Number(s.level) || 1) * 0.01));
       s.homeCoins = Math.min(coinCap, Math.max(0, Number(s.homeCoins) || 0) + rate);
+      if (typeof Sickness !== 'undefined' && Sickness.tick(s, min, { home: true })) {
+        healed.push(s.id);
+        changed = true;
+      }
       if (s.asleep && t >= (s.sleepUntil || 0)) {
         finishSleep(s);
         woke.push(s.id);
@@ -4861,6 +5303,9 @@ function tick(force = false) {
     s.needs.energy = clamp(s.needs.energy - 0.3 * min * (breed.energyMod || 1) * (fx.energyDecay || 1) * wx.energy * globalDecay * comfort);
     s.needs.joy = clamp(s.needs.joy - 0.38 * min * (breed.joyMod || 1) * (fx.joyDecay || 1) * wx.joy * globalDecay * comfort);
     s.needs.clean = clamp(s.needs.clean - 0.2 * min * (breed.cleanMod || 1) * (fx.cleanDecay || 1) * wx.clean * globalDecay * comfort);
+    /* Colds are part of the same sim: neglect for a while can make a sprite
+       ill, and a sick sprite's fever climbs down with medicine or rest. */
+    if (typeof Sickness !== 'undefined' && Sickness.tick(s, min)) healed.push(s.id);
     const avg = (s.needs.hunger + s.needs.energy + s.needs.joy + s.needs.clean) / 4;
     if (avg < 30) s.bond = clamp(s.bond - 0.04 * min);
     changed = true;
@@ -4887,6 +5332,10 @@ function tick(force = false) {
       toast(`📖 ${chapter.chapterName} unlocked for ${chapter.houseName}. ${chapter.keepsake.icon} ${chapter.keepsake.name} joins the Story shelf.`, '📖');
     }
     changed = true;
+  });
+  healed.forEach((id) => {
+    const sprite = findSprite(id);
+    if (sprite) toast(`${displayName(sprite)} is feeling better.`,'🌈');
   });
   if (woke.length && sec < 180) {
     const s = findSprite(woke[0]);

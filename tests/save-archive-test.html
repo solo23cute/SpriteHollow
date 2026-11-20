@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Save archive migration test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+    iframe { position: fixed; width: 1px; height: 1px; left: -10000px; top: -10000px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Save archive migration test</h1>
+  <p>Copies legacy backup, restore-point and quarantine keys into IndexedDB, verifies every readback before deleting the legacy key, checks the recovery cache and the 256 KB cap gate, then boots with a missing live save to prove recovery waits for the archive.</p>
+  <pre id="out">running…</pre>
+  <iframe id="game" title="Sprite Hollow save archive test" aria-hidden="true" tabindex="-1"></iframe>
+
+  <script src="src/save-schema.js?v=5"></script>
+  <script src="src/save-archive.js?v=1"></script>
+  <script src="src/save-integrity.js?v=8"></script>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var frame = document.getElementById('game');
+      var sleep = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var checks = [];
+      var finished = false;
+      var watchdog = null;
+
+      function check(name, ok, detail) {
+        checks.push({ name: name, ok: !!ok, detail: String(detail || '') });
+      }
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        if (watchdog) clearTimeout(watchdog);
+        var pass = checks.length > 0 && checks.every(function (entry) { return entry.ok; });
+        var lines = checks.map(function (entry) {
+          return (entry.ok ? 'PASS ' : 'FAIL ') + entry.name + (entry.detail ? ' — ' + entry.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', encode({ pass: pass, checks: checks }));
+        document.title = (pass ? 'PASS' : 'FAIL') + ' save archive migration test';
+      }
+
+      function save(name, coins) {
+        return JSON.stringify({
+          v: 2,
+          started: true,
+          createdAt: 1,
+          savedAt: 2,
+          hollowName: name,
+          coins: coins,
+          activeId: 'archive-1',
+          theme: { scene: 'grove' },
+          sprites: [{
+            id: 'archive-1', name: 'Pip', element: 'normal', breed: 'puff',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: 1, personality: 'sunny', starter: true,
+          }],
+        });
+      }
+
+      watchdog = setTimeout(function () {
+        if (finished) return;
+        check('save archive harness completed without hanging', false, 'watchdog timeout');
+        finish();
+      }, 20000);
+
+      var backupRaw = save('Archive backup Hollow', 111);
+      var restoreRaw = save('Archive restore Hollow', 222);
+      var quarantineRaw = '{"v":2,"sprites":[';
+
+      try {
+        check('the archive module is loaded', !!SaveArchive && typeof SaveArchive.ready === 'function');
+        localStorage.clear();
+        await SaveArchive.clear();
+        check('clearing an empty archive returns', true);
+        localStorage.setItem('sprite-hollow.save.v2', save('Archive live Hollow', 333));
+        localStorage.setItem('sprite-hollow.backup.0', backupRaw);
+        localStorage.setItem('sprite-hollow.backup.meta', JSON.stringify([
+          { key: 'sprite-hollow.backup.0', slot: 0, at: 1000, reason: 'auto' },
+        ]));
+        localStorage.setItem('sprite-hollow.restore.2000', restoreRaw);
+        localStorage.setItem('sprite-hollow.restore.meta', JSON.stringify([
+          { key: 'sprite-hollow.restore.2000', at: 2000, label: 'legacy restore' },
+        ]));
+        localStorage.setItem('sprite-hollow.quarantine.3000', quarantineRaw);
+        localStorage.setItem('sprite-hollow.quarantine.meta', JSON.stringify([
+          { key: 'sprite-hollow.quarantine.3000', at: 3000, reason: 'invalid-json' },
+        ]));
+
+        check('the image cap is still 96 KB before migration completes',
+          SaveIntegrity.titleImageLimit().maxBytes === 96 * 1024,
+          SaveIntegrity.titleImageLimit().maxBytes / 1024 + ' KB');
+        await SaveArchive.ready();
+        check('the archive reports ready', SaveArchive.readyState() === 'ready');
+        await SaveArchive.flush();
+        var status = SaveArchive.status();
+        check('boot opens the IndexedDB archive', status.ready && status.mode === 'idb', status.mode);
+        check('migration copies and verifies every legacy archive key',
+          status.migration.status === 'complete' && status.migration.total === 6
+            && status.migration.migrated === 6 && status.migration.failed === 0,
+          JSON.stringify(status.migration));
+        check('legacy archive keys are removed only after migration',
+          status.legacyKeys === 0, status.legacyKeys + ' legacy keys');
+        var verified = await SaveArchive.verify();
+        check('every archived payload reads back from IndexedDB',
+          verified.ok && verified.entries === 6, JSON.stringify(verified));
+        check('the archive leaves a boot-recovery marker for cold copies',
+          SaveArchive.expected() === true, String(SaveArchive.expected()));
+
+        check('SaveIntegrity lists the migrated automatic backup',
+          SaveIntegrity.backups().length === 1
+            && SaveIntegrity.backups()[0].hollowName === 'Archive backup Hollow',
+          SaveIntegrity.backups().length + ' backups');
+        check('SaveIntegrity lists the migrated restore point',
+          SaveIntegrity.restorePoints().length === 1
+            && SaveIntegrity.restorePoints()[0].label === 'legacy restore',
+          SaveIntegrity.restorePoints().length + ' restore points');
+        check('SaveIntegrity lists the migrated quarantine payload',
+          SaveIntegrity.quarantined().length === 1
+            && SaveIntegrity.quarantined()[0].status === 'invalid-json',
+          SaveIntegrity.quarantined().length + ' quarantined');
+        var recovered = SaveIntegrity.recover();
+        check('recovery reads the newest migrated copy from the archive',
+          !!recovered && recovered.save.hollowName === 'Archive restore Hollow'
+            && recovered.source === 'restore-point',
+          recovered ? recovered.save.hollowName + ' from ' + recovered.source : 'nothing');
+
+        check('the image cap rises after a verified migration and low hot usage',
+          SaveIntegrity.titleImageLimit().maxBytes === 256 * 1024
+            && SaveIntegrity.titleImageLimit().maxStoredChars > 256 * 1024,
+          SaveIntegrity.titleImageLimit().maxBytes / 1024 + ' KB');
+        SaveArchive.evaluateImageCap(4 * 1024 * 1024);
+        check('the image cap stays at 96 KB when hot usage fails',
+          SaveIntegrity.titleImageLimit().maxBytes === 96 * 1024,
+          SaveIntegrity.titleImageLimit().maxBytes / 1024 + ' KB');
+        SaveArchive.evaluateImageCap();
+        check('the image cap returns to 256 KB after the hot-usage check passes',
+          SaveIntegrity.titleImageLimit().maxBytes === 256 * 1024,
+          SaveIntegrity.titleImageLimit().maxBytes / 1024 + ' KB');
+
+        /* A missing live save must recover from the archive, which means boot
+           has to await the same ready() promise this page just awaited. */
+        localStorage.removeItem('sprite-hollow.save.v2');
+        frame.src = 'index.html?boot=archive';
+        var win = null;
+        for (var attempt = 0; attempt < 300; attempt += 1) {
+          try {
+            var candidate = frame.contentWindow;
+            if (candidate && frame.contentDocument.readyState === 'complete'
+              && frame.contentDocument.URL.indexOf('boot=archive') >= 0
+              && frame.contentDocument.querySelector('.save-recovery')) {
+              win = candidate;
+              break;
+            }
+          } catch (err) { /* frame mid-navigation */ }
+          await sleep(100);
+        }
+        check('boot recovery waits for the IndexedDB archive',
+          !!win && !!frame.contentDocument.querySelector('.save-recovery'),
+          win ? 'recovery shown' : 'recovery missing');
+        check('the missing live save is named in the recovery reason',
+          !!win && /missing live save/i.test(frame.contentDocument.querySelector('.save-recovery-reason').textContent),
+          win ? frame.contentDocument.querySelector('.save-recovery-reason').textContent.trim() : 'no recovery');
+        check('the archived copy is offered for restore at boot',
+          !!win && !frame.contentDocument.querySelector('[data-recovery-restore]').disabled);
+        check('boot recovery sees the archived restore point',
+          !!win && !!win.SaveIntegrity.recover()
+            && win.SaveIntegrity.recover().save.hollowName === 'Archive restore Hollow',
+          win && win.SaveIntegrity.recover() ? win.SaveIntegrity.recover().save.hollowName : 'nothing');
+
+        finish();
+      } catch (err) {
+        check('save archive harness ran', false, err && err.message ? err.message : String(err));
+        finish();
+      }
+    })();
+  </script>
+</body>
+</html>

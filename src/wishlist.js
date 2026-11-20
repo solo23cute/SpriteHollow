@@ -301,7 +301,7 @@
     if (!meta) return '';
     const sources = sourcesFor(key);
     const best = sources[0] || null;
-    const color = meta.primary || '#8b7bff';
+    const color = meta.primary || BRAND.accent;
     const routeTitle = sources.length
       ? sources.map((source) => `${source.label}: ${formatCost(source.cost)}`).join(' · ')
       : 'No standard route';

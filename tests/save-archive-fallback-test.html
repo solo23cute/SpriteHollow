@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Save archive fallback test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Save archive fallback test</h1>
+  <p>With IndexedDB disabled, legacy backup, restore-point and quarantine keys must stay exactly where they are, SaveIntegrity must read them, and the image cap must remain 96 KB.</p>
+  <pre id="out">running…</pre>
+
+  <script>
+    try { Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true }); } catch (err) {}
+  </script>
+  <script src="src/save-schema.js?v=5"></script>
+  <script src="src/save-archive.js?v=1"></script>
+  <script src="src/save-integrity.js?v=8"></script>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var checks = [];
+      var finished = false;
+      var watchdog = setTimeout(function () {
+        if (finished) return;
+        check('the fallback harness did not hang', false, 'watchdog timeout');
+        finish();
+      }, 10000);
+
+      function check(name, ok, detail) {
+        checks.push({ name: name, ok: !!ok, detail: String(detail || '') });
+      }
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        clearTimeout(watchdog);
+        var pass = checks.length > 0 && checks.every(function (entry) { return entry.ok; });
+        var lines = checks.map(function (entry) {
+          return (entry.ok ? 'PASS ' : 'FAIL ') + entry.name + (entry.detail ? ' — ' + entry.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify({ pass: pass, checks: checks })))));
+        document.title = (pass ? 'PASS' : 'FAIL') + ' save archive fallback test';
+      }
+
+      function save(name, coins) {
+        return JSON.stringify({
+          v: 2,
+          started: true,
+          createdAt: 1,
+          savedAt: 2,
+          hollowName: name,
+          coins: coins,
+          activeId: 'fallback-1',
+          theme: { scene: 'grove' },
+          sprites: [{
+            id: 'fallback-1', name: 'Pip', element: 'normal', breed: 'puff',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: 1, personality: 'sunny', starter: true,
+          }],
+        });
+      }
+
+      try {
+        localStorage.clear();
+        var backupRaw = save('Fallback backup Hollow', 111);
+        var restoreRaw = save('Fallback restore Hollow', 222);
+        localStorage.setItem('sprite-hollow.save.v2', save('Fallback live Hollow', 333));
+        localStorage.setItem('sprite-hollow.backup.0', backupRaw);
+        localStorage.setItem('sprite-hollow.backup.meta', JSON.stringify([
+          { key: 'sprite-hollow.backup.0', slot: 0, at: 1000, reason: 'auto' },
+        ]));
+        localStorage.setItem('sprite-hollow.restore.2000', restoreRaw);
+        localStorage.setItem('sprite-hollow.restore.meta', JSON.stringify([
+          { key: 'sprite-hollow.restore.2000', at: 2000, label: 'legacy restore' },
+        ]));
+        localStorage.setItem('sprite-hollow.quarantine.3000', '{"v":2,');
+        localStorage.setItem('sprite-hollow.quarantine.meta', JSON.stringify([
+          { key: 'sprite-hollow.quarantine.3000', at: 3000, reason: 'invalid-json' },
+        ]));
+
+        await SaveArchive.ready();
+        check('IndexedDB unavailable falls back to localStorage',
+          SaveArchive.readyState() === 'legacy' && SaveArchive.status().mode === 'legacy',
+          SaveArchive.readyState());
+        check('a failed archive open leaves every legacy payload in place',
+          localStorage.getItem('sprite-hollow.backup.0') === backupRaw
+            && localStorage.getItem('sprite-hollow.restore.2000') === restoreRaw
+            && localStorage.getItem('sprite-hollow.quarantine.3000') === '{"v":2,',
+          SaveArchive.status().legacyKeys + ' legacy keys');
+        check('SaveIntegrity still reads the legacy backups',
+          SaveIntegrity.backups().length === 1
+            && SaveIntegrity.backups()[0].hollowName === 'Fallback backup Hollow',
+          SaveIntegrity.backups().length + ' backups');
+        check('SaveIntegrity still reads the legacy restore point',
+          SaveIntegrity.restorePoints().length === 1
+            && SaveIntegrity.restorePoints()[0].label === 'legacy restore',
+          SaveIntegrity.restorePoints().length + ' restore points');
+        check('the image cap stays at 96 KB without a verified migration',
+          SaveIntegrity.titleImageLimit().maxBytes === 96 * 1024,
+          SaveIntegrity.titleImageLimit().maxBytes / 1024 + ' KB');
+        check('no recovery marker claims an archive that was never written',
+          SaveArchive.expected() === false, String(SaveArchive.expected()));
+        finish();
+      } catch (err) {
+        check('save archive fallback harness ran', false, err && err.message ? err.message : String(err));
+        finish();
+      }
+    })();
+  </script>
+</body>
+</html>

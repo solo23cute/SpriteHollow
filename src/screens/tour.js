@@ -14,12 +14,12 @@ const TOUR_STEPS = [
   {
     key: 'care', icon: '🥾', kicker: 'CARE & TRAIL WALKS',
     title: 'Care first, then go wandering',
-    text: 'Care is the daily loop: Feed, Play, Walk, Rub Belly, Throw Ball, Play Catch, Bathe, Nap, Bed, and Talk. Belly rubs build Joy and bond. Throw Ball and Play Catch open a five-catch fetch game that pays coins, XP, bond, and fills the Care Package meter. Bed opens the bedroom sheet for tuck-ins and the dream journal. Walk takes your active sprite outside to Jog, Run, and every route, while Activities has Hoop Shot and Goal Kick. Needs fade in real time, so check the four bars before a long activity.',
+    text: 'Care is the daily loop: Feed, Play, Walk, Rub Belly, Throw Ball, Play Catch, Bathe, Nap, Bed, and Talk. Belly rubs build Joy and bond. Throw Ball and Play Catch open a five-catch fetch game that pays coins, XP, bond, and fills the Care Package meter. Bed opens the bedroom sheet for tuck-ins and the dream journal. Walk takes your active sprite outside to Jog, Run, and every route, while Activities has Slam Dunk and Goal Kick. Needs fade in real time, so check the four bars before a long activity.',
     points: [
       'Tap Walk, choose a trail, then tap glowing pawprints. Coins and gift tokens add extra steps; puddles trip you.',
       'Every walk, jog, or run pays coins and XP, restores Joy, and gives extra bond. Every third outing opens a Trail Gift with bonus coins and a snack.',
       'Hollow Stroll and Sunrise Jog are open immediately. Moonlit Stroll unlocks at 3 walks, Wind Sprint at 5, and Summit Scramble at 8.',
-      'Hoop Shot and Goal Kick are in Activities: time the basketball meter or kick past the sliding keeper, and earn a guaranteed pantry food plus a sport gift every two games.',
+      'Slam Dunk and Goal Kick are in Activities: leap toward the rim and tap SLAM, or kick past the sliding keeper, and earn a guaranteed pantry food plus a sport gift every two games.',
       'Outings spend a little Food and Rest. Feed a snack and tuck in for a nap afterward; petting and talking are free.',
     ],
     tip: 'If a need is under 20, care for it before moving. Jog and Run are faster and pay more; both sports pay food and build toward gifts.',
@@ -40,10 +40,10 @@ const TOUR_STEPS = [
     title: 'Raise them to level 1,000',
     text: `Everything you do together grants XP. Feeding, games, chats, baths, naps, trails, and petting all count, and matching the habitat multiplies the gain. Sprites grow through the ${STAGE_ORDER.length} age tiers from Baby at level 1 to Sensei at level 1,000.`,
     points: [
-      'Feeding builds the Hearty, Sweet, Eerie, and Wild diet affinities.',
+      'Feeding builds the Hearty, Sweet, Eerie, and Wild diet affinities. World Kitchen dishes also build their region’s cuisine.',
       'Open a sprite to see a NEXT EVOLUTION card with its next stage, required level, XP left, and progress.',
-      `At level 10, twelve points in one diet path unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms.`,
-      'The Bond Codex lists all six bond ranks, their passive bonuses, every stage, and every diet evolution.',
+      `At level 10, twelve points in one diet path or one World Kitchen cuisine unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms.`,
+      'The Bond Codex lists all six bond ranks, their passive bonuses, every stage, every diet evolution, and every World Kitchen form.',
       'The Gender Codex explains the ♀ / ♂ / ⚲ roll, and the Breeder Codex lists every named hybrid and parent type.',
       'Retirement unlocks at Elderly level 100. A Rebirth Meal at level 1,000 returns them to an egg with permanent rebirth bonuses.',
     ],
@@ -133,36 +133,29 @@ const TOUR_STEPS = [
   },
   {
     key: 'games', icon: '🎮', kicker: 'CLASSIC GAMES',
-    title: 'Nineteen games, five trails, and two sports',
-    text: 'Play has nineteen touch games: nine Hollow classics, three Arcade challenges, five trail activities, and two sports — Hoop Shot basketball and Goal Kick soccer. Four classics are open from the start; Jog is open immediately, and the faster routes unlock as you walk. Every completed game pays coins and XP to your active sprite, plus joy and bond. Trails can pay pantry food, and both sports always do.',
+    title: 'Every game on the Play shelf',
+    text: 'Play holds the whole game shelf: Hollow classics, Arcade challenges, trail activities, sports and pet games. Four classics are open from the start; Jog is open immediately, and the faster routes unlock as you walk. Every completed game pays coins and XP to your active sprite, plus joy and bond. Trails and sports can pay pantry food.',
     points: [
-      'Treat Catch: tap falling treats and avoid pebbles for twenty seconds.',
-      'Pulse Match: tap when the moving ring lines up with the target, and chase perfect hits.',
-      'Sprite Says: watch the pads light up, then repeat the pattern.',
-      'Coin Dig: tap buried coins and gems, but leave the bombs alone.',
-      'Nectar Pop: tap blooming flowers and dodge grumpy bees. Unlocks at four check-ins.',
-      'Green Toss: toss the ring when the marker crosses the green basket band. Unlocks at six check-ins.',
-      'Moon Match: flip moon cards and find every pair. Unlocks at twelve check-ins.',
-      'Candy Crunch: tap candies and avoid toothaches. Unlocks at fourteen check-ins.',
-      'Holiday Lights: watch the ornament glow, then repeat it. Unlocks at twenty check-ins.',
-      'Hollow Stroll: always open. Tap pawprints, coins, and gifts; puddles cost steps.',
-      'Sunrise Jog: always open. A quicker trail with more coins and a higher food chance.',
-      'Moonlit Stroll: unlocks after three walks, with richer coins, XP, and bond.',
-      'Wind Sprint: unlocks after five walks. The fastest trail, with the best food and coin bonus.',
-      'Summit Scramble: unlocks after eight walks, with the biggest trail payout.',
-      'Hoop Shot: basketball. Time the shot meter; it always pays a pantry food and builds toward a sport gift every two games.',
-      'Goal Kick: soccer. Time the kick while the keeper slides; open corners score three, close shots score two.',
+      'Classics: Treat Catch, Pulse Match, Sprite Says, Coin Dig and the rest of the shelf. Nectar Pop opens at four check-ins, Green Toss at six, Moon Match at twelve, Candy Crunch at fourteen and Holiday Lights at twenty.',
+      'More classics: Star Lane, Portal Pairs, Word Sprout, Glimmer Grid and Ice Fishing use the same Play card.',
+      'Trails: Hollow Stroll and Sunrise Jog from the start, then Moonlit Stroll, Wind Sprint, Summit Scramble and six more routes as you walk.',
+      'Sports: Slam Dunk, Goal Kick, Tennis Rally, bowling, home run derby, volleyball, field goal, hockey, golf, cricket, ping-pong and archery.',
+      'Pet games: Pet Spa Day, Flappy Pet, Egg Hunt, Nest Defense, Egg Decorator, Dragon Nest and the rest of the pet shelf.',
+      'Every game pays coins, XP, joy and bond; trails and sports can add pantry food, and Arcade coins fill bonus gifts.',
     ],
-    tip: 'Games pay more when the active sprite is rare. Trails add extra bond and a Trail Gift every three outings; both sports pay food and a Sport Gift every two games. Common or Uncommon sprites also make normal gifts arrive 25% sooner.',
+    tip: 'Games pay more when the active sprite is rare. Star a favourite game to keep it at the top, use the ⛶ button for fullscreen, and every third trail opens a Trail Gift.',
   },
   {
     key: 'arcade', icon: '🏟️', kicker: 'ARCADE CHALLENGES',
-    title: 'Three games with a bonus track',
-    text: 'The other three games are Arcade challenges. They are always open, and their coins fill bonus gifts and the monthly prize track as well as your normal wallet.',
+    title: 'Arcade challenges with a bonus track',
+    text: 'Arcade is its own shelf of always-open challenges. Their coins fill bonus gifts and the monthly prize track as well as your normal wallet.',
     points: [
       'Rune Slide: match the order strip and tap a rune beside the empty slot to slide it. Finish three boards in two minutes; green runes are already in place.',
-      'Zombie Siege: tap zombies before they reach the lantern. You have three hearts and thirty seconds.',
+      'Zombie Siege and Zombie Barrage: tap zombies before they reach the lantern, with three hearts and thirty seconds.',
       'Hollow Duel: press Strike when the marker is in the green centre for a perfect hit, and press Guard before the brute attacks.',
+      'Rhythm and maze: Hollow Beat, Lantern Maze, Moon Tower and Hollow Grand Prix each keep their own score and gift track.',
+      'Arcade originals: Pet Adventure, Paper.io Territory, Galaxia Starfighter, Cookie Run Classic, Dancing Road Color, Run Sausage Run! and Cart Surfer.',
+      'Kitchen challenges: Hollow Kitchen, Smoothie Smash, Neon Beatway and Egg Arcade round out the shelf.',
     ],
     tip: 'Every 5,000 Arcade coins fills a bonus gift. Every third gift and the higher month tiers include a Starpath Feast that advances one growth stage.',
   },
@@ -172,8 +165,8 @@ const TOUR_STEPS = [
     text: 'Today runs the Hollow calendar. Check in during the morning, afternoon, evening, and night windows for coins, snacks, and streak progress. Quests and goals pay extra for things you already do.',
     points: [
       'District quests now need one game and one care action; guardian finales are quick 40-second bouts, and every guardian win or completed district adds a Season Charge toward a free event or Admin egg.',
-      'The monthly crate pays coins, stocks food, and unlocks a new monthly dish.',
-      'Weekly and monthly tracks add bigger milestones and a yearly mythic reward.',
+      'Every other day a type quiz appears at a random time, just for fun. The first Friday crate you open each month pays coins, stocks food, unlocks a new dish, and brings a free Secret Vault sprite of your choice.',
+      'Fridays always give a free crate; later Friday crates that month still bring coins, snacks, and pantry food. Weekly and monthly tracks add bigger milestones and a yearly mythic reward.',
       'Weather follows the real date. Cold or wet weather drains needs faster, so use the wardrobe.',
     ],
     tip: 'The first check-in of the day keeps the daily streak alive and stocks a pantry food.',
@@ -273,6 +266,20 @@ function tourLiveStep() {
 })();
 
 TOUR_STEPS.splice(Math.max(0, TOUR_STEPS.length - 1), 0, tourLiveStep());
+
+/* Counts in the games card come from the same lists Play renders, so a new
+   wave cannot leave the tour advertising a stale total. English only. */
+(function syncTourGames() {
+  const step = TOUR_STEPS.find((item) => item.kicker === 'CLASSIC GAMES');
+  if (!step || typeof GAME_INFO === 'undefined') return;
+  const has = (key) => !!GAME_INFO[key];
+  const arcade = typeof ARCADE_GAME_KEYS !== 'undefined' ? ARCADE_GAME_KEYS.filter(has) : [];
+  const trails = typeof WALK_GAME_KEYS !== 'undefined' ? WALK_GAME_KEYS.filter(has) : [];
+  const sports = typeof SPORT_GAME_KEYS !== 'undefined' ? SPORT_GAME_KEYS.filter(has) : [];
+  const pets = typeof PET_GAME_KEYS !== 'undefined' ? PET_GAME_KEYS.filter(has) : [];
+  const classics = Object.keys(GAME_INFO).filter((key) => !arcade.includes(key) && !trails.includes(key) && !sports.includes(key) && !pets.includes(key));
+  step.text = `Play holds ${classics.length} Hollow classics, ${arcade.length} Arcade challenges, ${trails.length} trail activities, ${sports.length} sports and ${pets.length} pet games. Most classics are open immediately, a few unlock with check-ins, and the faster routes unlock as you walk. Every completed game pays coins and XP to your active sprite, plus joy and bond. Trails and sports can pay pantry food.`;
+})();
 
 /* The newest systems get their own cards so a first-run or replayed tour
    actually explains paths, duels and the cue lab instead of stopping at the
@@ -416,6 +423,44 @@ const TOUR_EXTRA_STEPS = [
   TOUR_STEPS.splice(index, 0, ...TOUR_EXTRA_STEPS);
 })();
 
+/* Features beside the main loop: the wheel, the sick bay, the coin bank, photo
+   mode and the save tools. A new key, so the translated cards stay attached to
+   the steps they already describe. */
+const TOUR_EXTRAS_STEP = {
+  key: 'dailyextras', icon: '🎡', kicker: 'DAILY EXTRAS & KEEPING SAFE',
+  title: 'Wheel, clinic, photos and safe saves',
+  text: 'A few systems sit beside the daily care loop and each one pays or protects something you already use.',
+  points: [
+    'Daily Wheel: one free spin a day plus two bonus spins that cost coins. Every prize is coins.',
+    'Sick bay: a neglected sprite can catch a cold. Three medicine doses or one clinic visit settle it, and the thermometer and medicine marker show what is wrong.',
+    'Coin bank: your wallet lives outside the save, so earned coins survive a reset or a rebuilt Hollow.',
+    'Photo Mode: open a puffle’s family sheet and tap 📸 Photo to pose it against a scene and frame, then save the portrait.',
+    'Save tools: Studio → Hollow slots holds separate saves, and Save backup &amp; restore gives you a save code, a downloaded file and the 📲 New phone handoff.',
+  ],
+  tip: 'The wheel, the clinic and the coin bank all work before your first fusion, so use them while the Hollow is small.',
+};
+
+(function insertExtrasStep() {
+  const at = TOUR_STEPS.findIndex((step) => step.key === 'ready');
+  TOUR_STEPS.splice(at >= 0 ? at : TOUR_STEPS.length, 0, TOUR_EXTRAS_STEP);
+})();
+
+/* The last card is startable: its primary button finishes the tour and opens
+   First Flight, the guided tutorial, instead of ending on a summary. */
+TOUR_STEPS.push({
+  key: 'tutorial', icon: '🕊️', kicker: 'YOUR FIRST FLIGHT',
+  title: 'Start the guided tutorial',
+  text: 'First Flight is the guided tutorial that walks you from your starter egg to your first fusion. It reads your save, so every step you finish stays finished.',
+  points: [
+    'Hatch your starter, say hello with any care action, then take the free gift egg and hatch your second sprite.',
+    'Raise both to level 3: task and game awards share XP with your merge partner. Your first merge has its fee waived and a hybrid guaranteed.',
+    'The Hollow card keeps your place, and the Nest shows the completion card after your first fusion.',
+    'Finish First Flight for its coin and snack reward.',
+  ],
+  tip: 'Press “Start the tutorial” to open First Flight. You can reopen it from the Hollow card at any time.',
+  action: 'tutorial',
+});
+
 function tourSentenceParts(text) {
   return (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text])
     .map((sentence) => sentence.trim())
@@ -470,8 +515,28 @@ function onboardingTourBlocks() {
   return tourSheetVisible();
 }
 
-function startTour({ fromStudio = false } = {}) {
-  let index = 0;
+/* The tour ends by opening First Flight, the guided first-session tutorial.
+   A new hollow has already begun it; a replay only reopens the same steps. */
+function startFirstFlightTutorial() {
+  if (typeof Actions !== 'undefined' && typeof Actions.flightBegin === 'function') Actions.flightBegin();
+  if (typeof App !== 'undefined' && typeof App.go === 'function') App.go('hollow');
+  setTimeout(() => {
+    if (typeof openFlightSheet === 'function') openFlightSheet({ guide: true });
+  }, 320);
+}
+
+/* Clamp the saved step for both the boot tour and Studio. A completed or
+   skipped tour stores 0, so only a real mid-tour close reports resume: true. */
+function tourSavedProgress() {
+  const total = TOUR_STEPS.length;
+  const raw = Math.floor(Number(typeof state !== 'undefined' ? state.tourStep : 0) || 0);
+  const step = Math.max(0, Math.min(raw, total - 1));
+  return { step, total, resume: step > 0 };
+}
+
+function startTour({ fromStudio = false, restart = false } = {}) {
+  const saved = tourSavedProgress();
+  let index = !restart && saved.resume ? saved.step : 0;
   let settled = false;
   let speaking = false;
   let voiceWanted = typeof Voice !== 'undefined' && Voice.enabled();
@@ -489,13 +554,21 @@ function startTour({ fromStudio = false } = {}) {
       setTourSheetVisible(false);
       if (!settled) {
         settled = true;
+        rememberStep();
         if (typeof Actions.markTourSeen === 'function') Actions.markTourSeen();
+        if (index > 0) {
+          toast(t('tour.paused', { step: index + 1, total: TOUR_STEPS.length }), '🧭');
+        }
       }
     },
   });
   setTourSheetVisible(true);
 
   const body = overlay.querySelector('[data-tour-body]');
+
+  function rememberStep() {
+    if (typeof Actions !== 'undefined' && typeof Actions.setTourStep === 'function') Actions.setTourStep(index);
+  }
 
   function updateVoiceButton() {
     const btn = body.querySelector('[data-tour-voice]');
@@ -594,10 +667,10 @@ function startTour({ fromStudio = false } = {}) {
         <button class="btn btn-ghost btn-sm" data-tour-skip>${last ? t('tour.close') : t('tour.skip')}</button>
         <div class="row" style="gap:8px">
           ${index > 0 ? `<button class="btn btn-soft btn-sm" data-tour-back>${t('tour.back')}</button>` : ''}
-          <button class="btn btn-primary btn-sm" data-tour-next>${last ? t('tour.start') : t('tour.next')}</button>
+          <button class="btn btn-primary btn-sm" data-tour-next>${last ? (step.action === 'tutorial' ? t('tour.startTutorial') : t('tour.start')) : t('tour.next')}</button>
         </div>
       </div>
-      ${last ? `<p class="tiny muted" style="text-align:center;margin-top:10px">${t('tour.firstSecret')}</p>` : ''}
+      ${step.key === 'ready' ? `<p class="tiny muted" style="text-align:center;margin-top:10px">${t('tour.firstSecret')}</p>` : ''}
     </div>`;
     updateVoiceButton();
     body.querySelectorAll('[data-tour-lang]').forEach((button) => {
@@ -628,15 +701,18 @@ function startTour({ fromStudio = false } = {}) {
         close();
         if (unlocked) toast(`${unlocked.name} joined your Hollow. Check the Secret Vault in Types.`, '🔐');
         else toast('Tour complete. The Hollow is yours.', '🧭');
+        if (step.action === 'tutorial') startFirstFlightTutorial();
         return;
       }
       index += 1;
+      rememberStep();
       paint();
     });
     body.querySelector('[data-tour-skip]').addEventListener('click', () => {
       Sfx.click();
       stopSpeech();
       settled = true;
+      if (typeof Actions.clearTourStep === 'function') Actions.clearTourStep();
       if (typeof Actions.markTourSeen === 'function') Actions.markTourSeen();
       close();
     });
@@ -644,11 +720,13 @@ function startTour({ fromStudio = false } = {}) {
       Sfx.click();
       stopSpeech();
       index = Math.max(0, index - 1);
+      rememberStep();
       paint();
     });
     if (voiceWanted) narrateCurrent();
   }
 
+  rememberStep();
   paint();
   return { close };
 }

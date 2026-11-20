@@ -25,6 +25,12 @@ const CoinBank = {
     } catch { /* a blocked store keeps the previous record */ }
   },
 
+  /* A brand-new Hollow that really should start from zero clears the wallet
+     first; otherwise the bank would hand the old balance to the new save. */
+  clear() {
+    try { localStorage.removeItem(COIN_BANK_KEY); } catch { /* a blocked store keeps the record */ }
+  },
+
   /* Coins a fresh or rebuilt Hollow should open with: the larger of the banked
      wallet and whatever the new state already holds. */
   openingCoins(freshCoins = 0) {

@@ -15,7 +15,7 @@ one runner means the save contract cannot lose either half. No server needs to
 be running first.
 
     python tests/run_save_integrity_test.py
-    python tests/run_save_integrity_test.py --timeout 150
+    python tests/run_save_integrity_test.py --timeout 240
     CHROME_BIN="/path/to/chrome" python tests/run_save_integrity_test.py
 """
 
@@ -27,13 +27,13 @@ if __name__ == '__main__':
     status = main(
         '/tests/save-integrity-test.html',
         'save integrity test',
-        default_timeout=150,
-        virtual_time_budget=90000,
+        default_timeout=300,
+        virtual_time_budget=240000,
     )
     bank = main(
         '/tests/coin-bank-test.html',
         'coin bank test',
-        default_timeout=150,
-        virtual_time_budget=90000,
+        default_timeout=300,
+        virtual_time_budget=240000,
     )
     sys.exit(status or bank)

@@ -19,7 +19,43 @@ const I18N = {
     'tour.read': '🔊 Read aloud', 'tour.stop': '⏹ Stop reading', 'tour.voiceOff': 'Voice is off in Studio. Tap Read aloud to hear this tour.',
     'tour.voiceUnavailable': 'Voice is unavailable on this device.', 'tour.reading': 'Reading aloud — follow the yellow highlight.',
     'tour.tap': 'Tap to hear this step and follow along.', 'tour.skip': 'Skip tour', 'tour.close': 'Close',
-    'tour.next': 'Next', 'tour.back': 'Back', 'tour.start': 'Start exploring', 'tour.firstSecret': 'First secret: complete the tour.',
+    'tour.next': 'Next', 'tour.back': 'Back', 'tour.start': 'Start exploring', 'tour.startTutorial': 'Start the tutorial', 'tour.firstSecret': 'First secret: complete the tour.',
+    'tour.replay': 'Replay induction tour', 'tour.resume': 'Resume induction tour', 'tour.restart': 'Start from the beginning',
+    'tour.paused': 'Tour paused at step {step} of {total}. Resume it from Studio.',
+    'quiz.eyebrow': 'Every other day', 'quiz.cardTitle': 'Hollow type quiz',
+    'quiz.cardOff': 'A new type quiz appears every other day at a random time. Next one: {day}.',
+    'quiz.cardWaiting': 'Today’s quiz unlocks at {time}.',
+    'quiz.cardReady': 'Today’s quiz is ready. One easy question about a sprite in your Hollow.',
+    'quiz.cardDone': 'Today’s quiz is solved. The next one arrives {day}.',
+    'quiz.restDay': 'rest day', 'quiz.laterToday': 'later today', 'quiz.readyNow': 'ready now', 'quiz.solved': '✓ solved',
+    'quiz.take': 'Take the type quiz', 'quiz.notYet': 'Unlocks at {time}', 'quiz.next': 'Next quiz: {day}',
+    'quiz.title': 'Type quiz', 'quiz.sub': 'One easy question · just for fun',
+    'quiz.intro': 'A quick question about a sprite in your Hollow. No crate, no catch — just a little Hollow trivia.',
+    'quiz.question': 'What type is {name}?',
+    'quiz.wrong': 'Not quite — try another type. The Hollow is patient.',
+    'quiz.correct': 'Correct — {answer}. That’s today’s quiz solved.',
+    'quiz.claimed': 'Today’s quiz is already solved. A new one arrives every other day.',
+    'quiz.notReady': 'Today’s quiz has not unlocked yet.', 'quiz.close': 'Done',
+    'quiz.needSprite': 'Hatch a sprite first, then the quiz can ask you about it.',
+    'quiz.needNamedSprite': 'Every sprite here is named after its own type. Hatch one with its own name, then the quiz can ask about it.',
+    'friday.title': 'Free crate Friday', 'friday.sub': 'One free crate · one monthly secret',
+    'friday.cardReward': 'One free crate every Friday with coins, snacks, and pantry food.',
+    'friday.cardSecretReady': 'This month’s free secret is ready. Open the crate to choose one locked Vault sprite.',
+    'friday.cardSecretDone': 'This month’s free secret is already home. The crate still brings coins, snacks, and pantry food.',
+    'friday.claim': 'Open free Friday crate', 'friday.chooseSecret': 'Open crate · choose secret',
+    'friday.claimed': '✓ Claimed this week',
+    'friday.pickerIntro': 'Choose one locked Secret Vault sprite. This is your free secret for this month.',
+    'friday.empty': 'Every Secret Vault sprite is already home. Open the crate for its coins and pantry bundle.',
+    'friday.claimEmpty': 'Open the Friday crate', 'friday.claimSecret': 'Claim {name}',
+    'friday.chooseAnother': 'Choose another secret',
+    'friday.filterPlaceholder': 'Filter secrets by name, trait or gene…',
+    'friday.lockedCount': 'All {count} locked Vault secrets',
+    'friday.matches': '{shown} of {count} locked secrets',
+    'friday.noMatches': 'No secret matches that filter.',
+    'friday.secretUnavailable': 'That secret is already home or no longer available. Choose another.',
+    'friday.alreadyClaimed': 'This Friday’s crate is already claimed.',
+    'friday.reward': '+{coins} coins · free Friday crate',
+    'friday.rewardSecret': '+{coins} coins · free Friday crate · {name} joined your Hollow',
   },
   es: {
     'tab.hollow': 'Hogar', 'tab.collection': 'Sprites', 'tab.codex': 'Tipos', 'tab.nest': 'Nido',
@@ -31,7 +67,43 @@ const I18N = {
     'tour.read': '🔊 Leer en voz alta', 'tour.stop': '⏹ Detener lectura', 'tour.voiceOff': 'La voz está desactivada. Pulsa Leer en voz alta para escuchar el tour.',
     'tour.voiceUnavailable': 'La voz no está disponible en este dispositivo.', 'tour.reading': 'Leyendo en voz alta: sigue el resaltado amarillo.',
     'tour.tap': 'Pulsa para escuchar este paso y seguir la lectura.', 'tour.skip': 'Saltar tour', 'tour.close': 'Cerrar',
-    'tour.next': 'Siguiente', 'tour.back': 'Atrás', 'tour.start': 'Empezar a explorar', 'tour.firstSecret': 'Primer secreto: completa el tour.',
+    'tour.next': 'Siguiente', 'tour.back': 'Atrás', 'tour.start': 'Empezar a explorar', 'tour.startTutorial': 'Empezar el tutorial', 'tour.firstSecret': 'Primer secreto: completa el tour.',
+    'tour.replay': 'Repetir tour de inducción', 'tour.resume': 'Reanudar tour de inducción', 'tour.restart': 'Empezar desde el principio',
+    'tour.paused': 'Tour en pausa en el paso {step} de {total}. Reanúdalo desde Studio.',
+    'quiz.eyebrow': 'Cada dos días', 'quiz.cardTitle': 'Quiz de tipos del Hogar',
+    'quiz.cardOff': 'Cada dos días aparece un nuevo quiz de tipos a una hora al azar. El siguiente: {day}.',
+    'quiz.cardWaiting': 'El quiz de hoy se desbloquea a las {time}.',
+    'quiz.cardReady': 'El quiz de hoy está listo. Una pregunta fácil sobre un sprite de tu Hogar.',
+    'quiz.cardDone': 'El quiz de hoy está resuelto. El siguiente llega el {day}.',
+    'quiz.restDay': 'día de descanso', 'quiz.laterToday': 'hoy más tarde', 'quiz.readyNow': 'listo ahora', 'quiz.solved': '✓ resuelto',
+    'quiz.take': 'Hacer el quiz de tipos', 'quiz.notYet': 'Se desbloquea a las {time}', 'quiz.next': 'Próximo quiz: {day}',
+    'quiz.title': 'Quiz de tipos', 'quiz.sub': 'Una pregunta fácil · solo por diversión',
+    'quiz.intro': 'Una pregunta rápida sobre un sprite de tu Hogar. Sin caja ni trampa: solo un poco de trivia del Hogar.',
+    'quiz.question': '¿De qué tipo es {name}?',
+    'quiz.wrong': 'Casi — prueba otro tipo. El Hogar tiene paciencia.',
+    'quiz.correct': '¡Correcto! — {answer}. El quiz de hoy está resuelto.',
+    'quiz.claimed': 'El quiz de hoy ya está resuelto. Llega uno nuevo cada dos días.',
+    'quiz.notReady': 'El quiz de hoy aún no se ha desbloqueado.', 'quiz.close': 'Listo',
+    'quiz.needSprite': 'Primero eclosiona un sprite; luego el quiz podrá preguntarte por él.',
+    'quiz.needNamedSprite': 'Todos los sprites de aquí se llaman como su propio tipo. Eclosiona uno con su propio nombre y el quiz podrá preguntarte por él.',
+    'friday.title': 'Viernes de caja gratis', 'friday.sub': 'Una caja gratis · un secreto mensual',
+    'friday.cardReward': 'Una caja gratis cada viernes con monedas, aperitivos y comida de despensa.',
+    'friday.cardSecretReady': 'El secreto gratis de este mes está listo. Abre la caja para elegir un sprite bloqueado de la Bóveda.',
+    'friday.cardSecretDone': 'El secreto gratis de este mes ya está en casa. La caja sigue trayendo monedas, aperitivos y comida.',
+    'friday.claim': 'Abrir la caja gratis del viernes', 'friday.chooseSecret': 'Abrir caja · elegir secreto',
+    'friday.claimed': '✓ Reclamada esta semana',
+    'friday.pickerIntro': 'Elige un sprite bloqueado de la Bóveda Secreta. Es tu secreto gratis de este mes.',
+    'friday.empty': 'Todos los sprites de la Bóveda Secreta ya están en casa. Abre la caja por sus monedas y su lote de despensa.',
+    'friday.claimEmpty': 'Abrir la caja del viernes', 'friday.claimSecret': 'Reclamar {name}',
+    'friday.chooseAnother': 'Elegir otro secreto',
+    'friday.filterPlaceholder': 'Filtra secretos por nombre, rasgo o gen…',
+    'friday.lockedCount': 'Los {count} secretos bloqueados de la Bóveda',
+    'friday.matches': '{shown} de {count} secretos bloqueados',
+    'friday.noMatches': 'Ningún secreto coincide con ese filtro.',
+    'friday.secretUnavailable': 'Ese secreto ya está en casa o ya no está disponible. Elige otro.',
+    'friday.alreadyClaimed': 'La caja de este viernes ya está reclamada.',
+    'friday.reward': '+{coins} monedas · caja gratis del viernes',
+    'friday.rewardSecret': '+{coins} monedas · caja gratis del viernes · {name} se unió a tu Hogar',
   },
   fr: {
     'tab.hollow': 'Foyer', 'tab.collection': 'Sprites', 'tab.codex': 'Types', 'tab.nest': 'Nid',
@@ -43,18 +115,163 @@ const I18N = {
     'tour.read': '🔊 Lire à voix haute', 'tour.stop': '⏹ Arrêter la lecture', 'tour.voiceOff': 'La voix est désactivée. Appuyez sur Lire à voix haute pour écouter la visite.',
     'tour.voiceUnavailable': 'La voix n’est pas disponible sur cet appareil.', 'tour.reading': 'Lecture en cours — suivez le surlignage jaune.',
     'tour.tap': 'Appuyez pour écouter cette étape et suivre la lecture.', 'tour.skip': 'Passer la visite', 'tour.close': 'Fermer',
-    'tour.next': 'Suivant', 'tour.back': 'Retour', 'tour.start': 'Commencer l’exploration', 'tour.firstSecret': 'Premier secret : terminez la visite.',
+    'tour.next': 'Suivant', 'tour.back': 'Retour', 'tour.start': 'Commencer l’exploration', 'tour.startTutorial': 'Commencer le tutoriel', 'tour.firstSecret': 'Premier secret : terminez la visite.',
+    'tour.replay': 'Rejouer la visite guidée', 'tour.resume': 'Reprendre la visite guidée', 'tour.restart': 'Recommencer depuis le début',
+    'tour.paused': 'Visite en pause à l’étape {step} sur {total}. Reprenez-la depuis Studio.',
+    'quiz.eyebrow': 'Tous les deux jours', 'quiz.cardTitle': 'Quiz des types du Foyer',
+    'quiz.cardOff': 'Un nouveau quiz des types apparaît tous les deux jours à une heure aléatoire. Le prochain : {day}.',
+    'quiz.cardWaiting': 'Le quiz du jour se débloque à {time}.',
+    'quiz.cardReady': 'Le quiz du jour est prêt. Une question facile sur un sprite de votre Foyer.',
+    'quiz.cardDone': 'Le quiz du jour est résolu. Le prochain arrive {day}.',
+    'quiz.restDay': 'jour de repos', 'quiz.laterToday': 'plus tard aujourd’hui', 'quiz.readyNow': 'prêt', 'quiz.solved': '✓ résolu',
+    'quiz.take': 'Faire le quiz des types', 'quiz.notYet': 'Se débloque à {time}', 'quiz.next': 'Prochain quiz : {day}',
+    'quiz.title': 'Quiz des types', 'quiz.sub': 'Une question facile · juste pour le plaisir',
+    'quiz.intro': 'Une question rapide sur un sprite de votre Foyer. Sans caisse ni piège : juste un peu de trivia du Foyer.',
+    'quiz.question': 'De quel type est {name} ?',
+    'quiz.wrong': 'Presque — essayez un autre type. Le Foyer est patient.',
+    'quiz.correct': 'Correct — {answer}. Le quiz du jour est résolu.',
+    'quiz.claimed': 'Le quiz du jour est déjà résolu. Un nouveau arrive tous les deux jours.',
+    'quiz.notReady': 'Le quiz du jour n’est pas encore débloqué.', 'quiz.close': 'Terminé',
+    'quiz.needSprite': 'Faites d’abord éclore un sprite ; le quiz pourra ensuite vous poser une question.',
+    'quiz.needNamedSprite': 'Tous les sprites ici portent le nom de leur propre type. Faites éclore un sprite avec son propre nom et le quiz pourra vous interroger.',
+    'friday.title': 'Vendredi de caisse gratuite', 'friday.sub': 'Une caisse gratuite · un secret mensuel',
+    'friday.cardReward': 'Une caisse gratuite chaque vendredi avec des pièces, des en-cas et de la nourriture du garde-manger.',
+    'friday.cardSecretReady': 'Le secret gratuit de ce mois est prêt. Ouvrez la caisse pour choisir un sprite verrouillé du Coffre.',
+    'friday.cardSecretDone': 'Le secret gratuit de ce mois est déjà à la maison. La caisse apporte toujours des pièces, des en-cas et de la nourriture.',
+    'friday.claim': 'Ouvrir la caisse gratuite du vendredi', 'friday.chooseSecret': 'Ouvrir la caisse · choisir un secret',
+    'friday.claimed': '✓ Réclamée cette semaine',
+    'friday.pickerIntro': 'Choisissez un sprite verrouillé du Coffre Secret. C’est votre secret gratuit de ce mois.',
+    'friday.empty': 'Tous les sprites du Coffre Secret sont déjà à la maison. Ouvrez la caisse pour ses pièces et son lot de garde-manger.',
+    'friday.claimEmpty': 'Ouvrir la caisse du vendredi', 'friday.claimSecret': 'Réclamer {name}',
+    'friday.chooseAnother': 'Choisir un autre secret',
+    'friday.filterPlaceholder': 'Filtrez les secrets par nom, trait ou gène…',
+    'friday.lockedCount': 'Les {count} secrets verrouillés du Coffre',
+    'friday.matches': '{shown} sur {count} secrets verrouillés',
+    'friday.noMatches': 'Aucun secret ne correspond à ce filtre.',
+    'friday.secretUnavailable': 'Ce secret est déjà à la maison ou n’est plus disponible. Choisissez-en un autre.',
+    'friday.alreadyClaimed': 'La caisse de ce vendredi est déjà réclamée.',
+    'friday.reward': '+{coins} pièces · caisse gratuite du vendredi',
+    'friday.rewardSecret': '+{coins} pièces · caisse gratuite du vendredi · {name} a rejoint votre Foyer',
   },
 };
+
+/* Display labels only: the element and secret keys stay the canonical English
+   ids used by saves, fusion and the Vault. Anything without a label falls back
+   to the English name, so a new species is never blank in another language. */
+const TYPE_NAME_I18N = {
+  es: {
+    ember: 'Ascua', tide: 'Marea', gale: 'Vendaval', bloom: 'Floración',
+    volt: 'Voltio', frost: 'Escarcha', dusk: 'Ocaso', radiant: 'Radiante',
+    demon: 'Demonio', angel: 'Ángel', air: 'Aire', water: 'Agua',
+    earth: 'Tierra', honey: 'Miel', pond: 'Estanque', hero: 'Superhéroe',
+    ants: 'Hormigas', fire: 'Fuego', normal: 'Normal',
+  },
+  fr: {
+    ember: 'Braise', tide: 'Marée', gale: 'Bourrasque', bloom: 'Floraison',
+    volt: 'Volt', frost: 'Givre', dusk: 'Crépuscule', radiant: 'Radieux',
+    demon: 'Démon', angel: 'Ange', air: 'Air', water: 'Eau',
+    earth: 'Terre', honey: 'Miel', pond: 'Étang', hero: 'Super-héros',
+    ants: 'Fourmis', fire: 'Feu', normal: 'Normal',
+  },
+};
+
+const SECRET_NAME_I18N = {
+  es: {
+    hollowguide: 'Guía del Hogar', summitspirit: 'Espíritu de la Cumbre',
+    atlaskeeper: 'Guardián del Atlas', heartkeeper: 'Guardián del Corazón',
+    shelloracle: 'Oráculo de Conchas', cheatmaster: 'Maestro de las Trampas',
+    dailykeeper: 'Guardián Diario', elderkeeper: 'Guardián Anciano',
+    taskkeeper: 'Guardián de Tareas', giftkeeper: 'Guardián de Regalos',
+    rebirthkeeper: 'Guardián del Renacer', seasonkeeper: 'Guardián de las Estaciones',
+    ringkeeper: 'Guardián del Ring', riftchampion: 'Campeón de la Grieta',
+    grandslam: 'Gran Slam', eternalharmony: 'Tortuga de la Armonía Eterna',
+    vault_jan: 'Guardián de la Primera Luz', vault_feb: 'San Valentín de Ascua',
+    vault_mar: 'Guardián del Deshielo', vault_apr: 'Cartógrafo de la Floración',
+    vault_may: 'Tramposo del Mayo', vault_jun: 'Archivero del Solsticio',
+    vault_jul: 'Corredor del Mercado Solar', vault_aug: 'Molinero de Meteoros',
+    vault_sep: 'Registrador de la Cosecha', vault_oct: 'Segador de Faroles',
+    vault_nov: 'Escriba de Escarcha y Fuego', vault_dec: 'Anfitrión del Invierno',
+    vault_jan_b: 'Promesa de un Penique', vault_feb_b: 'Mensajero del Cacao',
+    vault_mar_b: 'Saltacharcos', vault_apr_b: 'Bibliotecario de Semillas',
+    vault_may_b: 'Árbitro de Cintas', vault_jun_b: 'Salvavidas de Farol',
+    vault_jul_b: 'Libro de la Limonada', vault_aug_b: 'Explorador del Mercado Nocturno',
+    vault_sep_b: 'Mayordomo de la Sidra', vault_oct_b: 'Auditor de Calabazas',
+    vault_nov_b: 'Narrador de Ascuas', vault_dec_b: 'Curador de Bolas de Nieve',
+    vault_dawn: 'Relevo del Amanecer', vault_dusk: 'Relevo del Ocaso',
+    vault_tide: 'Relevo de la Marea', vault_ember: 'Relevo de Ascuas',
+    vault_bloom: 'Relevo de la Floración', vault_star: 'Relevo Estelar',
+    vault_gear: 'Relevo de Engranajes', vault_veil: 'Relevo del Velo',
+    vault_mist: 'Relevo de la Niebla', vault_prisma: 'Relevo Prisma',
+    vault_quartz: 'Relevo de Cuarzo', vault_halo: 'Relevo del Halo',
+    vaultwanderer: 'Errante de la Bóveda', vaultchampion: 'Campeón de la Bóveda',
+    vaultpuff_lantern: 'Puffle de la Bóveda Linterna', vaultpuff_frost: 'Puffle de la Bóveda Helada',
+    vaultpuff_dream: 'Puffle de la Bóveda Onírica', vaultpuff_crown: 'Puffle de la Bóveda de la Corona',
+  },
+  fr: {
+    hollowguide: 'Guide du Foyer', summitspirit: 'Esprit du Sommet',
+    atlaskeeper: 'Gardien de l’Atlas', heartkeeper: 'Gardien du Cœur',
+    shelloracle: 'Oracle des Coquillages', cheatmaster: 'Maître de la Triche',
+    dailykeeper: 'Gardien Quotidien', elderkeeper: 'Gardien Ancien',
+    taskkeeper: 'Gardien des Tâches', giftkeeper: 'Gardien des Cadeaux',
+    rebirthkeeper: 'Gardien de la Renaissance', seasonkeeper: 'Gardien des Saisons',
+    ringkeeper: 'Gardien du Ring', riftchampion: 'Champion de la Faille',
+    grandslam: 'Grand Chelem', eternalharmony: 'Tortue de l’Harmonie Éternelle',
+    vault_jan: 'Gardien de la Première Lueur', vault_feb: 'Valentin de Braise',
+    vault_mar: 'Gardien du Dégel', vault_apr: 'Cartographe de la Floraison',
+    vault_may: 'Farceur du Mai', vault_jun: 'Archiviste du Solstice',
+    vault_jul: 'Courtier du Marché du Soleil', vault_aug: 'Meunier des Météores',
+    vault_sep: 'Greffier de la Récolte', vault_oct: 'Faucheur des Lanternes',
+    vault_nov: 'Scribe du Givre et du Feu', vault_dec: 'Hôte du Cœur de l’Hiver',
+    vault_jan_b: 'Promesse d’un Sou', vault_feb_b: 'Coursier du Cacao',
+    vault_mar_b: 'Sauteur de Flaque', vault_apr_b: 'Bibliothécaire des Graines',
+    vault_may_b: 'Arbitre des Rubans', vault_jun_b: 'Sauveteur à la Lanterne',
+    vault_jul_b: 'Registre de la Citronnade', vault_aug_b: 'Éclaireur du Marché de Nuit',
+    vault_sep_b: 'Intendant du Cidre', vault_oct_b: 'Auditeur des Citrouilles',
+    vault_nov_b: 'Conteur des Braises', vault_dec_b: 'Conservateur des Boules de Neige',
+    vault_dawn: 'Relais de l’Aube', vault_dusk: 'Relais du Crépuscule',
+    vault_tide: 'Relais de la Marée', vault_ember: 'Relais des Braises',
+    vault_bloom: 'Relais de la Floraison', vault_star: 'Relais des Étoiles',
+    vault_gear: 'Relais des Engrenages', vault_veil: 'Relais du Voile',
+    vault_mist: 'Relais de la Brume', vault_prisma: 'Relais Prisme',
+    vault_quartz: 'Relais de Quartz', vault_halo: 'Relais du Halo',
+    vaultwanderer: 'Vagabond du Coffre', vaultchampion: 'Champion du Coffre',
+    vaultpuff_lantern: 'Puffle Lanterne du Coffre', vaultpuff_frost: 'Puffle Givre du Coffre',
+    vaultpuff_dream: 'Puffle Rêve du Coffre', vaultpuff_crown: 'Puffle Couronne du Coffre',
+  },
+};
+
+function typeLabel(key) {
+  const meta = typeof ELEMENTS !== 'undefined' ? ELEMENTS[key] : null;
+  const fallback = meta?.name || key;
+  const lang = uiLang();
+  const labels = TYPE_NAME_I18N[lang];
+  if (labels && labels[key]) return labels[key];
+  /* Puffle variants are named from their base element, so a translation of the
+     base keeps them consistent without 60 more hand-written entries. */
+  const puffle = /^puffle_([a-z0-9_]+)$/.exec(key);
+  if (puffle && labels && labels[puffle[1]]) {
+    return lang === 'es' ? `Puffle de ${labels[puffle[1]]}` : `Puffle ${labels[puffle[1]]}`;
+  }
+  return fallback;
+}
+
+function secretName(key) {
+  const meta = typeof SECRET_SPECIES_META !== 'undefined' ? SECRET_SPECIES_META[key] : null;
+  const fallback = meta?.name || key;
+  const labels = SECRET_NAME_I18N[uiLang()];
+  return (labels && labels[key]) || fallback;
+}
 
 function uiLang() {
   const key = typeof state !== 'undefined' && state.theme ? state.theme.language : 'en';
   return I18N[key] ? key : 'en';
 }
 
-function t(key) {
+function t(key, vars = null) {
   const lang = uiLang();
-  return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  const text = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  if (!vars) return text;
+  return String(text).replace(/\{(\w+)\}/g, (_, name) => (vars[name] == null ? '' : String(vars[name])));
 }
 
 function applyLanguage() {
@@ -120,21 +337,21 @@ const TOUR_I18N = {
       tip: 'Cambiar de hábitat y clima es gratis. Prueba un hogar nuevo cuando quieras.',
     },
     {
-      kicker: 'JUEGOS CLÁSICOS', title: 'Diecinueve juegos, cinco rutas y dos deportes',
-      text: 'Jugar tiene diecinueve juegos táctiles: nueve clásicos del Hogar, tres desafíos Arcade, cinco actividades de ruta y dos deportes: Canasta y Gol. Cuatro clásicos están abiertos desde el inicio; Trotar está abierto y las rutas rápidas se desbloquean al pasear. Cada juego completado paga monedas y XP al sprite activo, además de alegría y vínculo. Las rutas pueden dar comida y los deportes siempre la dan.',
+      kicker: 'JUEGOS CLÁSICOS', title: 'Toda la estantería de Jugar',
+      text: 'Jugar reúne toda la estantería: clásicos del Hogar, desafíos Arcade, rutas, deportes y juegos de mascotas. Cuatro clásicos están abiertos desde el inicio; Trotar está abierto y las rutas rápidas se desbloquean al pasear. Cada juego completado paga monedas y XP al sprite activo, además de alegría y vínculo. Las rutas y los deportes pueden dar comida de despensa.',
       points: ['Atrapa Golosinas: toca dulces que caen y evita piedras durante veinte segundos.', 'Pulso Perfecto: toca cuando el anillo móvil se alinee con el objetivo.', 'Sprite Dice: mira los paneles iluminarse y repite el patrón.', 'Cava Monedas: toca monedas y gemas enterradas, pero evita las bombas.', 'Canasta y Gol pagan comida y crean un regalo deportivo cada dos partidas.'],
       tip: 'Los juegos pagan más con un sprite raro activo. Las rutas dan vínculo extra y un Regalo de Ruta cada tres salidas.',
     },
     {
-      kicker: 'DESAFÍOS ARCADE', title: 'Tres juegos con una pista extra',
-      text: 'Los otros tres juegos son desafíos Arcade. Siempre están abiertos y sus monedas llenan regalos extra y el premio mensual además de tu cartera.',
+      kicker: 'DESAFÍOS ARCADE', title: 'Desafíos Arcade con pista extra',
+      text: 'Arcade tiene su propia estantería de desafíos, siempre abiertos. Sus monedas llenan regalos extra y el premio mensual además de tu cartera.',
       points: ['Runa Deslizante: iguala la tira de orden y desliza una runa junto al hueco. Termina tres tableros en dos minutos.', 'Asedio Zombi: toca zombis antes de que lleguen al farol. Tienes tres corazones y treinta segundos.', 'Duelo del Hogar: pulsa Golpe en el centro verde y Guardia antes del ataque del bruto.'],
       tip: 'Cada 5.000 monedas Arcade llena un regalo extra. Cada tercer regalo y los niveles altos incluyen un Festín Starpath.',
     },
     {
       kicker: 'HOY Y CLIMA', title: 'Registra, completa y recoge',
       text: 'Hoy lleva el calendario del Hogar. Regístrate en las ventanas de mañana, tarde, noche y madrugada para monedas, bocados y rachas. Las misiones y metas pagan extra por lo que ya haces.',
-      points: ['La caja mensual paga monedas, llena la despensa y desbloquea un plato nuevo.', 'Las pistas semanal y mensual añaden hitos mayores y un premio mítico anual.', 'El clima sigue la fecha real. El frío o la lluvia gastan más necesidades, así que usa el armario.'],
+      points: ['Cada dos días aparece un quiz de tipos a una hora al azar, solo por diversión. La primera caja de viernes que abras cada mes paga monedas, llena la despensa, desbloquea un plato nuevo y trae un sprite secreto de la Bóveda que elijas.', 'Los viernes siempre dan una caja gratis; las cajas posteriores del mes siguen trayendo monedas, aperitivos y comida. Las pistas semanal y mensual añaden hitos mayores y un premio mítico anual.', 'El clima sigue la fecha real. El frío o la lluvia gastan más necesidades, así que usa el armario.'],
       tip: 'El primer registro del día mantiene la racha y llena un alimento de despensa.',
     },
     {
@@ -212,21 +429,21 @@ const TOUR_I18N = {
       tip: 'Changer d’habitat et de climat est gratuit. Essayez un nouveau foyer quand vous voulez.',
     },
     {
-      kicker: 'JEUX CLASSIQUES', title: 'Dix-neuf jeux, cinq sentiers et deux sports',
-      text: 'Jouer propose dix-neuf jeux tactiles : neuf classiques du Foyer, trois défis Arcade, cinq activités de sentier et deux sports — Panier et But. Quatre classiques sont ouverts dès le départ; Trotter est ouvert et les sentiers rapides se débloquent en marchant. Chaque jeu terminé paie pièces et XP au sprite actif, plus joie et lien. Les sentiers peuvent donner de la nourriture, et les sports en donnent toujours.',
+      kicker: 'JEUX CLASSIQUES', title: 'Toute l’étagère de Jouer',
+      text: 'Jouer réunit toute l’étagère : classiques du Foyer, défis Arcade, sentiers, sports et jeux de compagnon. Quatre classiques sont ouverts dès le départ; Trotter est ouvert et les sentiers rapides se débloquent en marchant. Chaque jeu terminé paie pièces et XP au sprite actif, plus joie et lien. Les sentiers et les sports peuvent donner de la nourriture.',
       points: ['Attrape-Gourmandises : touchez les friandises qui tombent et évitez les cailloux pendant vingt secondes.', 'Pulse Parfait : touchez quand l’anneau mobile s’aligne sur la cible.', 'Sprite Dit : regardez les panneaux s’allumer puis répétez le motif.', 'Creuse-Pièces : touchez pièces et gemmes enfouies, mais évitez les bombes.', 'Panier et But paient de la nourriture et créent un cadeau sportif tous les deux matchs.'],
       tip: 'Les jeux paient plus avec un sprite rare actif. Les sentiers ajoutent du lien et un Cadeau de Sentier tous les trois sorties.',
     },
     {
-      kicker: 'DÉFIS ARCADE', title: 'Trois jeux et une piste bonus',
-      text: 'Les trois autres jeux sont des défis Arcade. Ils sont toujours ouverts, et leurs pièces remplissent des cadeaux bonus et le prix mensuel en plus de votre bourse.',
+      kicker: 'DÉFIS ARCADE', title: 'Défis Arcade et piste bonus',
+      text: 'Arcade a sa propre étagère de défis, toujours ouverts. Leurs pièces remplissent des cadeaux bonus et le prix mensuel en plus de votre bourse.',
       points: ['Rune Coulissante : alignez la bande d’ordre et faites glisser une rune près du vide. Terminez trois plateaux en deux minutes.', 'Siège Zombie : touchez les zombies avant la lanterne. Trois cœurs et trente secondes.', 'Duel du Foyer : appuyez sur Frappe dans le centre vert et Garde avant l’attaque du brute.'],
       tip: 'Toutes les 5 000 pièces Arcade remplissent un cadeau bonus. Chaque troisième cadeau et les hauts paliers incluent un Festin Starpath.',
     },
     {
       kicker: 'AUJOURD’HUI ET CLIMAT', title: 'Pointez, accomplissez, récoltez',
       text: 'Aujourd’hui gère le calendrier du Foyer. Pointez aux fenêtres matin, après-midi, soir et nuit pour des pièces, en-cas et séries. Quêtes et objectifs paient plus pour ce que vous faites déjà.',
-      points: ['La caisse mensuelle paie des pièces, remplit le garde-manger et débloque un nouveau plat.', 'Les pistes hebdomadaire et mensuelle ajoutent de grands paliers et une récompense mythique annuelle.', 'Le climat suit la date réelle. Le froid ou la pluie usent plus vite les besoins; utilisez la garde-robe.'],
+      points: ['Tous les deux jours, le quiz des types apparaît à une heure aléatoire, juste pour le plaisir. La première caisse du vendredi ouverte chaque mois paie des pièces, remplit le garde-manger, débloque un nouveau plat et apporte un sprite secret du Coffre de votre choix.', 'Les vendredis donnent toujours une caisse gratuite ; les caisses suivantes du mois apportent encore des pièces, des en-cas et de la nourriture. Les pistes hebdomadaire et mensuelle ajoutent de grands paliers et une récompense mythique annuelle.', 'Le climat suit la date réelle. Le froid ou la pluie usent plus vite les besoins; utilisez la garde-robe.'],
       tip: 'Le premier pointage du jour maintient la série et remplit un aliment du garde-manger.',
     },
     {
@@ -304,6 +521,29 @@ const TOUR_I18N_EXTRA = {
       points: ['Los favoritos se ordenan primero en Sprites.', 'El Códice guarda la escalera de 12 rangos, genes, Titanes y cada hábitat.', 'Los artículos de la Wiki abren desde cualquier tarjeta y vuelven a su guía.'],
       tip: 'Busca en Sprites por nombre, elemento, secreto o exótico.',
     },
+    dailyextras: {
+      kicker: 'EXTRAS DIARIOS Y SEGURIDAD', title: 'Ruleta, clínica, fotos y guardados seguros',
+      text: 'Algunos sistemas acompañan el ciclo diario de cuidados y cada uno paga o protege algo que ya usas.',
+      points: [
+        'Ruleta diaria: un giro gratis al día y dos giros extra que cuestan monedas. Todos los premios son monedas.',
+        'Enfermería: un sprite descuidado puede resfriarse. Tres dosis de medicina o una visita a la clínica lo curan, y el termómetro y la marca de medicina muestran qué pasa.',
+        'Banco de monedas: tu cartera vive fuera del guardado, así que las monedas ganadas sobreviven a un reinicio o a un Hogar reconstruido.',
+        'Modo foto: abre la ficha familiar de un puffle y pulsa 📸 Foto para posarlo contra un escenario y un marco, y guarda el retrato.',
+        'Herramientas de guardado: Studio → Ranuras del Hogar guarda partidas separadas, y Copia y restauración te da un código, un archivo descargado y el traspaso 📲 Nuevo teléfono.',
+      ],
+      tip: 'La ruleta, la clínica y el banco funcionan antes de tu primera fusión, así que úsalos mientras el Hogar es pequeño.',
+    },
+    tutorial: {
+      kicker: 'TU PRIMER VUELO', title: 'Empieza el tutorial guiado',
+      text: 'Primer Vuelo es el tutorial guiado que te lleva desde tu huevo inicial hasta tu primera fusión. Lee tu partida, así que cada paso que terminas queda terminado.',
+      points: [
+        'Eclosiona tu inicial, salúdalo con cualquier cuidado y luego toma el huevo de regalo y eclosiona tu segundo sprite.',
+        'Sube a ambos al nivel 3: las recompensas de tareas y juegos comparten XP con tu pareja de fusión. Tu primera fusión no tiene coste y garantiza un híbrido.',
+        'La tarjeta del Hogar guarda tu lugar y el Nido muestra la tarjeta de finalización tras tu primera fusión.',
+        'Termina Primer Vuelo para recibir su recompensa de monedas y tentempié.',
+      ],
+      tip: 'Pulsa “Empezar el tutorial” para abrir Primer Vuelo. Puedes reabrirlo desde la tarjeta del Hogar cuando quieras.',
+    },
   },
   fr: {
     minigames: {
@@ -335,6 +575,29 @@ const TOUR_I18N_EXTRA = {
       text: 'Marquez des favoris pour les garder en haut de la collection, puis lisez leur fiche complète dans le Codex et le Wiki. Chaque jeu, sentier et sport paie toujours le sprite actif.',
       points: ['Les favoris passent en premier dans Sprites.', 'Le Codex garde l’échelle des 12 rangs, les gènes, les Titans et chaque habitat.', 'Les articles du Wiki s’ouvrent depuis chaque carte et reviennent à leur guide.'],
       tip: 'Cherchez dans Sprites par nom, élément, secret ou exotique.',
+    },
+    dailyextras: {
+      kicker: 'EXTRAS QUOTIDIENS ET SÉCURITÉ', title: 'Roue, clinique, photos et sauvegardes',
+      text: 'Quelques systèmes accompagnent la boucle de soins quotidienne et chacun paie ou protège quelque chose que vous utilisez déjà.',
+      points: [
+        'Roue quotidienne : un tour gratuit par jour et deux tours bonus qui coûtent des pièces. Tous les prix sont des pièces.',
+        'Infirmerie : un sprite négligé peut attraper froid. Trois doses de remède ou une visite à la clinique le soignent, et le thermomètre et le repère de remède montrent le problème.',
+        'Banque de pièces : votre portefeuille vit hors de la sauvegarde, donc les pièces gagnées survivent à une réinitialisation ou à un Foyer reconstruit.',
+        'Mode photo : ouvrez la fiche de famille d’un puffle et touchez 📸 Photo pour le poser dans un décor et un cadre, puis enregistrez le portrait.',
+        'Outils de sauvegarde : Studio → Emplacements du Foyer garde des sauvegardes séparées, et Sauvegarde et restauration vous donne un code, un fichier téléchargé et le transfert 📲 Nouveau téléphone.',
+      ],
+      tip: 'La roue, la clinique et la banque fonctionnent avant votre première fusion ; utilisez-les tant que le Foyer est petit.',
+    },
+    tutorial: {
+      kicker: 'VOTRE PREMIER VOL', title: 'Commencez le tutoriel guidé',
+      text: 'Premier Vol est le tutoriel guidé qui vous mène de votre œuf de départ à votre première fusion. Il lit votre sauvegarde, donc chaque étape terminée reste terminée.',
+      points: [
+        'Faites éclore votre sprite de départ, dites-lui bonjour avec un soin, puis prenez l’œuf cadeau et faites éclore votre deuxième sprite.',
+        'Montez les deux au niveau 3 : les récompenses de tâches et de jeux partagent l’XP avec votre partenaire de fusion. Votre première fusion est gratuite et garantit un hybride.',
+        'La carte du Foyer garde votre place, et le Nid affiche la carte de réussite après votre première fusion.',
+        'Terminez Premier Vol pour sa récompense en pièces et en-cas.',
+      ],
+      tip: 'Appuyez sur « Commencer le tutoriel » pour ouvrir Premier Vol. Vous pouvez le rouvrir depuis la carte du Foyer à tout moment.',
     },
   },
 };

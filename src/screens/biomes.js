@@ -220,16 +220,16 @@ function openSecretVault() {
     body: `<div class="secret-vault-head">
         <span class="secret-vault-icon">🗝️</span>
         <div><b>${found.length === SECRET_SPECIES.length ? 'Vault complete' : 'Progress doors & calendar windows'}</b>
-        <p>${calendar ? `${esc(calendar.label)}.` : ''} One monthly keeper and two weekly relay windows open on the real calendar. Progress secrets stay available once their clue is complete.</p></div>
+        <p>${calendar ? `${esc(calendar.label)}.` : ''} ${openNow.length} doors open at once on the real calendar: two monthly keepers and one twice-weekly relay. Progress secrets stay available once their clue is complete.</p></div>
       </div>
       <h3>Open this window</h3>
       <p>${openNow.length ? 'These doors are open now. Claim them before the window turns.' : 'No calendar door is open right now.'}</p>
       <div class="secret-grid">${openNow.map(secretCard).join('') || '<p class="tiny muted">The next monthly or weekly window is still sealed.</p>'}</div>
       <h3>Monthly keepers</h3>
-      <p>Twelve doors, one for each real-world month. A missed month returns next year.</p>
+      <p>${monthly.length} doors — two for each real-world month. A missed month returns next year.</p>
       <div class="secret-grid">${monthly.map(secretCard).join('')}</div>
       <h3>Twice-weekly relays</h3>
-      <p>Two relay windows every week: Monday–Wednesday and Thursday–Sunday. The pair rotates through eight keepers.</p>
+      <p>${weekly.length} relays take turns, one per half-week window: Monday–Wednesday and Thursday–Sunday.</p>
       <div class="secret-grid">${weekly.map(secretCard).join('')}</div>
       <h3>Progress secrets</h3>
       <p>These ${progress.length} keepers follow milestones, not the calendar. Daily check-ins, tasks, gifts, and rebirth all feed this shelf.</p>

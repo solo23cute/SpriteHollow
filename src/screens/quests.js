@@ -435,17 +435,22 @@ function openGuardianGallery(sceneKey = null, options = {}) {
     if (lineEl) lineEl.textContent = message;
   };
   let resultShown = false;
-  const appendResult = ({ title, blurb, chips, next = false, quests = false, score = Math.max(0, 100 - Math.round(hp)) }) => {
+  const appendResult = ({ title, blurb, chips, next = false, quests = false, score = Math.max(0, Math.round(resolve)) }) => {
     if (resultShown) return;
     resultShown = true;
+    /* The duel's score is the resolve you kept, so it varies with how cleanly
+       the bout went. The record is display only: duels already pay coins and
+       season charges, so this line never adds a record bonus. */
+    const duelScore = Math.max(0, Math.round(Number(score) || 0));
+    const duelRecord = typeof GameScores !== 'undefined' ? GameScores.card(state, 'duel', duelScore) : null;
     const result = document.createElement('div');
     result.className = 'game-result';
     result.innerHTML = `<div class="gr-inner">
       <div class="gr-emoji">⚔️</div>
-      <div class="gr-score" data-final-score><span>Final score</span><b>${Number(score) || 0}</b></div>
+      <div class="gr-score" data-final-score><span>Final score</span><b>${duelScore}</b></div>
       <h3>${title}</h3>
       <p class="muted small">${blurb}</p>
-      <div class="gr-rewards">${chips.map((chip) => `<span class="chip">${chip}</span>`).join('')}</div>
+      <div class="gr-rewards">${chips.map((chip) => `<span class="chip">${chip}</span>`).join('')}${bestChips(duelRecord)}</div>
       <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
         ${next ? '<button class="btn btn-gold btn-block" data-duel-next>🔄 Another guardian</button>' : ''}
         ${quests ? '<button class="btn btn-soft btn-block" data-duel-quests>🗺️ District quests</button>' : ''}
@@ -453,6 +458,7 @@ function openGuardianGallery(sceneKey = null, options = {}) {
       </div>
     </div>`;
     board.appendChild(result);
+    if (typeof Actions !== 'undefined' && typeof Actions.recordDuel === 'function') Actions.recordDuel(duelScore);
     result.querySelector('[data-duel-next]')?.addEventListener('click', (event) => {
       event.stopPropagation();
       const pool = guardianPoolForScene(sceneKey);

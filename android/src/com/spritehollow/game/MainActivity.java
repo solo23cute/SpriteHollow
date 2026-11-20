@@ -36,9 +36,6 @@ public class MainActivity extends Activity {
     /* The page hands off on its first committed frame; this is the fallback for
        a page that never gets there (missing asset, thrown boot). */
     private static final long SPLASH_TIMEOUT_MS = 9000;
-    /* The reminder prompt waits until the launched window has settled: a system
-       dialog during startup steals focus from the window still being drawn. */
-    private static final long REMINDER_PROMPT_DELAY_MS = 4500;
 
     private WebView webView;
     private VoiceBridge voice;
@@ -46,9 +43,12 @@ public class MainActivity extends Activity {
     /* Branded first frame drawn by Android, so the window is never black while
        the WebView loads and parses the boot bundle. */
     private View splash;
+    private ImageView splashMark;
+    private TextView splashTitle;
+    private TextView splashTagline;
+    private TextView splashStatus;
     private FrameLayout root;
     private boolean splashDismissed;
-    private boolean remindersAsked;
     /* System chrome, in CSS pixels, handed to the page as its --safe-* vars. */
     private int safeLeft;
     private int safeTop;
@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         getWindow().getDecorView().requestApplyInsets();
         webView.loadUrl(START_URL);
-        if (splash != null) splash.postDelayed(() -> dismissSplash("timeout"), SPLASH_TIMEOUT_MS);
+        if (splash != null) splash.postDelayed(this::showSlowSplash, SPLASH_TIMEOUT_MS);
     }
 
     /* The static first frame: the same palette and title the in-app boot splash
@@ -146,28 +146,53 @@ public class MainActivity extends Activity {
         box.setContentDescription("Sprite Hollow");
 
         ImageView mark = new ImageView(this);
-        mark.setImageResource(R.drawable.ic_launcher);
-        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(76), dp(76));
-        markParams.bottomMargin = dp(16);
+        /* The same transparent puffle crop the title screen draws, so the
+           native frame does not hand off from the small round launcher plate
+           to a much larger character. */
+        mark.setImageResource(R.drawable.splash_puffle);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        splashMark = mark;
+        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(128), dp(128));
+        markParams.bottomMargin = dp(4);
         box.addView(mark, markParams);
 
         TextView title = new TextView(this);
         title.setText("Sprite Hollow");
-        title.setTextColor(Color.parseColor("#F4F1FF"));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 27);
+        title.setTextColor(Color.parseColor("#F8FAFF"));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
         title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        title.setLetterSpacing(0.015f);
         title.setGravity(Gravity.CENTER);
+        splashTitle = title;
         box.addView(title);
 
         TextView tagline = new TextView(this);
         tagline.setText("A tiny creature sanctuary");
-        tagline.setTextColor(Color.parseColor("#B9AEE6"));
-        tagline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        tagline.setTextColor(Color.parseColor("#AFA9CE"));
+        tagline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        tagline.setAllCaps(true);
+        tagline.setLetterSpacing(0.19f);
         tagline.setGravity(Gravity.CENTER);
+        splashTagline = tagline;
         LinearLayout.LayoutParams tagParams = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tagParams.topMargin = dp(6);
         box.addView(tagline, tagParams);
+
+        /* The timeout is not a handoff: a WebView that is still booting would
+           show its empty surface if the branded splash were removed. Keep the
+           splash up and reveal that the wait is intentional instead. */
+        TextView status = new TextView(this);
+        status.setText("Still waking the Hollow…");
+        status.setTextColor(Color.parseColor("#8E84B8"));
+        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        status.setGravity(Gravity.CENTER);
+        status.setVisibility(View.GONE);
+        splashStatus = status;
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusParams.topMargin = dp(18);
+        box.addView(status, statusParams);
         return box;
     }
 
@@ -182,26 +207,50 @@ public class MainActivity extends Activity {
         splashDismissed = true;
         final View view = splash;
         splash = null;
+        /* The page underneath already draws its own puffle, title and tagline.
+           Hide the native copies before the fade starts, or the crossfade shows
+           both versions at once. */
+        hideSplashContent();
         Log.i(STARTUP_TAG, "handoff:" + reason);
         view.animate().alpha(0f).setDuration(180).withEndAction(() -> {
             if (view.getParent() instanceof ViewGroup) {
                 ((ViewGroup) view.getParent()).removeView(view);
             }
-            /* Nothing here blocks the hand-off: the permission prompt is a
-               separate launch of the system dialog, not part of the transition. */
-            if (root != null) root.postDelayed(this::maybeAskReminders, REMINDER_PROMPT_DELAY_MS);
+            /* The notification permission prompt is requested by the page
+               after the first Home or Play interaction, not during startup. */
         }).start();
     }
 
-    /* Deferred to the first frame's aftermath rather than onCreate: asking during
-       launch both delays the frame and drops the prompt on a window the player
-       has not seen yet. */
-    private void maybeAskReminders() {
-        if (remindersAsked || isFinishing()) return;
-        remindersAsked = true;
-        NotifyBridge.ensureChannel(this);
-        if (Build.VERSION.SDK_INT < 33 || NotifyBridge.allowed(this)) return;
-        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4109);
+    private void hideSplashContent() {
+        if (splashMark != null) {
+            splashMark.setVisibility(View.INVISIBLE);
+            splashMark = null;
+        }
+        if (splashTitle != null) {
+            splashTitle.setVisibility(View.INVISIBLE);
+            splashTitle = null;
+        }
+        if (splashTagline != null) {
+            splashTagline.setVisibility(View.INVISIBLE);
+            splashTagline = null;
+        }
+        if (splashStatus != null) {
+            splashStatus.setVisibility(View.INVISIBLE);
+            splashStatus = null;
+        }
+    }
+
+    /* The page did not reach its first committed frame within the budget. Do
+       not remove the splash onto a WebView that has not painted yet: keep the
+       branded surface visible and explain the wait. A late ready() still
+       dismisses it normally. */
+    private void showSlowSplash() {
+        if (splashDismissed || splash == null) return;
+        Log.i(STARTUP_TAG, "splash-slow");
+        if (splashStatus == null) return;
+        splashStatus.setVisibility(View.VISIBLE);
+        splashStatus.setAlpha(0f);
+        splashStatus.animate().alpha(1f).setDuration(220).start();
     }
 
     private class SplashBridge {

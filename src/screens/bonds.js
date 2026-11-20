@@ -46,7 +46,7 @@ function bondEvolutionPath(s = null) {
 }
 
 function bondDietTable(s = null) {
-  const rows = Object.values(EVOLUTION_FORMS).map((form) => {
+  const rows = Object.values(EVOLUTION_FORMS).filter((form) => !form.cuisine).map((form) => {
     const points = s?.diet?.[form.diet] || 0;
     const ready = s && s.level >= EVOLUTION_LEVEL && points >= EVOLUTION_AFFINITY && !s.form;
     return `<div class="bond-diet-row ${ready ? 'ready' : ''}">
@@ -58,15 +58,31 @@ function bondDietTable(s = null) {
   return rows;
 }
 
+function bondCuisineTable(s = null) {
+  const rows = cuisineInfo(s).map((path) => {
+    const form = cuisineEvolutionForms(path.key)[0];
+    const ready = s && s.level >= EVOLUTION_LEVEL && path.points >= EVOLUTION_AFFINITY && !s.form;
+    return `<div class="bond-diet-row ${ready ? 'ready' : ''}">
+      <span class="bond-rank-icon">${form?.icon || path.icon}</span>
+      <span class="bond-rank-copy"><b>${esc(form?.label || path.label)}</b><span class="tiny muted">${path.icon} ${esc(path.label)} World Kitchen · ${EVOLUTION_AFFINITY} points at level ${EVOLUTION_LEVEL}+</span><span class="tiny bond-effect">${esc(form?.desc || path.desc || '')}</span></span>
+      <span class="chip">${s ? `${path.points}/${EVOLUTION_AFFINITY}` : `${EVOLUTION_AFFINITY} pts`}</span>
+    </div>`;
+  }).join('');
+  return rows;
+}
+
 function bondWikiBody() {
   return `<p class="wiki-lede">Bond is the trust meter on every sprite. It rises from petting, belly rubs, feeding, games, trails, chats, baths, naps, and quiet time. The six ranks below are live: each one adds its passive bonus while that sprite is active.</p>
     <h3>All six bond ranks</h3>
     <div class="bond-rank-table">${bondRankTable()}</div>
     <h3>Bond &amp; evolution</h3>
-    <p>Bond does not gate the ${STAGE_ORDER.length} age stages. Stages follow level: <b>${STAGE_ORDER.map((stage) => `${STAGE_LABELS[stage]} ${STAGE_LEVEL[stage]}`).join(', ')}</b>. The level cap is now <b>${MAX_LEVEL.toLocaleString()}</b>. At level ${EVOLUTION_LEVEL}, a full diet path also unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms, two for each diet path.</p>
+    <p>Bond does not gate the ${STAGE_ORDER.length} age stages. Stages follow level: <b>${STAGE_ORDER.map((stage) => `${STAGE_LABELS[stage]} ${STAGE_LEVEL[stage]}`).join(', ')}</b>. The level cap is now <b>${MAX_LEVEL.toLocaleString()}</b>. At level ${EVOLUTION_LEVEL}, a full diet path unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms: two for each diet path, plus one World Kitchen form for each of the eight cuisines.</p>
     ${bondEvolutionPath()}
     <h3>Diet evolutions</h3>
     <div class="bond-diet-list">${bondDietTable()}</div>
+    <h3>World Kitchen evolutions</h3>
+    <p class="tiny muted">Dishes from the market's eight regions build that region's cuisine. Favourite dishes add an extra point.</p>
+    <div class="bond-diet-list">${bondCuisineTable()}</div>
     <h3>World evolution paths</h3>
     <p>All <b>${WORLD_EVOLUTION_TOTAL.toLocaleString()} type × form paths</b> are in the free atlas, covering all ${BIOME_KEYS.length} type biomes, every Hollow habitat, and every Secret Vault gene. Vault ownership is separate; the reference is free.</p>
     ${worldEvolutionFormSummaryHTML()}
@@ -98,6 +114,9 @@ function openBondCodex(opts = {}) {
       <h3>Diet evolutions</h3>
       <p class="tiny muted">Feeding builds Hearty, Sweet, Eerie, and Wild. At level ${EVOLUTION_LEVEL}, a path with ${EVOLUTION_AFFINITY} points unlocks its permanent form.</p>
       <div class="bond-diet-list">${bondDietTable(sprite)}</div>
+      <h3>World Kitchen evolutions</h3>
+      <p class="tiny muted">World Kitchen dishes build eight regional cuisines. At level ${EVOLUTION_LEVEL}, a region with ${EVOLUTION_AFFINITY} points unlocks its regional form. A favourite dish adds an extra point.</p>
+      <div class="bond-diet-list">${bondCuisineTable(sprite)}</div>
       <h3>World evolution paths</h3>
       <p class="tiny muted">Every type, all ${EVOLUTION_FORM_KEYS.length} forms, every biome, and every Vault path. The atlas stays free even when the sprite does not.</p>
       ${worldEvolutionFormSummaryHTML()}

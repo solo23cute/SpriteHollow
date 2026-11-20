@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Feature flow: scores, seasons, vault, home</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0b0a16; color: #f7f4ff;
+      font: 14px/1.5 system-ui, sans-serif; }
+    iframe { position: fixed; left: 0; top: 0; border: 0; }
+    #out { position: fixed; left: -9999px; top: 0; }
+  </style>
+</head>
+<body>
+  <pre id="out">running…</pre>
+  <script src="/tests/card-mount.test.js"></script>
+  <script>
+    (function () {
+      var checks = [];
+      function add(name, ok, detail) {
+        checks.push({ name: name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+      }
+      function publish() {
+        var result = { pass: checks.length > 0 && checks.every(function (c) { return c.ok; }), checks: checks };
+        var out = document.getElementById('out');
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n'
+          + checks.map(function (c) {
+            return (c.ok ? 'PASS ' : 'FAIL ') + c.name + (c.detail ? ' — ' + c.detail : '');
+          }).join('\n');
+        out.dataset.resultB64 = btoa(unescape(encodeURIComponent(JSON.stringify(result))));
+      }
+
+      bootCard({ width: 390, height: 844, hold: false }).then(function (card) {
+        var win = card.win;
+        var doc = card.doc;
+        function run(code) { return win.eval(code); }
+        function json(code) {
+          var text = win.eval('JSON.stringify(' + code + ')');
+          if (typeof text !== 'string') throw new Error('no value from: ' + code);
+          return JSON.parse(text);
+        }
+        function settle(ms) { return new Promise(function (ok) { setTimeout(ok, ms || 60); }); }
+        function when(test, cb, tries) {
+          tries = tries || 0;
+          if (test() || tries > 120) { cb(); return; }
+          setTimeout(function () { when(test, cb, tries + 1); }, 50);
+        }
+
+        try {
+          run("typeof App !== 'undefined' && App.go('hollow')");
+          when(function () { return !!doc.querySelector('[data-send-all-home]'); }, function () {
+            try {
+              /* ---------------- the Habitat's treeline ---------------- */
+              var groveWrap = doc.querySelector('[data-stage] .stage-grove');
+              var groveSvg = groveWrap ? groveWrap.querySelector('svg.sh-grove') : null;
+              var groveExport = json('titleScreenScene.grove');
+              var firstTrunk = groveSvg
+                ? groveSvg.querySelector('.sh-grove-trunks path').getAttribute('d') : '';
+              var groveCopies = groveWrap
+                ? [].slice.call(groveWrap.querySelectorAll('svg.sh-grove')).filter(function (svg) {
+                  return svg.getBoundingClientRect().width > 0;
+                }).length : 0;
+              add('the Habitat scene paints the splash treeline from its own geometry',
+                !!groveWrap && !!groveSvg && !!firstTrunk
+                  && groveExport.indexOf('d="' + firstTrunk + '"') !== -1
+                  && groveWrap.querySelectorAll('.sh-grove-tree').length
+                    === (groveExport.match(/sh-grove-tree/g) || []).length,
+                groveWrap
+                  ? groveWrap.querySelectorAll('.sh-grove-tree').length + ' tree(s), first trunk ' + (firstTrunk || 'missing')
+                  : 'missing');
+              add('the in-game treeline draws one copy at a time', groveCopies === 1,
+                groveCopies + ' visible');
+              add('the treeline sits behind the sprites',
+                !!groveWrap && !!(groveWrap.compareDocumentPosition(doc.querySelector('[data-actors]'))
+                  & Node.DOCUMENT_POSITION_FOLLOWING));
+
+              /* ---------------- the card keeps the splash's backdrop ---------------- */
+              var themeBefore = json('JSON.parse(JSON.stringify(state.theme))');
+              run("state.theme.titleBackdrop = 'image';"
+                + " state.theme.titleImage = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%224%22 height=%224%22%3E%3Crect width=%224%22 height=%224%22 fill=%22%23123%22/%3E%3C/svg%3E';");
+              run("showHollowLoading({ hold: true, duration: 60000 })");
+              var customCard = doc.querySelector('.load-screen.boot-custom');
+              add('the card paints the custom backdrop the splash showed',
+                !!customCard
+                  && getComputedStyle(customCard).backgroundImage.indexOf('data:image/svg+xml') !== -1
+                  && getComputedStyle(customCard).backgroundImage.indexOf('gradient') !== -1,
+                customCard ? getComputedStyle(customCard).backgroundImage.slice(0, 60) : 'missing');
+              add('the custom card drops the vector sky and treeline',
+                !!customCard
+                  && getComputedStyle(customCard.querySelector('.load-sky')).display === 'none'
+                  && getComputedStyle(customCard.querySelector('.load-tree')).display === 'none');
+              add('the card paints the splash\'s wordmark',
+                !!customCard && !!customCard.querySelector('.load-title')
+                  && customCard.querySelector('.load-title').innerHTML
+                    === json("titleScreenScene.wordmark('Sprite Hollow')"),
+                customCard && customCard.querySelector('.load-title')
+                  ? customCard.querySelector('.load-title').innerHTML : 'missing');
+              run('closeAllOverlays()');
+              run("state.theme.titleBackdrop = 'theme';");
+              run("localStorage.setItem('sh-title-plate', 'assets/title-screen/key-art.webp');");
+              run("showHollowLoading({ hold: true, duration: 60000 })");
+              var platedCard = doc.querySelector('.load-screen.has-plate');
+              add('the card carries the painted plate the splash showed',
+                !!platedCard
+                  && getComputedStyle(platedCard).backgroundImage.indexOf('key-art.webp') !== -1,
+                platedCard ? getComputedStyle(platedCard).backgroundImage.slice(0, 60) : 'missing');
+              add('a plated card drops the vector sky too',
+                !!platedCard
+                  && getComputedStyle(platedCard.querySelector('.load-sky')).display === 'none');
+              run('closeAllOverlays()');
+              run("localStorage.removeItem('sh-title-plate');");
+              run('state.theme = ' + JSON.stringify(themeBefore) + ';');
+
+              /* ---------------- per-game scores ---------------- */
+              var first = json("Actions.finishGame({ game: 'pulse', score: 9, coins: 5, xp: 5, joy: 2 })");
+              add('a run records its score for that game',
+                first.bestScore === 9 && first.newBest === true,
+                'best ' + first.bestScore + ' new ' + first.newBest);
+              json("Actions.finishGame({ game: 'pulse', score: 5, coins: 5, xp: 5, joy: 2 })");
+              add('a lower run does not lower the best', json("GameScores.best(state, 'pulse')") === 9,
+                String(json("GameScores.best(state, 'pulse')")));
+              add('runs are counted', json("GameScores.plays(state, 'pulse')") === 2,
+                String(json("GameScores.plays(state, 'pulse')")));
+              add('each game keeps its own record', json("GameScores.best(state, 'copycat')") === 0);
+              add('an unplayed game has no record', json("GameScores.best(state, 'nectar')") === 0);
+              run("saveState(true)");
+              var stored = JSON.parse(run("localStorage.getItem('sprite-hollow.save.v2')"));
+              add('the score record is written to the save',
+                !!stored && !!stored.gameScores && stored.gameScores.pulse && stored.gameScores.pulse.best === 9,
+                stored && stored.gameScores ? JSON.stringify(stored.gameScores.pulse) : 'no gameScores');
+              add('junk score rows are dropped and negatives clamp',
+                JSON.stringify(json("GameScores.sanitize({ 'bad key!!': { best: 5 }, pulse: { best: -3, plays: -2, last: 'x' } })"))
+                  === '{"pulse":{"best":0,"plays":0,"last":0}}');
+
+              /* ---------------- best score in the game header ---------------- */
+              run("App.startGame('pulse')");
+              when(function () { return !!doc.querySelector('.game-overlay [data-best]'); }, function () {
+                try {
+                  var bestEl = doc.querySelector('.game-overlay [data-best]');
+                  add('every game header shows the best score', !!bestEl && bestEl.textContent === '9',
+                    bestEl ? bestEl.textContent : 'missing');
+                  var shell = doc.querySelector('.game-overlay');
+                  /* The shell arrives with a 0.985 scale; finish it so the box is
+                     the settled one, the same way the layout tests cancel sway. */
+                  if (shell.getAnimations) {
+                    shell.getAnimations({ subtree: true }).forEach(function (a) { try { a.finish(); } catch (e) {} });
+                  }
+                  var gameBox = shell.getBoundingClientRect();
+                  add('a game fills the screen',
+                    Math.round(gameBox.width) === 390 && Math.round(gameBox.height) === 844,
+                    Math.round(gameBox.width) + 'x' + Math.round(gameBox.height));
+                  var quit = doc.querySelector('.game-overlay [data-quit]');
+                  if (quit) quit.click();
+
+                  /* Sports and trails end in their own panels, not the shell, so
+                     they record through their own actions. */
+                  var sport = json("Actions.finishSport({ game: 'hoop', score: 11, coins: 20, xp: 20 })");
+                  add('a sport run records a score',
+                    sport.bestScore === 11 && json("GameScores.best(state, 'hoop')") === 11,
+                    'best ' + sport.bestScore);
+                  var trail = json("Actions.finishWalk({ route: 'walk', score: 120, distance: 600 })");
+                  add('a trail walk records a score',
+                    trail.ok === true && trail.bestScore === 120 && json("GameScores.best(state, 'walk')") === 120,
+                    'best ' + trail.bestScore);
+
+                  /* The panels themselves, not just the actions: they used to
+                     pass only `kind`, so every sport wrote its best onto hoop's
+                     row, and neither panel showed a best line at all. */
+                  run("window.__sportShell = { board: document.createElement('div'), close: function () {} };"
+                    + " showSportResult(window.__sportShell, { kind: 'golf', score: 7, made: 2, coins: 20, xp: 10, bond: 2, joy: 14 })");
+                  var sportPanel = run('__sportShell.board.textContent');
+                  add('the sports panel shows the best and a new best',
+                    /🏅 Best 7/.test(sportPanel) && /✨ New best!/.test(sportPanel),
+                    sportPanel.replace(/\s+/g, ' ').slice(0, 100));
+                  run("__sportShell.board.querySelector('[data-collect]').click()");
+                  add('a sport records under the sport that was played',
+                    json("GameScores.best(state, 'golf')") === 7 && json("GameScores.best(state, 'hoop')") === 11,
+                    'golf ' + json("GameScores.best(state, 'golf')") + ' · hoop ' + json("GameScores.best(state, 'hoop')"));
+
+                  run("window.__walkShell = { board: document.createElement('div'), close: function () {} };"
+                    + " showWalkResult(window.__walkShell, { route: 'walk', score: 200, distance: 600, coins: 20, xp: 10, bond: 2, giftTokens: 0 })");
+                  var walkPanel = run('__walkShell.board.textContent');
+                  add('the trail panel shows the best and a new best',
+                    /🏅 Best 200/.test(walkPanel) && /✨ New best!/.test(walkPanel),
+                    walkPanel.replace(/\s+/g, ' ').slice(0, 100));
+                  run("__walkShell.board.querySelector('[data-collect]').click()");
+                  add('the trail panel records the run it showed',
+                    json("GameScores.best(state, 'walk')") === 200,
+                    String(json("GameScores.best(state, 'walk')")));
+
+                  /* A record pays on every scored path, not only the arcade. */
+                  add('a new trail best pays the record bonus',
+                    trail.bestBonus > 0 && trail.bestBonus === json("GameScores.bonus(120)"),
+                    '+' + trail.bestBonus);
+                  add('a new sport best pays the record bonus',
+                    sport.bestBonus > 0 && sport.bestBonus === json("GameScores.bonus(11)"),
+                    '+' + sport.bestBonus);
+                  add('a lower sport run pays no record bonus',
+                    json("Actions.finishSport({ game: 'hoop', score: 3, coins: 20, xp: 20 })").bestBonus === 0);
+
+                  /* The result card must preview the same payout the action
+                     pays: the live fortnight's boost is included. */
+                  run("window.__arcShell = { wrap: document.createElement('div'), board: document.createElement('div'), close: function () {}, addCleanup: function () {} };"
+                    + " __arcShell.wrap.appendChild(__arcShell.board);"
+                    + " showGameResult(__arcShell, { kind: 'catch', score: 3, coins: 600, xp: 25,"
+                    + " event: { key: 'goldrush', name: 'Gold Rush', icon: '🪙', blurb: '+25%', coinBoost: 1.25, xpBoost: 1, bondBonus: 0, game: 'catch' } })");
+                  var arcText = run('__arcShell.board.textContent');
+                  add('the result preview applies the event boost',
+                    arcText.includes('+250'),
+                    arcText.replace(/\s+/g, ' ').slice(0, 110));
+                  add('the result card names the paying event',
+                    arcText.includes('Gold Rush'));
+
+                  /* ---------------- full-screen menu ---------------- */
+                  run("openSheet({ title: 'Full screen check', body: '<p>body</p>', key: 'feature-test-sheet' })");
+                  var sheet = doc.querySelector('.overlay .sheet');
+                  var box = sheet ? sheet.getBoundingClientRect() : null;
+                  add('a menu fills the screen',
+                    !!box && Math.round(box.width) === 390 && Math.round(box.height) === 844,
+                    box ? Math.round(box.width) + 'x' + Math.round(box.height) : 'missing');
+                  run("closeAllOverlays()");
+
+                  /* ---------------- send all home ---------------- */
+                  var awakeBefore = json("state.sprites.filter((s) => s.stage !== 'egg' && !s.retired && !s.atHome).length");
+                  var res = json("Actions.sendAllHome()");
+                  add('the Hollow has the all-home button', !!doc.querySelector('[data-send-all-home]'));
+                  add('send all home sends every awake sprite',
+                    awakeBefore > 0 && res.sent === awakeBefore
+                      && json("state.sprites.filter((s) => s.stage !== 'egg' && !s.retired && !s.atHome).length") === 0,
+                    res.sent + ' of ' + awakeBefore);
+                  add('the active slot leaves the sprites that went home',
+                    !run("state.activeId") || json("!!state.sprites.find((s) => s.id === state.activeId && !s.atHome)"),
+                    String(run("state.activeId")));
+                  add('a second tap sends nobody twice', json("Actions.sendAllHome()").sent === 0);
+
+                  /* ---------------- custom seasons ---------------- */
+                  add('eleven seasons are defined', json("SEASON_KEYS.length") === 11, String(json("SEASON_KEYS.length")));
+                  add('the season pause is not a season',
+                    json("!!SEASON_OFF && SEASON_OFF.key === 'off' && !SEASON_KEYS.includes('off')"));
+                  json("Actions.setSeason('off')");
+                  add('the calendar can be paused',
+                    run("seasonOf().key") === 'off' && json("state.world.season") === 'off',
+                    run("seasonOf().key"));
+                  add('four of them follow the calendar',
+                    json("CALENDAR_SEASONS.length") === 4,
+                    String(json("CALENDAR_SEASONS.length")));
+                  add('every season has a real weather pool',
+                    json("SEASON_KEYS.every((k) => SEASONS[k].weather.length > 0 && SEASONS[k].weather.every((w) => !!WEATHERS[w]))"));
+                  add('the calendar still resolves every month',
+                    json("(function () { for (var m = 0; m < 12; m += 1) { if (!CALENDAR_SEASONS.some((row) => row.months.includes(m))) return false; } return true; })()"));
+                  json("Actions.setSeason('aurora')");
+                  add('a custom season can be picked', run("seasonOf().key") === 'aurora', run("seasonOf().key"));
+                  json("Actions.setSeason(null)");
+
+                  /* ---------------- world days, stories, favourites ---------------- */
+                  add('a national day outranks a running festival',
+                    json("holidayForDate(new Date(2027, 9, 3))[0]") === 'germany',
+                    String(json("holidayForDate(new Date(2027, 9, 3))[0]")));
+                  add('the world day shelf lists real observances',
+                    json("Object.keys(WORLD_DAYS).length") >= 25
+                    && json("Object.keys(WORLD_DAYS).every((k) => !!HOLIDAYS[k] && !!HOLIDAYS[k].region)"),
+                    String(json("Object.keys(WORLD_DAYS).length")));
+                  const storyProbe = json("(function () {\n                    var sprite = activeSprite();\n                    state.story = { key: 'lostbutton', step: 0, spriteId: sprite && sprite.id };\n                    storyNote('pets');\n                    var mid = !!activeStory();\n                    storyNote('pets');\n                    var entry = (state.journal || [])[0];\n                    return { mid: mid, finished: !activeStory(), kind: entry && entry.kind };\n                  })()");
+                  add('a story advances only on the care it names',
+                    storyProbe.mid === true && storyProbe.finished === true && storyProbe.kind === 'story',
+                    JSON.stringify(storyProbe));
+                  add('a game can be favourited and unfavourited',
+                    json("(function () { var a = toggleFavoriteGame('catch'); var on = isFavoriteGame('catch'); var b = toggleFavoriteGame('catch'); return !!a.ok && on && !!b.ok && !isFavoriteGame('catch'); })()"));
+                  add('care now names how a sprite feels',
+                    json("moodOf({ stage: 'sprite', asleep: false, bond: 60, needs: { hunger: 100, energy: 100, joy: 100, clean: 100 } }).key") === 'pampered',
+                    String(json("moodOf({ stage: 'sprite', asleep: false, bond: 60, needs: { hunger: 100, energy: 100, joy: 100, clean: 100 } }).key")));
+
+                  /* ---------------- vault rotation ---------------- */
+                  add('the rotation has thirty-six doors', json("VAULT_ROTATION_KEYS.length") === 36,
+                    String(json("VAULT_ROTATION_KEYS.length")));
+                  add('every rotating secret exists', json("VAULT_ROTATION_KEYS.every((k) => !!SECRET_SPECIES_META[k])"));
+                  add('three windows are open at once', json("currentVaultKeys().open.length") === 3,
+                    String(json("currentVaultKeys().open.length")));
+                  add('the second monthly keeper is open',
+                    json("vaultOpen(VAULT_MONTH_EXTRA_KEYS[new Date().getMonth()])"),
+                    String(json("VAULT_MONTH_EXTRA_KEYS[new Date().getMonth()]")));
+                  add('an open monthly window says when it closes',
+                    json("vaultWindowLabel(VAULT_MONTHLY_KEYS[new Date().getMonth()])").includes('closes'),
+                    json("vaultWindowLabel(VAULT_MONTHLY_KEYS[new Date().getMonth()])"));
+                  add('a closed weekly window says when it opens',
+                    json("vaultWindowLabel(VAULT_WEEKLY_KEYS[(vaultCalendar().activeCycle + 4) % VAULT_WEEKLY_KEYS.length])").includes('Opens'),
+                    json("vaultWindowLabel(VAULT_WEEKLY_KEYS[(vaultCalendar().activeCycle + 4) % VAULT_WEEKLY_KEYS.length])"));
+
+                  /* ---------------- biweekly events ---------------- */
+                  add('a biweekly challenge event is live', !!json("WeeklyChallenge.eventFor().name"),
+                    json("WeeklyChallenge.eventFor().name"));
+                  add('the event holds for a fortnight',
+                    json("WeeklyChallenge.eventFor(Date.now()).key === WeeklyChallenge.eventFor(Date.now() + 6 * 86400000).key"));
+                  add('the next fortnight changes it',
+                    json("WeeklyChallenge.eventFor(Date.now()).key !== WeeklyChallenge.eventFor(Date.now() + 14 * 86400000).key"));
+                  add('the challenge progress carries the event',
+                    json("WeeklyChallenge.progressFromSave(state).event.key") === json("WeeklyChallenge.eventFor().key"));
+                  add('the fortnight counts down',
+                    json("WeeklyChallenge.eventFor().daysLeft") >= 0
+                      && json("WeeklyChallenge.eventFor().daysLeft") <= 14,
+                    json("WeeklyChallenge.eventFor().daysLeft") + 'd left');
+                  add('it names the event after it',
+                    json("WeeklyChallenge.eventFor().next.key !== WeeklyChallenge.eventFor().key"),
+                    json("WeeklyChallenge.eventFor().next.name"));
+
+                  var record = json("Actions.finishGame({ game: 'pulse', score: 30, coins: 20, xp: 20 })");
+                  var repeat = json("Actions.finishGame({ game: 'pulse', score: 30, coins: 20, xp: 20 })");
+                  add('a record pays a bonus and a repeat run does not',
+                    record.bestBonus > 0 && repeat.bestBonus === 0,
+                    '+' + record.bestBonus + ' then +' + repeat.bestBonus);
+
+                  add('the last send all home is undoable', json("Actions.canUndoSendAllHome()") === true);
+                  var undo = json("Actions.undoSendAllHome()");
+                  add('undo puts the batch back out', undo.ok === true && undo.restored > 0,
+                    'restored ' + undo.restored);
+                  add('undo only works once', json("Actions.undoSendAllHome().ok") === false);
+
+                  /* The duel shows a score but pays nothing for its record. */
+                  var coinsBeforeDuel = json('state.coins');
+                  var duel = json("Actions.recordDuel(88)");
+                  add('a duel records a best and keeps its own row',
+                    duel.ok === true && json("GameScores.best(state, 'duel')") === 88
+                      && json("GameScores.plays(state, 'duel')") === 1,
+                    'best ' + duel.best);
+                  add('a duel record pays no coins',
+                    json('state.coins') === coinsBeforeDuel,
+                    coinsBeforeDuel + ' -> ' + json('state.coins'));
+
+                  run('openRecordsSheet()');
+                  var recordRows = doc.querySelectorAll('[data-record-row]').length;
+                  add('the records sheet lists every played game',
+                    recordRows > 0 && recordRows === Object.keys(json('state.gameScores')).length,
+                    recordRows + ' row(s)');
+                  add('the records sheet shows the last run',
+                    !!doc.querySelector('.record-last'),
+                    doc.querySelector('.record-last') ? doc.querySelector('.record-last').textContent : 'missing');
+                } catch (err) {
+                  add('the game header and menu checks ran', false, err && err.message ? err.message : String(err));
+                }
+                publish();
+              });
+            } catch (err) {
+              add('the feature flow ran', false, err && err.message ? err.message : String(err));
+              publish();
+            }
+          });
+        } catch (err) {
+          add('the feature flow mounted', false, err && err.message ? err.message : String(err));
+          publish();
+        }
+      }, function (err) {
+        add('the card mounts', false, err && err.message ? err.message : String(err));
+        publish();
+      });
+    })();
+  </script>
+</body>
+</html>

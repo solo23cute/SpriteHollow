@@ -175,6 +175,37 @@ const SUMMON_CUE_SPECS = {
       ['shimmer', 5.6, { count: 8, base: 1318, vol: 0.011, step: 0.45 }],
     ],
   },
+  exotic: {
+    length: 6, theme: 'Wandering Star', layers: [
+      ['bell', 0, { freq: 988, dur: 1.2, vol: 0.022 }],
+      ['glide', 0.3, { from: 494, to: 1480, dur: 2.4, type: 'triangle', vol: 0.015 }],
+      ['sparkle', 1.6, { count: 6, base: 1568, vol: 0.01, step: 0.22 }],
+      ['pad', 2.4, { freq: 261, dur: 3.4, vol: 0.014 }],
+      ['bell', 3.2, { freq: 1244, dur: 1.6, vol: 0.018 }],
+    ],
+  },
+  master: {
+    length: 9, theme: 'Mastery', layers: [
+      ['thump', 0, { freq: 58, dur: 1.8, vol: 0.04 }],
+      ['pad', 0.2, { freq: 130.8, dur: 7.6, vol: 0.018, detune: 6 }],
+      ['pad', 0.4, { freq: 196, dur: 7.2, vol: 0.014 }],
+      ['bell', 1, { freq: 1046, dur: 2, vol: 0.02 }],
+      ['bell', 2.8, { freq: 1568, dur: 1.8, vol: 0.016 }],
+      ['shimmer', 4.6, { count: 8, base: 1318, vol: 0.011, step: 0.35 }],
+      ['thump', 6, { freq: 73, dur: 1.4, vol: 0.03 }],
+    ],
+  },
+  ancient: {
+    length: 11, theme: 'Ancient Echo', layers: [
+      ['noise', 0, { dur: 5, vol: 0.008, freq: 900, q: 0.6 }],
+      ['pad', 0, { freq: 49, dur: 10.5, vol: 0.02, detune: 4 }],
+      ['bell', 1.4, { freq: 587, dur: 2.6, vol: 0.016 }],
+      ['bell', 3.6, { freq: 880, dur: 2.4, vol: 0.014 }],
+      ['pad', 5, { freq: 98, dur: 6, vol: 0.016 }],
+      ['thump', 8.2, { freq: 44, dur: 2, vol: 0.03 }],
+      ['shimmer', 8.6, { count: 6, base: 784, vol: 0.009, step: 0.5 }],
+    ],
+  },
   celestial: {
     length: 12, theme: 'Cosmic Wonder', layers: [
       ['pad', 0, { freq: 65, dur: 11.5, vol: 0.02, detune: 5 }],
@@ -186,6 +217,19 @@ const SUMMON_CUE_SPECS = {
       ['pad', 3.2, { freq: 261, dur: 7.6, vol: 0.012 }],
       ['thump', 7.4, { freq: 72, dur: 1.6, vol: 0.035 }],
       ['sparkle', 8, { count: 10, base: 1318, vol: 0.01, step: 0.28 }],
+    ],
+  },
+  eternal: {
+    length: 14, theme: 'Eternity', layers: [
+      ['pad', 0, { freq: 65, dur: 13, vol: 0.018, detune: 7 }],
+      ['pad', 0.4, { freq: 98, dur: 12.6, vol: 0.014 }],
+      ['pad', 0.8, { freq: 130.8, dur: 12, vol: 0.012 }],
+      ['bell', 2, { freq: 1318, dur: 3, vol: 0.018 }],
+      ['bell', 4.6, { freq: 1760, dur: 2.6, vol: 0.015 }],
+      ['glide', 6, { from: 174, to: 523, dur: 6, type: 'triangle', vol: 0.012 }],
+      ['thump', 9, { freq: 55, dur: 2.2, vol: 0.032 }],
+      ['shimmer', 10, { count: 12, base: 1568, vol: 0.01, step: 0.3 }],
+      ['sparkle', 11.5, { count: 6, base: 2093, vol: 0.009, step: 0.18 }],
     ],
   },
   creator: {

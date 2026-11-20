@@ -1,5 +1,39 @@
 /* Activities hub: classic games plus the arcade challenge track. */
 
+/* Every game keeps one record, but each is only visible on its own card. This
+   is the overview: what you have played, best first, so a hundred games have a
+   leaderboard instead of a hundred scattered chips. */
+function openRecordsSheet() {
+  const table = state.gameScores && typeof state.gameScores === 'object' ? state.gameScores : {};
+  const rows = Object.keys(table).map((key) => {
+    const info = typeof GAME_INFO !== 'undefined' ? GAME_INFO[key] : null;
+    return {
+      key,
+      name: (info && (info.title || info.name)) || key,
+      icon: (info && info.icon) || '🎮',
+      best: GameScores.best(state, key),
+      plays: GameScores.plays(state, key),
+      last: GameScores.last(state, key),
+    };
+  }).filter((row) => row.plays > 0)
+    .sort((a, b) => b.best - a.best || b.plays - a.plays || a.name.localeCompare(b.name));
+  const body = rows.length
+    ? `<div class="records-list">${rows.map((row, index) => `<div class="record-row" data-record-row>
+        <span class="record-rank">${index + 1}</span>
+        <span class="record-name">${row.icon} ${esc(row.name)}${row.last > 0 ? `<small class="record-last">last ${row.last.toLocaleString('en-US')}</small>` : ''}</span>
+        <b>${row.best.toLocaleString('en-US')}</b>
+        <span class="tiny muted">${row.plays} play${row.plays === 1 ? '' : 's'}</span>
+      </div>`).join('')}</div>
+      <p class="tiny muted" style="margin:10px 2px 0">Beating a record pays a coin bonus, once per record.</p>`
+    : '<p class="muted small">No records yet. Every game you finish lands here.</p>';
+  openSheet({
+    title: 'Records',
+    sub: 'Your best score in every game you have played, on this device.',
+    body,
+    key: 'records-sheet',
+  });
+}
+
 function playScreen(root) {
   ensureArcadePeriods();
   const rarityChip = (s) => {
@@ -25,8 +59,8 @@ function playScreen(root) {
     const gameIcon = g.icon || '🎮';
     const gameTag = g.tag || 'Arcade';
     const gameDesc = g.desc || 'Play and win rewards.';
-    const gameG1 = g.g1 || '#8b7bff';
-    const gameG2 = g.g2 || '#ffd166';
+    const gameG1 = g.g1 || BRAND.accent;
+    const gameG2 = g.g2 || BRAND.gold;
     const trail = !!g.walkGame;
     const sport = !!g.sportGame;
     const need = trail ? (g.walkUnlock || 0) : sport ? 0 : (g.unlock || 0);
@@ -37,12 +71,14 @@ function playScreen(root) {
     const waveChip = typeof waveGameCardInfo === 'function' ? waveGameCardInfo(key) : '';
     const kindTag = sport ? 'sport' : trail ? 'trail' : arcade ? 'arcade' : '';
     const lockText = trail ? `Take ${missing} more walk${missing === 1 ? '' : 's'} to unlock this trail.` : `Check in ${missing} more time${missing === 1 ? '' : 's'} to unlock this game.`;
+    const best = typeof GameScores !== 'undefined' && typeof state !== 'undefined' ? GameScores.best(state, key) : 0;
+    const bestChip = best ? `<span class="chip">🏅 best ${best.toLocaleString('en-US')}</span>` : '';
     return `<button class="game-card ${locked ? 'locked' : ''} ${arcade ? 'arcade-card' : ''}" data-game="${key}" ${locked ? 'disabled' : ''}>
       <span class="game-icon" style="--g1:${gameG1};--g2:${gameG2}">${locked ? '🔒' : gameIcon}</span>
       <span style="flex:1;min-width:0">
         <h3>${gameTitle}${kindTag ? ` <span class="arcade-tag">${kindTag}</span>` : ''}</h3>
         <p>${locked ? lockText : gameDesc}</p>
-        <span class="g-meta"><span class="chip">${gameTag}</span><span class="chip">🪙 ${GAME_COIN_BASE}–${GAME_COIN_CAP} coins</span><span class="chip">⭐ XP</span>${sport ? '<span class="chip">🍲 food</span><span class="chip">🎁 sport gift</span>' : trail ? '<span class="chip">💗 extra bond</span><span class="chip">🎁 trail gift</span><span class="chip">🎲 tier · evolve · coins</span>' : ''}${arcade ? '<span class="chip">🎁 bonus track</span>' : ''}${waveChip ? `<span class="chip">${waveChip}</span>` : ''}${locked ? `<span class="chip">🔒 ${need} ${trail ? 'walks' : 'check-ins'}</span>` : ''}</span>
+        <span class="g-meta"><span class="chip">${gameTag}</span><span class="chip">🪙 ${GAME_COIN_BASE}–${GAME_COIN_CAP} coins</span><span class="chip">⭐ XP</span>${sport ? '<span class="chip">🍲 food</span><span class="chip">🎁 sport gift</span>' : trail ? '<span class="chip">💗 extra bond</span><span class="chip">🎁 trail gift</span><span class="chip">🎲 tier · evolve · coins</span>' : ''}${arcade ? '<span class="chip">🎁 bonus track</span>' : ''}${bestChip}${waveChip ? `<span class="chip">${waveChip}</span>` : ''}${locked ? `<span class="chip">🔒 ${need} ${trail ? 'walks' : 'check-ins'}</span>` : ''}</span>
       </span>
       <span class="go">${icon(locked ? 'lock' : 'chevron')}</span>
     </button>`;
@@ -91,14 +127,39 @@ function playScreen(root) {
   /* The weekly challenge reuses the score Treat Catch already reports, so the
      card only has to show the stored best and the derived medal. */
   const weekly = typeof WeeklyChallenge !== 'undefined' ? WeeklyChallenge.progressFromSave(state) : null;
+  /* The weekly best resets on Monday; the game's own record does not, so show
+     both rather than making this week's zero look like a first run. */
+  const weeklyLifetime = weekly && typeof GameScores !== 'undefined' ? GameScores.best(state, weekly.game) : 0;
+  const treats = weekly && typeof WeeklyChallenge !== 'undefined' ? WeeklyChallenge.treatProgressFromSave(state) : null;
+  const treatNext = treats ? new Date(treats.week.nextStartsAt).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) : '';
+  const treatCopy = !treats ? '' : treats.week.active
+    ? (treats.claimed
+      ? `Today’s ${treats.day.label.toLowerCase()} treat is in the pantry. Come back tomorrow for the next free type.`
+      : `Today: ${treats.day.icon} ${treats.day.label}. Free ${treats.food ? `${treats.food.emoji} ${treats.food.name}` : 'pantry treat'}${treats.favorite && treats.spriteName ? ` · ${treats.spriteName}’s favorite` : ''}.`)
+    : `Treat Week is resting this week. All seven free treat types return ${treatNext}.`;
+  const treatButton = !treats ? '' : !treats.week.active ? `Returns ${treatNext}` : treats.claimed ? '✓ Claimed today' : `Claim free ${treats.food ? treats.food.name : 'treat'}`;
+  const treatStrip = !treats ? '' : `<div class="treat-week-strip">${treats.days.map((entry) => {
+    const weekday = new Date(entry.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' });
+    return `<div class="treat-day ${entry.today ? 'is-today' : ''} ${entry.claimed ? 'is-claimed' : ''}"><span>${entry.icon}</span><b>${esc(entry.short)}</b><small>${entry.claimed ? '✓' : weekday}</small></div>`;
+  }).join('')}</div>`;
   const weeklyCardHTML = !weekly ? '' : `<div class="card weekly-challenge" data-weekly-card>
       <div class="between" style="align-items:flex-start;gap:8px">
         <div><div class="arcade-kicker">🧺 Weekly challenge</div><h3 style="margin:3px 0 5px">${esc(weekly.title)}</h3></div>
         <span class="chip">${esc(weekly.week)}</span>
       </div>
       <div class="weekly-medals">${weekly.medals.map((medal) => `<span class="weekly-medal ${weekly.best >= medal.score ? 'is-earned' : ''}">${medal.icon} ${medal.label} · ${medal.score}</span>`).join('')}</div>
+      <div class="weekly-event" data-weekly-event>${esc(weekly.event.icon)} ${esc(weekly.event.name)}<span>${esc(weekly.event.blurb)} · ${weekly.event.daysLeft}d ${weekly.event.hoursLeft}h left · then ${esc(weekly.event.next.icon)} ${esc(weekly.event.next.name)}</span></div>
+      ${treats ? `<div class="treat-week" data-treat-week>
+        <div class="between" style="align-items:flex-start;gap:8px">
+          <div><div class="arcade-kicker">🍽️ Free Treat Week</div><b style="font-size:12.5px">${treats.week.active ? 'All seven treat types this week' : 'Rest week · treats return soon'}</b></div>
+          <span class="chip">${treats.week.active ? 'one per day' : 'every other week'}</span>
+        </div>
+        <p class="tiny muted" style="margin:6px 0 8px;line-height:1.5">${esc(treatCopy)}</p>
+        ${treatStrip}
+        <button class="btn ${treats.week.active && !treats.claimed ? 'btn-gold' : 'btn-ghost'} btn-block btn-sm" data-weekly-treat ${treats.week.active && !treats.claimed ? '' : 'disabled'} style="margin-top:8px">${esc(treatButton)}</button>
+      </div>` : ''}
       <p class="tiny muted" style="line-height:1.5;margin:7px 0 0">${weekly.best
-        ? `Your best this week: <b style="color:var(--text)">${weekly.best}</b> points${weekly.medal ? ` · ${weekly.medal.icon} ${weekly.medal.label}` : ''}.`
+        ? `Your best this week: <b style="color:var(--text)">${weekly.best}</b> points${weekly.medal ? ` · ${weekly.medal.icon} ${weekly.medal.label}` : ''}${weeklyLifetime > weekly.best ? ` · lifetime ${weeklyLifetime.toLocaleString('en-US')}` : ''}.`
         : 'No score yet this week. One 20-second run sets your best.'}${weekly.nextMedal ? ` Next: ${weekly.nextMedal.icon} ${weekly.nextMedal.label} at ${weekly.nextMedal.score}.` : ' Every medal earned this week.'}</p>
       <div class="row" style="gap:8px;margin-top:9px;flex-wrap:wrap">
         <button class="btn btn-primary btn-sm" data-weekly-play>Play ${esc(weekly.title)}</button>
@@ -110,7 +171,10 @@ function playScreen(root) {
   root.innerHTML = `
     <div class="screen-head">
       <div><div class="eyebrow">Play together</div><h1>Activities</h1><p>${Object.keys(GAME_INFO).length} games and trails. Coins, XP, bonds, and gifts.</p></div>
-      <span class="chip">${icon('coin')} <span data-play-coins>${state.coins}</span></span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+        <button class="btn btn-ghost btn-sm" data-records>📜 Records</button>
+        <span class="chip">${icon('coin')} <span data-play-coins>${state.coins}</span></span>
+      </div>
     </div>
     <div class="game-group-label"><b>Daily bonus</b><span>Free once a day · separate from arcade games</span></div>
     ${typeof wheelHubHTML === 'function' ? wheelHubHTML() : ''}
@@ -168,7 +232,7 @@ function playScreen(root) {
     <div class="section-title"><h2>Play smart</h2></div>
     <div class="card" style="padding:13px;font-size:11.5px;line-height:1.65;color:var(--muted)">
       <div class="row" style="gap:8px;margin-bottom:6px"><b style="color:var(--text)">Rewards scale with score — then stop at the cap.</b></div>
-      Every completed game pays <b>${GAME_COIN_BASE} coins + ${GAME_COIN_SCORE_VALUE} per point</b>, and the whole payout is capped at <b>${GAME_COIN_CAP} coins</b>. Rarity, gene, phase, holiday, and outfit bonuses are added <i>before</i> that cap, so every tier today pays the same <b>${GAME_COIN_CAP}</b> coins. The nominal rarity bonus in the list below is a table value, not extra on top of the cap. Common and Uncommon sprites still make gifts arrive <b>25% sooner</b>, and feeding, bathing, and naps keep needs high enough to play.
+      Every completed game pays <b>${GAME_COIN_BASE} coins + ${GAME_COIN_SCORE_VALUE} per point</b>, and the whole payout is capped at <b>${GAME_COIN_CAP} coins</b>. Rarity, gene, phase, holiday, and outfit bonuses are added <i>before</i> that cap, so every tier today pays the same <b>${GAME_COIN_CAP}</b> coins. The nominal rarity bonus in the list below is a table value, not extra on top of the cap. The live fortnight's event is the one exception: its boost lands after the cap, and only on the challenge's own game. Common and Uncommon sprites still make gifts arrive <b>25% sooner</b>, and feeding, bathing, and naps keep needs high enough to play.
       <div class="row" style="gap:5px;margin-top:9px;flex-wrap:wrap">${rarityPayouts}</div>
       <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
         ${Object.entries(GAME_INFO).filter(([, g]) => g && g.title).map(([, g]) => `<span class="chip">${g.icon || '🎮'} ${g.title} = ${(g.tag || 'Arcade').toLowerCase()}</span>`).join('')}
@@ -204,6 +268,8 @@ function playScreen(root) {
 
   root.querySelector('[data-play-senthome]')?.addEventListener('click', () => { Sfx.click(); App.go('senthome'); });
 
+  root.querySelector('[data-records]')?.addEventListener('click', () => { Sfx.click(); openRecordsSheet(); });
+
   root.querySelector('[data-weekly-play]')?.addEventListener('click', () => {
     Sfx.click();
     App.startGame(WeeklyChallenge.CHALLENGE.game);
@@ -211,6 +277,19 @@ function playScreen(root) {
   root.querySelector('[data-weekly-share]')?.addEventListener('click', () => {
     Sfx.click();
     WeeklyChallenge.share();
+  });
+  root.querySelector('[data-weekly-treat]')?.addEventListener('click', (event) => {
+    const res = Actions.claimWeeklyTreat();
+    if (!res.ok) {
+      toast(res.reason === 'claimed' ? 'Today’s free treat is already in the pantry.' : res.reason === 'inactive' ? 'Treat Week is resting. It returns next week.' : 'No free treat is available right now.', '🍽️');
+      return;
+    }
+    Sfx.pop();
+    burstOn(event.currentTarget, ['🍽️', '✨', '💛'], 9);
+    toast(res.favorite && res.spriteName
+      ? `${res.food.emoji} ${res.food.name} · ${res.spriteName}’s favorite`
+      : `Free treat: ${res.food.emoji} ${res.food.name}`, '🍽️');
+    App.refresh();
   });
 
   root.querySelector('[data-open-wheel]')?.addEventListener('click', () => {
@@ -226,6 +305,14 @@ function playScreen(root) {
     }
     Sfx.win();
     burstOn(event.currentTarget, ['🎁', '🪙', '✨'], 10);
+    if (typeof gameGiftPop === 'function') {
+      gameGiftPop({
+        kind: 'arcade',
+        icon: '🎁',
+        title: 'Arcade Gift!',
+        detail: `+${res.coins} coins · ${FOODS[res.foodKey].emoji} ${FOODS[res.foodKey].name}`,
+      });
+    }
     let message = `+${res.coins} coins · ${FOODS[res.foodKey].emoji} ${FOODS[res.foodKey].name} · ${SNACKS[res.snackKey].emoji} ${SNACKS[res.snackKey].name}`;
     if (res.feast) message += ` · 🌟 ${FOODS[STARPATH_FOOD_ID].name}`;
     toast(message, '🎁');
@@ -259,6 +346,14 @@ function playScreen(root) {
       }
       Sfx.win();
       burstOn(event.currentTarget, ['🌟', '🎁', '✨'], 11);
+      if (typeof gameGiftPop === 'function') {
+        gameGiftPop({
+          kind: 'month',
+          icon: '📅',
+          title: 'Month Gift!',
+          detail: `+${res.coins} coins · ${res.gift.label}`,
+        });
+      }
       let message = `+${res.coins} coins · ${res.gift.label}`;
       if (res.feasts) message += ` · 🌟 ${res.feasts} Starpath Feast${res.feasts === 1 ? '' : 's'}`;
       toast(message, '📅');

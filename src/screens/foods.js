@@ -40,7 +40,7 @@ function foodsScreen(root) {
     <div class="list-gap" data-food-list style="margin-top:12px"></div>
     <p class="tiny muted" data-food-empty hidden style="text-align:center;margin:16px 4px">No food or snack matches that search.</p>
     <div class="card" style="padding:12px;margin-top:16px;font-size:11px;line-height:1.6;color:var(--muted)">
-      <b style="color:var(--text)">Where things come from.</b> Market foods are bought with coins in the Hollow feed sheet. Monthly foods unlock one at a time from the monthly crate on Today. Snacks are always free — the first check-in each day stocks a pantry food, and check-ins and gifts can drop snacks.
+      <b style="color:var(--text)">Where things come from.</b> Market foods are bought with coins in the Hollow feed sheet. Monthly foods unlock one at a time from the first Friday crate you open each month. Snacks are always free — the first check-in each day stocks a pantry food, and check-ins and gifts can drop snacks.
     </div>`;
 
   const list = root.querySelector('[data-food-list]');
@@ -74,14 +74,15 @@ function foodsScreen(root) {
     if (entry.kind === 'snack') return 'check-ins & gifts';
     if (entry.item.giftOnly) return 'arcade bonus & month gifts';
     if (recipeLocked(entry)) return `recipe · finish ${recipeOf(entry).title}`;
-    if (isLocked(entry)) return 'monthly crate · locked';
-    if (entry.item.monthly) return 'monthly crate';
+    if (isLocked(entry)) return 'first Friday crate · locked';
+    if (entry.item.monthly) return 'first Friday crate';
     return `${entry.item.price} coins · market`;
   };
   const dietTag = (key) => {
     const diet = FOOD_DIET[key];
     return diet ? ` · ${DIET_PATHS[diet.path].icon} ${DIET_PATHS[diet.path].label}` : '';
   };
+  const cuisineTag = (key) => FOODS[key]?.region ? ' · 🌍 World Kitchen' : '';
 
   function matches(entry) {
     const q = query.trim().toLowerCase();
@@ -103,7 +104,7 @@ function foodsScreen(root) {
       <span class="food-emoji">${locked ? '🔒' : item.emoji}</span>
       <span style="flex:1;min-width:0">
         <h4>${esc(item.name)}</h4>
-        <p>${esc(item.desc)}${dietTag(entry.key)}</p>
+        <p>${esc(item.desc)}${dietTag(entry.key)}${entry.kind === 'food' ? cuisineTag(entry.key) : ''}</p>
         <div class="tiny muted" style="margin-top:3px">${catName(entry)}${themeName(entry) ? ` · ${themeName(entry)}` : ''}${regionName(entry) ? ` · ${regionName(entry)}` : ''} · ${sourceOf(entry)}${stock ? ` · pantry ×${stock}` : ''}</div>
       </span>
       ${stock ? `<span class="price snack-count">×${stock}</span>` : ''}
@@ -150,6 +151,9 @@ function openFoodDetail(kind, key) {
   const locked = (!isSnack && item.monthly && !(state.foodUnlocks || []).includes(key)) || recipeLocked;
   const isCandy = !isSnack && typeof CANDY_ITEMS !== 'undefined' && CANDY_ITEMS.includes(key);
   const diet = FOOD_DIET[key];
+  const active = typeof activeSprite === 'function' ? activeSprite() : null;
+  const favorite = !!active && isFavoriteFood(active, key);
+  const cuisine = !isSnack && item.region ? CUISINE_PATHS[item.region] : null;
   const category = isSnack
     ? `Snack · ${item.cat ? item.cat[0].toUpperCase() + item.cat.slice(1) : 'Free'}`
     : FOOD_CATEGORIES[item.cat]?.name || 'Food';
@@ -163,6 +167,8 @@ function openFoodDetail(kind, key) {
     item.bond ? `<span class="chip">🔗 +${item.bond} bond</span>` : '',
     item.xp ? `<span class="chip">✨ +${item.xp} XP</span>` : '',
     item.stageBoost ? '<span class="chip chip-exotic">🌟 next growth stage</span>' : '',
+    cuisine ? `<span class="chip">${cuisine.icon} ${esc(cuisine.label)} cuisine +${Number(item.cuisine) || 1}</span>` : '',
+    favorite ? '<span class="chip">💛 favourite · extra point</span>' : '',
   ].filter(Boolean).join('');
   const source = isSnack
     ? 'Snacks are free. Check-ins and gifts can drop them, and the first check-in each day always stocks a pantry food.'
@@ -171,7 +177,7 @@ function openFoodDetail(kind, key) {
     : recipeLocked
       ? `${recipe.hint} The first clear stocks one free ${esc(item.name)}; after that, buy more for ${item.price} coins in the market.`
       : locked
-        ? 'This monthly food is still sealed. Claim the monthly crate on Today — one crate per calendar month unlocks the next food and stocks two of it.'
+        ? 'This monthly food is still sealed. Open the first Friday crate of the month on Today — one crate per calendar month unlocks the next food and stocks two of it.'
         : item.monthly
           ? `${esc(item.name)} is unlocked. Buy more for ${item.price} coins from the market in the Hollow feed sheet.`
           : `Buy it for ${item.price} coins from the market in the Hollow feed sheet. It keeps in the pantry until you feed it to someone.`;
@@ -179,7 +185,7 @@ function openFoodDetail(kind, key) {
 
   openSheet({
     title: `${item.emoji} ${esc(item.name)}`,
-    sub: `${category}${theme ? ` · ${theme}` : ''}${region ? ` · ${region}` : ''}${diet ? ` · ${DIET_PATHS[diet.path].icon} ${DIET_PATHS[diet.path].label} affinity +${diet.gain}` : ''}`,
+    sub: `${category}${theme ? ` · ${theme}` : ''}${region ? ` · ${region}` : ''}${diet ? ` · ${DIET_PATHS[diet.path].icon} ${DIET_PATHS[diet.path].label} affinity +${diet.gain}` : ''}${cuisine ? ` · World Kitchen +${Number(item.cuisine) || 1}` : ''}`,
     body: `<div style="text-align:center;font-size:56px;margin:4px 0 10px">${item.emoji}</div>
       <div class="row" style="justify-content:center;flex-wrap:wrap;gap:5px">
         <span class="chip">${category}</span>
@@ -194,6 +200,7 @@ function openFoodDetail(kind, key) {
       <div class="row" style="justify-content:center;flex-wrap:wrap;gap:5px;margin-top:10px">${effectChips}</div>
       <div class="card" style="padding:12px;margin-top:12px;font-size:11.5px;line-height:1.6;color:var(--muted)">${source}</div>
       ${isCandy ? '<div class="card" style="padding:10px;margin-top:8px;font-size:11px;line-height:1.55;color:var(--muted)">🍬 <b style="color:var(--text)">Candy.</b> Feeding this builds sugar. At 3 sugar, it transforms into a candy species.</div>' : ''}
+      ${cuisine ? `<div class="card" style="padding:10px;margin-top:8px;font-size:11px;line-height:1.55;color:var(--muted)">🌍 <b style="color:var(--text)">World Kitchen.</b> Every dish from ${esc(cuisine.label)} builds its cuisine. At level ${EVOLUTION_LEVEL}, ${EVOLUTION_AFFINITY} points unlocks the regional form${favorite ? '; this is the active sprite’s favourite, so it adds one extra point' : ''}.</div>` : ''}
       <button class="btn btn-primary btn-block" data-food-go style="margin-top:14px">${action}</button>`,
     onMount: (sheet, close) => {
       sheet.querySelector('[data-food-go]').addEventListener('click', () => {

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loading card guards</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0b0a16; color: #f7f4ff;
+      font: 14px/1.5 system-ui, sans-serif; }
+    iframe { position: fixed; left: 0; top: 0; border: 0; }
+    #out { position: fixed; left: -9999px; top: 0; }
+  </style>
+</head>
+<body>
+  <pre id="out">running…</pre>
+  <script src="/tests/card-mount.test.js"></script>
+  <script src="/tests/card-layout.test.js"></script>
+  <script>
+    (function () {
+      var checks = [];
+      function add(name, ok, detail) {
+        checks.push({ name: name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+      }
+      function publish() {
+        var result = { pass: checks.length > 0 && checks.every(function (c) { return c.ok; }), checks: checks };
+        var out = document.getElementById('out');
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n'
+          + checks.map(function (c) {
+            return (c.ok ? 'PASS ' : 'FAIL ') + c.name + (c.detail ? ' — ' + c.detail : '');
+          }).join('\n');
+        out.dataset.resultB64 = btoa(unescape(encodeURIComponent(JSON.stringify(result))));
+      }
+      function fail(name, detail) {
+        add(name, false, detail);
+        publish();
+      }
+
+      /* The card is the size of the emulated viewport the runner set, so every
+         guard runs at the shape it was tuned on. ?calm=1 seeds the in-app
+         Calm setting instead of the OS preference, so the class-based path is
+         exercised as well as the media-query one. */
+      var width = window.innerWidth;
+      var height = window.innerHeight;
+      var calm = /[?&]calm=1(?:&|$)/.test(window.location.search);
+      bootCard({ width: width, height: height, calm: calm }).then(function (card) {
+        /* The card arrives with a fade and a small scale; until it has finished
+           the screen measures a pixel short of the viewport and the tree is
+           still at zero weight. */
+        /* The budget only has to outlast the card's one-shot decoration on a
+           cold first frame; the arrival itself is a few hundred ms. Four CI
+           browsers share one CPU, so a cold frame can take seconds. A card
+           that genuinely never settles still fails, just later. */
+        cardSettled(card.doc, 20000).then(function (settled) {
+          if (!settled) add('the card settles before it is measured', false, 'still animating after 20s: ' + cardRunningDetail(card.doc));
+          if (calm) {
+            /* Guard the guard: if the class never lands, this run would only be
+               a second copy of the normal one instead of the Calm path. */
+            add('the Calm setting applies the in-app class',
+              card.doc.documentElement.classList.contains('reduce-motion')
+                && card.doc.body.classList.contains('reduce-motion'),
+              card.doc.documentElement.className + ' / ' + card.doc.body.className);
+          }
+          checks = checks.concat(cardLayoutChecks(card.doc, width, height));
+
+          /* The painted weight, and the historical bug put back on the same
+             card: a guard nobody has seen fail is a guard nobody can trust. */
+          var paint = cardTreePaint(card.doc);
+          add('the tree paints at a readable weight', paint.ok, paint.detail);
+          /* Weight without ink is a dim nothing. The canopy group's paths have
+             to carry area and a paint source, or the opacity reading is
+             measuring a tree that is not drawn. */
+          add('the canopy draws ink', paint.inked > 0,
+            paint.inked + '/' + paint.leaves + ' canopy path(s) painted');
+          var doubled = card.doc.createElement('style');
+          doubled.textContent = '.load-tree svg { opacity: inherit; }';
+          card.doc.head.appendChild(doubled);
+          var dimmed = cardTreePaint(card.doc);
+          add('the guard rejects a doubled dim', !dimmed.ok && dimmed.weight < 0.25, dimmed.detail);
+
+          /* Now prove the card can be left by keyboard, the same way a tap
+             leaves it, before the fixture is thrown away. */
+          var actionEl = card.doc.querySelector('.load-actions button, [data-load-action]');
+          if (actionEl && actionEl.focus) actionEl.focus();
+          (actionEl || card.win).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          setTimeout(function () {
+            var screen = card.doc.querySelector('.load-screen');
+            var overlay = screen ? screen.closest('.overlay') : null;
+            /* With focus inside the card the app's own Escape handling can beat
+               the card's fade, so dismissal either starts or has finished by
+               now. Either way the card must not still be sitting there. */
+            add('Escape dismisses the card like a tap',
+              !screen || !overlay || overlay.classList.contains('is-leaving'),
+              screen ? overlay.className : 'already removed');
+            /* The close the card returns has to unbind the same handlers the
+               timer does, or Escape stays on the window after the card is gone.
+               showHollowLoading detaches a leaving card itself, so this can run
+               now: no second wait for the fade to finish. */
+            var win = card.win;
+            var removed = [];
+            var realRemove = win.removeEventListener;
+            win.removeEventListener = function (type, fn, opts) {
+              removed.push(type);
+              return realRemove.call(win, type, fn, opts);
+            };
+            var closeCard = win.showHollowLoading({ hold: true, duration: 60000 });
+            removed.length = 0;
+            if (closeCard) closeCard();
+            win.removeEventListener = realRemove;
+            add('the returned close unbinds the card listeners',
+              !!closeCard && removed.indexOf('keydown') >= 0 && removed.indexOf('resize') >= 0,
+              closeCard ? (removed.join(', ') || 'nothing was removed') : 'the card did not mount');
+            publish();
+          }, 120);
+        }, function (err) {
+          fail('the card settles before it is measured', err && err.message ? err.message : String(err));
+        });
+      }, function (err) {
+        fail('the card mounts', err && err.message ? err.message : String(err));
+      });
+    })();
+  </script>
+</body>
+</html>

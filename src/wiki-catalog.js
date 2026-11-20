@@ -73,10 +73,10 @@ function catalogVaultBody() {
     const open = meta.vaultWindow ? vaultOpen(key) : false;
     return `<button class="wiki-link" data-wiki-type="${key}"><b>${open || state.secretUnlocks.includes(key) ? esc(meta.name) : '???'}</b><span>${esc(vaultWindowLabel(key))} · ${esc(meta.gene[0])}</span></button>`;
   };
-  return `<p class="wiki-lede">The Secret Vault now has <b>${SECRET_SPECIES.length} doors</b>: ${progress.length} milestone secrets, <b>12 monthly keepers</b>, and <b>8 twice-weekly relays</b>.</p>
+  return `<p class="wiki-lede">The Secret Vault now has <b>${SECRET_SPECIES.length} doors</b>: ${progress.length} milestone secrets, <b>${VAULT_MONTHLY_KEYS.length + VAULT_MONTH_EXTRA_KEYS.length} monthly keepers</b>, and <b>${VAULT_WEEKLY_KEYS.length} twice-weekly relays</b>.</p>
     <div class="card" style="padding:12px;margin:10px 0;text-align:left">
       <b>This window</b>
-      <p class="small" style="margin:5px 0 0">${cal.monthName} monthly keeper · ${cal.slotWindow} relay. Claim a door while it is open; found secrets stay forever.</p>
+      <p class="small" style="margin:5px 0 0">${cal.monthName} monthly keepers · ${cal.slotWindow} relay. Claim a door while it is open; found secrets stay forever.</p>
     </div>
     <h3>Monthly keepers</h3>
     <div class="wiki-hybrid-list">${monthly.map(link).join('')}</div>

@@ -14,4 +14,9 @@ import sys
 from run_page_test import main
 
 if __name__ == '__main__':
-    sys.exit(main('/tests/weekly-challenge-test.html', 'weekly challenge test', default_timeout=120))
+    sys.exit(main(
+        '/tests/weekly-challenge-test.html',
+        'weekly challenge test',
+        default_timeout=150,
+        realtime=True,
+    ))

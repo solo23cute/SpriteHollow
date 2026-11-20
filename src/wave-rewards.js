@@ -166,8 +166,10 @@ function waveRewardChips(kind, score) {
   const medalChip = tiers.length
     ? `<span class="chip">${earnedMedal ? `${earnedMedal.icon} ${earnedMedal.label}` : `${tiers[0].icon} ${tiers[0].label} at ${tiers[0].at}`}${nextMedal ? ` · next ${nextMedal.icon} ${nextMedal.at}` : ' · all medals'}</span>`
     : '';
-  const newBest = tiers.length > 0 && Number(score) > (Number(rec.best) || 0);
-  return `<span class="chip">🎁 ${daily.claimed ? 'Daily bonus claimed' : `+${WAVE_GAME_DAILY_BONUS.toLocaleString()} first game today`}</span><span class="chip">🏅 best ${best}</span>${newBest ? '<span class="chip">✨ New best</span>' : ''}${medalChip}${nextChip}${recipeChip}`;
+  /* The best and new-best chips belong to the shared best line (bestChips), so
+     this only adds what the score record does not know: the daily bonus, the
+     medals, the next milestone and the cafe recipe. */
+  return `<span class="chip">🎁 ${daily.claimed ? 'Daily bonus claimed' : `+${WAVE_GAME_DAILY_BONUS.toLocaleString()} first game today`}</span>${medalChip}${nextChip}${recipeChip}`;
 }
 
 function waveGameCardInfo(kind) {

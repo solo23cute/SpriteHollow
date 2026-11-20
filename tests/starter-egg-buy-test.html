@@ -16,7 +16,7 @@
 </head>
 <body>
   <h1>Starter egg purchase, hatch, and reload regression</h1>
-  <p>Boots the real game with a disposable save, buys the missing Splash starter egg, warms and hatches it, adopts it, then reloads from that same save and checks the hatch stuck: sprite present, no duplicate egg, starter step still Owned. The reload is the first save after hatching, so it must come from the real close path. Finally it opens the frozen starter egg: the hatch modal names the Chill Stone, warm taps stall, and warming starts once the Nest switches.</p>
+  <p>Boots the real game with a disposable save, buys the missing Splash starter egg, warms and hatches it, adopts it, then buys and hatches a second starter without adopting it. It reloads from that same save and checks both hatches, the adopted name, the active sprite, the wallet, and both Collected steps survived; the reload is the first save, so it must come from the real close path. It also confirms an empty wallet disables the next starter step. Finally it opens the frozen starter egg: the hatch modal names the Chill Stone, warm taps stall, and warming starts once the Nest switches.</p>
   <pre id="out">running…</pre>
   <iframe id="game" title="Sprite Hollow starter egg test" aria-hidden="true" tabindex="-1"></iframe>
   <script>

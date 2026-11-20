@@ -11,6 +11,10 @@ function sportGiftIn() {
 }
 
 function openSportGame(kind = 'hoop') {
+  if (kind === 'hoop' && typeof openSlamDunkGame === 'function') {
+    openSlamDunkGame(kind);
+    return;
+  }
   if (kind === 'goal') openGoalGame(kind);
   else if (kind === 'tennis') openTennisGame(kind);
   else if (kind === 'bowling') openBowlingGame(kind);
@@ -320,12 +324,19 @@ function openGoalGame(kind = 'goal') {
 }
 
 function showSportResult(shell, data) {
+  /* The record key is `kind` — the sport that was actually played. The action
+     reads `game`, and the panels never passed one, so every sport used to fall
+     back to `game = 'hoop'` and write its best onto hoop's row. */
+  const gameKind = data.game || data.kind;
   const info = SPORT_GAMES[data.kind];
   const preview = gameCoinPayout(data.coins);
+  const bestRecord = typeof GameScores !== 'undefined' && typeof state !== 'undefined'
+    ? GameScores.card(state, gameKind, data.score)
+    : null;
   const total = Math.max(1, Number(info.shots) || 1);
   const labels = {
     goal: ['Golden boots!', 'Nice footwork!', 'Final whistle'],
-    hoop: ['Sharpshooter!', 'Nice buckets!', 'Final buzzer'],
+    hoop: ['Above the rim!', 'Slam dunk!', 'Final buzzer'],
     tennis: ['Match point!', 'Great rally!', 'Deuce and done'],
     bowling: ['Perfect game!', 'Clean frames!', 'The lane won'],
     homerun: ['Derby champion!', 'Big bats!', 'Pop-fly finish'],
@@ -357,6 +368,7 @@ function showSportResult(shell, data) {
         <span class="chip">💗 +${Math.round(data.bond)} bond</span>
         <span class="chip">🍲 +1 pantry food</span>
         <span class="chip">🎁 sport gift progress</span>
+        ${bestChips(bestRecord, data.score)}
       </div>
       <p class="tiny muted" style="margin:8px 0 0;line-height:1.5;text-align:center">Every ${SPORT_GIFT_EVERY} sports games earns a bonus gift with coins and a snack.</p>
       <button class="btn btn-gold btn-block" data-collect style="margin-top:14px">Collect rewards</button>
@@ -366,7 +378,7 @@ function showSportResult(shell, data) {
   result.querySelector('[data-collect]').addEventListener('click', (event) => {
     if (collected) return;
     collected = true;
-    const res = Actions.finishSport(data);
+    const res = Actions.finishSport(Object.assign({}, data, { game: gameKind }));
     if (!res.ok) {
       toast('That game could not be saved. Try again from Activities.', '🏀');
       shell.close();
@@ -374,12 +386,28 @@ function showSportResult(shell, data) {
     }
     let text = `+${res.coins.toLocaleString()} coins · +${res.xp} XP · +${Math.round(res.bond)} bond`;
     if (res.foodKey) text += ` · ${FOODS[res.foodKey].emoji} ${FOODS[res.foodKey].name}`;
+    if (res.bestBonus) text += ` · 🏆 +${res.bestBonus} record bonus`;
     if (res.gift) text += ` · 🎁 +${res.gift.coins} coins & ${SNACKS[res.gift.snackKey].name}`;
     if (res.careGift) text += ` · 🌈 Care Package: +${res.careGift.coins} coins, +${res.careGift.xp} XP, ${SNACKS[res.careGift.snackKey].name}${res.careGift.foodKey ? ` & ${FOODS[res.careGift.foodKey].name}` : ''}`;
     toast(text, info.icon);
     burstOn(event.currentTarget, [info.icon, '🪙', '✨', '🍲'], 10);
     Sfx.win();
     shell.close();
+    if (res.gift) {
+      gameGiftPop({
+        kind: 'sport',
+        icon: info.icon || '🎁',
+        title: 'Sport Gift!',
+        detail: `+${res.gift.coins} coins · ${SNACKS[res.gift.snackKey]?.name || 'a snack'}`,
+      });
+    } else if (res.careGift) {
+      gameGiftPop({
+        kind: 'care',
+        icon: '🌈',
+        title: 'Care Package!',
+        detail: `+${res.careGift.coins} coins · +${res.careGift.xp} XP · ${SNACKS[res.careGift.snackKey]?.name || 'a snack'}`,
+      });
+    }
     if (typeof App !== 'undefined' && App.refresh) App.refresh();
   });
 }

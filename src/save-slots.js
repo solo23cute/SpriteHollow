@@ -109,21 +109,37 @@ function adoptSaveSlot() {
     }
   }
   if (!target) return 0;
+  let journal = null;
   try {
     /* Adopt the live state, not the live key: a failed live write may have
        left the key a generation behind the state the player is looking at. */
-    const raw = typeof state !== 'undefined' ? JSON.stringify(state) : localStorage.getItem(SAVE_KEY);
+    const raw = typeof state !== 'undefined' ? saveStorageString(state) : localStorage.getItem(SAVE_KEY);
     if (!raw) return 0;
-    localStorage.setItem(saveSlotKey(target), raw);
+    if (typeof SaveJournal !== 'undefined') {
+      journal = SaveJournal.begin('slot-write', {
+        targetSlot: target,
+        slotChecksum: SaveJournal.checksum(raw),
+        pointerAfter: target,
+      });
+    }
+    if (!writeSlotRaw(target, raw)) {
+      if (journal) SaveJournal.abort();
+      return 0;
+    }
+    if (journal) SaveJournal.mark('slot-written');
     try {
       localStorage.setItem(SAVE_SLOT_POINTER_KEY, String(target));
     } catch (err) {
       try { localStorage.removeItem(saveSlotKey(target)); } catch { /* leave the copy if it cannot be removed */ }
+      if (journal) SaveJournal.abort();
       markSlotWriteFailure(err);
       return 0;
     }
+    if (journal) SaveJournal.mark('pointer-written');
+    if (journal) SaveJournal.commit();
     return target;
   } catch (err) {
+    if (journal) SaveJournal.abort();
     markSlotWriteFailure(err);
     return 0;
   }
@@ -132,7 +148,7 @@ function adoptSaveSlot() {
 function captureSaveSlot(index) {
   if (!index) return false;
   if (typeof savesLocked === 'function' && savesLocked()) return false;
-  return writeSlotRaw(index, JSON.stringify(state));
+  return writeSlotRaw(index, saveStorageString(state));
 }
 
 /* Called after every normal save so the active slot tracks the live Hollow.
@@ -146,7 +162,7 @@ function mirrorActiveSaveSlot(payload) {
   try {
     let raw = typeof payload === 'string' ? payload : localStorage.getItem(SAVE_KEY);
     if (!raw) return true;
-    if (typeof payload !== 'string' && typeof state !== 'undefined' && raw !== JSON.stringify(state)) {
+    if (typeof payload !== 'string' && typeof state !== 'undefined' && raw !== saveStorageString(state)) {
       markSlotWriteFailure(new Error('the active slot was not updated because the live save is stale'));
       return false;
     }
@@ -165,16 +181,31 @@ function switchToSaveSlot(index) {
   if (active && active !== index && !captureSaveSlot(active)) return false;
   try {
     /* Snapshot the Hollow in memory, not the possibly stale live key. */
-    const current = typeof state !== 'undefined' ? JSON.stringify(state) : localStorage.getItem(SAVE_KEY);
+    const current = typeof state !== 'undefined' ? saveStorageString(state) : localStorage.getItem(SAVE_KEY);
     if (current && typeof SaveIntegrity !== 'undefined') SaveIntegrity.createRestorePoint(current, 'before slot switch');
   } catch { /* recovery is best effort; the switch still proceeds */ }
   let liveBefore = null;
   let pointerBefore = null;
+  let journal = null;
   try {
     liveBefore = localStorage.getItem(SAVE_KEY);
     pointerBefore = localStorage.getItem(SAVE_SLOT_POINTER_KEY);
     const raw = JSON.stringify(target);
+    if (typeof SaveJournal !== 'undefined') {
+      journal = SaveJournal.begin('slot-switch', {
+        targetSlot: index,
+        targetChecksum: SaveJournal.checksum(raw),
+        liveChecksum: SaveJournal.checksum(raw),
+        pointerBefore,
+        pointerAfter: index,
+      });
+      if (journal && !SaveJournal.writeGeneration(raw)) {
+        SaveJournal.abort();
+        journal = null;
+      }
+    }
     localStorage.setItem(SAVE_KEY, raw);
+    if (journal) SaveJournal.mark('live-written');
     try {
       localStorage.setItem(SAVE_SLOT_POINTER_KEY, String(index));
     } catch (pointerErr) {
@@ -189,10 +220,14 @@ function switchToSaveSlot(index) {
         if (pointerBefore === null) localStorage.removeItem(SAVE_SLOT_POINTER_KEY);
         else localStorage.setItem(SAVE_SLOT_POINTER_KEY, pointerBefore);
       } catch (err) { rollbackErr = rollbackErr || err; }
+      if (journal) SaveJournal.abort();
       markSlotWriteFailure(rollbackErr || pointerErr);
       return false;
     }
+    if (journal) SaveJournal.mark('pointer-written');
+    if (journal) SaveJournal.commit();
   } catch (err) {
+    if (journal) SaveJournal.abort();
     markSlotWriteFailure(err);
     return false;
   }
@@ -204,13 +239,93 @@ function switchToSaveSlot(index) {
 function writeSaveSlot(index) {
   if (typeof savesLocked === 'function' && savesLocked()) return false;
   if (!index || index < 1 || index > SAVE_SLOT_COUNT) return false;
-  if (!captureSaveSlot(index)) return false;
+  const raw = typeof state !== 'undefined' ? saveStorageString(state) : localStorage.getItem(SAVE_KEY);
+  if (!raw) return false;
+  const active = activeSaveSlot();
+  let journal = null;
+  if (typeof SaveJournal !== 'undefined') {
+    journal = SaveJournal.begin('slot-write', {
+      targetSlot: index,
+      slotChecksum: SaveJournal.checksum(raw),
+      /* Undefined means "leave the active pointer alone"; a target means a
+         pointer write that boot can finish. */
+      pointerAfter: active ? undefined : index,
+    });
+  }
+  if (!writeSlotRaw(index, raw)) {
+    if (journal) SaveJournal.abort();
+    return false;
+  }
+  if (journal) SaveJournal.mark('slot-written');
   try {
-    if (!activeSaveSlot()) localStorage.setItem(SAVE_SLOT_POINTER_KEY, String(index));
+    if (!active) localStorage.setItem(SAVE_SLOT_POINTER_KEY, String(index));
+  } catch (err) {
+    if (journal) SaveJournal.abort();
+    markSlotWriteFailure(err);
+    return false;
+  }
+  if (journal) SaveJournal.mark('pointer-written');
+  if (journal) SaveJournal.commit();
+  return true;
+}
+
+/* A new Hollow gets a slot of its own: the Hollow you are in stays saved where
+   it is, the chosen slot becomes a fresh start, and the app reloads into the
+   intro to pick a starter -- exactly like a device that has never played. The
+   banked coins go too unless the caller keeps them, so "start over" really
+   starts over. */
+function startNewSaveSlot(index, opts = {}) {
+  if (typeof savesLocked === 'function' && savesLocked()) return false;
+  if (!index || index < 1 || index > SAVE_SLOT_COUNT) return false;
+  /* Keep the Hollow in memory in its own slot before the live key is replaced. */
+  const active = activeSaveSlot();
+  if (active && !captureSaveSlot(active)) return false;
+  let raw;
+  try {
+    raw = saveStorageString(freshState());
   } catch (err) {
     markSlotWriteFailure(err);
     return false;
   }
+  try {
+    const current = typeof state !== 'undefined' ? saveStorageString(state) : localStorage.getItem(SAVE_KEY);
+    if (current && typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.createRestorePoint === 'function') {
+      SaveIntegrity.createRestorePoint(current, 'before a new Hollow');
+    }
+  } catch { /* recovery is best effort; the new Hollow still proceeds */ }
+  let before = null;
+  try {
+    before = {
+      live: localStorage.getItem(SAVE_KEY),
+      pointer: localStorage.getItem(SAVE_SLOT_POINTER_KEY),
+      slot: localStorage.getItem(saveSlotKey(index)),
+      label: localStorage.getItem(saveSlotLabelKey(index)),
+    };
+    localStorage.setItem(saveSlotKey(index), raw);
+    localStorage.setItem(saveSlotLabelKey(index), '');
+    localStorage.setItem(SAVE_KEY, raw);
+    localStorage.setItem(SAVE_SLOT_POINTER_KEY, String(index));
+  } catch (err) {
+    /* Put the device back exactly as it was: a half-started Hollow must not
+       leave the live save pointing at another slot's Hollow. */
+    if (before) {
+      const restore = (key, value) => {
+        try {
+          if (value === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, value);
+        } catch { /* the restore point still holds the old Hollow */ }
+      };
+      restore(SAVE_KEY, before.live);
+      restore(SAVE_SLOT_POINTER_KEY, before.pointer);
+      restore(saveSlotKey(index), before.slot);
+      restore(saveSlotLabelKey(index), before.label);
+    }
+    markSlotWriteFailure(err);
+    return false;
+  }
+  if (!opts.keepCoins && typeof CoinBank !== 'undefined' && typeof CoinBank.clear === 'function') CoinBank.clear();
+  if (typeof lockSaves === 'function') lockSaves();
+  location.reload();
   return true;
 }
 
@@ -244,7 +359,7 @@ function saveSlotCardHTML(info) {
       ${info.active ? '<span class="chip slot-badge">Active</span>' : info.empty ? '<span class="chip">Empty</span>' : ''}
     </div>
     ${info.empty
-      ? '<p class="tiny muted" style="margin:4px 0 0">No Hollow here yet. Save the current one in.</p>'
+      ? '<p class="tiny muted" style="margin:4px 0 0">No Hollow here yet. Start a new one, or save the current one in.</p>'
       : `<p class="tiny muted" style="margin:4px 0 0">${esc(info.hollowName)} · ${info.sprites} sprites · ${info.eggs} eggs${info.geneSpecies ? ` · ${info.geneSpecies} gene species` : ''}</p>
          <p class="tiny muted" style="margin:2px 0 0">${info.coins.toLocaleString()} coins · ${esc(when)}</p>`}
     <div class="row slot-actions">
@@ -252,6 +367,7 @@ function saveSlotCardHTML(info) {
       <button class="btn btn-soft btn-sm" type="button" data-slot-write="${info.index}">${info.empty ? 'Save here' : 'Overwrite'}</button>
       <button class="btn btn-ghost btn-sm" type="button" data-slot-clear="${info.index}"${info.active || info.empty ? ' disabled' : ''}>Delete</button>
     </div>
+    <button class="btn btn-ghost btn-sm btn-block slot-new" type="button" data-slot-new="${info.index}">${info.active ? '↻ Start this Hollow over' : '＋ Start a new Hollow here'}</button>
   </article>`;
 }
 
@@ -265,10 +381,10 @@ function openSaveSlots() {
   openSheet({
     key: 'save-slots',
     title: '🗂️ Hollow slots',
-    sub: `Keep up to ${SAVE_SLOT_COUNT} Hollows on this device and switch between them. Switching reloads the app with the chosen Hollow.`,
+    sub: `Keep up to ${SAVE_SLOT_COUNT} Hollows on this device, switch between them, or start a new one from scratch. Switching and starting over reload the app.`,
     body: `<div class="slot-hint card">
         <b>How it works</b>
-        <p class="tiny muted" style="margin:4px 0 0;line-height:1.55">The Hollow you are in now saves automatically into its slot. Switch loads the other save, Overwrite replaces a slot with the current Hollow, and Delete only clears a slot you are not using.</p>
+        <p class="tiny muted" style="margin:4px 0 0;line-height:1.55">The Hollow you are in now saves automatically into its slot. Switch loads the other save, Overwrite copies the current Hollow into a slot, Start a new Hollow begins from the very beginning in that slot, and Delete only clears a slot you are not using.</p>
       </div>
       <div data-slot-list style="margin-top:10px"></div>
       <p class="tiny muted" style="margin:12px 2px 0;line-height:1.55">Slots live in this browser or app's storage, next to your normal save. A save code from Save backup still restores into whichever slot is active.</p>`,
@@ -309,6 +425,28 @@ function openSaveSlots() {
           paint();
           Sfx.coin();
           toast(`Saved to slot ${index}.`, '💾');
+          return;
+        }
+        const newBtn = event.target.closest('[data-slot-new]');
+        if (newBtn) {
+          const index = Number(newBtn.dataset.slotNew);
+          const info = saveSlotInfo(index);
+          const body = info.active
+            ? 'Everything in this Hollow goes back to the start: no sprites, eggs, unlocks, streaks or coins. Save anything you want to keep into another slot first.'
+            : `${info.empty ? `Slot ${index} is empty, so the new Hollow starts there.` : `This replaces ${info.label || info.hollowName} in slot ${index}.`} Your current Hollow stays saved in its own slot, and the new one starts with the starter coins and nothing unlocked.`;
+          const sure = await confirmModal(
+            info.active ? 'Start over with a brand-new Hollow?' : `Start a new Hollow in slot ${index}?`,
+            body,
+            info.active ? 'Start over' : 'Start new',
+            { danger: true },
+          );
+          if (!sure) return;
+          if (startNewSaveSlot(index)) {
+            closeSheet();
+            toast('Starting a brand-new Hollow…', '🌱');
+          } else {
+            toast('The new Hollow could not be started. Nothing was changed.', '⚠️');
+          }
           return;
         }
         const clearBtn = event.target.closest('[data-slot-clear]');

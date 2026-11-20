@@ -61,7 +61,7 @@ function wikiFinishList() {
 }
 
 function worldKitchenBody() {
-  return `<p class="wiki-lede">The market now carries <b>${WORLD_FOOD_KEYS.length} World Kitchen dishes</b> from eight regions. Each one is a normal market food: it stocks in the pantry, raises needs, and builds a diet affinity.</p>` +
+  return `<p class="wiki-lede">The market now carries <b>${WORLD_FOOD_KEYS.length} World Kitchen dishes</b> from eight regions. Each one is a normal market food: it stocks in the pantry, raises needs, builds a diet affinity, and adds a point to its regional cuisine for World Kitchen evolutions.</p>` +
     Object.entries(WORLD_FOOD_REGIONS).map(([region, meta]) => {
       const dishes = WORLD_FOOD_KEYS.filter((key) => WORLD_FOODS[key].region === region);
       return `<h3>${meta.icon} ${meta.name}</h3>
@@ -281,7 +281,7 @@ function wikiFrameCards() {
 
 function wikiElementFrameCards() {
   if (typeof ELEMENT_FRAME_ANIMATIONS === 'undefined') return '';
-  return Object.entries(ELEMENT_FRAME_ANIMATIONS).map(([key, frame]) => `<div class="wiki-frame-card wf-element" data-frame-element="${key}" style="--frame:#8fd9ff;--frame-gradient:linear-gradient(135deg, #8B7BFF, #6FD6FF)">
+  return Object.entries(ELEMENT_FRAME_ANIMATIONS).map(([key, frame]) => `<div class="wiki-frame-card wf-element" data-frame-element="${key}" style="--frame:#8fd9ff;--frame-gradient:linear-gradient(135deg, var(--accent), #6FD6FF)">
     <span class="wf-chip" aria-hidden="true">${frame.icon || '✨'}</span>
     <span class="wf-copy"><b>${esc(frame.name || key)} frame</b><small>${esc(frame.effect || 'Elemental overlay')}</small></span>
   </div>`).join('');
@@ -343,10 +343,10 @@ const WIKI_GUIDES = [
       <div class="wiki-frame-grid">${wikiElementFrameCards()}</div>
       <h3 data-frame-section="hybrid" style="scroll-margin-top:14px">Hybrid split</h3>
       <p>A fused species keeps both parents' frames as a split border, so the two halves of its lineage stay readable at a glance.</p>
-      <div class="wiki-frame-grid"><div class="wiki-frame-card is-hybrid" style="--frame:#b69cff;--frame-gradient:linear-gradient(120deg, #C9CDD2 0 50%, #8B7BFF 50% 100%)"><span class="wf-chip" aria-hidden="true">🧬</span><span class="wf-copy"><b>Hybrid split border</b><small>Common × Crystal · both halves kept</small></span></div></div>
+      <div class="wiki-frame-grid"><div class="wiki-frame-card is-hybrid" style="--frame:#b69cff;--frame-gradient:linear-gradient(120deg, #C9CDD2 0 50%, var(--accent) 50% 100%)"><span class="wf-chip" aria-hidden="true">🧬</span><span class="wf-copy"><b>Hybrid split border</b><small>Common × Crystal · both halves kept</small></span></div></div>
       <h3 data-frame-section="ascended" style="scroll-margin-top:14px">Ascended showcase</h3>
       <p>The Ascended frame is the top of the ladder: an ornate celestial border with a rainbow conic gradient and a slower breath.</p>
-      <div class="wiki-frame-grid"><div class="wiki-frame-card is-ascended" style="--frame:#FFD166;--frame-gradient:${typeof ASCENDED_FRAME_STYLE !== 'undefined' ? ASCENDED_FRAME_STYLE.gradient : 'linear-gradient(135deg, #FFF4C4, #FF8FD6)'}"><span class="wf-chip" aria-hidden="true">👑</span><span class="wf-copy"><b>${typeof ASCENDED_FRAME_STYLE !== 'undefined' ? esc(ASCENDED_FRAME_STYLE.theme) : 'Ascended Evolution'}</b><small>Celestial wings · rotating crown · constellation particles</small></span></div></div>
+      <div class="wiki-frame-grid"><div class="wiki-frame-card is-ascended" style="--frame:var(--gold);--frame-gradient:${typeof ASCENDED_FRAME_STYLE !== 'undefined' ? ASCENDED_FRAME_STYLE.gradient : 'linear-gradient(135deg, #FFF4C4, #FF8FD6)'}"><span class="wf-chip" aria-hidden="true">👑</span><span class="wf-copy"><b>${typeof ASCENDED_FRAME_STYLE !== 'undefined' ? esc(ASCENDED_FRAME_STYLE.theme) : 'Ascended Evolution'}</b><small>Celestial wings · rotating crown · constellation particles</small></span></div></div>
       <p>The same frame follows a sprite into its card, home window, summon banner, hatch sequence, battle portrait and inventory slot, so rarity styling never changes between screens.</p>`,
   },
   {
@@ -628,7 +628,7 @@ const WIKI_GUIDES = [
     id: 'bonds',
     icon: '💞',
     title: 'Bonds & evolution',
-    summary: `All six bond ranks, their passive bonuses, the ${STAGE_ORDER.length} age stages, and every diet form.`,
+    summary: `All six bond ranks, their passive bonuses, the ${STAGE_ORDER.length} age stages, every diet form, and every World Kitchen form.`,
     body: bondWikiBody,
   },
   {
@@ -982,8 +982,8 @@ const WIKI_GUIDES = [
       <p><b>${['Egg', ...STAGE_ORDER.map((stage) => STAGE_LABELS[stage])].join(' → ')}</b> at levels 1 / ${STAGE_ORDER.map((stage) => STAGE_LEVEL[stage]).slice(1).join(' / ')}. Every level pays 12 coins and raises joy and bond. Older stages grow larger, get a sparkle aura, and carry the species' Titan name.</p>
       <h3>Fast XP</h3>
       <p>The best XP comes from matching the sprite's habitat, then playing games, feeding, and sleeping. Petting is small but repeatable. Gene powers, finishes, combos, generation, and habitat bonuses all multiply the final amount.</p>
-      <h3>Diet evolution</h3>
-      <p>Feeding builds four diet affinities, shown on every sprite's detail sheet: <b>Hearty, Sweet, Eerie, and Wild</b>. At level 10, a sprite with 12 points in a path can evolve into one of ${EVOLUTION_FORM_KEYS.length} permanent forms, two for each diet path. Each evolution adds its own silhouette and power.</p>`,
+      <h3>Food evolution</h3>
+      <p>Feeding builds four diet affinities, shown on every sprite's detail sheet: <b>Hearty, Sweet, Eerie, and Wild</b>. At level 10, a sprite with 12 points in a path can evolve into one of ${EVOLUTION_FORM_KEYS.length} permanent forms: two for each diet path, plus one regional form for each of the eight <b>World Kitchen</b> cuisines. A favourite dish adds an extra affinity point. Each evolution adds its own silhouette and power.</p>`,
   },
   {
     id: 'care',
@@ -1006,8 +1006,10 @@ const WIKI_GUIDES = [
     body: () => `<p class="wiki-lede">The Today screen runs the Hollow's calendar. There are four check-in windows each day: <b>morning, afternoon, evening, and night</b>.</p>
       <h3>Daily check-ins</h3>
       <p>Each window pays coins and can drop a pantry snack. The first check-in of the day always stocks one pantry food and keeps the daily streak alive. During a holiday event it also stocks that event's themed treat and pays the holiday coin bonus. Four windows means four chances to earn, and the streak is about showing up, not staying online.</p>
-      <h3>Monthly crate</h3>
-      <p>The Today screen also has a monthly check-in crate, once per calendar month. It pays <b>100 coins plus 5 per check-in day that month</b> (up to 150), stocks three pantry foods, and unlocks one new monthly food with two extra of it.</p>
+      <h3>Friday crate &amp; monthly secret</h3>
+      <p>Every Friday's weekly event gives a free crate with coins, snacks, and pantry food. The first Friday crate you open each calendar month also pays <b>100 coins plus 5 per check-in day that month</b> (up to 150), stocks three more pantry foods, unlocks one new monthly food with two extra of it, and carries your choice of one locked Secret Vault sprite.</p>
+      <h3>Every-other-day quiz</h3>
+      <p>A small type quiz appears every other calendar day at a random morning-to-night time. Answering it is optional and just for fun; it is not a gate on the Friday crate or the monthly secret.</p>
       <h3>Weekly & monthly</h3>
       <p>Weekly check-ins unlock snack bundles, a wild sprite at 8, and a rare elderly sprite at 16. Monthly milestones and a yearly mythic elderly sprite reward longer consistency. Week, month, and year counters track streaks separately.</p>
       <h3>Daily goals</h3>
@@ -1022,12 +1024,12 @@ const WIKI_GUIDES = [
       <h3>Market & pantry</h3>
       <p>The guide lists <b>${FOOD_KEYS.length} foods</b> across seven categories: <b>produce, meat, vegetables, drinks, desserts, meals, and treats</b>. ${FOOD_KEYS.length - 1} are market stock; the extra entry is the arcade-only <b>Starpath Feast</b>. Feeding from the pantry consumes the item and builds diet affinities toward evolution. The <b>World Kitchen</b> guide groups ${WORLD_FOOD_KEYS.length} of them by region, while the <b>Anime & Trainer Kitchen</b> covers the newest menu.</p>
       <p>The <b>Starpath Feast</b> comes from arcade bonus gifts and month gifts. It advances the active sprite to its next growth milestone (5, 10, 100, 250, 500, or 1,000) and is not sold in the market.</p>
-      <p>The full <b>Food &amp; snacks</b> guide lives on the Sprites screen. It lists every item with its effects, diet affinity, source, pantry count, and monthly-crate lock status.</p>
+      <p>The full <b>Food &amp; snacks</b> guide lives on the Sprites screen. It lists every item with its effects, diet affinity, source, pantry count, and first-Friday-crate lock status.</p>
       <h3>Snacks</h3>
       <p>Ten candy-tagged treats — including cotton candy, candy canes, gumballs, and toffee chews — also build a sprite's <b>Sugar</b>. At 3 sugar, the sprite transforms into a random candy species and sugar resets to 0.</p>
       <p>There are <b>${SNACK_KEYS.length} free snacks</b>, split between sweet, savory, fresh, and drink types. Check-ins and gifts can drop them, and they are useful for a quick hunger or joy bump.</p>
       <h3>Monthly foods</h3>
-      <p>Eight premium foods are sealed inside the monthly crate: Honeycomb Cake, Moonberry Shake, Starfruit Pie, Dumpling Boat, Lagoon Stew, Aurora Bun, Solar Curry, and Cloud Sorbet. Claim the crate on Today to unlock the next one; locked monthly foods stay hidden from the market.</p>
+      <p>Eight premium foods are sealed inside the first Friday crate of each month: Honeycomb Cake, Moonberry Shake, Starfruit Pie, Dumpling Boat, Lagoon Stew, Aurora Bun, Solar Curry, and Cloud Sorbet. Open the Friday crate on Today to unlock the next one; locked monthly foods stay hidden from the market.</p>
       <h3>Warm clothes</h3>
       <p>Cold and wet weather drains energy, joy, and cleanliness faster. A scarf is free; a wool beanie, mittens, and a snow parka are bought once for the whole Hollow and can be worn by anyone. The Chilly/Cozy chip opens the wardrobe.</p>`,
   },
@@ -1035,7 +1037,7 @@ const WIKI_GUIDES = [
     id: 'worldkitchen',
     icon: '🌍',
     title: 'World Kitchen',
-    summary: '96 regional dishes across eight cuisines, linked to every pantry card.',
+    summary: `${WORLD_FOOD_KEYS.length} regional dishes across eight cuisines, linked to every pantry card.`,
     body: worldKitchenBody,
   },
   {
@@ -1082,7 +1084,7 @@ const WIKI_GUIDES = [
       <p>Every <b>5,000 coins</b> earned in the three Arcade challenges fills a bonus gift. Gifts contain coins, a pantry food, and a snack; every third one also includes a <b>Starpath Feast</b>. The monthly track has three tiers at <b>5,000 / 12,000 / 25,000 arcade coins</b>, resetting on the first of the month. Higher tiers include one or two Starpath Feasts.</p>
       <p>A <b>Starpath Feast</b> is a gift-only food that advances the active sprite to its next growth milestone: level 5, 10, 100, 250, 500, or 1,000. It cannot be bought in the market and is never consumed by a max-level sprite.</p>
       <h3>Rarity play payouts</h3>
-      <p>Every completed game pays <b>${GAME_COIN_BASE} coins + ${GAME_COIN_SCORE_VALUE} per point</b>, and the whole payout is capped at <b>${GAME_COIN_CAP} coins</b>. The active sprite's rarity bonus (<b>Common 1,500</b> through <b>Master 25,000</b>, up to <b>Creator 100,000</b>) is added before that cap, so today every tier pays <b>${GAME_COIN_CAP} coins</b>. The rarity number is a table value, not extra on top of the cap.</p>
+      <p>Every completed game pays <b>${GAME_COIN_BASE} coins + ${GAME_COIN_SCORE_VALUE} per point</b>, and the whole payout is capped at <b>${GAME_COIN_CAP} coins</b>. The active sprite's rarity bonus (<b>Common 1,500</b> through <b>Master 25,000</b>, up to <b>Creator 100,000</b>) is added before that cap, so today every tier pays <b>${GAME_COIN_CAP} coins</b>. The rarity number is a table value, not extra on top of the cap. The live fortnight's event is the one exception: its boost lands after the cap, and only on the challenge's own game.</p>
       <p><b>Common and Uncommon</b> sprites get a <b>25% gift-speed bonus</b>, which is not capped. <b>Special</b> combos, mutations, and shinies keep their normal payout, and gene, habit, finish, phase, and holiday bonuses are all folded in before the coin cap.</p>
       <h3>Gifts</h3>
       <p>Your active sprite wraps a gift every few minutes. Open it in the Hollow for XP, coins, snacks, or a brand-new environment. Gale sprites and some combos speed the timer up.</p>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The starting window: Android draws this before the activity exists, so it
-     is the first thing the player sees. Same palette as the native splash, with
-     the app mark, so the launch is never a black rectangle. -->
+     is the first thing the player sees. Same palette and puffle crop as the
+     native splash, so the character does not change size at handoff. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
@@ -12,11 +12,11 @@
         </shape>
     </item>
     <item
-        android:width="76dp"
-        android:height="76dp"
+        android:width="128dp"
+        android:height="128dp"
         android:gravity="center">
         <bitmap
             android:gravity="fill"
-            android:src="@drawable/ic_launcher" />
+            android:src="@drawable/splash_puffle" />
     </item>
 </layer-list>

@@ -7,11 +7,32 @@ const GAME_INFO = {
   nectar: { title: 'Nectar Pop', icon: '🌸', tag: 'Reflexes', desc: 'Tap blooming flowers. Dodge grumpy bees.', g1: '#ff8fc8', g2: '#a3e635', unlock: 4 },
   match: { title: 'Moon Match', icon: '🌙', tag: 'Memory', desc: 'Flip moon cards and find every pair.', g1: '#8b7bff', g2: '#38bdf8', unlock: 12 },
   dig: { title: 'Coin Dig', icon: '🪙', tag: 'Reflexes & risk', desc: 'Tap buried coins and gems. Dodge the bombs.', g1: '#ffd166', g2: '#f2a23c' },
+  cardclash: { title: 'Element Card Duel', icon: '🃏', tag: 'Cards', desc: 'Play elemental cards. Win rounds and fill the pantry.', g1: '#8b7bff', g2: '#38bdf8' },
   guardian: { title: 'Guardian Duel', icon: '⚔️', tag: 'Guardian bout', desc: 'Tap Strike before the guardian’s resolve breaks.', g1: '#8b7bff', g2: '#ffd166' },
 };
 
+/* Each shelf gets its own opening gesture. The palette and icon come from the
+   game itself, so two reflex games still feel related while a card game, a
+   trail and a sport do not arrive with the same pop. */
+function gameIntroStyle(kind, info) {
+  const tag = String(info && info.tag || '').toLowerCase();
+  if (info && info.sportGame) return 'bounce';
+  if (info && info.walkGame) return 'trail';
+  if (/card|duel/.test(tag)) return 'fan';
+  if (/memory/.test(tag)) return 'flip';
+  if (/timing/.test(tag)) return 'pulse';
+  if (/reflex/.test(tag)) return 'burst';
+  return 'pop';
+}
+
 function gameOverlayShell(kind) {
   const info = GAME_INFO[kind] || { title: 'Mini Game', icon: '🎮', tag: 'Arcade', desc: 'Play and win rewards.', g1: '#8b7bff', g2: '#ffd166' };
+  const introStyle = gameIntroStyle(kind, info);
+  const intro = `<div class="game-intro game-intro--${introStyle}" data-game-intro="${esc(kind)}" style="--game-a:${info.g1 || '#8b7bff'};--game-b:${info.g2 || '#ffd166'}" aria-hidden="true">
+    <span class="game-intro__halo"></span>
+    <span class="game-intro__icon">${info.icon || '🎮'}</span>
+    <span class="game-intro__title">${esc(info.title || 'Mini Game')}</span>
+  </div>`;
   const app = document.getElementById('app');
   const wrap = document.createElement('div');
   wrap.className = 'game-overlay';
@@ -22,17 +43,39 @@ function gameOverlayShell(kind) {
         <h2>${info.title}</h2>
         <div class="tiny muted">${info.tag}</div>
       </div>
+      <button class="icon-btn" data-fav aria-label="Favourite game" title="Favourite game" aria-pressed="false">☆</button>
       <button class="icon-btn layout-toggle" data-layout-toggle aria-label="Layout debug" title="Layout debug">⤢</button>
       <button class="icon-btn" data-fullscreen aria-label="Fullscreen" title="Fullscreen">⛶</button>
       <div class="gstat" aria-live="polite" aria-label="Current score"><b data-score>0</b><span>Score</span></div>
+      <div class="gstat gstat-best" title="Best score" aria-label="Best score"><b data-best>0</b><span>Best</span></div>
     </div>
     <div class="game-board" data-board></div>
+    ${intro}
     <div class="game-foot">
       <div class="between tiny muted" style="margin-bottom:6px"><span data-hint>${info.desc}</span><span data-timer>—</span></div>
       <div class="game-timer"><i data-timerbar style="width:100%"></i></div>
     </div>`;
   app.appendChild(wrap);
   app.classList.add('game-open');
+  /* One star per game, in the shared shell so every mini game has it. The list
+     lives in the save, so the short list survives a reload and a merge. */
+  const favBtn = wrap.querySelector('[data-fav]');
+  const syncFavBtn = () => {
+    const on = typeof isFavoriteGame === 'function' && isFavoriteGame(kind);
+    favBtn.textContent = on ? '★' : '☆';
+    favBtn.classList.toggle('on', on);
+    favBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  };
+  syncFavBtn();
+  favBtn.addEventListener('click', () => {
+    if (typeof toggleFavoriteGame !== 'function') return;
+    const res = toggleFavoriteGame(kind);
+    if (!res.ok) return;
+    syncFavBtn();
+    if (typeof toast === 'function') {
+      toast(res.on ? `★ ${info.title} added to favourites.` : `${info.title} removed from favourites.`, '★');
+    }
+  });
   const layoutBtn = wrap.querySelector('[data-layout-toggle]');
   const syncLayoutBtn = () => layoutBtn.classList.toggle('on', layoutDebugEnabled());
   syncLayoutBtn();
@@ -88,10 +131,15 @@ function gameOverlayShell(kind) {
     close();
     toast('Game ended early — no reward this time.', '🎮');
   });
+  const bestEl = wrap.querySelector('[data-best]');
+  if (bestEl && typeof GameScores !== 'undefined' && typeof state !== 'undefined') {
+    bestEl.textContent = GameScores.best(state, kind).toLocaleString('en-US');
+  }
   return {
     wrap,
     board: wrap.querySelector('[data-board]'),
     scoreEl: wrap.querySelector('[data-score]'),
+    bestEl,
     timerEl: wrap.querySelector('[data-timer]'),
     timerBar: wrap.querySelector('[data-timerbar]'),
     hintEl: wrap.querySelector('[data-hint]'),
@@ -107,19 +155,50 @@ function gameMiniSprite() {
   return `<div class="game-pet-mini">${spriteSVG(s, { expr: 'happy' })}</div>`;
 }
 
-function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0 }) {
+/* The result card's best line, as one definition: the arcade card, the sports
+   panels, the trail summary and the duel all end a run with it. `record` is the
+   GameScores.card the caller read before collecting the run. Pass the run's
+   score where that path pays a record bonus; omit it where it pays none, and
+   the line still names the best without promising coins. */
+function bestChips(record, score) {
+  if (!record) return '';
+  const bonus = record.isBest && Number.isFinite(Number(score)) ? GameScores.bonus(score) : 0;
+  return `<span class="chip" style="background:#fef3c7;color:#92400e">🏅 Best ${record.bestLine}</span>`
+    + (record.isBest ? '<span class="chip" style="background:#dcfce7;color:#166534">✨ New best!</span>' : '')
+    + (bonus ? `<span class="chip" style="background:#fef3c7;color:#92400e">🏆 +${bonus} for the record</span>` : '');
+}
+
+/* `event` is the fortnight the run is paid under; the default is the live one,
+   and passing it explicitly is how a caller (or a test) names the boost that
+   the payout preview has to include. */
+function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, event = null, foodKeys = [], distinctFoods = false }) {
   const s = activeSprite();
   const used = shell.wrap.querySelector('.game-result');
   if (used) return;
+  const bonusFoodKeys = [...new Set(Array.isArray(foodKeys) ? foodKeys : [])]
+    .filter((key) => typeof FOODS !== 'undefined' && FOODS[key]);
   const finalScore = Number.isFinite(Number(score))
     ? Number(score).toLocaleString('en-US')
     : String(score == null ? 0 : score);
+  /* The best is read before the run is collected, so the card can name the
+     record this run just set instead of reading it back afterwards. */
+  const record = typeof GameScores !== 'undefined' && typeof state !== 'undefined'
+    ? GameScores.card(state, kind, score)
+    : null;
   if (shell.scoreEl) shell.scoreEl.textContent = finalScore;
   if (typeof Sfx !== 'undefined') Sfx[score > 0 ? 'chime' : 'pop']();
   const preview = typeof gameCoinPayout === 'function'
     ? gameCoinPayout(coins)
     : { payout: typeof gameCoinBase === 'function' ? gameCoinBase(coins) : 300, rarityBonus: 0 };
-  const boostedXp = Math.max(120, (Number(xp) || 25) * 4);
+  /* The action applies the live fortnight's boost and then the coin cap; the
+     preview has to use the same two rules or it promises a number the toast
+     and the wallet then contradict. */
+  const liveEvent = event || (typeof WeeklyChallenge !== 'undefined' && typeof WeeklyChallenge.eventFor === 'function'
+    ? WeeklyChallenge.eventFor()
+    : null);
+  const boost = liveEvent && liveEvent.game === kind ? liveEvent : null;
+  const previewCoins = Math.round(preview.payout * (boost ? boost.coinBoost : 1));
+  const boostedXp = Math.round(Math.max(120, (Number(xp) || 25) * 4) * (boost ? boost.xpBoost : 1));
   const result = document.createElement('div');
   result.className = 'game-result';
   result.innerHTML = `
@@ -129,14 +208,17 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0 }) {
       <h3>${blurb || 'Nice run!'}</h3>
       <p class="muted small">${s ? `${displayName(s)} had a great time.` : 'The Hollow cheers for you.'}${perfect ? ` ${perfect} perfect${perfect > 1 ? 's' : ''}!` : ''}</p>
       <div class="gr-rewards">
-        <span class="chip" style="background:#fef08a;color:#854d0e;font-weight:700">🪙 +${preview.payout.toLocaleString()} coins</span>
+        <span class="chip" style="background:#fef08a;color:#854d0e;font-weight:700">🪙 +${previewCoins.toLocaleString()} coins</span>
+        ${boost ? `<span class="chip" style="background:#fef3c7;color:#92400e" title="${esc(boost.blurb)}">${boost.icon} ${esc(boost.name)}</span>` : ''}
         ${preview.rarityBonus ? `<span class="chip chip-mut">✦ +${preview.rarityBonus.toLocaleString()} rarity</span>` : ''}
         <span class="chip">⭐ +${boostedXp} XP</span>
         <span class="chip" style="background:#e0e7ff;color:#3730a3">🌟 +1 Starpath Feast</span>
         <span class="chip" style="background:#dcfce7;color:#166534">🍱 +2-3 Pantry Foods</span>
+        ${bonusFoodKeys.map((key) => `<span class="chip" style="background:#dcfce7;color:#166534">${FOODS[key].emoji} +1 ${esc(FOODS[key].name)}</span>`).join('')}
         <span class="chip" style="background:#fce7f3;color:#9d174d">🎁 +2 Snack Gifts</span>
-        <span class="chip">💗 +bond</span>
-        ${typeof arcadeGameKind === 'function' && arcadeGameKind(kind) ? `<span class="chip">🏟️ +${preview.payout.toLocaleString()} arcade progress</span>` : ''}
+        <span class="chip">💗 +bond${boost && boost.bondBonus ? ` +${boost.bondBonus}` : ''}</span>
+        ${bestChips(record, score)}
+        ${typeof arcadeGameKind === 'function' && arcadeGameKind(kind) ? `<span class="chip">🏟️ +${previewCoins.toLocaleString()} arcade progress</span>` : ''}
         ${typeof waveRewardChips === 'function' ? waveRewardChips(kind, score) : ''}
       </div>
       <button class="btn btn-gold btn-block" data-collect style="margin-top:14px">Collect rewards</button>
@@ -146,9 +228,10 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0 }) {
   result.querySelector('[data-collect]').addEventListener('click', () => {
     if (collected) return;
     collected = true;
-    const res = Actions.finishGame({ game: kind, score, coins, xp, joy: 16 });
+    const res = Actions.finishGame({ game: kind, score, coins, xp, joy: 16, foodKeys: bonusFoodKeys, distinctFoods });
     Sfx.win();
-    toast(`+${(res?.coins || preview.payout).toLocaleString()} coins · 🌟 Starpath Feast · 🍱 Pantry Foods!`, '🏆');
+    const madeFoods = (res?.recipeFoods || []).map((key) => `${FOODS[key].emoji} ${FOODS[key].name}`).join(' · ');
+    toast(`+${(res?.coins || previewCoins).toLocaleString()} coins · 🌟 Starpath Feast · 🍱 Pantry Foods!${madeFoods ? ` · ${madeFoods}` : ''}${res?.bestBonus ? ` · 🏆 +${res.bestBonus} record bonus` : ''}`, '🏆');
     burstOn(result.querySelector('[data-collect]'), ['🪙', '✨', '🌟', '🍱', '💗'], 10);
     /* A win is the manifest's victory animation: its frame count over its fps
        sets how long the result emoji celebrates. */
@@ -157,9 +240,41 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0 }) {
       winArt.style.animationDuration = `${spriteAnimationDuration('victory', 900)}ms`;
     }
     shell.close();
+    const snackKeys = Array.isArray(res?.snacks) ? res.snacks.filter((key) => SNACKS[key]) : [];
+    if (res?.careGift) {
+      gameGiftPop({
+        kind: 'care',
+        icon: '🌈',
+        title: 'Care Package!',
+        detail: `+${res.careGift.coins} coins · +${res.careGift.xp} XP · ${SNACKS[res.careGift.snackKey]?.name || 'a snack'}`,
+      });
+    } else if (snackKeys.length) {
+      gameGiftPop({
+        kind: 'snack',
+        icon: SNACKS[snackKeys[0]].emoji,
+        title: 'Snack Gift!',
+        detail: `${SNACKS[snackKeys[0]].name}${snackKeys[1] ? ` & ${SNACKS[snackKeys[1]].name}` : ''}`,
+      });
+    }
     if (typeof App !== 'undefined' && App.refresh) App.refresh();
   });
   shell.addCleanup(() => {});
+}
+
+/* A short, non-blocking present-opening beat for gifts won inside a game.
+   The caller names the gift family, which picks the motion and the palette. */
+function gameGiftPop({ kind = 'snack', icon = '🎁', title = 'A gift!', detail = '' } = {}) {
+  const tone = /^[a-z]+$/.test(String(kind)) ? kind : 'snack';
+  const pop = document.createElement('div');
+  pop.className = `game-gift-pop game-gift-pop--${tone}`;
+  pop.setAttribute('role', 'status');
+  pop.setAttribute('aria-live', 'polite');
+  pop.innerHTML = `<span class="game-gift-pop__halo" aria-hidden="true"></span>
+    <span class="game-gift-pop__icon" aria-hidden="true">${esc(icon)}</span>
+    <b>${esc(title)}</b>
+    <span class="game-gift-pop__detail">${esc(detail)}</span>`;
+  document.body.appendChild(pop);
+  setTimeout(() => pop.remove(), 2400);
 }
 
 /* ---------------- TREAT CATCH ---------------- */
@@ -931,6 +1046,254 @@ function openDigGame() {
   });
 }
 
+/* ---------------- ELEMENT CARD DUEL ---------------- */
+/* A small three-round card duel: five cards, three elements, a hidden
+   opponent card, and a higher power only matters when the elements match. */
+const DUEL_ELEMENTS = {
+  ember: { name: 'Ember', icon: '🔥', color: '#ff8a5c' },
+  frost: { name: 'Frost', icon: '❄️', color: '#8be9ff' },
+  tide: { name: 'Tide', icon: '💧', color: '#5ee0a0' },
+};
+const DUEL_BEATS = { ember: 'frost', frost: 'tide', tide: 'ember' };
+const DUEL_COUNTERS = Object.fromEntries(
+  Object.entries(DUEL_BEATS).map(([element, target]) => [target, element]),
+);
+const DUEL_ROUNDS = 3;
+const DUEL_HAND_SIZE = 5;
+const DUEL_TIP = 'Pick a card. Ember beats Frost, Frost beats Tide, and Tide beats Ember. '
+  + 'Same element: higher power wins. The opponent reads only your played cards; '
+  + 'every hand holds all three elements.';
+const DUEL_OUTCOME_LABELS = { win: 'W', loss: 'L', draw: 'D' };
+
+function cardDuelDeck() {
+  const elements = Object.keys(DUEL_ELEMENTS);
+  const deck = [];
+  for (let index = 0; index < elements.length * 3; index += 1) {
+    deck.push({ element: elements[index % elements.length], power: index + 1 });
+  }
+  /* Every hand gets one card of each element before the two flex slots. Without
+     that guarantee a random five-card hand could have no answer to a read. */
+  const hand = [];
+  elements.forEach((element) => {
+    const choices = deck.filter((card) => card.element === element);
+    const card = pick(choices);
+    hand.push(card);
+    deck.splice(deck.indexOf(card), 1);
+  });
+  while (hand.length < DUEL_HAND_SIZE) {
+    const card = pick(deck);
+    deck.splice(deck.indexOf(card), 1);
+    hand.push(card);
+  }
+  return shuffle(hand);
+}
+
+/* The opponent only reads cards the player has already revealed. It counts the
+   elements played, uses the latest one to break a tie, and tries to answer that
+   favourite with its beating element. If it has no counter, it falls back to the
+   strongest card of the same element, then to any remaining card. It never sees
+   the player's current pick. */
+function cardDuelReadTarget(history = []) {
+  if (!history.length) return null;
+  const counts = {};
+  history.forEach((element) => { counts[element] = (counts[element] || 0) + 1; });
+  let target = history[history.length - 1];
+  Object.keys(counts).forEach((element) => {
+    if (counts[element] > (counts[target] || 0)) target = element;
+  });
+  return target;
+}
+
+function cardDuelOpponentPick(hand, history = []) {
+  const available = hand.map((card, index) => card.used ? -1 : index).filter((index) => index >= 0);
+  if (!available.length) return -1;
+  const randomIndex = () => pick(available);
+  const target = cardDuelReadTarget(history);
+  if (!target) return randomIndex();
+
+  const counter = DUEL_COUNTERS[target];
+  const answers = available.filter((index) => hand[index].element === counter);
+  if (answers.length) return pick(answers);
+
+  const sameElement = available.filter((index) => hand[index].element === target);
+  if (sameElement.length) {
+    return sameElement.reduce((best, index) => (hand[index].power > hand[best].power ? index : best), sameElement[0]);
+  }
+  return randomIndex();
+}
+
+function openCardDuelGame() {
+  const shell = gameOverlayShell('cardclash');
+  const { board } = shell;
+  const player = cardDuelDeck();
+  const opponent = cardDuelDeck();
+  let running = true;
+  let resolving = false;
+  let finishTimer = 0;
+  const roundHistory = [];
+
+  board.innerHTML = `<div class="card-duel">
+    <div class="between" style="align-items:flex-start;gap:8px">
+      <div><div class="eyebrow">Elemental card duel</div><h3 style="margin:3px 0 0">Best of three</h3></div>
+      <span class="chip" data-duel-round>Round 1 / ${DUEL_ROUNDS}</span>
+    </div>
+    <div class="duel-score">
+      <span>You <b data-duel-wins>0</b></span>
+      <span>Opponent <b data-duel-losses>0</b></span>
+      <span>Draws <b data-duel-draws>0</b></span>
+    </div>
+    <div class="duel-arena" data-duel-arena></div>
+    <div class="duel-history" data-duel-history aria-label="Round history"></div>
+    <p class="tiny muted" data-duel-reveal style="margin:4px 0;line-height:1.5;min-height:32px"></p>
+    <div class="duel-hand" data-duel-hand></div>
+  </div>`;
+
+  const roundEl = board.querySelector('[data-duel-round]');
+  const winsEl = board.querySelector('[data-duel-wins]');
+  const lossesEl = board.querySelector('[data-duel-losses]');
+  const drawsEl = board.querySelector('[data-duel-draws]');
+  const arenaEl = board.querySelector('[data-duel-arena]');
+  const historyEl = board.querySelector('[data-duel-history]');
+  const revealEl = board.querySelector('[data-duel-reveal]');
+  const handEl = board.querySelector('[data-duel-hand]');
+
+  function cardHTML(card, side = 'Your card') {
+    if (!card) return `<div class="duel-slot"><small>${side}</small><b>?</b><span>${side === 'Opponent' ? 'Hidden' : 'Pick a card'}</span></div>`;
+    const element = DUEL_ELEMENTS[card.element];
+    return `<div class="duel-slot" style="--duel-color:${element.color}">
+      <small>${side}</small>
+      <b>${element.icon}</b>
+      <span>${element.name} · ${card.power}</span>
+    </div>`;
+  }
+
+  function renderHand() {
+    handEl.innerHTML = player.map((card, index) => {
+      const element = DUEL_ELEMENTS[card.element];
+      return `<button class="duel-card" data-duel-card="${index}" ${card.used || !running || resolving ? 'disabled' : ''} style="--duel-color:${element.color}" aria-label="${element.name} card, power ${card.power}">
+        <span class="duel-card-icon">${element.icon}</span>
+        <b>${element.name}</b>
+        <span class="duel-card-power">${card.power}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function duelTally() {
+    const wins = roundHistory.filter((entry) => entry.outcome === 'win').length;
+    const losses = roundHistory.filter((entry) => entry.outcome === 'loss').length;
+    const round = roundHistory.length;
+    return {
+      wins,
+      losses,
+      draws: roundHistory.filter((entry) => entry.outcome === 'draw').length,
+      power: roundHistory.reduce((total, entry) => total + entry.playerPower, 0),
+      counters: roundHistory.filter((entry) => entry.countered).length,
+      round,
+      complete: round >= DUEL_ROUNDS || wins >= 2 || losses >= 2,
+    };
+  }
+
+  function renderScore() {
+    const { wins, losses, draws, round, complete } = duelTally();
+    winsEl.textContent = wins;
+    lossesEl.textContent = losses;
+    drawsEl.textContent = draws;
+    roundEl.textContent = complete ? 'Match complete' : `Round ${round + 1} / ${DUEL_ROUNDS}`;
+    shell.timerEl.textContent = complete ? 'Duel complete' : `Round ${round + 1} / ${DUEL_ROUNDS}`;
+    shell.timerBar.style.width = complete ? '100%' : `${(round / DUEL_ROUNDS) * 100}%`;
+  }
+
+  function renderHistory() {
+    historyEl.innerHTML = Array.from({ length: DUEL_ROUNDS }, (_, index) => {
+      const entry = roundHistory[index];
+      if (!entry) {
+        return `<span class="duel-history-slot is-pending"><small>R${index + 1}</small><span class="dh-pair">· · ·</span><b>—</b></span>`;
+      }
+      const playerElement = DUEL_ELEMENTS[entry.player];
+      const opponentElement = DUEL_ELEMENTS[entry.opponent];
+      return `<span class="duel-history-slot is-${entry.outcome}" title="Round ${index + 1}: ${playerElement.name} vs ${opponentElement.name} — ${entry.outcome}">
+        <small>R${index + 1}</small>
+        <span class="dh-pair">${playerElement.icon}<i>vs</i>${opponentElement.icon}</span>
+        <b>${DUEL_OUTCOME_LABELS[entry.outcome]}</b>
+      </span>`;
+    }).join('');
+  }
+
+  function finishDuel() {
+    if (!running) return;
+    running = false;
+    const { wins, losses, draws, power, counters, round } = duelTally();
+    const score = wins * 30 + round * 3 + power;
+    const flawless = wins >= 2 && losses === 0 && draws === 0;
+    const blurb = (flawless ? 'Flawless elemental victory!' : wins >= 2 ? 'The duel is yours!' : wins === 1 ? 'A close elemental duel.' : 'Good practice — the pantry still gets a treat!') + ` The opponent played its counter in ${counters} of ${round} rounds.`;
+    showGameResult(shell, { kind: 'cardclash', score, coins: score, xp: 32, blurb, distinctFoods: true });
+  }
+
+  function resetArena() {
+    arenaEl.innerHTML = `${cardHTML(null, 'Your card')}<div class="duel-vs">VS</div>${cardHTML(null, 'Opponent')}`;
+    revealEl.textContent = DUEL_TIP;
+    renderScore();
+    renderHistory();
+    renderHand();
+  }
+
+  function resolveRound(playerIndex) {
+    if (!running || resolving || player[playerIndex].used) return;
+    resolving = true;
+    const playerCard = player[playerIndex];
+    const readHistory = roundHistory.map((entry) => entry.player);
+    const readTarget = cardDuelReadTarget(readHistory);
+    const readCounter = readTarget ? DUEL_COUNTERS[readTarget] : null;
+    playerCard.used = true;
+    const opponentIndex = cardDuelOpponentPick(opponent, readHistory);
+    const opponentCard = opponent[opponentIndex];
+    const playerElement = DUEL_ELEMENTS[playerCard.element];
+    const opponentElement = DUEL_ELEMENTS[opponentCard.element];
+    const countered = !!readCounter && opponentCard.element === readCounter;
+    opponentCard.used = true;
+    const outcome = playerCard.element === opponentCard.element
+      ? (playerCard.power === opponentCard.power ? 'draw' : playerCard.power > opponentCard.power ? 'win' : 'loss')
+      : (DUEL_BEATS[playerCard.element] === opponentCard.element ? 'win' : 'loss');
+    roundHistory.push({ player: playerCard.element, opponent: opponentCard.element, playerPower: playerCard.power, outcome, countered });
+    arenaEl.innerHTML = `${cardHTML(playerCard)}<div class="duel-vs">VS</div>${cardHTML(opponentCard, 'Opponent')}`;
+    const outcomeText = outcome === 'win'
+      ? `<b style="color:var(--good)">You win the round!</b> ${playerElement.name} beats ${opponentElement.name}.`
+      : outcome === 'loss'
+        ? `<b style="color:var(--bad)">The opponent takes the round.</b> ${opponentElement.name} beats ${playerElement.name}.`
+        : `<b style="color:var(--gold)">A draw.</b> Same element, same power.`;
+    const readNote = readTarget
+      ? `<span class="duel-read-note">${countered
+        ? `It read your ${DUEL_ELEMENTS[readTarget].name} and answered with ${DUEL_ELEMENTS[readCounter].name}.`
+        : `It read your ${DUEL_ELEMENTS[readTarget].name}, but had no ${DUEL_ELEMENTS[readCounter].name} left; it played ${opponentElement.name}.`}</span>`
+      : '';
+    revealEl.innerHTML = readNote ? `${outcomeText} ${readNote}` : outcomeText;
+    renderScore();
+    renderHistory();
+    renderHand();
+    finishTimer = setTimeout(() => {
+      if (!running) return;
+      if (duelTally().complete) {
+        finishDuel();
+      } else {
+        resolving = false;
+        resetArena();
+      }
+    }, 900);
+  }
+
+  handEl.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-duel-card]');
+    if (!button || button.disabled) return;
+    resolveRound(Number(button.dataset.duelCard));
+  });
+
+  shell.addCleanup(() => {
+    running = false;
+    clearTimeout(finishTimer);
+  });
+  resetArena();
+}
+
 function openGame(kind) {
   Sfx.init();
   if (typeof SPORT_GAME_KEYS !== 'undefined' && SPORT_GAME_KEYS.includes(kind)) {
@@ -957,6 +1320,8 @@ function openGame(kind) {
   else if (kind === 'nectar') openNectarGame();
   else if (kind === 'match') openMatchGame();
   else if (kind === 'dig') openDigGame();
+  else if (kind === 'cardclash') openCardDuelGame();
+  else if (kind === 'temple') openElementalTempleGame();
   else if (kind === 'rune') openRuneSlideGame();
   else if (kind === 'zombie') openZombieSiegeGame();
   else if (kind === 'duel') openHollowDuelGame();

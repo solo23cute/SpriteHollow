@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sprite sickness flow</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0b0a16; color: #f7f4ff;
+      font: 14px/1.5 system-ui, sans-serif; }
+    iframe { position: fixed; left: 0; top: 0; border: 0; }
+    #out { position: fixed; left: -9999px; top: 0; }
+  </style>
+</head>
+<body>
+  <pre id="out">running…</pre>
+  <script src="/tests/card-mount.test.js"></script>
+  <script>
+    (function () {
+      var checks = [];
+      function add(name, ok, detail) {
+        checks.push({ name: name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+      }
+      function publish() {
+        var result = { pass: checks.length > 0 && checks.every(function (c) { return c.ok; }), checks: checks };
+        var out = document.getElementById('out');
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n'
+          + checks.map(function (c) {
+            return (c.ok ? 'PASS ' : 'FAIL ') + c.name + (c.detail ? ' — ' + c.detail : '');
+          }).join('\n');
+        out.dataset.resultB64 = btoa(unescape(encodeURIComponent(JSON.stringify(result))));
+      }
+
+      bootCard({ width: 390, height: 844, hold: false }).then(function (card) {
+        var win = card.win;
+        var doc = card.doc;
+        /* The game's own globals live in the iframe realm. Results are copied
+           out through JSON so nothing cross-realm leaks into a check. */
+        function run(code) { return win.eval(code); }
+        function json(code) {
+          var text = win.eval('JSON.stringify(' + code + ')');
+          if (typeof text !== 'string') throw new Error('no value from: ' + code);
+          return JSON.parse(text);
+        }
+        /* The Hollow screen mounts after boot; the dock is the last thing it
+           paints, so poll for it instead of assuming a frame. */
+        function whenMounted(cb, tries) {
+          tries = tries || 0;
+          if (doc.querySelector('[data-health]') || tries > 80) { cb(); return; }
+          setTimeout(function () { whenMounted(cb, tries + 1); }, 50);
+        }
+
+        run("typeof App !== 'undefined' && App.go('hollow')");
+        whenMounted(function () {
+        try {
+          var id = run('activeSprite().id');
+          var sprite = JSON.stringify(id);
+
+          var chip = doc.querySelector('[data-health]');
+          add('the Hollow shows the health chip with a temperature',
+            !!chip && /\d\.\d°C/.test(chip.textContent),
+            chip ? chip.textContent.trim() : 'missing');
+
+          /* A healthy sprite is never dosed, and asking is harmless. */
+          add('a healthy sprite is not given medicine',
+            json('Actions.medicine(' + sprite + ')').reason === 'well');
+
+          var coins = json('state.coins');
+          var illness = json('Sickness.infect(findSprite(' + sprite + '), "fever")');
+          add('an illness starts with the illness table temperature',
+            illness && illness.key === 'fever' && illness.temp >= 38.6 && illness.temp <= 39.4,
+            illness ? illness.key + ' ' + illness.temp + '°C' : 'missing');
+
+          var reading = json('Actions.checkTemperature(' + sprite + ')');
+          add('the thermometer reads the fever back',
+            reading.ok && reading.sick && Math.abs(reading.temp - illness.temp) < 0.05,
+            reading.temp + '°C · ' + (reading.reading && reading.reading.label));
+
+          add('a second reading waits its cooldown',
+            json('Actions.checkTemperature(' + sprite + ')').cooled === true);
+
+          add('the health chip turns sick with the temperature',
+            doc.querySelector('[data-health]').textContent.indexOf('Sick') >= 0
+              && doc.querySelector('[data-health]').classList.contains('is-sick'),
+            doc.querySelector('[data-health]').textContent.trim());
+          add('the mood pill names the sickness',
+            json('moodChip(findSprite(' + sprite + '))').indexOf('Sick') >= 0
+              && json('expressionFor(findSprite(' + sprite + '))') === 'grump',
+            json('moodChip(findSprite(' + sprite + '))'));
+
+          /* The sheet and both games are wired to the sick sprite. */
+          run('HealthCare.openSicknessSheet(' + sprite + ')');
+          add('the health sheet shows the temperature', !!doc.querySelector('.sick-stage .sick-temp-value'),
+            doc.querySelector('.sick-temp-value') ? doc.querySelector('.sick-temp-value').textContent : 'missing');
+          run('closeAllOverlays()');
+
+          run('HealthCare.openMedicineGame(' + sprite + ')');
+          add('the medicine game offers three pours', !!doc.querySelector('.med-marker') && !!doc.querySelector('.med-band'),
+            doc.querySelector('[data-med-hint]') ? doc.querySelector('[data-med-hint]').textContent : 'missing');
+          run('closeAllOverlays()');
+
+          run('HealthCare.openDoctorGame(' + sprite + ')');
+          add('the clinic run starts with the walk', !!doc.querySelector('.clinic-track') && !!doc.querySelector('[data-clinic-walk]'),
+            doc.querySelector('[data-clinic-hint]') ? doc.querySelector('[data-clinic-hint]').textContent : 'missing');
+          run('closeAllOverlays()');
+
+          /* Three spoonfuls cure a fever, and only charge for three. */
+          var dosed = json('Actions.medicine(' + sprite + ', 1)');
+          add('a spoonful lowers the fever and costs coins',
+            dosed.ok && dosed.temp < illness.temp && coins - json('state.coins') > 0,
+            'now ' + dosed.temp + '°C · ' + dosed.cost + ' coins');
+          var second = json('Actions.medicine(' + sprite + ', 1)');
+          var third = json('Actions.medicine(' + sprite + ')');
+          add('the third dose settles the fever', third.ok && third.cured === true,
+            third.temp + '°C · doses ' + third.doses);
+          add('a cured sprite is healthy again',
+            json('Sickness.isSick(findSprite(' + sprite + '))') === false
+              && json('Actions.medicine(' + sprite + ')').reason === 'well');
+
+          /* A clinic visit cures outright and restores the needs. */
+          json('Sickness.infect(findSprite(' + sprite + '), "tummy")');
+          var beforeVisit = json('state.coins');
+          var visit = json('Actions.doctorVisit(' + sprite + ', 1)');
+          add('the clinic cures and charges one visit',
+            visit.ok && beforeVisit - json('state.coins') === visit.cost,
+            visit.cost + ' coins · ' + visit.xp + ' XP');
+          add('the clinic leaves the sprite healthy and looked after',
+            json('Sickness.isSick(findSprite(' + sprite + '))') === false
+              && json('findSprite(' + sprite + ').needs.joy') >= 60);
+
+          /* The illness has to survive a reload, or the clinic trip is lost. */
+          json('Sickness.infect(findSprite(' + sprite + '), "sniffles")');
+          var roundTrip = json('(function () { var raw = saveStorageString(state); var parsed = SaveSchema.parse(raw); var back = hydrateSave(parsed.save); var again = back.sprites.filter(function (x) { return x.id === ' + sprite + '; })[0]; return { ok: parsed.ok, key: again && again.illness && again.illness.key, temp: again && again.illness && again.illness.temp }; })()');
+          add('a sickness survives saving and loading',
+            roundTrip.ok && roundTrip.key === 'sniffles' && roundTrip.temp > 37,
+            roundTrip.key + ' at ' + roundTrip.temp + '°C');
+
+          /* The card is the first screen after a reload, so a fever has to be
+             named there instead of four meadow chores. */
+          run('closeAllOverlays(); showHollowLoading({ hold: true })');
+          var sickCard = doc.querySelector('[data-load-line]');
+          add('the loading card names the sick sprite',
+            !!sickCard && sickCard.textContent.indexOf('Hollow Sniffles') >= 0
+              && sickCard.textContent.indexOf('°C') >= 0,
+            sickCard ? sickCard.textContent.trim() : 'missing');
+          run('closeAllOverlays()');
+
+          /* The sheet reads back the counters the simulation kept. */
+          run('HealthCare.openSicknessSheet(' + sprite + ')');
+          var record = doc.querySelector('[data-sick-record]');
+          var seasonNote = doc.querySelector('[data-sick-season]');
+          add('the sick bay shows the colds it has recorded',
+            !!record && /cold/.test(record.textContent),
+            record ? record.textContent.trim() : 'missing');
+          add('the sick bay names the season',
+            !!seasonNote && seasonNote.textContent.indexOf('—') > 0,
+            seasonNote ? seasonNote.textContent.trim() : 'missing');
+          run('closeAllOverlays()');
+
+          /* Winter is the season the sick bay fills, and the difference lives in
+             the dice rather than in the weather: same minutes, same chill. */
+          /* One minute, not thirty: a long tick saturates the clamp at 1 and
+             both seasons read the same. The ratio only shows while the dice
+             are still open. */
+          var winter = json('Sickness.onsetChance(1, "winter", 0)');
+          var summer = json('Sickness.onsetChance(1, "summer", 0)');
+          add('a winter minute is likelier to start a cold than a summer one',
+            winter > summer && Math.abs(winter / summer - 1.75) < 0.01,
+            winter.toFixed(3) + ' vs ' + summer.toFixed(3));
+          add('the onset dice never exceed certainty',
+            json('Sickness.onsetChance(240, "winter", 3)') === 1);
+
+          /* Eggs are immune, well-kept sprites stay well, and neglect builds risk
+             without instantly rolling the dice. */
+          add('eggs cannot catch anything',
+            json('(function () { var egg = makeSprite({ stage: "egg", element: "bloom" }); return Sickness.infect(egg) === null; })()') === true);
+          add('resting at home can break a fever without medicine',
+            json('(function () { var s = findSprite(' + sprite + '); Sickness.infect(s, "fever"); s.atHome = true; for (var i = 0; i < 40; i += 1) Sickness.tick(s, 30, { home: true }); s.atHome = false; return Sickness.isSick(s); })()') === false);
+          add('a well-kept sprite never falls ill',
+            json('(function () { var s = findSprite(' + sprite + '); s.illness = null; s.needs = { hunger: 90, energy: 90, joy: 90, clean: 90 }; s.riskMinutes = 0; for (var i = 0; i < 20; i += 1) Sickness.tick(s, 30); return s.illness === null; })()') === true);
+          add('neglect builds risk before a sprite falls ill',
+            json('(function () { var s = findSprite(' + sprite + '); s.illness = null; s.needs = { hunger: 10, energy: 10, joy: 10, clean: 10 }; s.riskMinutes = 0; Sickness.tick(s, 2); return { risk: s.riskMinutes, sick: !!s.illness }; })()').risk === 2);
+        } catch (err) {
+          add('the sickness flow runs', false, err && err.message ? err.message : String(err));
+        }
+
+        function wait(ms) {
+          return new Promise(function (resolve) { setTimeout(resolve, ms); });
+        }
+        function until(read, label) {
+          return new Promise(function (resolve, reject) {
+            var deadline = Date.now() + 5000;
+            (function tick() {
+              var value = null;
+              try { value = read(); } catch (err) { value = null; }
+              if (value) { resolve(value); return; }
+              if (Date.now() > deadline) { reject(new Error('waited too long for ' + label)); return; }
+              setTimeout(tick, 40);
+            })();
+          });
+        }
+        /* Where the syrup marker sits against the green band, read the way the
+           game's own tap handler reads it: both boxes live inside the same
+           scaled modal, so their rects stay comparable. */
+        function gaugeReading() {
+          var band = doc.querySelector('[data-med-band]');
+          var marker = doc.querySelector('[data-med-marker]');
+          if (!band || !marker) return null;
+          var b = band.getBoundingClientRect();
+          var m = marker.getBoundingClientRect();
+          var centre = m.top + m.height / 2;
+          return {
+            height: b.height,
+            gap: Math.abs(centre - (b.top + b.bottom) / 2),
+            inside: centre >= b.top && centre <= b.bottom,
+          };
+        }
+        /* Seek the running CSS animation rather than waiting for a lucky frame.
+           No sample inside the band means the band sits where the marker cannot
+           reach, and every check that needs a tap there fails. */
+        function sweep(marker) {
+          var animation = marker.getAnimations && marker.getAnimations()[0];
+          if (!animation) return [];
+          animation.pause();
+          var timing = animation.effect.getComputedTiming();
+          var duration = timing && timing.duration ? timing.duration : 1600;
+          var samples = [];
+          for (var step = 0; step <= 48; step += 1) {
+            var time = (duration * step) / 48;
+            animation.currentTime = time;
+            var read = gaugeReading();
+            if (read) samples.push({ time: time, read: read });
+          }
+          return samples;
+        }
+        function tapHint() {
+          var hint = doc.querySelector('[data-med-hint]');
+          return hint ? hint.textContent.trim() : '';
+        }
+        function temperature() {
+          return json('Sickness.temperature(findSprite(' + sprite + '))');
+        }
+        function clinicButtons() {
+          return Array.prototype.slice.call(doc.querySelectorAll('[data-clinic-option]'));
+        }
+
+        /* A whole clinic run: walk them over, answer three treatments, return
+           the counted result. `pick` chooses a label for each round. */
+        async function clinicRun(illnessKey, pick) {
+          json('Sickness.infect(findSprite(' + sprite + '), "' + illnessKey + '")');
+          run('findSprite(' + sprite + ').lastDoctorAt = 0; state.coins = 500');
+          run('HealthCare.openDoctorGame(' + sprite + ')');
+          await until(function () { return doc.querySelector('[data-clinic-walk]'); }, 'the clinic walk');
+          for (var step = 0; step < 5; step += 1) doc.querySelector('[data-clinic-walk]').click();
+          var illness = json('Sickness.info(findSprite(' + sprite + '))');
+          var rounds = [];
+          for (var turn = 0; turn < 3; turn += 1) {
+            var heading = 'Treatment ' + (turn + 1) + ' of 3';
+            await until(function () {
+              var prompt = doc.querySelector('.clinic-prompt');
+              return !!prompt && prompt.textContent.indexOf(heading) >= 0;
+            }, heading);
+            var buttons = clinicButtons();
+            var labels = buttons.map(function (button) { return button.dataset.clinicOption; });
+            var hearts = doc.querySelector('[data-clinic-hearts]');
+            var correct = illness.remedies[turn % illness.remedies.length];
+            var chosen = pick(labels, correct);
+            rounds.push({
+              labels: labels,
+              correct: correct,
+              chosen: chosen,
+              hearts: hearts ? hearts.textContent.trim() : '',
+            });
+            buttons[labels.indexOf(chosen)].click();
+          }
+          await until(function () { return doc.querySelector('.gift-reward'); }, 'the clinic result');
+          var chips = Array.prototype.slice.call(doc.querySelectorAll('.gift-reward .chip'))
+            .map(function (chip) { return chip.textContent.trim(); });
+          run('closeAllOverlays()');
+          return { illness: illness, rounds: rounds, chips: chips };
+        }
+
+        /* Answer all three treatments, then dismiss the sheet while the last one
+           is still resolving: the visit must never land after the player has
+           walked away. */
+        async function clinicAbandon() {
+          json('Sickness.infect(findSprite(' + sprite + '), "fever")');
+          run('findSprite(' + sprite + ').lastDoctorAt = 0; state.coins = 500');
+          var before = json('({ coins: state.coins, visits: Number(state.stats.doctorVisits) || 0 })');
+          run('HealthCare.openDoctorGame(' + sprite + ')');
+          await until(function () { return doc.querySelector('[data-clinic-walk]'); }, 'the clinic walk');
+          for (var step = 0; step < 5; step += 1) doc.querySelector('[data-clinic-walk]').click();
+          var illness = json('Sickness.info(findSprite(' + sprite + '))');
+          for (var turn = 0; turn < 3; turn += 1) {
+            var heading = 'Treatment ' + (turn + 1) + ' of 3';
+            await until(function () {
+              var prompt = doc.querySelector('.clinic-prompt');
+              return !!prompt && prompt.textContent.indexOf(heading) >= 0;
+            }, heading);
+            var buttons = clinicButtons();
+            var labels = buttons.map(function (button) { return button.dataset.clinicOption; });
+            var correct = illness.remedies[turn % illness.remedies.length];
+            buttons[labels.indexOf(correct)].click();
+          }
+          /* The third answer is still waiting out its settle when we close. */
+          var closer = doc.querySelector('.modal [data-close]');
+          if (closer) closer.click();
+          await wait(900);
+          /* Doctor visits are counted in the save, so the counter catches a
+             visit that charged even if a level-up hands coins back. */
+          var after = json('({ coins: state.coins, sick: Sickness.isSick(findSprite(' + sprite + ')), '
+            + 'visits: Number(state.stats.doctorVisits) || 0 })');
+          return {
+            dismissed: !!closer,
+            coinsBefore: before.coins,
+            coinsAfter: after.coins,
+            visitsBefore: before.visits,
+            visitsAfter: after.visits,
+            sick: after.sick,
+          };
+        }
+
+        /* A visit attempted while the doctor is still cooling down must say so
+           instead of reading like a sprite that is already better. */
+        async function clinicCooling() {
+          json('Sickness.infect(findSprite(' + sprite + '), "tummy")');
+          run('findSprite(' + sprite + ').lastDoctorAt = Date.now(); state.coins = 500');
+          run('HealthCare.openDoctorGame(' + sprite + ')');
+          await until(function () { return doc.querySelector('[data-clinic-walk]'); }, 'the clinic walk');
+          for (var step = 0; step < 5; step += 1) doc.querySelector('[data-clinic-walk]').click();
+          for (var turn = 0; turn < 3; turn += 1) {
+            var heading = 'Treatment ' + (turn + 1) + ' of 3';
+            await until(function () {
+              var prompt = doc.querySelector('.clinic-prompt');
+              return !!prompt && prompt.textContent.indexOf(heading) >= 0;
+            }, heading);
+            clinicButtons()[0].click();
+          }
+          await until(function () { return doc.querySelector('.gift-reward'); }, 'the clinic cooldown');
+          var text = doc.querySelector('.gift-reward').textContent;
+          run('closeAllOverlays()');
+          return text;
+        }
+
+        async function scoreGames() {
+          /* ---- neglect: the onset branch has to survive a missing chill --- */
+          var onset = json('(function () { var s = findSprite(' + sprite + '); s.illness = null; '
+            + 's.needs = { hunger: 40, energy: 40, joy: 40, clean: 30 }; s.riskMinutes = 60; '
+            + 'var real = Math.random; Math.random = function () { return 0; }; '
+            + 'var out = null; try { out = Sickness.tick(s, 60); } catch (err) { Math.random = real; '
+            + 'return { error: String((err && err.message) || err) }; } Math.random = real; '
+            + 'return { key: out && out.key, sick: Sickness.isSick(s) }; })()');
+          add('a neglected sprite can fall ill without the tick throwing',
+            !onset.error && onset.sick === true,
+            onset.error || ('caught ' + onset.key));
+
+          /* ---- season: which cold is going around ------------------------- */
+          var lean = json('(function () { var total = 40; var cold = 0; var tummy = 0; '
+            + 'for (var i = 0; i < total; i += 1) { var roll = i / total; '
+            + 'var w = pickIllness("winter", roll); var m = pickIllness("summer", roll); '
+            + 'if (w === "sniffles" || w === "chills") cold += 1; '
+            + 'if (m === "tummy") tummy += 1; } '
+            + 'return { cold: cold / total, tummy: tummy / total }; })()');
+          add('winter leans to colds and summer to tummy trouble',
+            lean.cold > 0.6 && lean.tummy > 0.5,
+            'winter colds ' + lean.cold + ' · summer tummy ' + lean.tummy);
+
+          /* ---- contagion: a sick Hollow is a catching Hollow --------------- */
+          var spread = json('(function () { '
+            + 'var extra = makeSprite({ stage: "baby", element: "bloom", name: "Moss" }); '
+            + 'state.sprites.push(extra); '
+            + 'Sickness.infect(findSprite(' + sprite + '), "sniffles"); '
+            + 'Sickness.infect(extra, "chills"); '
+            + 'var out = { count: Sickness.sickCount(), badge: sicknessSickBadge(), '
+            + 'alone: Sickness.onsetChance(1, "spring", 0, 0), '
+            + 'crowd: Sickness.onsetChance(1, "spring", 0, 2) }; '
+            + 'extra.illness = null; state.sprites.pop(); return out; })()');
+          add('a sick Hollow raises the onset dice',
+            spread.crowd > spread.alone,
+            spread.alone.toFixed(3) + ' -> ' + spread.crowd.toFixed(3));
+          add('the dock counts the sick',
+            spread.count === 2 && spread.badge === '2 sick',
+            spread.count + ' sick · ' + (spread.badge || 'no badge'));
+
+          /* ---- medicine: what a pour is worth ------------------------------ */
+          json('Sickness.infect(findSprite(' + sprite + '), "fever")');
+          run('state.coins = 500');
+          run('HealthCare.openMedicineGame(' + sprite + ')');
+          await until(function () { return doc.querySelector('[data-med-tap]'); }, 'the medicine game');
+          /* The band slides into place and the modal finishes arriving. */
+          await wait(340);
+
+          var info = json('Sickness.info(findSprite(' + sprite + '))');
+          var startTemp = temperature();
+          var samples = sweep(doc.querySelector('[data-med-marker]'));
+          var reachable = samples.filter(function (sample) { return sample.read.inside; });
+          add('the green band sits inside the marker sweep',
+            samples.length > 0 && reachable.length > 0,
+            samples.length + ' samples, ' + reachable.length + ' inside, band '
+              + (samples.length ? Math.round(samples[0].read.height) : 0) + 'px');
+
+          var perfect = reachable[Math.floor(reachable.length / 2)] || null;
+          var perfectHint = '';
+          var perfectDrop = 0;
+          var pouredText = '';
+          if (perfect) {
+            doc.querySelector('[data-med-marker]').getAnimations()[0].currentTime = perfect.time;
+            doc.querySelector('[data-med-tap]').click();
+            perfectHint = tapHint();
+            perfectDrop = Math.round((startTemp - temperature()) * 100) / 100;
+            pouredText = (doc.querySelector('[data-med-pours]') || {}).textContent || '';
+          }
+          add('a tap inside the band is a perfect spoonful',
+            perfectHint.indexOf('Perfect') === 0, perfectHint || 'no tap inside the band');
+          add('a perfect pour takes the full dose off the fever',
+            Math.abs(perfectDrop - info.doseDrop) < 0.06,
+            'dropped ' + perfectDrop + 'C of ' + info.doseDrop);
+          add('the pour counts toward the three spoonfuls',
+            pouredText.trim() === '1 / 3', pouredText.trim());
+
+          /* retarget() moved the band and sped the marker up: sample again. */
+          await wait(340);
+          var markerAgain = doc.querySelector('[data-med-marker]');
+          var wide = sweep(markerAgain).filter(function (sample) {
+            return !sample.read.inside && sample.read.gap > sample.read.height;
+          });
+          var miss = wide.length ? wide.reduce(function (best, sample) {
+            return sample.read.gap > best.read.gap ? sample : best;
+          }) : null;
+          var missHint = '';
+          var missDrop = 0;
+          if (miss) {
+            var beforeMiss = temperature();
+            markerAgain.getAnimations()[0].currentTime = miss.time;
+            doc.querySelector('[data-med-tap]').click();
+            missHint = tapHint();
+            missDrop = Math.round((beforeMiss - temperature()) * 100) / 100;
+          }
+          add('a tap away from the band is only a quarter pour',
+            !!miss && missHint.indexOf('everywhere') >= 0
+              && missDrop > 0.05 && missDrop < info.doseDrop * 0.4,
+            missHint || 'no tap outside the band');
+
+          /* A third, clean spoonful finishes the run: the chips must report
+             what the three pours actually paid, not a flat four XP each. */
+          await wait(340);
+          var lastMarker = doc.querySelector('[data-med-marker]');
+          var lastReach = sweep(lastMarker).filter(function (sample) { return sample.read.inside; });
+          if (lastReach.length) {
+            lastMarker.getAnimations()[0].currentTime = lastReach[0].time;
+            doc.querySelector('[data-med-tap]').click();
+          }
+          var paid = Array.prototype.slice.call(doc.querySelectorAll('.gift-reward .chip'))
+            .map(function (chip) { return chip.textContent.trim(); });
+          add('a clean pour pays more than a missed one',
+            lastReach.length > 0 && paid.indexOf('⭐ +16 XP') >= 0
+              && paid.indexOf('💗 +6.4') >= 0 && paid.indexOf('🪙 -42') >= 0,
+            paid.length ? paid.join(' · ') : 'the run never finished');
+          run('closeAllOverlays()');
+
+          /* ---- clinic: the correct remedy is what counts ------------------- */
+          var clean = await clinicRun('tummy', function (labels, correct) { return correct; });
+          add('every treatment round offers three options',
+            clean.rounds.every(function (round) { return round.labels.length === 3; }),
+            clean.rounds.map(function (round) { return round.labels.length; }).join(' / '));
+          add('each round offers one remedy and two decoys',
+            clean.rounds.every(function (round) {
+              var cures = round.labels.filter(function (label) { return label === round.correct; });
+              var rest = round.labels.filter(function (label) { return label !== round.correct; });
+              return cures.length === 1 && rest.length === 2
+                && rest.every(function (label) { return clean.illness.decoys.indexOf(label) >= 0; });
+            }),
+            clean.rounds.map(function (round) { return round.labels.join(' | '); }).join(' / '));
+          add('the correct remedies fill the hearts row',
+            clean.rounds[1].hearts === '💗🤍🤍',
+            JSON.stringify(clean.rounds.map(function (round) { return round.hearts; })));
+          add('a clean run counts every treatment it got right',
+            clean.chips.indexOf('🩺 3 / 3 treatments') >= 0, clean.chips.join(' · '));
+          add('a clean run earns the full clinic care',
+            clean.chips.indexOf('⭐ +18 XP') >= 0 && clean.chips.indexOf('💗 +9') >= 0,
+            clean.chips.join(' · '));
+
+          var sloppy = await clinicRun('chills', function (labels, correct) {
+            return labels.filter(function (label) { return label !== correct; })[0];
+          });
+          add('wrong remedies are not counted as treatments',
+            sloppy.chips.indexOf('🩺 0 / 3 treatments') >= 0, sloppy.chips.join(' · '));
+          add('a wrong run earns the bare clinic care',
+            sloppy.chips.indexOf('⭐ +10 XP') >= 0 && sloppy.chips.indexOf('💗 +5') >= 0,
+            sloppy.chips.join(' · '));
+
+          /* ---- clinic: walking away mid-run spends nothing ----------------- */
+          var abandon = await clinicAbandon();
+          add('the clinic sheet can be dismissed mid-run', abandon.dismissed);
+          add('closing the clinic before the visit lands spends nothing',
+            abandon.coinsAfter >= abandon.coinsBefore,
+            abandon.coinsBefore + ' -> ' + abandon.coinsAfter + ' coins');
+          add('closing the clinic before the visit lands leaves the sprite sick',
+            abandon.sick === true && abandon.visitsAfter === abandon.visitsBefore,
+            'sick ' + abandon.sick + ' · clinic visits '
+              + abandon.visitsBefore + ' -> ' + abandon.visitsAfter);
+
+          var cooling = await clinicCooling();
+          add('a cooling clinic says when it can see them again',
+            /try again in \d+s/.test(cooling) && cooling.indexOf('already feeling better') < 0,
+            cooling.replace(/\s+/g, ' ').trim().slice(0, 90));
+        }
+
+        /* The games' own scoring. Both runs are driven through the real DOM, so
+           a band placed where the marker cannot reach, an option list that
+           forgets the remedy, or a round that is not counted fails here. */
+        scoreGames().then(publish, function (err) {
+          add('the games score their runs', false, err && err.message ? err.message : String(err));
+          publish();
+        });
+        });
+      }, function (err) {
+        add('the game boots', false, err && err.message ? err.message : String(err));
+        publish();
+      });
+    })();
+  </script>
+</body>
+</html>
