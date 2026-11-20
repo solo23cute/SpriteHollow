@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Club Penguin puffle evolution regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Club Penguin puffle evolution regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        coins: 500,
+        hollowName: 'Puffle Test',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 2, merges: 0, games: 0, feeds: 0, evolves: 0 },
+        activeId: 'cp-test',
+        inventory: { snacks: {}, foods: {} },
+        sprites: [
+          {
+            id: 'cp-test',
+            name: 'Puff',
+            element: 'bloom',
+            breed: 'puff',
+            stage: 'sprite',
+            level: 10,
+            xp: 0,
+            bond: 40,
+            diet: { hearty: 12, sweet: 0, eerie: 0, wild: 0 },
+            cuisine: {},
+            form: null,
+            hatch: 100,
+            needs: { hunger: 72, energy: 72, joy: 72, clean: 72 },
+            born: Date.now() - 86400000,
+            atHome: true,
+            homeSince: Date.now() - 3600000,
+          },
+          {
+            id: 'cp-guard',
+            name: 'Sprout',
+            element: 'ember',
+            breed: 'puff',
+            stage: 'sprite',
+            level: 10,
+            xp: 0,
+            bond: 40,
+            diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+            cuisine: {},
+            form: null,
+            hatch: 100,
+            needs: { hunger: 72, energy: 72, joy: 72, clean: 72 },
+            born: Date.now() - 86400000,
+            atHome: true,
+            homeSince: Date.now() - 3600000,
+          },
+        ],
+      },
+      script: 'cp-puffle-evolution.test.js',
+      run: 'runCpPuffleEvolutionTest',
+    });
+  </script>
+</body>
+</html>

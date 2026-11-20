@@ -42,7 +42,7 @@ const TOUR_STEPS = [
     points: [
       'Feeding builds the Hearty, Sweet, Eerie, and Wild diet affinities. World Kitchen dishes also build their region’s cuisine.',
       'Open a sprite to see a NEXT EVOLUTION card with its next stage, required level, XP left, and progress.',
-      `At level 10, twelve points in one diet path or one World Kitchen cuisine unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms.`,
+      `At level 10, twelve points in one diet path or one World Kitchen cuisine unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms, including all ${CP_PUFFLE_TYPE_COUNT} classic Club Penguin puffle colours and ${CP_PUFFLE_CREATURE_COUNT} Puffle Creatures.`,
       'The Bond Codex lists all six bond ranks, their passive bonuses, every stage, every diet evolution, and every World Kitchen form.',
       'The Gender Codex explains the ♀ / ♂ / ⚲ roll, and the Breeder Codex lists every named hybrid and parent type.',
       'Retirement unlocks at Elderly level 100. A Rebirth Meal at level 1,000 returns them to an egg with permanent rebirth bonuses.',

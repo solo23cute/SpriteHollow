@@ -56,6 +56,8 @@ jobs:
             tests/run_collection_goals_test.py
             tests/run_collection_live_refresh_test.py
             tests/run_collection_tier_filter_test.py
+            tests/run_cp_puffle_evolution_test.py
+            tests/run_cp_puffle_creature_evolution_test.py
             tests/run_egg_merge_test.py
             tests/run_first_flight_economy_test.py
             tests/run_first_flight_nest_card_test.py

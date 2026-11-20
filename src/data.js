@@ -2282,6 +2282,152 @@ const FOOD_DIET = {
   cloudsorbet: { path: 'sweet', gain: 2 },
 };
 
+/* Club Penguin's twelve classic puffle colours. Each one is a permanent diet
+   form, so the food path a sprite follows can lead to a familiar little
+   puffle instead of one of the older fantasy shapes. */
+const CP_PUFFLE_TYPES = {
+  blue: {
+    label: 'Blue Puffle', icon: '🔵', diet: 'hearty', size: 'standard',
+    primary: '#4A9FF5', light: '#A9D6FF', deep: '#1E5FA8', belly: '#E8F5FF',
+    desc: 'A loyal little teammate with a propeller cap and a heart for everyone.',
+    power: { name: 'Team Cheer', icon: '🔵', desc: '+15% XP, pets build more bond, and gifts arrive sooner.', effect: { xp: 1.15, petBond: 1.15, giftSpeed: 1.1 } },
+  },
+  red: {
+    label: 'Red Puffle', icon: '🔴', diet: 'wild', size: 'standard',
+    primary: '#E84B4B', light: '#FF9A8F', deep: '#8F1F25', belly: '#FFE1D9',
+    desc: 'A fearless adventurer with a pirate grin and a surfboard close by.',
+    power: { name: 'Adventure Rush', icon: '🏴‍☠️', desc: '+20% XP, +4 game coins, and energy fades slower.', effect: { xp: 1.2, gameCoins: 4, energyDecay: 0.9 } },
+  },
+  pink: {
+    label: 'Pink Puffle', icon: '🩷', diet: 'sweet', size: 'standard',
+    primary: '#F27FBF', light: '#FFC2E1', deep: '#9C3A6B', belly: '#FFF0F7',
+    desc: 'A cheerful athlete who turns every stretch into a dance.',
+    power: { name: 'Poolside Pep', icon: '🎀', desc: '+3 game coins, joy fades slower, and gifts arrive sooner.', effect: { gameCoins: 3, joyDecay: 0.9, giftSpeed: 1.12 } },
+  },
+  black: {
+    label: 'Black Puffle', icon: '⚫', diet: 'eerie', size: 'standard',
+    primary: '#35313A', light: '#6D6575', deep: '#17151B', belly: '#7A7284', accent: '#FF9A4C',
+    desc: 'A strong, silent shadow with a warm ember at the core.',
+    power: { name: 'Ember Quiet', icon: '🔥', desc: 'Night games pay +4 coins and all needs fade slower.', effect: { nightCoins: 4, decay: 0.9 } },
+  },
+  green: {
+    label: 'Green Puffle', icon: '🟢', diet: 'wild', size: 'standard',
+    primary: '#55C85A', light: '#A7EE9E', deep: '#1F6B2C', belly: '#E4FFD8',
+    desc: 'A giggling stunt puffle who is always first to the unicycle.',
+    power: { name: 'Stunt Spree', icon: '🛴', desc: '+20% XP, +3 game coins, and energy fades slower.', effect: { xp: 1.2, gameCoins: 3, energyDecay: 0.88 } },
+  },
+  purple: {
+    label: 'Purple Puffle', icon: '🟣', diet: 'sweet', size: 'standard',
+    primary: '#A774F0', light: '#D4B6FF', deep: '#5B2E99', belly: '#F1E4FF',
+    desc: 'A fabulous showstopper who never leaves the dressing room without a spotlight.',
+    power: { name: 'Spotlight', icon: '🌟', desc: 'Chats pay +2 coins, gifts arrive sooner, and joy fades slower.', effect: { chatCoins: 2, giftSpeed: 1.15, joyDecay: 0.9 } },
+  },
+  yellow: {
+    label: 'Yellow Puffle', icon: '🟡', diet: 'sweet', size: 'standard',
+    primary: '#F4D64B', light: '#FFF2A6', deep: '#947A18', belly: '#FFFAD8', accent: '#E86A8A',
+    desc: 'A paint-splattered dreamer with a beret and a brand-new idea.',
+    power: { name: 'Artistic Spark', icon: '🎨', desc: '+18% XP, gifts arrive sooner, and joy fades slower.', effect: { xp: 1.18, giftSpeed: 1.18, joyDecay: 0.88 } },
+  },
+  white: {
+    label: 'White Puffle', icon: '⚪', diet: 'hearty', size: 'standard',
+    primary: '#F4F7FF', light: '#FFFFFF', deep: '#8B9AB8', belly: '#FFFFFF', accent: '#5FD8FF',
+    desc: 'A shy snow spirit who leaves tiny frostprints wherever it tiptoes.',
+    power: { name: 'Snowfall', icon: '❄️', desc: 'Energy, hunger, and grime all fade slower.', effect: { energyDecay: 0.85, hungerDecay: 0.92, cleanDecay: 0.88 } },
+  },
+  orange: {
+    label: 'Orange Puffle', icon: '🟠', diet: 'wild', size: 'standard',
+    primary: '#F59A3C', light: '#FFCE8A', deep: '#A85B12', belly: '#FFF0DA',
+    desc: 'A goofy little explorer with buck teeth and an appetite for everything.',
+    power: { name: 'Zany Appetite', icon: '🍊', desc: '+12% XP, +3 game coins, and hunger fades slower.', effect: { xp: 1.12, gameCoins: 3, hungerDecay: 0.88 } },
+  },
+  brown: {
+    label: 'Brown Puffle', icon: '🟤', diet: 'eerie', size: 'standard',
+    primary: '#9B6B45', light: '#D8B089', deep: '#5D3A22', belly: '#F1DDC7',
+    desc: 'A goggle-wearing inventor with graph-paper dreams and a rocket in progress.',
+    power: { name: 'Inventor’s Focus', icon: '🔭', desc: '+18% XP, gifts arrive sooner, and grime fades slower.', effect: { xp: 1.18, giftSpeed: 1.2, cleanDecay: 0.92 } },
+  },
+  rainbow: {
+    label: 'Rainbow Puffle', icon: '🌈', diet: 'eerie', size: 'standard',
+    primary: '#B785FF', light: '#FFD1F0', deep: '#6D3AA8', belly: '#FFFFFF',
+    bands: ['#FF6B6B', '#FFC857', '#5BD6A2', '#5B9DFF', '#B785FF'],
+    desc: 'A regal, colour-shifting puffle that trails stardust and impossible weather.',
+    power: { name: 'Prism Trail', icon: '🌈', desc: '+20% XP, +4 game coins, and gifts arrive sooner.', effect: { xp: 1.2, gameCoins: 4, giftSpeed: 1.15 } },
+  },
+  gold: {
+    label: 'Gold Puffle', icon: '🪙', diet: 'hearty', size: 'standard',
+    primary: '#F7C948', light: '#FFF0A8', deep: '#A87812', belly: '#FFF8D6',
+    desc: 'A lucky golden digger with a jackhammer and a nose for treasure.',
+    power: { name: 'Golden Dig', icon: '🪙', desc: '+5 game coins, night games pay +3 more, and gifts arrive sooner.', effect: { gameCoins: 5, nightCoins: 3, giftSpeed: 1.1 } },
+  },
+};
+
+const CP_PUFFLE_FORMS = Object.fromEntries(Object.entries(CP_PUFFLE_TYPES).map(([key, type]) => [`cp_${key}`, {
+  id: `cp_${key}`, label: type.label, icon: type.icon, diet: type.diet, size: type.size,
+  puffle: key, desc: type.desc, power: type.power,
+}]));
+
+/* Club Penguin's later Puffle Creatures. These are a separate evolution set
+   from the twelve classic colours: two creature forms sit on each diet path. */
+const CP_PUFFLE_CREATURES = {
+  cat: {
+    label: 'Cat Puffle', icon: '🐱', diet: 'sweet', size: 'standard',
+    primary: '#E7ECF3', light: '#FFFFFF', deep: '#7D8797', belly: '#FFFFFF', accent: '#F3A9C2',
+    desc: 'A curious white cat puffle with soft whiskers and a talent for finding sunny spots.',
+    power: { name: 'Nine Lives', icon: '🐱', desc: '+3 game coins, joy fades slower, and gifts arrive sooner.', effect: { gameCoins: 3, joyDecay: 0.9, giftSpeed: 1.12 } },
+  },
+  dog: {
+    label: 'Dog Puffle', icon: '🐶', diet: 'hearty', size: 'standard',
+    primary: '#B97B47', light: '#E9B67F', deep: '#6B3E20', belly: '#F7E4CD', accent: '#F2C14E',
+    desc: 'A loyal brown dog puffle who greets every morning like a reunion.',
+    power: { name: 'Loyal Heart', icon: '💛', desc: '+15% XP, pets build +35% more bond, and gifts arrive sooner.', effect: { xp: 1.15, petBond: 1.35, giftSpeed: 1.1 } },
+  },
+  dinosaur: {
+    label: 'Dinosaur Puffle', icon: '🦕', diet: 'wild', size: 'large',
+    primary: '#6FCB63', light: '#B9F19C', deep: '#2F6B2C', belly: '#E7F9CF', accent: '#F4D64B',
+    desc: 'A tiny prehistoric puffle with a sweeping tail and a roar much bigger than its body.',
+    power: { name: 'Prehistoric Roar', icon: '🦕', desc: '+20% XP, +4 game coins, and energy fades slower.', effect: { xp: 1.2, gameCoins: 4, energyDecay: 0.9 } },
+  },
+  ghost: {
+    label: 'Ghost Puffle', icon: '👻', diet: 'eerie', size: 'standard',
+    primary: '#D9DBFF', light: '#F7F5FF', deep: '#7C7FC4', belly: '#FFFFFF', accent: '#B8F5FF',
+    desc: 'A gentle translucent puffle that drifts through walls and hums at midnight.',
+    power: { name: 'Soft Haunt', icon: '👻', desc: 'Night games pay +4 coins, chats pay +1, and all needs fade slower.', effect: { nightCoins: 4, chatCoins: 1, decay: 0.9 } },
+  },
+  raccoon: {
+    label: 'Raccoon Puffle', icon: '🦝', diet: 'eerie', size: 'standard',
+    primary: '#8D919C', light: '#CDD1D9', deep: '#4A4E58', belly: '#E9E5DE', accent: '#2E3038',
+    desc: 'A clever masked puffle with a striped tail and a pocket full of stolen snacks.',
+    power: { name: 'Night Forage', icon: '🦝', desc: 'Night games pay +5 coins, games pay +2, and grime fades slower.', effect: { nightCoins: 5, gameCoins: 2, cleanDecay: 0.9 } },
+  },
+  deer: {
+    label: 'Deer Puffle', icon: '🦌', diet: 'wild', size: 'large',
+    primary: '#C99763', light: '#EBC79B', deep: '#79512E', belly: '#F8E8D2', accent: '#8B5E3C',
+    desc: 'A gentle forest puffle with branching antlers and a quiet step.',
+    power: { name: 'Forest Grace', icon: '🦌', desc: '+15% XP, energy fades slower, and gifts arrive sooner.', effect: { xp: 1.15, energyDecay: 0.86, giftSpeed: 1.15 } },
+  },
+  rabbit: {
+    label: 'Rabbit Puffle', icon: '🐰', diet: 'hearty', size: 'standard',
+    primary: '#F3D6DE', light: '#FFF6F8', deep: '#B98A99', belly: '#FFFFFF', accent: '#F2A7C0',
+    desc: 'A springy little puffle with long ears and a lucky hop.',
+    power: { name: 'Lucky Hop', icon: '🍀', desc: '+3 game coins, gifts arrive sooner, and joy fades slower.', effect: { gameCoins: 3, giftSpeed: 1.2, joyDecay: 0.9 } },
+  },
+  unicorn: {
+    label: 'Unicorn Puffle', icon: '🦄', diet: 'sweet', size: 'standard',
+    primary: '#FFF4FB', light: '#FFFFFF', deep: '#B49AC9', belly: '#FFF0F8', accent: '#FFD166',
+    bands: ['#FF6B6B', '#FFC857', '#5BD6A2', '#5B9DFF', '#B785FF'],
+    desc: 'A dreamy puffle with a rainbow horn and a mane full of wishes.',
+    power: { name: 'Wishlight', icon: '🦄', desc: '+20% XP, +3 game coins, and gifts arrive sooner.', effect: { xp: 1.2, gameCoins: 3, giftSpeed: 1.15 } },
+  },
+};
+
+const CP_PUFFLE_CREATURE_FORMS = Object.fromEntries(Object.entries(CP_PUFFLE_CREATURES).map(([key, type]) => [`pc_${key}`, {
+  id: `pc_${key}`, label: type.label, icon: type.icon, diet: type.diet, size: type.size,
+  creature: key, desc: type.desc, power: type.power,
+}]));
+
+const CP_PUFFLE_TYPE_COUNT = Object.keys(CP_PUFFLE_TYPES).length;
+const CP_PUFFLE_CREATURE_COUNT = Object.keys(CP_PUFFLE_CREATURES).length;
+
 const EVOLUTION_FORMS = {
   dragon: {
     id: 'dragon', label: 'Dragon', icon: '🐉', diet: 'hearty', size: 'large',
@@ -2367,6 +2513,12 @@ const EVOLUTION_FORMS = {
     desc: 'A wide-winged reef drifter that glides through island picnics like a tide.',
     power: { name: 'Reef Drift', icon: '🌊', desc: '+18% XP, energy fades slower, and clean fades slower.', effect: { xp: 1.18, energyDecay: 0.85, cleanDecay: 0.9 } },
   },
+
+  /* The twelve Club Penguin puffle forms share the four diet paths. */
+  ...CP_PUFFLE_FORMS,
+
+  /* The later Puffle Creatures form a second, separate set. */
+  ...CP_PUFFLE_CREATURE_FORMS,
 };
 const EVOLUTION_FORM_KEYS = Object.keys(EVOLUTION_FORMS);
 

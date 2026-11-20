@@ -983,7 +983,7 @@ const WIKI_GUIDES = [
       <h3>Fast XP</h3>
       <p>The best XP comes from matching the sprite's habitat, then playing games, feeding, and sleeping. Petting is small but repeatable. Gene powers, finishes, combos, generation, and habitat bonuses all multiply the final amount.</p>
       <h3>Food evolution</h3>
-      <p>Feeding builds four diet affinities, shown on every sprite's detail sheet: <b>Hearty, Sweet, Eerie, and Wild</b>. At level 10, a sprite with 12 points in a path can evolve into one of ${EVOLUTION_FORM_KEYS.length} permanent forms: two for each diet path, plus one regional form for each of the eight <b>World Kitchen</b> cuisines. A favourite dish adds an extra affinity point. Each evolution adds its own silhouette and power.</p>`,
+      <p>Feeding builds four diet affinities, shown on every sprite's detail sheet: <b>Hearty, Sweet, Eerie, and Wild</b>. At level 10, a sprite with 12 points in a path can evolve into one of ${EVOLUTION_FORM_KEYS.length} permanent forms: classic diet evolutions, ${CP_PUFFLE_TYPE_COUNT} Club Penguin puffle colours, ${CP_PUFFLE_CREATURE_COUNT} Puffle Creatures, and one regional form for each of the eight <b>World Kitchen</b> cuisines. A favourite dish adds an extra affinity point. Each evolution adds its own silhouette and power.</p>`,
   },
   {
     id: 'care',

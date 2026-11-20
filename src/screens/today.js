@@ -38,7 +38,7 @@ function todayScreen(root) {
       <br><br><b style="color:var(--text)">Weekly events</b><br>
       Every day brings a different free event: Monday XP, Tuesday meals, Wednesday desserts, Thursday drinks, Friday free crates, Saturday unclaimed crates, and Sunday a grand feast. Claim each event once per week. The first Friday crate you open each month also brings a free Secret Vault sprite.
       <br><br><b style="color:var(--text)">Growing up</b><br>
-      XP comes from petting, feeding, baths, chats, tasks and games. The age tiers are ${STAGE_ORDER.map((stage) => `${STAGE_LABELS[stage]} ${STAGE_LEVEL[stage]}`).join(', ')} — crossing one opens an evolution screen. Sensei is the final tier at level 1,000; retirement unlocks at Elderly level 100. At level 10, diet affinity or a World Kitchen cuisine can evolve a sprite into one of ${EVOLUTION_FORM_KEYS.length} permanent forms.
+      XP comes from petting, feeding, baths, chats, tasks and games. The age tiers are ${STAGE_ORDER.map((stage) => `${STAGE_LABELS[stage]} ${STAGE_LEVEL[stage]}`).join(', ')} — crossing one opens an evolution screen. Sensei is the final tier at level 1,000; retirement unlocks at Elderly level 100. At level 10, diet affinity or a World Kitchen cuisine can evolve a sprite into one of ${EVOLUTION_FORM_KEYS.length} permanent forms, including the ${CP_PUFFLE_TYPE_COUNT} classic Club Penguin puffle colours and ${CP_PUFFLE_CREATURE_COUNT} Puffle Creatures.
     </div>`;
 
   const dateEl = root.querySelector('[data-today-date]');

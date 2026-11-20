@@ -3885,10 +3885,153 @@ function cuisineFormMarkup(cuisine, c, layer) {
   return '';
 }
 
+/* Club Penguin puffle forms keep the Sprite Puffle body and add a coloured
+   crest, chest, tail and a small type motif. The coloured layers are painted
+   around the face so custom markings and accessories still read. */
+function puffleFormMarkup(type, layer) {
+  const meta = typeof CP_PUFFLE_TYPES !== 'undefined' ? CP_PUFFLE_TYPES[type] : null;
+  if (!meta) return '';
+  const p = meta.primary, l = meta.light, d = meta.deep, b = meta.belly, a = meta.accent || l;
+  const bands = Array.isArray(meta.bands) ? meta.bands : [p, l, b];
+
+  if (layer === 'back') {
+    return `<g opacity=".95">
+      <ellipse cx="60" cy="72" rx="43" ry="42" fill="${p}" opacity=".24"/>
+      <path d="M30 78c-11 3-17 10-17 20 10 1 18-3 24-11Z" fill="${p}" stroke="${d}" stroke-width="1.2" opacity=".9"/>
+      <path d="M90 78c11 3 17 10 17 20-10 1-18-3-24-11Z" fill="${p}" stroke="${d}" stroke-width="1.2" opacity=".9"/>
+      <path d="M79 91c12 3 19 9 21 18-9 1-17-2-24-8Z" fill="${p}" stroke="${d}" stroke-width="1.2" opacity=".9"/>
+      ${type === 'rainbow' ? bands.map((color, index) => `<path d="M28 ${48 + index * 4}c9-13 55-13 64 0" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" opacity=".55"/>`).join('') : ''}
+    </g>`;
+  }
+
+  const crest = type === 'rainbow'
+    ? bands.map((color, index) => `<path d="M${37 + index * 9} 31c2-8 5-14 10-18l5 18Z" fill="${color}" stroke="${d}" stroke-width=".9" stroke-linejoin="round"/>`).join('')
+    : `<path d="M43 29c4-9 10-13 17-13s13 4 17 13c-7 4-27 4-34 0Z" fill="${p}" stroke="${d}" stroke-width="1.2"/>
+       <path d="M50 24c3-4 7-6 11-6" fill="none" stroke="${l}" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`;
+
+  let motif = '';
+  if (type === 'blue') {
+    motif = `<g transform="translate(60 14)"><path d="M-13 0h26" stroke="${d}" stroke-width="2.4" stroke-linecap="round"/><circle cx="0" cy="0" r="3.4" fill="${l}" stroke="${d}" stroke-width="1.2"/></g>`;
+  } else if (type === 'red') {
+    motif = `<path d="M78 28c4-8 16-8 20 0l-2 4H80Z" fill="${d}" stroke="${l}" stroke-width="1"/><path d="M82 28h12" stroke="${l}" stroke-width="1.6" stroke-linecap="round"/>`;
+  } else if (type === 'pink') {
+    motif = `<path d="M84 26c-5-4-9-2-9 3s4 7 9 3c5 4 9 2 9-3s-4-7-9-3Z" fill="${p}" stroke="${d}" stroke-width="1"/><circle cx="89" cy="29" r="2" fill="${l}"/>`;
+  } else if (type === 'black') {
+    motif = `<path d="M89 20c-5 6-7 10-3 14 1-3 3-4 4-6 1 2 3 4 3 7 4-4 2-10-4-15Z" fill="${a}" stroke="${d}" stroke-width="1"/>`;
+  } else if (type === 'green') {
+    motif = `<g fill="${l}" stroke="${d}" stroke-width=".8"><circle cx="86" cy="26" r="3"/><circle cx="92" cy="26" r="3"/><circle cx="86" cy="32" r="3"/><circle cx="92" cy="32" r="3"/></g>`;
+  } else if (type === 'purple') {
+    motif = `<path d="M89 20l2.4 5.3 5.6.6-4.2 3.8 1.2 5.6-5-2.8-5 2.8 1.2-5.6-4.2-3.8 5.6-.6Z" fill="${l}" stroke="${d}" stroke-width=".8"/>`;
+  } else if (type === 'yellow') {
+    motif = `<ellipse cx="89" cy="26" rx="8" ry="4" fill="${a}" stroke="${d}" stroke-width="1"/><path d="M89 22c0-3 2-4 4-4" stroke="${d}" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="93" cy="25" r="1.5" fill="${l}" opacity=".9"/>`;
+  } else if (type === 'white') {
+    motif = `<g stroke="${a}" stroke-width="1.6" stroke-linecap="round"><path d="M89 20v16M82 24l14 8M96 24l-14 8"/></g>`;
+  } else if (type === 'orange') {
+    motif = `<circle cx="89" cy="29" r="7" fill="${l}" stroke="${d}" stroke-width="1"/><path d="M89 22v14M82 29h14M84 24l10 10M94 24l-10 10" stroke="${p}" stroke-width="1" opacity=".8"/>`;
+  } else if (type === 'brown') {
+    motif = `<g fill="none" stroke="${d}" stroke-width="1.5"><circle cx="85" cy="28" r="4"/><circle cx="93" cy="28" r="4"/><path d="M89 28h0" stroke-linecap="round"/></g>`;
+  } else if (type === 'rainbow') {
+    motif = `<path d="M93 11l1.7 4.5 4.7.5-3.6 3 1 4.6-3.8-2.3-3.8 2.3 1-4.6-3.6-3 4.7-.5Z" fill="${l}" stroke="${d}" stroke-width=".8" stroke-linejoin="round"/>`;
+  } else if (type === 'gold') {
+    motif = `<path d="M80 29l2-10 5 5 4-8 4 8 5-5 2 10Z" fill="${l}" stroke="${d}" stroke-width="1"/><path d="M80 29h20" stroke="${d}" stroke-width="1.2" stroke-linecap="round"/>`;
+  }
+
+  return `<g>
+    ${crest}
+    <path d="M35 57c-6 4-8 10-5 16 4-1 7-4 9-8M85 57c6 4 8 10 5 16-4-1-7-4-9-8" fill="${p}" opacity=".55"/>
+    <ellipse cx="60" cy="86" rx="17" ry="12" fill="${b}" opacity=".9"/>
+    ${motif}
+  </g>`;
+}
+
+/* Puffle Creatures keep the same Sprite Puffle body as the colour forms, then
+   add species ears, tails, horns, masks, and antlers so each one reads as its
+   own creature rather than a recolour. */
+function puffleCreatureFormMarkup(type, layer) {
+  const meta = typeof CP_PUFFLE_CREATURES !== 'undefined' ? CP_PUFFLE_CREATURES[type] : null;
+  if (!meta) return '';
+  const p = meta.primary, l = meta.light, d = meta.deep, b = meta.belly, a = meta.accent || l;
+  const bands = Array.isArray(meta.bands) ? meta.bands : [p, l, b];
+  let back = '';
+  let front = '';
+
+  if (type === 'cat') {
+    back = `<path d="M37 35L43 11l16 14M83 35L77 11 61 25" fill="${p}" stroke="${d}" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M31 81c-11-2-18 5-16 13 2 8 12 8 17 2 4-5 3-11-1-15Z" fill="${p}" stroke="${d}" stroke-width="1.2"/>
+      <path d="M86 95c12-3 16-12 10-18-5-5-13-1-11 5 2 4 7 4 9 1" fill="none" stroke="${p}" stroke-width="5" stroke-linecap="round"/>`;
+    front = `<path d="M41 31l4-13 10 9M79 31l-4-13-10 9" fill="${a}" opacity=".65"/>
+      <path d="M31 68h16M31 74h14M89 68H73M89 74H75" stroke="${d}" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>`;
+  } else if (type === 'dog') {
+    back = `<path d="M37 34c-9 3-13 15-9 26 3 9 12 9 15 1 2-7 0-17-6-27Z" fill="${p}" stroke="${d}" stroke-width="1.2"/>
+      <path d="M83 34c9 3 13 15 9 26-3 9-12 9-15 1-2-7 0-17 6-27Z" fill="${p}" stroke="${d}" stroke-width="1.2"/>
+      <path d="M86 96c10-2 15-8 12-13-3-4-9-3-10 2-1 3 2 5 5 4" fill="none" stroke="${p}" stroke-width="4" stroke-linecap="round"/>`;
+    front = `<path d="M34 41c4 5 6 10 7 15M86 41c-4 5-6 10-7 15" stroke="${a}" stroke-width="2" fill="none" opacity=".7"/>
+      <ellipse cx="60" cy="75" rx="14" ry="9" fill="${b}" opacity=".65"/>
+      <path d="M56 82c2 4 6 4 8 0" stroke="${a}" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M51 87c-3-2-6 0-5 3 1 3 5 3 7 1 2 2 6 2 7-1 1-3-2-5-5-3-1 1-3 1-4 0Z" fill="${b}" stroke="${d}" stroke-width="1"/>`;
+  } else if (type === 'dinosaur') {
+    back = `<path d="M87 96c12 1 19-5 18-13-1-7-8-8-10-2-1 4 2 7 6 6" fill="none" stroke="${p}" stroke-width="7" stroke-linecap="round"/>
+      <path d="M92 86l8-4M97 80l7 1M91 91l7 3" stroke="${d}" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>`;
+    front = `<path d="M46 31l6-14 7 12 7-14 7 16" fill="${p}" stroke="${d}" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M39 51l-7 6 8 3M81 51l7 6-8 3" fill="${a}" stroke="${d}" stroke-width="1"/>
+      <path d="M52 70l4 3 5-2M62 70l5 2 4-3" stroke="${a}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".8"/>`;
+  } else if (type === 'ghost') {
+    back = `<path d="M76 92c9 7 14 13 11 19-3 6-12 3-10-3 1-4 5-5 8-3" fill="none" stroke="${p}" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+      <circle cx="88" cy="36" r="4" fill="${a}" opacity=".7"/><circle cx="32" cy="90" r="2.6" fill="${a}" opacity=".6"/>`;
+    front = `<path d="M34 58c-7 5-7 13 0 18 5 4 10 1 9-5-1-5-5-8-9-7M86 58c7 5 7 13 0 18-5 4-10 1-9-5 1-5 5-8 9-7" fill="${p}" opacity=".45"/>
+      <circle cx="89" cy="34" r="3.2" fill="${a}" opacity=".85"/>
+      <path d="M55 88c2-3 8-3 10 0" stroke="${a}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".65"/>`;
+  } else if (type === 'raccoon') {
+    back = `<path d="M34 36L42 18l16 12M86 36L78 18 62 30" fill="${p}" stroke="${d}" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M24 98c-11-2-15-10-9-16 5-5 13-2 12 4-1 4-5 6-8 4" fill="none" stroke="${p}" stroke-width="7" stroke-linecap="round"/>
+      <path d="M13 87c3 2 6 2 9 0M14 92c3 2 6 2 9 0M15 97c3 2 6 2 9 0" stroke="${a}" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>`;
+    front = `<path d="M43 31l3-10 8 8M77 31l-3-10-8 8" fill="${a}" opacity=".55"/>
+      <ellipse cx="47" cy="60" rx="13" ry="9" fill="none" stroke="${a}" stroke-width="4" opacity=".6"/>
+      <ellipse cx="73" cy="60" rx="13" ry="9" fill="none" stroke="${a}" stroke-width="4" opacity=".6"/>
+      <path d="M56 74l4 3 4-3-4-2Z" fill="${d}" opacity=".8"/>`;
+  } else if (type === 'deer') {
+    back = `<path d="M45 31c-7-9-6-20 1-26 2 6 5 10 9 13M75 31c7-9 6-20-1-26-2 6-5 10-9 13" fill="none" stroke="${d}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M46 14l-8-5M48 8l-1-7M74 14l8-5M72 8l1-7" stroke="${d}" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M33 39c-9 2-13 10-10 17 2 6 9 5 11 0 2-5 1-11-1-17ZM87 39c9 2 13 10 10 17-2 6-9 5-11 0-2-5-1-11 1-17Z" fill="${p}" stroke="${d}" stroke-width="1.2"/>`;
+    front = `<path d="M35 45c5 3 8 7 9 11M85 45c-5 3-8 7-9 11" stroke="${a}" stroke-width="2" fill="none" opacity=".65"/>
+      <circle cx="50" cy="40" r="2" fill="${l}" opacity=".8"/><circle cx="60" cy="37" r="1.7" fill="${l}" opacity=".8"/><circle cx="70" cy="40" r="2" fill="${l}" opacity=".8"/>`;
+  } else if (type === 'rabbit') {
+    back = `<ellipse cx="45" cy="19" rx="8" ry="18" fill="${p}" stroke="${d}" stroke-width="1.3" transform="rotate(-8 45 19)"/>
+      <ellipse cx="75" cy="19" rx="8" ry="18" fill="${p}" stroke="${d}" stroke-width="1.3" transform="rotate(8 75 19)"/>
+      <path d="M89 96c10-1 14-7 12-12-2-5-8-4-10 0" fill="none" stroke="${p}" stroke-width="4" stroke-linecap="round"/>`;
+    front = `<ellipse cx="45" cy="20" rx="4" ry="13" fill="${a}" opacity=".55" transform="rotate(-8 45 20)"/>
+      <ellipse cx="75" cy="20" rx="4" ry="13" fill="${a}" opacity=".55" transform="rotate(8 75 20)"/>
+      <path d="M56 73l4 3 4-3-4-2Z" fill="${a}" opacity=".9"/>`;
+  } else if (type === 'unicorn') {
+    back = `<path d="M83 38c15 0 22 8 19 18-3 9-13 11-17 4" fill="none" stroke="${p}" stroke-width="6" stroke-linecap="round"/>
+      ${bands.map((color, index) => `<path d="M80 ${38 + index * 5}c10 1 15 5 14 11" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" opacity=".8"/>`).join('')}
+      <path d="M87 94c10-1 15-6 13-12-2-5-8-4-10 0" fill="none" stroke="${p}" stroke-width="4" stroke-linecap="round"/>`;
+    front = `<path d="M60 3l5 22-5 5-5-5Z" fill="${a}" stroke="${d}" stroke-width="1.2"/>
+      <path d="M60 7v18" stroke="#FFFFFF" stroke-width="1.6" opacity=".8"/>
+      <path d="M83 38c9-1 13 4 12 10" stroke="${p}" stroke-width="4" fill="none" stroke-linecap="round"/>
+      ${bands.map((color, index) => `<path d="M84 ${40 + index * 4}c5 1 7 3 7 6" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>`).join('')}
+      <path d="M88 28l1.8 4 4.4.4-3.3 3 .9 4.2-3.8-2.2-3.8 2.2.9-4.2-3.3-3 4.4-.4Z" fill="${a}" stroke="${d}" stroke-width=".8"/>`;
+  }
+
+  if (layer === 'back') {
+    return `<g opacity="${type === 'ghost' ? '.72' : '.95'}">
+      <ellipse cx="60" cy="72" rx="44" ry="43" fill="${p}" opacity=".2"/>
+      ${back}
+    </g>`;
+  }
+  return `<g>
+    <path d="M35 57c-5 4-7 9-4 14 3-1 6-4 8-8M85 57c5 4 7 9 4 14-3-1-6-4-8-8" fill="${p}" opacity=".45"/>
+    <ellipse cx="60" cy="87" rx="17" ry="11" fill="${b}" opacity="${type === 'ghost' ? '.55' : '.9'}"/>
+    ${front}
+  </g>`;
+}
+
 function formMarkup(sprite, c, layer) {
   const form = sprite.form;
   if (!form) return '';
   const formMeta = typeof EVOLUTION_FORMS !== 'undefined' ? EVOLUTION_FORMS[form] : null;
+  if (formMeta?.puffle) return puffleFormMarkup(formMeta.puffle, layer);
+  if (formMeta?.creature) return puffleCreatureFormMarkup(formMeta.creature, layer);
   if (formMeta?.cuisine) return cuisineFormMarkup(formMeta.cuisine, c, layer);
   if (layer === 'back') {
     if (form === 'dragon') {

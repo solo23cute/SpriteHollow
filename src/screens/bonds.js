@@ -51,7 +51,7 @@ function bondDietTable(s = null) {
     const ready = s && s.level >= EVOLUTION_LEVEL && points >= EVOLUTION_AFFINITY && !s.form;
     return `<div class="bond-diet-row ${ready ? 'ready' : ''}">
       <span class="bond-rank-icon">${form.icon}</span>
-      <span class="bond-rank-copy"><b>${esc(form.label)}</b><span class="tiny muted">${esc(DIET_PATHS[form.diet]?.label || form.diet)} · ${EVOLUTION_AFFINITY} points at level ${EVOLUTION_LEVEL}+</span><span class="tiny bond-effect">${esc(form.desc)}</span></span>
+      <span class="bond-rank-copy"><b>${esc(form.label)}</b><span class="tiny muted">${form.puffle ? '🐧 Club Penguin puffle · ' : form.creature ? '🐾 Puffle Creature · ' : ''}${esc(DIET_PATHS[form.diet]?.label || form.diet)} · ${EVOLUTION_AFFINITY} points at level ${EVOLUTION_LEVEL}+</span><span class="tiny bond-effect">${esc(form.desc)}</span></span>
       <span class="chip">${s ? `${points}/${EVOLUTION_AFFINITY}` : `${EVOLUTION_AFFINITY} pts`}</span>
     </div>`;
   }).join('');
@@ -76,9 +76,9 @@ function bondWikiBody() {
     <h3>All six bond ranks</h3>
     <div class="bond-rank-table">${bondRankTable()}</div>
     <h3>Bond &amp; evolution</h3>
-    <p>Bond does not gate the ${STAGE_ORDER.length} age stages. Stages follow level: <b>${STAGE_ORDER.map((stage) => `${STAGE_LABELS[stage]} ${STAGE_LEVEL[stage]}`).join(', ')}</b>. The level cap is now <b>${MAX_LEVEL.toLocaleString()}</b>. At level ${EVOLUTION_LEVEL}, a full diet path unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms: two for each diet path, plus one World Kitchen form for each of the eight cuisines.</p>
+    <p>Bond does not gate the ${STAGE_ORDER.length} age stages. Stages follow level: <b>${STAGE_ORDER.map((stage) => `${STAGE_LABELS[stage]} ${STAGE_LEVEL[stage]}`).join(', ')}</b>. The level cap is now <b>${MAX_LEVEL.toLocaleString()}</b>. At level ${EVOLUTION_LEVEL}, a full diet path unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms: classic diet evolutions, ${CP_PUFFLE_TYPE_COUNT} Club Penguin puffle colours, ${CP_PUFFLE_CREATURE_COUNT} Puffle Creatures, and one World Kitchen form for each of the eight cuisines.</p>
     ${bondEvolutionPath()}
-    <h3>Diet evolutions</h3>
+    <h3>Diet &amp; puffle evolutions</h3>
     <div class="bond-diet-list">${bondDietTable()}</div>
     <h3>World Kitchen evolutions</h3>
     <p class="tiny muted">Dishes from the market's eight regions build that region's cuisine. Favourite dishes add an extra point.</p>

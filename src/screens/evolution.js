@@ -100,6 +100,8 @@ function formResultHTML(sprite, form) {
           <span class="chip">${power.icon} ${esc(power.name)}</span>
           <span class="chip">${esc(power.desc)}</span>
           ${form.favorite && FOODS[form.favorite] ? `<span class="chip">💛 ${FOODS[form.favorite].emoji} favourite</span>` : ''}
+          ${form.puffle ? `<span class="chip">🐧 Club Penguin puffle</span>` : ''}
+          ${form.creature ? `<span class="chip">🐾 Puffle Creature</span>` : ''}
           <span class="chip">Permanent</span>
         </div>
       </div>

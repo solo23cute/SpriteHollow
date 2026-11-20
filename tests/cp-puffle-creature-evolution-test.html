@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Puffle Creatures evolution regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Puffle Creatures evolution regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        coins: 500,
+        hollowName: 'Creature Test',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 2, merges: 0, games: 0, feeds: 0, evolves: 0 },
+        activeId: 'creature-test',
+        inventory: { snacks: {}, foods: {} },
+        sprites: [
+          {
+            id: 'creature-test',
+            name: 'Puff',
+            element: 'bloom',
+            breed: 'puff',
+            stage: 'sprite',
+            level: 10,
+            xp: 0,
+            bond: 40,
+            diet: { hearty: 0, sweet: 12, eerie: 0, wild: 0 },
+            cuisine: {},
+            form: null,
+            hatch: 100,
+            needs: { hunger: 72, energy: 72, joy: 72, clean: 72 },
+            born: Date.now() - 86400000,
+            atHome: true,
+            homeSince: Date.now() - 3600000,
+          },
+          {
+            id: 'creature-guard',
+            name: 'Sprout',
+            element: 'ember',
+            breed: 'puff',
+            stage: 'sprite',
+            level: 10,
+            xp: 0,
+            bond: 40,
+            diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+            cuisine: {},
+            form: null,
+            hatch: 100,
+            needs: { hunger: 72, energy: 72, joy: 72, clean: 72 },
+            born: Date.now() - 86400000,
+            atHome: true,
+            homeSince: Date.now() - 3600000,
+          },
+        ],
+      },
+      script: 'cp-puffle-creature-evolution.test.js',
+      run: 'runCpPuffleCreatureEvolutionTest',
+    });
+  </script>
+</body>
+</html>

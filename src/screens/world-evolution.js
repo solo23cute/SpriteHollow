@@ -87,6 +87,8 @@ function worldEvolutionSourceLabel(key) {
 
 function worldEvolutionPathLabel(form) {
   if (!form) return 'Evolution path';
+  if (form.puffle) return `🐧 Club Penguin puffle · ${DIET_PATHS[form.diet]?.label || form.diet} diet`;
+  if (form.creature) return `🐾 Puffle Creature · ${DIET_PATHS[form.diet]?.label || form.diet} diet`;
   if (form.cuisine) return `${CUISINE_PATHS[form.cuisine]?.icon || '🌍'} ${CUISINE_PATHS[form.cuisine]?.label || form.cuisine} World Kitchen`;
   return `${DIET_PATHS[form.diet]?.icon || '🍲'} ${DIET_PATHS[form.diet]?.label || form.diet} diet`;
 }
@@ -227,6 +229,8 @@ function worldEvolutionWikiBody() {
       <li><b>Egg environment:</b> a type egg from the Nest, an exotic egg, or a Secret Vault door.</li>
       <li><b>Parents:</b> the child picks an element from either parent, then inherits breed, palette, pattern, accessory, personality, size, and finish through the merge rules.</li>
       <li><b>Diet affinity:</b> reach level ${EVOLUTION_LEVEL} and ${EVOLUTION_AFFINITY} points in Hearty, Sweet, Eerie, or Wild. The form is permanent and does not stack.</li>
+      <li><b>Club Penguin puffles:</b> all ${CP_PUFFLE_TYPE_COUNT} classic colours are permanent diet forms with their own crests, motifs, and powers.</li>
+      <li><b>Puffle Creatures:</b> ${CP_PUFFLE_CREATURE_COUNT} later Club Penguin creatures form a second set, with their own ears, tails, horns, masks, and antlers.</li>
       <li><b>World Kitchen:</b> dishes from Africa, Asia, the Middle East, Europe, Latin America, North America, the Caribbean, and Oceania build their own cuisine. Fill one region to ${EVOLUTION_AFFINITY} for its regional form. Favourites add an extra point.</li>
       <li><b>Personality &amp; characteristics:</b> temperament, habit, finish, size, Titan name, and biome home all appear on every atlas card.</li>
     </ul>
