@@ -58,6 +58,8 @@ android/app/build/
 android/local.properties
 # Generated previews, harnesses and logs
 .artifacts/
+# IntelliJ device deployment cache
+.idea/caches/
 # Stray jpeg-named preview drops at the repo root.
 /jpeg*.jpg
 /jpeg*.png
