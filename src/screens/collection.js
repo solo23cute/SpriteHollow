@@ -573,9 +573,10 @@ function collectionScreen(root) {
       eggBox.innerHTML = `<div class="section-title" style="margin-top:18px"><h2>Eggs</h2><span>${filtersOn && eggsShown.length !== allEggs.length ? `${eggsShown.length} of ${allEggs.length} · tap to warm` : 'tap to warm'}</span></div>
         <div class="egg-row">${eggsShown.map((e) => {
           const rarity = spriteRarity(e);
-          return `<button class="egg-card" data-egg="${e.id}" data-rarity="${spriteRarityKey(e)}" style="--rarity:${rarity.color};--rarity-gradient:${rarity.gradient || rarity.color};--rarity-glow:${rarity.frameGlow || rarity.color}" title="${esc(rarity.name)} · ${esc(rarity.eggName || 'egg')} · ${esc(rarity.frameTheme || '')}">
+          return `<button class="egg-card ${e.shiny ? 'is-shiny' : ''}" data-egg="${e.id}" data-rarity="${spriteRarityKey(e)}" style="--rarity:${rarity.color};--rarity-gradient:${rarity.gradient || rarity.color};--rarity-glow:${rarity.frameGlow || rarity.color};--sh-rim-a:${rarity.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2))" title="${esc(rarity.name)} · ${esc(rarity.eggName || 'egg')} · ${esc(rarity.frameTheme || '')}${e.shiny ? ' · ✨ Shiny egg' : ''}">
           ${eggSVG(e, { progress: e.hatch })}
           <div class="ec-name">${esc(displayName(e))}</div>
+          ${e.shiny ? '<div class="ec-shiny">✨ Shiny egg</div>' : ''}
           <div class="ec-sub">${e.hatch >= 100 ? 'Ready to hatch!' : `${Math.round(e.hatch)}% warm`}</div>
           <div class="egg-progress"><i style="width:${e.hatch}%"></i></div>
         </button>`;

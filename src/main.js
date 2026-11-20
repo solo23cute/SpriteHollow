@@ -110,6 +110,7 @@ const App = {
       play: 'playScreen',
       senthome: 'sentHomeScreen',
       home: 'homeScreen',
+      hotel: 'hotelScreen',
       inventory: 'furnitureScreen',
       today: 'todayScreen',
     };
@@ -193,6 +194,7 @@ function paintAppFramePalette(daily, motion) {
   root.style.setProperty('--sh-frame-a', daily.a);
   root.style.setProperty('--sh-frame-b', daily.b);
   root.style.setProperty('--sh-frame-c', daily.c);
+  root.style.setProperty('--sh-frame-intensity', String(daily.intensity == null ? 1 : daily.intensity));
   if (motion) root.dataset.frameMotion = motion;
 }
 
@@ -224,6 +226,7 @@ function syncAppDayFrame(tab) {
     frame.style.setProperty('--sh-frame-a', daily.a);
     frame.style.setProperty('--sh-frame-b', daily.b);
     frame.style.setProperty('--sh-frame-c', daily.c);
+    frame.style.setProperty('--sh-frame-intensity', String(daily.intensity == null ? 1 : daily.intensity));
     if (motion) frame.dataset.frameMotion = motion;
   }
   const stamp = `${tab || 'menu'}:${daily ? daily.id : 'none'}`;
@@ -592,10 +595,29 @@ async function boot() {
   };
 
   if (typeof showBootLoading === 'function') {
+    /* A first run has no saved Hollow yet. Keep the starter picker on the same
+       title/loading screen, so choosing an egg starts it instead of opening a
+       second title page after the loading bar. Returning players keep the
+       normal automatic hand-over. */
+    const bootIntro = !state.started && typeof introPickerMarkup === 'function'
+      ? {
+        markup: introPickerMarkup(),
+        start: (index) => {
+          const starters = typeof STARTERS !== 'undefined' ? STARTERS : [];
+          const starter = starters[index] || starters[0];
+          if (starter) startFromIntro(starter.element, starter.breed);
+        },
+        restore: () => {
+          if (typeof openSaveBackup === 'function') openSaveBackup();
+        },
+      }
+      : null;
     showBootLoading(enterApp, {
       ready: bootReady,
       progress: typeof spriteDataProgress === 'function' ? spriteDataProgress : null,
       actions: typeof hollowLoadActions === 'function' ? hollowLoadActions() : null,
+      intro: bootIntro,
+      hold: !!bootIntro,
     });
   }
   else enterApp();

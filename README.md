@@ -1,3 +1,19 @@
+## Play on the web, PC, and mobile
+
+The same `index.html` build runs in a browser, as an installable PWA, and in the Android APK. The public web copy is https://solo23cute.github.io/SpriteHollow-web/, published from the separate `SpriteHollow-web` artifact repository so the private source history stays private.
+
+To refresh it, run `python tools/build-web.py`; it copies only tracked runtime files into `sites/site-dist` (the ignored 512px sprite pack, APKs, QA captures and docs stay out) and pins the hosted runtime to the committed 128px sheets. Commit and push that directory's git checkout:
+
+```bash
+python tools/build-web.py
+cd sites/site-dist
+git add -A
+git commit -m "Publish web build"
+git push
+```
+
+GitHub Pages needs a plan that supports Pages for private repositories, so the workflow in this repository is a manual fallback only; the artifact repository is the normal publishing path.
+
 ## Art and design docs
 
 Written art direction lives in `assets/lumi/art/`, one brief per subject, beside the sheets and atlases it describes. The [art brief index](assets/lumi/art/README.md) is the at-a-glance table; each link below carries a one-line summary of what it covers.

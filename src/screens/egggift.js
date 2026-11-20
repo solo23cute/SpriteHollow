@@ -78,8 +78,9 @@ function openDailyEggGift() {
       App.refresh();
       return;
     }
-    Sfx.hatch();
-    toast(`Gift egg: ${ELEMENTS[res.element].name} · warm and waiting in the Nest.`, '🥚');
+    toast(res.egg.shiny
+      ? `✨ Shiny gift egg: ${ELEMENTS[res.element].name} · warm and waiting in the Nest.`
+      : `Gift egg: ${ELEMENTS[res.element].name} · warm and waiting in the Nest.`, res.egg.shiny ? '✨' : '🥚');
     App.refresh();
   });
 }

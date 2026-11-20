@@ -45,6 +45,7 @@
     a: '#ff9f43',
     b: '#5ce1e6',
     c: '#6c8bff',
+    intensity: 1,
     entry: 'sweep',
     loading: 'sweep',
     menu: 'sweep',
@@ -52,6 +53,11 @@
   const FRAME_HEX = /^#[0-9a-f]{6}$/i;
   const frameHex = (value, fallback) => (FRAME_HEX.test(String(value || '')) ? String(value).toLowerCase() : fallback);
   const frameMotion = (value) => (FRAME_MOTION_KEYS.includes(value) ? value : 'sweep');
+  const frameIntensity = (value) => {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return FRAME_DEFAULTS.intensity;
+    return Math.min(1, Math.max(0.35, Math.round(number * 100) / 100));
+  };
 
   /* The frame settings live in the same save as the rest of the Studio theme.
      They are read here because the splash paints before the app can install a
@@ -64,9 +70,11 @@
       a: frameHex(saved.a, FRAME_DEFAULTS.a),
       b: frameHex(saved.b, FRAME_DEFAULTS.b),
       c: frameHex(saved.c, FRAME_DEFAULTS.c),
+      intensity: frameIntensity(saved.intensity),
       entry: frameMotion(saved.entry),
       loading: frameMotion(saved.loading),
       menu: frameMotion(saved.menu),
+      presets: Array.isArray(saved.presets) ? saved.presets : [],
     };
   }
   const LOAD_LINES = [
@@ -153,6 +161,7 @@
         a: settings.a,
         b: settings.b,
         c: settings.c,
+        intensity: settings.intensity,
       };
     }
     const day = FRAME_DAYS[date.getDay()] || FRAME_DAYS[0];
@@ -165,6 +174,7 @@
       a: day.a,
       b: phase.a,
       c: phase.c,
+      intensity: settings.intensity,
     };
   }
 
@@ -180,6 +190,7 @@
     root.style.setProperty('--sh-frame-a', frame.a);
     root.style.setProperty('--sh-frame-b', frame.b);
     root.style.setProperty('--sh-frame-c', frame.c);
+    root.style.setProperty('--sh-frame-intensity', String(frame.intensity));
     return frame;
   }
 
@@ -559,6 +570,9 @@
       ? themePalette(state.theme)
       : { accent: PACK.crystal, accent2: PACK.glow };
     const theme = (typeof state !== 'undefined' && state.theme) || {};
+    const themeUI = typeof THEMES !== 'undefined' ? THEMES[theme.ui] : null;
+    const themeFont = typeof UI_FONTS !== 'undefined' ? UI_FONTS[theme.font] : null;
+    const themeGlow = typeof THEME_GLOWS !== 'undefined' ? THEME_GLOWS[theme.glow] : null;
     const titleHTML = wordmark(theme.title || 'Sprite Hollow');
     const backdrop = backdropFor(theme);
     /* The one data-saver verdict for this splash: the painted plate, the icon
@@ -567,11 +581,27 @@
     const dataSaver = !plateAllowed(navigator,
       window.matchMedia ? window.matchMedia.bind(window) : null);
 
+    /* First run keeps the starter picker on this same screen instead of opening
+       a second title page after Play. The picker markup comes from the game
+       bundle, which owns the egg art and the starter data. */
+    const introOpts = opts && opts.intro && opts.intro.markup ? opts.intro : null;
     const root = document.createElement('div');
-    root.className = 'boot-screen sh-title';
+    root.className = `boot-screen sh-title${introOpts ? ' has-intro' : ''}`;
     if (hold) root.dataset.hold = 'true';
     root.style.setProperty('--shv-crystal', pal.accent);
     root.style.setProperty('--shv-glow', pal.accent2);
+    root.style.setProperty('--shv-bg', pal.bg);
+    root.style.setProperty('--shv-bg2', pal.bg2);
+    if (themeUI) {
+      root.style.setProperty('--shv-text', themeUI.text);
+      root.style.setProperty('--shv-muted', themeUI.muted);
+    }
+    if (themeFont && themeFont.stack) root.style.setProperty('--shv-font', themeFont.stack);
+    if (themeGlow) root.style.setProperty('--shv-glow-strength', String(themeGlow.strength));
+    root.style.setProperty('--load-accent', pal.accent);
+    root.style.setProperty('--load-accent2', pal.accent2);
+    root.style.setProperty('--load-glow', pal.accent2);
+    root.style.setProperty('--load-bg', pal.bg2);
     applyDailyFrame(root);
     if (backdrop.custom) {
       root.classList.add('is-custom');
@@ -581,10 +611,14 @@
       root.style.setProperty('--boot-dim', String(backdrop.dim));
       if (backdrop.image) root.style.setProperty('--boot-image-layer', `url(${JSON.stringify(backdrop.image)})`);
     }
+    const loaderLayer = !dataSaver && typeof themeLoaderHTML === 'function'
+      ? `<span class="sh-title__loader" aria-hidden="true">${themeLoaderHTML(theme.loader, 14)}</span>`
+      : '';
     root.innerHTML = `<div class="sh-title__sky" aria-hidden="true">
       <span class="sh-title__stars"></span>
       <span class="sh-title__stars sh-title__stars--far"></span>
       <span class="sh-title__stars sh-title__stars--near"></span>
+      ${loaderLayer}
       <div class="sh-title__clouds">
         <span class="sh-cloud"></span><span class="sh-cloud"></span><span class="sh-cloud"></span><span class="sh-cloud"></span><span class="sh-cloud"></span>
       </div>
@@ -608,6 +642,7 @@
         ${NAV_ICONS.map((id) => `<span><svg viewBox="0 0 64 64"><use href="#${id}"/></svg></span>`).join('')}
       </div>
       <div class="sh-title__acts act-pills" aria-hidden="true">${ACTIVITIES.map((act) => `<span>${act.icon} ${esc(act.label)}</span>`).join('')}</div>
+      <div class="sh-title__intro" data-boot-intro hidden></div>
       <div class="sh-title__line" data-boot-line role="status" aria-live="polite" aria-atomic="true">${esc(LOAD_LINES[0])}</div>
       <div class="sh-title__do" aria-hidden="true"><span data-boot-do>${doActions[0].icon} ${esc(doActions[0].label)}</span></div>
       <button type="button" class="sh-title__btn" data-boot-enter disabled>Play</button>
@@ -647,6 +682,33 @@
     const doEl = root.querySelector('[data-boot-do]');
     let doIndex = 0;
     const enterBtn = root.querySelector('[data-boot-enter]');
+    const introEl = root.querySelector('[data-boot-intro]');
+    let selectedStarter = 0;
+    let starterPicks = [];
+    if (introOpts && introEl) {
+      introEl.innerHTML = String(introOpts.markup);
+      introEl.hidden = false;
+      starterPicks = Array.from(introEl.querySelectorAll('[data-starter]'));
+      const selectStarter = (index) => {
+        selectedStarter = Math.max(0, Math.min(starterPicks.length - 1, Number(index) || 0));
+        starterPicks.forEach((pick, i) => {
+          const on = i === selectedStarter;
+          pick.classList.toggle('is-selected', on);
+          pick.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      };
+      starterPicks.forEach((pick, index) => {
+        pick.addEventListener('click', () => {
+          selectStarter(index);
+          launchIntro(index);
+        });
+      });
+      if (starterPicks.length) selectStarter(0);
+      const restore = introEl.querySelector('[data-intro-restore]');
+      if (restore && typeof introOpts.restore === 'function') {
+        restore.addEventListener('click', () => introOpts.restore());
+      }
+    }
     const start = Date.now();
     let finished = false;
     let released = false;
@@ -710,8 +772,14 @@
          so nothing jumps when the text goes. */
       if (lineEl) lineEl.textContent = '';
       /* Same rule as the copy: the hint clears too, so the ready screen is the
-         logo cluster, Play and the scene, with nothing left talking. */
+         logo cluster and the scene, with nothing left talking. */
       if (doEl) doEl.textContent = '';
+      /* On a first run the starter grid is already on this screen. The egg is
+         the action, so the screen never waits on an extra Play gate. */
+      if (introOpts) {
+        if (enterBtn) enterBtn.disabled = true;
+        return;
+      }
       if (enterBtn) {
         enterBtn.disabled = false;
         if (hold) {
@@ -768,11 +836,25 @@
     requestAnimationFrame(step);
 
     function onKey(event) {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || introOpts) return;
       event.preventDefault();
       finish();
     }
-    enterBtn.addEventListener('click', finish);
+    const launchIntro = (index) => {
+      if (!introOpts || typeof introOpts.start !== 'function' || finished) return;
+      detach();
+      root.classList.add('is-leaving');
+      /* Let the fade complete before the shell replaces the title, so the
+         chosen egg does not pop straight from one screen to the next. */
+      leaving = setTimeout(() => {
+        root.remove();
+        introOpts.start(Number.isFinite(Number(index)) ? Number(index) : selectedStarter);
+      }, reducedMotion() ? 0 : 220);
+    };
+    enterBtn.addEventListener('click', () => {
+      if (introOpts) return launchIntro(selectedStarter);
+      finish();
+    });
     window.addEventListener('keydown', onKey);
     /* A splash must never hold the app hostage. If sprite data is still slow
        after the minimum hold plus the grace period, release the app anyway;

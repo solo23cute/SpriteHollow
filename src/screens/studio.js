@@ -40,6 +40,53 @@ function wheelHexHsl(hex) {
   return { h, s: s * 100, l: l * 100 };
 }
 
+/* Rim contrast guard. The frame is a visual boundary, so it uses the 3:1
+   graphical-object threshold rather than the 4.5:1 text threshold. It is
+   checked against both the page backdrop and the panel colour because the rim
+   travels over both. */
+const FRAME_CONTRAST_MIN = 3;
+const FRAME_CONTRAST_FIX = 3.15;
+const FRAME_COLOR_LABELS = { a: 'First', b: 'Second', c: 'Glow' };
+
+function frameRelativeLuminance(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  const channel = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+
+function frameContrastRatio(a, b) {
+  const x = frameRelativeLuminance(a);
+  const y = frameRelativeLuminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+function frameBackdrops() {
+  const fallback = typeof THEMES !== 'undefined' ? (THEMES[state?.theme?.ui] || THEMES.prism) : { bg: '#0b0a16', bg2: '#14112b' };
+  const css = typeof document !== 'undefined' ? getComputedStyle(document.documentElement) : null;
+  const pick = (name, key) => {
+    const value = css ? String(css.getPropertyValue(name) || '').trim() : '';
+    return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback[key];
+  };
+  return [pick('--bg', 'bg'), pick('--bg-2', 'bg2')];
+}
+
+function frameContrastFloor(hex, backgrounds) {
+  return Math.min(...backgrounds.map((background) => frameContrastRatio(hex, background)));
+}
+
+function frameHighContrastColor(hex, backgrounds) {
+  if (!/^#[0-9a-f]{6}$/i.test(String(hex || ''))) return hex;
+  if (frameContrastFloor(hex, backgrounds) >= FRAME_CONTRAST_FIX) return hex;
+  const white = frameContrastFloor('#ffffff', backgrounds);
+  const black = frameContrastFloor('#000000', backgrounds);
+  const target = white >= black ? '#ffffff' : '#000000';
+  for (let step = 0.04; step <= 1; step += 0.04) {
+    const candidate = mix(hex, target, step);
+    if (frameContrastFloor(candidate, backgrounds) >= FRAME_CONTRAST_FIX) return candidate;
+  }
+  return target;
+}
+
 let studioSpriteQuery = '';
 let studioTypeFilter = '';
 
@@ -47,6 +94,7 @@ function openStudioSheet(opts = {}) {
   let targetId = opts.spriteId || state.activeId || grownSprites()[0]?.id || null;
   const tourResume = typeof tourSavedProgress === 'function' ? tourSavedProgress() : { step: 0, total: 0, resume: false };
   let unsub = null;
+  let skipNextCustomizePaint = false;
   const imageLimit = typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.titleImageLimit === 'function'
     ? SaveIntegrity.titleImageLimit()
     : null;
@@ -88,7 +136,7 @@ function openStudioSheet(opts = {}) {
     <div class="section-title"><h2>Head shape</h2><span>silhouette</span></div>
     <div class="style-picker" data-heads></div>
 
-    <div class="section-title"><h2>Body type</h2><span>one shared round silhouette</span></div>
+    <div class="section-title"><h2>Puffle shape</h2><span>Club Penguin silhouettes</span></div>
     <div class="style-picker" data-shapes></div>
 
     <div class="section-title"><h2>Fur</h2><span>the puffle coat</span></div>
@@ -225,6 +273,7 @@ function openStudioSheet(opts = {}) {
     <div class="section-title"><h2>Frame studio</h2><span>colours &amp; motion</span></div>
     <div class="card frame-studio" data-frame-studio>
       <div class="frame-studio-preview" data-frame-preview aria-hidden="true"></div>
+      <div class="frame-preview-context" data-frame-context-preview aria-hidden="true"></div>
       <div class="frame-mode-row" role="group" aria-label="Frame colour source">
         <button class="style-opt" type="button" data-frame-mode="daily" aria-pressed="false">Daily auto</button>
         <button class="style-opt" type="button" data-frame-mode="custom" aria-pressed="false">Custom colours</button>
@@ -234,7 +283,34 @@ function openStudioSheet(opts = {}) {
         <label class="color-field"><input type="color" data-frame-color="b" aria-label="Second frame colour"><span class="cf-meta"><b>Second</b><i data-frame-hex="b"></i></span></label>
         <label class="color-field"><input type="color" data-frame-color="c" aria-label="Frame glow colour"><span class="cf-meta"><b>Glow</b><i data-frame-hex="c"></i></span></label>
       </div>
+      <label class="frame-intensity">
+        <span class="frame-intensity-head"><b>Rim intensity</b><i data-frame-intensity-readout>100%</i></span>
+        <input type="range" min="35" max="100" step="1" value="100" data-frame-intensity aria-label="Frame rim intensity">
+        <span class="frame-intensity-scale"><span>Faint</span><span>Full</span></span>
+      </label>
+      <div class="frame-contrast" data-frame-contrast hidden>
+        <span class="frame-contrast-icon" aria-hidden="true">⚠️</span>
+        <span class="frame-contrast-copy"><b>Hard to see</b><span data-frame-contrast-text role="status" aria-live="polite"></span></span>
+        <button class="btn btn-soft btn-sm" type="button" data-frame-contrast-fix>Fix contrast</button>
+      </div>
       <div class="frame-motion-list" data-frame-motions></div>
+      <div class="frame-presets" data-frame-presets>
+        <div class="frame-presets-head">
+          <div><b>Saved palettes</b><span class="tiny muted" data-frame-preset-count></span></div>
+          <span class="tiny muted">Daily auto stays automatic</span>
+        </div>
+        <div class="frame-preset-save">
+          <input class="type-search" type="text" maxlength="24" data-frame-preset-name placeholder="Name this palette" aria-label="Name this frame palette" autocomplete="off">
+          <button class="btn btn-primary btn-sm" type="button" data-frame-preset-save>Save palette</button>
+        </div>
+        <div class="frame-preset-list" data-frame-preset-list></div>
+        <p class="tiny muted frame-preset-hint">A saved palette keeps the visible colours and motion. Using one switches to Custom colours; Daily auto is untouched.</p>
+        <div class="frame-preset-import">
+          <input class="type-search" type="text" data-frame-import-code placeholder="Paste a share code" aria-label="Paste a frame share code" autocomplete="off" spellcheck="false">
+          <button class="btn btn-soft btn-sm" type="button" data-frame-import>Import</button>
+        </div>
+        <p class="tiny muted frame-preset-status" data-frame-preset-status role="status" aria-live="polite"></p>
+      </div>
       <div class="between frame-studio-foot">
         <span class="tiny muted" data-frame-note></span>
         <button class="btn btn-ghost btn-sm" type="button" id="frame-reset">Daily colours</button>
@@ -314,7 +390,7 @@ function openStudioSheet(opts = {}) {
     <div class="section-title"><h2>Game feel</h2></div>
     <div>
       <div class="toggle-row"><div><h4>Sound effects</h4><p>Little synths for pets, coins and games.</p></div><button class="switch" data-toggle="sound" aria-label="Toggle sound"></button></div>
-      <div class="toggle-row"><div><h4>Cold hatching</h4><p>Frozen eggs need the ❄️ Chill Stone. Turn this off to let any incubator warm them.</p></div><button class="switch" data-toggle="coldHatch" aria-label="Toggle cold hatching"></button></div>
+      <div class="toggle-row"><div><h4>Cold hatching</h4><p>Frozen and lava-frozen eggs need a cooling mode (❄️ Chill Stone or 🧊 Frost Chill). Turn this off to let any incubator warm them.</p></div><button class="switch" data-toggle="coldHatch" aria-label="Toggle cold hatching"></button></div>
       <div class="toggle-row"><div><h4>Duel status sounds</h4><p>Burn, poison, freeze, shields and cleanses call out during fights. <b data-duel-sound-note>On</b></p></div><span style="display:flex;gap:5px;align-items:center"><button class="btn btn-ghost btn-sm" type="button" data-duel-sound-test>Test</button><button class="switch" data-toggle="duelSounds" aria-label="Toggle duel status sounds"></button></span></div>
       <div class="toggle-row"><div><h4>Sprite voices</h4><p>Give each sprite its own small voice in chats, pitched by type and personality.</p></div><button class="switch" data-toggle="spriteVoice" aria-label="Toggle sprite voices"></button></div>
       <div class="toggle-row"><div><h4>Music volume</h4><p>The Hollow's slow chord loop. <b data-vol-val="musicVolume">${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}" data-vol="musicVolume" aria-label="Music volume"></div>
@@ -352,6 +428,7 @@ function openStudioSheet(opts = {}) {
 
     <div class="divider" style="margin:18px 0"></div>
     <button class="btn btn-soft btn-block" data-tour-replay style="margin-bottom:10px">🧭 ${tourResume.resume ? `${t('tour.resume')} · ${tourResume.step + 1}/${tourResume.total}` : t('tour.replay')}</button>
+    <button class="btn btn-ghost btn-block" data-tour-handbook style="margin-bottom:10px">📖 ${t('tour.handbook')}</button>
     ${tourResume.resume ? `<button class="btn btn-ghost btn-block" data-tour-restart style="margin-bottom:10px">↺ ${t('tour.restart')}</button>` : ''}
     <button class="btn btn-soft btn-block" data-save-backup style="margin-bottom:10px">💾 Save backup &amp; restore</button>
     <button class="btn btn-soft btn-block" data-save-slots style="margin-bottom:10px">🗂️ Hollow slots · switch saves</button>
@@ -669,13 +746,50 @@ function openStudioSheet(opts = {}) {
         : { sweep: { name: 'Sweep' }, breathe: { name: 'Glow' }, pulse: { name: 'Pulse' }, still: { name: 'Still' } };
       const frameCfg = () => (frameScene && typeof frameScene.settings === 'function'
         ? frameScene.settings()
-        : { mode: 'daily', a: '#ff9f43', b: '#5ce1e6', c: '#6c8bff', entry: 'sweep', loading: 'sweep', menu: 'sweep' });
+        : { mode: 'daily', a: '#ff9f43', b: BRAND.accent2, c: '#6c8bff', intensity: 1, entry: 'sweep', loading: 'sweep', menu: 'sweep', presets: [] });
       const frameToday = () => (frameScene && typeof frameScene.frame === 'function'
         ? frameScene.frame()
         : frameCfg());
       const frameCard = root.querySelector('[data-frame-studio]');
       const framePreview = root.querySelector('[data-frame-preview]');
+      const frameContext = root.querySelector('[data-frame-context-preview]');
       const frameNote = root.querySelector('[data-frame-note]');
+      /* These are the real shell component classes, not custom swatches. The
+         surfaces only swap the local text/panel tokens so the same frame can be
+         judged against a dark and a light backdrop before saving. */
+      const frameSurfaceMarkup = (tone, label) => `<div class="frame-preview-surface is-${tone}">
+        <span class="frame-preview-surface-label">${label}</span>
+        <div class="frame-preview-example-row">
+          <button class="btn btn-ghost frame-preview-btn" type="button" tabindex="-1">Button</button>
+          <span class="chip frame-preview-chip">Chip</span>
+        </div>
+        <div class="frame-preview-cards">
+          <button class="egg-card frame-preview-egg" type="button" tabindex="-1">
+            <span class="frame-preview-emoji" aria-hidden="true">🥚</span>
+            <span class="ec-name">Egg</span>
+            <span class="ec-sub">Ready</span>
+          </button>
+          <button class="type-card frame-preview-type" type="button" tabindex="-1">
+            <span class="tc-art frame-preview-emoji" aria-hidden="true">🌿</span>
+            <span class="tc-top"><b>Bloom</b><i class="te-dot"></i></span>
+            <span class="tc-power">Growth</span>
+          </button>
+        </div>
+        <div class="frame-preview-stage-wrap">
+          <span class="frame-preview-stage-label">Stage rim</span>
+          <div class="stage frame-preview-stage scene-grove"><span class="ground"></span></div>
+        </div>
+      </div>`;
+      const paintFrameContext = () => {
+        if (!frameContext) return;
+        frameContext.innerHTML = `<div class="frame-preview-context-head">
+          <b>In context</b><span>same rim, light &amp; dark</span>
+        </div>
+        <div class="frame-preview-context-grid">
+          ${frameSurfaceMarkup('dark', 'On dark')}
+          ${frameSurfaceMarkup('light', 'On light')}
+        </div>`;
+      };
       const frameColors = () => {
         const cfg = frameCfg();
         const today = frameToday();
@@ -687,21 +801,305 @@ function openStudioSheet(opts = {}) {
         frameCard.style.setProperty('--sh-frame-b', palette.b);
         frameCard.style.setProperty('--sh-frame-c', palette.c);
       };
+      const paintFrameIntensity = (value) => {
+        if (!frameCard) return;
+        const intensity = normalizeFrameIntensity(value);
+        frameCard.style.setProperty('--sh-frame-intensity', String(intensity));
+        const input = root.querySelector('[data-frame-intensity]');
+        const readout = root.querySelector('[data-frame-intensity-readout]');
+        if (input) input.value = String(Math.round(intensity * 100));
+        if (readout) readout.textContent = `${Math.round(intensity * 100)}%`;
+        return intensity;
+      };
+      const paintFrameContrast = (palette) => {
+        const box = root.querySelector('[data-frame-contrast]');
+        const text = root.querySelector('[data-frame-contrast-text]');
+        const custom = frameCfg().mode === 'custom';
+        const backgrounds = custom ? frameBackdrops() : [];
+        const low = custom
+          ? ['a', 'b', 'c'].filter((key) => frameContrastFloor(palette[key], backgrounds) < FRAME_CONTRAST_MIN)
+          : [];
+        root.querySelectorAll('[data-frame-color]').forEach((input) => {
+          const bad = low.includes(input.dataset.frameColor);
+          input.closest('.color-field')?.classList.toggle('is-low-contrast', bad);
+          input.setAttribute('aria-invalid', String(bad));
+          if (bad) input.title = `${FRAME_COLOR_LABELS[input.dataset.frameColor]} rim is below 3:1 on this theme.`;
+          else input.removeAttribute('title');
+        });
+        if (!box || !text) return;
+        box.hidden = !low.length;
+        if (!low.length) {
+          text.textContent = '';
+          return;
+        }
+        const themeName = typeof THEMES !== 'undefined'
+          ? (THEMES[state?.theme?.ui] || THEMES.prism).name
+          : 'current';
+        const names = low.map((key) => FRAME_COLOR_LABELS[key]);
+        const subject = names.length === 3
+          ? 'All three rim colours'
+          : names.length === 2
+            ? `${names[0]} and ${names[1]} rim colours`
+            : `${names[0]} rim colour`;
+        text.textContent = `${subject} ${names.length === 1 ? 'is' : 'are'} below 3:1 on the ${themeName} backdrop.`;
+      };
       const saveFrame = (patch) => {
         const next = { ...frameCfg(), ...patch };
         const res = Actions.setTheme({ frame: next });
-        if (res && res.ok === false) return;
+        if (res && res.ok === false) return res;
         if (typeof applyTheme === 'function') applyTheme();
         if (typeof syncAppDayFrame === 'function') {
           syncAppDayFrame((typeof App !== 'undefined' && App.tab) || 'menu');
         }
         renderFrameStudio();
+        return res;
+      };
+
+      /* Share codes are intentionally short and self-contained. The prefix lets
+         the import box explain a bad paste without trying to parse arbitrary
+         JSON, and the payload only carries what a preset needs. */
+      const FRAME_SHARE_PREFIX = 'SHF1-';
+      const FRAME_PRESET_HEX = /^#[0-9a-f]{6}$/i;
+      const framePresetLimit = typeof FRAME_PRESET_LIMIT === 'number' ? FRAME_PRESET_LIMIT : 24;
+      const frameMotionLabel = (key) => (frameMotionNames[key] && frameMotionNames[key].name) || key;
+      const framePresetIntensity = (preset) => normalizeFrameIntensity(preset && preset.intensity);
+      const framePresetLowContrast = (preset) => {
+        const backgrounds = frameBackdrops();
+        return ['a', 'b', 'c'].filter((key) => frameContrastFloor(preset[key], backgrounds) < FRAME_CONTRAST_MIN);
+      };
+      const frameBase64Url = (text) => {
+        const bytes = new TextEncoder().encode(text);
+        let binary = '';
+        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(offset, offset + 0x8000));
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+      };
+      const frameShareCode = (preset) => FRAME_SHARE_PREFIX + frameBase64Url(JSON.stringify({
+        v: 1,
+        n: preset.name,
+        a: preset.a,
+        b: preset.b,
+        c: preset.c,
+        i: framePresetIntensity(preset),
+        e: preset.entry,
+        l: preset.loading,
+        m: preset.menu,
+      }));
+      const parseFrameShareCode = (raw) => {
+        const clean = String(raw || '').trim().replace(/\s+/g, '');
+        if (!clean.startsWith(FRAME_SHARE_PREFIX)) return null;
+        const body = clean.slice(FRAME_SHARE_PREFIX.length).replace(/-/g, '+').replace(/_/g, '/');
+        let payload = null;
+        try {
+          const binary = atob(body + '='.repeat((4 - (body.length % 4)) % 4));
+          const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+          payload = JSON.parse(new TextDecoder().decode(bytes));
+        } catch (error) {
+          return null;
+        }
+        if (!payload || payload.v !== 1
+          || !FRAME_PRESET_HEX.test(String(payload.a || ''))
+          || !FRAME_PRESET_HEX.test(String(payload.b || ''))
+          || !FRAME_PRESET_HEX.test(String(payload.c || ''))) return null;
+        return {
+          name: String(payload.n || '').trim().slice(0, 24) || 'Imported frame',
+          a: payload.a,
+          b: payload.b,
+          c: payload.c,
+          intensity: normalizeFrameIntensity(payload.i),
+          entry: payload.e,
+          loading: payload.l,
+          menu: payload.m,
+        };
+      };
+      const framePresetName = (base) => {
+        const clean = String(base || '').trim().slice(0, 24) || 'Imported frame';
+        const taken = new Set((frameCfg().presets || []).map((preset) => String(preset.name).toLowerCase()));
+        if (!taken.has(clean.toLowerCase())) return clean;
+        for (let number = 2; number < 100; number += 1) {
+          const suffix = ` (${number})`;
+          const candidate = clean.slice(0, 24 - suffix.length).trimEnd() + suffix;
+          if (!taken.has(candidate.toLowerCase())) return candidate;
+        }
+        return 'Imported frame';
+      };
+      const setFramePresetStatus = (message) => {
+        const status = root.querySelector('[data-frame-preset-status]');
+        if (status) status.textContent = message || '';
+      };
+      const applyFramePreset = (preset, announce = true) => {
+        saveFrame({
+          mode: 'custom',
+          a: preset.a,
+          b: preset.b,
+          c: preset.c,
+          intensity: framePresetIntensity(preset),
+          entry: preset.entry,
+          loading: preset.loading,
+          menu: preset.menu,
+        });
+        if (announce) {
+          Sfx.click();
+          toast(`“${preset.name}” is now the frame palette.`, '🖼️');
+          setFramePresetStatus(`Using “${preset.name}”.`);
+        }
+      };
+      const paintFramePresets = () => {
+        if (!frameCard) return;
+        const presets = Array.isArray(frameCfg().presets) ? frameCfg().presets : [];
+        const count = root.querySelector('[data-frame-preset-count]');
+        if (count) count.textContent = presets.length
+          ? `${presets.length}/${framePresetLimit} saved`
+          : 'None yet';
+        const list = root.querySelector('[data-frame-preset-list]');
+        if (!list) return;
+        if (!presets.length) {
+          list.innerHTML = '<p class="tiny muted">Save a palette here to keep it for another day.</p>';
+          return;
+        }
+        list.innerHTML = presets.map((preset) => {
+          const id = esc(preset.id);
+          const name = esc(preset.name);
+          const label = `${Math.round(framePresetIntensity(preset) * 100)}% · ${frameMotionLabel(preset.entry)}, ${frameMotionLabel(preset.loading)}, ${frameMotionLabel(preset.menu)}`;
+          const low = framePresetLowContrast(preset);
+          const warning = low.length
+            ? `<span class="frame-preset-contrast" title="${FRAME_COLOR_LABELS[low[0]]} ${low.length === 1 ? 'rim is' : 'rims are'} below 3:1 on this theme.">Low contrast</span>`
+            : '';
+          return `<div class="custom-item frame-preset-row">
+            <button class="custom-item-main" type="button" data-frame-preset-apply="${id}" aria-label="Use ${name}">
+              <span class="custom-swatch" style="background:linear-gradient(135deg, ${preset.a}, ${preset.b}, ${preset.c})">🎨</span>
+              <span class="custom-item-copy"><b>${name}</b><span>${label}</span>${warning}</span>
+            </button>
+            <button class="icon-btn custom-edit" type="button" data-frame-preset-edit="${id}" aria-label="Rename or copy ${name}">${icon('pencil')}</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-frame-preset-share="${id}" aria-label="Show the share code for ${name}">Code</button>
+            <button class="icon-btn custom-delete" type="button" data-frame-preset-delete="${id}" aria-label="Delete ${name}">${icon('trash')}</button>
+          </div>`;
+        }).join('');
+        const byId = (id) => presets.find((preset) => preset.id === id);
+        list.querySelectorAll('[data-frame-preset-apply]').forEach((button) => {
+          button.onclick = () => {
+            const preset = byId(button.dataset.framePresetApply);
+            if (preset) applyFramePreset(preset);
+          };
+        });
+        list.querySelectorAll('[data-frame-preset-share]').forEach((button) => {
+          button.onclick = () => {
+            const preset = byId(button.dataset.framePresetShare);
+            if (!preset) return;
+            const code = frameShareCode(preset);
+            const modal = openModal({
+              title: `Share “${esc(preset.name)}”`,
+              sub: 'Paste this code into Frame studio on another Hollow to bring the palette across.',
+              body: `<textarea class="frame-share-code" readonly data-frame-share-code aria-label="Frame share code">${esc(code)}</textarea>
+                <div class="actions" style="display:flex;gap:8px;margin-top:12px">
+                  <button class="btn btn-primary" type="button" data-copy-frame-code>Copy code</button>
+                </div>`,
+              onMount: (modalRoot) => {
+                const field = modalRoot.querySelector('[data-frame-share-code]');
+                const copy = async () => {
+                  try {
+                    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error('clipboard');
+                    await navigator.clipboard.writeText(code);
+                    toast('Frame share code copied.', '📋');
+                  } catch (error) {
+                    if (field) { field.focus(); field.select(); }
+                    toast('Code selected — copy it with your keyboard.', '📋');
+                  }
+                };
+                modalRoot.querySelector('[data-copy-frame-code]').onclick = copy;
+                setTimeout(() => { if (field) { field.focus(); field.select(); } }, 30);
+              },
+            });
+            Sfx.click();
+            return modal;
+          };
+        });
+        list.querySelectorAll('[data-frame-preset-edit]').forEach((button) => {
+          button.onclick = () => {
+            const preset = byId(button.dataset.framePresetEdit);
+            if (!preset) return;
+            const modal = openModal({
+              title: `Edit “${esc(preset.name)}”`,
+              sub: 'Rename this palette or save another copy with its own name.',
+              body: `<label class="frame-rename-field"><span>Palette name</span>
+                  <input class="type-search" type="text" maxlength="24" value="${esc(preset.name)}" data-frame-rename-input autocomplete="off">
+                </label>
+                <p class="frame-rename-status" data-frame-rename-status role="status" aria-live="polite"></p>
+                <div class="actions" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+                  <button class="btn btn-ghost" type="button" data-frame-rename-cancel>Cancel</button>
+                  <button class="btn btn-soft" type="button" data-frame-rename-copy>Save a copy</button>
+                  <button class="btn btn-primary" type="button" data-frame-rename-save>Save name</button>
+                </div>`,
+              onMount: (modalRoot, close) => {
+                const field = modalRoot.querySelector('[data-frame-rename-input]');
+                const note = modalRoot.querySelector('[data-frame-rename-status]');
+                const explain = (result) => {
+                  if (result.reason === 'duplicate') return 'Another palette already uses that name.';
+                  if (result.reason === 'limit') return `You can keep ${framePresetLimit} palettes at once.`;
+                  return 'That palette name could not be saved.';
+                };
+                const saveName = () => {
+                  const result = Actions.renameFramePreset(preset.id, field ? field.value : '');
+                  if (!result.ok) { if (note) note.textContent = explain(result); return; }
+                  close();
+                  renderFrameStudio();
+                  setFramePresetStatus(`Renamed to “${result.preset.name}”.`);
+                  toast(`Palette renamed to “${result.preset.name}”.`, '🖼️');
+                  Sfx.click();
+                };
+                const saveCopy = () => {
+                  const base = field && field.value.trim() ? field.value : `${preset.name} copy`;
+                  const result = Actions.saveFramePreset({ ...preset, name: framePresetName(base) });
+                  if (!result.ok) { if (note) note.textContent = explain(result); return; }
+                  close();
+                  renderFrameStudio();
+                  setFramePresetStatus(`Saved a copy as “${result.preset.name}”.`);
+                  toast(`Saved a copy as “${result.preset.name}”.`, '📋');
+                  Sfx.pop();
+                };
+                if (field) {
+                  field.focus();
+                  field.select();
+                  field.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') { event.preventDefault(); saveName(); }
+                  });
+                }
+                modalRoot.querySelector('[data-frame-rename-save]').onclick = saveName;
+                modalRoot.querySelector('[data-frame-rename-copy]').onclick = saveCopy;
+                modalRoot.querySelector('[data-frame-rename-cancel]').onclick = close;
+              },
+            });
+            Sfx.click();
+            return modal;
+          };
+        });
+        list.querySelectorAll('[data-frame-preset-delete]').forEach((button) => {
+          button.onclick = async () => {
+            const preset = byId(button.dataset.framePresetDelete);
+            if (!preset) return;
+            const yes = await confirmModal(
+              'Delete this palette?',
+              `“${preset.name}” will be removed. The active frame and other saved palettes stay.`,
+              'Delete palette',
+              { danger: true },
+            );
+            if (!yes) return;
+            const result = Actions.deleteFramePreset(preset.id);
+            if (!result.ok) { setFramePresetStatus('That palette was already gone.'); return; }
+            setFramePresetStatus(`Deleted “${preset.name}”.`);
+            renderFrameStudio();
+            Sfx.pop();
+          };
+        });
       };
       const paintFrameStudio = () => {
         if (!frameCard) return;
         const cfg = frameCfg();
         const palette = frameColors();
         paintFramePalette(palette);
+        paintFrameIntensity(cfg.intensity);
+        paintFrameContrast(palette);
         root.querySelectorAll('[data-frame-mode]').forEach((button) => {
           const on = button.dataset.frameMode === cfg.mode;
           button.classList.toggle('on', on);
@@ -720,6 +1118,7 @@ function openStudioSheet(opts = {}) {
             <span class="frame-preview-stage">${frameScene.frameMarkup(kind)}</span>
           </div>`).join('');
         }
+        paintFrameContext();
         const motions = root.querySelector('[data-frame-motions]');
         if (motions) {
           motions.innerHTML = FRAME_KINDS.map(([kind, label]) => `<div class="frame-motion-row">
@@ -736,6 +1135,7 @@ function openStudioSheet(opts = {}) {
             };
           });
         }
+        paintFramePresets();
         if (frameNote) {
           frameNote.textContent = cfg.mode === 'custom'
             ? 'Custom colours are fixed across the app. Entry and loading update the next time they open.'
@@ -759,6 +1159,7 @@ function openStudioSheet(opts = {}) {
           const palette = frameColors();
           palette[input.dataset.frameColor] = input.value;
           paintFramePalette(palette);
+          paintFrameContrast(palette);
           const hex = root.querySelector(`[data-frame-hex="${input.dataset.frameColor}"]`);
           if (hex) hex.textContent = String(input.value).toUpperCase();
         };
@@ -766,9 +1167,106 @@ function openStudioSheet(opts = {}) {
           saveFrame({ mode: 'custom', [input.dataset.frameColor]: input.value });
         };
       });
+      const intensityInput = root.querySelector('[data-frame-intensity]');
+      if (intensityInput) {
+        intensityInput.oninput = () => {
+          paintFrameIntensity(Number(intensityInput.value) / 100);
+        };
+        intensityInput.onchange = () => {
+          saveFrame({ intensity: paintFrameIntensity(Number(intensityInput.value) / 100) });
+        };
+      }
       const resetFrame = root.querySelector('#frame-reset');
       if (resetFrame) resetFrame.onclick = () => { saveFrame({ mode: 'daily' }); Sfx.pop(); };
+      const frameContrastFix = root.querySelector('[data-frame-contrast-fix]');
+      if (frameContrastFix) frameContrastFix.onclick = () => {
+        const saved = frameColors();
+        const backgrounds = frameBackdrops();
+        const corrected = { mode: 'custom' };
+        ['a', 'b', 'c'].forEach((key) => {
+          const input = root.querySelector(`[data-frame-color="${key}"]`);
+          corrected[key] = frameHighContrastColor(input ? input.value : saved[key], backgrounds);
+        });
+        saveFrame(corrected);
+        Sfx.win();
+        toast('Rim colours lifted for this theme.', '✨');
+      };
       paintFrameStudio();
+
+      const presetNameInput = root.querySelector('[data-frame-preset-name]');
+      const savePresetButton = root.querySelector('[data-frame-preset-save]');
+      const savePreset = () => {
+        const name = String(presetNameInput ? presetNameInput.value : '').trim();
+        if (!name) {
+          setFramePresetStatus('Give the palette a name first.');
+          if (presetNameInput) presetNameInput.focus();
+          toast('Name the palette before saving it.', '🖼️');
+          return;
+        }
+        const cfg = frameCfg();
+        const palette = frameColors();
+        const result = Actions.saveFramePreset({
+          name,
+          a: palette.a,
+          b: palette.b,
+          c: palette.c,
+          intensity: normalizeFrameIntensity(cfg.intensity),
+          entry: cfg.entry,
+          loading: cfg.loading,
+          menu: cfg.menu,
+        });
+        if (!result.ok) {
+          const reason = result.reason === 'duplicate'
+            ? 'A palette already uses that name.'
+            : result.reason === 'limit'
+              ? `You can keep ${framePresetLimit} palettes at once.`
+              : 'That palette could not be saved.';
+          setFramePresetStatus(reason);
+          toast(reason, '⚠️');
+          return;
+        }
+        if (presetNameInput) presetNameInput.value = '';
+        setFramePresetStatus(`Saved “${result.preset.name}”.`);
+        renderFrameStudio();
+        Sfx.win();
+      };
+      if (savePresetButton) savePresetButton.onclick = savePreset;
+      if (presetNameInput) {
+        presetNameInput.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') { event.preventDefault(); savePreset(); }
+        });
+      }
+
+      const importCodeInput = root.querySelector('[data-frame-import-code]');
+      const importPresetButton = root.querySelector('[data-frame-import]');
+      const importPreset = () => {
+        const parsed = parseFrameShareCode(importCodeInput ? importCodeInput.value : '');
+        if (!parsed) {
+          setFramePresetStatus('That is not a Sprite Hollow frame share code.');
+          toast('Paste a valid frame share code.', '⚠️');
+          if (importCodeInput) importCodeInput.focus();
+          return;
+        }
+        const name = framePresetName(parsed.name);
+        const result = Actions.saveFramePreset({ ...parsed, name });
+        if (!result.ok) {
+          const reason = result.reason === 'limit'
+            ? `You can keep ${framePresetLimit} palettes at once.`
+            : 'That palette could not be imported.';
+          setFramePresetStatus(reason);
+          toast(reason, '⚠️');
+          return;
+        }
+        if (importCodeInput) importCodeInput.value = '';
+        applyFramePreset(result.preset);
+        setFramePresetStatus(`Imported and applied “${result.preset.name}”.`);
+      };
+      if (importPresetButton) importPresetButton.onclick = importPreset;
+      if (importCodeInput) {
+        importCodeInput.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') { event.preventDefault(); importPreset(); }
+        });
+      }
 
       // --- Sprite colour wheel -------------------------------------------------
       // The personaliser edits the same five dye colours as the Custom dye row,
@@ -1340,6 +1838,7 @@ function openStudioSheet(opts = {}) {
           root.querySelector('[data-bodies]').innerHTML = '';
           root.querySelector('[data-palettes]').innerHTML = '';
           root.querySelector('[data-patterns]').innerHTML = '';
+          root.querySelector('[data-shapes]').innerHTML = '';
           root.querySelector('[data-accessories]').innerHTML = '';
           root.querySelector('[data-arms]').innerHTML = '';
           root.querySelector('[data-noses]').innerHTML = '';
@@ -1460,8 +1959,30 @@ function openStudioSheet(opts = {}) {
           });
         }
 
-        root.querySelector('[data-shapes]').innerHTML = `<button class="style-opt on" type="button" aria-disabled="true"><span class="sw acc">${BODY_SHAPES.round.icon}</span>${BODY_SHAPES.round.name}</button>
-          <p class="tiny muted" style="grid-column:1/-1;margin:2px 0 0;line-height:1.45">Every Sprite and Sprite Puffle shares this round body. Family and breed colours, markings and fur still carry through.</p>`;
+        const activeShape = t.shape && CP_PUFFLE_SHAPE_KEYS.includes(t.shape) ? t.shape : 'cp_classic';
+        root.querySelector('[data-shapes]').innerHTML = CP_PUFFLE_SHAPE_KEYS.map((k) => {
+          const shape = BODY_SHAPES[k];
+          return `<button class="style-opt ${activeShape === k ? 'on' : ''}" type="button" data-body-shape="${k}" title="${esc(shape.name)} silhouette"><span class="sw acc"><svg viewBox="0 0 120 120" width="18" height="18" aria-hidden="true"><path d="${shape.path}" fill="currentColor"/></svg></span>${esc(shape.name)}</button>`;
+        }).join('') + `<p class="tiny muted" style="grid-column:1/-1;margin:2px 0 0;line-height:1.45">Original Club Penguin-style puffle silhouettes. Pick a body, then keep customising ears, hair, fur, colours and markings.</p>`;
+        root.querySelectorAll('[data-body-shape]').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (!BODY_SHAPES[b.dataset.bodyShape]) return;
+            skipNextCustomizePaint = true;
+            Actions.customize(t.id, { shape: b.dataset.bodyShape });
+            skipNextCustomizePaint = false;
+            /* Shape only changes the body outline and this preview. Rebuilding
+               every Studio section here made picking a silhouette feel like a
+               page reload, so swap the one SVG and the selected rim instead. */
+            const box = root.querySelector('.preview-box');
+            const oldSvg = box?.querySelector('svg');
+            const freshSvg = oldSvg ? spriteSVG(t, { expr: 'happy' }) : null;
+            if (oldSvg && freshSvg) oldSvg.outerHTML = freshSvg;
+            root.querySelectorAll('[data-body-shape]').forEach((entry) => {
+              entry.classList.toggle('on', entry === b);
+            });
+            Sfx.pop();
+          });
+        });
 
         /* Ultra and Ancient Dream are earned coats: locked buttons show the
            requirement instead of styling the pet. */
@@ -1903,7 +2424,8 @@ function openStudioSheet(opts = {}) {
             <div data-backdrop-panel></div>
             <p class="tiny muted" data-title-image-limit>Max ${maxImageLabel} title image. The cap leaves room for the live save, slots, backups, restore points and quarantine.</p>
           </div>
-          <div class="preview-row"><span class="preview-row-label">Title + loading screen</span><div class="preview-actions"><button class="btn btn-ghost btn-sm" type="button" data-title-preview aria-label="Preview the title and loading screens together">🖥 Preview both</button></div></div>`;
+          <div class="preview-row"><span class="preview-row-label">Title + loading screen</span><div class="preview-actions"><button class="btn btn-ghost btn-sm" type="button" data-title-preview aria-label="Preview the title and loading screens together">🖥 Preview both</button></div></div>
+          <p class="tiny muted" style="margin:6px 2px 0;line-height:1.5">Both screens use the Frame studio colours, Personaliser colours and font, chosen backdrop, and loading pattern.</p>`;
         grid.insertAdjacentElement('afterend', extras);
       };
       const paintThemeExtras = () => {
@@ -2422,6 +2944,10 @@ function openStudioSheet(opts = {}) {
         close();
         setTimeout(() => startTour({ fromStudio: true }), 180);
       });
+      root.querySelector('[data-tour-handbook]')?.addEventListener('click', () => {
+        close();
+        setTimeout(() => openTourHandbook(), 180);
+      });
       root.querySelector('[data-tour-restart]')?.addEventListener('click', () => {
         close();
         setTimeout(() => startTour({ fromStudio: true, restart: true }), 180);
@@ -2444,7 +2970,11 @@ function openStudioSheet(opts = {}) {
         if (yes) Actions.reset();
       });
 
-      unsub = subscribeState((d) => { if (d.type !== 'theme') paint(); });
+      unsub = subscribeState((d) => {
+        if (d.type === 'theme') return;
+        if (skipNextCustomizePaint && d.type === 'customize') { skipNextCustomizePaint = false; return; }
+        paint();
+      });
       paint();
     },
     onClose: () => { if (unsub) unsub(); },

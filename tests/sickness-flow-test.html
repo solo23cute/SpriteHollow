@@ -181,8 +181,8 @@
           run('HealthCare.openSicknessSheet(' + sprite + ')');
           var record = doc.querySelector('[data-sick-record]');
           var seasonNote = doc.querySelector('[data-sick-season]');
-          add('the sick bay shows the colds it has recorded',
-            !!record && /cold/.test(record.textContent),
+          add('the sick bay shows the illnesses it has recorded',
+            !!record && /illness/.test(record.textContent),
             record ? record.textContent.trim() : 'missing');
           add('the sick bay names the season',
             !!seasonNote && seasonNote.textContent.indexOf('—') > 0,
@@ -201,6 +201,28 @@
             winter.toFixed(3) + ' vs ' + summer.toFixed(3));
           add('the onset dice never exceed certainty',
             json('Sickness.onsetChance(240, "winter", 3)') === 1);
+
+          /* Food and weather are real causes. Plain fruit is safe, while a hot
+             or rich dish can produce a food illness; a hot day can produce
+             Sunstroke. Math.random is pinned so both rolls are deterministic. */
+          var foodRisk = json('(function () { var s = findSprite(' + sprite + '); s.illness = null; var apple = { name: "Crisp Apple", desc: "+22 food · +5 joy", cat: "produce" }; var chili = { name: "Mountain Chili", desc: "+54 food · spicy", cat: "meal" }; return { apple: Sickness.foodRisk(s, apple).chance, chili: Sickness.foodRisk(s, chili).chance }; })()');
+          add('different foods carry different sickness odds',
+            foodRisk.apple === 0 && foodRisk.chili > 0,
+            'apple ' + foodRisk.apple + ' · chili ' + foodRisk.chili);
+          var foodSick = json('(function () { var s = findSprite(' + sprite + '); s.illness = null; s.riskMinutes = 0; s.weatherExposure = 0; var chili = { name: "Mountain Chili", desc: "+54 food · spicy", cat: "meal" }; var real = Math.random; Math.random = function () { return 0; }; var out = Sickness.foodCheck(s, chili); Math.random = real; return { key: out && out.key, cause: out && out.cause, food: out && out.foodName, sick: Sickness.isSick(s) }; })()');
+          add('a risky food can make a sprite ill',
+            foodSick.sick && !!foodSick.key && foodSick.cause === 'food'
+              && foodSick.food === 'Mountain Chili',
+            foodSick.key + ' from ' + foodSick.food);
+          var feedSick = json('(function () { var s = findSprite(' + sprite + '); s.illness = null; s.riskMinutes = 0; s.weatherExposure = 0; s.needs.hunger = 30; state.coins = 99999; var real = Math.random; Math.random = function () { return 0; }; var out = Actions.feed(s.id, "mountainchili"); Math.random = real; var result = { ok: !!out.ok, sick: Sickness.isSick(s), key: out.illness && out.illness.key, cause: out.illness && out.illness.cause }; s.illness = null; s.weatherExposure = 0; return result; })()');
+          add('feeding a risky meal can leave the sprite ill',
+            feedSick.ok && feedSick.sick && !!feedSick.key && feedSick.cause === 'food',
+            feedSick.key || 'no illness');
+          var weatherSick = json('(function () { var s = findSprite(' + sprite + '); s.illness = null; s.weatherExposure = 30; s.needs = { hunger: 35, energy: 35, joy: 35, clean: 35 }; var real = Math.random; Math.random = function () { return 0; }; var out = Sickness.weatherCheck(s, { hot: true, name: "Heatwave" }, 30); Math.random = real; s.illness = null; s.weatherExposure = 0; return { key: out && out.key, cause: out && out.cause, weather: out && out.weatherName }; })()');
+          add('a hot day can cause Sunstroke outdoors',
+            weatherSick.key === 'heatstroke' && weatherSick.cause === 'weather'
+              && weatherSick.weather === 'Heatwave',
+            weatherSick.key + ' from ' + weatherSick.weather);
 
           /* Eggs are immune, well-kept sprites stay well, and neglect builds risk
              without instantly rolling the dice. */
@@ -402,15 +424,15 @@
             onset.error || ('caught ' + onset.key));
 
           /* ---- season: which cold is going around ------------------------- */
-          var lean = json('(function () { var total = 40; var cold = 0; var tummy = 0; '
+          var lean = json('(function () { var total = 40; var cold = 0; var tummy = 0; var heat = 0; '
             + 'for (var i = 0; i < total; i += 1) { var roll = i / total; '
             + 'var w = pickIllness("winter", roll); var m = pickIllness("summer", roll); '
             + 'if (w === "sniffles" || w === "chills") cold += 1; '
-            + 'if (m === "tummy") tummy += 1; } '
-            + 'return { cold: cold / total, tummy: tummy / total }; })()');
-          add('winter leans to colds and summer to tummy trouble',
-            lean.cold > 0.6 && lean.tummy > 0.5,
-            'winter colds ' + lean.cold + ' · summer tummy ' + lean.tummy);
+            + 'if (m === "tummy") tummy += 1; if (m === "heatstroke") heat += 1; } '
+            + 'return { cold: cold / total, tummy: tummy / total, heat: heat / total }; })()');
+          add('winter leans to colds and summer to heat and tummy trouble',
+            lean.cold > 0.6 && lean.tummy > 0.25 && lean.heat > 0.25,
+            'winter colds ' + lean.cold + ' · summer tummy ' + lean.tummy + ' · summer heat ' + lean.heat);
 
           /* ---- contagion: a sick Hollow is a catching Hollow --------------- */
           var spread = json('(function () { '

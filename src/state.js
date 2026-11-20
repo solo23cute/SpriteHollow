@@ -87,6 +87,50 @@ function normalizeCustomCloth(raw) {
   };
 }
 
+/* Frame presets sit beside the active frame palette. A preset is a named
+   snapshot of the three colours and the three motion choices; applying one
+   always uses the existing Custom colours mode, leaving Daily auto intact. */
+const FRAME_PRESET_LIMIT = 24;
+const FRAME_PRESET_MOTIONS = ['sweep', 'breathe', 'pulse', 'still'];
+const FRAME_INTENSITY_MIN = 0.35;
+const FRAME_INTENSITY_MAX = 1;
+
+/* Old saves and share codes predate intensity. They open at full strength; a
+   hand-edited value outside the slider's range is clamped rather than trusted. */
+function normalizeFrameIntensity(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return FRAME_INTENSITY_MAX;
+  return Math.min(FRAME_INTENSITY_MAX, Math.max(FRAME_INTENSITY_MIN, Math.round(number * 100) / 100));
+}
+
+function normalizeFramePreset(raw) {
+  const p = raw && typeof raw === 'object' ? raw : {};
+  const name = String(p.name || '').trim().slice(0, 24);
+  const id = String(p.id || uid('frame')).replace(/[^a-zA-Z0-9_-]/g, '') || uid('frame');
+  const motion = (value) => (FRAME_PRESET_MOTIONS.includes(value) ? value : 'sweep');
+  return {
+    id,
+    name: name || 'Saved frame',
+    a: safeHexColor(p.a, '#ff9f43'),
+    b: safeHexColor(p.b, BRAND.accent2),
+    c: safeHexColor(p.c, '#6c8bff'),
+    intensity: normalizeFrameIntensity(p.intensity),
+    entry: motion(p.entry),
+    loading: motion(p.loading),
+    menu: motion(p.menu),
+    createdAt: Number(p.createdAt) || Date.now(),
+  };
+}
+
+function normalizeFramePresets(raw) {
+  const seen = new Set();
+  return (Array.isArray(raw) ? raw : []).slice(0, FRAME_PRESET_LIMIT).map(normalizeFramePreset).filter((preset) => {
+    if (seen.has(preset.id)) return false;
+    seen.add(preset.id);
+    return true;
+  });
+}
+
 function normalizeLook(raw) {
   const l = raw && typeof raw === 'object' ? raw : {};
   const name = String(l.name || '').trim().slice(0, 28);
@@ -208,7 +252,7 @@ function freshState() {
     coins: STARTING_COINS,
     sprites: [],
     activeId: null,
-    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', title: 'Sprite Hollow', tagline: 'A tiny creature sanctuary', titleBackdrop: 'theme', titleColor1: '#1b1740', titleColor2: '#0b0a16', titleAngle: 145, titleImage: '', titleDim: 45, frame: { mode: 'daily', a: '#ff9f43', b: '#5ce1e6', c: '#6c8bff', entry: 'sweep', loading: 'sweep', menu: 'sweep' }, sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true, fluff: 'soft', elementFx: 'soft', motion: 'full', musicVolume: 65, weatherVolume: 45, speciesFacades: true, summonVolume: 100, reminders: true, spriteVoice: true, coldHatch: true, summonCovers: false },
+    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', title: 'Sprite Hollow', tagline: 'A tiny creature sanctuary', titleBackdrop: 'theme', titleColor1: '#1b1740', titleColor2: '#0b0a16', titleAngle: 145, titleImage: '', titleDim: 45, frame: { mode: 'daily', a: '#ff9f43', b: BRAND.accent2, c: '#6c8bff', intensity: 1, entry: 'sweep', loading: 'sweep', menu: 'sweep', presets: [] }, sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true, fluff: 'soft', elementFx: 'soft', motion: 'full', musicVolume: 65, weatherVolume: 45, speciesFacades: true, summonVolume: 100, reminders: true, spriteVoice: true, coldHatch: true, summonCovers: false },
     /* The Collection's rarity lens travels with the save: the tier chip and the
        sort survive a tab change and an app restart, like the Nest's egg sort. */
     collection: { tier: 'all', sort: 'level' },
@@ -262,6 +306,9 @@ function freshState() {
     guardiansBeaten: {},
     gift: null,
     care: { tokens: 0, gifts: 0 },
+    /* Puffle Hotel care moments fill their own counter, so spa visits earn
+       hotel treats and meals without changing the Care Bear package track. */
+    hotel: { careTokens: 0, careGifts: 0, lastStay: null },
     /* The Daily Wheel: today's free spin and paid allowance, plus lifetime
        winnings. Reset hands over a new wheel; the coins stay banked. */
     wheel: { day: null, free: false, paid: 0, won: 0, lifetime: 0 },
@@ -273,6 +320,7 @@ function freshState() {
       walks: 0, walkDistance: 0, bestWalk: 0, walkGifts: 0, sports: 0, sportGifts: 0,
       arcadeCoins: 0, arcadeGifts: 0, arcadeMonthGifts: 0, careGifts: 0, quests: 0, duels: 0, travels: 0,
       rubs: 0, throws: 0, catches: 0, tasksClaimed: 0, rebirths: 0,
+      hotelCareGifts: 0, hairBrushes: 0, teethBrushes: 0, mouthwashes: 0, grooms: 0,
       dailyEggs: 0, holidayGifts: 0, weekendGifts: 0, seasonEggs: 0,
       temps: 0, medicines: 0, doctorVisits: 0, colds: 0, cured: 0,
     },
@@ -379,6 +427,7 @@ function normalizeSprite(raw) {
        the species' own elemental style shows instead. */
     puffleVariant: typeof s.puffleVariant === 'string' && typeof window !== 'undefined' && window.LUMI_PUFFLE_VARIANTS && window.LUMI_PUFFLE_VARIANTS[s.puffleVariant] ? s.puffleVariant : null,
     shiny: !!s.shiny,
+    shinyRolled: !!s.shinyRolled,
     size: SIZES[s.size] ? s.size : 'standard',
     diet: {
       hearty: Math.max(0, Number(s.diet?.hearty) || 0),
@@ -425,6 +474,15 @@ function normalizeSprite(raw) {
     lastPet: Number(s.lastPet) || 0,
     lastChatReward: Number(s.lastChatReward) || 0,
     lastBath: Number(s.lastBath) || 0,
+    hygiene: {
+      hair: clamp(Number(s.hygiene?.hair ?? 72)),
+      teeth: clamp(Number(s.hygiene?.teeth ?? 70)),
+      breath: clamp(Number(s.hygiene?.breath ?? 74)),
+    },
+    lastHairBrush: Number(s.lastHairBrush) || 0,
+    lastTeethBrush: Number(s.lastTeethBrush) || 0,
+    lastFloss: Number(s.lastFloss) || 0,
+    lastMouthwash: Number(s.lastMouthwash) || 0,
     pendingXp: Math.max(0, Number(s.pendingXp) || 0),
     restUntil: Number(s.restUntil) || 0,
     lineage: s.lineage || null,
@@ -548,10 +606,18 @@ function hydrateSave(parsed) {
       a: frameHex(savedFrame.a, defaultFrame.a),
       b: frameHex(savedFrame.b, defaultFrame.b),
       c: frameHex(savedFrame.c, defaultFrame.c),
+      intensity: normalizeFrameIntensity(savedFrame.intensity),
       entry: frameMotion(savedFrame.entry),
       loading: frameMotion(savedFrame.loading),
       menu: frameMotion(savedFrame.menu),
+      presets: normalizeFramePresets(savedFrame.presets),
     };
+    /* Incubators are additive: an older save has no map, and a partial one may
+       only know the free modes. Normalise here so the repaired values are in the
+       first save rather than waiting for the Nest screen to be opened. */
+    merged.incubators = typeof normalizeIncubators === 'function'
+      ? normalizeIncubators(parsed.incubators)
+      : parsed.incubators;
     const savedCollection = parsed.collection && typeof parsed.collection === 'object' ? parsed.collection : {};
     merged.collection = {
       tier: typeof savedCollection.tier === 'string' ? savedCollection.tier : base.collection.tier,
@@ -846,6 +912,12 @@ function hydrateSave(parsed) {
     merged.care = {
       tokens: Math.max(0, Number(savedCare.tokens) || 0),
       gifts: Math.max(0, Number(savedCare.gifts) || 0),
+    };
+    const savedHotel = parsed.hotel && typeof parsed.hotel === 'object' ? parsed.hotel : {};
+    merged.hotel = {
+      careTokens: Math.max(0, Number(savedHotel.careTokens) || 0),
+      careGifts: Math.max(0, Number(savedHotel.careGifts) || 0),
+      lastStay: typeof savedHotel.lastStay === 'string' ? savedHotel.lastStay : null,
     };
     merged.journal = (Array.isArray(parsed.journal) ? parsed.journal : [])
       .filter((e) => e && e.text)
@@ -1232,6 +1304,57 @@ function grantCarePackageRaw(s) {
   toast(`🌈 Care Package! +${coins} coins · +${xp} XP · ${SNACKS[snackKey].name}${foodKey ? ` · ${FOODS[foodKey].name}` : ''}`, '🌈');
   return gift;
 }
+const HOTEL_CARE_EVERY = 3;
+
+function hygieneOf(s) {
+  if (!s) return { hair: 0, teeth: 0, breath: 0 };
+  if (!s.hygiene || typeof s.hygiene !== 'object') s.hygiene = {};
+  s.hygiene.hair = clamp(Number(s.hygiene.hair ?? 72));
+  s.hygiene.teeth = clamp(Number(s.hygiene.teeth ?? 70));
+  s.hygiene.breath = clamp(Number(s.hygiene.breath ?? 74));
+  return s.hygiene;
+}
+function hotelCareIn() {
+  const tokens = Math.max(0, Number(state.hotel?.careTokens) || 0);
+  const left = tokens % HOTEL_CARE_EVERY;
+  return left === 0 ? HOTEL_CARE_EVERY : HOTEL_CARE_EVERY - left;
+}
+function grantHotelCareBonusRaw(s) {
+  if (!s || s.stage === 'egg') return null;
+  if (!state.hotel || typeof state.hotel !== 'object') state.hotel = { careTokens: 0, careGifts: 0, lastStay: null };
+  state.hotel.careTokens = Math.max(0, Number(state.hotel.careTokens) || 0) + 1;
+  if (state.hotel.careTokens % HOTEL_CARE_EVERY !== 0) return null;
+  const meals = typeof HOTEL_CARE_KEYS !== 'undefined'
+    ? HOTEL_CARE_KEYS.filter((key) => HOTEL_FOODS[key]?.hotelKind === 'meal')
+    : [];
+  const foodKey = meals.length ? pick(meals) : null;
+  const coins = 70 + Math.min(80, state.hotel.careTokens * 6);
+  const xp = 18 + Math.min(30, state.hotel.careTokens);
+  addCoinsRaw(coins);
+  addXpRaw(s, xp);
+  if (foodKey) addFoodRaw(foodKey, 1);
+  state.hotel.careGifts = Math.max(0, Number(state.hotel.careGifts) || 0) + 1;
+  state.stats.hotelCareGifts = (Number(state.stats.hotelCareGifts) || 0) + 1;
+  const gift = { coins, xp, foodKey, tokens: state.hotel.careTokens };
+  toast(`🏨 Hotel Care Bonus! +${coins} coins · +${xp} XP${foodKey ? ` · ${FOODS[foodKey].emoji} ${FOODS[foodKey].name}` : ''}`, '🏨');
+  return gift;
+}
+function grantHotelCareItemRaw(kind = 'any') {
+  if (typeof HOTEL_CARE_KEYS === 'undefined') return null;
+  const pool = HOTEL_CARE_KEYS.filter((key) => {
+    const item = HOTEL_FOODS[key];
+    if (!item) return false;
+    if (kind === 'meal') return item.hotelKind === 'meal';
+    if (kind === 'drink') return item.hotelKind === 'drink';
+    if (kind === 'treat') return item.hotelKind === 'treat';
+    return item.hotelKind !== 'meal';
+  });
+  const keys = pool.length ? pool : HOTEL_CARE_KEYS;
+  if (!keys.length) return null;
+  const foodKey = pick(keys);
+  addFoodRaw(foodKey, 1);
+  return foodKey;
+}
 function eggs() {
   return state.sprites.filter((s) => s.stage === 'egg');
 }
@@ -1522,6 +1645,18 @@ function cuisineInfo(s) {
     ready: (Number(s?.cuisine?.[key]) || 0) >= EVOLUTION_AFFINITY,
   }));
 }
+/* A meal can disagree with a sprite. The Sickness module owns the odds and
+   the cause; this wrapper keeps all three feed paths announcing it the same
+   way and lets the commit carry the new illness with the rest of the meal. */
+function catchFoodSickness(s, food) {
+  if (!s || !food || typeof Sickness === 'undefined' || typeof Sickness.foodCheck !== 'function') return null;
+  const illness = Sickness.foodCheck(s, food);
+  if (!illness) return null;
+  const info = typeof ILLNESSES !== 'undefined' ? ILLNESSES[illness.key] : null;
+  toast(`${displayName(s)} has ${info ? `${info.icon} ${info.name}` : 'a poorly tummy'} after ${food.name}.`, info ? info.icon : '🤒');
+  return illness;
+}
+
 function isFavoriteFood(s, foodId) {
   const traits = typeof BREED_TRAITS !== 'undefined' ? BREED_TRAITS[s?.breed] : null;
   const formFavorite = s?.form ? EVOLUTION_FORMS[s.form]?.favorite : null;
@@ -2219,6 +2354,7 @@ function buildChild(a, b, eggMerge = false, why = null) {
     size,
     variant,
     shiny,
+    shinyRolled: !eggMerge,
     special: combo ? combo.id : null,
     gen: Math.max(a.gen || 0, b.gen || 0) + 1,
     mutation,
@@ -2273,6 +2409,7 @@ function makeSprite(opts = {}) {
     mutation: opts.mutation || null,
     variant,
     shiny: !!(opts.shiny || ELEMENTS[element]?.alwaysShiny),
+    shinyRolled: !!opts.shinyRolled,
     size: SIZES[opts.size] ? opts.size : rollSize(),
     diet: opts.diet || { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
     cuisine: opts.cuisine || {},
@@ -2287,6 +2424,7 @@ function makeSprite(opts = {}) {
     bond: opts.bond ?? 0,
     gen: opts.gen || 0,
     needs: opts.needs || { hunger: 68, energy: 72, joy: 70, clean: 78 },
+    hygiene: opts.hygiene || { hair: 72, teeth: 70, breath: 74 },
     illness: null,
     hatch: opts.hatch ?? 0,
     born: opts.born || Date.now(),
@@ -2297,6 +2435,10 @@ function makeSprite(opts = {}) {
     lastPet: 0,
     lastChatReward: 0,
     lastBath: 0,
+    lastHairBrush: 0,
+    lastTeethBrush: 0,
+    lastFloss: 0,
+    lastMouthwash: 0,
     pendingXp: 0,
     restUntil: 0,
     lineage: opts.lineage || null,
@@ -2394,7 +2536,7 @@ function rollEgg(tierId, opts = {}) {
       ? pick(['aurora', 'candy', 'matcha', 'deepsea', 'sunset', 'midnight'])
       : 'native';
   const element = opts.element || (window.wildSpeciesRoll ? window.wildSpeciesRoll() : pick(WILD_SPECIES));
-  return makeSprite({
+  const egg = makeSprite({
     element,
     eggLabel: opts.eggLabel || null,
     breed: defaultBreedFor(element),
@@ -2411,6 +2553,15 @@ function rollEgg(tierId, opts = {}) {
     hatch: 0,
     needs: { hunger: 70, energy: 74, joy: 72, clean: 88 },
   });
+  /* A shiny egg is decided when the shell arrives, not when it breaks. Any
+     species can roll one, and the same hatch bonuses apply up front so the
+     sparkle is an honest promise instead of a cosmetic preview. Summons pass
+     shinyEgg:false because they arrive already hatched. */
+  if (opts.shinyEgg !== false) {
+    if (!egg.shiny && chance(shineChanceForHatch(egg))) egg.shiny = true;
+    egg.shinyRolled = true;
+  }
+  return egg;
 }
 
 const TRAIL_STAGE_ORDER = STAGE_ORDER;
@@ -2456,12 +2607,17 @@ function rollTrailBonus(s, info, payout) {
 function warmEggRaw(s, amount) {
   if (!s || s.stage !== 'egg' || s.hatch >= 100) return { ok: false, reason: 'ready' };
   const inc = typeof activeIncubator === 'function' ? activeIncubator() : null;
-  /* Frozen breeds only warm under the Chill Stone; a heat source stalls them. */
+  /* Frozen breeds only warm under a cooling incubator; a heat source stalls
+     them. Frost Chill is the stronger cooling mode, Chill Stone is the free
+     one. Lava-frozen eggs count as both, so they follow the same rule. */
   if (typeof coldHatchEnabled === 'function' && coldHatchEnabled()
-      && typeof COLD_HATCH_BREEDS !== 'undefined' && COLD_HATCH_BREEDS.includes(s.breed) && inc && inc.key !== 'chill') {
+      && typeof COLD_HATCH_BREEDS !== 'undefined' && COLD_HATCH_BREEDS.includes(s.breed)
+      && inc && !(typeof incubatorAllowsCold === 'function' ? incubatorAllowsCold(inc) : (inc.key === 'chill' || inc.key === 'frostchill'))) {
     return { ok: false, reason: 'cold' };
   }
-  const boost = inc ? (inc.speedMult || 1) : 1;
+  const boost = typeof incubatorWarmMultiplier === 'function'
+    ? incubatorWarmMultiplier(s, inc)
+    : (inc ? (inc.speedMult || 1) : 1);
   const gain = Math.min(75, Math.round((amount ?? randInt(7, 12)) * boost));
   s.hatch = clamp(s.hatch + gain);
   bump('warms');
@@ -2483,7 +2639,7 @@ function hatchEggRaw(s) {
   if (!s.name) s.name = makeName(s.element);
   s.hatch = 100;
   const wasShiny = !!s.shiny;
-  if (!wasShiny && chance(shineChanceForHatch(s))) {
+  if (!wasShiny && !s.shinyRolled && chance(shineChanceForHatch(s))) {
     s.shiny = true;
     state.stats.shinies = (state.stats.shinies || 0) + 1;
   }
@@ -2600,6 +2756,7 @@ const Actions = {
     s.sleepCycles = 0;
     s.bond = carriedBond;
     s.needs = { hunger: 78, energy: 82, joy: 86, clean: 95 };
+    s.hygiene = { hair: 88, teeth: 84, breath: 90 };
     s.form = null;
     s.special = null;
     s.evolvedAt = 0;
@@ -2693,8 +2850,9 @@ const Actions = {
       toast(`${displayName(s)} loves ${food.name}!`, '💛');
     }
     announceEvolutionReady(s, diet, cuisine);
+    const illness = catchFoodSickness(s, food);
     commit('feed', { spriteId: id, foodId });
-    return { ok: true, food, diet, cuisine, candy, loved };
+    return { ok: true, food, diet, cuisine, candy, loved, illness };
   },
 
   buyFoodStock(foodId) {
@@ -2757,8 +2915,9 @@ const Actions = {
       toast(`${displayName(s)} loves ${food.name}!`, '💛');
     }
     announceEvolutionReady(s, diet, cuisine);
+    const illness = catchFoodSickness(s, food);
     commit('feedStock', { spriteId: id, foodId });
-    return { ok: true, food, diet, cuisine, candy, stageBoost, loved };
+    return { ok: true, food, diet, cuisine, candy, stageBoost, loved, illness };
   },
 
   feedSnack(id, snackId) {
@@ -2797,8 +2956,9 @@ const Actions = {
       toast(`${displayName(s)} loves ${snack.name}!`, '💛');
     }
     announceEvolutionReady(s, diet, cuisine);
+    const illness = catchFoodSickness(s, snack);
     commit('feedSnack', { spriteId: id, snackId });
-    return { ok: true, snack, diet, cuisine, candy, loved };
+    return { ok: true, snack, diet, cuisine, candy, loved, illness };
   },
 
   bathe(id) {
@@ -2822,6 +2982,169 @@ const Actions = {
     Sfx.bath();
     commit('bath', { spriteId: id });
     return { ok: true, cooled: false, coins: BATH_COINS, xp: BATH_XP };
+  },
+
+  brushHair(id) {
+    const s = findSprite(id);
+    if (!s || s.stage === 'egg') return { ok: false, reason: 'missing' };
+    if (s.asleep) { s.asleep = false; s.sleepUntil = 0; }
+    const now = Date.now();
+    const cooldown = Math.max(0, 16000 - (now - (Number(s.lastHairBrush) || 0)));
+    if (cooldown > 0) return { ok: true, cooled: true, cooldown };
+    s.lastHairBrush = now;
+    const hyg = hygieneOf(s);
+    hyg.hair = clamp(hyg.hair + 44);
+    s.needs.clean = clamp(s.needs.clean + 8);
+    s.needs.joy = clamp(s.needs.joy + 8);
+    addBondRaw(s, 2);
+    addXpRaw(s, 6);
+    addCoinsRaw(4);
+    state.stats.hairBrushes = (Number(state.stats.hairBrushes) || 0) + 1;
+    bump('grooms');
+    const careGift = grantHotelCareBonusRaw(s);
+    Sfx.pop();
+    commit('brushHair', { spriteId: id, careGift: !!careGift });
+    return { ok: true, coins: 4, xp: 6, bond: 2, hygiene: { ...hyg }, careGift };
+  },
+
+  brushTeeth(id) {
+    const s = findSprite(id);
+    if (!s || s.stage === 'egg') return { ok: false, reason: 'missing' };
+    if (s.asleep) { s.asleep = false; s.sleepUntil = 0; }
+    const now = Date.now();
+    const cooldown = Math.max(0, 16000 - (now - (Number(s.lastTeethBrush) || 0)));
+    if (cooldown > 0) return { ok: true, cooled: true, cooldown };
+    s.lastTeethBrush = now;
+    const hyg = hygieneOf(s);
+    hyg.teeth = clamp(hyg.teeth + 46);
+    hyg.breath = clamp(hyg.breath + 18);
+    s.needs.clean = clamp(s.needs.clean + 7);
+    s.needs.joy = clamp(s.needs.joy + 6);
+    addBondRaw(s, 2);
+    addXpRaw(s, 6);
+    addCoinsRaw(4);
+    state.stats.teethBrushes = (Number(state.stats.teethBrushes) || 0) + 1;
+    bump('grooms');
+    const careGift = grantHotelCareBonusRaw(s);
+    Sfx.pop();
+    commit('brushTeeth', { spriteId: id, careGift: !!careGift });
+    return { ok: true, coins: 4, xp: 6, bond: 2, hygiene: { ...hyg }, careGift };
+  },
+
+  flossTeeth(id) {
+    const s = findSprite(id);
+    if (!s || s.stage === 'egg') return { ok: false, reason: 'missing' };
+    if (s.asleep) { s.asleep = false; s.sleepUntil = 0; }
+    const now = Date.now();
+    const cooldown = Math.max(0, 24000 - (now - (Number(s.lastFloss) || 0)));
+    if (cooldown > 0) return { ok: true, cooled: true, cooldown };
+    s.lastFloss = now;
+    const hyg = hygieneOf(s);
+    hyg.teeth = clamp(hyg.teeth + 20);
+    hyg.breath = clamp(hyg.breath + 6);
+    s.needs.clean = clamp(s.needs.clean + 6);
+    s.needs.joy = clamp(s.needs.joy + 3);
+    addBondRaw(s, 1.5);
+    addXpRaw(s, 5);
+    addCoinsRaw(3);
+    state.stats.teethBrushes = (Number(state.stats.teethBrushes) || 0) + 1;
+    bump('grooms');
+    const careGift = grantHotelCareBonusRaw(s);
+    Sfx.pop();
+    commit('floss', { spriteId: id, careGift: !!careGift });
+    return { ok: true, coins: 3, xp: 5, bond: 1.5, hygiene: { ...hyg }, careGift };
+  },
+
+  mouthwash(id, flavorKey = 'mint') {
+    const s = findSprite(id);
+    const flavor = typeof HOTEL_FLAVORS !== 'undefined' ? HOTEL_FLAVORS[flavorKey] : null;
+    if (!s || s.stage === 'egg' || !flavor) return { ok: false, reason: 'missing' };
+    if (s.asleep) { s.asleep = false; s.sleepUntil = 0; }
+    const now = Date.now();
+    const cooldown = Math.max(0, 30000 - (now - (Number(s.lastMouthwash) || 0)));
+    if (cooldown > 0) return { ok: true, cooled: true, cooldown };
+    s.lastMouthwash = now;
+    const hyg = hygieneOf(s);
+    hyg.breath = clamp(hyg.breath + 42 + (flavor.clean || 0));
+    hyg.teeth = clamp(hyg.teeth + 12);
+    s.needs.clean = clamp(s.needs.clean + 5 + (flavor.clean || 0));
+    s.needs.joy = clamp(s.needs.joy + 6 + (flavor.joy || 0));
+    s.needs.energy = clamp(s.needs.energy + (flavor.energy || 0));
+    addBondRaw(s, 1.5 + (flavor.bond || 0));
+    addXpRaw(s, 5);
+    addCoinsRaw(3);
+    state.stats.mouthwashes = (Number(state.stats.mouthwashes) || 0) + 1;
+    bump('grooms');
+    const careGift = grantHotelCareBonusRaw(s);
+    Sfx.bath();
+    commit('mouthwash', { spriteId: id, flavor: flavorKey, careGift: !!careGift });
+    return { ok: true, coins: 3, xp: 5, flavor, hygiene: { ...hyg }, careGift };
+  },
+
+  hotelCare(id, serviceKey) {
+    const s = findSprite(id);
+    const service = typeof HOTEL_SERVICES !== 'undefined' ? HOTEL_SERVICES[serviceKey] : null;
+    if (!s || s.stage === 'egg' || !service) return { ok: false, reason: 'missing' };
+    if (state.coins < service.price) return { ok: false, reason: 'coins', need: service.price - state.coins };
+    if (s.asleep) { s.asleep = false; s.sleepUntil = 0; }
+    addCoinsRaw(-service.price);
+    const hyg = hygieneOf(s);
+    const fx = service.effects || {};
+    if (fx.clean) s.needs.clean = clamp(s.needs.clean + fx.clean);
+    if (fx.joy) s.needs.joy = clamp(s.needs.joy + fx.joy);
+    if (fx.energy) s.needs.energy = clamp(s.needs.energy + fx.energy);
+    if (fx.hair) hyg.hair = clamp(hyg.hair + fx.hair);
+    if (fx.teeth) hyg.teeth = clamp(hyg.teeth + fx.teeth);
+    if (fx.breath) hyg.breath = clamp(hyg.breath + fx.breath);
+    if (fx.bond) addBondRaw(s, fx.bond);
+    if (fx.xp) addXpRaw(s, fx.xp);
+    state.stats.grooms = (Number(state.stats.grooms) || 0) + 1;
+    bump('grooms');
+    const careGift = grantHotelCareBonusRaw(s);
+    Sfx.win();
+    commit('hotelCare', { spriteId: id, service: serviceKey, careGift: !!careGift });
+    return { ok: true, service, coins: service.price, hygiene: { ...hyg }, careGift };
+  },
+
+  orderHotelFood(id, foodKey) {
+    const s = findSprite(id);
+    const food = FOODS[foodKey];
+    if (!s || s.stage === 'egg' || !food || food.cat !== 'hotel') return { ok: false, reason: 'missing' };
+    if (state.coins < food.price) return { ok: false, reason: 'coins', need: food.price - state.coins };
+    if (food.hunger > 0 && s.needs.hunger >= 97) return { ok: false, reason: 'full' };
+    if (s.asleep) { s.asleep = false; s.sleepUntil = 0; }
+    addCoinsRaw(-food.price);
+    addFoodRaw(foodKey, 1);
+    const fed = this.feedStock(id, foodKey);
+    if (!fed?.ok) return { ok: false, reason: fed?.reason || 'feed', refund: food.price };
+    const careGift = grantHotelCareBonusRaw(s);
+    commit('hotelOrder', { spriteId: id, foodKey, careGift: !!careGift });
+    return { ok: true, food, fed, careGift };
+  },
+
+  finishGroomGame({ score = 0, hair = 0, teeth = 0, perfect = 0 } = {}) {
+    const s = activeSprite();
+    if (!s || s.stage === 'egg') return { ok: false, reason: 'sprite' };
+    const points = Math.max(0, Math.floor(Number(score) || 0));
+    const coins = Math.min(180, 22 + points * 3);
+    const xp = 18 + Math.min(80, points * 2);
+    const bond = 6 + Math.min(6, Math.floor(Number(perfect) || 0));
+    const hyg = hygieneOf(s);
+    hyg.hair = clamp(hyg.hair + 18 + Math.min(24, Number(hair) || 0) * 3);
+    hyg.teeth = clamp(hyg.teeth + 18 + Math.min(24, Number(teeth) || 0) * 3);
+    hyg.breath = clamp(hyg.breath + 20);
+    s.needs.clean = clamp(s.needs.clean + 10);
+    s.needs.joy = clamp(s.needs.joy + 16);
+    addCoinsRaw(coins);
+    addXpRaw(s, xp);
+    addBondRaw(s, bond);
+    state.stats.grooms = (Number(state.stats.grooms) || 0) + 1;
+    bump('grooms');
+    const foodKey = grantHotelCareItemRaw('any');
+    const careGift = grantHotelCareBonusRaw(s);
+    Sfx.win();
+    commit('groomGame', { spriteId: s.id, score: points, foodKey, careGift: !!careGift });
+    return { ok: true, coins, xp, bond, foodKey, careGift, hygiene: { ...hyg } };
   },
 
   nap(id) {
@@ -3279,7 +3602,7 @@ const Actions = {
     const res = warmEggRaw(s, amount);
     if (!res.ok) {
       if (res.reason === 'cold') {
-        toast(`${BREEDS[s.breed]?.name || 'This egg'} only warms under the Chill Stone.`, '❄️');
+        toast(`${BREEDS[s.breed]?.name || 'This egg'} only warms under the Chill Stone or Frost Chill.`, '❄️');
         Sfx.error();
       }
       return { ok: false, reason: res.reason };
@@ -3519,7 +3842,8 @@ const Actions = {
     if (child2?.special) state.stats.specials = (state.stats.specials || 0) + 1;
     bump('merges');
     if (flight && flight.startedAt && waived) flight.waiverUsed = true;
-    Sfx.hatch();
+    if (!eggMerge && (child.shiny || child2?.shiny)) Sfx.shinyEgg();
+    else Sfx.hatch();
     commit('merge', { spriteId: child.id, twins: !!child2 });
     return { ok: true, child, child2, eggMerge, eggs: child2 ? [child, child2] : [child], cost };
   },
@@ -3546,7 +3870,7 @@ const Actions = {
     egg.hatch = FirstFlight.GIFT_EGG_HATCH;
     state.sprites.push(egg);
     flight.giftClaimed = true;
-    Sfx.win();
+    if (egg.shiny) Sfx.shinyEgg(); else Sfx.win();
     toast('Your gift egg is waiting in the Nest · tap to warm it', '🎁');
     commit('flightGift', { spriteId: egg.id, element: egg.element });
     return { ok: true, egg, element: egg.element };
@@ -3907,7 +4231,7 @@ const Actions = {
     addCoinsRaw(coins);
     state.weekendGift = { week, event: event.key, key };
     state.stats.weekendGifts = (state.stats.weekendGifts || 0) + 1;
-    Sfx.win();
+    if (egg.shiny) Sfx.shinyEgg(); else Sfx.win();
     commit('weekendGift', { event: event.key, element: key, coins });
     return { ok: true, event, egg, element: key, coins, week };
   },
@@ -3922,7 +4246,7 @@ const Actions = {
     state.sprites.push(egg);
     state.eggGift = { date: today, key };
     state.stats.dailyEggs = (state.stats.dailyEggs || 0) + 1;
-    Sfx.hatch();
+    if (egg.shiny) Sfx.shinyEgg(); else Sfx.hatch();
     commit('dailyEgg', { element: key, spriteId: egg.id });
     return { ok: true, egg, element: key };
   },
@@ -3945,7 +4269,7 @@ const Actions = {
     addSnackRaw(snack, 1);
     state.holidayGift = { date: today, holiday: holiday.key, key };
     state.stats.holidayGifts = (state.stats.holidayGifts || 0) + 1;
-    Sfx.win();
+    if (egg.shiny) Sfx.shinyEgg(); else Sfx.win();
     commit('holidayGift', { holiday: holiday.key, element: key, coins });
     return { ok: true, holiday, egg, element: key, coins, snack };
   },
@@ -4420,6 +4744,47 @@ const Actions = {
     if (!s) return;
     applySpriteName(s, name);
     commit('rename', { spriteId: id });
+  },
+
+  saveFramePreset(data = {}) {
+    const frame = state.theme.frame && typeof state.theme.frame === 'object' ? state.theme.frame : {};
+    const presets = normalizeFramePresets(frame.presets);
+    const name = String(data.name || '').trim().slice(0, 24);
+    if (!name) return { ok: false, reason: 'name' };
+    if (presets.some((preset) => preset.name.toLowerCase() === name.toLowerCase())) {
+      return { ok: false, reason: 'duplicate' };
+    }
+    if (presets.length >= FRAME_PRESET_LIMIT) return { ok: false, reason: 'limit' };
+    const preset = normalizeFramePreset({ ...data, id: uid('frame'), name, createdAt: Date.now() });
+    state.theme = { ...state.theme, frame: { ...frame, presets: [preset, ...presets] } };
+    commit('framePreset', { id: preset.id });
+    return { ok: true, preset, presets: state.theme.frame.presets };
+  },
+
+  renameFramePreset(id, name) {
+    const frame = state.theme.frame && typeof state.theme.frame === 'object' ? state.theme.frame : {};
+    const presets = normalizeFramePresets(frame.presets);
+    const clean = String(name || '').trim().slice(0, 24);
+    if (!clean) return { ok: false, reason: 'name' };
+    const target = presets.find((preset) => preset.id === id);
+    if (!target) return { ok: false, reason: 'missing' };
+    if (presets.some((preset) => preset.id !== id && preset.name.toLowerCase() === clean.toLowerCase())) {
+      return { ok: false, reason: 'duplicate' };
+    }
+    const renamed = presets.map((preset) => (preset.id === id ? { ...preset, name: clean } : preset));
+    state.theme = { ...state.theme, frame: { ...frame, presets: renamed } };
+    commit('framePreset', { id, action: 'rename' });
+    return { ok: true, preset: renamed.find((preset) => preset.id === id), presets: renamed };
+  },
+
+  deleteFramePreset(id) {
+    const frame = state.theme.frame && typeof state.theme.frame === 'object' ? state.theme.frame : {};
+    const presets = normalizeFramePresets(frame.presets);
+    const remaining = presets.filter((preset) => preset.id !== id);
+    if (remaining.length === presets.length) return { ok: false, reason: 'missing' };
+    state.theme = { ...state.theme, frame: { ...frame, presets: remaining } };
+    commit('framePreset', { id });
+    return { ok: true, presets: remaining };
   },
 
   setTheme(patch) {
@@ -5269,6 +5634,7 @@ function tick(force = false) {
   const healed = [];
   state.sprites.forEach((s) => {
     if (s.stage === 'egg' || s.retired) return;
+    const hyg = hygieneOf(s);
     if (s.atHome) {
       /* A sprite sent home grazes, relaxes, recovers every need, sleeps long,
          and tucks a few coins away while the keeper is busy. */
@@ -5277,6 +5643,9 @@ function tick(force = false) {
       s.needs.energy = clamp(s.needs.energy + (s.asleep ? 4.5 : 2.2) * min * boost);
       s.needs.joy = clamp(s.needs.joy + 2.8 * min * boost);
       s.needs.clean = clamp(s.needs.clean + 1.4 * min * boost);
+      hyg.hair = clamp(hyg.hair + 0.08 * min * boost);
+      hyg.teeth = clamp(hyg.teeth + 0.06 * min * boost);
+      hyg.breath = clamp(hyg.breath + 0.05 * min * boost);
       s.bond = clamp(s.bond + 0.06 * min);
       const coinCap = typeof homeCoinCap === 'function' ? homeCoinCap() : 320;
       const coinBoost = typeof homeCoinRateMult === 'function' ? homeCoinRateMult() : 1;
@@ -5313,8 +5682,25 @@ function tick(force = false) {
     s.needs.energy = clamp(s.needs.energy - 0.3 * min * (breed.energyMod || 1) * (fx.energyDecay || 1) * wx.energy * globalDecay * comfort);
     s.needs.joy = clamp(s.needs.joy - 0.38 * min * (breed.joyMod || 1) * (fx.joyDecay || 1) * wx.joy * globalDecay * comfort);
     s.needs.clean = clamp(s.needs.clean - 0.2 * min * (breed.cleanMod || 1) * (fx.cleanDecay || 1) * wx.clean * globalDecay * comfort);
-    /* Colds are part of the same sim: neglect for a while can make a sprite
-       ill, and a sick sprite's fever climbs down with medicine or rest. */
+    hyg.hair = clamp(hyg.hair - 0.055 * min * globalDecay);
+    hyg.teeth = clamp(hyg.teeth - 0.085 * min * globalDecay);
+    hyg.breath = clamp(hyg.breath - 0.12 * min * globalDecay);
+    /* Weather is its own exposure: a worn-down sprite outside in harsh air can
+       pick something up even before neglect would. At-home sprites return above
+       and never collect it. */
+    const weatherNow = typeof currentWeather === 'function' ? currentWeather() : null;
+    const weatherIllness = typeof Sickness !== 'undefined' && typeof Sickness.weatherCheck === 'function'
+      ? Sickness.weatherCheck(s, weatherNow, min)
+      : null;
+    if (weatherIllness) {
+      const info = typeof ILLNESSES !== 'undefined' ? ILLNESSES[weatherIllness.key] : null;
+      const weatherName = weatherNow && typeof weatherNow.name === 'string' ? weatherNow.name.toLowerCase() : 'the weather';
+      toast(`${displayName(s)} caught ${info ? `${info.icon} ${info.name}` : 'a chill'} from ${weatherName}.`, info ? info.icon : '🌦️');
+      changed = true;
+    }
+    /* Colds and other illnesses are part of the same sim: neglect for a while
+       can make a sprite ill, and a sick sprite's fever climbs down with medicine
+       or rest. */
     if (typeof Sickness !== 'undefined' && Sickness.tick(s, min)) healed.push(s.id);
     const avg = (s.needs.hunger + s.needs.energy + s.needs.joy + s.needs.clean) / 4;
     if (avg < 30) s.bond = clamp(s.bond - 0.04 * min);

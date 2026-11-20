@@ -406,10 +406,10 @@ const TOUR_EXTRA_STEPS = [
   {
     key: 'pufffamilies', icon: '🫧', kicker: 'PUFF FAMILIES',
     title: 'One tap, a whole family look',
-    text: 'Puff families are round-bodied breeds with their own fur, temperament and favorite food. Studio now has one-tap presets: choose a family and the round body, breed, fur style and dye are applied together. Frozen puffs only warm under the Chill Stone, and the Nest can also switch its heat off. Fire demon puffs and frost angel puffs are friendly, colourful and love company.',
+    text: 'Puff families are round-bodied breeds with their own fur, temperament and favorite food. Studio now has one-tap presets: choose a family and the round body, breed, fur style and dye are applied together. Frozen puffs only warm under a cooling mode (Chill Stone or Frost Chill), and the Nest can also switch its heat off. Fire demon puffs and frost angel puffs are friendly, colourful and love company.',
     points: [
       'Presets sit above the body shape picker in Studio, and every slider stays editable afterwards.',
-      'Frozen puff eggs only warm under the Chill Stone. Heat off is a free Nest button for any egg.',
+      'Frozen puff eggs need the Chill Stone or Frost Chill. Heat off is a free Nest button for any egg.',
       'Every breed has its own favorite food, likes, dislikes and behavior. The favorite food gives extra Joy and bond.',
       'The Gene Lab is free, and every formed dragon type from the Dragon Nest is kept in Collection permanently.',
     ],
@@ -460,6 +460,149 @@ TOUR_STEPS.push({
   tip: 'Press “Start the tutorial” to open First Flight. You can reopen it from the Hollow card at any time.',
   action: 'tutorial',
 });
+
+/* The induction tour covers the main loop; these cards close the remaining
+   gaps so a curious player can find every system from one place. They are
+   grouped into the chapters below after every step has been collected. */
+const TOUR_TOPIC_STEPS = [
+  {
+    key: 'summon', icon: '🌟', kicker: 'MULTI-SUMMON',
+    title: 'Bring down a sky of eggs',
+    text: 'The Nest’s Multi-summon button opens the summoning banners. 1× Starfall is a single pull; 10×, 25×, 50× and 100× bring larger batches with higher rarity floors. Event banners rotate in with their own families, worlds or guaranteed tiers, and every banner shows its price, generation and mutation chance before you spend.',
+    points: [
+      'The rarest reveal lands last. A Creator or Celestial hit pauses the sequence so you can see it.',
+      'Pity builds in the save, so a dry streak keeps counting toward the next jackpot even when the banner changes.',
+      'Summoned eggs go straight to the Nest. Warm and hatch them like any other egg.',
+      'Read the banner details first: a higher tier costs more, but guarantees a better floor.',
+    ],
+    tip: 'Multi-summon is optional. A single Starfall is the cheapest way to meet a new species.',
+  },
+  {
+    key: 'hotel', icon: '🏨', kicker: 'PUFFLE HOTEL & GROOMING',
+    title: 'A spa day for every guest',
+    text: 'The Puffle Hotel is a separate lobby and spa. Open it from the 🏨 Puffle Hotel chip in the care dock or the hotel button in Home. Choose any grown guest, then use the Hair Salon, Tooth Spa, Floss & Polish, Mouthwash Bar, Bubble Bath, spa services or room service. Hair, Teeth and Breath each have their own meter.',
+    points: [
+      'The care dock also has Brush Hair, Brush Teeth, Floss, Mouthwash and the Spa Game, so quick grooming is always one tap away.',
+      'Room service serves hotel-only meals, drinks and treats. Fluff & Dry, Pawdicure and the other spa services cost coins.',
+      'Every hotel care moment fills a care-token track. Every third moment pays coins, XP and a hotel meal.',
+      'Brush & Bliss is the hotel spa minigame: polish hair and teeth, earn a care bonus, and bring home a hotel treat or drink.',
+    ],
+    tip: 'The lobby, guest switching and meter checks are free. Grooming also keeps a sprite looking and feeling their best.',
+  },
+  {
+    key: 'wardrobe', icon: '👗', kicker: 'WARDROBE & PHOTO MODE',
+    title: 'Dress up, mix sets and take a portrait',
+    text: 'The Wardrobe of Hollow Styles opens from Studio or a sprite’s wardrobe button. Its tabs cover Outfits, Puffle looks, Mix, Dye, Photo and saved Looks. Seasonal tabs hold matching Sprite and Puffle sets, and every set can be worn as a full look or split into individual pieces.',
+    points: [
+      'Outfits: browse seasonal sets, preview every piece and wear a complete look in one tap.',
+      'Mix: combine a Sprite set with a Puffle set, then edit the individual pieces until the pair matches.',
+      'Dye: choose set colours, special dyes and effects. Photo: pick a pose, filter, time, backdrop and weather, then save the portrait.',
+      'Looks: save complete outfits and reload them later. Custom clothes from Studio live beside the built-in sets.',
+    ],
+    tip: 'Everything here is cosmetic. Wardrobe choices never change XP, rarity, bond or battle stats.',
+  },
+  {
+    key: 'frame', icon: '🖼️', kicker: 'FRAME STUDIO',
+    title: 'Give every screen a moving frame',
+    text: 'Studio’s Frame studio colours the animated rim around the app, the Hollow stage and every clickable control. Daily auto follows the weekday and time; Custom colours gives you First, Second and Glow pickers. Entry, Loading and Menu frames each choose their own Sweep, Glow, Pulse or Still motion.',
+    points: [
+      'The preview strip shows the Entry, Loading and Menu frames before you commit, and Daily colours resets the palette.',
+      'Custom colours apply across buttons, cards, chips, the stage and the app edge. The three frame colours travel around each rim.',
+      'Motion is separate for each frame kind. Still keeps the colours but stops the movement; the accessibility motion setting can calm the rest of the app.',
+      'Frame styling is cosmetic. It never changes a sprite’s stats, a pull, a hatch or a save.',
+    ],
+    tip: 'Start with Daily auto, then switch to Custom colours when you want a palette that matches your Hollow theme.',
+  },
+  {
+    key: 'settings', icon: '⚙️', kicker: 'SETTINGS, SAVES & ACCESSIBILITY',
+    title: 'Tune the Hollow and keep it safe',
+    text: 'Studio is also the settings room. Scroll below the paint tools for sound, music, weather and summon volumes, voice choice, language, closed captions and motion. Lower down are the save tools: Hollow slots, save backup and restore, New phone handoff, Hollow Health and support diagnostics.',
+    points: [
+      'Language changes the navigation, settings, captions and tour. Closed captions describe sounds and spoken lines.',
+      'Sound, music, weather and summon volumes are separate, and the voice picker changes the tour narrator.',
+      'Hollow slots keep separate saves. Save backup & restore exports a code or file, and New phone handoff moves a Hollow to another device.',
+      'Hollow Health checks saves, support diagnostics exports a report, and Start a brand-new Hollow resets sprites, eggs and streaks while keeping your coins.',
+    ],
+    tip: 'Open Studio from the top bar and scroll to the bottom. The tutorial handbook sits beside the tour replay button.',
+  },
+];
+TOUR_STEPS.push(...TOUR_TOPIC_STEPS);
+
+/* Chapters are the table of contents for the whole tutorial. They are ordered
+   here, then the step array is rebuilt in chapter order so Next flows cleanly
+   from Home to First Flight instead of following the order features shipped. */
+const TOUR_CHAPTERS = [
+  {
+    key: 'start', icon: '🌱', label: 'Start here',
+    desc: 'Home base, the care dock, fetch games, grooming and the Puffle Hotel.',
+    keys: ['hollow', 'care', 'dock', 'hotel'],
+  },
+  {
+    key: 'grow', icon: '🥚', label: 'Grow the Hollow',
+    desc: 'Hatch, summon, merge, evolve and fill the collection.',
+    keys: ['nest', 'summon', 'growth', 'collection', 'newcollections', 'forms', 'live'],
+  },
+  {
+    key: 'explore', icon: '🎮', label: 'Explore & play',
+    desc: 'Trails, games, arcade challenges, duels, biomes and district quests.',
+    keys: ['biomes', 'games', 'arcade', 'minigames', 'duels', 'paths', 'status', 'districts', 'today'],
+  },
+  {
+    key: 'discover', icon: '🔐', label: 'Discover',
+    desc: 'Legends, secrets, favorites, the Codex and every screen size.',
+    keys: ['heroes', 'fortnite', 'secrets', 'favorites', 'screen'],
+  },
+  {
+    key: 'make', icon: '🎨', label: 'Make it yours',
+    desc: 'Rooms, wardrobes, Puff families, Studio and rarity sound cues.',
+    keys: ['homeview', 'wardrobe', 'frame', 'pufffamilies', 'studio', 'cues'],
+  },
+  {
+    key: 'daily', icon: '📅', label: 'Daily & safe',
+    desc: 'Wheel, clinic, coin bank, saves, settings and First Flight.',
+    keys: ['dailyextras', 'settings', 'ready', 'tutorial'],
+  },
+];
+
+function tourStepIndex(key) {
+  return TOUR_STEPS.findIndex((step) => step.key === key);
+}
+
+function tourChapterEntries(chapter) {
+  return (chapter ? chapter.keys : [])
+    .map((key) => {
+      const index = tourStepIndex(key);
+      return index >= 0 ? { index, step: TOUR_STEPS[index] } : null;
+    })
+    .filter(Boolean);
+}
+
+function tourChapterStart(chapter) {
+  const entries = tourChapterEntries(chapter);
+  return entries.length ? entries[0].index : 0;
+}
+
+function tourChapterFor(key) {
+  return TOUR_CHAPTERS.find((chapter) => chapter.keys.includes(key)) || TOUR_CHAPTERS[TOUR_CHAPTERS.length - 1];
+}
+
+(function orderTourByChapter() {
+  const byKey = new Map(TOUR_STEPS.map((step) => [step.key, step]));
+  const ordered = [];
+  TOUR_CHAPTERS.forEach((chapter) => chapter.keys.forEach((key) => {
+    const step = byKey.get(key);
+    if (!step) return;
+    ordered.push(step);
+    byKey.delete(key);
+  }));
+  TOUR_STEPS.forEach((step) => {
+    if (byKey.has(step.key)) {
+      ordered.push(step);
+      byKey.delete(step.key);
+    }
+  });
+  TOUR_STEPS.splice(0, TOUR_STEPS.length, ...ordered);
+})();
 
 function tourSentenceParts(text) {
   return (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text])
@@ -534,9 +677,12 @@ function tourSavedProgress() {
   return { step, total, resume: step > 0 };
 }
 
-function startTour({ fromStudio = false, restart = false } = {}) {
+function startTour({ fromStudio = false, restart = false, startAt = null } = {}) {
   const saved = tourSavedProgress();
-  let index = !restart && saved.resume ? saved.step : 0;
+  const requested = startAt != null && Number.isFinite(Number(startAt)) ? Math.floor(Number(startAt)) : null;
+  let index = requested != null
+    ? Math.max(0, Math.min(requested, TOUR_STEPS.length - 1))
+    : (!restart && saved.resume ? saved.step : 0);
   let settled = false;
   let speaking = false;
   let voiceWanted = typeof Voice !== 'undefined' && Voice.enabled();
@@ -641,6 +787,8 @@ function startTour({ fromStudio = false, restart = false } = {}) {
   function paint() {
     stopSpeech();
     const step = tourStepText(TOUR_STEPS[index]);
+    const chapter = tourChapterFor(TOUR_STEPS[index].key);
+    const chapterEntries = tourChapterEntries(chapter);
     const last = index === TOUR_STEPS.length - 1;
     const sentences = tourSentenceParts(step.text);
     body.innerHTML = `<div class="tour-card">
@@ -648,6 +796,9 @@ function startTour({ fromStudio = false, restart = false } = {}) {
         <span class="tour-icon">${step.icon}</span>
         <span class="tour-kicker">${step.kicker}</span>
         <span class="tour-count">${index + 1} / ${TOUR_STEPS.length}</span>
+      </div>
+      <div class="tour-chapters" role="group" aria-label="Tutorial chapters">
+        ${TOUR_CHAPTERS.map((entry) => `<button class="chip tour-chapter ${entry.key === chapter.key ? 'on' : ''}" type="button" data-tour-chapter="${entry.key}" aria-pressed="${entry.key === chapter.key}" title="${entry.desc}">${entry.icon} ${entry.label}</button>`).join('')}
       </div>
       <div class="tour-langs" role="group" aria-label="Tour language">
         <span>🌐 ${t('settings.language')}</span>
@@ -662,7 +813,7 @@ function startTour({ fromStudio = false, restart = false } = {}) {
         <button class="btn btn-soft btn-sm" type="button" data-tour-voice aria-pressed="false">${t('tour.read')}</button>
         <span class="tour-voice-note" data-tour-voice-note></span>
       </div>
-      <div class="tour-dots">${TOUR_STEPS.map((_, i) => `<i class="${i === index ? 'on' : i < index ? 'done' : ''}"></i>`).join('')}</div>
+      <div class="tour-dots" aria-label="${chapter.label} progress">${chapterEntries.map(({ index: dotIndex, step: dotStep }) => `<i class="${dotIndex === index ? 'on' : dotIndex < index ? 'done' : ''}" title="${dotStep.title}"></i>`).join('')}</div>
       <div class="tour-actions">
         <button class="btn btn-ghost btn-sm" data-tour-skip>${last ? t('tour.close') : t('tour.skip')}</button>
         <div class="row" style="gap:8px">
@@ -673,6 +824,17 @@ function startTour({ fromStudio = false, restart = false } = {}) {
       ${step.key === 'ready' ? `<p class="tiny muted" style="text-align:center;margin-top:10px">${t('tour.firstSecret')}</p>` : ''}
     </div>`;
     updateVoiceButton();
+    body.querySelectorAll('[data-tour-chapter]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const nextChapter = TOUR_CHAPTERS.find((entry) => entry.key === button.dataset.tourChapter);
+        if (!nextChapter) return;
+        Sfx.click();
+        stopSpeech();
+        index = tourChapterStart(nextChapter);
+        rememberStep();
+        paint();
+      });
+    });
     body.querySelectorAll('[data-tour-lang]').forEach((button) => {
       button.addEventListener('click', () => {
         Actions.setTheme({ language: button.dataset.tourLang });
@@ -729,4 +891,70 @@ function startTour({ fromStudio = false, restart = false } = {}) {
   rememberStep();
   paint();
   return { close };
+}
+
+/* The handbook is the browse-from-anywhere version of the same tour. It does
+   not replace the induction sequence: each chapter opens the tour at its first
+   card, and First Flight remains the practical chapter at the end. */
+function openTourHandbook() {
+  const saved = tourSavedProgress();
+  const chapters = TOUR_CHAPTERS.map((chapter) => {
+    const entries = tourChapterEntries(chapter);
+    const start = tourChapterStart(chapter);
+    return `<button class="rowcard tour-hub-row" type="button" data-tour-open-chapter="${chapter.key}">
+      <span class="th-icon">${chapter.icon}</span>
+      <span class="th-copy"><b>${chapter.label}</b><small>${chapter.desc}</small><small>${entries.length} step${entries.length === 1 ? '' : 's'} · starts at step ${start + 1}</small></span>
+      <span class="th-go">${t('tour.openChapter')} →</span>
+    </button>`;
+  }).join('');
+  const finishedTour = !!(typeof state !== 'undefined' && state.seen && state.seen.tour);
+  const body = `<div class="tour-hub">
+    <div class="card tour-hub-head">
+      <div class="between"><b>🧭 ${t('tour.handbook')}</b><span class="chip">${saved.step + 1}/${saved.total}</span></div>
+      <p class="tiny muted" style="margin:7px 0 10px;line-height:1.5">${saved.resume ? `Paused at step ${saved.step + 1}. Resume where you left off, or open a chapter below.` : 'Start at the beginning, or jump straight to the chapter you need.'} Every chapter uses the same narrated induction cards.</p>
+      <div class="row" style="gap:7px;flex-wrap:wrap">
+        <button class="btn btn-primary btn-sm" type="button" data-tour-hub-resume>${saved.resume ? t('tour.resume') : t('tour.start')}</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-tour-hub-restart>${t('tour.restartAll')}</button>
+      </div>
+    </div>
+    ${chapters}
+    <div class="card tour-hub-head">
+      <div class="between"><b>🕊️ ${t('tour.flightCard')}</b><span class="chip">${finishedTour ? 'ready' : 'after the tour'}</span></div>
+      <p class="tiny muted" style="margin:7px 0 10px;line-height:1.5">${t('tour.flightNote')}</p>
+      <button class="btn btn-soft btn-block btn-sm" type="button" data-tour-hub-flight ${finishedTour ? '' : 'disabled'}>${finishedTour ? t('tour.flightOpen') : t('tour.flightLocked')}</button>
+    </div>
+  </div>`;
+  return openSheet({
+    key: 'tour-handbook',
+    title: `📖 ${t('tour.handbook')}`,
+    sub: t('tour.handbookSub'),
+    body,
+    onMount: (root, close) => {
+      const leave = (fn) => {
+        if (typeof Sfx !== 'undefined') Sfx.click();
+        close();
+        setTimeout(fn, 160);
+      };
+      root.querySelector('[data-tour-hub-resume]')?.addEventListener('click', () => {
+        leave(() => startTour({ fromStudio: true }));
+      });
+      root.querySelector('[data-tour-hub-restart]')?.addEventListener('click', () => {
+        leave(() => startTour({ fromStudio: true, restart: true }));
+      });
+      root.querySelectorAll('[data-tour-open-chapter]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const chapter = TOUR_CHAPTERS.find((entry) => entry.key === button.dataset.tourOpenChapter);
+          if (!chapter) return;
+          leave(() => startTour({ fromStudio: true, startAt: tourChapterStart(chapter) }));
+        });
+      });
+      root.querySelector('[data-tour-hub-flight]')?.addEventListener('click', () => {
+        if (!finishedTour) return;
+        leave(() => {
+          if (typeof openFlightSheet === 'function') openFlightSheet({ guide: true });
+          else startTour({ fromStudio: true, startAt: tourStepIndex('tutorial') });
+        });
+      });
+    },
+  });
 }

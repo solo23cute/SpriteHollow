@@ -9,9 +9,11 @@
 
 .sh-title {
   --shv-bg: #0b1020;
+  --shv-bg2: #151b31;
   --shv-crystal: #7c5cff;
   --shv-glow: #5ce1e6;
   --shv-text: #f8faff;
+  --shv-muted: #a49ec4;
   position: fixed;
   inset: 0;
   z-index: 9000;
@@ -20,17 +22,28 @@
   overflow: hidden;
   color: var(--shv-text);
   background:
-    radial-gradient(120% 80% at 50% -10%, rgba(124, 92, 255, .34), transparent 62%),
-    radial-gradient(90% 60% at 50% 108%, rgba(92, 225, 230, .22), transparent 66%),
-    radial-gradient(60% 45% at 82% 18%, rgba(255, 209, 102, .12), transparent 70%),
+    radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--shv-crystal) 34%, transparent), transparent 62%),
+    radial-gradient(90% 60% at 50% 108%, color-mix(in srgb, var(--shv-glow) 22%, transparent), transparent 66%),
+    radial-gradient(60% 45% at 82% 18%, color-mix(in srgb, var(--shv-bg2) 55%, transparent), transparent 70%),
     var(--shv-bg);
-  font-family: "Trebuchet MS", Verdana, system-ui, -apple-system, sans-serif;
+  font-family: var(--shv-font, "Trebuchet MS", Verdana, system-ui, -apple-system, sans-serif);
   /* This screen brings its own motion; the legacy .boot-screen fade is not it. */
   animation: none;
   opacity: 1;
   transition: opacity .42s ease, transform .42s ease;
 }
 .sh-title.is-leaving { opacity: 0; transform: scale(1.02); pointer-events: none; }
+
+/* The chosen loader pattern joins the scene instead of replacing its stars. */
+.sh-title__loader {
+  position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  mix-blend-mode: screen;
+}
+.sh-title__loader > * { animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) {
+  .sh-title__loader > * { animation: none !important; }
+}
+.reduce-motion .sh-title__loader > * { animation: none !important; }
 
 /* ---------- daily entry frame ---------- */
 /* The frame is painted by both entry screens. Its colours come from the
@@ -59,20 +72,20 @@
   bottom: calc(84px + var(--safe-b));
   left: calc(8px + var(--safe-l));
   z-index: 11;
-  opacity: .72;
+  opacity: calc(.72 * var(--sh-frame-intensity, 1));
 }
 .app-dayframe.is-entering { animation: app-dayframe-in .55s ease-out both; }
 @keyframes app-dayframe-in {
   /* Never start fully transparent: a backgrounded tab pauses CSS animations,
      and the frame should still be there the moment the player looks back. */
-  from { opacity: .42; transform: scale(.99); }
-  to { opacity: .72; transform: none; }
+  from { opacity: calc(.42 * var(--sh-frame-intensity, 1)); transform: scale(.99); }
+  to { opacity: calc(.72 * var(--sh-frame-intensity, 1)); transform: none; }
 }
 
 .sh-dayframe__edge {
   position: absolute;
   display: block;
-  opacity: .7;
+  opacity: calc(.7 * var(--sh-frame-intensity, 1));
   filter: drop-shadow(0 0 7px var(--sh-frame-c, #5ce1e6));
   animation: sh-dayframe-breathe 5.6s ease-in-out infinite;
 }
@@ -117,15 +130,15 @@
 .sh-dayframe[data-frame-motion="breathe"] .sh-dayframe__edge::after { display: none; }
 .sh-dayframe[data-frame-motion="pulse"] .sh-dayframe__edge { animation: sh-dayframe-pulse 2.2s ease-in-out infinite; }
 .sh-dayframe[data-frame-motion="pulse"] .sh-dayframe__edge::after { animation-duration: 2.2s; }
-.sh-dayframe[data-frame-motion="still"] .sh-dayframe__edge { animation: none; opacity: .72; }
+.sh-dayframe[data-frame-motion="still"] .sh-dayframe__edge { animation: none; opacity: calc(.72 * var(--sh-frame-intensity, 1)); }
 .sh-dayframe[data-frame-motion="still"] .sh-dayframe__edge::after { display: none; }
 @keyframes sh-dayframe-pulse {
-  0%, 100% { opacity: .34; filter: drop-shadow(0 0 3px var(--sh-frame-b, #5ce1e6)); }
-  50% { opacity: 1; filter: drop-shadow(0 0 13px var(--sh-frame-c, #5ce1e6)); }
+  0%, 100% { opacity: calc(.34 * var(--sh-frame-intensity, 1)); filter: drop-shadow(0 0 3px var(--sh-frame-b, #5ce1e6)); }
+  50% { opacity: var(--sh-frame-intensity, 1); filter: drop-shadow(0 0 13px var(--sh-frame-c, #5ce1e6)); }
 }
 @keyframes sh-dayframe-breathe {
-  0%, 100% { opacity: .45; }
-  50% { opacity: .9; }
+  0%, 100% { opacity: calc(.45 * var(--sh-frame-intensity, 1)); }
+  50% { opacity: calc(.9 * var(--sh-frame-intensity, 1)); }
 }
 @keyframes sh-dayframe-sweep-x {
   from { transform: translateX(-140%); }
@@ -496,18 +509,18 @@
 .sh-title__title {
   margin: 0; font-size: clamp(30px, 9vw, 46px); line-height: 1.02;
   letter-spacing: .015em; font-weight: 800;
-  background: linear-gradient(180deg, #f8faff 12%, #bff6fb 48%, #7c5cff 100%);
+  background: linear-gradient(180deg, var(--shv-text) 12%, color-mix(in srgb, var(--shv-glow) 55%, #ffffff) 48%, var(--shv-crystal) 100%);
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 6px 22px rgba(92, 225, 230, .35));
+  filter: drop-shadow(0 6px 22px color-mix(in srgb, var(--shv-glow) 35%, transparent));
 }
 .sh-title__title em { font-style: normal; color: transparent;
-  background: linear-gradient(180deg, #ffe6a8, #ffd166 70%, #ff9f43);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--shv-glow) 55%, #ffffff), var(--shv-glow) 70%, var(--shv-crystal));
   -webkit-background-clip: text; background-clip: text; }
 
 .sh-title__tag {
   margin: -6px 0 4px; font-size: 12.5px; letter-spacing: .19em;
-  text-transform: uppercase; color: rgba(248, 250, 255, .62);
+  text-transform: uppercase; color: color-mix(in srgb, var(--shv-text) 62%, transparent);
 }
 
 /* nav preview: real icons from the Void Crystal sheet */
@@ -515,9 +528,9 @@
 .sh-title__nav span {
   display: grid; place-items: center;
   width: 44px; height: 44px; border-radius: 13px;
-  background: linear-gradient(180deg, rgba(21, 27, 49, .95), rgba(11, 16, 32, .95));
-  border: 1px solid rgba(92, 225, 230, .28);
-  box-shadow: inset 0 1px 0 rgba(248, 250, 255, .08), 0 8px 18px rgba(4, 6, 16, .5);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--shv-bg2) 95%, transparent), color-mix(in srgb, var(--shv-bg) 95%, transparent));
+  border: 1px solid color-mix(in srgb, var(--shv-glow) 28%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--shv-text) 8%, transparent), 0 8px 18px rgba(4, 6, 16, .5);
 }
 .sh-title__nav svg { width: 26px; height: 26px; display: block; }
 
@@ -530,17 +543,62 @@
   --act-halo: rgba(92, 225, 230, .3);
 }
 
+/* First run: the loading screen and the starter picker are one page. The row
+   preview and the activity pills would crowd the eggs, so the picker replaces
+   them. Choosing an egg is the only action; there is no extra Play gate. */
+.sh-title.has-intro .sh-title__nav,
+.sh-title.has-intro .sh-title__acts,
+.sh-title.has-intro .sh-title__btn { display: none; }
+.sh-title.has-intro .sh-title__inner {
+  overflow-y: auto; scrollbar-width: none;
+}
+.sh-title.has-intro .sh-title__inner::-webkit-scrollbar { display: none; }
+.sh-title__intro {
+  order: 5;
+  width: 100%;
+  margin-top: auto;
+  display: grid;
+  gap: 9px;
+}
+.sh-title__intro[hidden] { display: none; }
+.sh-title__intro .intro-pickhead {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; text-align: left;
+}
+.sh-title__intro .intro-pickhead .eyebrow { margin: 0; text-align: left; }
+.sh-title__intro .intro-picks {
+  margin-top: 0; padding-top: 0; gap: 8px;
+}
+.sh-title__intro .intro-pick {
+  padding: 7px 6px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--shv-bg2) 78%, transparent);
+  border-color: color-mix(in srgb, var(--shv-glow) 26%, transparent);
+}
+.sh-title__intro .intro-pick svg { width: 56px; height: 56px; }
+.sh-title__intro .intro-pick b { font-size: 10.5px; }
+.sh-title__intro .intro-pick span { font-size: 8.5px; }
+.sh-title__intro .intro-pick.is-selected {
+  border-color: var(--shv-glow, #5ce1e6);
+  background: color-mix(in srgb, var(--shv-glow) 16%, var(--shv-bg2));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--shv-glow) 40%, transparent), 0 8px 20px color-mix(in srgb, var(--shv-glow) 16%, transparent);
+  transform: translateY(-2px);
+}
+.sh-title__intro [data-intro-restore] {
+  margin-top: 0; padding: 10px 12px; font-size: 12px;
+}
+
 .sh-title__line {
   min-height: 1.2em; font-size: 12.5px; letter-spacing: .06em;
-  color: rgba(248, 250, 255, .72);
+  color: color-mix(in srgb, var(--shv-text) 72%, transparent);
 }
 /* What the keeper does once the Hollow opens, named the way the game's own
    tasks name it. It shares the bottom band with the loading copy, well clear
    of the icon row, and clears with the copy at readiness. */
 .sh-title__do {
   min-height: 1.2em; font-size: 11.5px; letter-spacing: .04em;
-  color: rgba(255, 246, 201, .8);
-  text-shadow: 0 0 12px rgba(92, 225, 230, .35);
+  color: color-mix(in srgb, var(--shv-glow) 72%, var(--shv-text));
+  text-shadow: 0 0 12px color-mix(in srgb, var(--shv-glow) 35%, transparent);
 }
 .sh-title__do span { display: inline-block; }
 .sh-title__do span.is-swap { animation: sh-title-do-swap .42s ease-out; }
@@ -552,21 +610,23 @@
 .sh-title__btn {
   width: 100%; appearance: none; cursor: pointer;
   padding: 13px 16px; border-radius: 14px;
-  font: 800 14px/1 "Trebuchet MS", Verdana, sans-serif; letter-spacing: .06em;
-  color: #0b1020; border: 1px solid rgba(92, 225, 230, .7);
-  background: linear-gradient(180deg, #a9f4f8, var(--shv-glow, #5ce1e6) 58%, var(--shv-crystal, #7c5cff));
-  box-shadow: 0 10px 24px rgba(92, 225, 230, .28), inset 0 1px 0 rgba(248, 250, 255, .7);
+  font-family: var(--shv-font, "Trebuchet MS", Verdana, sans-serif);
+  font-size: 14px; line-height: 1; font-weight: 800; letter-spacing: .06em;
+  color: var(--shv-bg, #0b1020);
+  border: 1px solid color-mix(in srgb, var(--shv-glow) 70%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--shv-glow) 55%, #ffffff), var(--shv-glow, #5ce1e6) 58%, var(--shv-crystal, #7c5cff));
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--shv-glow) 28%, transparent), inset 0 1px 0 color-mix(in srgb, var(--shv-text) 70%, transparent);
   transition: transform .16s ease, filter .16s ease;
 }
 .sh-title__btn:hover { filter: brightness(1.06); }
 .sh-title__btn:active { transform: translateY(1px) scale(.995); }
-.sh-title__btn:focus-visible { outline: 2px solid #5ce1e6; outline-offset: 3px; }
+.sh-title__btn:focus-visible { outline: 2px solid var(--shv-glow, #5ce1e6); outline-offset: 3px; }
 .sh-title__btn[disabled] { opacity: .45; cursor: default; }
 
 /* The build tag sits in the logo band, clear of Play and the loading copy. */
 .sh-title__version {
   position: absolute; right: 14px; top: calc(10px + env(safe-area-inset-top));
-  font-size: 10.5px; letter-spacing: .14em; color: rgba(248, 250, 255, .35);
+  font-size: 10.5px; letter-spacing: .14em; color: color-mix(in srgb, var(--shv-text) 35%, transparent);
 }
 
 /* A player-supplied Studio backdrop takes priority over the crystal scene. */
@@ -590,6 +650,20 @@
 
 /* The build tag sits in the logo band; under 340px the title reaches it. */
 @media (max-width: 340px) { .sh-title__version { display: none; } }
+
+/* A short landscape window cannot hold the logo cluster and a 2×2 egg grid.
+   Four compact columns keep the picker above the fold. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .sh-title.has-intro .sh-title__crest { width: 82px; }
+  .sh-title.has-intro .sh-title__title { font-size: 30px; }
+  .sh-title__intro .intro-picks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sh-title__intro .intro-pick { padding: 5px 4px; gap: 0; }
+  .sh-title__intro .intro-pick svg { width: 42px; height: 46px; }
+  .sh-title__intro .intro-pick b { font-size: 9.5px; }
+  .sh-title__intro .intro-pick span { display: none; }
+  .sh-title__intro [data-intro-restore] { padding: 7px 10px; font-size: 10.5px; }
+  .sh-title.has-intro.is-ready .sh-title__line { display: none; }
+}
 
 @media (max-width: 360px) {
   .sh-title__nav { gap: 6px; }

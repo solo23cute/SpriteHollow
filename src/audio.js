@@ -472,6 +472,18 @@ const Sfx = {
     [392, 523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.04, i * 0.11));
     if (typeof Captions !== 'undefined') Captions.sound('egg cracking and hatching fanfare');
   },
+  /* A shell that already sparkles gets its own sound: a high, quick arpeggio
+     with a shimmer tail, deliberately brighter than the normal hatch fanfare
+     so a shiny egg is recognizable before the hatch screen even opens. */
+  shinyEgg() {
+    if (!this.enabled()) return;
+    this.init();
+    if (!this.ctx) return;
+    [784, 1046, 1318, 1568, 2093].forEach((f, i) => this.tone(f, 0.17, 'triangle', 0.034, i * 0.075));
+    this.tone(2637, 0.3, 'sine', 0.022, 0.3, 620);
+    this.tone(392, 0.32, 'sine', 0.016, 0.04, 140);
+    if (typeof Captions !== 'undefined') Captions.sound('shiny egg discovery shimmer');
+  },
   error() { this.tone(190, 0.15, 'sawtooth', 0.025); if (typeof Captions !== 'undefined') Captions.sound('gentle error buzz'); },
   win() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.24, 'sine', 0.045, i * 0.11)); if (typeof Captions !== 'undefined') Captions.sound('victory fanfare'); },
   tick() { this.tone(1200, 0.03, 'square', 0.015); },

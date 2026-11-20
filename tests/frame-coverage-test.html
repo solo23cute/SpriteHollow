@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frame coverage walk</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0b0a16; color: #f7f4ff;
+      font: 14px/1.5 system-ui, sans-serif; }
+    iframe { position: fixed; left: 0; top: 0; border: 0; }
+    #out { position: fixed; left: -9999px; top: 0; }
+  </style>
+</head>
+<body>
+  <pre id="out">running…</pre>
+  <script src="/tests/card-mount.test.js"></script>
+  <script src="/tests/frame-coverage.test.js"></script>
+  <script>
+    (function () {
+      var checks = [];
+      function add(name, ok, detail) {
+        checks.push({ name: name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+      }
+      function publish() {
+        var result = { pass: checks.length > 0 && checks.every(function (c) { return c.ok; }), checks: checks };
+        var out = document.getElementById('out');
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n'
+          + checks.map(function (c) {
+            return (c.ok ? 'PASS ' : 'FAIL ') + c.name + (c.detail ? ' — ' + c.detail : '');
+          }).join('\n');
+        out.dataset.resultB64 = btoa(unescape(encodeURIComponent(JSON.stringify(result))));
+      }
+      function sleep(ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, ms || 40); });
+      }
+      function waitFor(test, label, timeout) {
+        var deadline = Date.now() + (timeout || 9000);
+        return new Promise(function (resolve, reject) {
+          (function poll() {
+            try {
+              if (test()) { resolve(true); return; }
+            } catch (error) { /* the screen is still being replaced */ }
+            if (Date.now() > deadline) { reject(new Error(label + ' timed out')); return; }
+            setTimeout(poll, 50);
+          })();
+        });
+      }
+      function labels(items, limit) {
+        return items.slice(0, limit || 5).map(function (item) { return item.label; }).join(', ')
+          + (items.length > (limit || 5) ? ' +' + (items.length - (limit || 5)) + ' more' : '');
+      }
+      function surfaceDetail(result, reduced) {
+        var bits = [result.total + ' control(s)', result.framed + ' framed', result.missing.length + ' unframed'];
+        if (reduced) bits.push(result.moving.length + ' still moving');
+        if (result.missing.length) bits.push('missing: ' + labels(result.missing));
+        if (reduced && result.moving.length) bits.push('moving: ' + labels(result.moving));
+        return bits.join(' · ');
+      }
+      function checkSurface(name, result, reduced) {
+        var ok = result.total > 0 && result.missing.length === 0 && (!reduced || result.moving.length === 0);
+        add((reduced ? 'reduced motion: ' : '') + name + ' frames every clickable control',
+          ok, surfaceDetail(result, reduced));
+      }
+      function checkAmbient(name, frame, pseudo, reduced) {
+        add((reduced ? 'reduced motion stops ' : 'the ') + name + ' frame',
+          !!frame && (reduced ? !frame.moving : frame.moving),
+          !frame ? 'no painted ' + pseudo + ' frame'
+            : pseudo + ' ' + (frame.animationName || 'none') + (frame.moving ? ' moving' : ' stopped'));
+      }
+
+      var calm = /[?&]calm=1(?:&|$)/.test(window.location.search);
+      bootCard({
+        width: window.innerWidth,
+        height: window.innerHeight,
+        calm: calm,
+        timeoutMs: 45000,
+      }).then(function (card) {
+        var win = card.win;
+        var doc = card.doc;
+        (async function () {
+          try {
+            card.close();
+            await waitFor(function () {
+              var overlay = doc.querySelector('.overlay');
+              return !overlay || !doc.querySelector('.load-screen');
+            }, 'the loading card to close');
+            win.closeAllOverlays();
+            /* The startup render budget deliberately removes every shell
+               animation on the first painted frame. It is temporary; scanning
+               before it releases would report every control as unframed. */
+            await waitFor(function () {
+              return !doc.documentElement.classList.contains('sh-boot-budget');
+            }, 'the startup render budget to release');
+            add('the startup render budget releases before scanning',
+              !doc.documentElement.classList.contains('sh-boot-budget'));
+            await sleep(120);
+
+            var osReduced = !!(win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            var calmClass = doc.documentElement.classList.contains('reduce-motion')
+              && doc.body.classList.contains('reduce-motion');
+            var reduced = osReduced || calmClass;
+            add('the frame walk starts in the expected motion mode', reduced === (osReduced || calm),
+              'OS ' + osReduced + ' · calm class ' + calmClass + ' · ' + doc.documentElement.className);
+            if (osReduced) add('the OS reduced-motion preference is active', true);
+            if (calm) {
+              add('the Calm setting puts reduce-motion on html and body', calmClass,
+                doc.documentElement.className + ' / ' + doc.body.className);
+            }
+
+            var surfaces = {};
+            var ambient = {};
+            var tabs = ['hollow', 'collection', 'codex', 'nest', 'play', 'today'];
+            for (var tabIndex = 0; tabIndex < tabs.length; tabIndex += 1) {
+              var tab = tabs[tabIndex];
+              var tabButton = doc.querySelector('[data-tab="' + tab + '"]');
+              if (tabButton) tabButton.click();
+              else win.App.go(tab);
+              await waitFor(function () {
+                return win.App.tab === tab && !!doc.querySelector('#screen')
+                  && doc.querySelector('#screen').children.length > 0;
+              }, 'the ' + tab + ' screen');
+              await sleep(120);
+              var screen = doc.querySelector('#screen');
+              FrameCoverage.openDisclosures(screen);
+              await sleep(60);
+              surfaces[tab] = FrameCoverage.scan(screen, win, { allowStill: reduced });
+              if (tab === 'hollow') {
+                /* Sample now: the next tab replaces #screen and detaches these. */
+                ambient.stage = FrameCoverage.inspectPseudo(doc.querySelector('.stage'), '::after', win, true);
+                ambient.dock = FrameCoverage.inspectPseudo(doc.querySelector('.dock-group'), '::after', win, true);
+                add('the opening frame is not still in normal motion',
+                  reduced || doc.documentElement.getAttribute('data-frame-motion') !== 'still',
+                  'data-frame-motion=' + (doc.documentElement.getAttribute('data-frame-motion') || 'unset'));
+              }
+            }
+
+            surfaces['app chrome'] = FrameCoverage.scan(doc.querySelector('header'), win, { allowStill: reduced });
+            surfaces['tab bar'] = FrameCoverage.scan(doc.querySelector('.tabbar'), win, { allowStill: reduced });
+            Object.keys(surfaces).forEach(function (name) {
+              checkSurface(name, surfaces[name], reduced);
+            });
+
+            if (reduced) {
+              var rootAnimation = win.getComputedStyle(doc.documentElement)
+                .getPropertyValue('--sh-frame-animation').trim();
+              add('the reduced-motion stylesheet disables inherited shell frames',
+                rootAnimation === 'none', rootAnimation || 'unset');
+            }
+
+            checkAmbient('Habitat stage', ambient.stage, '::after', reduced);
+            checkAmbient('care dock', ambient.dock, '::after', reduced);
+
+            /* Open Studio from the real header button, then make the new
+               contrast warning visible so the Fix contrast control is part of
+               the scan rather than hidden behind data-frame-contrast. */
+            var studioButton = doc.querySelector('[data-studio-btn]');
+            if (studioButton) studioButton.click();
+            else win.App.openStudio();
+            await waitFor(function () { return !!doc.querySelector('.overlay [data-frame-studio]'); },
+              'the Studio sheet');
+            await sleep(180);
+            var overlay = doc.querySelector('.overlay');
+            FrameCoverage.openDisclosures(overlay);
+            await sleep(60);
+
+            var mode = overlay.querySelector('[data-frame-mode="custom"]');
+            if (mode && mode.getAttribute('aria-pressed') !== 'true') mode.click();
+            await sleep(80);
+            var color = overlay.querySelector('[data-frame-color="a"]');
+            if (color) {
+              color.value = '#14112b';
+              color.dispatchEvent(new win.Event('input', { bubbles: true }));
+              color.dispatchEvent(new win.Event('change', { bubbles: true }));
+            }
+            await waitFor(function () {
+              var guard = doc.querySelector('[data-frame-contrast]');
+              return !!guard && !guard.hidden;
+            }, 'the frame contrast warning');
+            FrameCoverage.openDisclosures(overlay);
+            await sleep(80);
+
+            surfaces.studio = FrameCoverage.scan(overlay, win, { allowStill: reduced });
+            checkSurface('Studio', surfaces.studio, reduced);
+
+            var focusSelectors = [
+              '[data-frame-mode="daily"]',
+              '[data-frame-mode="custom"]',
+              '[data-frame-contrast-fix]',
+            ];
+            var focus = focusSelectors.map(function (selector) {
+              var el = overlay.querySelector(selector);
+              return {
+                selector: selector,
+                visible: !!el && el.getClientRects().length > 0,
+                frame: el ? FrameCoverage.inspect(el, win, reduced) : null,
+              };
+            });
+            var focusFramed = focus.every(function (item) {
+              return item.visible && item.frame && (reduced ? !item.frame.moving : item.frame.moving);
+            });
+            add((reduced ? 'reduced motion covers ' : '') + 'the new Frame Studio controls',
+              focusFramed,
+              focus.map(function (item) {
+                return item.selector + ': ' + (item.frame
+                  ? item.frame.pseudo + ' ' + (item.frame.animationName || 'none')
+                    + (item.frame.moving ? ' moving' : ' stopped')
+                  : 'no frame');
+              }).join(' · '));
+
+            if (!reduced) {
+              /* Guard the guard: stop the new control's frame for one scan and
+                 prove the walker reports it instead of silently passing. */
+              var blocker = doc.createElement('style');
+              blocker.textContent = '[data-frame-contrast-fix]::after { animation: none !important; }';
+              doc.head.appendChild(blocker);
+              var probe = FrameCoverage.scan(overlay, win, { allowStill: false });
+              blocker.remove();
+              add('the scanner rejects a control whose frame stops',
+                probe.missing.some(function (item) { return /Fix contrast/.test(item.label); }),
+                probe.missing.length + ' missing after stopping the new control');
+            }
+
+            var toggle = overlay.querySelector('.switch');
+            checkAmbient('Studio switch',
+              FrameCoverage.inspectPseudo(toggle, '::before', win, true), '::before', reduced);
+          } catch (error) {
+            add('the frame coverage walk ran to completion', false,
+              error && error.message ? error.message : String(error));
+          }
+          publish();
+        })();
+      }, function (error) {
+        add('the game boots for the frame coverage walk', false,
+          error && error.message ? error.message : String(error));
+        publish();
+      });
+    })();
+  </script>
+</body>
+</html>

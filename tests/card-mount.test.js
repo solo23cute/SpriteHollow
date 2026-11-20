@@ -42,6 +42,7 @@
     frame.src = '/index.html';
     document.body.appendChild(frame);
 
+    var maxTries = Math.max(1, Math.ceil((opts.timeoutMs || 20000) / 50));
     return new Promise(function (resolve, reject) {
       var tries = 0;
       var timer = setInterval(function () {
@@ -58,7 +59,7 @@
             && !!doc.getElementById('portal');
         } catch (e) { /* still booting */ }
         if (!ready) {
-          if (tries > 400) {
+          if (tries > maxTries) {
             clearInterval(timer);
             reject(new Error('the game did not boot (' + tries + ' polls)'));
           }

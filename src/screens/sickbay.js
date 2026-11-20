@@ -22,23 +22,23 @@ function sicknessThermoFill(temp) {
   return Math.round(((t - 36) / 5) * 100);
 }
 
-/* The counters the simulation has been writing to the save all along — colds
-   caught, colds cured, thermometers read, doses poured, clinics paid. They were
-   never shown anywhere, which made a season of treating colds leave no mark the
-   player could see. This is the one line that reads them. */
+/* The counters the simulation has been writing to the save all along — illnesses
+   caught, illnesses cured, thermometers read, doses poured, clinics paid. They
+   were never shown anywhere, which made a season of treating colds leave no mark
+   the player could see. This is the one line that reads them. */
 function sicknessRecordLine() {
   const stats = (typeof state !== 'undefined' && state.stats) || {};
   const count = (value) => Number(value) || 0;
-  const colds = count(stats.colds);
+  const caught = count(stats.colds);
   const cured = count(stats.cured);
   const readings = count(stats.temps);
   const doses = count(stats.medicines);
   const visits = count(stats.doctorVisits);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  if (!colds && !cured && !readings && !doses && !visits) {
-    return 'No colds yet — the record here starts with the first sniffle.';
+  if (!caught && !cured && !readings && !doses && !visits) {
+    return 'No illnesses yet — the record here starts with the first sniffle.';
   }
-  return `${plural(colds, 'cold', 'colds')} caught · ${cured} cured · `
+  return `${plural(caught, 'illness', 'illnesses')} caught · ${cured} cured · `
     + `${plural(readings, 'reading', 'readings')} · ${plural(doses, 'dose', 'doses')} · `
     + `${plural(visits, 'clinic visit', 'clinic visits')}`;
 }
@@ -48,7 +48,7 @@ function sicknessSeasonNote() {
   if (typeof seasonOf !== 'function' || typeof Sickness === 'undefined' || !Sickness.seasonRisk) return '';
   const season = seasonOf();
   const risk = Sickness.seasonRisk(season.key);
-  const air = risk > 1.05 ? 'colds spread faster in this air' : risk < 0.95 ? 'the warm months are gentle on little noses' : 'a steady season for colds';
+  const air = risk > 1.05 ? 'illnesses spread faster in this air' : risk < 0.95 ? 'the warm months are gentle on little noses' : 'a steady season for illness';
   return `${season.icon} ${season.name} — ${air}.`;
 }
 
@@ -67,7 +67,7 @@ function sicknessContagionNote(sprite) {
   if (typeof Sickness === 'undefined' || typeof Sickness.sickCount !== 'function') return '';
   const others = Sickness.sickCount(sprite && sprite.id);
   if (!others) return '';
-  return `🤧 ${others} other sprite${others === 1 ? ' is' : 's are'} sick — colds spread in the Hollow. `
+  return `🤧 ${others} other sprite${others === 1 ? ' is' : 's are'} sick — illnesses spread in the Hollow. `
     + 'Sprites sent home stay out of it.';
 }
 
@@ -81,7 +81,7 @@ function sicknessDosePips(s) {
 function openSicknessSheet(id, opts = {}) {
   const s = findSprite(id || state.activeId);
   if (!s || s.stage === 'egg') {
-    toast('Eggs do not catch colds — they are still waiting to hatch.', '🥚');
+    toast('Eggs do not catch illnesses — they are still waiting to hatch.', '🥚');
     return null;
   }
   const sheet = openSheet({
@@ -133,7 +133,7 @@ function openSicknessSheet(id, opts = {}) {
           </div>
           <p class="tiny muted sick-note" data-sick-note>${flash || (sick
             ? 'A spoonful lowers the fever a little; three doses or a clinic visit settle it. Resting at home also helps.'
-            : 'Sprites catch colds when food, rest, joy or clean run low for a while. Keep an eye on the needs strip.')}</p>`;
+            : 'Food and weather can make a sprite ill, especially when food, rest, joy or clean run low. Keep an eye on the needs strip.')}</p>`;
       };
 
       const refresh = () => {

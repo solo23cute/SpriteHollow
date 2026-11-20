@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Frame presets regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Frame presets regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof openStudioSheet === "function"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        activeId: 'preset-pip',
+        sprites: [{
+          id: 'preset-pip',
+          name: 'Pip',
+          element: 'normal',
+          breed: 'puff',
+          stage: 'baby',
+          level: 5,
+          xp: 0,
+          bond: 50,
+          needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          hatch: 100,
+          born: 1,
+          personality: 'sunny',
+          starter: true,
+          palette: 'native',
+        }],
+        theme: {
+          scene: 'grove',
+          frame: {
+            mode: 'daily',
+            a: '#ff9f43',
+            b: '#5ce1e6',
+            c: '#6c8bff',
+            entry: 'sweep',
+            loading: 'sweep',
+            menu: 'sweep',
+            presets: [{
+              id: 'frame-seed',
+              name: 'Seed frame',
+              a: '#112233',
+              b: '#445566',
+              c: '#778899',
+              entry: 'breathe',
+              loading: 'pulse',
+              menu: 'still',
+              createdAt: 1,
+            }],
+          },
+        },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'frame-presets.test.js',
+      run: 'runFramePresetsTest',
+    });
+  </script>
+</body>
+</html>

@@ -109,6 +109,10 @@ jobs:
             tests/run_feature_contract_test.py
             tests/run_feature_flow_test.py
 
+            # Frame checks
+            tests/run_frame_coverage_test.py
+            tests/run_frame_presets_test.py
+
             # Content checks
             tests/run_content_audit.py
             tests/run_content_reachability_test.py

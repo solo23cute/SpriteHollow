@@ -136,7 +136,10 @@ function homeScreen(root) {
   root.innerHTML = `
     <div class="screen-head">
       <div><div class="eyebrow">Your place</div><h1>Home</h1><p>Walk into the room, then decorate it in place.</p></div>
-      <button class="icon-btn" data-hv-homes aria-label="Open Homes">🏠</button>
+      <div class="row" style="gap:6px">
+        <button class="icon-btn" data-hv-hotel aria-label="Visit the Puffle Hotel" title="Puffle Hotel">🏨</button>
+        <button class="icon-btn" data-hv-homes aria-label="Open Homes">🏠</button>
+      </div>
     </div>
     <div data-hv-body>${homeViewBody()}</div>`;
   const body = root.querySelector('[data-hv-body]');
@@ -267,6 +270,7 @@ function homeScreen(root) {
   };
 
   const onClick = (event) => {
+    if (event.target.closest('[data-hv-hotel]')) { Sfx.click(); App.go('hotel'); return; }
     if (event.target.closest('[data-hv-homes]')) { Sfx.click(); if (typeof openHomesSheet === 'function') openHomesSheet(); return; }
     const dock = event.target.closest('[data-hv]');
     if (dock) {

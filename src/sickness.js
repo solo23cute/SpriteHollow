@@ -10,6 +10,21 @@
 
    The games that deliver the doses live in src/screens/sickbay.js. */
 
+/* Weighted choice used by both causes. The roll is supplied by the caller so
+   a test can force a cause without waiting on Math.random. */
+function pickIllnessWeighted(entries, roll) {
+  const list = (Array.isArray(entries) ? entries : [])
+    .filter((entry) => entry && ILLNESSES[entry.key] && Number(entry.weight) > 0);
+  const total = list.reduce((sum, entry) => sum + Number(entry.weight), 0);
+  if (!total) return null;
+  let left = Math.max(0, Math.min(0.999999, Number(roll) || 0)) * total;
+  for (let i = 0; i < list.length; i += 1) {
+    left -= Number(list[i].weight);
+    if (left <= 0) return list[i].key;
+  }
+  return list[list.length - 1].key;
+}
+
 const Sickness = {
   isSick(sprite) {
     return !!(sprite && sprite.stage !== 'egg' && !sprite.retired && sprite.illness && ILLNESSES[sprite.illness.key]);
@@ -47,6 +62,7 @@ const Sickness = {
       doses: 0,
     };
     sprite.riskMinutes = 0;
+    sprite.weatherExposure = 0;
     state.stats.colds = (Number(state.stats.colds) || 0) + 1;
     return sprite.illness;
   },
@@ -57,7 +73,101 @@ const Sickness = {
     const info = ILLNESSES[sprite.illness.key];
     sprite.illness = null;
     sprite.riskMinutes = 0;
+    sprite.weatherExposure = 0;
     return info;
+  },
+
+  /* Which food traits matter. Plain produce and ordinary meals have no tags and
+     therefore no food-sickness chance at all. */
+  foodTags(food) {
+    if (!food) return { hot: false, cold: false, questionable: false, rich: false };
+    const text = `${food.name || ''} ${food.desc || ''}`;
+    const cat = String(food.cat || '').toLowerCase();
+    const candy = !!food.candy || cat === 'dessert' || cat === 'treat';
+    return {
+      hot: FOOD_SICKNESS_PATTERNS.hot.test(text),
+      cold: FOOD_SICKNESS_PATTERNS.cold.test(text),
+      questionable: FOOD_SICKNESS_PATTERNS.questionable.test(text),
+      rich: candy || FOOD_SICKNESS_PATTERNS.rich.test(text)
+        || Number(food.clean) < 0 || Number(food.joy) >= 22,
+    };
+  },
+
+  /* The food-safety odds and the causes those odds can produce. This is pure:
+     foodCheck() does the roll, so the table can be inspected in tests. */
+  foodRisk(sprite, food) {
+    if (!sprite || !food || sprite.stage === 'egg' || sprite.retired || Sickness.isSick(sprite)) return null;
+    const tags = Sickness.foodTags(food);
+    const weather = typeof currentWeather === 'function' ? currentWeather() : null;
+    const season = Sickness.seasonKey();
+    const hotWeather = !!(weather && weather.hot);
+    const chill = weather ? Number(weather.chill) || 0 : 0;
+    let chance = 0;
+    if (tags.questionable) chance += 0.07;
+    if (tags.hot) chance += 0.035;
+    if (tags.cold) chance += 0.035;
+    if (tags.rich) chance += 0.02;
+    if (hotWeather && tags.hot) chance += 0.05;
+    if (chill > 0 && tags.cold) chance += 0.04;
+    if (season === 'summer' && tags.hot) chance += 0.02;
+    if ((Number(sprite.needs?.clean) || 0) < 50) chance += 0.015;
+    if ((Number(sprite.needs?.energy) || 0) < 40) chance += 0.015;
+    const choices = [];
+    if (tags.questionable) choices.push({ key: 'tummy', weight: 5 });
+    if (tags.rich) choices.push({ key: 'tummy', weight: 2 });
+    if (tags.hot) choices.push({ key: hotWeather || season === 'summer' ? 'heatstroke' : 'fever', weight: 3 });
+    if (tags.cold) choices.push({ key: chill > 0 ? 'chills' : 'sniffles', weight: 3 });
+    if (hotWeather) choices.push({ key: 'heatstroke', weight: 1 });
+    if (chill >= 2) choices.push({ key: 'chills', weight: 1 });
+    return {
+      chance: Math.min(0.24, chance),
+      choices,
+      tags,
+      weather,
+      season,
+    };
+  },
+
+  /* Eat something and let the food have its say. Returns the new illness with
+     its food name when the roll lands, otherwise null. */
+  foodCheck(sprite, food) {
+    const risk = Sickness.foodRisk(sprite, food);
+    if (!risk || !risk.chance || !risk.choices.length) return null;
+    if (Math.random() >= risk.chance) return null;
+    const key = pickIllnessWeighted(risk.choices, Math.random());
+    if (!key) return null;
+    const illness = Sickness.infect(sprite, key);
+    return illness ? { ...illness, cause: 'food', foodName: food.name || 'that food' } : null;
+  },
+
+  /* Harsh weather is an exposure, not an instant illness. It only builds when
+     the sprite is outside and already a little worn down; well-kept sprites
+     shrug it off. Returns the weather type and chance, not the roll. */
+  weatherRisk(sprite, weather, minutes) {
+    if (!sprite || sprite.stage === 'egg' || sprite.retired || Sickness.isSick(sprite)) return null;
+    const wx = weather || (typeof currentWeather === 'function' ? currentWeather() : null);
+    if (!wx || wx.off) { sprite.weatherExposure = 0; return null; }
+    const chill = Number(wx.chill) || 0;
+    const key = wx.hot ? 'heatstroke' : (wx.storm || chill >= 2 ? 'chills' : wx.wet ? 'sniffles' : '');
+    if (!key) { sprite.weatherExposure = 0; return null; }
+    const needs = sprite.needs || {};
+    const avg = ((Number(needs.hunger) || 0) + (Number(needs.energy) || 0)
+      + (Number(needs.joy) || 0) + (Number(needs.clean) || 0)) / 4;
+    const vulnerable = avg < 70 || (Number(needs.clean) || 0) < 55 || (Number(needs.energy) || 0) < 45;
+    if (!vulnerable) { sprite.weatherExposure = 0; return null; }
+    const span = Math.max(0, Math.min(SICKNESS_RULES.TICK_CAP_MINUTES, Number(minutes) || 0));
+    sprite.weatherExposure = Math.max(0, Number(sprite.weatherExposure) || 0) + span;
+    if (sprite.weatherExposure < SICKNESS_RULES.WEATHER_EXPOSURE_MINUTES) return null;
+    const chance = Math.min(0.35, SICKNESS_RULES.WEATHER_ONSET_CHANCE * span * (wx.hot ? 1.4 : 1));
+    return { key, chance, weather: wx, exposure: sprite.weatherExposure };
+  },
+
+  weatherCheck(sprite, weather, minutes) {
+    const risk = Sickness.weatherRisk(sprite, weather, minutes);
+    if (!risk || !risk.chance) return null;
+    if (Math.random() >= risk.chance) return null;
+    const illness = Sickness.infect(sprite, risk.key);
+    return illness ? { ...illness, cause: 'weather', weatherName: (risk.weather && risk.weather.name) || 'the weather' } : null;
   },
 
   /* Runs every tick for one sprite. Returns the illness info when this tick
@@ -84,6 +194,7 @@ const Sickness = {
     /* A recovery at home makes a sprite immune while it grazes. */
     if (sprite.atHome) {
       sprite.riskMinutes = 0;
+      sprite.weatherExposure = 0;
       return null;
     }
     const needs = sprite.needs || {};
@@ -113,6 +224,7 @@ const Sickness = {
     if ((Number(needs.clean) || 0) < 25) key = 'tummy';
     else if ((Number(needs.hunger) || 0) < 30) key = 'sniffles';
     else if (chill > 0) key = 'chills';
+    else if (weather && weather.hot) key = 'heatstroke';
     return Sickness.infect(sprite, key);
   },
 

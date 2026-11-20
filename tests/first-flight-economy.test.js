@@ -69,7 +69,7 @@ async function runFirstFlightEconomyTest() {
         && (afterFirst.level > 1 || afterFirst.xp > 0)
         && afterFirst.coins === start.coins + rules.BATH_COINS
         && afterFirst.baths === start.baths + 1,
-      `${first.xp} XP · ${first.coins} coins`);
+      `${first.xp} XP · coins ${start.coins}->${afterFirst.coins} (action ${first.coins}) · baths ${start.baths}->${afterFirst.baths} · ok ${first.ok} cooled ${first.cooled}`);
     check('one bath is not enough for level 3',
       sprite.level < 3,
       `level ${sprite.level}`);

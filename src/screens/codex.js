@@ -184,7 +184,7 @@ function codexScreen(root) {
       id: `codex-${key}`, element: key, breed: 'puff', stage: 'sprite', variant: el.forcedVariant || null,
       pattern: 'plain', palette: 'native', accessory: 'none', name: el.name, level: 3, size: 'standard', shiny: !!el.alwaysShiny,
     };
-    return `<button class="type-card" data-type="${key}">
+    return `<button class="type-card" data-type="${key}" style="--sh-rim-a:${el.primary};--sh-rim-b:${el.accent};--sh-rim-c:${tier.color}">
       <span class="tc-art">${spriteSVG(sample, { expr: 'happy' })}</span>
       <span class="tc-top"><b>${el.name}</b><i class="te-dot" style="background:${tier.color}"></i></span>
       <span class="tc-power">${badge}${power.icon} ${power.name}</span>
@@ -233,7 +233,7 @@ function codexScreen(root) {
       id: `finish-${key}`, element: 'bloom', breed: 'puff', stage: 'sprite', variant: key,
       pattern: 'plain', palette: 'native', accessory: 'none', name: f.name, level: 3, size: 'standard',
     };
-    return `<button class="finish-card" data-finish="${key}" data-finish-card="${key}">
+    return `<button class="finish-card" data-finish="${key}" data-finish-card="${key}" style="--sh-rim-a:${f.body};--sh-rim-b:${f.accent};--sh-rim-c:var(--gold)">
       <span class="fc-art">${spriteSVG(sample, { expr: 'happy' })}</span>
       <b>${f.icon} ${f.name}</b>
       <span class="fc-owned" data-finish-owned="${key}">Owned × ${count}</span>

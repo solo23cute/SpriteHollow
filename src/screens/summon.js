@@ -213,7 +213,7 @@ function summonReducedMotion() {
 
 /* The exact element roster a gate rolls from. The rate table reads this same
    helper, so displayed odds cannot drift from the actual summon pool. */
-function summonBannerPool(minKey, families = null, elements = null) {
+function summonBannerPool(minKey, families = null, elements = null, exclude = null) {
   let roster = (typeof TYPE_EGG_SPECIES !== 'undefined' && TYPE_EGG_SPECIES.length)
     ? TYPE_EGG_SPECIES
     : (typeof ELEMENT_KEYS !== 'undefined' ? ELEMENT_KEYS : []);
@@ -236,13 +236,34 @@ function summonBannerPool(minKey, families = null, elements = null) {
     if (themed.length) roster = themed;
   }
   const minIndex = Math.max(0, summonRank(minKey));
-  const pool = roster.filter((key) => ELEMENTS[key] && summonRank(typeEggRarity(key)) <= minIndex);
-  return { roster, minIndex, pool: pool.length ? pool : roster };
+  const qualified = roster.filter((key) => ELEMENTS[key] && summonRank(typeEggRarity(key)) <= minIndex);
+  const base = qualified.length ? qualified : roster;
+  const pool = exclude && typeof exclude.has === 'function'
+    ? base.filter((key) => !exclude.has(key))
+    : base;
+  return { roster, minIndex, pool };
 }
 
-function summonPickElement(minKey, forceIndex = null, families = null, elements = null) {
-  const { pool, minIndex } = summonBannerPool(minKey, families, elements);
-  if (!pool.length) return { element: 'bloom', boost: 0 };
+/* One sprite per species: every sprite, egg and retired resident counts, so a
+   type that is already home can never be summoned a second time. Duplicates
+   that existed before this rule stay untouched. */
+function summonOwnedTypes() {
+  const owned = new Set();
+  const sprites = Array.isArray(state?.sprites) ? state.sprites : [];
+  sprites.forEach((sprite) => {
+    if (sprite?.element && ELEMENTS[sprite.element]) owned.add(sprite.element);
+  });
+  return owned;
+}
+
+function summonGatePool(banner, exclude = null) {
+  if (!banner) return [];
+  return summonBannerPool(banner.min, banner.families, banner.elements, exclude).pool;
+}
+
+function summonPickElement(minKey, forceIndex = null, families = null, elements = null, exclude = null) {
+  const { pool, minIndex } = summonBannerPool(minKey, families, elements, exclude);
+  if (!pool.length) return { element: null, boost: 0 };
   const element = pick(pool);
   const base = Math.max(0, summonRank(typeEggRarity(element)));
   let target = Math.max(minIndex, base);
@@ -281,8 +302,8 @@ function summonPityReady(banner, pity) {
     && summonRank(banner.min) < summonRank('mythic');
 }
 
-function summonBannerRateData(banner, pityState = null) {
-  const info = summonBannerPool(banner.min, banner.families, banner.elements);
+function summonBannerRateData(banner, pityState = null, exclude = null) {
+  const info = summonBannerPool(banner.min, banner.families, banner.elements, exclude);
   const order = summonTierOrder();
   const dist = new Map(order.map((key) => [key, 0]));
   const pool = info.pool || [];
@@ -316,7 +337,7 @@ function summonBannerRateData(banner, pityState = null) {
 }
 
 function summonRatesLinkHTML(banner, data = null) {
-  const rates = data || summonBannerRateData(banner);
+  const rates = data || summonBannerRateData(banner, null, summonOwnedTypes());
   const top = rates.rows.filter((row) => row.rate > 0).sort((a, b) => b.rate - a.rate).slice(0, 3);
   const ready = summonPityReady(banner, rates.pity);
   const pityLabel = ready ? 'Pity ready' : `${Math.min(Number(rates.pity.pulls) || 0, SUMMON_PITY_LIMIT)}/${SUMMON_PITY_LIMIT} pity`;
@@ -379,7 +400,7 @@ function summonDropListHTML(banner, data) {
   if (!filterBits.length) filterBits.push('all non-Vault types');
   return `<section class="summon-rate-card">
     <div class="between"><div><div class="eyebrow">What can drop</div><h3>${data.pool.length.toLocaleString('en-US')} types</h3></div><span class="chip">${filterBits.join(' · ')}</span></div>
-    <p class="summon-rates-note">Base rarity is listed. The gate's +0/+1/+2 rarity roll can raise any drop by up to two tiers, which is already included in the rates above.</p>
+    <p class="summon-rates-note">Base rarity is listed. The gate's +0/+1/+2 rarity roll can raise any drop by up to two tiers, which is already included in the rates above. Types already home are skipped, so every gate offers one of each type only.</p>
     <div class="summon-drop-groups">${groups.map(([tier, keys]) => {
       const meta = TYPE_EGG_RARITIES[tier] || { name: summonRarityName(tier), color: 'var(--muted)' };
       const names = keys.slice().sort((a, b) => (ELEMENTS[a]?.name || a).localeCompare(ELEMENTS[b]?.name || b))
@@ -393,7 +414,7 @@ function summonDropListHTML(banner, data) {
 }
 
 function summonRatesSheetHTML(banner) {
-  const data = summonBannerRateData(banner);
+  const data = summonBannerRateData(banner, null, summonOwnedTypes());
   return `<div class="summon-rates-sheet">
     <div class="summon-rate-meta"><span class="chip">${banner.count}×</span><span class="chip">${summonCostLine(banner)}</span><span class="chip">${data.pool.length.toLocaleString('en-US')} types</span></div>
     ${summonRateTableHTML(banner, data)}
@@ -413,14 +434,16 @@ function openSummonRates(key) {
   });
 }
 
-function summonNewSprite(banner, forceIndex = null) {
-  const picked = summonPickElement(banner.min, forceIndex, banner.families, banner.elements);
+function summonNewSprite(banner, forceIndex = null, exclude = null) {
+  const picked = summonPickElement(banner.min, forceIndex, banner.families, banner.elements, exclude);
+  if (!picked.element) return null;
   const sprite = rollEgg('common', {
     element: picked.element,
     eggLabel: `${banner.name} Egg`,
     rarityBoost: picked.boost,
     mutation: banner.mutation,
     gen: banner.gen,
+    shinyEgg: false,
   });
   sprite.stage = 'baby';
   sprite.level = 1;
@@ -436,30 +459,46 @@ function summonNewSprite(banner, forceIndex = null) {
 
 function summonPerform(banner) {
   if (!banner) return null;
-  if (banner.price > 0 && state.coins < banner.price) {
-    toast(`You need ${banner.price - state.coins} more coins for ${banner.name}.`, '🪙');
+  const owned = summonOwnedTypes();
+  const available = summonGatePool(banner, owned);
+  if (!available.length) {
+    toast(`${banner.name} has no new types left — every type in that gate is already home.`, '🧬');
+    Sfx.error();
+    return null;
+  }
+  /* A pull can never repeat a type, so the last few unowned types make a
+     shorter gate instead of handing back duplicates. */
+  const pullCount = Math.min(Math.max(1, Number(banner.count) || 1), available.length);
+  const price = banner.price > 0
+    ? Math.round(banner.price * pullCount / Math.max(1, Number(banner.count) || 1))
+    : 0;
+  if (price > 0 && state.coins < price) {
+    toast(`You need ${price - state.coins} more coins for ${banner.name}.`, '🪙');
     Sfx.error();
     return null;
   }
   const before = summonReadPity();
   const pity = before.pulls >= SUMMON_PITY_LIMIT && summonRank(banner.min) < summonRank('mythic');
-  if (banner.price > 0) addCoinsRaw(-banner.price);
+  if (price > 0) addCoinsRaw(-price);
   const results = [];
-  for (let i = 0; i < banner.count; i += 1) {
-    const sprite = summonNewSprite(banner, pity && i === 0 ? summonRank('mythic') : null);
+  for (let i = 0; i < pullCount; i += 1) {
+    const sprite = summonNewSprite(banner, pity && i === 0 ? summonRank('mythic') : null, owned);
+    if (!sprite) break;
     state.sprites.push(sprite);
+    owned.add(sprite.element);
     if (sprite.shiny) state.stats.shinies = (state.stats.shinies || 0) + 1;
     results.push(sprite);
   }
+  if (!results.length) return null;
   results.sort((a, b) => summonRank(spriteRarityKey(a)) - summonRank(spriteRarityKey(b)));
   if (!state.activeId) state.activeId = results[0]?.id || null;
   const top = results[results.length - 1] || null;
   const hitMythic = results.some((sprite) => summonRank(spriteRarityKey(sprite)) >= summonRank('mythic'));
-  const pityAfter = hitMythic ? 0 : before.pulls + banner.count;
+  const pityAfter = hitMythic ? 0 : before.pulls + results.length;
   summonWritePity({ pulls: pityAfter, best: top ? spriteRarityKey(top) : before.best });
-  state.stats.summons = (state.stats.summons || 0) + banner.count;
-  commit('summon', { banner: banner.key, count: banner.count, spriteId: results[0]?.id || null });
-  return { banner, results, pity, pityBefore: before.pulls, pityAfter };
+  state.stats.summons = (state.stats.summons || 0) + results.length;
+  commit('summon', { banner: banner.key, count: results.length, spriteId: results[0]?.id || null });
+  return { banner, results, pity, pityBefore: before.pulls, pityAfter, requestedCount: banner.count, short: results.length < banner.count };
 }
 
 function summonOrbsHTML(results) {
@@ -765,6 +804,7 @@ function showSummonResults(run) {
         </div>
       </details>`
     : '';
+  const canSummonAgain = summonGatePool(banner, summonOwnedTypes()).length > 0;
   const singlePanel = isSingle && top ? `<div class="summon-single${jackpot ? ' is-jackpot' : ''}" style="--rarity:${topTier.color};--rarity-gradient:${topTier.gradient || topTier.color};--rarity-glow:${topTier.frameGlow || topTier.color}">
       <div class="ss-kicker">Puffle found!</div>
       <div class="ss-art">${spriteSVG(top, { expr: 'love' })}</div>
@@ -819,7 +859,7 @@ function showSummonResults(run) {
     ${statsPanel}
     <div class="summon-result-grid">${cards}</div>`}
     <div class="summon-result-actions">
-      <button class="btn btn-gold" type="button" data-summon-again>Summon again · ${summonPriceLabel(banner.price)}</button>
+      <button class="btn btn-gold" type="button" data-summon-again ${canSummonAgain ? '' : 'disabled'}>${canSummonAgain ? `Summon again · ${summonPriceLabel(banner.price)}` : 'Every type already home'}</button>
       <button class="btn btn-soft" type="button" data-summon-collection>View collection</button>
       <button class="btn btn-ghost" type="button" data-summon-done>Done</button>
     </div>
@@ -1027,28 +1067,30 @@ function showSummonResults(run) {
 }
 
 function summonBannerCard(banner) {
-  const locked = banner.price > 0 && state.coins < banner.price;
-  const data = summonBannerRateData(banner);
+  const data = summonBannerRateData(banner, null, summonOwnedTypes());
+  const exhausted = data.pool.length === 0;
+  const locked = exhausted || (banner.price > 0 && state.coins < banner.price);
   return `<article class="summon-banner-card" style="--banner:${banner.color};--banner-2:${banner.color2 || banner.color}">
-    <button class="summon-banner${locked ? ' is-locked' : ''}" type="button" data-summon-banner="${banner.key}" aria-label="${esc(banner.name)} · ${summonPriceLabel(banner.price)}">
+    <button class="summon-banner${locked ? ' is-locked' : ''}" type="button" data-summon-banner="${banner.key}" ${exhausted ? 'disabled' : ''} aria-label="${esc(banner.name)} · ${exhausted ? 'every type already home' : summonPriceLabel(banner.price)}">
       <span class="sb-icon">${banner.icon}</span>
       <span class="sb-copy"><b>${esc(banner.name)}</b><span>${esc(banner.subtitle)}</span></span>
       <span class="sb-meta"><span class="chip">${banner.count}×</span><span class="chip">${esc(summonRarityName(banner.min))}+</span></span>
       <span class="sb-desc">${esc(banner.blurb)}</span>
-      <span class="sb-price">${summonPriceLabel(banner.price)}</span>
+      <span class="sb-price">${exhausted ? 'Every type already home' : summonPriceLabel(banner.price)}</span>
     </button>
     ${summonRatesLinkHTML(banner, data)}
   </article>`;
 }
 
 function summonWorldGateCard(banner) {
-  const locked = banner.price > 0 && state.coins < banner.price;
-  const data = summonBannerRateData(banner);
+  const data = summonBannerRateData(banner, null, summonOwnedTypes());
+  const exhausted = data.pool.length === 0;
+  const locked = exhausted || (banner.price > 0 && state.coins < banner.price);
   return `<article class="summon-world-card" style="--banner:${banner.color};--banner-2:${banner.color2 || banner.color}">
-    <button class="summon-world-gate${locked ? ' is-locked' : ''}" type="button" data-summon-quick="${banner.key}" aria-label="${esc(banner.name)} world gate · ${summonPriceLabel(banner.price)}">
+    <button class="summon-world-gate${locked ? ' is-locked' : ''}" type="button" data-summon-quick="${banner.key}" ${exhausted ? 'disabled' : ''} aria-label="${esc(banner.name)} world gate · ${exhausted ? 'every type already home' : summonPriceLabel(banner.price)}">
       <span class="swg-orbit" aria-hidden="true"><i></i><i></i><b>${banner.portal || '🪐'}</b></span>
       <span class="swg-copy"><b>${esc(banner.name)}</b><small>${esc(banner.subtitle)}</small><span class="swg-chips"><span class="chip">${banner.count}×</span><span class="chip">${esc(summonRarityName(banner.min))}+</span></span></span>
-      <span class="swg-cta">${summonPriceLabel(banner.price)} →</span>
+      <span class="swg-cta">${exhausted ? 'Every type home' : `${summonPriceLabel(banner.price)} →`}</span>
     </button>
     ${summonRatesLinkHTML(banner, data)}
   </article>`;
@@ -1069,6 +1111,8 @@ function summonScreen(root) {
   const events = SUMMON_BANNERS.filter((banner) => banner.group === 'event' && !banner.world);
   const worlds = SUMMON_BANNERS.filter((banner) => banner.group === 'event' && banner.world);
   const feature = SUMMON_BANNERS.find((banner) => banner.featured) || events[0] || multi[0];
+  const ownedTypes = summonOwnedTypes();
+  const featureExhausted = summonGatePool(feature, ownedTypes).length === 0;
   const quick = [
     { key: 'single', label: 'Single', hint: '1 pull' },
     { key: 'starfall', label: '10×', hint: 'starfall' },
@@ -1077,11 +1121,12 @@ function summonScreen(root) {
   ].map((item) => {
     const banner = SUMMON_BANNERS.find((entry) => entry.key === item.key);
     if (!banner) return '';
-    return `<button class="summon-quick${item.key === 'single' ? ' q-single' : item.key === 'starfall' ? ' q-ten' : item.key === 'omni' ? ' q-hundred' : ''}" type="button" data-summon-quick="${banner.key}" style="--banner:${banner.color};--banner-2:${banner.color2 || banner.color}"><b>${item.label}</b><span>${item.hint}</span><small>${summonPriceLabel(banner.price)}</small></button>`;
+    const exhausted = summonGatePool(banner, ownedTypes).length === 0;
+    return `<button class="summon-quick${item.key === 'single' ? ' q-single' : item.key === 'starfall' ? ' q-ten' : item.key === 'omni' ? ' q-hundred' : ''}" type="button" data-summon-quick="${banner.key}" ${exhausted ? 'disabled' : ''} style="--banner:${banner.color};--banner-2:${banner.color2 || banner.color}"><b>${item.label}</b><span>${item.hint}</span><small>${exhausted ? 'all home' : summonPriceLabel(banner.price)}</small></button>`;
   }).join('');
   root.innerHTML = `
     <div class="screen-head">
-      <div><div class="eyebrow">Call the Hollow</div><h1>The Summoning</h1><p>Open the gate. Every pull brings a real new friend home.</p></div>
+      <div><div class="eyebrow">Call the Hollow</div><h1>The Summoning</h1><p>One of each type. Pulls skip every type already home.</p></div>
       <span class="chip">${icon('coin')} <span data-summon-coins>${state.coins}</span></span>
     </div>
     <div class="summon-hub">
@@ -1092,7 +1137,7 @@ function summonScreen(root) {
         <p>${esc(feature.subtitle)}</p>
         <div class="summon-feature-badges"><span class="chip sb-rateup">★ Rate up</span><span class="chip sb-countdown">Ends in ${summonEventDaysLeft()} day${summonEventDaysLeft() === 1 ? '' : 's'}</span></div>
         <div class="summon-feature-meta"><span class="chip">${feature.count}×</span><span class="chip">${esc(summonRarityName(feature.min))}+</span></div>
-        <button class="btn btn-gold btn-block" type="button" data-summon-quick="${feature.key}">Summon event · ${summonPriceLabel(feature.price)}</button>
+        <button class="btn btn-gold btn-block" type="button" data-summon-quick="${feature.key}" ${featureExhausted ? 'disabled' : ''}>${featureExhausted ? 'Every type already home' : `Summon event · ${summonPriceLabel(feature.price)}`}</button>
         ${summonRatesLinkHTML(feature)}
       </section>
       <div class="summon-side">
@@ -1128,7 +1173,8 @@ function summonScreen(root) {
       <p><b>Fast-forward</b> plays the remaining cinematic at 2.5× and still shows the final rarity reveal. Press <b>F</b> for fast-forward or <b>Esc</b> to skip.</p>
       <p>Reduced-motion settings open results immediately. Every gate can be replayed from its results screen.</p>
       <p><b>Pity:</b> ${SUMMON_PITY_LIMIT} eggs without a Mythic+ guarantees Mythic+ on the first egg of the next gate. Any Mythic+ resets the counter; only that first egg is forced.</p>
-      <p><b>Rates &amp; drops:</b> every banner and world gate has a <b>Rates &amp; drops</b> button with per-rarity odds, the current pity count, and the full type pool.</p>
+      <p><b>One of each type:</b> a summon never creates a second sprite of a type already in your Hollow, and a multi-pull never repeats a type. If only a few unowned types remain, the gate brings home only those remaining types.</p>
+      <p><b>Rates &amp; drops:</b> every banner and world gate has a <b>Rates &amp; drops</b> button with per-rarity odds, the current pity count, and the available type pool.</p>
     </div>`;
   root.querySelectorAll('[data-summon-banner]').forEach((button) => {
     button.addEventListener('click', () => openSummonFlow(button.dataset.summonBanner));

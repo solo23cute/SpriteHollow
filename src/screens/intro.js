@@ -7,6 +7,31 @@ const STARTERS = [
   { element: 'dusk', breed: 'wisp', tag: 'quietly magical' },
 ];
 
+/* The starter grid is shared by the first-run title screen and the standalone
+   intro fallback, so the two openings cannot drift apart. */
+function introPickerMarkup() {
+  return `<div class="between intro-pickhead"><span class="eyebrow">Pick your first egg</span><span class="tiny muted">4 to choose from</span></div>
+    <div class="intro-picks" data-intro-picks>
+      ${STARTERS.map((s, i) => {
+        const preview = {
+          id: `starter-${i}`,
+          element: s.element,
+          breed: s.breed,
+          stage: 'baby',
+          palette: 'native',
+          pattern: i % 2 ? 'spots' : 'plain',
+          accessory: 'none',
+        };
+        return `<button type="button" class="intro-pick" data-starter="${i}" aria-pressed="false">
+          ${spriteSVG(preview, { expr: 'happy' })}
+          <b>${ELEMENTS[s.element].name} ${BREEDS[s.breed].name}</b>
+          <span>${s.tag}</span>
+        </button>`;
+      }).join('')}
+    </div>
+    <button class="btn btn-soft btn-block" data-intro-restore style="margin-top:10px">💾 Restore a saved Hollow</button>`;
+}
+
 function introScreen(root, onStart) {
   root.innerHTML = `<div class="intro">
     <div class="eyebrow">A tiny creature sanctuary <span class="intro-version">v${APP_VERSION}</span></div>
@@ -21,26 +46,7 @@ function introScreen(root, onStart) {
       <span class="chip">🥚 Hatch</span><span class="chip">🍓 Care</span><span class="chip">🧬 Merge</span><span class="chip">💬 Talk</span><span class="chip">🎮 Play</span>
     </div>
     <div style="margin-top:auto;padding-top:18px">
-      <div class="between" style="margin-bottom:8px"><span class="eyebrow">Pick your first egg</span><span class="tiny muted">4 to choose from</span></div>
-      <div class="intro-picks">
-        ${STARTERS.map((s, i) => {
-          const preview = {
-            id: `starter-${i}`,
-            element: s.element,
-            breed: s.breed,
-            stage: 'baby',
-            palette: 'native',
-            pattern: i % 2 ? 'spots' : 'plain',
-            accessory: 'none',
-          };
-          return `<button class="intro-pick" data-starter="${i}">
-            ${spriteSVG(preview, { expr: 'happy' })}
-            <b>${ELEMENTS[s.element].name} ${BREEDS[s.breed].name}</b>
-            <span>${s.tag}</span>
-          </button>`;
-        }).join('')}
-      </div>
-      <button class="btn btn-soft btn-block" data-intro-restore style="margin-top:10px">💾 Restore a saved Hollow</button>
+      ${introPickerMarkup()}
       <div class="intro-note">Works offline · auto-saves on this device · no account needed</div>
     </div>
   </div>`;

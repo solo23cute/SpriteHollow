@@ -134,7 +134,7 @@ const PET_GAME_KEYS = [
   'surfer', 'candydrop', 'talkecho', 'genehatch',
   'flappypet', 'petpairs', 'petclean', 'petslice',
   'eggsort', 'nestdefense', 'eggpaint', 'eggtap',
-  'petfetch', 'petgroom', 'petdance',
+  'petfetch', 'petgroom', 'pufflegroom', 'petdance',
   'roundup', 'dragonnest',
 ];
 if (typeof SCENES !== 'undefined') {

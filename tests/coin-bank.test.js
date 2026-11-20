@@ -45,11 +45,21 @@ function coinBankFrame() {
 
 /* Wait past the boot loading screen, which clears #app when it finishes. */
 async function coinBankBoot(frame) {
-  const until = Date.now() + 25000;
+  /* A cold boot can pass 24s under a loaded CI browser. Keep the check
+     bounded, but do not call a slow boot a failed wallet restore. */
+  const until = Date.now() + 45000;
   while (Date.now() < until) {
     try {
-      if (frame.contentDocument.readyState === 'complete'
-        && frame.contentWindow.eval('typeof state !== "undefined" && typeof App !== "undefined" && !document.querySelector(".boot-screen") && document.getElementById("app").children.length > 0')) {
+      const doc = frame.contentDocument;
+      const shellMounted = doc.getElementById('app')?.children.length > 0;
+      const title = doc.querySelector('.boot-screen.sh-title');
+      const titleMounted = !!title && title.classList.contains('is-ready');
+      /* A first-run Hollow stays on the title screen, which is itself a
+         .boot-screen; only an unfinished loading card should fail the boot. */
+      const bootDone = !doc.querySelector('.boot-screen') || titleMounted;
+      if (doc.readyState === 'complete'
+        && frame.contentWindow.eval('typeof state !== "undefined" && typeof App !== "undefined"')
+        && bootDone && (shellMounted || titleMounted)) {
         return true;
       }
     } catch (err) { /* the frame is still loading */ }
@@ -61,7 +71,7 @@ async function coinBankBoot(frame) {
 /* Actions.reset writes the fresh save and reloads the frame. Wait for the old
    document to disappear, then for the new one to finish booting. */
 async function coinBankBootAfterReset(frame) {
-  const until = Date.now() + 25000;
+  const until = Date.now() + 45000;
   while (Date.now() < until) {
     try {
       if (!frame.contentWindow.__coinBankResetMarker && await coinBankBoot(frame)) return true;
@@ -107,7 +117,8 @@ async function runCoinBankTest() {
 
     const second = coinBankFrame();
     const rebooted = await coinBankBoot(second);
-    check('a fresh Hollow boots after the save is deleted', rebooted);
+    check('a fresh Hollow boots after the save is deleted', rebooted,
+      rebooted ? '' : (second.contentDocument?.body?.innerText || 'no document').slice(0, 240));
     if (!rebooted) return result();
     const w2 = second.contentWindow;
 
@@ -118,6 +129,11 @@ async function runCoinBankTest() {
       w2.eval('state.coins') === COIN_BANK_SEEDED,
       `${COIN_BANK_SEEDED} -> ${w2.eval('state.coins')}`);
     check('the bank still holds the kept coins', coinBankRead() === COIN_BANK_SEEDED, coinBankRead());
+    /* The first save is scheduled shortly after the shell mounts. Give that
+       write its window instead of racing it on a slow machine. */
+    for (let attempt = 0; attempt < 40 && !localStorage.getItem(COIN_BANK_SAVE_KEY); attempt += 1) {
+      await coinBankSleep(100);
+    }
     const freshSaveRaw = localStorage.getItem(COIN_BANK_SAVE_KEY);
     const freshSaved = JSON.parse(freshSaveRaw || '{}');
     check('the fresh save stores the kept coins', freshSaved.coins === COIN_BANK_SEEDED,

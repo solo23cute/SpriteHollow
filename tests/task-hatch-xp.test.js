@@ -141,9 +141,14 @@ async function runTaskHatchXpTest() {
       `${queued} queued · task ${secondTask.xp || 15}`);
 
     const secondHatch = Actions.hatchEgg(secondEgg.id);
+    /* Hatch XP plus the banked task XP can cross level 1, which carries the
+       remainder into level 2. Count that as applied instead of demanding the
+       raw XP total survive the level-up. */
     check('queued task XP applies when the egg hatches',
-      secondHatch.ok && secondEgg.stage !== 'egg' && secondEgg.xp > 20 && (secondEgg.pendingXp || 0) === 0,
-      `${secondEgg.xp} XP · ${secondEgg.pendingXp || 0} pending`);
+      secondHatch.ok && secondEgg.stage !== 'egg'
+        && (secondEgg.level > 1 || secondEgg.xp > 20)
+        && (secondEgg.pendingXp || 0) === 0,
+      `level ${secondEgg.level} · ${secondEgg.xp} XP · ${secondEgg.pendingXp || 0} pending`);
   } catch (err) {
     check('task and hatch XP regression completed', false, err && err.message ? err.message : String(err));
   }

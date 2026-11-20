@@ -456,6 +456,7 @@ function hollowScreen(root) {
         <button class="chip guardians-chip" type="button" data-guardians-link title="Every biome has guardians — challenge as many as you like">⚔️ Guardians</button>
         <button class="chip duel-chip" type="button" data-duel-link title="Spar with another sprite in your Hollow">⚔️ Duel</button>
         <button class="chip gift-chip" data-gift-chip>🎁 Gift</button>
+        <button class="chip hotel-chip" type="button" data-hotel-link title="Visit the Puffle Hotel spa and snack bar">🏨 Puffle Hotel</button>
       </div>
       ${typeof questTrackHtml === 'function' ? questTrackHtml() : ''}
       <div data-flight-card></div>
@@ -493,6 +494,16 @@ function hollowScreen(root) {
           <button class="care-btn bath" data-care="bath"><span class="cb-ico">${icon('bath')}</span><span class="cb-label">Bath</span></button>
           <button class="care-btn nap" data-care="nap"><span class="cb-ico">${icon('moon')}</span><span class="cb-label" data-nap-label>Nap</span></button>
           <button class="care-btn care-bed" data-care="bed"><span class="cb-ico">🛏️</span><span class="cb-label">Bed</span></button>
+        </div>
+      </div>
+      <div class="dock-group">
+        <span class="dock-label">Grooming</span>
+        <div class="dock-row">
+          <button class="care-btn care-hair" data-care="hair"><span class="cb-ico">🪮</span><span class="cb-label">Brush Hair</span></button>
+          <button class="care-btn care-teeth" data-care="teeth"><span class="cb-ico">🪥</span><span class="cb-label">Brush Teeth</span></button>
+          <button class="care-btn care-floss" data-care="floss"><span class="cb-ico">🦷</span><span class="cb-label">Floss</span></button>
+          <button class="care-btn care-mouthwash" data-care="mouthwash"><span class="cb-ico">🧴</span><span class="cb-label">Mouthwash</span></button>
+          <button class="care-btn care-spa" data-care="spa"><span class="cb-ico">✨</span><span class="cb-label">Spa Game</span></button>
         </div>
       </div>
       <div class="dock-group">
@@ -1129,6 +1140,12 @@ function hollowScreen(root) {
     setWhisper(`${displayName(s)} flops over for a belly rub. Ten out of ten.`);
     paint();
   });
+  root.querySelector('[data-hotel-link]')?.addEventListener('click', () => { Sfx.click(); App.go('hotel'); });
+  root.querySelector('[data-care="hair"]').addEventListener('click', () => openGroomCareModal('hair', currentSprite()?.id));
+  root.querySelector('[data-care="teeth"]').addEventListener('click', () => openGroomCareModal('teeth', currentSprite()?.id));
+  root.querySelector('[data-care="floss"]').addEventListener('click', () => openGroomCareModal('floss', currentSprite()?.id));
+  root.querySelector('[data-care="mouthwash"]').addEventListener('click', () => openMouthwashSheet(currentSprite()?.id));
+  root.querySelector('[data-care="spa"]').addEventListener('click', () => { if (typeof openPuffleSpaGame === 'function') openPuffleSpaGame(); });
   root.querySelector('[data-care="throw"]').addEventListener('click', () => openFetchGame('throw'));
   root.querySelector('[data-care="catch"]').addEventListener('click', () => openFetchGame('catch'));
   root.querySelector('[data-care="bath"]').addEventListener('click', openBathModal);
@@ -1658,4 +1675,257 @@ function hollowScreen(root) {
     clearInterval(clockTimer);
   };
   return cleanup;
+}
+
+/* ---------------- Puffle Hotel ---------------- */
+
+/* The quick care-dock version of the salon: six strokes with the right tool,
+   then the same state action the hotel and spa game use. */
+function openGroomCareModal(part = 'hair', spriteId = null) {
+  const s = (spriteId && typeof findSprite === 'function' ? findSprite(spriteId) : null) || activeSprite();
+  if (!s || s.stage === 'egg') {
+    toast('Hatch a sprite first, then bring them to the salon.', '🪮');
+    return;
+  }
+  const isHair = part === 'hair';
+  const isFloss = part === 'floss';
+  const total = 6;
+  let strokes = 0;
+  let finished = false;
+  const { close } = openModal({
+    title: isHair ? `Brush ${displayName(s)}'s hair` : isFloss ? `Floss ${displayName(s)}'s teeth` : `Brush ${displayName(s)}'s teeth`,
+    sub: isHair ? 'Tap and sweep the brush through the fluff. Six good strokes.' : isFloss ? 'Slide the floss between every sparkle. Six gentle passes.' : 'Tap the brush over every little sparkle. Six bright strokes.',
+    dismissible: true,
+    body: `<div class="groom-stage ${isHair ? 'is-hair' : isFloss ? 'is-floss' : 'is-teeth'}" data-groom-stage>
+        <span class="groom-glow" aria-hidden="true"></span>
+        <span class="groom-spark a" aria-hidden="true">✨</span>
+        <span class="groom-spark b" aria-hidden="true">✨</span>
+        <div class="groom-sprite" data-groom-sprite>${spriteSVG(s, { expr: 'happy' })}</div>
+        <button class="groom-brush" type="button" data-groom-brush aria-label="${isHair ? 'Brush hair' : isFloss ? 'Floss teeth' : 'Brush teeth'}">${isHair ? '🪮' : isFloss ? '🦷' : '🪥'}</button>
+        <div class="groom-bubbles" aria-hidden="true"><i>🫧</i><i>🫧</i><i>✨</i></div>
+      </div>
+      <div class="bar clean" style="height:9px;margin-top:10px"><i data-groom-bar style="width:0%"></i></div>
+      <div class="hatch-hint" data-groom-hint>0 / ${total} ${isFloss ? 'passes' : 'strokes'}</div>`,
+    onMount: (overlay) => {
+      const stage = overlay.querySelector('[data-groom-stage]');
+      const brush = overlay.querySelector('[data-groom-brush]');
+      const bar = overlay.querySelector('[data-groom-bar]');
+      const hint = overlay.querySelector('[data-groom-hint]');
+      const stroke = (event) => {
+        if (finished) return;
+        const rect = stage.getBoundingClientRect();
+        brush.style.left = `${Math.max(8, Math.min(rect.width - 50, event.clientX - rect.left - 24))}px`;
+        brush.style.top = `${Math.max(8, Math.min(rect.height - 56, event.clientY - rect.top - 28))}px`;
+        brush.classList.remove('is-brushing');
+        void brush.offsetWidth;
+        brush.classList.add('is-brushing');
+        strokes += 1;
+        bar.style.width = `${(strokes / total) * 100}%`;
+        hint.textContent = `${strokes} / ${total} ${isFloss ? 'passes' : 'strokes'}`;
+        burstAt(event.clientX, event.clientY, isHair ? ['🪮', '✨', '🫧'] : isFloss ? ['🦷', '✨', '💙'] : ['🪥', '✨', '💙'], 3);
+        Sfx.pop();
+        if (strokes >= total) {
+          finished = true;
+          stage.classList.add('is-done');
+          const res = isHair ? Actions.brushHair(s.id) : isFloss ? Actions.flossTeeth(s.id) : Actions.brushTeeth(s.id);
+          if (res.cooled) {
+            hint.textContent = 'Still fresh from the last clean — give it a moment.';
+            toast(`${displayName(s)} is already looking polished.`, isHair ? '🪮' : isFloss ? '🦷' : '🪥');
+          } else {
+            hint.textContent = isHair ? 'Fluff brushed, shine restored!' : isFloss ? 'Flossed, polished and gleaming!' : 'Teeth brushed, smile sparkling!';
+            toast(`${displayName(s)} loves the ${isHair ? 'hair brush' : isFloss ? 'floss' : 'tooth brush'}!`, isHair ? '🪮' : isFloss ? '🦷' : '🪥');
+            if (res.careGift) toast(`🏨 Hotel Care Bonus: +${res.careGift.coins} coins · +${res.careGift.xp} XP`, '🏨');
+            Sfx.win();
+          }
+          setTimeout(() => {
+            close();
+            if (typeof App !== 'undefined' && App.refresh) App.refresh();
+          }, 820);
+        }
+      };
+      stage.addEventListener('pointerdown', stroke);
+    },
+  });
+}
+
+function openMouthwashSheet(spriteId = null) {
+  const s = (spriteId && typeof findSprite === 'function' ? findSprite(spriteId) : null) || activeSprite();
+  if (!s || s.stage === 'egg') {
+    toast('Hatch a sprite first, then visit the Mouthwash Bar.', '🧴');
+    return;
+  }
+  const hyg = hygieneOf(s);
+  const flavors = Object.values(HOTEL_FLAVORS);
+  const { close } = openSheet({
+    title: '🧴 Mouthwash Bar',
+    sub: `${displayName(s)} · Breath ${Math.round(hyg.breath)}/100. Pick a flavour for a fresh rinse.`,
+    body: `<div class="hotel-flavor-grid">${flavors.map((flavor) => `
+        <button class="hotel-flavor" type="button" data-flavor="${flavor.key}" style="--flavor:${flavor.color}">
+          <span class="hf-icon">${flavor.emoji}</span>
+          <span class="hf-copy"><b>${esc(flavor.name)}</b><small>${esc(flavor.desc)}</small></span>
+        </button>`).join('')}</div>
+      <p class="tiny muted" style="margin:8px 2px 0;line-height:1.5">Every flavour rinses breath and teeth, and the little bonuses vary. The bar is free for hotel guests.</p>`,
+    onMount: (overlay) => {
+      overlay.querySelectorAll('[data-flavor]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const flavor = HOTEL_FLAVORS[button.dataset.flavor];
+          const res = Actions.mouthwash(s.id, button.dataset.flavor);
+          if (!res.ok) { toast('That flavour is not on the shelf.', '🧴'); return; }
+          if (res.cooled) {
+            toast(`${displayName(s)} is still minty from the last rinse.`, '🧴');
+            return;
+          }
+          Sfx.bath();
+          burstOn(button, [flavor.emoji, '✨', '🫧'], 8);
+          close();
+          toast(`${displayName(s)} swishes ${flavor.name} and grins. Breath ${Math.round(res.hygiene.breath)}/100!`, flavor.emoji);
+          if (res.careGift) toast(`🏨 Hotel Care Bonus: +${res.careGift.coins} coins · +${res.careGift.xp} XP`, '🏨');
+          if (typeof App !== 'undefined' && App.refresh) App.refresh();
+        });
+      });
+    },
+  });
+}
+
+function hotelStat(label, value, tone) {
+  const pct = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+  return `<div class="hotel-stat"><span>${label}</span><div class="bar ${tone}"><i style="width:${pct}%"></i></div><b>${pct}</b></div>`;
+}
+
+function hotelScreen(root) {
+  const guests = state.sprites.filter((s) => s && s.stage !== 'egg' && !s.retired);
+  const active = activeSprite();
+  const guest = (active && active.stage !== 'egg' && !active.retired ? active : guests[0]) || null;
+  if (!guest) {
+    root.innerHTML = `<div class="screen-head"><div><div class="eyebrow">Puffle Hotel</div><h1>Lobby & Spa</h1><p>Every guest gets the full care treatment.</p></div></div>
+      <div class="card empty-state"><div style="font-size:38px">🏨</div><h3 style="font-size:16px;margin:8px 0 4px">The lobby is quiet</h3><p>Hatch a sprite first, then check in for a spa day.</p><button class="btn btn-primary" type="button" data-hotel-back style="margin-top:12px">Back to the Hollow</button></div>`;
+    root.querySelector('[data-hotel-back]')?.addEventListener('click', () => App.go('hollow'));
+    return null;
+  }
+  const hyg = hygieneOf(guest);
+  const tokens = Math.max(0, Number(state.hotel?.careTokens) || 0);
+  const careIn = typeof hotelCareIn === 'function' ? hotelCareIn() : 3;
+  const careGifts = Math.max(0, Number(state.hotel?.careGifts) || 0);
+  const serviceStations = Object.values(HOTEL_SERVICES).map((service) => `
+    <button class="hotel-station" type="button" data-hotel-service="${service.key}">
+      <span class="hs-icon">${service.icon}</span>
+      <span class="hs-copy"><b>${esc(service.name)}</b><small>${esc(service.desc)}</small></span>
+      <span class="hs-price">${icon('coin')}${service.price}</span>
+    </button>`).join('');
+  const menu = (typeof HOTEL_CARE_KEYS !== 'undefined' ? HOTEL_CARE_KEYS : [])
+    .filter((key) => FOODS[key]).map((key) => {
+      const item = FOODS[key];
+      const kindLabel = item.hotelKind === 'meal' ? 'Meal' : item.hotelKind === 'drink' ? 'Drink' : 'Treat';
+      return `<button class="food-card hotel-food" type="button" data-hotel-order="${key}">
+        <span class="food-emoji">${item.emoji}</span>
+        <span style="flex:1"><h4>${esc(item.name)} <span class="hotel-kind">${kindLabel}</span></h4><p>${esc(item.desc)}</p></span>
+        <span class="price">${icon('coin')}${item.price}</span>
+      </button>`;
+    }).join('');
+
+  root.innerHTML = `
+    <div class="hotel-page">
+      <div class="screen-head hotel-head">
+        <div><div class="eyebrow">🏨 Puffle Hotel</div><h1>Lobby & Spa</h1><p>A whole floor of fluffy care: salon, tooth spa, mouthwash bar, warm towels and room service.</p></div>
+        <button class="icon-btn" type="button" data-hotel-back aria-label="Back to the Hollow">←</button>
+      </div>
+      <section class="hotel-hero">
+        <span class="hotel-sky" aria-hidden="true"><i>✦</i><i>🫧</i><i>✦</i><i>🫧</i></span>
+        <div class="hotel-bell" aria-hidden="true">🛎️</div>
+        <div class="hotel-guest-art">${spriteSVG(guest, { expr: guest.asleep ? 'sleep' : 'happy' })}</div>
+        <div class="hotel-guest-copy">
+          <span class="eyebrow">In residence</span>
+          <h2>${esc(displayName(guest))}</h2>
+          <p class="tiny muted">Lv ${guest.level} · ${esc((ELEMENTS[guest.element] || {}).name || 'Sprite')} · Room ${String((guests.indexOf(guest) % 9) + 1).padStart(2, '0')}</p>
+          <div class="hotel-stats">
+            ${hotelStat('Hair', hyg.hair, 'hotel-hair')}
+            ${hotelStat('Teeth', hyg.teeth, 'hotel-teeth')}
+            ${hotelStat('Breath', hyg.breath, 'hotel-breath')}
+          </div>
+        </div>
+      </section>
+      <div class="hotel-guests" role="group" aria-label="Choose a hotel guest">${guests.slice(0, 18).map((s) => `<button class="hotel-guest-chip ${s.id === guest.id ? 'on' : ''}" type="button" data-hotel-guest="${s.id}">${esc(displayName(s))}</button>`).join('')}</div>
+      <button class="hotel-spa-banner" type="button" data-hotel-spa>
+        <span class="hsb-icon">✨🪮🪥</span>
+        <span class="hsb-copy"><b>Brush &amp; Bliss</b><small>Play the salon mini-game to brush hair and teeth, earn a care bonus, and bring home a hotel treat, drink or meal.</small></span>
+        <span class="hsb-go">Play →</span>
+      </button>
+      <div class="hotel-grid">
+        <button class="hotel-station" type="button" data-hotel-hair>
+          <span class="hs-icon">🪮</span><span class="hs-copy"><b>Hair Salon</b><small>Six sweeping strokes through the fluff.</small></span><span class="hs-price">Free</span>
+        </button>
+        <button class="hotel-station" type="button" data-hotel-teeth>
+          <span class="hs-icon">🪥</span><span class="hs-copy"><b>Tooth Spa</b><small>Brush and polish the tiny smile.</small></span><span class="hs-price">Free</span>
+        </button>
+        <button class="hotel-station" type="button" data-hotel-floss>
+          <span class="hs-icon">🦷</span><span class="hs-copy"><b>Floss &amp; Polish</b><small>Six gentle passes for the pearly whites.</small></span><span class="hs-price">Free</span>
+        </button>
+        <button class="hotel-station" type="button" data-hotel-mouthwash>
+          <span class="hs-icon">🧴</span><span class="hs-copy"><b>Mouthwash Bar</b><small>Six flavours, one very fresh finish.</small></span><span class="hs-price">Free</span>
+        </button>
+        <button class="hotel-station" type="button" data-hotel-bath>
+          <span class="hs-icon">🛁</span><span class="hs-copy"><b>Bubble Bath</b><small>Warm suds and a cloud of fluff.</small></span><span class="hs-price">Free</span>
+        </button>
+        ${serviceStations}
+      </div>
+      <div class="card hotel-bonus-card">
+        <div class="between"><span class="eyebrow">🏨 Care Bonus</span><span class="chip">${careGifts} claimed</span></div>
+        <h3>${careIn === 1 ? 'One more care moment' : `${careIn} more care moments`} until the next Hotel Care Bonus.</h3>
+        <p class="tiny muted">Brushing, rinsing, spa services and room service all count. The bonus wraps coins, XP and a hotel meal; every spa run also brings home a treat or drink.</p>
+        <div class="bar clean" style="height:8px;margin-top:9px"><i style="width:${((tokens % 3) / 3) * 100}%"></i></div>
+        <div class="tiny muted" style="margin-top:5px">${tokens} care moment${tokens === 1 ? '' : 's'} completed</div>
+      </div>
+      <div class="section-title" id="hotel-menu" style="scroll-margin-top:12px"><h2>🍽️ Room Service</h2><span>hotel-only treats, drinks and meals</span></div>
+      <div class="list-gap">${menu || '<div class="tiny muted">The kitchen is still warming up.</div>'}</div>
+      <button class="btn btn-soft btn-block" type="button" data-hotel-back style="margin-top:12px">Back to the Hollow</button>
+    </div>`;
+
+  root.querySelectorAll('[data-hotel-back]').forEach((button) => button.addEventListener('click', () => App.go('hollow')));
+  root.querySelectorAll('[data-hotel-guest]').forEach((button) => button.addEventListener('click', () => {
+    Actions.setActive(button.dataset.hotelGuest);
+    Sfx.click();
+    App.refresh();
+  }));
+  root.querySelector('[data-hotel-spa]')?.addEventListener('click', () => {
+    Sfx.click();
+    if (typeof openPuffleSpaGame === 'function') openPuffleSpaGame();
+  });
+  root.querySelector('[data-hotel-hair]')?.addEventListener('click', () => openGroomCareModal('hair', guest.id));
+  root.querySelector('[data-hotel-teeth]')?.addEventListener('click', () => openGroomCareModal('teeth', guest.id));
+  root.querySelector('[data-hotel-floss]')?.addEventListener('click', () => openGroomCareModal('floss', guest.id));
+  root.querySelector('[data-hotel-mouthwash]')?.addEventListener('click', () => openMouthwashSheet(guest.id));
+  root.querySelector('[data-hotel-bath]')?.addEventListener('click', () => {
+    const res = Actions.bathe(guest.id);
+    if (res.cooled) { toast(`${displayName(guest)} is still fresh from the last bath.`, '🛁'); return; }
+    Sfx.bath();
+    toast(`${displayName(guest)} sinks into the bubbles. Squeaky clean!`, '🛁');
+    App.refresh();
+  });
+  root.querySelectorAll('[data-hotel-service]').forEach((button) => button.addEventListener('click', () => {
+    const res = Actions.hotelCare(guest.id, button.dataset.hotelService);
+    if (!res.ok) {
+      toast(res.reason === 'coins' ? `You need ${res.need || 0} more coins for that service.` : 'That service is unavailable right now.', '🏨');
+      Sfx.error();
+      return;
+    }
+    Sfx.win();
+    toast(`${res.service.icon} ${res.service.name} for ${displayName(guest)}!`, res.service.icon);
+    if (res.careGift) toast(`🏨 Hotel Care Bonus: +${res.careGift.coins} coins · +${res.careGift.xp} XP`, '🏨');
+    App.refresh();
+  }));
+  root.querySelectorAll('[data-hotel-order]').forEach((button) => button.addEventListener('click', () => {
+    const res = Actions.orderHotelFood(guest.id, button.dataset.hotelOrder);
+    if (!res.ok) {
+      if (res.reason === 'coins') toast(`You need ${res.need || 0} more coins for that order.`, '🪙');
+      else if (res.reason === 'full') toast(`${displayName(guest)} is too full for room service.`, '😅');
+      else toast('The kitchen could not send that order.', '🍽️');
+      Sfx.error();
+      return;
+    }
+    Sfx.eat();
+    toast(`${displayName(guest)} enjoys ${res.food.emoji} ${res.food.name} in the room-service nook.`, res.food.emoji);
+    if (res.careGift) toast(`🏨 Hotel Care Bonus: +${res.careGift.coins} coins · +${res.careGift.xp} XP`, '🏨');
+    App.refresh();
+  }));
+  return null;
 }

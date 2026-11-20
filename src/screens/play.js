@@ -73,7 +73,7 @@ function playScreen(root) {
     const lockText = trail ? `Take ${missing} more walk${missing === 1 ? '' : 's'} to unlock this trail.` : `Check in ${missing} more time${missing === 1 ? '' : 's'} to unlock this game.`;
     const best = typeof GameScores !== 'undefined' && typeof state !== 'undefined' ? GameScores.best(state, key) : 0;
     const bestChip = best ? `<span class="chip">🏅 best ${best.toLocaleString('en-US')}</span>` : '';
-    return `<button class="game-card ${locked ? 'locked' : ''} ${arcade ? 'arcade-card' : ''}" data-game="${key}" ${locked ? 'disabled' : ''}>
+    return `<button class="game-card ${locked ? 'locked' : ''} ${arcade ? 'arcade-card' : ''}" data-game="${key}" style="--sh-rim-a:${gameG1};--sh-rim-b:${gameG2};--sh-rim-c:var(--sh-frame-c, #6c8bff)" ${locked ? 'disabled' : ''}>
       <span class="game-icon" style="--g1:${gameG1};--g2:${gameG2}">${locked ? '🔒' : gameIcon}</span>
       <span style="flex:1;min-width:0">
         <h3>${gameTitle}${kindTag ? ` <span class="arcade-tag">${kindTag}</span>` : ''}</h3>

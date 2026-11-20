@@ -338,18 +338,79 @@ const BODY_SHAPES = {
     name: 'Penguin', icon: '🐧',
     path: 'M60 22c15 0 26 13 27 32 1 16 1 30-1 39-3 10-13 15-26 15s-23-5-26-15c-2-9-2-23-1-39 1-19 12-32 27-32Z',
   },
+  /* Club Penguin-inspired puffle silhouettes. These are original drawn bodies
+     that follow the familiar puffle proportions: round, no neck, soft feet and
+     a face that stays inside every outline. The Studio's Puffle shape picker
+     offers this list; the aliases above remain round for old saves. */
+  cp_classic: {
+    name: 'Classic Puffle', icon: '🔵',
+    path: 'M60 20c22 0 40 18 40 41s-18 41-40 41-40-18-40-41 18-41 40-41Z',
+  },
+  cp_chubby: {
+    name: 'Chubby Puffle', icon: '🟠',
+    path: 'M60 30c24 0 43 15 43 35 0 21-19 35-43 35S17 86 17 65c0-20 19-35 43-35Z',
+  },
+  cp_tall: {
+    name: 'Tall Puffle', icon: '🟡',
+    path: 'M60 16c17 0 29 17 29 42 0 25-12 43-29 43S31 83 31 58c0-25 12-42 29-42Z',
+  },
+  cp_bean: {
+    name: 'Bean Puffle', icon: '🫘',
+    path: 'M60 20c15 0 26 12 26 29 0 10-4 16-4 23 0 15-9 26-22 26s-22-11-22-26c0-7-4-13-4-23 0-17 11-29 26-29Z',
+  },
+  cp_fluff: {
+    name: 'Fluff Puffle', icon: '☁️',
+    path: 'M60 22c9 0 15 4 19 10 7-3 15 1 17 8 2 6-1 11-4 15 4 5 4 12 0 17-4 6-11 6-15 10-4 4-10 8-17 8s-13-4-17-8c-4-4-11-4-15-10-4-5-4-12 0-17-3-4-6-9-4-15 2-7 10-11 17-8 4-6 10-10 19-10Z',
+  },
+  cp_ghost: {
+    name: 'Ghost Puffle', icon: '👻',
+    path: 'M60 22c18 0 32 14 32 33v28c0 6-6 8-9 4-3-3-6-3-9 1-3 4-7 4-10 0-3-4-6-4-9 0-3 4-7 4-10-1-2-3-4-3-8-1-3 4-9 2-9-4V55c0-19 14-33 32-33Z',
+  },
+  cp_alien: {
+    name: 'Alien Puffle', icon: '🛸',
+    path: 'M60 18c20 0 35 17 35 40 0 25-15 44-35 44S25 83 25 58c0-23 15-40 35-40Z',
+  },
+  cp_bunny: {
+    name: 'Bunny Puffle', icon: '🐰',
+    path: 'M60 14c15 0 26 19 26 45 0 25-11 43-26 43S34 84 34 59c0-26 11-45 26-45Z',
+  },
+  cp_pup: {
+    name: 'Pup Puffle', icon: '🐶',
+    path: 'M60 26c22 0 40 12 40 31 0 20-18 34-40 34S20 77 20 57c0-19 18-31 40-31Z',
+  },
+  cp_kitty: {
+    name: 'Kitty Puffle', icon: '🐱',
+    path: 'M60 24c21 0 37 14 37 34 0 19-16 33-37 33S23 77 23 58c0-20 16-34 37-34Z',
+  },
+  cp_dino: {
+    name: 'Dino Puffle', icon: '🦖',
+    path: 'M60 22c19 0 32 13 33 30 1 15-7 28-17 34-5 3-10 5-16 5s-11-2-16-5c-10-6-18-19-17-34 1-17 14-30 33-30Z',
+  },
+  cp_snow: {
+    name: 'Snow Puffle', icon: '⛄',
+    path: 'M60 18c12 0 22 8 24 19 10 4 16 13 16 24 0 20-18 34-40 34S20 81 20 61c0-11 6-20 16-24 2-11 12-19 24-19Z',
+  },
 };
-/* Older saves can still name any of the shape aliases above; none of them may
-   change the outline. Normalising the table itself means even code that reads
-   BODY_SHAPES directly (a legacy save, a Studio preview, a generated sheet)
-   gets the same body as every Sprite, Sprite Puffle and guardian. */
-Object.values(BODY_SHAPES).forEach((shape) => { shape.path = PUFFLE_BODY_PATH; });
+const CP_PUFFLE_SHAPE_KEYS = [
+  'cp_classic', 'cp_chubby', 'cp_tall', 'cp_bean', 'cp_fluff', 'cp_ghost',
+  'cp_alien', 'cp_bunny', 'cp_pup', 'cp_kitty', 'cp_dino', 'cp_snow',
+];
+/* Older saves can still name any of the alias shapes above; those continue to
+   paint the shared round body. The explicit Club Penguin silhouettes below are
+   the only shape keys that change the outline. */
+Object.keys(BODY_SHAPES).forEach((key) => {
+  if (!CP_PUFFLE_SHAPE_KEYS.includes(key)) BODY_SHAPES[key].path = PUFFLE_BODY_PATH;
+});
 const BODY_SHAPE_KEYS = Object.keys(BODY_SHAPES);
 
 function bodyPathFor(sprite) {
-  /* Every Sprite, Sprite Puffle and guardian shares this exact round
+  const key = sprite && sprite.shape;
+  if (key && CP_PUFFLE_SHAPE_KEYS.includes(key)) {
+    return BODY_SHAPES[key]?.path || PUFFLE_BODY_PATH;
+  }
+  /* Every ordinary Sprite, Sprite Puffle and guardian keeps the shared round
      silhouette. Breed, family, dye, fur and markings still supply the colours
-     and surface detail; the shape field is save data only. */
+     and surface detail. */
   return PUFFLE_BODY_PATH;
 }
 
@@ -4567,7 +4628,7 @@ function eggSVG(sprite, opts = {}) {
   const cracks3 = progress >= 92 ? `
     <path d="M42 86l7-7 6 4M78 82l-6-6" stroke="${c.deep}" stroke-width="1.8" fill="none" opacity=".6" stroke-linecap="round"/>
   ` : '';
-  return `<svg class="egg-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-rarity="${rarityKey || ''}">
+  return `<svg class="egg-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-rarity="${rarityKey || ''}" data-shiny="${sprite.shiny ? '1' : '0'}">
     <defs>
       <linearGradient id="${gradId}" x1="0.2" y1="0" x2="0.8" y2="1">
         <stop offset="0" stop-color="${c.light}"/>

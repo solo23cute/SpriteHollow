@@ -22,12 +22,15 @@ function openHatchFlow(spriteId, opts = {}) {
     sprite = findSprite(spriteId) || sprite;
     const ready = sprite.hatch >= 100;
     const hatched = sprite.stage !== 'egg';
-    /* Frozen breeds only warm under the Chill Stone. The modal explains that
+    /* Frozen breeds only warm under a cooling incubator. The modal explains that
        up front instead of leaving the player to discover it from a failed tap. */
     const incubator = typeof activeIncubator === 'function' ? activeIncubator() : null;
     const coldBreed = typeof coldHatchEnabled === 'function' && coldHatchEnabled()
       && typeof COLD_HATCH_BREEDS !== 'undefined' && COLD_HATCH_BREEDS.includes(sprite.breed);
-    const coldBlocked = !!coldBreed && !!incubator && incubator.key !== 'chill';
+    const coldBlocked = !!coldBreed && !!incubator
+      && !(typeof incubatorAllowsCold === 'function' ? incubatorAllowsCold(incubator) : (incubator.key === 'chill' || incubator.key === 'frostchill'));
+    const lavaFrozen = typeof eggIsLavaFrozen === 'function' && eggIsLavaFrozen(sprite);
+    const chillTarget = typeof coolingIncubatorKey === 'function' ? coolingIncubatorKey(sprite) : 'chill';
     const breedName = (typeof BREEDS !== 'undefined' && BREEDS[sprite.breed] && BREEDS[sprite.breed].name) || 'Frost-bred';
     if (hatched) {
       renderHatched();
@@ -50,6 +53,7 @@ function openHatchFlow(spriteId, opts = {}) {
           ${eggSVG(sprite, { progress: sprite.hatch })}
         </button>
       </div>
+      ${sprite.shiny ? '<div class="hatch-shiny" role="status">✨ Shiny egg · this hatch is guaranteed to sparkle</div>' : ''}
       <div class="bar" style="height:9px"><i style="width:${sprite.hatch}%;background:linear-gradient(90deg,var(--gold),#ff9f43)"></i></div>
       <div class="hatch-hint">${coldBlocked && !ready
         ? 'The shell is cold to the touch — it will not warm under this incubator.'
@@ -60,13 +64,13 @@ function openHatchFlow(spriteId, opts = {}) {
             : 'Tap the egg to warm it. Eggs hatch when they’re ready.'}</div>
       ${coldBlocked && !ready ? `<div class="hatch-cold" role="note">
         <span class="hatch-cold-icon" aria-hidden="true">❄️</span>
-        <div><b>${esc(breedName)} eggs need the Chill Stone</b>
-          <p>This egg only warms under the ❄️ Chill Stone. The ${esc(incubator.name)} keeps it cold, so taps do nothing until the Nest is switched.</p>
-          <button class="btn btn-soft btn-block" data-chill style="margin-top:8px">❄️ Switch the Nest to the Chill Stone</button>
+        <div><b>${esc(breedName)} eggs need a cooling incubator</b>
+          <p>${lavaFrozen ? 'This is a lava-frozen egg: Ember heat inside a frozen shell. ' : ''}It only warms under the ❄️ Chill Stone or 🧊 Frost Chill. The ${esc(incubator.name)} keeps it too warm, so taps do nothing until the Nest is switched.</p>
+          <button class="btn btn-soft btn-block" data-chill style="margin-top:8px">${chillTarget === 'frostchill' ? '🧊 Switch the Nest to Frost Chill' : '❄️ Switch the Nest to the Chill Stone'}</button>
         </div>
       </div>` : ''}
       <button class="btn ${ready ? 'btn-gold' : 'btn-soft'} btn-block" data-hatch ${ready ? '' : 'disabled'} style="margin-top:12px">
-        ${ready ? 'Hatch the egg' : coldBlocked ? '❄️ Needs the Chill Stone' : `Warm · ${Math.round(sprite.hatch)}%`}
+        ${ready ? 'Hatch the egg' : coldBlocked ? '❄️ Needs a cooling mode' : `Warm · ${Math.round(sprite.hatch)}%`}
       </button>
       <button class="btn btn-ghost btn-block" data-later style="margin-top:8px">Later — keep it cozy</button>
     `;
@@ -82,9 +86,9 @@ function openHatchFlow(spriteId, opts = {}) {
     modal.querySelector('[data-hatch]').addEventListener('click', hatch);
     const chillBtn = modal.querySelector('[data-chill]');
     if (chillBtn) chillBtn.addEventListener('click', () => {
-      if (typeof Actions !== 'undefined' && Actions.setIncubator) Actions.setIncubator('chill');
+      if (typeof Actions !== 'undefined' && Actions.setIncubator) Actions.setIncubator(chillTarget);
       Sfx.click();
-      toast('The Chill Stone is cooling the Nest — this egg will warm now.', '❄️');
+      toast('The Nest is cooling this egg — it will warm now.', chillTarget === 'frostchill' ? '🧊' : '❄️');
       render();
     });
   }
@@ -97,7 +101,8 @@ function openHatchFlow(spriteId, opts = {}) {
     /* The modal already explains the Chill Stone rule; skip the duplicate toast. */
     const inc = typeof activeIncubator === 'function' ? activeIncubator() : null;
     if (typeof coldHatchEnabled === 'function' && coldHatchEnabled()
-        && typeof COLD_HATCH_BREEDS !== 'undefined' && COLD_HATCH_BREEDS.includes(sprite.breed) && inc && inc.key !== 'chill') {
+        && typeof COLD_HATCH_BREEDS !== 'undefined' && COLD_HATCH_BREEDS.includes(sprite.breed)
+        && inc && !(typeof incubatorAllowsCold === 'function' ? incubatorAllowsCold(inc) : (inc.key === 'chill' || inc.key === 'frostchill'))) {
       render();
       return;
     }
@@ -138,6 +143,7 @@ function openHatchFlow(spriteId, opts = {}) {
         <div class="mythic-aura"></div>
         ${eggSVG(sprite, { progress: 100 })}
       </div>
+      ${sprite.shiny ? '<div class="hatch-shiny" role="status">✨ Shiny egg · this mythic is guaranteed to sparkle</div>' : ''}
       <div class="mythic-rarity" style="--rarity:${rarity.color}">✦ ${rarity.name} fate</div>
       <p class="hatch-hint">The shell is holding a ${rarity.name.toLowerCase()}-rarity legend. Reveal it before you break the shell.</p>
       <button class="btn btn-gold btn-block" data-reveal style="margin-top:12px">Reveal the mythic</button>
@@ -223,14 +229,14 @@ function openHatchFlow(spriteId, opts = {}) {
       if (stage) {
         const r = stage.getBoundingClientRect();
         const flightFinal = firstFlightFusionHatch(res.sprite);
-        burstAt(r.left + r.width / 2, r.top + r.height / 2, res.newShine ? ['✨', '🌟', '💎', '💛'] : ['🎉', '✨', '💛', '🌟'], res.newShine ? 22 : 14);
+        burstAt(r.left + r.width / 2, r.top + r.height / 2, res.sprite.shiny ? ['✨', '🌟', '💎', '💛'] : ['🎉', '✨', '💛', '🌟'], res.sprite.shiny ? 22 : 14);
         if (flightFinal) {
           burstAt(r.left + r.width / 2, r.top + r.height / 2, ['🕊️', '✨', '🎉'], 8);
           Sfx.win();
           toast('First Flight complete — your first fusion is hatched.', '🕊️');
         }
       }
-      if (res.newShine) toast(`${displayName(res.sprite)} hatched shiny!`, '✨');
+      if (res.sprite.shiny) toast(`${displayName(res.sprite)} hatched shiny!`, '✨');
       Sfx.hatch();
       Sfx.spriteCry(res.sprite, { delay: 0.38 });
       tapHaptic(24);

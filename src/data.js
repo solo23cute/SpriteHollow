@@ -1276,7 +1276,7 @@ Object.assign(BREEDS, {
   },
   frozenpuff: {
     name: 'Frozen Puff', kicker: 'Rime breed', icon: '🧊', perk: 'Energy fades 30% slower', energyMod: 0.7,
-    desc: 'A round puff of packed frost that only warms under the Chill Stone.',
+    desc: 'A round puff of packed frost that only warms under a cooling incubator.',
   },
   firedemonpuff: {
     name: 'Fire Demon Puff', kicker: 'Hearth demon breed', icon: '🔥', perk: 'Earns 14% more XP', xpMod: 1.14,
@@ -1375,7 +1375,8 @@ const WEIGHT_STAGE_MULT = {
 };
 const BREED_KEYS = Object.keys(BREEDS);
 
-/* Puffs that only warm under the Chill Stone instead of a heat source. */
+/* Puffs that only warm under a cooling incubator (Chill Stone or Frost Chill)
+   instead of a heat source. */
 const COLD_HATCH_BREEDS = ['frozenpuff', 'frozenangelpuff'];
 /* Studio → Game feel can switch the Chill Stone requirement off, so frozen
    eggs then warm under any incubator. Existing saves default to on. */

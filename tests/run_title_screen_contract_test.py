@@ -204,9 +204,12 @@ def main():
           'paintAppFramePalette(daily, motion)' in main_src
           and "root.style.setProperty('--sh-frame-a', daily.a)" in main_src
           and 'sh-control-frame-sweep' in styles
-          and ':where(.btn, .icon-btn, .chip, .style-opt, .tab, .coin-pill)::after' in styles
+          and ':where(' in styles
+          and '.food-card' in styles
+          and '.care-btn' in styles
+          and '.stage::after' in styles
           and 'html[data-frame-motion="pulse"]' in styles,
-          'buttons, chips, tabs and pills share the Frame studio palette')
+          'buttons, chips, tabs, cards and the Hollow stage share the Frame studio palette')
     # The card builds `boot-custom` and the --boot-* values from the player's
     # Studio backdrop; until now nothing styled them, so the custom look ended
     # at the Play button and the card fell back to the stock vector sky.

@@ -601,7 +601,9 @@ function todayScreen(root) {
       const res = Actions.claimDailyEgg();
       if (!res.ok) { toast('Today’s gift egg is already claimed. Come back tomorrow.', '🥚'); paint(); return; }
       burstOn(eggGiftClaim, ['🥚', '✨', '🎁'], 9);
-      toast(`Daily gift egg: ${ELEMENTS[res.element].name} · warm in the Nest.`, '🥚');
+      toast(res.egg.shiny
+        ? `✨ Shiny daily gift egg: ${ELEMENTS[res.element].name} · warm in the Nest.`
+        : `Daily gift egg: ${ELEMENTS[res.element].name} · warm in the Nest.`, res.egg.shiny ? '✨' : '🥚');
       paint();
       return;
     }
@@ -621,7 +623,7 @@ function todayScreen(root) {
         return;
       }
       burstOn(holidayGift, ['🎁', '🥚', '🪙'], 9);
-      toast(`${res.holiday.icon} ${res.holiday.name}: ${ELEMENTS[res.element].name} egg + ${res.coins} coins`, res.holiday.icon);
+      toast(`${res.holiday.icon} ${res.holiday.name}: ${res.egg.shiny ? '✨ shiny ' : ''}${ELEMENTS[res.element].name} egg + ${res.coins} coins`, res.holiday.icon);
       paint();
       return;
     }
@@ -634,9 +636,8 @@ function todayScreen(root) {
         paint();
         return;
       }
-      Sfx.win();
       burstOn(weekendClaim, ['🛠️', '🥚', '✨'], 9);
-      toast(`${res.event.icon} ${res.event.name}: ${ELEMENTS[res.element].name} egg + ${res.coins} coins`, res.event.icon);
+      toast(`${res.event.icon} ${res.event.name}: ${res.egg.shiny ? '✨ shiny ' : ''}${ELEMENTS[res.element].name} egg + ${res.coins} coins`, res.event.icon);
       paint();
       return;
     }

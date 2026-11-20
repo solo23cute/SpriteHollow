@@ -374,7 +374,7 @@ const WIKI_GUIDES = [
         <p>Open any sprite to read its temperament card. Feeding the favorite food of its breed restores extra Joy, bond and XP.</p>
         <ul>${rows}</ul>
         <h3>Cold hatching</h3>
-        <p>${esc(cold)} eggs only warm under the <b>❄️ Chill Stone</b> in the Nest. Any heat source stalls them, so switch the stone before warming. The Nest also has a free <b>⭕ Heat off</b> button that stops warmth entirely for eggs you would rather keep slow. To remove the rule entirely, turn off <b>Cold hatching</b> in Studio → Game feel; every incubator will warm them.</p>
+        <p>${esc(cold)} eggs only warm under the <b>❄️ Chill Stone</b> or the stronger <b>🧊 Frost Chill</b> in the Nest. Any heat source stalls them, so switch the Nest to a cooling mode before warming. A <b>lava-frozen egg</b> is an Ember egg in a frozen breed shell; it follows the same cooling rule and gets the biggest boost from Frost Chill. <b>🌋 Lava Mode</b> is the heat-side specialty for Ember and lava eggs. The Nest also has a free <b>⭕ Heat off</b> button that stops warmth entirely for eggs you would rather keep slow. To remove the cooling rule entirely, turn off <b>Cold hatching</b> in Studio → Game feel; every incubator will warm them.</p>
         <h3>Free Gene Lab</h3>
         <p>Splicing in the Gene Lab costs nothing now. A saved species still appears in Collection, the Nest and breeding like any other.</p>
         <h3>Dragon types</h3>
@@ -931,6 +931,8 @@ const WIKI_GUIDES = [
       <p>The <b>Meadow Egg</b> costs ${EGG_TIERS.common.price} coins, the <b>Wild Egg</b> costs ${EGG_TIERS.wild.price}, and the <b>Prism Egg</b> costs ${EGG_TIERS.prism.price}. Higher tiers improve mutation odds and start at a higher generation. The element is random.</p>
       <h3>Type eggs</h3>
       <p>Type eggs are priced per species and always hatch that exact species. This is the reliable way to collect a specific look, habitat specialist, or hybrid parent.</p>
+      <h3>Shiny eggs</h3>
+      <p>Any egg, at any tier, can arrive as a <b>✨ Shiny Egg</b>. The species or puffle inside is still random; the shell simply carries the shiny roll already, so its hatch is guaranteed to sparkle. Shiny eggs use the same bonuses as a hatch roll — generation, hybrids, combos, mutations, and finishes — and a dedicated shimmer plays when one joins the Nest.</p>
       <h3>Warming</h3>
       <p>Tap the egg to warm it. The shell cracks in stages, and when the bar reaches 100% the egg is ready. Hatching adds the baby to your collection and gives a small coin and XP bonus. The <b>Mythic Egg</b> adds an animated rarity reveal before the final break.</p>`,
   },
@@ -941,7 +943,7 @@ const WIKI_GUIDES = [
     summary: 'Two different kinds of sparkle, and how to stack them.',
     body: () => `<p class="wiki-lede"><b>Shiny</b> and a <b>finish</b> are separate traits. A sprite can have neither, one, or both.</p>
       <h3>Shiny</h3>
-      <p>Any egg can hatch shiny. The base hatch chance is 6%, with small bonuses from generation, hybrids, combos, mutations, and finishes. Merging starts at 16% and rises with every merge; shiny parents, hybrids, and mutations push it higher. A shiny sprite gets an extra sparkle overlay.</p>
+      <p>Any egg can arrive as a shiny egg. The base chance is 6%, with small bonuses from generation, hybrids, combos, mutations, and finishes. A shiny egg shell sparkles in the Nest and its hatch is guaranteed shiny. Eggs that were not shiny when they arrived still get the same roll when they hatch, so the total chance is unchanged. Merging starts at 16% and rises with every merge; shiny parents, hybrids, and mutations push it higher. A shiny sprite gets an extra sparkle overlay.</p>
       <h3>Finishes</h3>
       <p>A finish retints the whole body and adds an overlay and bonus. About 15% of eggs carry one; merges can pass a parent's finish to the child. The ${FINISH_KEYS.length} finishes are:</p>
       <div class="row" style="flex-wrap:wrap;gap:5px;justify-content:flex-start">${wikiFinishList()}</div>

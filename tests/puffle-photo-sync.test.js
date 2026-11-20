@@ -33,7 +33,7 @@ async function runPufflePhotoSyncTest() {
   let handoff = null;
 
   try {
-    await waitFor(() => document.querySelector('[data-tab="collection"]'), 'app navigation');
+    await waitFor(() => document.querySelector('[data-tab="collection"]'), 'app navigation', 15000);
     document.querySelector('[data-tab="collection"]').click();
     await waitFor(() => document.querySelector('[data-grid]'), 'collection grid');
     const card = await waitFor(

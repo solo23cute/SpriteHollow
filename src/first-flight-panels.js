@@ -75,7 +75,7 @@ function goToFlightStep(step, close) {
       toast(res.reason === 'claimed' ? 'Your gift egg is already in the Nest.' : 'The gift egg is not ready yet.', '🎁');
       return;
     }
-    toast('Gift egg added to the Nest.', '🎁');
+    toast(res.egg.shiny ? '✨ Shiny gift egg added to the Nest.' : 'Gift egg added to the Nest.', res.egg.shiny ? '✨' : '🎁');
     if (close) close();
     App.go('nest');
     return;

@@ -171,7 +171,7 @@ function bestChips(record, score) {
 /* `event` is the fortnight the run is paid under; the default is the live one,
    and passing it explicitly is how a caller (or a test) names the boost that
    the payout preview has to include. */
-function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, event = null, foodKeys = [], distinctFoods = false }) {
+function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, event = null, foodKeys = [], distinctFoods = false, rewardHtml = '', collect = null, onCollected = null }) {
   const s = activeSprite();
   const used = shell.wrap.querySelector('.game-result');
   if (used) return;
@@ -207,7 +207,7 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, eve
       <div class="gr-score" data-final-score><span>Final score</span><b>${finalScore}</b></div>
       <h3>${blurb || 'Nice run!'}</h3>
       <p class="muted small">${s ? `${displayName(s)} had a great time.` : 'The Hollow cheers for you.'}${perfect ? ` ${perfect} perfect${perfect > 1 ? 's' : ''}!` : ''}</p>
-      <div class="gr-rewards">
+      <div class="gr-rewards">${rewardHtml || `
         <span class="chip" style="background:#fef08a;color:#854d0e;font-weight:700">🪙 +${previewCoins.toLocaleString()} coins</span>
         ${boost ? `<span class="chip" style="background:#fef3c7;color:#92400e" title="${esc(boost.blurb)}">${boost.icon} ${esc(boost.name)}</span>` : ''}
         ${preview.rarityBonus ? `<span class="chip chip-mut">✦ +${preview.rarityBonus.toLocaleString()} rarity</span>` : ''}
@@ -220,7 +220,7 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, eve
         ${bestChips(record, score)}
         ${typeof arcadeGameKind === 'function' && arcadeGameKind(kind) ? `<span class="chip">🏟️ +${previewCoins.toLocaleString()} arcade progress</span>` : ''}
         ${typeof waveRewardChips === 'function' ? waveRewardChips(kind, score) : ''}
-      </div>
+      `}</div>
       <button class="btn btn-gold btn-block" data-collect style="margin-top:14px">Collect rewards</button>
     </div>`;
   shell.board.appendChild(result);
@@ -228,8 +228,16 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, eve
   result.querySelector('[data-collect]').addEventListener('click', () => {
     if (collected) return;
     collected = true;
-    const res = Actions.finishGame({ game: kind, score, coins, xp, joy: 16, foodKeys: bonusFoodKeys, distinctFoods });
+    const res = typeof collect === 'function'
+      ? collect()
+      : Actions.finishGame({ game: kind, score, coins, xp, joy: 16, foodKeys: bonusFoodKeys, distinctFoods });
     Sfx.win();
+    if (typeof collect === 'function') {
+      if (typeof onCollected === 'function') onCollected(res);
+      shell.close();
+      if (typeof App !== 'undefined' && App.refresh) App.refresh();
+      return;
+    }
     const madeFoods = (res?.recipeFoods || []).map((key) => `${FOODS[key].emoji} ${FOODS[key].name}`).join(' · ');
     toast(`+${(res?.coins || previewCoins).toLocaleString()} coins · 🌟 Starpath Feast · 🍱 Pantry Foods!${madeFoods ? ` · ${madeFoods}` : ''}${res?.bestBonus ? ` · 🏆 +${res.bestBonus} record bonus` : ''}`, '🏆');
     burstOn(result.querySelector('[data-collect]'), ['🪙', '✨', '🌟', '🍱', '💗'], 10);

@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """Sickness contract guard.
 
-The Hollow can catch colds now, which means four things must stay true no
-matter how the care screen is restyled:
+The Hollow can catch colds from neglect, food or weather now, which means
+four things must stay true no matter how the care screen is restyled:
 
 - every illness has a temperature band a thermometer can report, and a fever
   always starts inside its own band;
@@ -57,8 +57,8 @@ def main():
         for key, lo, hi in re.findall(
             r"key: '([a-z]+)',[\s\S]{0,240}?tempMin: ([0-9.]+), tempMax: ([0-9.]+)", data)
     }
-    check('four everyday illnesses are defined',
-          sorted(bands) == ['chills', 'fever', 'sniffles', 'tummy'], ', '.join(sorted(bands)))
+    check('five everyday illnesses are defined',
+          sorted(bands) == ['chills', 'fever', 'heatstroke', 'sniffles', 'tummy'], ', '.join(sorted(bands)))
     check('every illness starts with a fever worth reporting',
           bool(bands) and all(lo >= 37.4 and hi > lo and hi <= 40 for lo, hi in bands.values()),
           ' '.join(f'{k} {lo}-{hi}' for k, (lo, hi) in sorted(bands.items())))
@@ -103,6 +103,19 @@ def main():
 
     check('the tick is what lets a sprite fall ill',
           "Sickness.tick(s, min)" in state and 'ONSET_MINUTES' in data)
+    check('food can carry its own illness risk',
+          'FOOD_SICKNESS_PATTERNS' in data
+          and 'foodRisk(' in logic and 'foodCheck(' in logic,
+          'hot, cold, questionable and rich foods are classified')
+    check('every feed path checks the meal',
+          state.count('const illness = catchFoodSickness(s,') == 3,
+          'feed, feedStock and feedSnack share one roll')
+    check('weather is an exposure as well as an onset modifier',
+          'weatherRisk(' in logic and 'weatherCheck(' in logic
+          and 'WEATHER_EXPOSURE_MINUTES' in data,
+          'outside, worn-down sprites build exposure in harsh air')
+    check('the heat illness is season-aware',
+          'heatstroke' in data and 'heatstroke: 3' in data)
     check('time at home is what lets a fever break',
           "Sickness.tick(s, min, { home: true })" in state)
     check('a cured sprite is announced', 'is feeling better' in state)

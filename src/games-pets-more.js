@@ -6,6 +6,7 @@
 const PET_MORE_GAMES_INFO = {
   petfetch: { title: 'Fetch Frenzy', icon: '🎾', tag: 'Fetch & Dash', desc: 'Tap the toy every time it hops before the clock runs out.', g1: '#ffb347', g2: '#7ee787' },
   petgroom: { title: 'Fluff & Brush', icon: '🧽', tag: 'Groom & Glow', desc: 'Tap every muddy patch to brush your sprite fluffy again.', g1: '#8be9ff', g2: '#ff9ec7' },
+  pufflegroom: { title: 'Brush & Bliss', icon: '🪮', tag: 'Puffle Hotel Spa', desc: 'Brush every hair tangle and tooth sparkle before the spa bell rings.', g1: '#ff9ec7', g2: '#ffd166' },
   petdance: { title: 'Dance Party', icon: '💃', tag: 'Rhythm Paws', desc: 'Tap the pad that lights up before it fades away.', g1: '#c084fc', g2: '#f472b6' },
 };
 
@@ -132,7 +133,93 @@ function openGroomGame() {
   shell.addCleanup(() => { running = false; });
 }
 
-/* ---------------- 3. DANCE PARTY ---------------- */
+/* ---------------- 3. PUFFLE HOTEL SPA ---------------- */
+function openPuffleSpaGame() {
+  const shell = gameOverlayShell('pufflegroom');
+  const { board } = shell;
+  const s = activeSprite();
+  if (!s || s.stage === 'egg') {
+    toast('Hatch a sprite first to book a spa day.', '🪮');
+    shell.close();
+    return;
+  }
+  const hairSlots = [
+    [31, 15], [45, 11], [60, 16], [25, 28], [40, 25], [58, 30], [70, 25],
+  ];
+  const teethSlots = [
+    [35, 55], [46, 51], [57, 55], [31, 65], [43, 61], [55, 66], [66, 60],
+  ];
+  const targets = [
+    ...hairSlots.map(([left, top], index) => ({ kind: 'hair', index, left, top })),
+    ...teethSlots.map(([left, top], index) => ({ kind: 'teeth', index, left, top })),
+  ];
+  let score = 0;
+  let hair = 0;
+  let teeth = 0;
+  let running = true;
+  let finished = false;
+
+  board.innerHTML = `<div class="spa-salon">
+      <span class="spa-lamp a" aria-hidden="true"></span><span class="spa-lamp b" aria-hidden="true"></span>
+      <span class="spa-mirror" aria-hidden="true"></span>
+      <div class="spa-puffle">${spriteSVG(s, { expr: 'happy' })}</div>
+      <span class="spa-zone hair" aria-hidden="true">HAIR</span>
+      <span class="spa-zone teeth" aria-hidden="true">TEETH</span>
+      ${targets.map((target) => `<button class="spa-target is-${target.kind}" type="button" data-spa-target data-kind="${target.kind}" style="left:${target.left}%;top:${target.top}%" aria-label="Brush ${target.kind} spot ${target.index + 1}">${target.kind === 'hair' ? '🌀' : '✨'}</button>`).join('')}
+      <div class="spa-caption">Brush the tangles and sparkles. Everything else is a very good hair day.</div>
+    </div>`;
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    running = false;
+    showGameResult(shell, {
+      kind: 'pufflegroom',
+      score,
+      coins: 180,
+      xp: 18 + score * 2,
+      perfect: hair + teeth,
+      blurb: hair >= 7 && teeth >= 7 ? 'Perfect fluff and a dazzling smile!' : hair + teeth >= 10 ? 'Spa day, sorted.' : 'A lovely little pamper session.',
+      rewardHtml: `
+        <span class="chip" style="background:#fce7f3;color:#9d174d">🪮 Hair ${hair}/7</span>
+        <span class="chip" style="background:#e0f2fe;color:#075985">🪥 Teeth ${teeth}/7</span>
+        <span class="chip" style="background:#fef3c7;color:#92400e">🍽️ +1 Hotel treat or drink</span>
+        <span class="chip" style="background:#dcfce7;color:#166534">🏨 +1 Care Bonus moment</span>
+        <span class="chip">💗 +bond</span>`,
+      collect: () => Actions.finishGroomGame({ score, hair, teeth, perfect: hair + teeth }),
+      onCollected: (res) => {
+        if (!res || !res.ok) {
+          toast('The spa could not save that visit. Try again from the hotel.', '🏨');
+          return;
+        }
+        const item = res.foodKey && FOODS[res.foodKey] ? `${FOODS[res.foodKey].emoji} ${FOODS[res.foodKey].name}` : 'a hotel treat';
+        toast(`+${res.coins} coins · +${res.xp} XP · ${item}`, '🪮');
+        if (res.careGift) toast(`🏨 Hotel Care Bonus: +${res.careGift.coins} coins · +${res.careGift.xp} XP`, '🏨');
+      },
+    });
+  }
+
+  board.querySelectorAll('[data-spa-target]').forEach((target) => {
+    target.addEventListener('click', (event) => {
+      if (!running || target.disabled) return;
+      target.disabled = true;
+      target.classList.add('is-cleaned');
+      const kind = target.dataset.kind;
+      if (kind === 'hair') hair += 1;
+      else teeth += 1;
+      score += 4;
+      shell.scoreEl.textContent = score;
+      Sfx.pop();
+      burstOn(target, kind === 'hair' ? ['🪮', '✨', '🫧'] : ['🪥', '✨', '💙'], 4);
+      if (hair + teeth >= targets.length) setTimeout(finish, 260);
+    });
+  });
+
+  petGameCountdown(shell, 22, finish);
+  shell.addCleanup(() => { running = false; });
+}
+
+/* ---------------- 4. DANCE PARTY ---------------- */
 function openDanceGame() {
   const shell = gameOverlayShell('petdance');
   const { board } = shell;
@@ -219,6 +306,7 @@ if (typeof openGame !== 'undefined') {
   window.openGame = function (kind) {
     if (kind === 'petfetch') return openFetchGame();
     if (kind === 'petgroom') return openGroomGame();
+    if (kind === 'pufflegroom') return openPuffleSpaGame();
     if (kind === 'petdance') return openDanceGame();
     return prevOpenGamePetMore(kind);
   };

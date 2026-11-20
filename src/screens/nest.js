@@ -125,12 +125,18 @@ async function guardedPurchase(label, price, run, undo, {
   }
   const res = run();
   if (!res || !res.ok) return null;
-  Sfx.coin();
+  const shinyEggs = res.eggs
+    ? res.eggs.filter((egg) => egg && egg.shiny)
+    : (res.egg && res.egg.shiny ? [res.egg] : []);
+  if (shinyEggs.length) Sfx.shinyEgg(); else Sfx.coin();
+  const doneText = shinyEggs.length
+    ? `${done} · ✨ ${shinyEggs.length === 1 ? 'Shiny egg' : `${shinyEggs.length} shiny eggs`}!`
+    : done;
   if (!guarded) {
-    toast(done, emoji);
+    toast(doneText, shinyEggs.length ? '✨' : emoji);
     return res;
   }
-  toastAction(done, emoji, 'Undo', () => {
+  toastAction(doneText, shinyEggs.length ? '✨' : emoji, 'Undo', () => {
     const undone = undo(res);
     if (!undone || !undone.ok) {
       toast('That purchase can no longer be undone.', '⚠️');
@@ -279,7 +285,7 @@ function nestScreen(root) {
         <div><div class="eyebrow">🪔 Incubator nursery</div><h3>Warm eggs, hatch faster</h3></div>
         <span class="chip" data-incubator-chip>🪔 Warm Lamp</span>
       </div>
-      <p class="tiny muted nest-hub-sub">One warmer applies to every egg in the Nest — more warmth, better mutation odds.</p>
+      <p class="tiny muted nest-hub-sub">One warmer applies to every egg. Lava Mode heats Ember shells; Frost Chill steadies frozen and lava-frozen eggs.</p>
       <div class="incubator-row" data-incubators></div>
       <div class="nest-activity-head"><b>Nest activities</b><span data-nest-activity-count></span></div>
       <div class="nest-activities" data-nest-activities></div>
@@ -551,17 +557,30 @@ function nestScreen(root) {
 
   function eggCard(e) {
     const ready = e.hatch >= 100;
-    /* The hatch modal explains the Chill Stone, but the rule matters before the
-       tap: a frozen egg shows the same note on its card when the Nest is warm. */
+    const rarity = typeof spriteRarity === 'function' ? spriteRarity(e) : { color: '#c9cdd2' };
+    /* The hatch modal explains the cooling modes, but the rule matters before
+       the tap: a frozen or lava-frozen egg shows the same note on its card. */
     const st = typeof getIncubatorState === 'function' ? getIncubatorState() : null;
     const cold = typeof coldHatchEnabled === 'function' && coldHatchEnabled()
       && typeof COLD_HATCH_BREEDS !== 'undefined' && COLD_HATCH_BREEDS.includes(e.breed);
-    const needsChill = !!cold && !ready && !!st && st.active !== 'chill';
-    return `<button class="egg-card ${ready ? 'ready' : ''}" data-hatch="${e.id}">
+    const cooling = !!st && (st.active === 'chill' || st.active === 'frostchill');
+    const needsChill = !!cold && !ready && !!st && !cooling;
+    const lavaFrozen = typeof eggIsLavaFrozen === 'function' && eggIsLavaFrozen(e);
+    const lavaBoost = !!st && st.active === 'lava' && typeof eggIsLavaType === 'function' && eggIsLavaType(e);
+    const frostBoost = !!st && st.active === 'frostchill' && lavaFrozen;
+    const shellNote = needsChill
+      ? `<div class="ec-chill" role="note" title="This egg only warms under a cooling incubator. Switch the Nest to the Chill Stone or Frost Chill to warm it.">${lavaFrozen ? '🧊 Lava-frozen' : '❄️ Frozen'} · cooling needed</div>`
+      : lavaFrozen
+        ? `<div class="ec-chill" role="note" title="A lava-frozen egg: Ember heat inside a frozen shell. Frost Chill stabilizes it.">🧊 Lava-frozen${frostBoost ? ' · Frost Chill' : ''}</div>`
+        : lavaBoost
+          ? '<div class="ec-lava" role="note" title="Lava Mode is matched to this Ember/lava egg.">🌋 Lava Mode warming</div>'
+          : '';
+    return `<button class="egg-card ${ready ? 'ready' : ''} ${e.shiny ? 'is-shiny' : ''}" data-hatch="${e.id}" style="--sh-rim-a:${rarity.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2))">
       ${eggSVG(e, { progress: e.hatch })}
       <div class="ec-name">${esc(displayName(e))}</div>
+      ${e.shiny ? '<div class="ec-shiny" title="A shiny egg: this hatch is guaranteed to sparkle">✨ Shiny egg</div>' : ''}
       <div class="ec-sub">${ready ? 'Ready to hatch' : `Tap to warm · ${Math.round(e.hatch)}%`}</div>
-      ${needsChill ? '<div class="ec-chill" role="note" title="This egg only warms under the Chill Stone. Heat sources stall it, so switch the Nest to the Chill Stone to warm it.">❄️ Only warms under the Chill Stone</div>' : ''}
+      ${shellNote}
       <div class="egg-progress"><i style="width:${e.hatch}%"></i></div>
     </button>`;
   }
@@ -577,7 +596,7 @@ function nestScreen(root) {
     const isEgg = s.stage === 'egg';
     const resting = !isEgg && restLeft(s) > 0;
     const detail = isEgg
-      ? `Egg · ${BREEDS[s.breed]?.name || 'Puff'} breed · ${Math.round(s.hatch || 0)}%`
+      ? `Egg · ${BREEDS[s.breed]?.name || 'Puff'} breed · ${Math.round(s.hatch || 0)}%${s.shiny ? ' · ✨ shiny' : ''}`
       : `Lv ${s.level} · Gen ${(s.gen || 0) + 1}${resting ? ' · resting' : ''}`;
     return `<button class="merge-slot filled" data-slot="${key}">
       ${isEgg ? eggSVG(s, { progress: s.hatch || 0 }) : spriteSVG(s, { expr: resting ? 'sleep' : expressionFor(s) })}
@@ -611,7 +630,7 @@ function nestScreen(root) {
         const bits = [];
         if (res.warmed.length) bits.push(`${res.warmed.length} egg${res.warmed.length === 1 ? '' : 's'} warmed`);
         if (res.readyNow) bits.push(`${res.readyNow} ready`);
-        if (res.skipped.length) bits.push(`${res.skipped.length} ${res.skipped.length === 1 ? 'needs' : 'need'} the Chill Stone`);
+        if (res.skipped.length) bits.push(`${res.skipped.length} ${res.skipped.length === 1 ? 'needs' : 'need'} the Chill Stone or Frost Chill`);
         toast(bits.join(' · ') || 'Those eggs are already warm.', res.warmed.length ? '🔥' : '❄️');
       });
       eggBox.querySelector('[data-egg-hatch-all]')?.addEventListener('click', () => {
@@ -672,7 +691,7 @@ function nestScreen(root) {
     mergeEl.querySelector('[data-fuse]').addEventListener('click', fuse);
 
     const shop = root.querySelector('#nest-shop');
-    shop.innerHTML = EGG_KEYS.map((key, i) => {
+    shop.innerHTML = `<p class="tiny muted nest-shiny-note">✨ Any egg can arrive as a <b>Shiny Egg</b>. Every species and puffle can be inside; a shiny shell is guaranteed to hatch shiny.</p>` + EGG_KEYS.map((key, i) => {
       const t = EGG_TIERS[key];
       const pool = key === 'mythic' ? MYTHIC_EGG_POOL
         : key === 'puffle' ? puffleEggPool()
@@ -742,7 +761,7 @@ function nestScreen(root) {
       const unlocked = !!st[key];
       const active = st.active === key;
       const mut = Math.round(inc.mutBonus * 100);
-      return `<button class="incubator-chip ${unlocked ? 'on' : ''} ${active ? 'active' : ''}" data-incubator="${key}">
+      return `<button class="incubator-chip ${unlocked ? 'on' : ''} ${active ? 'active' : ''}" data-incubator="${key}" style="--ic-tint:${inc.tint || 'var(--gold)'}">
         <span class="ic-icon">${inc.icon}</span>
         <span class="ic-body"><b>${inc.name}</b><span class="ic-meta">${unlocked ? (active ? `heating now · ${inc.speedMult}x` : `${inc.speedMult}x · +${mut}% mut`) : `${inc.cost} 🪙`}</span></span>
       </button>`;
@@ -758,7 +777,11 @@ function nestScreen(root) {
           ? '⭕ The heat is off — eggs will warm at their own slow pace.'
           : key === 'chill'
             ? '❄️ The Chill Stone is cooling the Nest. Frozen eggs warm here.'
-            : `${switched.icon} ${switched.name} is warming the Nest.`, switched.icon);
+            : key === 'frostchill'
+              ? '🧊 Frost Chill is steadying the Nest. Frozen and lava-frozen eggs warm here.'
+              : key === 'lava'
+                ? '🌋 Lava Mode is heating the Nest. Lava eggs warm fastest here.'
+                : `${switched.icon} ${switched.name} is warming the Nest.`, switched.icon);
         return;
       }
       const inc = INCUBATOR_TYPES[key];
@@ -851,7 +874,7 @@ function nestScreen(root) {
       const meta = TIER_EGG_META[key];
       const tier = TYPE_EGG_RARITIES[key];
       const affordable = state.coins >= meta.price;
-      return `<button class="tier-egg-card${tier.animated ? ' animated-rarity' : ''}" data-buy-tier="${key}" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color}" ${affordable ? '' : 'disabled'} title="${tier.eggName || `${tier.name} egg`} — ${meta.desc}">
+      return `<button class="tier-egg-card${tier.animated ? ' animated-rarity' : ''}" data-buy-tier="${key}" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color};--sh-rim-a:${tier.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2))" ${affordable ? '' : 'disabled'} title="${tier.eggName || `${tier.name} egg`} — ${meta.desc}">
         <span class="tegg-art">${tierEggArt(key, tier)}</span>
         <span class="tegg-copy"><b>${tier.name}</b><span>${meta.price.toLocaleString()} 🪙</span></span>
       </button>`;
@@ -887,7 +910,7 @@ function nestScreen(root) {
         const isCollected = collected.has(key);
         const isNext = key === next;
         const canBuy = !isCollected && state.coins >= basePrice;
-        return `<button class="starter-card${isCollected ? ' collected' : ''}${isNext ? ' next' : ''}" type="button" data-starter-key="${key}" ${isCollected || !canBuy ? 'disabled' : ''} title="${isCollected ? 'Already collected' : `${tier.name} ${element.name} egg — ${basePrice} coins`}" style="--tier:${tier.color};--egg:${element.primary}">
+        return `<button class="starter-card${isCollected ? ' collected' : ''}${isNext ? ' next' : ''}" type="button" data-starter-key="${key}" ${isCollected || !canBuy ? 'disabled' : ''} title="${isCollected ? 'Already collected' : `${tier.name} ${element.name} egg — ${basePrice} coins`}" style="--tier:${tier.color};--egg:${element.primary};--sh-rim-a:${tier.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2))">
           <span class="starter-step">${isCollected ? '✓' : index + 1}</span>
           <span class="te-art"><i></i></span>
           <b>${esc(element.name)}</b>
@@ -920,7 +943,7 @@ function nestScreen(root) {
     box.innerHTML = TYPE_EGG_BULK_DEALS.map((deal) => {
       const price = typeEggBulkPrice(apexRank, deal.size);
       const off = Math.round(deal.off * 100);
-      return `<button class="apex-bundle" data-buy-bundle="${deal.size}" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color}" ${state.coins < price ? 'disabled' : ''} title="${deal.size} random ${tier.name} type eggs at ${off}% off">
+      return `<button class="apex-bundle" data-buy-bundle="${deal.size}" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color};--sh-rim-a:${tier.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2))" ${state.coins < price ? 'disabled' : ''} title="${deal.size} random ${tier.name} type eggs at ${off}% off">
         <b>Buy ${deal.size} ${tier.name} eggs</b>
         <span>random types · ${off}% off · ${price.toLocaleString()} 🪙</span>
       </button>`;
@@ -1010,7 +1033,7 @@ function nestScreen(root) {
     const element = ELEMENTS[key];
     const price = apexRank ? typeEggApexPrice(key, apexRank) : (TYPE_EGG_PRICE[key] || 120);
     const tier = TYPE_EGG_RARITIES[apexRank || typeEggRarity(key)];
-    return `<button class="type-egg${apexRank ? ' apex' : ''}" data-buy-type="${key}"${apexRank ? ` data-buy-rank="${apexRank}"` : ''}${gridIndex === null ? '' : ` data-grid-index="${gridIndex}" tabindex="-1" aria-posinset="${gridIndex + 1}" aria-setsize="${typeWindowOrdered.length}"`} title="${tier.name} ${element.name} egg" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color};border-color:${apexRank ? `${tier.color}99` : `${element.primary}66`}">
+    return `<button class="type-egg${apexRank ? ' apex' : ''}" data-buy-type="${key}"${apexRank ? ` data-buy-rank="${apexRank}"` : ''}${gridIndex === null ? '' : ` data-grid-index="${gridIndex}" tabindex="-1" aria-posinset="${gridIndex + 1}" aria-setsize="${typeWindowOrdered.length}"`} title="${tier.name} ${element.name} egg" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color};--sh-rim-a:${tier.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2));border-color:${apexRank ? `${tier.color}99` : `${element.primary}66`}">
       <span class="te-art" style="--egg:${element.primary}"><i></i></span>
       <b><span class="te-dot" style="background:${tier.gradient || tier.color}"></span>${esc(element.name)}</b>
       ${typeWindowOwned.has(key) ? '<span class="te-owned">✓ Owned</span>' : ''}
@@ -1473,7 +1496,7 @@ function nestScreen(root) {
           <span class="rc-art">${isEgg ? eggSVG(s, { progress: s.hatch || 0 }) : spriteSVG(s, { expr: expressionFor(s) })}</span>
           <span style="flex:1;min-width:0;text-align:left">
             <b style="font-size:12.5px">${esc(displayName(s))}</b><br>
-            <span class="tiny muted">${isEgg ? `Egg · ${BREEDS[s.breed]?.name || 'Puff'} breed · ${Math.round(s.hatch || 0)}% warm` : `Lv ${s.level} · ${typeName(s)} · ${BREEDS[s.breed]?.name || ''}`}</span>
+            <span class="tiny muted">${isEgg ? `Egg · ${BREEDS[s.breed]?.name || 'Puff'} breed · ${Math.round(s.hatch || 0)}% warm${s.shiny ? ' · ✨ shiny' : ''}` : `Lv ${s.level} · ${typeName(s)} · ${BREEDS[s.breed]?.name || ''}`}</span>
             ${note}
           </span>
           ${state.activeId === s.id ? '<span class="chip" style="font-size:8px">active</span>' : ''}

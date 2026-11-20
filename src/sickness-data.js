@@ -46,6 +46,16 @@ const ILLNESSES = {
     decoys: ['A snowball fight', 'Ice lollies', 'An open window'],
     blurb: 'The Hollow weather got in. Warmth and company settle it.',
   },
+  heatstroke: {
+    key: 'heatstroke',
+    name: 'Sunstroke',
+    icon: '🥵',
+    tempMin: 39.0, tempMax: 39.8, doseDrop: 0.65,
+    symptom: 'a pounding head and hot, dry fur',
+    remedies: ['Cool water', 'A shady spot', 'A gentle fan'],
+    decoys: ['Hot soup', 'Direct midday sun', 'A wool blanket'],
+    blurb: 'Too much sun, heat or spice. Cool down slowly and keep water close.',
+  },
 };
 
 const SICKNESS_RULES = Object.freeze({
@@ -62,6 +72,11 @@ const SICKNESS_RULES = Object.freeze({
   ONSET_MINUTES: 6,
   ONSET_CHANCE: 0.18,
   TICK_CAP_MINUTES: 240,
+  /* Weather exposure builds while a sprite is outside in harsh air. A sprite
+     whose needs are still comfortable shrugs it off; one already worn down
+     starts collecting exposure, then rolls against it. */
+  WEATHER_EXPOSURE_MINUTES: 20,
+  WEATHER_ONSET_CHANCE: 0.0006,
   /* A cold Hollow is a catching Hollow: the season multiplies the onset dice,
      so winter is when the sick bay fills and summer is when it empties. Read
      through seasonOf(), so a manually chosen season in the weather sheet
@@ -76,14 +91,26 @@ const SICKNESS_RULES = Object.freeze({
 
 const ILLNESS_KEYS = Object.keys(ILLNESSES);
 
-/* Which cold a season favours. Weights, not chances: the season changes what a
-   neglected sprite is likeliest to catch, not how likely anything is. Winter
-   fills the sick bay with sniffles and chills; summer is a tummy season. */
+/* Which illness a season favours. Weights, not chances: the season changes what
+   a neglected sprite is likeliest to catch, not how likely anything is. Winter
+   fills the sick bay with sniffles and chills; summer adds sunstroke and keeps
+   tummy trouble common. */
 const ILLNESS_SEASON_WEIGHT = Object.freeze({
-  winter: Object.freeze({ sniffles: 2, chills: 3, fever: 1, tummy: 0.4 }),
-  spring: Object.freeze({ sniffles: 1.2, chills: 0.8, fever: 1, tummy: 1 }),
-  summer: Object.freeze({ sniffles: 0.5, chills: 0.2, fever: 0.8, tummy: 2.2 }),
-  autumn: Object.freeze({ sniffles: 1.8, chills: 1.2, fever: 1, tummy: 0.7 }),
+  winter: Object.freeze({ sniffles: 2, chills: 3, fever: 1, tummy: 0.4, heatstroke: 0 }),
+  spring: Object.freeze({ sniffles: 1.2, chills: 0.8, fever: 1, tummy: 1, heatstroke: 0.6 }),
+  summer: Object.freeze({ sniffles: 0.5, chills: 0.2, fever: 0.8, tummy: 2.2, heatstroke: 3 }),
+  autumn: Object.freeze({ sniffles: 1.8, chills: 1.2, fever: 1, tummy: 0.7, heatstroke: 0.4 }),
+});
+
+/* Food is a cause, not just flavour. These patterns are deliberately broad:
+   a dish only becomes risky when its name or description reads hot, cold,
+   questionable, or rich enough to upset a small tummy. Plain produce and
+   ordinary meals stay at zero risk. */
+const FOOD_SICKNESS_PATTERNS = Object.freeze({
+  hot: /(spicy|chili|chilli|hot\s*pot|heatwave|heat|ember|flame|inferno|solar|pepper|wasabi|sriracha|curry)/i,
+  cold: /(iced|ice\s*cream|sorbet|snow\s*cone|frozen|gelato|smoothie|slush|mochi\s*ice|casteliacone|snowflake)/i,
+  questionable: /(raw|sushi|sashimi|street|old\s*gateau|grey\s*fish|mystery|expired|dumpster)/i,
+  rich: /(cake|candy|sugar|donut|doughnut|pudding|tart|pie|chocolate|sweet|marshmallow|toffee|fudge|brownie)/i,
 });
 
 function illnessSeasonWeights(season) {
