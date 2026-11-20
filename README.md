@@ -44,6 +44,8 @@ Written art direction lives in `assets/lumi/art/`, one brief per subject, beside
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
 
+## 4.9.73 Family personality and coat themes, Fahrenheit temperatures, a breed-weighted clinic scale, and frame-coloured control rims
+
 ## 4.9.72 Defer the reminder prompt, TTS binding and Voice startup until after the first committed frame
 
 ## 4.9.71 Keep coins through a save reset, add the Daily Wheel and three mini games
@@ -68,7 +70,7 @@ Written art direction lives in `assets/lumi/art/`, one brief per subject, beside
 - **Three more events**: Orbit Weekend, Sunspot Weekend and Geode Weekend join the rotation with Orbit Otter, Solar Moth and Crystal Fawn event-only species and matching festivals.
 - **Two new mini games**: Star Lane is a three-lane reflex game with streaks and score feedback; Portal Pairs is a six-world memory board. Both appear in Activities with the rest of the 96 games and trails.
 - **UI and game motion**: screens and game boards enter with staggered motion, world-gate rings orbit, summon banners float, and hits, misses, scores and matched portals get feedback cues, all disabled under reduced motion.
-- **Release build**: `versionName 4.9.72` / `versionCode 200`; the release APK is 137,166,411 bytes with SHA-256 `00a9325cf1101ff446b2d10149795cb0777b4c47c167a43332f373a500d44f68`.
+- **Release build**: `versionName 4.9.73` / `versionCode 201`; the release APK is 137,166,411 bytes with SHA-256 `00a9325cf1101ff446b2d10149795cb0777b4c47c167a43332f373a500d44f68`.
 
 ## 4.9.67 Guardian turtles: round puffle portraits, Guardian fusion names and a steadier guardian grid
 
