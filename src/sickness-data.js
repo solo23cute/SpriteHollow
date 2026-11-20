@@ -125,3 +125,16 @@ function tempReading(temp) {
   if (t >= SICKNESS_RULES.NORMAL_TEMP + 0.1) return { label: 'A little warm', tone: 'warm' };
   return { label: 'Normal', tone: 'normal' };
 }
+
+/* The save and the illness table stay in Celsius because that is what the
+   thresholds and dose maths were balanced against. The Hollow shows Fahrenheit
+   everywhere a keeper reads a temperature, which is the scale most players use
+   for a fever. One conversion point keeps every screen in agreement. */
+function fahrenheit(celsius) {
+  const c = Number(celsius);
+  return Number.isFinite(c) ? c * 9 / 5 + 32 : 32;
+}
+
+function tempText(celsius) {
+  return `${fahrenheit(celsius).toFixed(1)}°F`;
+}

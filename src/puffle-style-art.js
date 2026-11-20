@@ -98,7 +98,7 @@
     };
   }
 
-  function frontFor(motif, p, v, seed) {
+  function frontFor(motif, p, v, seed, bands) {
     if (motif.indexOf('zodiac-') === 0) {
       const mark = ZODIAC_MOTIFS[motif.slice(7)];
       return `<circle cx="60" cy="22" r="16" fill="${p.light}" opacity=".18"/>${mark ? mark(p) : ''}`;
@@ -147,7 +147,29 @@
       return `<g fill="${p.light}" stroke="${p.deep}" stroke-width="1"><circle cx="48" cy="27" r="8"/><circle cx="61" cy="21" r="10"/><circle cx="74" cy="27" r="7"/></g><path d="M40 33h40" stroke="${p.deep}" stroke-width="1" opacity=".3"/>`;
     }
     if (motif === 'rainbow') {
-      return `<g fill="none" stroke-linecap="round"><path d="M36 33c4-16 14-25 24-25s20 9 24 25" stroke="${p.accent}" stroke-width="4.4"/><path d="M42 33c3-11 10-18 18-18s15 7 18 18" stroke="${p.light}" stroke-width="3.2"/><path d="M48 33c2-7 7-11 12-11s10 4 12 11" stroke="${p.deep}" stroke-width="2" opacity=".45"/></g>`;
+      const colors = Array.isArray(bands) && bands.length ? bands : [p.accent, p.light, p.deep];
+      return `<g fill="none" stroke-linecap="round">${colors.map((color, i) => `<path d="M${36 + i * 3} 33c${4 - i} -${16 - i * 2} ${14 - i * 2} -${25 - i * 3} ${24 - i * 4} -${25 - i * 3}s${20 - i * 3} ${9 - i} ${24 - i * 4} ${25 - i * 3}" stroke="${color}" stroke-width="${(4.4 - i * 0.55).toFixed(2)}" opacity=".95"/>`).join('')}</g>`;
+    }
+    if (motif === 'propeller') {
+      return `<g stroke-linejoin="round"><path d="M38 31c0-10 10-16 22-16s22 6 22 16Z" fill="${p.accent}" stroke="${p.deep}" stroke-width="1.2"/><path d="M32 31h56" stroke="${p.deep}" stroke-width="2.2" stroke-linecap="round"/><rect x="58" y="5" width="4" height="11" rx="2" fill="${p.light}" stroke="${p.deep}" stroke-width="1"/><path d="M34 10c8-5 17-6 23-1M66 9c6-5 15-4 21 1" fill="${p.light}" stroke="${p.deep}" stroke-width="1.1"/><circle cx="60" cy="10" r="2.8" fill="${p.deep}"/></g>`;
+    }
+    if (motif === 'pirate') {
+      return `<g stroke-linejoin="round"><path d="M31 31c4-14 14-21 29-21s25 7 29 21c-9-5-19-7-29-7s-20 2-29 7Z" fill="${p.deep}" stroke="${p.deep}" stroke-width="1.2"/><path d="M39 29c8-10 34-10 42 0" fill="none" stroke="${p.accent}" stroke-width="2"/><circle cx="60" cy="20" r="4.2" fill="${p.light}" opacity=".9"/><path d="M57 19h1.6M61.4 19h1.6M58 23c1.2.8 2.8.8 4 0" stroke="${p.deep}" stroke-width="1.1" stroke-linecap="round" fill="none"/></g>`;
+    }
+    if (motif === 'bow') {
+      return `<g stroke-linejoin="round"><path d="M56 26c-9-8-19-7-19 2 0 8 10 9 20 2Z" fill="${p.accent}" stroke="${p.deep}" stroke-width="1.1"/><path d="M64 26c9-8 19-7 19 2 0 8-10 9-20 2Z" fill="${p.accent}" stroke="${p.deep}" stroke-width="1.1"/><path d="M43 22c4-1 8 1 12 5M77 22c-4-1-8 1-12 5" stroke="${p.light}" stroke-width="1.2" fill="none" opacity=".8"/><circle cx="60" cy="28" r="4.6" fill="${p.light}" stroke="${p.deep}" stroke-width="1.1"/></g>`;
+    }
+    if (motif === 'beret') {
+      return `<g stroke-linejoin="round"><ellipse cx="57" cy="24" rx="23" ry="9" fill="${p.accent}" stroke="${p.deep}" stroke-width="1.2" transform="rotate(-10 57 24)"/><path d="M37 28c10-3 31-3 41 1" fill="none" stroke="${p.deep}" stroke-width="1.5" stroke-linecap="round" opacity=".55"/><path d="M57 15c2-4 5-5 8-4" fill="none" stroke="${p.deep}" stroke-width="2" stroke-linecap="round"/><circle cx="56" cy="16" r="2.3" fill="${p.light}"/></g>`;
+    }
+    if (motif === 'clover') {
+      return `<g stroke-linejoin="round"><path d="M60 34c0-5 0-9 1-13" fill="none" stroke="${p.deep}" stroke-width="2.2" stroke-linecap="round"/><g fill="${p.accent}" stroke="${p.deep}" stroke-width="1"><circle cx="53" cy="16" r="6.4"/><circle cx="67" cy="16" r="6.4"/><circle cx="53" cy="27" r="6.4"/><circle cx="67" cy="27" r="6.4"/></g><circle cx="60" cy="22" r="3.6" fill="${p.light}" stroke="${p.deep}" stroke-width=".9"/></g>`;
+    }
+    if (motif === 'goggles') {
+      return `<g><path d="M34 25h10M76 25h10" stroke="${p.deep}" stroke-width="4.4" stroke-linecap="round"/><circle cx="48" cy="25" r="8.4" fill="${p.light}" fill-opacity=".38" stroke="${p.deep}" stroke-width="2.2"/><circle cx="72" cy="25" r="8.4" fill="${p.light}" fill-opacity=".38" stroke="${p.deep}" stroke-width="2.2"/><path d="M56.4 25h7.2" stroke="${p.deep}" stroke-width="2.2" stroke-linecap="round"/><circle cx="48" cy="25" r="3.2" fill="${p.accent}" opacity=".7"/><circle cx="72" cy="25" r="3.2" fill="${p.accent}" opacity=".7"/></g>`;
+    }
+    if (motif === 'orange') {
+      return `<g stroke-linejoin="round"><circle cx="60" cy="21" r="13" fill="${p.accent}" stroke="${p.deep}" stroke-width="1.2"/><circle cx="60" cy="21" r="9.6" fill="${p.light}" opacity=".9"/><path d="M60 11.4v19.2M50.4 21h19.2M53.2 14.2l13.6 13.6M66.8 14.2 53.2 27.8" stroke="${p.accent}" stroke-width="1.1" opacity=".75"/><circle cx="60" cy="21" r="2.6" fill="${p.light}"/><path d="M68 9c4-5 9-5 12-1-3 5-8 6-12 1Z" fill="${p.accent}" stroke="${p.deep}" stroke-width=".9"/></g>`;
     }
     if (motif === 'drop') {
       return `<path d="M60 7c6 8 10 14 10 19a10 10 0 0 1-20 0c0-5 4-11 10-19Z" fill="${p.accent}" stroke="${p.deep}" stroke-width="1.2"/><path d="M60 14c3 4 5 8 4 11" stroke="${p.light}" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M42 34c6 2 30 2 36 0" stroke="${p.deep}" opacity=".25" fill="none"/>`;
@@ -210,6 +232,8 @@
       shadow: `<path d="M10 -7c-6 1-9 6-7 11 1 5 6 7 11 6-4-3-6-7-4-12 0-2 0-3 0-5Z" fill="${p.deep}" stroke="${p.accent}" stroke-width=".5"/>`,
       rainbow: `<g fill="none" stroke-linecap="round"><path d="M0 4c1-6 5-9 6-9s5 3 6 9" stroke="${p.accent}" stroke-width="1.6"/><path d="M2 4c1-4 3-6 4-6s3 2 4 6" stroke="${p.light}" stroke-width="1.3"/></g>`,
       spirit: `<circle cx="6" cy="-2" r="3.4" fill="${p.light}" opacity=".8"/><circle cx="6" cy="-2" r="6" fill="none" stroke="${p.accent}" stroke-width="1" opacity=".5"/>`,
+      classic: `<path d="M6 4C2 1 0-1 0-4c0-4 5-5 6-1 1-4 6-3 6 1 0 3-2 5-6 8Z" fill="${p.light}" stroke="${p.deep}" stroke-width=".8"/>`,
+      penguin: `<ellipse cx="6" cy="0" rx="4.4" ry="5.4" fill="${p.light}" stroke="${p.deep}" stroke-width=".8"/><ellipse cx="6" cy="-2.2" rx="2.5" ry="2.9" fill="${p.deep}"/><circle cx="5" cy="-2.7" r=".65" fill="${p.light}"/><circle cx="7" cy="-2.7" r=".65" fill="${p.light}"/><path d="M4.4 1.5h3.2L6 3Z" fill="${p.accent}" stroke="${p.deep}" stroke-width=".5"/>`,
     };
     const glyph = glyphs[key] || glyphs.light;
     const x = 92 + ((seed >>> 9) % 6);
@@ -235,7 +259,7 @@
     if (motif === 'flame') {
       return `<g class="puffle-style-aura" pointer-events="none" transform="translate(${dx} 0)"><ellipse cx="60" cy="52" rx="34" ry="24" fill="${p.accent}" opacity=".16"/><ellipse cx="60" cy="92" rx="26" ry="6" fill="${p.accent}" opacity=".12"/>${sparkles}</g>`;
     }
-    if (motif === 'leaf' || motif === 'petal') {
+    if (motif === 'leaf' || motif === 'petal' || motif === 'clover' || motif === 'orange' || motif === 'beret') {
       return `<g class="puffle-style-aura" pointer-events="none" transform="translate(${dx} 0)"><path d="M26 44c-6-4-6-10 0-13 4 4 4 9 0 13Z" fill="${p.light}" opacity=".55"/><path d="M95 58c6-4 6-10 0-13-4 4-4 9 0 13Z" fill="${p.light}" opacity=".45"/>${sparkles}</g>`;
     }
     return `<g class="puffle-style-aura" pointer-events="none" transform="translate(${dx} 0)">${sparkles}</g>`;
@@ -248,13 +272,15 @@
     const p = paletteOf(palette);
     const element = String(options.element || '').toLowerCase();
     const motif = motifOf(styleKey, element);
+    const meta = (table() && table()[styleKey]) || {};
+    const bands = Array.isArray(meta.bands) ? meta.bands : null;
     const seed = hashOf(String(styleKey || motif));
     const v = seed % 5;
     const tilt = ((seed >>> 3) % 11) - 5;
     const scale = (0.92 + ((seed >>> 7) % 9) / 100).toFixed(2);
     const dx = options.view === 'side' ? 7 : 0;
     const head = `translate(60 26) rotate(${tilt}) scale(${scale}) translate(-60 -26)`;
-    const front = `<g class="puffle-style puffle-style-${motif}" data-puffle-motif="${motif}" pointer-events="none" transform="translate(${dx} 0)"><g transform="${head}">${frontFor(motif, p, v, seed)}${badgeOf(element, p, seed)}</g></g>`;
+    const front = `<g class="puffle-style puffle-style-${motif}" data-puffle-motif="${motif}" pointer-events="none" transform="translate(${dx} 0)"><g transform="${head}">${frontFor(motif, p, v, seed, bands)}${badgeOf(element, p, seed)}</g></g>`;
     return { motif, front, back: backFor(motif, p, v, seed, dx) };
   };
 })();

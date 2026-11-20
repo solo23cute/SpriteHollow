@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Puffle personality, skill and theme regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'puffle personality and theme regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof pufflePersonalityFor === "function" && typeof spriteTraits === "function"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        sprites: [
+          {
+            id: 'personality-normal', name: 'Normal', element: 'normal', breed: 'puff',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+          },
+          {
+            id: 'personality-frost', name: 'Frost', element: 'sp_frost', breed: 'puff',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny',
+          },
+        ],
+        activeId: 'personality-normal',
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'puffle-personality-theme.test.js',
+      run: 'runPufflePersonalityThemeTest',
+    });
+  </script>
+</body>
+</html>

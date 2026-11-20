@@ -57,8 +57,10 @@
 
           var chip = doc.querySelector('[data-health]');
           add('the Hollow shows the health chip with a temperature',
-            !!chip && /\d\.\d°C/.test(chip.textContent),
+            !!chip && /\d\.\d°F/.test(chip.textContent),
             chip ? chip.textContent.trim() : 'missing');
+          add('Celsius converts to the Fahrenheit the chip shows',
+            json('tempText(37.4)') === '99.3°F', json('tempText(37.4)'));
 
           /* A healthy sprite is never dosed, and asking is harmless. */
           add('a healthy sprite is not given medicine',
@@ -91,6 +93,37 @@
           run('HealthCare.openSicknessSheet(' + sprite + ')');
           add('the health sheet shows the temperature', !!doc.querySelector('.sick-stage .sick-temp-value'),
             doc.querySelector('.sick-temp-value') ? doc.querySelector('.sick-temp-value').textContent : 'missing');
+          add('the health sheet reads the temperature in Fahrenheit',
+            !!doc.querySelector('.sick-temp-value')
+              && doc.querySelector('.sick-temp-value').textContent.indexOf('°F') >= 0,
+            doc.querySelector('.sick-temp-value') ? doc.querySelector('.sick-temp-value').textContent : 'missing');
+          add('the health sheet names the sprite weight and offers the scale',
+            !!doc.querySelector('[data-sick-weight]') && !!doc.querySelector('[data-sick-weigh]'),
+            doc.querySelector('[data-sick-weight]') ? doc.querySelector('[data-sick-weight]').textContent : 'missing');
+          run('closeAllOverlays()');
+
+          /* The scale is a real balance: the sprite goes on the patient pan and
+             the counterweight has to reach the number PuffleWeight computed. */
+          var expectedWeight = json('PuffleWeight.forSprite(findSprite(' + sprite + ')).lb');
+          run('HealthCare.openWeighGame(' + sprite + ')');
+          add('the clinic scale opens with a patient pan and counterweight',
+            !!doc.querySelector('[data-weigh-place]') && !!doc.querySelector('[data-weigh-slider]')
+              && !!doc.querySelector('[data-weigh-beam]'),
+            doc.querySelector('[data-weigh-status]') ? doc.querySelector('[data-weigh-status]').textContent : 'missing');
+          if (doc.querySelector('[data-weigh-place]')) {
+            doc.querySelector('[data-weigh-place]').click();
+            add('putting the sprite on the scale unlocks the counterweight',
+              !doc.querySelector('[data-weigh-slider]').disabled
+                && doc.querySelector('[data-weigh-patient-art]').classList.contains('is-on-scale'));
+            doc.querySelector('[data-weigh-reveal]').click();
+            var shownWeight = (doc.querySelector('[data-weigh-readout]') || {}).textContent || '';
+            add('balancing the scale reveals the breed weight',
+              shownWeight.indexOf(expectedWeight.toFixed(1) + ' lb') >= 0,
+              shownWeight.trim() + ' expected ' + expectedWeight.toFixed(1));
+          } else {
+            add('putting the sprite on the scale unlocks the counterweight', false, 'scale never opened');
+            add('balancing the scale reveals the breed weight', false, 'scale never opened');
+          }
           run('closeAllOverlays()');
 
           run('HealthCare.openMedicineGame(' + sprite + ')');
@@ -140,7 +173,7 @@
           var sickCard = doc.querySelector('[data-load-line]');
           add('the loading card names the sick sprite',
             !!sickCard && sickCard.textContent.indexOf('Hollow Sniffles') >= 0
-              && sickCard.textContent.indexOf('°C') >= 0,
+              && sickCard.textContent.indexOf('°F') >= 0,
             sickCard ? sickCard.textContent.trim() : 'missing');
           run('closeAllOverlays()');
 
@@ -173,6 +206,21 @@
              without instantly rolling the dice. */
           add('eggs cannot catch anything',
             json('(function () { var egg = makeSprite({ stage: "egg", element: "bloom" }); return Sickness.infect(egg) === null; })()') === true);
+          var weigh = json('(function () { var baby = makeSprite({ breed: "chonk", stage: "baby", size: "standard", element: "bloom" }); '
+            + 'var elder = makeSprite({ breed: "chonk", stage: "elder", size: "standard", element: "bloom" }); '
+            + 'var celestial = makeSprite({ breed: "chonk", stage: "celestial", size: "standard", element: "bloom" }); '
+            + 'var cloud = makeSprite({ breed: "cloudlet", stage: "midadult", size: "standard", element: "bloom" }); '
+            + 'var chonk = makeSprite({ breed: "chonk", stage: "midadult", size: "standard", element: "bloom" }); '
+            + 'return { baby: PuffleWeight.forSprite(baby).lb, elder: PuffleWeight.forSprite(elder).lb, '
+            + 'celestial: PuffleWeight.forSprite(celestial).lb, stage: PuffleWeight.forSprite(celestial).stageName, '
+            + 'cloud: PuffleWeight.forSprite(cloud).lb, chonk: PuffleWeight.forSprite(chonk).lb, '
+            + 'kg: PuffleWeight.forSprite(chonk).kg, range: PuffleWeight.range(chonk) }; })()');
+          add('breed sets the weight and size grows with age',
+            weigh.chonk > weigh.cloud && weigh.chonk > 5 && weigh.elder > weigh.baby
+              && weigh.celestial > weigh.elder && weigh.stage.indexOf('Celestial') >= 0
+              && weigh.kg > 0 && weigh.range.low <= weigh.chonk && weigh.chonk <= weigh.range.high,
+            'cloudlet ' + weigh.cloud + ' lb · chonk ' + weigh.chonk + ' lb · baby ' + weigh.baby
+              + ' -> elder ' + weigh.elder + ' -> celestial ' + weigh.celestial + ' (' + weigh.stage + ')');
           add('resting at home can break a fever without medicine',
             json('(function () { var s = findSprite(' + sprite + '); Sickness.infect(s, "fever"); s.atHome = true; for (var i = 0; i < 40; i += 1) Sickness.tick(s, 30, { home: true }); s.atHome = false; return Sickness.isSick(s); })()') === false);
           add('a well-kept sprite never falls ill',

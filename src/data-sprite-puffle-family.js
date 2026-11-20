@@ -1193,6 +1193,10 @@ function spritePuffleFamilyPanelHTML(sprite) {
   const bondLevel = Math.floor(bond / 10) + 1;
   const gene = (typeof GENE_POWERS !== 'undefined' && GENE_POWERS[sprite.element]) || row.gene;
   const rank = typeof bondRankFor === 'function' ? bondRankFor(bond) : null;
+  const weight = typeof PuffleWeight !== 'undefined' ? PuffleWeight.forSprite(sprite) : null;
+  const rolled = typeof window.pufflePersonalityFor === 'function' ? window.pufflePersonalityFor(sprite) : null;
+  const skill = typeof spriteTraits === 'function' ? spriteTraits(sprite).ability : null;
+  const theme = typeof window.puffleThemeFor === 'function' ? window.puffleThemeFor(sprite) : null;
   const traitChip = (trait) => {
     const unlocked = level >= (trait.level || 1) && bond >= (trait.bond || 0);
     const need = trait.bond ? `Lv ${trait.level} · ${trait.bond} bond` : `Lv ${trait.level}`;
@@ -1204,8 +1208,15 @@ function spritePuffleFamilyPanelHTML(sprite) {
   }).join('');
   const styleTable = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANTS : null;
   const savedStyle = (typeof lumiPuffleStyleOfSprite === 'function' ? lumiPuffleStyleOfSprite(sprite) : sprite.puffleVariant) || row.key;
+  const classicKeys = typeof window !== 'undefined' && Array.isArray(window.LUMI_CLASSIC_PUFFLE_COLOR_KEYS)
+    ? window.LUMI_CLASSIC_PUFFLE_COLOR_KEYS
+    : [];
   const variants = [
     { key: row.key, label: 'Normal' },
+    ...classicKeys.map((key) => ({
+      key,
+      label: (styleTable && styleTable[key] && (styleTable[key].colorLabel || styleTable[key].name.replace(' Puffle', ''))) || key,
+    })),
     { key: 'golden_guardian', label: 'Shiny' },
     { key: 'blossom', label: 'Seasonal' },
     { key: 'aurora', label: 'Event' },
@@ -1243,7 +1254,7 @@ function spritePuffleFamilyPanelHTML(sprite) {
       <div>
         <div class="family-eyebrow">SPRITE PUFFLE FAMILY</div>
         <h3 class="family-name">${row.icon} ${esc(row.name)}</h3>
-        <div class="family-meta">${rarity.icon} ${esc(rarity.name)} ${'★'.repeat(Math.min(8, rarity.stars))} · Lv ${level} · ${esc(row.habitatLabel)}</div>
+        <div class="family-meta">${rarity.icon} ${esc(rarity.name)} ${'★'.repeat(Math.min(8, rarity.stars))} · Lv ${level} · ${esc(row.habitatLabel)}${weight ? ` · ⚖️ ${weight.lb.toFixed(1)} lb` : ''}</div>
       </div>
       <div class="family-cloud-seal" aria-hidden="true">☁️</div>
     </div>
@@ -1268,6 +1279,20 @@ function spritePuffleFamilyPanelHTML(sprite) {
     <div class="family-section">
       <div class="family-section-title">PERSONALITY</div>
       <div class="family-chip-row">${row.personality.map((trait) => `<span class="chip">${esc(trait)}</span>`).join('')}</div>
+      ${rolled ? `<div class="family-chip-row" data-family-personality style="margin-top:7px">
+        <span class="chip" style="border-color:${rolled.primary.color};font-weight:800" title="${esc(rolled.primary.bonus)}">${rolled.primary.icon} ${esc(rolled.primary.name)}</span>
+        <span class="chip" style="border-color:${rolled.secondary.color}" title="${esc(rolled.secondary.bonus)}">${rolled.secondary.icon} ${esc(rolled.secondary.name)}</span>
+        <span class="tiny muted" style="align-self:center">rolled from the ${esc(row.name)} pool</span>
+      </div>` : ''}
+      ${skill ? `<div class="family-chip-row" data-family-skill style="margin-top:6px">
+        <span class="chip" style="border-color:var(--accent);font-weight:800">${skill.icon} ${esc(skill.name)}</span>
+        <span class="tiny muted" style="align-self:center">${esc(skill.desc)}</span>
+      </div>` : ''}
+      ${theme ? `<div class="family-chip-row" data-family-theme="${esc(theme.key)}" style="margin-top:6px">
+        <span class="chip" style="border-color:${esc(theme.colors[0])};font-weight:800">${theme.icon} ${esc(theme.name)} theme</span>
+        <span style="display:inline-flex;gap:3px;align-self:center">${theme.colors.map((hex) => `<i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${esc(hex)};border:1px solid rgba(0,0,0,.28)"></i>`).join('')}</span>
+        <span class="tiny muted" style="align-self:center">${esc(theme.desc)}</span>
+      </div>` : ''}
       <p class="family-lore">${esc(row.lore)}</p>
     </div>
 

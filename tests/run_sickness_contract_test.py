@@ -37,6 +37,7 @@ MANIFEST = 'tools/boot-bundle.json'
 def main():
     root = pathlib.Path(__file__).resolve().parent.parent
     data = (root / DATA).read_text(encoding='utf-8')
+    breed_data = (root / 'src/data.js').read_text(encoding='utf-8')
     logic = (root / LOGIC).read_text(encoding='utf-8')
     ui = (root / UI).read_text(encoding='utf-8')
     state = (root / STATE).read_text(encoding='utf-8')
@@ -118,8 +119,10 @@ def main():
     check('the Hollow has an always-visible health chip',
           'data-health' in hollow and 'data-health-label' in hollow
           and 'healthChipText' in ui)
-    check('the chip reads the temperature and the illness',
-          "Sickness.temperature(sprite).toFixed(1)" in ui and '°C · Sick' in ui)
+    check('the chip reads the temperature in Fahrenheit and the illness',
+          "tempText(Sickness.temperature(sprite))" in ui and '${temp} · Sick' in ui
+          and 'function fahrenheit' in data and 'function tempText' in data
+          and 'tempText(result.temp)' in ui)
     check('the chip opens the sick bay',
           'openSicknessSheet(s.id' in hollow)
     check('the chip updates when the sprite recovers',
@@ -127,6 +130,12 @@ def main():
     check('the sheet reads, doses and sends to the clinic',
           'Actions.checkTemperature(s.id)' in ui and 'openMedicineGame(s.id' in ui
           and 'openDoctorGame(s.id' in ui)
+    check('the clinic has a breed-weighted scale and a weighing game',
+          'const PuffleWeight' in logic and 'PuffleWeight.forSprite' in ui
+          and 'BREED_WEIGHTS' in breed_data
+          and 'openWeighGame(s.id' in ui and 'window.HealthCare = { openSicknessSheet, openMedicineGame, openDoctorGame, openWeighGame }' in ui
+          and 'data-weigh-place' in ui and 'data-weigh-reveal' in ui,
+          'breed base × stage × size, with a counterweight-to-balance game')
     check('the medicine game pours the rule\'s three spoonfuls',
           'const total = SICKNESS_RULES.CURE_DOSES;' in ui
           and 'Actions.medicine(s.id, pour)' in ui)
@@ -221,7 +230,7 @@ def main():
           'the illness takes the status line')
 
     check('the sick bay is styled',
-          all(selector in styles for selector in ('.sick-stage', '.thermo-fill', '.med-marker', '.clinic-track', '.chip.health-chip')))
+          all(selector in styles for selector in ('.sick-stage', '.thermo-fill', '.med-marker', '.clinic-track', '.chip.health-chip', '.weigh-scene', '.weigh-beam', '.weigh-slider')))
     check('Calm only slows the medicine pour',
           'html.reduce-motion .med-marker { animation-duration: 2.8s; }' in styles)
     # This was a literal 4.13.31 pin and silently went stale the next time the

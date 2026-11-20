@@ -114,6 +114,17 @@ function puffleEvolutionCardHTML(s) {
       <p class="tiny muted" style="margin:5px 0 0;line-height:1.5">${esc(p.lore.signature)} Likes ${esc(p.lore.likes.join(', '))}.</p>`;
     })()}
     ${(function () {
+      if (typeof window.puffleThemeFor !== 'function') return '';
+      const theme = window.puffleThemeFor(s);
+      if (!theme) return '';
+      const swatches = theme.colors.map((hex) => `<i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(hex)};border:1px solid rgba(0,0,0,.28)"></i>`).join('');
+      return `<div data-puffle-theme="${esc(theme.key)}" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center">
+        <span class="tiny muted" style="font-weight:800;letter-spacing:.08em">THEME</span>
+        <span class="chip" title="${esc(theme.desc)}" style="border-color:${esc(theme.colors[0])};gap:5px">${theme.icon} ${esc(theme.name)} <span style="display:inline-flex;gap:2px">${swatches}</span></span>
+        <span class="tiny muted">${esc(theme.familyName)} coat story · ${esc(theme.desc)}</span>
+      </div>`;
+    })()}
+    ${(function () {
       /* The chain's actual painted palette, so the colourway is readable as
          hexes instead of only being visible on the sprite. */
       if (typeof basePalette !== 'function') return '';
@@ -702,6 +713,7 @@ function openSpriteDetail(id) {
   const tier = spriteRarity(s);
   const hybridInfo = s.hybrid && typeof window.hybridRarityFor === 'function' ? window.hybridRarityFor(s.hybrid) : null;
   const breed = BREEDS[s.breed];
+  const weight = typeof PuffleWeight !== 'undefined' ? PuffleWeight.forSprite(s) : null;
   const persona = PERSONALITIES[s.personality];
   const isActive = state.activeId === s.id && !s.retired;
   const xp = s.stage === 'egg' ? 0 : s.level >= MAX_LEVEL ? 100 : Math.min(100, (s.xp / xpNeeded(s.level)) * 100);
@@ -731,6 +743,7 @@ function openSpriteDetail(id) {
         <span class="chip gender-chip" style="color:${genderOf(s).color}" title="${esc(genderOf(s).blurb)}">${genderOf(s).symbol} ${esc(genderOf(s).name)}</span>
         <span class="chip"${hybridInfo ? ` style="border-color:${hybridInfo.tier.color}" title="${esc(hybridInfo.species.look)}"` : ''}>${hybridInfo ? `${hybridInfo.tier.icon} ${esc(hybridInfo.tier.name)}` : s.hybrid ? 'Hybrid' : ELEMENTS[s.element].name}</span>
         <span class="chip">${SIZES[s.size]?.name || 'Standard'}</span>
+        ${weight ? `<span class="chip" data-sprite-weight="${weight.lb.toFixed(1)}" title="Breed base ${weight.baseLb.toFixed(1)} lb · ${esc(weight.stageName)} · ${esc(weight.sizeName)}">⚖️ ${weight.lb.toFixed(1)} lb</span>` : ''}
         <span class="chip">Gen ${(s.gen || 0) + 1}</span>
         <span class="chip chip-tier" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color}">${tier.name}</span>
         ${s.rarityBoost ? `<span class="chip" title="A permanent rarity boost — from trails or a tier egg">✦ Rarity +${s.rarityBoost}</span>` : ''}

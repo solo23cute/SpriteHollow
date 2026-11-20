@@ -1749,6 +1749,15 @@ function currentCheckinSlot() {
 }
 
 /* ---------------- wild sprite rewards ---------------- */
+/* A species can pin the body it hatches with (the Club Penguin type keeps its
+   own breed), while every other type continues to roll a random breed. */
+function defaultBreedFor(element) {
+  const forced = element && typeof ELEMENTS !== 'undefined' && ELEMENTS[element]
+    ? ELEMENTS[element].forcedBreed
+    : null;
+  return forced && typeof BREEDS !== 'undefined' && BREEDS[forced] ? forced : pick(BREED_KEYS);
+}
+
 function randomWildRaw({ rare = false, mythic = false } = {}) {
   const stage = mythic ? 'elder' : pick(rare ? ['juvenile', 'sprite', 'youngadult', 'midadult', 'highadult', 'elder'] : ['baby', 'juvenile', 'sprite', 'youngadult', 'midadult', 'highadult', 'elder']);
   const level = {
@@ -1767,7 +1776,7 @@ function randomWildRaw({ rare = false, mythic = false } = {}) {
   const size = mythic || (rare && chance(0.55)) ? 'large' : rollSize();
   const sprite = makeSprite({
     element,
-    breed: pick(BREED_KEYS),
+    breed: defaultBreedFor(element),
     palette: combo ? combo.palette : mutation ? mutation.palette : chance(0.3) ? pick(PALETTE_KEYS.filter((k) => k !== 'native')) : 'native',
     pattern: combo ? combo.pattern : pick(PATTERN_KEYS),
     accessory: combo ? combo.accessory : chance(0.3) ? pick(FREE_ACCESSORY_KEYS) : 'none',
@@ -2251,7 +2260,7 @@ function makeSprite(opts = {}) {
     puffleVariant: opts.puffleVariant || (ELEMENTS[element] && ELEMENTS[element].puffleStyle) || null,
     hybrid: opts.hybrid || null,
     hybridParents: opts.hybridParents || null,
-    breed: opts.breed || pick(BREED_KEYS),
+    breed: opts.breed || defaultBreedFor(element),
     palette: opts.palette || 'native',
     custom: opts.custom || null,
     head: opts.head || 'breed',
@@ -2384,10 +2393,11 @@ function rollEgg(tierId, opts = {}) {
     : chance(0.32)
       ? pick(['aurora', 'candy', 'matcha', 'deepsea', 'sunset', 'midnight'])
       : 'native';
+  const element = opts.element || (window.wildSpeciesRoll ? window.wildSpeciesRoll() : pick(WILD_SPECIES));
   return makeSprite({
-    element: opts.element || (window.wildSpeciesRoll ? window.wildSpeciesRoll() : pick(WILD_SPECIES)),
+    element,
     eggLabel: opts.eggLabel || null,
-    breed: pick(BREED_KEYS),
+    breed: defaultBreedFor(element),
     palette,
     pattern: pick(PATTERN_KEYS),
     accessory: chance(0.32) ? pick(FREE_ACCESSORY_KEYS) : 'none',

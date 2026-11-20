@@ -30,6 +30,15 @@ async function runCpPuffleEvolutionTest() {
     black: 'eerie', brown: 'eerie', rainbow: 'eerie',
     red: 'wild', green: 'wild', orange: 'wild',
   };
+  const classicColors = [
+    'blue', 'red', 'pink', 'black', 'green', 'purple',
+    'yellow', 'white', 'orange', 'brown', 'rainbow', 'gold',
+  ];
+  const classicKeys = classicColors.map((color) => `cp_color_${color}`);
+  const classicMotifs = {
+    blue: 'propeller', red: 'pirate', pink: 'bow', black: 'flame', green: 'clover', purple: 'star',
+    yellow: 'beret', white: 'ice', orange: 'orange', brown: 'goggles', rainbow: 'rainbow', gold: 'crown',
+  };
   const originalDiet = ['dragon', 'fairy', 'ghoul', 'titan', 'leviathan', 'seraph', 'wraith', 'golem'];
   const regionalIds = Object.values(EVOLUTION_FORMS).filter((form) => form.cuisine).map((form) => form.id);
 
@@ -66,6 +75,38 @@ async function runCpPuffleEvolutionTest() {
     add('puffle forms stay on the diet track, not the cuisine track',
       puffleForms.every((form) => !form.cuisine && form.diet));
 
+    add('twelve classic Club Penguin colourways are registered as Sprite Puffle styles',
+      classicKeys.every((key) => window.LUMI_PUFFLE_VARIANTS[key]?.classic)
+        && window.LUMI_CLASSIC_PUFFLE_COLOR_KEYS.length === 12,
+      classicKeys.join(', '));
+    add('classic colourways reuse the exact Club Penguin palette',
+      classicColors.every((color) => {
+        const source = CP_PUFFLE_TYPES[color];
+        const style = window.LUMI_PUFFLE_VARIANTS[`cp_color_${color}`];
+        return style.primary === source.primary
+          && style.secondary === source.light
+          && style.belly === source.belly
+          && style.eyeShadow === source.deep;
+      }));
+    add('classic colourways do not collide with the twelve evolution forms',
+      classicKeys.every((key) => !EVOLUTION_FORMS[key] && window.LUMI_PUFFLE_VARIANTS[key])
+        && classicColors.every((color) => EVOLUTION_FORMS[`cp_${color}`]),
+      `${classicKeys.length} colourways · ${puffleIds.length} forms`);
+    add('every classic colourway is visible in the Studio and Collection pickers',
+      classicKeys.every((key) => window.LUMI_PUFFLE_VARIANT_KEYS.includes(key)),
+      `picker=${window.LUMI_PUFFLE_VARIANT_KEYS.length}`);
+    add('every classic colourway has its own signature design',
+      classicColors.every((color) => window.puffleStyleMotifOf(`cp_color_${color}`) === classicMotifs[color]),
+      classicColors.map((color) => `${color}:${window.puffleStyleMotifOf(`cp_color_${color}`)}`).join(' · '));
+    add('every classic signature design draws finite SVG art',
+      classicKeys.every((key) => {
+        const art = window.puffleStyleArt(key, { body: '#888888', light: '#EEEEEE', deep: '#222222', accent: '#FFCC55' }, { element: 'nature' });
+        return art && art.front.includes(`data-puffle-motif="${window.puffleStyleMotifOf(key)}"`)
+          && !/NaN|undefined/.test(art.front + art.back);
+      }));
+    add('every classic colourway repaints the Sprite Puffle body, not only its swatch',
+      classicKeys.every((key, index) => basePalette({ element: 'sp_sprite', puffleVariant: key }).body === CP_PUFFLE_TYPES[classicColors[index]].primary));
+
     add('the original eight diet forms are still registered',
       originalDiet.every((id) => EVOLUTION_FORMS[id]));
     add('the original eight World Kitchen forms are still registered',
@@ -92,7 +133,120 @@ async function runCpPuffleEvolutionTest() {
 
     const cpSprite = findSprite('cp-test');
     const guardSprite = findSprite('cp-guard');
+    const spSprite = findSprite('sp-test');
+    const classicSprite = findSprite('classic-test');
     add('both seeded evolution sprouts exist', !!cpSprite && !!guardSprite);
+    add('the seeded Sprite Puffle exists for colourway checks', !!spSprite);
+    add('the seeded Club Penguin Puffle exists', !!classicSprite && classicSprite.breed === 'cp_puffle');
+
+    add('Club Penguin Puffles are registered as their own breed',
+      !!BREEDS.cp_puffle && BREEDS.cp_puffle.name === 'Club Penguin Puffle'
+        && BREED_KEYS.includes('cp_puffle'),
+      BREEDS.cp_puffle ? BREEDS.cp_puffle.name : 'missing breed');
+    add('the Club Penguin breed has its own temperament and habit',
+      !!BREED_TRAITS.cp_puffle && !!HABITS.cp_puffle
+        && BREED_TRAITS.cp_puffle.favorite === 'pop');
+    add('the Club Penguin breed is a playable type with a type egg and wild pool',
+      !!ELEMENTS.cp_puffle
+        && ELEMENT_KEYS.includes('cp_puffle')
+        && TYPE_EGG_SPECIES.includes('cp_puffle')
+        && WILD_SPECIES.includes('cp_puffle')
+        && TYPE_EGG_BASE_PRICE.cp_puffle === 105
+        && ELEMENTS.cp_puffle.forcedBreed === 'cp_puffle',
+      `price=${TYPE_EGG_BASE_PRICE.cp_puffle}`);
+    add('the Club Penguin type starts in its classic blue style',
+      ELEMENTS.cp_puffle.puffleStyle === 'cp_color_blue'
+        && ELEMENTS.cp_puffle.puffleElement === 'Classic'
+        && ELEMENTS.cp_puffle.collectionTier === 'classic');
+    add('the Club Penguin type lives in Hollow habitats',
+      ['grove', 'tide', 'aurora'].every((key) => SCENES[key]?.species?.includes('cp_puffle')),
+      ['grove', 'tide', 'aurora'].map((key) => `${key}:${SCENES[key] ? SCENES[key].species.includes('cp_puffle') : 'missing'}`).join(' · '));
+
+    const rolledClassicEgg = rollEgg('common', { element: 'cp_puffle' });
+    add('a Club Penguin type egg keeps the Club Penguin body breed',
+      rolledClassicEgg.element === 'cp_puffle'
+        && rolledClassicEgg.breed === 'cp_puffle'
+        && rolledClassicEgg.puffleVariant === 'cp_color_blue',
+      `breed=${rolledClassicEgg.breed} style=${rolledClassicEgg.puffleVariant}`);
+
+    const penguinRows = Array.isArray(CP_PENGUIN_PUFFLES) ? CP_PENGUIN_PUFFLES : [];
+    const penguinKeys = penguinRows.map((row) => `cp_penguin_${row.color}`);
+    add('all ten classic Club Penguin penguin colours are separate Penguin Puffle breeds',
+      penguinRows.length === 10 && penguinKeys.every((key) => BREEDS[key] && BREED_KEYS.includes(key)),
+      penguinKeys.join(', '));
+    add('every Penguin Puffle breed has its own name, rarity, skill, and temperament',
+      penguinRows.every((row, index) => {
+        const key = penguinKeys[index];
+        return BREEDS[key].name === row.breedName
+          && BREEDS[key].rarity === row.rarity
+          && BREEDS[key].skill === row.skill.name
+          && !!BREED_TRAITS[key] && !!HABITS[key];
+      }));
+    add('the Penguin Puffle breeds cover different rarities',
+      new Set(penguinRows.map((row) => row.rarity)).size >= 5,
+      penguinRows.map((row) => `${row.label}:${row.rarity}`).join(' · '));
+    add('every Penguin Puffle has a different Club Penguin skill',
+      new Set(penguinRows.map((row) => row.skill.name)).size === 10,
+      penguinRows.map((row) => row.skill.name).join(' · '));
+    add('every Penguin Puffle is a playable type with a type egg and wild pool',
+      penguinKeys.every((key) => ELEMENTS[key]
+        && ELEMENT_KEYS.includes(key)
+        && TYPE_EGG_SPECIES.includes(key)
+        && WILD_SPECIES.includes(key)
+        && ELEMENTS[key].forcedBreed === key
+        && !!GENE_POWERS[key]
+        && !!TITAN_NAMES[key]),
+      `${penguinKeys.length} type eggs`);
+    add('the Penguin Puffle type eggs keep their advertised rarities',
+      penguinRows.every((row, index) => typeEggRarity(penguinKeys[index]) === row.rarity),
+      penguinRows.map((row) => `${row.label}:${typeEggRarity(`cp_penguin_${row.color}`)}`).join(' · '));
+    add('every Penguin Puffle hatches with its own body breed and colour style',
+      penguinRows.every((row) => {
+        const key = penguinKeys[penguinRows.indexOf(row)];
+        const egg = rollEgg('common', { element: key });
+        return egg.breed === key
+          && egg.puffleVariant === `cp_color_${row.color}`
+          && basePalette({ element: key, breed: key, puffleVariant: egg.puffleVariant }).body
+            === window.LUMI_PUFFLE_VARIANTS[`cp_color_${row.color}`].primary;
+      }));
+    add('every Penguin Puffle can wear all puffle colours, including its own',
+      penguinRows.every((row) => {
+        const key = penguinKeys[penguinRows.indexOf(row)];
+        return window.LUMI_PUFFLE_VARIANT_KEYS.every((styleKey) => basePalette({
+          element: key, breed: key, puffleVariant: styleKey,
+        }).body === window.LUMI_PUFFLE_VARIANTS[styleKey].primary);
+      }));
+    add('every Penguin Puffle lives in its declared Hollow habitats',
+      penguinRows.every((row) => row.habitats.every((scene) => SCENES[scene]?.species?.includes(`cp_penguin_${row.color}`))),
+      penguinRows.map((row) => `${row.label}:${row.habitats.join('/')}`).join(' · '));
+    add('the Club Penguin breed accepts every puffle colour in the game',
+      window.LUMI_PUFFLE_VARIANT_KEYS.every((key) => basePalette({
+        element: 'cp_puffle', breed: 'cp_puffle', puffleVariant: key,
+      }).body === window.LUMI_PUFFLE_VARIANTS[key].primary),
+      `colours=${window.LUMI_PUFFLE_VARIANT_KEYS.length}`);
+    add('the Club Penguin breed can use a non-classic colour too',
+      basePalette({ element: 'cp_puffle', breed: 'cp_puffle', puffleVariant: 'blossom' }).body
+        === window.LUMI_PUFFLE_VARIANTS.blossom.primary);
+    add('a dyed Club Penguin puffle still follows its dye over its colour style',
+      basePalette({ element: 'cp_puffle', breed: 'cp_puffle', puffleVariant: 'cp_color_red', palette: 'ocean' }).body
+        === PALETTES.ocean.body);
+
+    const familyPanel = spSprite && typeof spritePuffleFamilyPanelHTML === 'function'
+      ? spritePuffleFamilyPanelHTML(spSprite)
+      : '';
+    add('the Sprite Puffle family sheet offers all twelve classic colours',
+      classicKeys.every((key) => familyPanel.includes(`data-family-variant="${key}"`)));
+    const classicArt = spSprite
+      ? spriteSVG({ ...spSprite, puffleVariant: 'cp_color_blue' }, { still: true })
+      : '';
+    add('the blue classic colour draws its propeller-cap design',
+      classicArt.includes('data-puffle-motif="propeller"')
+        && classicArt.includes(CP_PUFFLE_TYPES.blue.primary));
+    Actions.customize(spSprite.id, { puffleVariant: 'cp_color_red' });
+    add('choosing a classic colour applies it to the Sprite Puffle',
+      spSprite.puffleVariant === 'cp_color_red'
+        && resolvePalette(spSprite).body === CP_PUFFLE_TYPES.red.primary,
+      `style=${spSprite.puffleVariant} body=${resolvePalette(spSprite).body}`);
 
     close();
     openSpriteDetail(cpSprite.id);
@@ -132,6 +286,31 @@ async function runCpPuffleEvolutionTest() {
     add('the puffle form and diet progress survive a save round-trip',
       savedPuffle && savedPuffle.form === 'cp_blue' && savedPuffle.diet.hearty >= 12,
       savedPuffle ? `form=${savedPuffle.form} hearty=${savedPuffle.diet.hearty}` : 'missing sprite');
+    const savedSpritePuffle = hydrated.sprites.find((sprite) => sprite.id === 'sp-test');
+    add('a classic Sprite Puffle colourway survives a save round-trip',
+      savedSpritePuffle && savedSpritePuffle.puffleVariant === 'cp_color_red',
+      savedSpritePuffle ? `style=${savedSpritePuffle.puffleVariant}` : 'missing sprite');
+    const savedClassic = hydrated.sprites.find((sprite) => sprite.id === 'classic-test');
+    add('the Club Penguin breed and colour style survive a save round-trip',
+      savedClassic && savedClassic.breed === 'cp_puffle' && savedClassic.puffleVariant === 'cp_color_blue',
+      savedClassic ? `breed=${savedClassic.breed} style=${savedClassic.puffleVariant}` : 'missing sprite');
+
+    /* These intentionally run last: a real evolve opens the celebration
+       overlay, which must not be present while the button-driven checks above
+       read the result pane. */
+    const evolveClassic = (formId) => {
+      classicSprite.form = null;
+      classicSprite.level = 10;
+      classicSprite.diet = { hearty: 12, sweet: 12, eerie: 12, wild: 12 };
+      return Actions.evolve(classicSprite.id, formId);
+    };
+    const classicDragon = evolveClassic('dragon');
+    add('the Club Penguin breed can take a standard Hollow evolution',
+      classicDragon.ok && classicSprite.form === 'dragon', classicDragon.reason || classicSprite.form);
+    const classicCpGold = evolveClassic('cp_gold');
+    add('the Club Penguin breed can take its own Club Penguin evolution',
+      classicCpGold.ok && classicSprite.form === 'cp_gold', classicCpGold.reason || classicSprite.form);
+    classicSprite.form = null;
   } catch (err) {
     add('Club Penguin puffle evolution regression completed', false, err && err.stack ? err.stack : String(err));
   }

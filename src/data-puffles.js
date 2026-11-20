@@ -273,3 +273,113 @@ const PUFFLE_TYPE_HYBRIDS = {
   });
   if (typeof HYBRID_NAMES !== 'undefined') Object.assign(HYBRID_NAMES, PUFFLE_TYPE_HYBRIDS);
 })();
+
+/* The classic Club Penguin puffle is also its own playable type. The breed is
+   registered in data.js; this entry gives that breed a type egg, a wild pool,
+   habitats, a gene and a titan. Its base style is the classic blue preset, and
+   because the Studio reads the shared variant table it can wear every puffle
+   colour. Evolution stays on the shared registry, so all existing forms remain
+   available rather than being locked to a Club Penguin-only list. */
+const CP_PUFFLE_SPECIES_KEY = 'cp_puffle';
+(function registerClassicCpPuffleSpecies() {
+  if (typeof ELEMENTS === 'undefined' || !ELEMENTS || ELEMENTS[CP_PUFFLE_SPECIES_KEY]) return;
+  const table = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANTS : null;
+  const blue = (table && table.cp_color_blue) || null;
+  ELEMENTS[CP_PUFFLE_SPECIES_KEY] = {
+    name: 'Club Penguin Puffle',
+    primary: blue ? blue.primary : '#4A9FF5',
+    light: blue ? blue.secondary : '#A9D6FF',
+    deep: blue ? blue.eyeShadow : '#1E5FA8',
+    accent: blue ? blue.leafGlow : '#A9D6FF',
+    trait: 'Classic — carries every Club Penguin colour with the same round, cheerful heart.',
+    blurb: 'A round classic puffle with a propeller-cap grin and a wardrobe of familiar colours. It hatches as a Club Penguin Puffle, then grows through the same evolution forms as every other type in the Hollow.',
+    greeting: 'I brought my propeller cap. And every colour I could carry.',
+    likes: 'Cloud Feast',
+    puffleStyle: 'cp_color_blue',
+    puffleElement: 'Classic',
+    forcedBreed: CP_PUFFLE_SPECIES_KEY,
+    classicColors: true,
+    allPuffleColors: true,
+    collectionTier: 'classic',
+    collectionTierName: 'Classic',
+    eggRarity: 'rare',
+  };
+  if (typeof GENE_POWERS !== 'undefined') {
+    GENE_POWERS[CP_PUFFLE_SPECIES_KEY] = {
+      name: 'Classic Cheer', icon: '🐧',
+      desc: 'Bond grows 20% faster and gifts arrive 12% sooner.',
+      effect: { petBond: 1.2, giftSpeed: 1.12 },
+    };
+  }
+  if (typeof TITAN_NAMES !== 'undefined') TITAN_NAMES[CP_PUFFLE_SPECIES_KEY] = 'Puffle Parade Titan';
+  if (typeof TYPE_EGG_BASE_PRICE !== 'undefined') TYPE_EGG_BASE_PRICE[CP_PUFFLE_SPECIES_KEY] = 105;
+  if (typeof TYPE_EGG_PRICE !== 'undefined') {
+    TYPE_EGG_PRICE[CP_PUFFLE_SPECIES_KEY] = typeof discountedEggPrice === 'function'
+      ? discountedEggPrice(105)
+      : 70;
+  }
+  if (typeof NAME_START !== 'undefined') NAME_START[CP_PUFFLE_SPECIES_KEY] = ['Puffle', 'Pud', 'Blue', 'Tuft'];
+  if (typeof ELEMENT_KEYS !== 'undefined' && !ELEMENT_KEYS.includes(CP_PUFFLE_SPECIES_KEY)) ELEMENT_KEYS.push(CP_PUFFLE_SPECIES_KEY);
+  if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(CP_PUFFLE_SPECIES_KEY)) TYPE_EGG_SPECIES.push(CP_PUFFLE_SPECIES_KEY);
+  if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(CP_PUFFLE_SPECIES_KEY)) WILD_SPECIES.push(CP_PUFFLE_SPECIES_KEY);
+  if (typeof SCENES !== 'undefined' && SCENES) {
+    ['grove', 'tide', 'aurora'].forEach((sceneKey) => {
+      if (SCENES[sceneKey] && Array.isArray(SCENES[sceneKey].species) && !SCENES[sceneKey].species.includes(CP_PUFFLE_SPECIES_KEY)) {
+        SCENES[sceneKey].species.push(CP_PUFFLE_SPECIES_KEY);
+      }
+    });
+  }
+})();
+
+/* The ten classic Club Penguin penguin colours, each hatched as its own breed.
+   The breed records live in data.js; this wave gives every one a playable type
+   egg, wild roll, habitat pair, gene, titan and its own colour style. The skill
+   carried in GENE_POWERS is the penguin's Club Penguin discipline (puffle care,
+   pizza chef, Card-Jitsu, surfing, secret agent, mining, and so on). */
+(function registerCpPenguinPuffleSpecies() {
+  if (typeof ELEMENTS === 'undefined' || typeof CP_PENGUIN_PUFFLES === 'undefined') return;
+  const table = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANTS : null;
+  CP_PENGUIN_PUFFLES.forEach((row) => {
+    const key = `cp_penguin_${row.color}`;
+    if (ELEMENTS[key]) return;
+    const style = (table && table[`cp_color_${row.color}`]) || {};
+    const tierName = `${row.rarity.charAt(0).toUpperCase()}${row.rarity.slice(1)}`;
+    ELEMENTS[key] = {
+      name: row.breedName,
+      primary: style.primary,
+      light: style.secondary,
+      deep: style.eyeShadow,
+      accent: style.leafGlow || style.secondary,
+      trait: row.trait,
+      blurb: `${row.blurb} Its ${row.skill.name} skill comes straight from Club Penguin.`,
+      greeting: row.greeting,
+      likes: row.likes,
+      puffleStyle: `cp_color_${row.color}`,
+      puffleElement: 'Penguin',
+      forcedBreed: key,
+      classicColors: true,
+      allPuffleColors: true,
+      collectionTier: row.rarity,
+      collectionTierName: tierName,
+      eggRarity: row.rarity,
+      skill: row.skill.name,
+    };
+    if (typeof GENE_POWERS !== 'undefined') GENE_POWERS[key] = row.skill;
+    if (typeof TITAN_NAMES !== 'undefined') TITAN_NAMES[key] = row.titan;
+    if (typeof TYPE_EGG_BASE_PRICE !== 'undefined') TYPE_EGG_BASE_PRICE[key] = row.price;
+    if (typeof TYPE_EGG_PRICE !== 'undefined') {
+      TYPE_EGG_PRICE[key] = typeof discountedEggPrice === 'function'
+        ? discountedEggPrice(row.price)
+        : Math.round(row.price * 0.7);
+    }
+    if (typeof NAME_START !== 'undefined') NAME_START[key] = [row.label, 'Penguin', 'Puffle', 'Waddles'];
+    if (typeof ELEMENT_KEYS !== 'undefined' && !ELEMENT_KEYS.includes(key)) ELEMENT_KEYS.push(key);
+    if (typeof TYPE_EGG_SPECIES !== 'undefined' && !TYPE_EGG_SPECIES.includes(key)) TYPE_EGG_SPECIES.push(key);
+    if (typeof WILD_SPECIES !== 'undefined' && !WILD_SPECIES.includes(key)) WILD_SPECIES.push(key);
+    (row.habitats || []).forEach((scene) => {
+      if (typeof SCENES !== 'undefined' && SCENES[scene] && Array.isArray(SCENES[scene].species) && !SCENES[scene].species.includes(key)) {
+        SCENES[scene].species.push(key);
+      }
+    });
+  });
+})();

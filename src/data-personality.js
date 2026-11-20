@@ -41,6 +41,7 @@ window.PUFFLE_FAMILY_LORE = {
   time: { name: 'Time', personality: ['Thoughtful', 'Wise', 'Calm', 'Responsible'], likes: ['History', 'Knowledge', 'Research', 'Ancient ruins'], signature: 'Remembers stories from generations past.', look: 'Poised and unhurried, clockwork motes orbiting slowly.' },
   rainbow: { name: 'Rainbow', personality: ['Optimistic', 'Energetic', 'Compassionate', 'Imaginative'], likes: ['Creativity', 'Friendship', 'Discovery', 'Art'], signature: 'Brings harmony between different elemental families.', look: 'Bright prismatic rim, open arms, colours bleeding between fur patches.' },
   creator: { name: 'Creator', personality: ['Wise', 'Compassionate', 'Mysterious', 'Eternal'], likes: ['Balance', 'Creation', 'The Hollow itself'], signature: 'First puffle and guardian of balance.', look: 'Immense and serene, geometry orbiting the body, eyes holding whole constellations.' },
+  secret: { name: 'Secret', personality: ['Mysterious', 'Powerful', 'Wise', 'Curious'], likes: ['Hidden places', 'Old magic', 'Constellations', 'Rare friends'], signature: 'Keeps the Hollow’s oldest secrets and shares them only with trusted friends.', look: 'A quiet shimmer at the edges, one knowing glance, colours that never sit still.' },
 };
 
 /* The four Creator forms read as four different rulers rather than one god. */
@@ -49,6 +50,128 @@ window.PUFFLE_CREATOR_FORMS = {
   king: { name: 'Hollow King', personality: ['Brave', 'Noble', 'Protective', 'Determined'], signature: 'Defender of the Sprite Hollow Kingdom.' },
   queen: { name: 'Hollow Queen', personality: ['Elegant', 'Intelligent', 'Caring', 'Diplomatic'], signature: 'Keeper of knowledge and harmony.' },
   universal: { name: 'Universal Prime', personality: ['Omniscient', 'Timeless', 'Benevolent', 'Infinite'], signature: 'Embodiment of all Sprite Hollow life and magic.' },
+};
+
+/* Every family rolls from its own four-trait pool, so a Fire Puffle is always
+   some mix of bold, restless, proud and loyal while a Moon Puffle leans gentle,
+   caring, wise and steadfast. The labels above describe the family; these keys
+   are the mechanical traits that actually fight, grow and bond. */
+window.PUFFLE_FAMILY_TRAIT_POOLS = {
+  nature: ['caring', 'gentle', 'wise', 'loyal'],
+  fire: ['brave', 'energetic', 'noble', 'loyal'],
+  water: ['wise', 'caring', 'playful', 'gentle'],
+  ice: ['wise', 'curious', 'gentle', 'noble'],
+  electric: ['energetic', 'brave', 'mischievous', 'playful'],
+  earth: ['loyal', 'noble', 'gentle', 'wise'],
+  wind: ['playful', 'curious', 'caring', 'energetic'],
+  moon: ['gentle', 'caring', 'wise', 'loyal'],
+  light: ['noble', 'loyal', 'brave', 'caring'],
+  shadow: ['mischievous', 'curious', 'wise', 'loyal'],
+  cosmic: ['wise', 'curious', 'noble', 'gentle'],
+  crystal: ['noble', 'wise', 'gentle', 'loyal'],
+  dragon: ['noble', 'brave', 'gentle', 'loyal'],
+  spirit: ['wise', 'caring', 'curious', 'gentle'],
+  mushroom: ['playful', 'energetic', 'curious', 'caring'],
+  poison: ['mischievous', 'wise', 'gentle', 'loyal'],
+  metal: ['loyal', 'noble', 'gentle', 'curious'],
+  music: ['playful', 'energetic', 'caring', 'mischievous'],
+  time: ['wise', 'gentle', 'loyal', 'noble'],
+  rainbow: ['playful', 'energetic', 'caring', 'curious'],
+  creator: ['wise', 'caring', 'curious', 'noble'],
+  secret: ['curious', 'brave', 'wise', 'mischievous'],
+};
+
+window.PUFFLE_CREATOR_TRAIT_POOLS = {
+  prime: ['wise', 'caring', 'curious', 'noble'],
+  king: ['brave', 'noble', 'gentle', 'loyal'],
+  queen: ['wise', 'caring', 'noble', 'gentle'],
+  universal: ['noble', 'wise', 'curious', 'energetic'],
+};
+
+/* Skills are rolled from a family pool too. Each family keeps a handful that
+   suit its element, so two Puffles of one species still differ but never feel
+   like they wandered in from another biome. TRAIT_SKILLS owns the art and copy;
+   these names only pick from it. */
+window.PUFFLE_FAMILY_SKILL_POOLS = {
+  nature: ['Quick Nose', 'Root Guard', 'Songbird', 'Spore Bloom'],
+  fire: ['Ember Dash', 'Keen Eye', 'Sturdy Puff', 'Lucky Tuft'],
+  water: ['Riptide Roll', 'Soft Step', 'Songbird', 'Deep Nap'],
+  ice: ['Frost Focus', 'Deep Nap', 'Sturdy Puff', 'Keen Eye'],
+  electric: ['Static Pounce', 'Soft Step', 'Lucky Tuft', 'Keen Eye'],
+  earth: ['Root Guard', 'Sturdy Puff', 'Gear Tinker', 'Quick Nose'],
+  wind: ['Gale Glide', 'Soft Step', 'Lucky Tuft', 'Keen Eye'],
+  moon: ['Moonbeam Mend', 'Songbird', 'Deep Nap', 'Warm Glow'],
+  light: ['Prism Flash', 'Songbird', 'Lucky Tuft', 'Sturdy Puff'],
+  shadow: ['Shade Step', 'Soft Step', 'Keen Eye', 'Lucky Tuft'],
+  cosmic: ['Star Song', 'Warm Glow', 'Deep Nap', 'Keen Eye'],
+  crystal: ['Prism Flash', 'Frost Focus', 'Sturdy Puff', 'Keen Eye'],
+  dragon: ['Dragon Guard', 'Ember Dash', 'Sturdy Puff', 'Keen Eye'],
+  spirit: ['Star Song', 'Moonbeam Mend', 'Soft Step', 'Songbird'],
+  mushroom: ['Spore Bloom', 'Songbird', 'Quick Nose', 'Lucky Tuft'],
+  poison: ['Spore Bloom', 'Shade Step', 'Soft Step', 'Keen Eye'],
+  metal: ['Gear Tinker', 'Sturdy Puff', 'Frost Focus', 'Deep Nap'],
+  music: ['Encore', 'Songbird', 'Prism Flash', 'Lucky Tuft'],
+  time: ['Star Song', 'Deep Nap', 'Frost Focus', 'Keen Eye'],
+  rainbow: ['Prism Flash', 'Lucky Tuft', 'Songbird', 'Gale Glide'],
+  creator: ['Star Song', 'Prism Flash', 'Dragon Guard', 'Warm Glow'],
+  secret: ['Star Song', 'Prism Flash', 'Shade Step', 'Keen Eye'],
+};
+
+/* A theme is the little visual story a Puffle is born with: the colours its
+   fur seems to catch and the scenery that follows it around. Themes are cosmetic
+   identity, rolled once per sprite and then fixed, like its face. */
+window.PUFFLE_THEMES = {
+  grove: { key: 'grove', name: 'Grove', icon: '🌿', colors: ['#5FC24B', '#9BE07A', '#2F6B31'], desc: 'Mossy greens, drifting pollen and the hush of old trees.' },
+  blossom: { key: 'blossom', name: 'Blossom', icon: '🌸', colors: ['#FF9BC2', '#FFD1E3', '#8E4A6B'], desc: 'Petal pinks and a warm spring breeze.' },
+  honey: { key: 'honey', name: 'Honey', icon: '🍯', colors: ['#FFC64B', '#FFE4A3', '#9A5B12'], desc: 'Golden light, slow afternoons and a faint sweetness.' },
+  mist: { key: 'mist', name: 'Mist', icon: '🌫️', colors: ['#B9D6D8', '#E8F5F4', '#55787C'], desc: 'Soft grey-blue fog that softens every edge.' },
+  ember: { key: 'ember', name: 'Ember', icon: '🔥', colors: ['#FF7A3D', '#FFC46B', '#8F2D0F'], desc: 'Warm cinders and a glow that never quite goes out.' },
+  ashen: { key: 'ashen', name: 'Ashen', icon: '🌋', colors: ['#7C7A78', '#B9B3AC', '#3B3432'], desc: 'Cool ash, dark stone and a smouldering quiet.' },
+  forge: { key: 'forge', name: 'Forge', icon: '⚒️', colors: ['#E0A34A', '#F7D08A', '#6B3A16'], desc: 'Hammered copper and the smell of a workshop.' },
+  carnival: { key: 'carnival', name: 'Carnival', icon: '🎪', colors: ['#FF5C8A', '#FFD166', '#5B2A86'], desc: 'Bright tents, confetti and a tune you almost remember.' },
+  tide: { key: 'tide', name: 'Tide', icon: '🌊', colors: ['#3FB8D9', '#A8E8F5', '#155A73'], desc: 'Cool aqua, moving light and a long shoreline breath.' },
+  coral: { key: 'coral', name: 'Coral', icon: '🪸', colors: ['#FF7F6B', '#FFC2A8', '#8F3A3A'], desc: 'Reef oranges and pinks with a little salt in the air.' },
+  storm: { key: 'storm', name: 'Storm', icon: '⛈️', colors: ['#5C6BC0', '#AAB6FF', '#2A2D5E'], desc: 'Rain-dark blue and the charge before thunder.' },
+  frost: { key: 'frost', name: 'Frost', icon: '❄️', colors: ['#9AD7FF', '#E8F8FF', '#3A6B86'], desc: 'Pale ice, crisp air and a faint crystal shine.' },
+  aurora: { key: 'aurora', name: 'Aurora', icon: '🌌', colors: ['#6FE3C1', '#A98CFF', '#1E3A5F'], desc: 'Ribbons of green and violet across a night sky.' },
+  crystal: { key: 'crystal', name: 'Crystal', icon: '💎', colors: ['#9FB8FF', '#E3ECFF', '#4A5B9E'], desc: 'Faceted blues and a clean, ringing stillness.' },
+  neon: { key: 'neon', name: 'Neon', icon: '💡', colors: ['#FF4FD8', '#5CF2FF', '#2A1240'], desc: 'Electric pink and cyan buzzing after dark.' },
+  sky: { key: 'sky', name: 'Sky', icon: '🕊️', colors: ['#8FD3FF', '#E6F6FF', '#3D7EA6'], desc: 'Open blue, high clouds and room to move.' },
+  dream: { key: 'dream', name: 'Dream', icon: '💤', colors: ['#B79CFF', '#E8DCFF', '#4A2A7A'], desc: 'Lavender haze and the feeling of a half-remembered dream.' },
+  starlight: { key: 'starlight', name: 'Starlight', icon: '⭐', colors: ['#FFE58A', '#FFF6C9', '#5A4A8A'], desc: 'Tiny gold stars caught in deep indigo.' },
+  dawn: { key: 'dawn', name: 'Dawn', icon: '🌅', colors: ['#FFB36B', '#FFE1C2', '#7A4A8F'], desc: 'Peach light and the first warm minute of the day.' },
+  dusk: { key: 'dusk', name: 'Dusk', icon: '🌆', colors: ['#C77DFF', '#FFB3D9', '#3B1F5C'], desc: 'Violet shadows and the last pink of sunset.' },
+  shadow: { key: 'shadow', name: 'Shadow', icon: '🌑', colors: ['#6B5B95', '#B3A6D9', '#201A33'], desc: 'Deep violet dusk and quiet footsteps.' },
+  prism: { key: 'prism', name: 'Prism', icon: '🌈', colors: ['#FF6B8A', '#6BE3FF', '#FFE58A'], desc: 'Split light scattering every colour at once.' },
+  nebula: { key: 'nebula', name: 'Nebula', icon: '🌠', colors: ['#8B5CF6', '#FF6FA8', '#1B1440'], desc: 'Star clouds, comet dust and impossible distances.' },
+  spore: { key: 'spore', name: 'Spore', icon: '🍄', colors: ['#C77DBA', '#E8C7E3', '#5E3A63'], desc: 'Soft violet caps and drifting mushroom dust.' },
+  clockwork: { key: 'clockwork', name: 'Clockwork', icon: '⚙️', colors: ['#C9A66B', '#EFDDB8', '#5C4326'], desc: 'Brass gears, patient ticking and old stories.' },
+};
+window.PUFFLE_THEME_KEYS = Object.keys(window.PUFFLE_THEMES);
+
+window.PUFFLE_FAMILY_THEME_POOLS = {
+  nature: ['grove', 'blossom', 'honey', 'mist'],
+  fire: ['ember', 'ashen', 'forge', 'carnival'],
+  water: ['tide', 'mist', 'coral', 'storm'],
+  ice: ['frost', 'aurora', 'crystal', 'mist'],
+  electric: ['storm', 'neon', 'carnival', 'aurora'],
+  earth: ['grove', 'forge', 'crystal', 'ashen'],
+  wind: ['sky', 'mist', 'storm', 'blossom'],
+  moon: ['dream', 'starlight', 'mist', 'tide'],
+  light: ['dawn', 'aurora', 'starlight', 'prism'],
+  shadow: ['dusk', 'shadow', 'neon', 'ashen'],
+  cosmic: ['starlight', 'nebula', 'aurora', 'dream'],
+  crystal: ['crystal', 'prism', 'frost', 'dawn'],
+  dragon: ['ember', 'forge', 'storm', 'ashen'],
+  spirit: ['mist', 'dream', 'dusk', 'starlight'],
+  mushroom: ['spore', 'grove', 'honey', 'blossom'],
+  poison: ['spore', 'ashen', 'shadow', 'mist'],
+  metal: ['forge', 'clockwork', 'crystal', 'storm'],
+  music: ['carnival', 'neon', 'dawn', 'dream'],
+  time: ['clockwork', 'starlight', 'dusk', 'crystal'],
+  rainbow: ['prism', 'aurora', 'carnival', 'dawn'],
+  creator: ['nebula', 'dawn', 'prism', 'starlight'],
+  secret: ['nebula', 'prism', 'aurora', 'shadow'],
 };
 
 /* Two traits per puffle: the roll is seeded from the id so it never changes, and
@@ -66,11 +189,20 @@ function personalityFamilyKey(sprite) {
   if (/creator|universal|prime/i.test(label)) key = 'creator';
   return key;
 }
+window.personalityFamilyKey = personalityFamilyKey;
+
+function puffleTraitPool(familyKey) {
+  const pools = window.PUFFLE_FAMILY_TRAIT_POOLS || {};
+  const traits = window.PUFFLE_PERSONALITY_TRAITS || {};
+  const pool = (pools[familyKey] || window.PUFFLE_PERSONALITY_KEYS || [])
+    .filter((key) => !!traits[key]);
+  return pool.length ? pool : (window.PUFFLE_PERSONALITY_KEYS || []);
+}
 
 window.pufflePersonalityFor = function pufflePersonalityFor(sprite) {
   const traits = window.PUFFLE_PERSONALITY_TRAITS;
   const keys = window.PUFFLE_PERSONALITY_KEYS;
-  const familyKey = personalityFamilyKey(sprite);
+  const familyKey = personalityFamilyKey(sprite) || 'nature';
   const family = window.PUFFLE_FAMILY_LORE[familyKey] || window.PUFFLE_FAMILY_LORE.nature;
   let h = 2166136261;
   const text = String((sprite && sprite.id) || 'puffle');
@@ -78,16 +210,59 @@ window.pufflePersonalityFor = function pufflePersonalityFor(sprite) {
     h ^= text.charCodeAt(i);
     h = Math.imul(h, 16777619) >>> 0;
   }
-  const primary = traits[keys[h % keys.length]];
-  const rest = keys.filter((k) => k !== primary.key);
-  let secondary = traits[rest[(h >>> 9) % rest.length]];
   const form = sprite && sprite.stage ? window.puffleEvolutionStageIndex(sprite.stage) : 0;
+  let pool = puffleTraitPool(familyKey);
+  let ruler = null;
   if (familyKey === 'creator') {
     const stageKey = form >= 4 ? 'universal' : form >= 1 ? ((h >>> 5) % 2 ? 'king' : 'queen') : 'prime';
-    const ruler = window.PUFFLE_CREATOR_FORMS[stageKey];
-    return { primary, secondary, familyKey, lore: { ...family, name: ruler.name, personality: ruler.personality, signature: ruler.signature }, ruler: ruler.name };
+    const rulerForm = window.PUFFLE_CREATOR_FORMS[stageKey];
+    ruler = rulerForm.name;
+    pool = (window.PUFFLE_CREATOR_TRAIT_POOLS[stageKey] || pool).filter((key) => !!traits[key]);
+    const primary = traits[pool[h % pool.length]] || traits[keys[h % keys.length]];
+    const rest = pool.filter((k) => k !== primary.key);
+    const secondary = traits[rest[(h >>> 9) % rest.length]] || traits[keys.filter((k) => k !== primary.key)[(h >>> 9) % (keys.length - 1)]];
+    return { primary, secondary, familyKey, pool, lore: { ...family, name: rulerForm.name, personality: rulerForm.personality, signature: rulerForm.signature }, ruler };
   }
-  return { primary, secondary, familyKey, lore: family };
+  const primary = traits[pool[h % pool.length]] || traits[keys[h % keys.length]];
+  const rest = pool.filter((k) => k !== primary.key);
+  const fallback = keys.filter((k) => k !== primary.key);
+  const secondary = traits[rest[(h >>> 9) % rest.length]] || traits[fallback[(h >>> 9) % fallback.length]];
+  return { primary, secondary, familyKey, pool, lore: family };
+};
+
+/* Themes roll from their own hash, so a Puffle's coat story is independent of
+   its personality roll instead of always moving in lockstep with it. */
+function puffleThemeKeyFromText(text, familyKey) {
+  const themes = window.PUFFLE_THEMES || {};
+  const pools = window.PUFFLE_FAMILY_THEME_POOLS || {};
+  const pool = (pools[familyKey] || window.PUFFLE_THEME_KEYS || []).filter((key) => !!themes[key]);
+  const candidates = pool.length ? pool : (window.PUFFLE_THEME_KEYS || []);
+  if (!candidates.length) return null;
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return candidates[(h >>> 7) % candidates.length];
+}
+
+window.puffleThemeKeyFor = function puffleThemeKeyFor(element, id) {
+  const sprite = { element, id: id || 'puffle' };
+  const familyKey = personalityFamilyKey(sprite) || 'nature';
+  return puffleThemeKeyFromText(`${id || 'puffle'}|theme|${element || ''}`, familyKey);
+};
+
+window.puffleThemeFor = function puffleThemeFor(sprite) {
+  const themes = window.PUFFLE_THEMES || {};
+  const familyKey = personalityFamilyKey(sprite) || 'nature';
+  const stored = sprite && typeof sprite.theme === 'string' ? sprite.theme : null;
+  const key = stored && themes[stored]
+    ? stored
+    : puffleThemeKeyFromText(`${(sprite && sprite.id) || 'puffle'}|theme|${(sprite && sprite.element) || ''}`, familyKey);
+  const theme = themes[key] || Object.values(themes)[0];
+  if (!theme) return null;
+  const family = window.PUFFLE_FAMILY_LORE[familyKey];
+  return { ...theme, familyKey, familyName: family ? family.name : 'Sprite Hollow' };
 };
 
 

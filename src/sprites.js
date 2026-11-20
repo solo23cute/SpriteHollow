@@ -154,6 +154,21 @@ function nativePalette(sprite) {
     const p = PALETTES[sprite.palette];
     return { body: p.body, light: p.light, deep: p.deep, accent: p.accent, belly: p.belly };
   }
+  /* Classic Sprite Puffle colourways repaint the whole round body, not only a
+     headpiece. Finished/custom/named palettes above still win, so a dye or a
+     finish keeps its own colours. */
+  const variant = sprite.puffleVariant && typeof window !== 'undefined' && window.LUMI_PUFFLE_VARIANTS
+    ? window.LUMI_PUFFLE_VARIANTS[sprite.puffleVariant]
+    : null;
+  if (variant && (variant.classic || String(sprite.breed || '').startsWith('cp_penguin_') || sprite.breed === 'cp_puffle')) {
+    return {
+      body: variant.primary,
+      light: variant.secondary || variant.primary,
+      deep: variant.eyeShadow || variant.primary,
+      accent: variant.leafGlow || variant.leaf || variant.secondary || variant.primary,
+      belly: variant.belly || lighten(variant.primary, 0.55),
+    };
+  }
   /* Species carry their own palette in the breed record; it has to outrank the
      element, or every new sprite renders in its starter element's colours. */
   const breed = sprite && typeof BREEDS !== 'undefined' ? BREEDS[sprite.breed] : null;
@@ -2697,6 +2712,11 @@ function breedMarkup(sprite, c) {
       <path d="M43 33c-5-9-4-15 2-15 4 1 5 7 4 13Z" fill="${c.deep}"/>
       <path d="M77 33c5-9 4-15-2-15-4 1-5 7-4 13Z" fill="${c.deep}"/>`;
   }
+  if (b === 'cp_puffle' || String(b || '').startsWith('cp_penguin_')) {
+    return `
+      <path d="M50 30c-3-6 0-11 5-10 4 1 4 6 1 9M61 29c-1-6 3-10 7-9 4 1 3 6 0 8M43 33c-4-4-4-9 0-10 4-1 5 3 4 7" fill="${c.light}" stroke="${c.deep}" stroke-width=".8" opacity=".9"/>
+      <path d="M35 70c2 2 5 2 7 0M85 70c-2 2-5 2-7 0" stroke="${c.light}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".6"/>`;
+  }
   if (b === 'puff') {
     return `<path d="M60 27c-3-5 1-9 6-8 4 1 4 6 1 8" stroke="${c.light}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
   }
@@ -4629,6 +4649,20 @@ const TRAIT_SKILLS = [
   { name: 'Songbird', icon: '\u{1F3B6}', desc: 'Hums a tune that settles nervous neighbours.' },
   { name: 'Lucky Tuft', icon: '\u{1F340}', desc: 'Odd little things tend to happen near it, in its favour.' },
   { name: 'Deep Nap', icon: '\u{1F4A4}', desc: 'Recovers its energy faster than most.' },
+  { name: 'Ember Dash', icon: '\u{1F525}', desc: 'Darts forward in a trail of warm sparks.' },
+  { name: 'Riptide Roll', icon: '\u{1F30A}', desc: 'Rolls with a current instead of against it.' },
+  { name: 'Frost Focus', icon: '\u{2744}', desc: 'Slows the moment down to line up a shot.' },
+  { name: 'Static Pounce', icon: '\u{26A1}', desc: 'Bounces on a little stored static.' },
+  { name: 'Root Guard', icon: '\u{1F33F}', desc: 'Plants its paws and refuses to move.' },
+  { name: 'Gale Glide', icon: '\u{1F343}', desc: 'Catches a breeze and slips sideways.' },
+  { name: 'Moonbeam Mend', icon: '\u{1F319}', desc: 'Hums a soft note that settles the whole Hollow.' },
+  { name: 'Prism Flash', icon: '\u{1F48E}', desc: 'Scatters light into a dazzling flash.' },
+  { name: 'Shade Step', icon: '\u{1F311}', desc: 'Steps between shadows without a sound.' },
+  { name: 'Star Song', icon: '\u{2B50}', desc: 'Sings the old star-charts back to life.' },
+  { name: 'Spore Bloom', icon: '\u{1F344}', desc: 'Trails spores that make a good snack last longer.' },
+  { name: 'Gear Tinker', icon: '\u{2699}', desc: 'Fixes tiny things while nobody is looking.' },
+  { name: 'Encore', icon: '\u{1F3B5}', desc: 'Always has one more song ready.' },
+  { name: 'Dragon Guard', icon: '\u{1F409}', desc: 'Braces like a tiny fortress.' },
 ];
 
 function spriteTraitSeed(sprite) {
@@ -4658,14 +4692,33 @@ function spriteTraits(sprite) {
   const chosenEyes = sprite && typeof sprite.eyes === 'string' && sprite.eyes !== 'breed' && EYE_STYLE_KEYS.includes(sprite.eyes) ? sprite.eyes : null;
   const chosenMouth = sprite && typeof sprite.mouth === 'string' && TRAIT_MOUTHS.includes(sprite.mouth) ? sprite.mouth : null;
   const chosenIris = sprite && typeof sprite.iris === 'string' && /^#[0-9a-f]{6}$/i.test(sprite.iris) ? sprite.iris : null;
+  const puffleVariant = sprite && sprite.puffleVariant && typeof window !== 'undefined' && window.LUMI_PUFFLE_VARIANTS
+    ? window.LUMI_PUFFLE_VARIANTS[sprite.puffleVariant]
+    : null;
+  /* Skills are family-flavoured: the roll picks from this family's pool, so a
+     Frost Puffle never turns up with an Ember Dash. Unknown families fall back
+     to the whole table, which keeps gene-lab species working. */
+  const familyKey = typeof window !== 'undefined' && typeof window.personalityFamilyKey === 'function'
+    ? window.personalityFamilyKey(sprite)
+    : null;
+  const familySkillNames = typeof window !== 'undefined' && window.PUFFLE_FAMILY_SKILL_POOLS
+    ? window.PUFFLE_FAMILY_SKILL_POOLS[familyKey] || null
+    : null;
+  const familySkills = Array.isArray(familySkillNames)
+    ? familySkillNames.map((name) => TRAIT_SKILLS.find((skill) => skill.name === name)).filter(Boolean)
+    : [];
+  const skillPool = familySkills.length ? familySkills : TRAIT_SKILLS;
   return {
     seed,
-    iris: chosenIris || TRAIT_IRISES[seed % TRAIT_IRISES.length],
+    iris: chosenIris
+      || (puffleVariant && (puffleVariant.classic || (sprite && (String(sprite.breed || '').startsWith('cp_penguin_') || sprite.breed === 'cp_puffle'))) && puffleVariant.iris)
+      || TRAIT_IRISES[seed % TRAIT_IRISES.length],
     eyeStyle: chosenEyes || eyes[(seed >>> 3) % eyes.length],
     ears: earBias[breed] || 'round',
     head: 'breed',
     mouth: chosenMouth || TRAIT_MOUTHS[(seed >>> 5) % TRAIT_MOUTHS.length],
-    ability: TRAIT_SKILLS[(seed >>> 13) % TRAIT_SKILLS.length],
+    ability: skillPool[(seed >>> 13) % skillPool.length],
+    family: familyKey,
   };
 }
 
@@ -4694,4 +4747,18 @@ window.PUFFLE_SKILL_EFFECTS = {
   'Songbird': { petBond: 1.08 },
   'Lucky Tuft': { xp: 1.06 },
   'Deep Nap': { energyDecay: 0.88 },
+  'Ember Dash': { spd: 1.07, crit: 0.02 },
+  'Riptide Roll': { dodge: 0.04, spd: 1.04 },
+  'Frost Focus': { mag: 1.06, winChance: 0.02 },
+  'Static Pounce': { spd: 1.08 },
+  'Root Guard': { def: 1.07 },
+  'Gale Glide': { dodge: 0.05 },
+  'Moonbeam Mend': { joyDecay: 0.93 },
+  'Prism Flash': { crit: 0.04 },
+  'Shade Step': { dodge: 0.06 },
+  'Star Song': { xp: 1.08 },
+  'Spore Bloom': { hungerDecay: 0.9 },
+  'Gear Tinker': { xp: 1.05, def: 1.02 },
+  'Encore': { joyDecay: 0.9 },
+  'Dragon Guard': { def: 1.06, atk: 1.03 },
 };

@@ -1298,7 +1298,81 @@ Object.assign(BREEDS, {
     name: 'Sparkpuff', kicker: 'Static breed', icon: '⚡', perk: 'Earns 10% more XP', xpMod: 1.1,
     desc: 'A round puff that crackles softly and lights up when someone walks in.',
   },
+  /* The classic Club Penguin silhouette, kept as a breed of its own so every
+     colour style and every evolution form can be worn on one familiar body. */
+  cp_puffle: {
+    name: 'Club Penguin Puffle', kicker: 'Classic breed', icon: '🐧',
+    perk: 'Bond grows 25% faster and earns 8% more XP', bondMod: 1.25, xpMod: 1.08,
+    desc: 'The round, soft classic from Club Penguin — a little propeller cap, a pocketful of colours, and room for every evolution.',
+  },
 });
+/* A breed's grown weight in pounds. The clinic scale adds the stage and size
+   multipliers from PuffleWeight, so a baby Puff is lighter than an elder Chonk
+   but the breed still sets the shape of the number. */
+const BREED_WEIGHTS = {
+  puff: 3.2,
+  sprig: 3.8,
+  flit: 1.6,
+  horn: 5.8,
+  blob: 4.4,
+  wisp: 0.8,
+  bun: 2.4,
+  fin: 2.0,
+  shell: 6.2,
+  star: 1.1,
+  orb: 4.0,
+  lanky: 3.0,
+  chonk: 9.5,
+  tuft: 2.6,
+  wedge: 7.6,
+  pear: 5.2,
+  pill: 3.4,
+  bean: 2.2,
+  diamond: 6.8,
+  drop: 1.4,
+  mochi: 4.8,
+  gem: 7.2,
+  tower: 8.4,
+  petal: 2.8,
+  cone: 5.6,
+  pillow: 6.0,
+  cushion: 7.0,
+  urchin: 5.4,
+  lantern: 3.6,
+  caterpillar: 4.2,
+  cloudlet: 0.6,
+  floof: 1.8,
+  ragfluff: 2.1,
+  werewolfpuff: 4.6,
+  zombiepuff: 4.9,
+  vampirepuff: 2.9,
+  demonpuff: 3.1,
+  angelpuff: 2.3,
+  frozenpuff: 5.1,
+  firedemonpuff: 3.3,
+  frozenangelpuff: 2.5,
+  pufflet: 0.9,
+  mudpuff: 3.9,
+  sparkpuff: 1.9,
+  cp_puffle: 3.0,
+};
+/* Grown weight is the midadult baseline; the stage carries it up or down from
+   there. Keep this beside the breed table so a new stage is added in one place. */
+const WEIGHT_STAGE_MULT = {
+  egg: 0.12,
+  baby: 0.55,
+  juvenile: 0.68,
+  sprite: 0.82,
+  youngadult: 0.92,
+  midadult: 1,
+  highadult: 1.08,
+  elder: 1.16,
+  ancient: 1.3,
+  sensei: 1.45,
+  apex: 1.6,
+  omni: 1.8,
+  celestial: 2,
+};
 const BREED_KEYS = Object.keys(BREEDS);
 
 /* Puffs that only warm under the Chill Stone instead of a heat source. */
@@ -1334,6 +1408,7 @@ const BREED_TRAITS = {
   pufflet: { favorite: 'pop', likes: 'following feet, songs', dislikes: 'being alone, rain', behavior: 'Follows one step behind and hums the whole way.' },
   mudpuff: { favorite: 'berry', likes: 'puddles, sprouting', dislikes: 'dry air, baths', behavior: 'Sits in puddles and grows a new sprout when it is happy.' },
   sparkpuff: { favorite: 'pop', likes: 'storms, tin roofs', dislikes: 'still air, plastic', behavior: 'Crackles when it is excited and lights the room at night.' },
+  cp_puffle: { favorite: 'pop', likes: 'propeller caps, snowy days, new colours', dislikes: 'being left out, grey afternoons', behavior: 'Tries on every colour in the Studio, then proudly keeps the favourite for a week.' },
 };
 
 const PALETTES = {
@@ -2157,6 +2232,7 @@ const HABITS = {
   wedge: { name: 'Peak', icon: '⛰️', desc: '+10% XP from all care.', effect: { xp: 1.1 } },
   pear: { name: 'Orchard', icon: '🍐', desc: 'Hunger fades 15% slower.', effect: { hungerDecay: 0.85 } },
   pill: { name: 'Capsule', icon: '💊', desc: 'Energy fades 20% slower.', effect: { energyDecay: 0.8 } },
+  cp_puffle: { name: 'Puffle Parade', icon: '🐧', desc: 'Pets build +35% more bond and care gives +8% XP.', effect: { petBond: 1.35, xp: 1.08 } },
 };
 
 /* Special breeding combos: pair-specific fusions with their own signature power. */
@@ -2427,6 +2503,173 @@ const CP_PUFFLE_CREATURE_FORMS = Object.fromEntries(Object.entries(CP_PUFFLE_CRE
 
 const CP_PUFFLE_TYPE_COUNT = Object.keys(CP_PUFFLE_TYPES).length;
 const CP_PUFFLE_CREATURE_COUNT = Object.keys(CP_PUFFLE_CREATURES).length;
+
+/* Every classic Club Penguin penguin colour, rebuilt as a puffle breed of its
+   own. Each row carries the Club Penguin skill that colour is known for, the
+   rarity it hatches at, and its own habitats. The breed records are registered
+   below; data-puffles.js turns the same rows into playable type eggs. */
+const CP_PENGUIN_PUFFLES = [
+  {
+    color: 'blue', label: 'Blue', breedName: 'Blue Penguin Puffle', icon: '🔵',
+    rarity: 'common', price: 70, habitats: ['grove', 'tide'], likes: 'Moon Berry',
+    perk: 'Bond grows 20% faster', mods: { bondMod: 1.2 },
+    skill: { name: 'Puffle Care', icon: '🫧', desc: 'Pets build +35% more bond and gifts arrive 12% sooner.', effect: { petBond: 1.35, giftSpeed: 1.12 } },
+    habit: { name: 'Soft Landing', icon: '🪶', desc: 'Pets build +20% more bond.', effect: { petBond: 1.2 } },
+    favorite: 'pop', traitsLikes: 'puffle snacks, snowy days', dislikes: 'empty snack pouches',
+    trait: 'Puffle Whisperer — knows exactly which treat cheers a puffle up.',
+    blurb: 'A sky-blue penguin-shaped puffle in a propeller cap, carrying a pouch of snacks for every friend.',
+    greeting: 'I packed snacks for the whole igloo. And one for you.',
+    behavior: 'Patrols the Hollow with a snack pouch and checks on every puffle.',
+    titan: 'Blue Crew Captain',
+  },
+  {
+    color: 'green', label: 'Green', breedName: 'Green Penguin Puffle', icon: '🟢',
+    rarity: 'common', price: 72, habitats: ['grove', 'sugar'], likes: 'Cloud Feast',
+    perk: 'Hunger fades 15% slower', mods: { hungerMod: 0.85 },
+    skill: { name: 'Pizza Chef', icon: '🍕', desc: 'Hunger fades 12% slower and games pay +2 coins.', effect: { hungerDecay: 0.88, gameCoins: 2 } },
+    habit: { name: 'Snack Prep', icon: '🧀', desc: 'Hunger fades 10% slower.', effect: { hungerDecay: 0.9 } },
+    favorite: 'feast', traitsLikes: 'warm ovens, shared slices', dislikes: 'burnt crusts',
+    trait: 'Pizza Chef — can feed a whole igloo with one oven and a lot of confidence.',
+    blurb: 'A spring-green penguin puffle with flour on its flippers and a pizza box balanced on its head.',
+    greeting: 'One large everything. That is for us. I already started.',
+    behavior: 'Runs the Hollow’s tiny pizza oven and never lets a plate go empty.',
+    titan: 'Pizzeria Prime',
+  },
+  {
+    color: 'pink', label: 'Pink', breedName: 'Pink Penguin Puffle', icon: '🩷',
+    rarity: 'uncommon', price: 82, habitats: ['sugar', 'aurora'], likes: 'Star Pop',
+    perk: 'Joy fades 15% slower', mods: { joyMod: 0.85 },
+    skill: { name: 'Dance Floor', icon: '💃', desc: 'Joy fades 15% slower and chats pay +2 coins.', effect: { joyDecay: 0.85, chatCoins: 2 } },
+    habit: { name: 'Encore', icon: '🎵', desc: 'Joy fades 15% slower.', effect: { joyDecay: 0.85 } },
+    favorite: 'pop', traitsLikes: 'dance floors, bright bows', dislikes: 'sitting still',
+    trait: 'Dance Floor — turns any room into a party the moment the music starts.',
+    blurb: 'A bright pink penguin puffle with a bouncy bow and a dance move for every occasion.',
+    greeting: 'The beat dropped. You are already dancing. Perfect.',
+    behavior: 'Practises new routines on the dock and teaches them to anyone nearby.',
+    titan: 'Dancefloor Diva',
+  },
+  {
+    color: 'black', label: 'Black', breedName: 'Black Penguin Puffle', icon: '⚫',
+    rarity: 'uncommon', price: 90, habitats: ['night', 'aurora'], likes: 'Warm Soup',
+    perk: 'Earns 10% more XP', mods: { xpMod: 1.1 },
+    skill: { name: 'Card-Jitsu', icon: '🥋', desc: 'Games pay +4 coins, night games pay +2, and XP gains +8%.', effect: { gameCoins: 4, nightCoins: 2, xp: 1.08 } },
+    habit: { name: 'Dojo Focus', icon: '🎴', desc: 'Earns 8% more XP.', effect: { xp: 1.08 } },
+    favorite: 'feast', traitsLikes: 'quiet dojos, fire cards', dislikes: 'loud boasts',
+    trait: 'Card-Jitsu — calm hands, sharp instincts, and a deck full of fire.',
+    blurb: 'A smoky black penguin puffle with a flame-coloured crest and the patience of a dojo master.',
+    greeting: 'Draw. I already know which card you are hoping for.',
+    behavior: 'Practises card moves in the quiet corner and bows after every match.',
+    titan: 'Dojo Shadow Master',
+  },
+  {
+    color: 'red', label: 'Red', breedName: 'Red Penguin Puffle', icon: '🔴',
+    rarity: 'rare', price: 105, habitats: ['tide', 'savanna'], likes: 'Juicy Drumstick',
+    perk: 'Energy fades 15% slower', mods: { energyMod: 0.85 },
+    skill: { name: 'Surf Rider', icon: '🏄', desc: 'Games pay +3 coins and energy fades 15% slower.', effect: { gameCoins: 3, energyDecay: 0.85 } },
+    habit: { name: 'Wave Dash', icon: '🌊', desc: 'Energy fades 15% slower.', effect: { energyDecay: 0.85 } },
+    favorite: 'drumstick', traitsLikes: 'big waves, pirate hats', dislikes: 'flat water',
+    trait: 'Surf Rider — reads a wave the way other puffles read a snack label.',
+    blurb: 'A fearless red penguin puffle in a pirate hat, always carrying a surfboard twice its size.',
+    greeting: 'The tide is perfect. Grab a board. Or just watch me.',
+    behavior: 'Rides the shoreline at dawn and drags its board back for one more run.',
+    titan: 'Crimson Wave Captain',
+  },
+  {
+    color: 'orange', label: 'Orange', breedName: 'Orange Penguin Puffle', icon: '🟠',
+    rarity: 'rare', price: 112, habitats: ['aurora', 'ember'], likes: 'Cloud Feast',
+    perk: 'Bond grows 15% faster', mods: { bondMod: 1.15 },
+    skill: { name: 'Snowball Showdown', icon: '❄️', desc: 'Day games pay +3 coins and all games pay +3.', effect: { dayCoins: 3, gameCoins: 3 } },
+    habit: { name: 'Snow Fort', icon: '🏰', desc: 'Games pay +2 coins.', effect: { gameCoins: 2 } },
+    favorite: 'feast', traitsLikes: 'snow forts, friendly ambushes', dislikes: 'wet mittens',
+    trait: 'Snowball Showdown — builds a fort first, then starts the friendliest war in the Hollow.',
+    blurb: 'A goofy orange penguin puffle with a snowball in each flipper and excellent fort-building opinions.',
+    greeting: 'I built a fort. You are allowed in. Bring snowballs.',
+    behavior: 'Recruits everyone for snowball games, then shares cocoa after.',
+    titan: 'Snowfort General',
+  },
+  {
+    color: 'purple', label: 'Purple', breedName: 'Purple Penguin Puffle', icon: '🟣',
+    rarity: 'epic', price: 125, habitats: ['night', 'crystal'], likes: 'Honey Tea',
+    perk: 'Earns 12% more XP', mods: { xpMod: 1.12 },
+    skill: { name: 'EPF Agent', icon: '🕶️', desc: 'Night games pay +4 coins and gifts arrive 15% sooner.', effect: { nightCoins: 4, giftSpeed: 1.15 } },
+    habit: { name: 'Night Watch', icon: '🔭', desc: 'Night games pay +2 coins.', effect: { nightCoins: 2 } },
+    favorite: 'tea', traitsLikes: 'secret passages, tiny gadgets', dislikes: 'blown covers',
+    trait: 'EPF Agent — notices everything, reports half of it, and always has a gadget.',
+    blurb: 'A violet penguin puffle in sunglasses with a spyphone, a secret base, and a very serious salute.',
+    greeting: 'This conversation is classified. The snack is not. Share it.',
+    behavior: 'Sweeps the Hollow for clues and files extremely thorough snack reports.',
+    titan: 'Elite Puffle Director',
+  },
+  {
+    color: 'brown', label: 'Brown', breedName: 'Brown Penguin Puffle', icon: '🟤',
+    rarity: 'epic', price: 145, habitats: ['crystal', 'ember'], likes: 'Warm Soup',
+    perk: 'Earns 15% more XP', mods: { xpMod: 1.15 },
+    skill: { name: 'Inventor’s Workshop', icon: '🔧', desc: 'XP gains +18% and gifts arrive 15% sooner.', effect: { xp: 1.18, giftSpeed: 1.15 } },
+    habit: { name: 'Prototype', icon: '⚙️', desc: 'Gifts arrive 10% sooner.', effect: { giftSpeed: 1.1 } },
+    favorite: 'soup', traitsLikes: 'blueprints, spare gears', dislikes: 'missing screws',
+    trait: 'Inventor’s Workshop — builds a machine for every problem, including problems that did not exist.',
+    blurb: 'A goggle-wearing brown penguin puffle with graph-paper wings and a rocket that is almost finished.',
+    greeting: 'Stand back. This is either a breakthrough or a very shiny mistake.',
+    behavior: 'Tinkers beside the workshop bench and labels every invention twice.',
+    titan: 'Workshop Grandmaster',
+  },
+  {
+    color: 'white', label: 'White', breedName: 'White Penguin Puffle', icon: '⚪',
+    rarity: 'legendary', price: 175, habitats: ['aurora', 'crystal'], likes: 'Warm Soup',
+    perk: 'Stays clean 20% longer', mods: { cleanMod: 0.8 },
+    skill: { name: 'Arctic Expedition', icon: '🧭', desc: 'All needs fade 10% slower and XP gains +10%.', effect: { decay: 0.9, xp: 1.1 } },
+    habit: { name: 'Snow Trail', icon: '👣', desc: 'Stays clean 20% longer.', effect: { cleanDecay: 0.8 } },
+    favorite: 'soup', traitsLikes: 'fresh snow, quiet horizons', dislikes: 'muddy trails',
+    trait: 'Arctic Explorer — follows a compass, a hunch, and the prettiest snowdrift.',
+    blurb: 'A snowy white penguin puffle with an explorer’s scarf and frostprints that never quite melt.',
+    greeting: 'The trail is fresh. I brought a map and three kinds of soup.',
+    behavior: 'Maps new paths through the snow and leaves markers for the way home.',
+    titan: 'Northstar Expedition',
+  },
+  {
+    color: 'yellow', label: 'Yellow', breedName: 'Yellow Penguin Puffle', icon: '🟡',
+    rarity: 'mythic', price: 230, habitats: ['crystal', 'savanna'], likes: 'Juicy Drumstick',
+    perk: 'Earns 20% more XP', mods: { xpMod: 1.2 },
+    skill: { name: 'Golden Mining', icon: '⛏️', desc: 'Games pay +5 coins and night games pay +3.', effect: { gameCoins: 5, nightCoins: 3 } },
+    habit: { name: 'Deep Vein', icon: '💛', desc: 'Day games pay +2 coins.', effect: { dayCoins: 2 } },
+    favorite: 'stew', traitsLikes: 'sparkling seams, sturdy picks', dislikes: 'empty minecarts',
+    trait: 'Golden Mining — hears a treasure seam through solid rock and follows it home.',
+    blurb: 'A golden-yellow penguin puffle in a miner’s helmet with a headlamp that finds every last gem.',
+    greeting: 'I found something shiny. It is ours now. Grab a pick.',
+    behavior: 'Mines the crystal caves and shares every find with the Hollow.',
+    titan: 'Golden Seam Sovereign',
+  },
+];
+
+const CP_PENGUIN_PUFFLE_KEYS = CP_PENGUIN_PUFFLES.map((row) => `cp_penguin_${row.color}`);
+
+(function registerCpPenguinBreeds() {
+  CP_PENGUIN_PUFFLES.forEach((row) => {
+    const key = `cp_penguin_${row.color}`;
+    if (!BREEDS[key]) {
+      BREEDS[key] = {
+        name: row.breedName,
+        kicker: `${row.rarity.charAt(0).toUpperCase()}${row.rarity.slice(1)} penguin breed`,
+        icon: row.icon,
+        perk: row.perk,
+        ...row.mods,
+        desc: row.blurb,
+        rarity: row.rarity,
+        skill: row.skill.name,
+      };
+    }
+    if (!BREED_KEYS.includes(key)) BREED_KEYS.push(key);
+    if (!BREED_TRAITS[key]) {
+      BREED_TRAITS[key] = {
+        favorite: row.favorite,
+        likes: row.traitsLikes,
+        dislikes: row.dislikes,
+        behavior: row.behavior,
+      };
+    }
+    if (!HABITS[key]) HABITS[key] = row.habit;
+  });
+})();
 
 const EVOLUTION_FORMS = {
   dragon: {

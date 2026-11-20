@@ -11,9 +11,9 @@
 function healthChipText(sprite) {
   if (!sprite) return '🌡️ —';
   if (sprite.stage === 'egg') return '🌡️ Egg';
-  const temp = Sickness.temperature(sprite).toFixed(1);
+  const temp = tempText(Sickness.temperature(sprite));
   const info = Sickness.info(sprite);
-  return info ? `${info.icon} ${temp}°C · Sick` : `🌡️ ${temp}°C`;
+  return info ? `${info.icon} ${temp} · Sick` : `🌡️ ${temp}`;
 }
 
 function sicknessThermoFill(temp) {
@@ -107,8 +107,9 @@ function openSicknessSheet(id, opts = {}) {
               <b class="sick-illness">${sick ? `${info.icon} ${esc(info.name)}` : '🌿 Feeling fine'}</b>
               <p class="tiny muted">${sick ? esc(info.symptom) : 'Normal temperature, bright eyes, ready for anything.'}</p>
               <div class="sick-temp">
-                <span class="sick-temp-value" data-sick-temp>${temp.toFixed(1)}°C</span>
+                <span class="sick-temp-value" data-sick-temp>${tempText(temp)}</span>
                 <span class="chip sick-tone ${reading.tone}">${reading.label}</span>
+                ${typeof PuffleWeight !== 'undefined' ? `<span class="chip" data-sick-weight>⚖️ ${PuffleWeight.forSprite(s).lb.toFixed(1)} lb</span>` : ''}
               </div>
             </div>
             <div class="thermo" aria-hidden="true">
@@ -128,6 +129,7 @@ function openSicknessSheet(id, opts = {}) {
               💊 Spoonful <span class="tiny">· ${SICKNESS_RULES.MEDICINE_COST}🪙</span></button>
             <button class="btn btn-soft" type="button" data-sick-doc${sick ? '' : ' disabled'}>
               🩺 Clinic run <span class="tiny">· ${SICKNESS_RULES.DOCTOR_COST}🪙</span></button>
+            <button class="btn btn-soft" type="button" data-sick-weigh>⚖️ Weigh on the clinic scale</button>
           </div>
           <p class="tiny muted sick-note" data-sick-note>${flash || (sick
             ? 'A spoonful lowers the fever a little; three doses or a clinic visit settle it. Resting at home also helps.'
@@ -149,13 +151,18 @@ function openSicknessSheet(id, opts = {}) {
           }
           Sfx.pop();
           paint(result.sick
-            ? `${result.temp.toFixed(1)}°C — ${result.reading.label.toLowerCase()} (${result.info.name}). ${result.dosesLeft} dose${result.dosesLeft === 1 ? '' : 's'} to go.`
-            : `${result.temp.toFixed(1)}°C — normal. Nothing to treat.`);
+            ? `${tempText(result.temp)} — ${result.reading.label.toLowerCase()} (${result.info.name}). ${result.dosesLeft} dose${result.dosesLeft === 1 ? '' : 's'} to go.`
+            : `${tempText(result.temp)} — normal. Nothing to treat.`);
           return;
         }
         if (event.target.closest('[data-sick-med]')) {
           close();
           openMedicineGame(s.id, { onDone: refresh });
+          return;
+        }
+        if (event.target.closest('[data-sick-weigh]')) {
+          close();
+          openWeighGame(s.id, { onDone: () => openSicknessSheet(s.id) });
           return;
         }
         if (event.target.closest('[data-sick-doc]')) {
@@ -169,13 +176,137 @@ function openSicknessSheet(id, opts = {}) {
         const result = Actions.checkTemperature(s.id);
         if (result.ok && !result.cooled) {
           paint(result.sick
-            ? `${result.temp.toFixed(1)}°C — ${result.reading.label.toLowerCase()} (${result.info.name}).`
-            : `${result.temp.toFixed(1)}°C — normal. Nothing to treat.`);
+            ? `${tempText(result.temp)} — ${result.reading.label.toLowerCase()} (${result.info.name}).`
+            : `${tempText(result.temp)} — normal. Nothing to treat.`);
         }
       }
     },
   });
   return sheet;
+}
+
+/* --------------------------------------------------------------- weigh game */
+/* The clinic scale: put the sprite on one pan and slide the counterweight
+   until the beam levels. The exact breed-weighted number is revealed only
+   when it balances, so the scale is something to play with rather than a
+   static stat. A Show exact button is there for anyone who would rather skip
+   the balancing. */
+function openWeighGame(id, opts = {}) {
+  const s = findSprite(id);
+  if (!s) {
+    toast('That sprite is not in the Hollow right now.', '⚖️');
+    if (opts.onDone) opts.onDone();
+    return null;
+  }
+  const weight = PuffleWeight.forSprite(s);
+  const range = PuffleWeight.range(s);
+  /* A fixed 6 lb sweep leaves a Cloudlet in the first tenth of the slider.
+     Half the sprite's weight either side keeps the counterweight useful at
+     every size, with a small floor so the lightest pupa still has a range. */
+  const span = Math.max(0.5, Math.min(3, weight.lb * 0.5));
+  const min = Math.max(0, Math.round((weight.lb - span) * 10) / 10);
+  const max = Math.round((weight.lb + span) * 10) / 10;
+  const art = s.stage === 'egg'
+    ? eggSVG(s, { progress: s.hatch })
+    : spriteSVG(s, { expr: 'happy' });
+  let placed = false;
+  let announced = false;
+
+  const modal = openModal({
+    title: `⚖️ Weighing ${esc(displayName(s))}`,
+    sub: 'Slide the counterweight until the beam levels.',
+    dismissible: true,
+    body: `
+      <div class="weigh-scene" data-weigh-scene>
+        <div class="weigh-beam" data-weigh-beam>
+          <span class="weigh-pan weigh-pan--patient">
+            <span class="weigh-patient-art" data-weigh-patient-art aria-hidden="true">🐾</span>
+            <small>patient</small>
+          </span>
+          <span class="weigh-pivot" aria-hidden="true"></span>
+          <span class="weigh-pan weigh-pan--weights">
+            <b data-weigh-mass>${min.toFixed(1)}</b>
+            <small>lb</small>
+          </span>
+        </div>
+        <span class="weigh-stand" aria-hidden="true"><i></i></span>
+        <span class="weigh-base" aria-hidden="true"></span>
+      </div>
+      <div class="weigh-readout" data-weigh-readout aria-live="polite">—</div>
+      <p class="weigh-status" data-weigh-status>Lift ${esc(displayName(s))} onto the patient pan.</p>
+      <label class="weigh-slider-label" for="weigh-counterweight">Counterweight <b data-weigh-counter>${min.toFixed(1)} lb</b></label>
+      <input id="weigh-counterweight" class="weigh-slider" data-weigh-slider type="range" min="${min}" max="${max}" step="0.1" value="${min}" disabled>
+      <p class="tiny muted weigh-hint" data-weigh-hint>${esc(weight.breedName)} · ${esc(weight.stageName)} · ${esc(weight.sizeName)}. Usually ${range.low.toFixed(1)}–${range.high.toFixed(1)} lb.</p>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" data-weigh-place>⬆️ Put on scale</button>
+        <button class="btn btn-soft" type="button" data-weigh-reveal>Show exact</button>
+      </div>
+      <button class="btn btn-primary btn-block" data-weigh-done style="margin-top:10px">Back to health</button>`,
+    onMount: (overlay) => {
+      const beam = overlay.querySelector('[data-weigh-beam]');
+      const patientArt = overlay.querySelector('[data-weigh-patient-art]');
+      const mass = overlay.querySelector('[data-weigh-mass]');
+      const counter = overlay.querySelector('[data-weigh-counter]');
+      const slider = overlay.querySelector('[data-weigh-slider]');
+      const readout = overlay.querySelector('[data-weigh-readout]');
+      const status = overlay.querySelector('[data-weigh-status]');
+      const place = overlay.querySelector('[data-weigh-place]');
+
+      const update = () => {
+        const value = Number(slider.value) || 0;
+        const diff = weight.lb - value;
+        mass.textContent = value.toFixed(1);
+        counter.textContent = `${value.toFixed(1)} lb`;
+        beam.style.transform = `rotate(${Math.max(-9, Math.min(9, diff * 2.4)).toFixed(1)}deg)`;
+        if (!placed) {
+          readout.textContent = '—';
+          status.textContent = `Lift ${displayName(s)} onto the patient pan.`;
+          return;
+        }
+        if (Math.abs(diff) <= 0.15) {
+          readout.textContent = `${weight.lb.toFixed(1)} lb`;
+          readout.classList.add('is-balanced');
+          status.textContent = `${displayName(s)} weighs ${weight.lb.toFixed(1)} lb (${weight.kg.toFixed(1)} kg). Balanced!`;
+          if (!announced) {
+            announced = true;
+            Sfx.chime();
+            if (typeof burstOn === 'function') burstOn(readout, ['⚖️', '✨', '💛'], 7);
+          }
+        } else {
+          readout.textContent = '—';
+          readout.classList.remove('is-balanced');
+          status.textContent = diff > 0
+            ? 'The patient pan is heavier — slide the counterweight up.'
+            : 'The counterweight is heavier — slide it back down.';
+        }
+      };
+
+      const putOnScale = () => {
+        if (placed) return;
+        placed = true;
+        place.disabled = true;
+        slider.disabled = false;
+        patientArt.classList.add('is-on-scale');
+        patientArt.innerHTML = art;
+        Sfx.pop();
+        update();
+      };
+
+      place.addEventListener('click', putOnScale);
+      overlay.querySelector('[data-weigh-reveal]').addEventListener('click', () => {
+        putOnScale();
+        slider.value = weight.lb.toFixed(1);
+        update();
+      });
+      slider.addEventListener('input', update);
+      overlay.querySelector('[data-weigh-done]').addEventListener('click', () => {
+        modal.close();
+        if (opts.onDone) opts.onDone();
+      });
+      update();
+    },
+  });
+  return modal.close;
 }
 
 /* ---------------------------------------------------------------- medicine */
@@ -203,7 +334,7 @@ function openMedicineGame(id, opts = {}) {
     dismissible: true,
     body: `
       <div class="med-patient"><div class="med-patient-art">${spriteSVG(s, { expr: 'grump' })}</div>
-        <div><b>${esc(info.name)}</b><div class="tiny muted" data-med-temp>${Sickness.temperature(s).toFixed(1)}°C</div></div>
+        <div><b>${esc(info.name)}</b><div class="tiny muted" data-med-temp>${tempText(Sickness.temperature(s))}</div></div>
         <span class="med-pours" data-med-pours>0 / ${total}</span></div>
       <div class="med-stage">
         <span class="med-bottle" aria-hidden="true">🧪</span>
@@ -267,7 +398,7 @@ function openMedicineGame(id, opts = {}) {
         gainedXp += Number(result.xp) || 0;
         gainedBond += Number(result.bond) || 0;
         poured += 1;
-        tempEl.textContent = `${result.temp.toFixed(1)}°C`;
+        tempEl.textContent = tempText(result.temp);
         poursEl.textContent = `${poured} / ${total}`;
         hint.textContent = inside ? 'Perfect spoonful!' : near ? 'Mostly in — a little dribbled.' : 'That went everywhere. Try again.';
         if (poured >= total || result.cured) finishRun(result);
@@ -284,7 +415,7 @@ function openMedicineGame(id, opts = {}) {
           <h3>${last.cured ? 'All better!' : 'Fever coming down'}</h3>
           <p class="muted small">${last.cured
             ? `${esc(displayName(s))} is back to a normal temperature.`
-            : `${esc(displayName(s))} is at ${last.temp.toFixed(1)}°C — ${last.dosesLeft} more dose${last.dosesLeft === 1 ? '' : 's'} or a clinic visit.`}</p>
+            : `${esc(displayName(s))} is at ${tempText(last.temp)} — ${last.dosesLeft} more dose${last.dosesLeft === 1 ? '' : 's'} or a clinic visit.`}</p>
           <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap;margin-top:10px">
             <span class="chip">💊 ${poured} dose${poured === 1 ? '' : 's'}</span>
             <span class="chip">🪙 -${spent}</span>
@@ -471,5 +602,5 @@ function openDoctorGame(id, opts = {}) {
 /* The page tests read these from the window; the sheet and games are otherwise
    reached through the Hollow screen's Health dock. */
 if (typeof window !== 'undefined') {
-  window.HealthCare = { openSicknessSheet, openMedicineGame, openDoctorGame };
+  window.HealthCare = { openSicknessSheet, openMedicineGame, openDoctorGame, openWeighGame };
 }

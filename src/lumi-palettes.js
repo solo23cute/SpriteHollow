@@ -9,6 +9,9 @@
 
 window.LUMI_PUFFLE_TIERS = {
   common:    { name: 'Common',    color: '#8FA8B8', motto: 'Every journey has a beginning' },
+  /* Club Penguin's twelve classic puffle colours, kept as a colour group of
+     their own so they sit together in the Studio and Collection. */
+  classic:   { name: 'Classic',   color: '#4A9FF5', motto: 'Twelve familiar colours from Club Penguin' },
   uncommon:  { name: 'Uncommon',  color: '#4FD07A', motto: 'Nature grows brighter together' },
   rare:      { name: 'Rare',      color: '#4FB8FF', motto: 'Beyond the ordinary' },
   epic:      { name: 'Epic',      color: '#A66BFF', motto: 'Magic takes new forms' },
@@ -39,6 +42,82 @@ window.LUMI_PUFFLE_VARIANTS = {
     name: 'Cloud Puff Puffle', theme: 'Painted by the collection sheet: soft cloud-white fur with a sunlit blue eye.',
     primary: '#EAF3FF', secondary: '#FFFFFF', belly: '#FFFFFF', ear: '#D7E9FF',
     iris: '#6FA8E8', eyeShadow: '#2E5B8C', leaf: '#BBD8F5', leafGlow: '#EAF6FF', pads: '#F2D7DE',
+  },
+  /* The twelve classic Club Penguin puffle colours. These are appearance
+     presets for any Sprite Puffle, not evolution forms: the matching forms keep
+     their own ids (cp_blue, cp_red, ...) and diet paths. */
+  cp_color_blue: {
+    tier: 'classic', classic: true, colorLabel: 'Blue',
+    name: 'Classic Blue Puffle', theme: 'Club Penguin classic: sky-blue fur beneath a spinning propeller cap.',
+    primary: '#4A9FF5', secondary: '#A9D6FF', belly: '#E8F5FF', ear: '#A9D6FF',
+    iris: '#1E5FA8', eyeShadow: '#1E5FA8', leaf: '#4A9FF5', leafGlow: '#A9D6FF', pads: '#A9D6FF', motif: 'propeller',
+  },
+  cp_color_red: {
+    tier: 'classic', classic: true, colorLabel: 'Red',
+    name: 'Classic Red Puffle', theme: 'Club Penguin classic: fearless red fur under a weathered pirate hat.',
+    primary: '#E84B4B', secondary: '#FF9A8F', belly: '#FFE1D9', ear: '#FF9A8F',
+    iris: '#8F1F25', eyeShadow: '#8F1F25', leaf: '#E84B4B', leafGlow: '#FF9A8F', pads: '#FF9A8F', motif: 'pirate',
+  },
+  cp_color_pink: {
+    tier: 'classic', classic: true, colorLabel: 'Pink',
+    name: 'Classic Pink Puffle', theme: 'Club Penguin classic: bright pink fur with a bouncy bow.',
+    primary: '#F27FBF', secondary: '#FFC2E1', belly: '#FFF0F7', ear: '#FFC2E1',
+    iris: '#9C3A6B', eyeShadow: '#9C3A6B', leaf: '#F27FBF', leafGlow: '#FFC2E1', pads: '#FFC2E1', motif: 'bow',
+  },
+  cp_color_black: {
+    tier: 'classic', classic: true, colorLabel: 'Black',
+    name: 'Classic Black Puffle', theme: 'Club Penguin classic: smoky black fur warmed by a little ember.',
+    primary: '#35313A', secondary: '#6D6575', belly: '#7A7284', ear: '#6D6575', accent: '#FF9A4C',
+    iris: '#FF9A4C', eyeShadow: '#17151B', leaf: '#35313A', leafGlow: '#FF9A4C', pads: '#6D6575', motif: 'flame',
+  },
+  cp_color_green: {
+    tier: 'classic', classic: true, colorLabel: 'Green',
+    name: 'Classic Green Puffle', theme: 'Club Penguin classic: spring-green fur and a lucky four-leaf crest.',
+    primary: '#55C85A', secondary: '#A7EE9E', belly: '#E4FFD8', ear: '#A7EE9E',
+    iris: '#1F6B2C', eyeShadow: '#1F6B2C', leaf: '#55C85A', leafGlow: '#A7EE9E', pads: '#A7EE9E', motif: 'clover',
+  },
+  cp_color_purple: {
+    tier: 'classic', classic: true, colorLabel: 'Purple',
+    name: 'Classic Purple Puffle', theme: 'Club Penguin classic: showstopping violet fur beneath a little spotlight star.',
+    primary: '#A774F0', secondary: '#D4B6FF', belly: '#F1E4FF', ear: '#D4B6FF',
+    iris: '#5B2E99', eyeShadow: '#5B2E99', leaf: '#A774F0', leafGlow: '#D4B6FF', pads: '#D4B6FF', motif: 'star',
+  },
+  cp_color_yellow: {
+    tier: 'classic', classic: true, colorLabel: 'Yellow',
+    name: 'Classic Yellow Puffle', theme: 'Club Penguin classic: sunny yellow fur with a painter’s beret.',
+    primary: '#F4D64B', secondary: '#FFF2A6', belly: '#FFFAD8', ear: '#FFF2A6', accent: '#E86A8A',
+    iris: '#947A18', eyeShadow: '#947A18', leaf: '#F4D64B', leafGlow: '#E86A8A', pads: '#FFF2A6', motif: 'beret',
+  },
+  cp_color_white: {
+    tier: 'classic', classic: true, colorLabel: 'White',
+    name: 'Classic White Puffle', theme: 'Club Penguin classic: snow-white fur touched with a frosty snowflake.',
+    primary: '#F4F7FF', secondary: '#FFFFFF', belly: '#FFFFFF', ear: '#FFFFFF', accent: '#5FD8FF',
+    iris: '#5FD8FF', eyeShadow: '#8B9AB8', leaf: '#F4F7FF', leafGlow: '#FFFFFF', pads: '#FFFFFF', motif: 'ice',
+  },
+  cp_color_orange: {
+    tier: 'classic', classic: true, colorLabel: 'Orange',
+    name: 'Classic Orange Puffle', theme: 'Club Penguin classic: goofy orange fur with a juicy orange-slice badge.',
+    primary: '#F59A3C', secondary: '#FFCE8A', belly: '#FFF0DA', ear: '#FFCE8A',
+    iris: '#A85B12', eyeShadow: '#A85B12', leaf: '#F59A3C', leafGlow: '#FFCE8A', pads: '#FFCE8A', motif: 'orange',
+  },
+  cp_color_brown: {
+    tier: 'classic', classic: true, colorLabel: 'Brown',
+    name: 'Classic Brown Puffle', theme: 'Club Penguin classic: cocoa-brown inventor fur and a pair of bright goggles.',
+    primary: '#9B6B45', secondary: '#D8B089', belly: '#F1DDC7', ear: '#D8B089',
+    iris: '#5D3A22', eyeShadow: '#5D3A22', leaf: '#9B6B45', leafGlow: '#D8B089', pads: '#D8B089', motif: 'goggles',
+  },
+  cp_color_rainbow: {
+    tier: 'classic', classic: true, colorLabel: 'Rainbow',
+    name: 'Classic Rainbow Puffle', theme: 'Club Penguin classic: violet fur that breaks into a full rainbow crest.',
+    primary: '#B785FF', secondary: '#FFD1F0', belly: '#FFFFFF', ear: '#FFD1F0',
+    bands: ['#FF6B6B', '#FFC857', '#5BD6A2', '#5B9DFF', '#B785FF'],
+    iris: '#6D3AA8', eyeShadow: '#6D3AA8', leaf: '#B785FF', leafGlow: '#FFD1F0', pads: '#FFD1F0', motif: 'rainbow',
+  },
+  cp_color_gold: {
+    tier: 'classic', classic: true, colorLabel: 'Gold',
+    name: 'Classic Gold Puffle', theme: 'Club Penguin classic: lucky golden fur beneath a tiny treasure crown.',
+    primary: '#F7C948', secondary: '#FFF0A8', belly: '#FFF8D6', ear: '#FFF0A8',
+    iris: '#A87812', eyeShadow: '#A87812', leaf: '#F7C948', leafGlow: '#FFF0A8', pads: '#FFF0A8', motif: 'crown', gold: '#F7C948',
   },
   blossom: {
     tier: 'uncommon',
@@ -165,6 +244,8 @@ window.lumiPuffleSortKeys = function lumiPuffleSortKeys() {
     .sort((a, b) => rank(a) - rank(b));
 };
 window.LUMI_PUFFLE_VARIANT_KEYS = window.lumiPuffleSortKeys();
+window.LUMI_CLASSIC_PUFFLE_COLOR_KEYS = Object.keys(window.LUMI_PUFFLE_VARIANTS)
+  .filter((key) => window.LUMI_PUFFLE_VARIANTS[key].classic);
 
 window.lumiPufflePalette = function lumiPufflePalette(key) {
   return window.LUMI_PUFFLE_VARIANTS[key] || window.LUMI_PUFFLE_VARIANTS.common;

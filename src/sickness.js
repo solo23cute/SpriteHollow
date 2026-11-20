@@ -163,10 +163,55 @@ const Sickness = {
   cardLine(sprite) {
     const info = Sickness.info(sprite);
     if (!info) return '';
-    return `${info.icon} ${displayName(sprite)} has ${info.name} · ${Sickness.temperature(sprite).toFixed(1)}°C`;
+    return `${info.icon} ${displayName(sprite)} has ${info.name} · ${tempText(Sickness.temperature(sprite))}`;
   },
 
 };
+
+/* The clinic scale. Breed sets the grown weight, and the stage and size carry
+   it to whatever body is standing on the platform today. The tiny id-seeded
+   variation keeps two Puffs from being identical without making the number
+   jump around between visits. */
+const PuffleWeight = {
+  forSprite(sprite) {
+    const breed = (sprite && sprite.breed) || 'puff';
+    const baseLb = (typeof BREED_WEIGHTS !== 'undefined' && Number(BREED_WEIGHTS[breed])) || 3;
+    const stage = (sprite && sprite.stage) || 'baby';
+    const stageMult = (typeof WEIGHT_STAGE_MULT !== 'undefined' && WEIGHT_STAGE_MULT[stage]) || 1;
+    const sizeKey = (sprite && sprite.size) || 'standard';
+    const sizeMult = (typeof SIZES !== 'undefined' && SIZES[sizeKey] && Number(SIZES[sizeKey].scale)) || 1;
+    let h = 2166136261;
+    const text = String(sprite && sprite.id != null ? sprite.id : 'puffle');
+    for (let i = 0; i < text.length; i += 1) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    const personal = 0.95 + (h % 11) / 100;
+    const lb = Math.max(0.1, Math.round(baseLb * stageMult * sizeMult * personal * 10) / 10);
+    const breedName = (typeof BREEDS !== 'undefined' && BREEDS[breed] && BREEDS[breed].name) || 'Puff';
+    const stageName = typeof stageLabel === 'function' ? stageLabel(sprite) : stage;
+    const sizeName = (typeof SIZES !== 'undefined' && SIZES[sizeKey] && SIZES[sizeKey].name) || 'Standard';
+    return {
+      lb,
+      kg: Math.round(lb * 0.45359237 * 10) / 10,
+      baseLb: Math.round(baseLb * 10) / 10,
+      breedName,
+      stageName,
+      sizeName,
+    };
+  },
+
+  range(sprite) {
+    const { lb } = PuffleWeight.forSprite(sprite);
+    const spread = Math.max(0.2, lb * 0.08);
+    return {
+      low: Math.max(0.1, Math.round((lb - spread) * 10) / 10),
+      high: Math.round((lb + spread) * 10) / 10,
+    };
+  },
+};
+
+if (typeof window !== 'undefined') window.PuffleWeight = PuffleWeight;
 
 /* The three care actions. Each is one commit, so a dose and its cost are
    written together and the Hollow repaints once. */
