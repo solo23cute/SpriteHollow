@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-20T04:28:53.675179+00:00",
+  "generated_at": "2026-11-20T13:42:44.654014+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1019,9 +1019,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4186016,
-      "sha256": "405d77f11b69bef003f618b798aa2749755b2507f7b2b48d3459c399536d80bf",
-      "version": "405d77f11b"
+      "bytes": 4186542,
+      "sha256": "2e564159f705308048f8b903efa04a485154b1cfa7a4b17a4f653dd324c169df",
+      "version": "2e564159f7"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1285,6 +1285,6 @@
     "src/hollow-compass-ui.js?v=2": "0b8378f0d89aa6eed084698122942460a7c5f631dc1a71568bdb46138d1fabd4",
     "src/sprite-detail.js?v=3": "a0e4633649db849b148d1d4c1b5fcbac86007d00e917fd887dd54bb09be13641",
     "src/wishlist.js?v=1": "4b8023326fd60ba1525cec7661d1b9507ccaf5928133c460cbaa50ec8ef9c174",
-    "src/main.js?v=4.10.7": "397ba2ac05d18815973ff44b2c0c3b275b6c86af608c13f1620b9f71c8f8a5a8"
+    "src/main.js?v=4.10.7": "379cc0a79ba0a958536c19bfcac7421a1c19c16d65473aea9145e7b0e079605f"
   }
 }

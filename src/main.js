@@ -185,6 +185,17 @@ function updateBadges() {
   if (nest) nest.hidden = !eggs().some((e) => e.hatch >= 100);
 }
 
+/* The frame palette is shared by the screen edge and every control rim, so a
+   custom Frame studio choice repaints both in the same pass. */
+function paintAppFramePalette(daily, motion) {
+  if (!daily) return;
+  const root = document.documentElement;
+  root.style.setProperty('--sh-frame-a', daily.a);
+  root.style.setProperty('--sh-frame-b', daily.b);
+  root.style.setProperty('--sh-frame-c', daily.c);
+  if (motion) root.dataset.frameMotion = motion;
+}
+
 /* Every menu page shares the entry frame. Painting it once in the shell keeps
    the edge fixed between the top bar and the nav while a page scrolls, and
    gives every tab — including Today and its check-ins — the same weekday and
@@ -192,6 +203,9 @@ function updateBadges() {
 function menuFrameMarkup() {
   const scene = typeof window !== 'undefined' ? window.titleScreenScene : null;
   if (!scene || typeof scene.frameMarkup !== 'function') return '';
+  const daily = typeof scene.frame === 'function' ? scene.frame() : null;
+  const motion = typeof scene.motion === 'function' ? scene.motion('menu') : null;
+  paintAppFramePalette(daily, motion);
   return scene.frameMarkup('menu', 'app-dayframe', 'data-app-frame');
 }
 
@@ -199,16 +213,18 @@ function menuFrameMarkup() {
    and replays the short entrance. A refresh of the same page must not restart
    it: mount() is called after routine actions too. */
 function syncAppDayFrame(tab) {
-  const frame = document.querySelector('[data-app-frame]');
-  if (!frame) return null;
   const scene = typeof window !== 'undefined' ? window.titleScreenScene : null;
   const daily = scene && typeof scene.frame === 'function' ? scene.frame() : null;
+  const motion = scene && typeof scene.motion === 'function' ? scene.motion('menu') : null;
+  paintAppFramePalette(daily, motion);
+  const frame = document.querySelector('[data-app-frame]');
+  if (!frame) return null;
   if (daily) {
     frame.dataset.dayframe = daily.id;
     frame.style.setProperty('--sh-frame-a', daily.a);
     frame.style.setProperty('--sh-frame-b', daily.b);
     frame.style.setProperty('--sh-frame-c', daily.c);
-    if (typeof scene.motion === 'function') frame.dataset.frameMotion = scene.motion('menu');
+    if (motion) frame.dataset.frameMotion = motion;
   }
   const stamp = `${tab || 'menu'}:${daily ? daily.id : 'none'}`;
   if (frame.dataset.frameStamp === stamp) return daily;

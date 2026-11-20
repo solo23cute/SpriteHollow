@@ -283,6 +283,64 @@ input { user-select: text; -webkit-user-select: text; }
 .chip-tier { background: color-mix(in srgb, var(--tier, #fff) 18%, rgba(255, 255, 255, 0.04)); border-color: color-mix(in srgb, var(--tier, #fff) 42%, transparent); color: var(--tier, #fff); }
 .chip-egg { color: var(--muted); }
 
+/* ---------- frame-coloured control rings ----------
+   Frame studio already owns three colours for the screen edge. The same three
+   colours now travel around every control as a thin masked rim, so changing
+   Daily auto or the custom palette repaints the buttons with the frame rather
+   than leaving a single-colour border behind. The rim is a pseudo-element so
+   it never changes a control's padding or touch target. */
+:where(.btn, .icon-btn, .chip, .style-opt, .tab, .coin-pill) {
+  position: relative;
+  isolation: isolate;
+}
+:where(.btn, .icon-btn, .chip, .style-opt, .tab, .coin-pill)::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(110deg,
+    var(--sh-frame-a, #7c5cff) 0%, var(--sh-frame-b, #5ce1e6) 34%,
+    var(--sh-frame-c, #6c8bff) 68%, var(--sh-frame-a, #7c5cff) 100%);
+  background-size: 300% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: .72;
+  pointer-events: none;
+  z-index: 4;
+  animation: sh-control-frame-sweep 6.4s linear infinite;
+}
+@keyframes sh-control-frame-sweep {
+  to { background-position: 100% 50%; }
+}
+/* Frame studio's menu motion drives the controls too: Glow breathes, Pulse
+   tightens, and Still leaves the selected colours at rest. */
+html[data-frame-motion="breathe"] :where(.btn, .icon-btn, .chip, .style-opt, .tab, .coin-pill)::after {
+  background-position: 0 50%;
+  animation: sh-control-frame-breathe 6.8s ease-in-out infinite;
+}
+html[data-frame-motion="pulse"] :where(.btn, .icon-btn, .chip, .style-opt, .tab, .coin-pill)::after {
+  background-position: 0 50%;
+  animation: sh-control-frame-pulse 2.2s ease-in-out infinite;
+}
+html[data-frame-motion="still"] :where(.btn, .icon-btn, .chip, .style-opt, .tab, .coin-pill)::after {
+  animation: none;
+  opacity: .64;
+}
+@keyframes sh-control-frame-breathe {
+  0%, 100% { opacity: .38; }
+  50% { opacity: .9; }
+}
+@keyframes sh-control-frame-pulse {
+  0%, 100% { opacity: .34; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.btn, .icon-btn, .chip, .style-opt, .tab, .coin-pill)::after { animation: none; }
+}
+
 .bar { height: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .bar > i { display: block; height: 100%; border-radius: 99px; transition: width 0.45s cubic-bezier(.3, 1.2, .5, 1); }
 .bar.hunger > i { background: linear-gradient(90deg, #ff9f43, var(--gold)); }
