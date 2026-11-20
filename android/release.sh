@@ -41,6 +41,10 @@ usage() {
 printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || usage
 
 TAG="v$VERSION"
+# Resolve the SDK once: gradle-build.sh exports it for its own verify, but the
+# release script's second verify and the smoke gate run after that subshell.
+SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}}"
+export ANDROID_SDK_ROOT="$SDK" ANDROID_HOME="$SDK"
 # 160 MiB leaves headroom over the current 131 MiB release while rejecting the
 # untrimmed ~241 MiB Gradle output. Keep this in step with releaseApkMaxBytes
 # in android/app/build.gradle.kts and MAX_RELEASE_APK_BYTES in gradle-build.sh.
@@ -194,7 +198,6 @@ python android/verify-apk.py "$ROOT/SpriteHollow-release.apk" "$VERSION" "$NEXT_
 
 if [ "$RUN_SMOKE" = 1 ]; then
   echo "==> Smoke gate"
-  SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}}"
   ADB_BIN="$SDK/platform-tools/adb.exe"
   [ -x "$ADB_BIN" ] || ADB_BIN="$(command -v adb || true)"
   [ -n "$ADB_BIN" ] || { echo "adb not found; cannot run the smoke gate (or pass --no-smoke)." >&2; exit 1; }
