@@ -115,6 +115,22 @@ val syncWebAssets by tasks.registering(Sync::class) {
         if (hiManifest.isFile) {
             hiManifest.writeText("window.LUMI_HI_SLOTS = [];\nwindow.LUMI_MIN_TIER = 128;\nwindow.LUMI_KIT_EXT = 'webp';\n")
         }
+        /* The boot bundle inlines the old lumi-hi and lumi-assets scripts, so
+           rewriting src/lumi-hi.js alone leaves the baked kit paths on .png
+           while shrink-lumi-assets.py has already deleted those originals.
+           Set the format before the bundle runs. */
+        val index = wwwDir.resolve("index.html")
+        if (index.isFile) {
+            var html = index.readText()
+            if (!html.contains("window.LUMI_KIT_EXT='webp'")) {
+                val marker = "<script src=\"src/boot/core.min.js"
+                html = html.replace(
+                    marker,
+                    "<script>window.LUMI_KIT_EXT='webp';window.LUMI_HI_SLOTS=[];window.LUMI_MIN_TIER=128;</script>\n<script src=\"src/boot/core.min.js"
+                )
+                index.writeText(html)
+            }
+        }
 
         /* This is part of the Gradle task, not a caller-supplied shell step:
            a direct :app:assembleRelease must package the same trimmed tree as
@@ -331,6 +347,7 @@ val verifyReleaseArtifact = tasks.register("verifyReleaseArtifact") {
         var fallbackFound = false
         var realBridgeFound = false
         var hiManifestOk = true
+        var indexWebpOk = false
         var kitSheetsWebp = 0
         var kitThumbsWebp = 0
         var dexCount = 0
@@ -361,6 +378,10 @@ val verifyReleaseArtifact = tasks.register("verifyReleaseArtifact") {
                         }
                     }
                 }
+                if (name == "assets/www/index.html") {
+                    val text = zip.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) }
+                    indexWebpOk = text.contains("window.LUMI_KIT_EXT='webp'")
+                }
                 if (!name.startsWith("classes") || !name.endsWith(".dex")) continue
                 dexCount++
                 val bytes = zip.getInputStream(entry).use { it.readBytes() }
@@ -390,10 +411,10 @@ val verifyReleaseArtifact = tasks.register("verifyReleaseArtifact") {
                     "android/shrink-lumi-assets.py trims the staged www tree."
             )
         }
-        if (!hiManifestOk) {
+        if (!hiManifestOk || !indexWebpOk) {
             throw GradleException(
-                "Release APK still advertises the 512px Lumi pack; syncWebAssets did not rewrite " +
-                    "assets/www/src/lumi-hi.js."
+                "Release APK still asks for PNG or 512px Lumi art; syncWebAssets did not rewrite " +
+                    "assets/www/src/lumi-hi.js and assets/www/index.html."
             )
         }
         if (dexCount == 0) {

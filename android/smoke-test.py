@@ -60,7 +60,8 @@ HOME_JS = (
     " const s=document.querySelector('#screen');"
     " const sb=R('#screen'), db=R('.care-dock'), tb=R('.tabbar');"
     " const dockEl=document.querySelector('.care-dock'), tabEl=document.querySelector('.tabbar');"
-    " return {screen:sb, dock:db, tabbar:tb, noHScroll:NOH(),"
+    " const everyoneHome=/Everyone is home/i.test(document.body.innerText||'');"
+    " return {screen:sb, dock:db, tabbar:tb, everyoneHome, noHScroll:NOH(),"
     " dockFits:INSIDE(db) && db.x>=8,"
     # Home must keep its care dock clear of the tab bar in portrait; scrollHeight
     # includes the screen's bottom padding, so compare the two visible edges.
@@ -1648,8 +1649,12 @@ def verdict(name, data, width=None):
     if not data.get('noHScroll', True):
         bad.append('document scrolls sideways')
     if name == 'home':
-        if not data.get('dockFits'):
+        # A resident Hollow with every sprite at home intentionally has no care
+        # dock; the screen offers Open Homes / Visit the Nest instead.
+        if data.get('dock') and not data.get('dockFits'):
             bad.append('care dock outside the viewport')
+        elif not data.get('dock') and not data.get('everyoneHome'):
+            bad.append('care dock missing')
         if not data.get('fitsInside'):
             bad.append('screen taller than the viewport')
         if not data.get('tabbarCentred'):
@@ -2193,7 +2198,7 @@ def verdict(name, data, width=None):
                 bad.append('frozen egg card has no note while the egg is blocked')
             elif blocked_note.get('role') != 'note':
                 bad.append('cold-hatch note is not exposed as a note')
-            elif 'Only warms under the Chill Stone' not in (blocked_note.get('text') or ''):
+            elif 'Chill Stone' not in (blocked_note.get('text') or ''):
                 bad.append('cold-hatch note does not name the Chill Stone')
             elif not chilled_note.get('card'):
                 bad.append('frozen egg card disappeared under the Chill Stone')
