@@ -1634,6 +1634,10 @@ def gate_markdown(gate):
         lines.append('')
     lines.append('**%s**' % ('PASS' if gate['ok'] else 'FAIL'))
     lines.append('')
+    if gate.get('graded_on_emulator'):
+        lines.append('- Graded on an emulator with `--allow-emulator`: these are '
+                     'development numbers, not reference-phone timings.')
+        lines.append('')
     for failure in gate.get('failures') or []:
         lines.append('- %s' % failure)
     if gate.get('device_change_allowed'):
@@ -2128,6 +2132,8 @@ def main(argv=None):
     }
     if args.gate or args.update_baseline:
         summary['gate'] = run_gate(args, summary, versions)
+        if args.allow_emulator and device.get('emulator'):
+            summary['gate']['graded_on_emulator'] = True
         (out_root / 'gate.json').write_text(json.dumps(summary['gate'], indent=2),
                                             encoding='utf-8')
     (out_root / 'summary.json').write_text(json.dumps(summary, indent=2),
@@ -2168,6 +2174,9 @@ def main(argv=None):
                    row['measured_ms'], unit, row['limit_ms'], unit,
                    'PASS' if row['ok'] else 'FAIL'))
         log('  baseline: %s' % gate.get('baseline'))
+        if gate.get('graded_on_emulator'):
+            log('  emulator: graded with --allow-emulator (development check, '
+                'not phone timings)')
         for failure in gate['failures']:
             log('  - %s' % failure)
         log('  gate: %s' % ('PASS' if gate['ok'] else 'FAIL'))

@@ -7,11 +7,19 @@
 #   bash android/release.sh 4.9.47 --dry-run      # show the bump, change nothing
 #   bash android/release.sh 4.9.47 --push         # also push main and the tag
 #
-# Flags: --dry-run  --no-smoke  --allow-dirty  --push
+# Flags: --dry-run  --no-smoke  --no-startup-gate  --allow-dirty  --push
+# Env:   STARTUP_GATE_ALLOW_EMULATOR=1 lets the startup gate grade an emulator
+#        (a development check; phone timings are still the real gate)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+
+# Checked before the argument loop: VERSION takes $1 first, so --help used to
+# fall through to the version check and print only the usage line.
+case "${1:-}" in
+  -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+esac
 
 VERSION="${1:-}"
 [ $# -gt 0 ] && shift
@@ -29,7 +37,7 @@ while [ $# -gt 0 ]; do
     --no-startup-gate) RUN_STARTUP_GATE=0; shift ;;
     --allow-dirty) ALLOW_DIRTY=1; shift ;;
     --push) PUSH=1; shift ;;
-    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -109,7 +117,9 @@ sub('android/build.sh', r'--version-code \d+', '--version-code %s' % code)
 sub('android/build.sh', r'--version-name [0-9.]+', '--version-name %s' % version)
 sub('android/app/build.gradle.kts', r'versionCode = \d+', 'versionCode = %s' % code)
 sub('android/app/build.gradle.kts', r'versionName = "[0-9.]+"', 'versionName = "%s"' % version)
-sub('README.md', r'`versionName [0-9.]+` / `versionCode \d+`', '`versionName %s` / `versionCode %s`' % (version, code))
+# README is written later, once the built APK's size and checksum are known, and
+# into the new version's own section: rewriting the first bullet in the file
+# used to stamp the previous release's line with the new version.
 PY
 
 echo "==> Refreshing cache busters for changed assets"
@@ -305,6 +315,12 @@ if [ "$RUN_STARTUP_GATE" = 1 ]; then
   echo "==> Startup gate (fresh / returning / upgrade cold start, ANRs, no devtools)"
   GATE_MODE="${STARTUP_GATE_MODE:-returning}"
   GATE_ARGS=()
+  # Phone timings are the real gate, so grading an emulator has to be asked for
+  # explicitly; the harness records that it happened in its log and report.
+  if [ "${STARTUP_GATE_ALLOW_EMULATOR:-0}" = 1 ]; then
+    GATE_ARGS+=(--allow-emulator)
+    echo "    STARTUP_GATE_ALLOW_EMULATOR=1: grading emulator timings as a development check"
+  fi
   if [ "$GATE_MODE" != "returning" ]; then
     if [ "${STARTUP_GATE_ALLOW_CLEAR:-0}" != "1" ]; then
       echo "STARTUP_GATE_MODE=$GATE_MODE uninstalls the app; set STARTUP_GATE_ALLOW_CLEAR=1 on a disposable test device." >&2
@@ -333,6 +349,56 @@ cp -f "$ROOT/SpriteHollow-release.apk" "$ROOT/SpriteHollow-v$VERSION-release.apk
 echo "==> Committing and tagging $TAG"
 # Checked again on the file that git is about to record, not just after the build.
 python android/verify-apk.py "$ROOT/SpriteHollow-release.apk" "$VERSION" "$NEXT_CODE" "$MAX_RELEASE_APK_BYTES"
+
+# The bullet belongs to this version's section and can only be written once the
+# APK exists, so it is recorded here rather than during the version bump.
+echo "==> Recording the release build in README.md"
+python - "$VERSION" "$NEXT_CODE" "SpriteHollow-release.apk" <<'PY'
+import hashlib, io, os, re, sys
+
+version, code, apk = sys.argv[1], sys.argv[2], sys.argv[3]
+size = os.path.getsize(apk)
+digest = hashlib.sha256()
+with open(apk, 'rb') as fh:
+    while True:
+        chunk = fh.read(1024 * 1024)
+        if not chunk:
+            break
+        digest.update(chunk)
+bullet = ('- **Release build**: `versionName %s` / `versionCode %s`; the release '
+          'APK is %s bytes with SHA-256 `%s`.'
+          % (version, code, format(size, ','), digest.hexdigest()))
+
+path = 'README.md'
+text = io.open(path, encoding='utf-8').read()
+heading = re.search(r'^## %s\b.*$' % re.escape(version), text, re.M)
+if heading:
+    # Stay inside this version's section: every earlier section keeps the
+    # version, size and checksum of the build it actually shipped.
+    end = len(text)
+    following = re.search(r'^## ', text[heading.end():], re.M)
+    if following:
+        end = heading.end() + following.start()
+    section = text[heading.start():end]
+    existing = re.compile(r'^- \*\*Release build\*\*: .*$', re.M)
+    if existing.search(section):
+        section = existing.sub(bullet, section, count=1)
+    else:
+        section = section.rstrip('\n') + '\n\n' + bullet
+    section = section.rstrip('\n') + '\n\n'
+    text = text[:heading.start()] + section + text[end:]
+else:
+    # Released without -m, so no section exists yet: record the build under its
+    # own heading instead of dropping it or editing another release's line.
+    first = re.search(r'^## \d+\.\d+\.\d+ ', text, re.M)
+    if not first:
+        sys.exit('No changelog heading found in README.md')
+    entry = '## %s\n\n%s\n\n' % (version, bullet)
+    text = text[:first.start()] + entry + text[first.start():]
+io.open(path, 'w', encoding='utf-8', newline='\n').write(text)
+print('    %s' % bullet)
+PY
+
 git add -A
 BODY="Includes SpriteHollow-release.apk (versionCode $NEXT_CODE) and refreshed web assets."
 if [ -n "$SUMMARY" ]; then

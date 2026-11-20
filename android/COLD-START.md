@@ -94,6 +94,7 @@ using the only attached device:
 ```sh
 bash android/release.sh 4.9.71              # returning state, non-destructive
 bash android/release.sh 4.9.71 --no-startup-gate
+STARTUP_GATE_ALLOW_EMULATOR=1 bash android/release.sh 4.9.71   # no phone: dev check
 STARTUP_GATE_MODE=both STARTUP_GATE_ALLOW_CLEAR=1 STARTUP_GATE_DEVICE=<serial> \
   bash android/release.sh 4.9.71            # fresh + returning, erases the device
 ```
@@ -101,9 +102,15 @@ STARTUP_GATE_MODE=both STARTUP_GATE_ALLOW_CLEAR=1 STARTUP_GATE_DEVICE=<serial> \
 `both`, `upgrade` and `all` refuse to run unless `STARTUP_GATE_ALLOW_CLEAR=1` is
 set, because they uninstall the app; `upgrade`/`all` also need
 `STARTUP_GATE_PREVIOUS_APK`. The scheduled gate runs `--no-devtools` so no
-devtools client touches a timed launch. The gate refuses an emulator, so a
-release only passes with a phone (or with `--allow-emulator` when running the
-harness by hand).
+devtools client touches a timed launch.
+
+The gate refuses an emulator, so a release only passes on a phone. For a machine
+with no phone attached, `STARTUP_GATE_ALLOW_EMULATOR=1` passes `--allow-emulator`
+through and the release grades, commits, tags and pushes normally. The opt-in is
+not silent: the run logs `graded with --allow-emulator`, and `report.md` and
+`gate.json` record `graded_on_emulator`, so a release cut this way is marked as a
+development check rather than a phone measurement. The phone-grade gate still
+has to be run before the build is trusted for performance.
 
 ## Safety
 
