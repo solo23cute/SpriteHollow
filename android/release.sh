@@ -178,6 +178,11 @@ if [ "$DRY_RUN" = 1 ]; then
   exit 0
 fi
 
+# The version lives in src/util.js, which is part of the boot bundle; rebuild it
+# after the bump or the build's own --check rejects the release as stale.
+echo "==> Rebuilding the boot bundle for $VERSION"
+python "$ROOT/tools/boot-bundle.py"
+
 echo "==> Building SpriteHollow-release.apk"
 SKIP_SMOKE=1 bash android/gradle-build.sh "$ROOT/SpriteHollow-release.apk"
 
