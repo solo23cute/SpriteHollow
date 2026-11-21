@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-21T07:11:42.021431+00:00",
+  "generated_at": "2026-11-21T21:33:59.447295+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -932,6 +932,10 @@
       "tag": "<script src=\"src/data-animal-puffles.js?v=21\"></script>"
     },
     {
+      "src": "src/data-mythical-puffles.js?v=1",
+      "tag": "<script src=\"src/data-mythical-puffles.js?v=1\"></script>"
+    },
+    {
       "src": "src/data-fashion-sets.js?v=10",
       "tag": "<script src=\"src/data-fashion-sets.js?v=10\"></script>"
     },
@@ -1019,15 +1023,15 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4258583,
-      "sha256": "40a2b20154ef668aee75504836049d07bf8af6b4a1b1f593d50608a2f87a64e0",
-      "version": "40a2b20154"
+      "bytes": 4271254,
+      "sha256": "b92b4fe101f1e66ac930b971360a5ca1dddec3e4758ac590ce8f4a586e86115c",
+      "version": "b92b4fe101"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
-      "bytes": 172701,
-      "sha256": "46114995f7329bf6855ac86681ec99f3d2a6537f18f1e2353ba3b5594970dd0d",
-      "version": "46114995f7"
+      "bytes": 173028,
+      "sha256": "30448e14d446d71588308f03b3157f115c198166c59c2d42b8d413a7b1eec418",
+      "version": "30448e14d4"
     },
     "studio": {
       "path": "src/boot/route-studio.min.js",
@@ -1265,11 +1269,12 @@
     "src/screens/codex.js?v=4.8.12": "c9110014c959a99dea1bbb21fb554b4afeb8ccc52afab6c8702313bb12954934",
     "src/screens/biomes.js?v=4.8.1": "50051a6c1f28e171cd89e0aa30a046a3b903acbc619c9e437beab6a0cefda7dd",
     "src/data-animal-puffles.js?v=21": "cafb17ff82a8a03a2c46b339688bdf1f430f6f890fe6587f1d578a0045784c82",
+    "src/data-mythical-puffles.js?v=1": "85bce518fe4a4c49723741885c7bc00d517d7077deee96d38baad51b17842cac",
     "src/data-fashion-sets.js?v=10": "510224d5e84d622c5462d0371262148f48d0ca8d848d8b33b467a88a1e9a37ad",
     "src/data-sprite-puffle-turtles.js?v=11": "4d5b5aab42005fe38c6f918a5c489b13d7aca8569dfd71990fe3e61a0b06e852",
     "src/eternal-harmony-card.js?v=4": "b7330a9b0e74bcdbe78025c2d58c63ce2b3902f91bf63fdebc52b2a41a674fd0",
     "src/screens/wardrobe.js?v=27": "5ad1ec7a6f57cf26234afd388d889ec5587d31786e5b505cbfcfa33e8a1d76f4",
-    "src/screens/wiki.js?v=2026.11.32": "f2cec2bedc46e83339b0cf01673e4abbfb89ebcaf778b1d17ad0086391aa278f",
+    "src/screens/wiki.js?v=2026.11.32": "912df37ed1f3b8664a747b151128f33531fda2ffeb4d384c0e043f6daa2659ca",
     "src/screens/roster.js?v=73": "89dab8d2c53684794e80a86a4d9a5b4884b0e563394bf939841a029c00f6c580",
     "src/wiki-catalog.js": "a5775f5b3fb8947f118ec8c5e0026beaf7311c920ebf229535f45a423a139b93",
     "src/wiki-extras.js?v=2026.11.16": "2812c02e2bda1db21f3a9afaeecb503e71b45312e86b9012ee359e3db56491b6",

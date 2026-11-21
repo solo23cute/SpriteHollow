@@ -3031,6 +3031,25 @@ body.reduce-motion .scene-transition .st-motif { display: none; }
 .ap-tier-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
 .ap-tier-head h3 { margin: 0; font-size: 13px; }
 .ap-tier-head span { font-size: 10px; color: var(--muted); }
+/* Mythical Puffle roster: same card language as the Animal Puffle
+   encyclopedia, one card per creature instead of a three-stage line. */
+.mp-legend-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.mp-legend { font-size: 10px; padding: 2px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--mp-aura) 45%, var(--line)); color: var(--text); }
+.mp-group { margin: 14px 0 2px; }
+.mp-group-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 2px; }
+.mp-group-head h3 { font-size: 14px; line-height: 1.25; }
+.mp-group-head span { font-size: 10px; color: var(--muted); }
+.mp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.mp-card { padding: 10px 11px; border-radius: 14px; display: grid; gap: 6px; border: 1px solid color-mix(in srgb, var(--mp-aura) 45%, var(--line)); background: linear-gradient(165deg, color-mix(in srgb, var(--mp-aura) 12%, transparent), rgba(255, 255, 255, 0.02)); }
+.mp-head { display: flex; align-items: center; gap: 8px; }
+.mp-orb { width: 38px; height: 38px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 16px; border: 1px solid color-mix(in srgb, var(--mp-aura) 62%, transparent); background: radial-gradient(circle at 35% 25%, #fff, color-mix(in srgb, var(--mp-aura) 45%, transparent)); box-shadow: 0 0 12px color-mix(in srgb, var(--mp-glow) 55%, transparent); }
+.mp-head-copy { display: grid; gap: 1px; min-width: 0; }
+.mp-name { font-size: 12.5px; line-height: 1.25; }
+.mp-habitat { font-size: 9.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.mp-powers { display: flex; flex-wrap: wrap; gap: 4px; }
+.mp-power { font-size: 9px; padding: 2px 7px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--mp-aura) 34%, var(--line)); background: color-mix(in srgb, var(--mp-aura) 14%, transparent); }
+.mp-design { margin: 0; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+
 .ap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .ap-card { position: relative; padding: 10px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--ap-aura) 45%, var(--line)); background: linear-gradient(165deg, color-mix(in srgb, var(--ap-aura) 12%, transparent), rgba(255, 255, 255, 0.02)); }
 .ap-card::after { content: ''; position: absolute; inset: 0; border-radius: 14px; box-shadow: 0 0 18px color-mix(in srgb, var(--ap-glow) 30%, transparent); pointer-events: none; }

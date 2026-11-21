@@ -296,6 +296,13 @@ const WIKI_GUIDES = [
     body: () => wikiAnimalPufflesMarkup(),
   },
   {
+    id: 'mythpuffles',
+    icon: '🌟',
+    title: 'Mythical Sprite Puffle Roster',
+    summary: 'Twelve wings and 44 mythic creatures, every one rewritten as a round Sprite Puffle with habitat, powers and design notes.',
+    body: () => wikiMythicalPufflesMarkup(),
+  },
+  {
     id: 'turtles',
     icon: '🐢',
     title: 'Sprite Puffle Turtle Collection',
@@ -1443,6 +1450,7 @@ function wikiScreen(root) {
       <button class="chip" data-wiki-guide="raritycues">🎵 Rarity cues</button>
       <button class="chip" data-wiki-guide="rarityframes">💠 Rarity frames</button>
       <button class="chip" data-wiki-guide="animalpuffles">🐾 Animal Puffles</button>
+      <button class="chip" data-wiki-guide="mythpuffles">🌟 Mythical Puffles</button>
       <button class="chip" data-wiki-guide="fashion">👗 Matching fashion</button>
       <button class="chip" data-wiki-guide="multiversewave">🌀 Multiverse</button>
       <button class="chip" data-wiki-action="breeder">🧬 Breeder</button>
