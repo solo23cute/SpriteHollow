@@ -38,7 +38,38 @@ fi
 echo "==> Building with Gradle"
 # syncWebAssets now cleans and trims the staged tree as part of its own task,
 # so a direct assembleRelease and this script produce the same packaged assets.
-"$GRADLE" -p "$HERE" --no-daemon --console=plain :app:assembleRelease
+# OneDrive can hold a handle on a freshly written WebP for a moment, which
+# leaves a .tmp file the sync task is then unable to delete. Clear those first
+# and rebuild once if the task still trips over one, instead of failing the
+# release on a file-system lock.
+clear_staged_temps() {
+  local stale
+  for _ in 1 2 3 4 5 6; do
+    stale="$(find "$HERE/assets" -name '*.tmp.*' -print -quit 2>/dev/null || true)"
+    [ -z "$stale" ] && return 0
+    find "$HERE/assets" -name '*.tmp.*' -delete 2>/dev/null || true
+    sleep 1
+  done
+}
+mkdir -p "$HERE/build"
+BUILD_LOG="$HERE/build/gradle-build.log"
+build_once() {
+  clear_staged_temps
+  set +e
+  "$GRADLE" -p "$HERE" --no-daemon --console=plain :app:assembleRelease 2>&1 | tee "$BUILD_LOG"
+  local status=${PIPESTATUS[0]}
+  set -e
+  return $status
+}
+if ! build_once; then
+  if grep -q 'Unable to delete file' "$BUILD_LOG"; then
+    echo "==> A staged asset was still locked; clearing the leftovers and rebuilding once"
+    build_once
+  else
+    echo "Gradle build failed." >&2
+    exit 1
+  fi
+fi
 
 BUILT="$HERE/app/build/outputs/apk/release/app-release.apk"
 [ -f "$BUILT" ] || { echo "Gradle did not produce $BUILT" >&2; exit 1; }
