@@ -215,6 +215,9 @@ if [ "$RUN_SMOKE" = 1 ]; then
   [ -n "$DEVICE" ] || { echo "No device or emulator attached; start one or pass --no-smoke." >&2; exit 1; }
   export ANDROID_SERIAL="$DEVICE" ANDROID_SDK_ROOT="$SDK"
   adb_dev() { MSYS_NO_PATHCONV=1 "$ADB_BIN" -s "$DEVICE" "$@"; }
+  # A wedged emulator still accepts adb connections but never answers them, and
+  # an unbounded adb call then hangs the release instead of failing it.
+  adb_bounded() { MSYS_NO_PATHCONV=1 timeout "${ADB_TIMEOUT:-20}" "$ADB_BIN" -s "$DEVICE" "$@"; }
   # A sleeping display makes Page.captureScreenshot hang and wedges devtools,
   # which looks like a smoke failure long after the real cause.
   adb_dev shell svc power stayon true >/dev/null 2>&1 || true
@@ -243,10 +246,10 @@ if [ "$RUN_SMOKE" = 1 ]; then
 
   forward_webview() {
     local sock
-    sock="$(adb_dev shell cat /proc/net/unix 2>/dev/null | grep -o 'webview_devtools_remote_[0-9]*' | head -1)"
+    sock="$(adb_bounded shell cat /proc/net/unix 2>/dev/null | grep -o 'webview_devtools_remote_[0-9]*' | head -1)"
     [ -n "$sock" ] || return 1
-    adb_dev forward --remove-all >/dev/null 2>&1 || true
-    adb_dev forward tcp:9223 "localabstract:$sock" >/dev/null
+    adb_bounded forward --remove-all >/dev/null 2>&1 || true
+    adb_bounded forward tcp:9223 "localabstract:$sock" >/dev/null
   }
 
   # Screenshots and logs are kept per version so a release can be reviewed
@@ -278,8 +281,13 @@ if [ "$RUN_SMOKE" = 1 ]; then
         echo "    devtools channel stalled (attempt $attempt); restarting the app"
         grep -E 'Traceback|Error|timed out|Cannot reach|line [0-9]+, in' "$SIZE_LOG" \
           | tail -4 | sed 's/^/      /' || true
-        adb_dev shell am force-stop com.spritehollow.game >/dev/null 2>&1 || true
-        adb_dev shell am start -n com.spritehollow.game/.MainActivity >/dev/null
+        if ! adb_bounded shell am force-stop com.spritehollow.game >/dev/null 2>&1 \
+          || ! adb_bounded shell am start -n com.spritehollow.game/.MainActivity >/dev/null 2>&1; then
+          cat "$SIZE_LOG"
+          echo "The emulator stopped answering adb at $size; restart the device before releasing." >&2
+          echo "Nothing was committed or tagged." >&2
+          exit 1
+        fi
         sleep 8
       else
         break
