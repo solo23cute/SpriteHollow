@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-20T21:45:28.733832+00:00",
+  "generated_at": "2026-11-21T00:40:33.464587+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1019,9 +1019,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4262105,
-      "sha256": "9a5ad4ad5a2dedcb9cdddf3b732fd6b66f8d30213dc918f70404d30d51a96397",
-      "version": "9a5ad4ad5a"
+      "bytes": 4264921,
+      "sha256": "785d56242678c6b79873982f5386030b5f2abddfc36061ee99a56e10f7b598c8",
+      "version": "785d562426"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1264,9 +1264,9 @@
     "src/screens/gender.js?v=81": "22bc48d5e1ea84c954a4e13fd4e50358f98b0334e8859d487518a4a5b285171b",
     "src/screens/codex.js?v=4.8.12": "c9110014c959a99dea1bbb21fb554b4afeb8ccc52afab6c8702313bb12954934",
     "src/screens/biomes.js?v=4.8.1": "50051a6c1f28e171cd89e0aa30a046a3b903acbc619c9e437beab6a0cefda7dd",
-    "src/data-animal-puffles.js?v=21": "271a34b4ffce52b64bd239bb5a9b6af46722eb0553a6e5e18bbcc6ac48878c56",
+    "src/data-animal-puffles.js?v=21": "c4d442e3d6b012327012059967c801ef8dad448fdc95eeab78a228fce58364a3",
     "src/data-fashion-sets.js?v=10": "510224d5e84d622c5462d0371262148f48d0ca8d848d8b33b467a88a1e9a37ad",
-    "src/data-sprite-puffle-turtles.js?v=11": "eec6a2f057ab668e7d0c96452f24adf120e763f78d42aff5e69bdcc8330a6a80",
+    "src/data-sprite-puffle-turtles.js?v=11": "10041dfd9a875f8b86d632902f973a2fa852558c0d7105f77d25744c35de1ff3",
     "src/eternal-harmony-card.js?v=4": "b7330a9b0e74bcdbe78025c2d58c63ce2b3902f91bf63fdebc52b2a41a674fd0",
     "src/screens/wardrobe.js?v=27": "5ad1ec7a6f57cf26234afd388d889ec5587d31786e5b505cbfcfa33e8a1d76f4",
     "src/screens/wiki.js?v=2026.11.32": "f2cec2bedc46e83339b0cf01673e4abbfb89ebcaf778b1d17ad0086391aa278f",

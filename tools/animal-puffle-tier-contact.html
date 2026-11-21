@@ -53,7 +53,7 @@
   .cs-stage-cell .ap-portrait-tag { display: none; }
   .cs-stage-cell b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 7px; font-weight: 800; color: color-mix(in srgb, var(--ap-aura) 78%, #fff); }
   body.sil .ap-portrait { background: #16151f; }
-  body.sil .ap-portrait-art { display: none; }
+  body.sil .ap-puffle-art { display: none; }
   body.sil .ap-portrait-tag { display: none; }
   body.sil .ap-portrait-silhouette { color: #ece8ff; opacity: 1; filter: none; }
   body.sil .ap-portrait-trace { color: #ffd166; opacity: 1; }
@@ -76,10 +76,12 @@
   <span class="cs-count" id="hi-count">loading</span>
 </div>
 <div class="cs-hi-grid" id="hi-sheet"></div>
-<p class="cs-note">Portraits use the shipped stage kit art with each family’s own silhouette profile and aura. Mythic starts the high-rarity block beside Secret and Ultra Secret.</p>
-<script src="src/data-rarity-colors.js"></script>
+<p class="cs-note">Portraits use the game’s own round puffle body, tinted to each family’s hue with that family’s animal shape around it. Mythic starts the high-rarity block beside Secret and Ultra Secret.</p>
 <script src="src/lumi-assets.js"></script>
-<script src="src/data-animal-puffles.js"></script>
+<!-- The portraits are drawn by the game's own sprite renderer, so the harness
+     loads the boot bundle rather than trying to satisfy its colour helpers
+     one script at a time. -->
+<script src="src/boot/core.min.js"></script>
 <script>
   const styleFor = (tier) => (typeof RARITY_TIER_STYLES !== 'undefined' && RARITY_TIER_STYLES[tier]) || {
     name: tier, color: '#C9CDD2', glow: 'rgba(201,205,210,.5)', icon: '⚪',

@@ -128,9 +128,10 @@ const ANIMAL_PUFFLE_FAMILIES = [
 
 const ANIMAL_PUFFLE_STAGE_COUNT = ANIMAL_PUFFLE_FAMILIES.reduce((total, family) => total + family.stages.length, 0);
 
-/* Guardian portraits come from the shipped Lumi kit art: each family borrows the
-   kit whose silhouette matches it, and the slot steps up with the rarity tier so
-   a mythic guardian wears a richer set than a common one. */
+/* Portrait art is drawn on the game's own round puffle body, tinted to each
+   family's hue with that family's animal shape added around it. This map keeps
+   the palette and silhouette profile each family was catalogued with; the kits
+   themselves no longer supply the portraits. */
 const ANIMAL_PUFFLE_KITS = {
   /* The fur kit used to carry Fox, Bear, Lion and Cosmic Kitsune, so four
      guardians read as the same shaggy round puff. Fox keeps the fur silhouette;
@@ -300,9 +301,9 @@ const ANIMAL_PUFFLE_FACE_MARKINGS = {
     <g stroke-width="2.4" stroke-linecap="round" opacity=".95"><path d="M34 73l13 2" stroke="#ffd166"/><path d="M34 79l13 1" stroke="#8fe8ff"/><path d="M34 85l12 0" stroke="#ff9ec7"/><path d="M94 73l-13 2" stroke="#ffd166"/><path d="M94 79l-13 1" stroke="#8fe8ff"/><path d="M94 85l-12 0" stroke="#ff9ec7"/></g>`,
 };
 
-/* The outline is drawn in a 64-unit box on the same scale as the portrait, so
-   the kit art covers the body while the ears, crest, wings and tail show around
-   it. Everything inherits currentColor, which the CSS sets to the family aura. */
+/* The outline is drawn in a 64-unit box that the portrait maps onto the puffle
+   body, so the ears, crest, wings and tail sit around the body at the same
+   scale. Everything inherits currentColor, which the CSS sets to the aura. */
 /* Every guardian silhouette now uses the same round puffball base as every
    Sprite and Sprite Puffle. The body class stays as profile metadata for old
    data, but family identity comes from the hairy fringe and the ears, crest,
@@ -341,15 +342,13 @@ function apSilhouetteFur(style) {
   return marks.join('');
 }
 
-function apSilhouetteSVG(familyId, className = 'ap-portrait-silhouette') {
+/* The family's own animal shape: fur fringe, ears, crest, wings, tail, shell
+   and the rest, drawn in the 64-unit space the silhouette uses. One list feeds
+   both the outline trace and the filled portrait, so the two never drift. */
+function apFamilyShapeParts(familyId) {
   const p = ANIMAL_PUFFLE_SILHOUETTES[familyId];
   if (!p) return '';
-  /* The dotted rim and the round body are the shared puffball base; the fringe
-     and appendages are what make two families sharing a kit read differently. */
-  const puffball = '<circle cx="32" cy="38" r="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray=".6 3.6" stroke-linecap="round" opacity=".38"/>';
-  /* Every guardian shares the same round puffball base. Family identity lives in
-     the ears, crest, wings, tail and face marks, not in a pear or slab torso. */
-  const parts = [puffball, AP_SILHOUETTE_BODIES.round, apSilhouetteFur(p.fur)];
+  const parts = [apSilhouetteFur(p.fur)];
   const add = (markup) => parts.push(markup);
   const high = p.tailHigh ? -8 : 0;
   if (p.ears === 'long') add('<ellipse cx="23" cy="15" rx="5" ry="13" transform="rotate(-7 23 15)"/><ellipse cx="41" cy="15" rx="5" ry="13" transform="rotate(7 41 15)"/>');
@@ -405,75 +404,100 @@ function apSilhouetteSVG(familyId, className = 'ap-portrait-silhouette') {
   if (p.shell === 'dome') add('<path d="M9 42a23 17 0 0 1 46 0Z" fill="none" stroke="currentColor" stroke-width="3"/><g fill="none" stroke="currentColor" stroke-width="2" opacity=".7"><path d="M32 25v17"/><path d="M22 28v14"/><path d="M42 28v14"/></g>');
   if (p.canopy === 'leaves') add('<path d="M11 6c4-1 6 1 7 4-3 2-6 1-7-4Z"/><path d="M53 6c-4-1-6 1-7 4 3 2 6 1 7-4Z"/><path d="M20 1c4 1 5 4 4 7-3 0-5-2-4-7Z"/>');
   if (p.spots) add('<g opacity=".55"><circle cx="22" cy="33" r="2"/><circle cx="30" cy="46" r="1.7"/><circle cx="40" cy="31" r="2"/><circle cx="45" cy="47" r="1.7"/></g>');
-  return `<svg class="${className}" viewBox="-4 -4 72 72" aria-hidden="true" focusable="false"><g fill="currentColor">${parts.join('')}</g></svg>`;
+  return parts.join('');
+}
+
+function apSilhouetteSVG(familyId, className = 'ap-portrait-silhouette') {
+  const p = ANIMAL_PUFFLE_SILHOUETTES[familyId];
+  if (!p) return '';
+  /* The dotted rim and the round body are the shared puffball base; the fringe
+     and appendages are what make two families read differently. */
+  const puffball = '<circle cx="32" cy="38" r="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray=".6 3.6" stroke-linecap="round" opacity=".38"/>';
+  return `<svg class="${className}" viewBox="-4 -4 72 72" aria-hidden="true" focusable="false"><g fill="currentColor">${puffball}${AP_SILHOUETTE_BODIES.round}${apFamilyShapeParts(familyId)}</g></svg>`;
 }
 
 function apEsc(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-/* Kit art for one family. The card portrait always uses the guardian-grade kit
-   (slot 5, 128px cells) so every family shows its top form instead of a starter
-   puffle, while the stage medallions climb from the plain kit to that same set. */
-function apKitLook(family, slot) {
-  const kit = ANIMAL_PUFFLE_KIT_NAMES.includes(ANIMAL_PUFFLE_KITS[family.id]) ? ANIMAL_PUFFLE_KITS[family.id] : 'round';
-  const step = ANIMAL_PUFFLE_TIER_STEP[family.tier] || 0;
+/* The encyclopedia draws the same round puffle body the live game draws, tinted
+   to the family's own hue, with that family's animal shape around it. Features
+   are authored in the silhouette's 64-unit space and mapped onto the body, so a
+   Bunny keeps long ears and a Fox keeps a bushy tail while both stay puffles. */
+function apHueHex(hue, sat, light) {
+  const h = (((Number(hue) || 0) % 360) + 360) % 360 / 360;
+  const s = sat / 100;
+  const l = light / 100;
+  const k = (n) => (n + h * 12) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const to = (x) => Math.round(255 * Math.max(0, Math.min(1, x))).toString(16).padStart(2, '0');
+  return `#${to(f(0))}${to(f(8))}${to(f(4))}`;
+}
+
+function apPuffleSprite(family, stageIndex) {
+  const p = ANIMAL_PUFFLE_SILHOUETTES[family.id] || {};
   const hue = ANIMAL_PUFFLE_HUES.get(family.id) || 0;
-  const kitTint = ANIMAL_PUFFLE_KIT_TINTS[kit];
-  const sat = kitTint ? kitTint.sat + step * 0.04 : 1.12 + step * 0.07;
-  const bright = kitTint ? kitTint.bright + step * 0.01 : 1 + step * 0.02;
-  /* A hue filter alone leaves the snow sheet almost white. Grayscale/sepia
-     gives that pale source a neutral base first, so the trio's separate hues
-     survive at 72 px. */
-  const filter = kit === 'snow'
-    ? `grayscale(1) sepia(.9) saturate(${sat.toFixed(2)}) hue-rotate(${hue}deg) brightness(${bright.toFixed(2)})`
-    : '';
+  const step = ANIMAL_PUFFLE_TIER_STEP[family.tier] || 0;
+  /* Smooth families keep the short coat; every furry one wears the same coats
+     the rest of the roster uses, so the fur reads as the same material. */
+  const fur = ({ smooth: 'smooth', fluffy: 'cloud', spiky: 'shaggy', feather: 'puffle' })[p.fur] || 'tufty';
   return {
-    kit,
-    src: lumiKitAsset(`${kit}-${slot}`, slot === '5' ? 'sheet' : 'thumb'),
-    tint: `--ap-hue:${hue}deg;--ap-sat:${sat.toFixed(2)};--ap-bright:${bright.toFixed(2)}${filter ? `;--ap-filter:${filter}` : ''}`,
+    id: `ap-${family.id}-${stageIndex}`,
+    element: 'bloom',
+    palette: 'custom',
+    custom: {
+      body: apHueHex(hue, 66, 72 + Math.min(4, step)),
+      light: apHueHex(hue, 82, 88),
+      deep: apHueHex(hue, 58, 46),
+      accent: apHueHex(hue + 34, 85, 66),
+      belly: apHueHex(hue, 80, 86),
+    },
+    breed: 'basic_sprite',
+    stage: stageIndex === 0 ? 'baby' : stageIndex === 1 ? 'sprite' : 'elder',
+    fur,
+    name: family.name,
   };
 }
 
-/* One guardian portrait per family, cropped from the first frame of the kit's
-   guardian sheet (6 x 18 cells of the same art). */
-/* Family face marks sit above the shared kit art and under the outline trace. */
-function apFaceMarkSVG(family) {
-  const marks = ANIMAL_PUFFLE_FACE_MARKINGS[family.id];
-  if (!marks) return '';
-  return `<svg class="ap-portrait-face" data-ap-face-mark="${family.id}" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><g>${marks}</g></svg>`;
+function apPuffleArtSVG(family, stageIndex = 2) {
+  const sprite = apPuffleSprite(family, stageIndex);
+  const art = typeof spriteSVG === 'function'
+    ? spriteSVG(sprite, { still: true, expr: 'happy', vectorOnly: true })
+    : '';
+  /* The outline trace stays the fallback so a page that renders before the
+     sprite renderer still shows the family's documented shape. */
+  if (!art) return apSilhouetteSVG(family.id);
+  const inner = art.slice(art.indexOf('>') + 1, art.lastIndexOf('</svg>'));
+  const shape = apFamilyShapeParts(family.id);
+  return `<svg class="ap-puffle-art" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <g transform="translate(60 55) scale(.78) translate(-60 -62)">
+        ${shape ? `<g transform="translate(60 61) scale(1.95) translate(-32 -37)" fill="${sprite.custom.body}" stroke="${sprite.custom.deep}" stroke-width=".7" stroke-linejoin="round">${shape}</g>` : ''}
+        ${inner}
+      </g>
+    </svg>`;
 }
 
+/* One guardian portrait per family, on the shared puffle body. */
 function apGuardianPortrait(family) {
-  const art = apKitLook(family, '5');
   const guardian = family.stages[family.stages.length - 1] || `${family.name} Guardian`;
-  const silhouette = apSilhouetteSVG(family.id);
-  const trace = apSilhouetteSVG(family.id, 'ap-portrait-trace');
-  const face = apFaceMarkSVG(family);
-  return `<span class="ap-portrait" role="img" aria-label="Guardian portrait: ${apEsc(guardian)}" data-ap-silhouette="${silhouette ? family.id : 'kit'}" data-ap-kit="${art.kit}"${face ? ` data-ap-face="${family.id}"` : ''} style="--ap-src:url('${art.src}');${art.tint}">${silhouette}<span class="ap-portrait-art" aria-hidden="true"></span>${face}${trace}<span class="ap-portrait-tag" aria-hidden="true">GUARDIAN</span></span>`;
+  return `<span class="ap-portrait" role="img" aria-label="Guardian portrait: ${apEsc(guardian)}" data-ap-silhouette="${family.id}" data-ap-art="puffle">${apPuffleArtSVG(family, 2)}<span class="ap-portrait-tag" aria-hidden="true">GUARDIAN</span></span>`;
 }
 
-/* Full-size stage portrait for the comparison sheet. It uses the same kit art,
-   tint and family silhouette as the encyclopedia card, but steps back through
-   the baby (slot 0) and sprite (slot 3) kits before the guardian (slot 5). */
+/* Full-size stage portrait for the comparison sheet, stepping from the baby
+   body up to the guardian so the three stages stay visibly different. */
 function apStagePortrait(family, stageIndex = 2) {
   const index = Math.max(0, Math.min(family.stages.length - 1, Number(stageIndex) || 0));
-  const slot = ANIMAL_PUFFLE_STAGE_SLOTS[Math.min(index, ANIMAL_PUFFLE_STAGE_SLOTS.length - 1)];
-  const art = apKitLook(family, slot);
   const stage = family.stages[index] || family.name;
   const label = index === 0 ? 'BABY' : index === 1 ? 'SPRITE' : 'GUARDIAN';
-  const silhouette = apSilhouetteSVG(family.id);
-  const trace = apSilhouetteSVG(family.id, 'ap-portrait-trace');
-  const face = index === family.stages.length - 1 ? apFaceMarkSVG(family) : '';
-  return `<span class="ap-portrait ap-stage-portrait" role="img" aria-label="${label} portrait: ${apEsc(stage)}" data-ap-stage="${label.toLowerCase()}" data-ap-silhouette="${silhouette ? family.id : 'kit'}" data-ap-kit="${art.kit}"${face ? ` data-ap-face="${family.id}"` : ''} style="--ap-src:url('${art.src}');${art.tint}">${silhouette}<span class="ap-portrait-art" aria-hidden="true"></span>${face}${trace}<span class="ap-portrait-tag" aria-hidden="true">${label}</span></span>`;
+  return `<span class="ap-portrait ap-stage-portrait" role="img" aria-label="${label} portrait: ${apEsc(stage)}" data-ap-stage="${label.toLowerCase()}" data-ap-silhouette="${family.id}" data-ap-art="puffle">${apPuffleArtSVG(family, index)}<span class="ap-portrait-tag" aria-hidden="true">${label}</span></span>`;
 }
 
-/* Stage rows use the same kit art in place of emoji orbs, with the family
-   silhouette behind it so baby and sprite already follow the guardian outline. */
+/* Stage rows use the same puffle art in place of emoji orbs, so baby and sprite
+   already wear the family shape at the smaller size. */
 function apStageMedallion(family, slot) {
-  const art = apKitLook(family, slot);
-  const silhouette = apSilhouetteSVG(family.id, 'ap-orb-sil');
-  return `<span class="ap-orb-slot">${silhouette}<span class="ap-orb ap-orb-art" aria-hidden="true" style="--ap-src:url('${art.src}');${art.tint}"></span></span>`;
+  const index = Math.max(0, ANIMAL_PUFFLE_STAGE_SLOTS.indexOf(String(slot)));
+  return `<span class="ap-orb-slot">${apPuffleArtSVG(family, Math.min(index, family.stages.length - 1))}</span>`;
 }
 
 /* The encyclopedia page: one aura-tinted card per family, with the full
