@@ -272,7 +272,12 @@ if [ "$RUN_SMOKE" = 1 ]; then
         break
       fi
       if grep -qE 'Cannot reach the WebView|TimeoutError|timed out|ConnectionError|socket closed|ConnectionReset' "$SIZE_LOG"; then
+        # The retry overwrites the shared log, so keep the failed attempt's copy:
+        # without it a stall cannot be traced to the call that timed out.
+        cp "$SIZE_LOG" "$SHOT_DIR/smoke-$size-attempt$attempt.log" 2>/dev/null || true
         echo "    devtools channel stalled (attempt $attempt); restarting the app"
+        grep -E 'Traceback|Error|timed out|Cannot reach|line [0-9]+, in' "$SIZE_LOG" \
+          | tail -4 | sed 's/^/      /' || true
         adb_dev shell am force-stop com.spritehollow.game >/dev/null 2>&1 || true
         adb_dev shell am start -n com.spritehollow.game/.MainActivity >/dev/null
         sleep 8
