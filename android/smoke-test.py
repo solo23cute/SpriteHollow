@@ -66,10 +66,28 @@ HOME_JS = (
     # card is taller than the slack at 320x720, so the first-run screen cannot
     # keep the dock clear of the tab bar. The rule is graded on a settled Hollow
     # and reported as 'first-run' (not graded) while the card is up.
-    " const firstRun=!!document.querySelector('[data-flight-card] .flight-card');"
+    " const flight=document.querySelector('[data-flight-card] .flight-card');"
+    " const firstRun=!!flight;"
+    " const cb=flight?flight.getBoundingClientRect():null;"
+    " const dockBox=dockEl?dockEl.getBoundingClientRect():null;"
+    " const tabBox=tabEl?tabEl.getBoundingClientRect():null;"
+    # The weaker first-run rules below. The card may push content below the fold,
+    # but it must stay fully on screen and above the fixed bar, the dock must
+    # still be scrollable clear of that bar, and the dock's own overhang must
+    # account for the overflow: nothing else may hang below the fold. Measured at
+    # 320x720 with a dock, the dock hangs 181px past the bar and the screen
+    # overflows by 211px; at 411x866 it is 41px against 71px. Both keep 40px for
+    # rounding and small spacing changes. In landscape the bar is a left rail, so
+    # only the horizontal and card rules apply there.
+    " const portrait=innerWidth<=innerHeight;"
+    " const overflow=s?s.scrollHeight-s.clientHeight:0;"
     " return {screen:sb, dock:db, tabbar:tb, everyoneHome, noHScroll:NOH(),"
-    " dockFits:INSIDE(db) && db.x>=8, firstRun,"
+    " dockFits:INSIDE(db) && db.x>=8, firstRun, overflow,"
     " dockRule:firstRun?'first-run':'graded',"
+    " cardInside:!cb || (cb.left>=-0.5 && cb.right<=innerWidth+0.5 && cb.top>=-0.5 && cb.bottom<=innerHeight+0.5),"
+    " cardAboveBar:!portrait || !cb || !tabBox || cb.bottom<=tabBox.top+0.5,"
+    " dockReachable:!portrait || !(s && dockBox && tabBox) || s.scrollHeight>=s.clientHeight+(dockBox.bottom-tabBox.top)-2,"
+    " overflowOk:!portrait || overflow<=(dockBox && tabBox ? Math.max(0, dockBox.bottom-tabBox.top) : 0)+40,"
     # A settled Hollow must keep its care dock clear of the tab bar in portrait;
     # scrollHeight includes the screen's bottom padding, so compare the two
     # visible edges.
@@ -1714,6 +1732,21 @@ def verdict(name, data, width=None):
                       '(First Flight card on screen)')
             else:
                 bad.append('screen taller than the viewport')
+        if data.get('firstRun'):
+            # Weaker rules that do hold with the card up, so a first-run Hollow
+            # is not entirely ungraded: the card itself cannot be clipped or run
+            # under the fixed bar, the dock it pushes down must still scroll
+            # clear of that bar, and only the card and the dock may add height
+            # below the fold.
+            if not data.get('cardInside'):
+                bad.append('First Flight card clipped by the viewport')
+            if not data.get('cardAboveBar'):
+                bad.append('First Flight card runs under the tab bar')
+            if not data.get('dockReachable'):
+                bad.append('care dock cannot be scrolled clear of the tab bar')
+            if not data.get('overflowOk'):
+                bad.append('home overflows beyond the dock\'s own overhang '
+                           '(%spx)' % data.get('overflow'))
         if not data.get('tabbarCentred'):
             bad.append('tab bar off centre')
     elif name == 'nest':
