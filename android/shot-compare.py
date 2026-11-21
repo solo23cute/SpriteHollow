@@ -32,13 +32,6 @@ NAME_RE = re.compile(r'-([a-z0-9-]+?)-(\d+x\d+)\.png$', re.I)
 THUMB_WIDTH = 240
 PIXEL_DELTA = 24
 
-# hybridframes builds its cards in a host parked off-screen (left:-10000px) and
-# grades computed styles, so its capture is whatever screen the app happens to be
-# showing -- in practice the boot overlay, whose paint lands differently on every
-# run. There is no layout in that frame for the pixel gate to compare, so it is
-# skipped by name and said out loud; every on-screen capture is still gated.
-OFFSCREEN_CAPTURES = {'hybridframes'}
-
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Sprite Hollow %(before)s vs %(after)s</title>
@@ -167,13 +160,9 @@ def main():
     articles = {}
     changes = []
     ignored = 0
-    offscreen = set()
     counts = {'changed': 0, 'added': 0, 'removed': 0, 'same': 0}
     for key in sorted(set(before) | set(after)):
         size, screen = key
-        if screen in OFFSCREEN_CAPTURES:
-            offscreen.add(screen)
-            continue
         percent = None
         parts = []
         if key not in before:
@@ -243,10 +232,6 @@ def main():
           % (out, counts['changed'] + counts['same'], counts['changed'], counts['added'],
              counts['removed'], peak, os.path.getsize(out) // 1024,
              ', %d live region%s ignored' % (ignored, '' if ignored == 1 else 's') if ignored else ''))
-    if offscreen:
-        print('not gated (probe renders off-screen): %s'
-              % ', '.join(sorted(offscreen)))
-
     limit = options.get('fail-over')
     if limit in (None, ''):
         return 0

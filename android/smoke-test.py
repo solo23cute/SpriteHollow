@@ -1357,6 +1357,12 @@ SCREENS = {
     'badges': ('collection', '.sprite-card', BADGES_JS, ('pill',)),
     'surprise': ('hollow', '.care-btn', SURPRISE_JS, ('pill',)),
 }
+# hybridframes grades computed styles inside a card host parked off-screen, so
+# the frame on screen is never the thing under test. It takes no capture at all:
+# a shot there would only be whatever overlay happened to be up, which is
+# exactly what a pixel gate cannot compare.
+NO_CAPTURE = {'hybridframes'}
+
 ORDER = ['home', 'nest', 'roster', 'foods', 'studio', 'collection', 'badges', 'wikijump', 'guardiangrid', 'wheel',
          'eternalharmony', 'fusioncards', 'astral', 'astralcovers', 'omni', 'seasoncard', 'seasonmods', 'seasonoff',
          'seasonmix', 'seasonpuffle', 'seasonwear', 'surprise', 'savedlook', 'hybridframes', 'boot']
@@ -2760,7 +2766,10 @@ def main():
         if name == 'home':
             masks['home|%dx%d' % (args.width, args.height)] = c.eval(
                 MASK_JS.replace('__EXTRA__', "'[data-stage]'"))
-        if not args.no_shots and shot is None:
+        if name in NO_CAPTURE:
+            # Nothing on screen belongs to this probe, so it leaves no capture.
+            shot = None
+        elif not args.no_shots and shot is None:
             path = '%s-%s-%dx%d.png' % (args.shots, name, args.width, args.height)
             shot = c.shot(path)
         print('%-10s %s%s' % (name, json.dumps(data), ' (%d bytes)' % shot if shot else ''))
