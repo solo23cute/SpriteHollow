@@ -442,7 +442,7 @@ FUSION_JS = (
     "   textClipped:textClipped.length,"
     "   textOutside:textOutside.length,"
     "   textSample:textClipped.slice(0,3).map(e=>(e.textContent||'').trim().slice(0,26)),"
-    "   art:sec.querySelectorAll('.spt-fusion-card .ap-portrait-art').length,"
+    "   art:sec.querySelectorAll('.spt-fusion-card .ap-puffle-art').length,"
     "   sheets:document.querySelectorAll('.sheet').length, noHScroll:NOH()}; })()"
 )
 
@@ -470,7 +470,7 @@ GUARDIAN_GRID_JS = (
     "   textNodes:text.length, clipped:clipped.length,"
     "   clippedSample:clipped.slice(0,3).map(e=>(e.textContent||'').trim().slice(0,26)),"
     "   outside:outside.length,"
-    "   medals:sec.querySelectorAll('.ap-orb-slot .ap-orb-sil').length,"
+    "   medals:sec.querySelectorAll('.ap-orb-slot .ap-puffle-art').length,"
     "   sheets:document.querySelectorAll('.sheet').length, noHScroll:NOH()}; })()"
 )
 
