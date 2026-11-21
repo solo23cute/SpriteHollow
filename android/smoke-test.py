@@ -594,7 +594,8 @@ SUMMON_FLOW_JS = r"""
 # The summon probes draw random sprites (and a reveal card when the random pull
 # is rare), so two captures of the same build never match. Pin Math.random to a
 # fixed PRNG for the probe body and restore it afterwards: the screenshot then
-# shows the same pull in every release, which is what the compare gate needs.
+# shows the same pull in every capture, so these screens are gated for drift like
+# any other and shot-compare.py needs no exemption list.
 PIN_RANDOM_JS = (
     "(() => {"
     " if (Math.__shRealRandom) return 'already-pinned';"
