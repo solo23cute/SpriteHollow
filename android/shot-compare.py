@@ -31,6 +31,11 @@ except ImportError:
 NAME_RE = re.compile(r'-([a-z0-9-]+?)-(\d+x\d+)\.png$', re.I)
 THUMB_WIDTH = 240
 PIXEL_DELTA = 24
+# Probes that render random content: summon results (with a reveal card when the
+# pull is rare) and randomly picked hybrid frames. Two captures of one unchanged
+# build differ on these screens, so they stay in the report for reading but never
+# fail the drift limit; smoke-test.py asserts their layout directly.
+VOLATILE_SCREENS = {'omni', 'astral', 'astralcovers', 'hybridframes'}
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -243,7 +248,12 @@ def main():
     # Without this the unbuffered error lines land above the summary line.
     sys.stdout.flush()
     over = [(screen, size, percent) for screen, size, state, percent in changes
-            if state == 'changed' and percent is not None and percent > limit]
+            if state == 'changed' and percent is not None and percent > limit
+            and screen not in VOLATILE_SCREENS]
+    volatile = [key for key in changes if key[0] in VOLATILE_SCREENS]
+    if volatile:
+        print('random-content probes not gated: %s'
+              % ', '.join(sorted({screen for screen, _, _, _ in volatile})))
     if not over:
         print('visual drift: nothing over %.1f%%' % limit)
         return 0

@@ -161,29 +161,6 @@ function sptTierStyle(tier) {
   return styles[tier.id] || { name: tier.id, icon: '⚪', color: '#C9CDD2', glow: 'rgba(201,205,210,.5)' };
 }
 
-/* Every element wears a different shipped kit instead of the same shell/round
-   body. The tier still steps the kit slot up, so a legendary guardian wears a
-   richer frame than a common hatchling, but Nature, Fire, Ice and the rest no
-   longer share one round silhouette. */
-const SPRITE_PUFFLE_TURTLE_KITS = {
-  nature: 'leaf', fire: 'dragon', ice: 'snow', water: 'fin',
-  earth: 'horn', lightning: 'spike', dark: 'crystal', light: 'feather',
-};
-/* The two fusion guardians combine every bloodline, so they get their own kits
-   rather than borrowing one element's body for both cards. */
-const SPRITE_PUFFLE_TURTLE_FUSION_KITS = {
-  eternalharmony: 'shell', omniverse: 'glow',
-};
-/* CSS hue-rotate is an offset, and the kit is drawn at roughly 210 degrees, so
-   each entry is the rotation from blue to that element's hue. */
-const SPRITE_PUFFLE_TURTLE_HUES = {
-  nature: 265, fire: 170, ice: 340, water: 10,
-  earth: 185, lightning: 208, dark: 75, light: 195,
-  /* The fusions are not element lines, so they get their own gold and violet
-     tints instead of falling back to the neutral blue kit. */
-  eternalharmony: 42, omniverse: 282,
-};
-
 /* Turtle portraits are the same round, furry puffle body the game draws, with a
    shell plate over the belly, flippers at the sides and tier regalia on top; the
    turtle reads from the shell, not from a different creature shape. */
@@ -295,7 +272,7 @@ function wikiSpritePuffleTurtlesMarkup() {
       <span class="ap-effect">Mythic form</span>
     </article>`).join('');
   const fusionCards = fusions.map((fusion, index) => `<article class="ap-card spt-fusion-card" data-spt-fusion="${fusion.id}" style="--ap-aura:${index ? '#8FE8FF' : '#FFD166'};--ap-glow:${index ? 'rgba(143,232,255,.45)' : 'rgba(255,209,102,.45)'}">
-      <div class="ap-card-head">${sptPortrait(fusion, { slot: '5' }, fusion.name, SPRITE_PUFFLE_TURTLE_FUSION_KITS[fusion.id])}<span class="ap-family"><b>${fusion.icon} ${sptEsc(fusion.name)}</b><small>${sptEsc(fusion.tier)} · ${sptEsc(fusion.shell)}</small></span></div>
+      <div class="ap-card-head">${sptPortrait(fusion, { slot: '5' }, fusion.name)}<span class="ap-family"><b>${fusion.icon} ${sptEsc(fusion.name)}</b><small>${sptEsc(fusion.tier)} · ${sptEsc(fusion.shell)}</small></span></div>
       <div class="family-chip-row">${lines.map((line) => `<span class="chip">${line.icon} ${sptEsc(line.name)}</span>`).join('')}</div>
       ${fusion.id === 'eternalharmony' ? `<div class="family-chip-row"><span class="chip">🔐 Secret · collect all ${lines.length} turtle lines</span><span class="chip">🧬 Worldshell</span><span class="chip">🏛️ Worldshell Titan</span></div>` : ''}
       <p class="ap-note">${sptEsc(fusion.note)}</p>

@@ -79,8 +79,9 @@
 <p class="cs-note">Portraits use the game’s own round puffle body, tinted to each family’s hue with that family’s animal shape around it. Mythic starts the high-rarity block beside Secret and Ultra Secret.</p>
 <script src="src/lumi-assets.js"></script>
 <!-- The portraits are drawn by the game's own sprite renderer, so the harness
-     loads the boot bundle rather than trying to satisfy its colour helpers
-     one script at a time. -->
+     loads the shipped bundle and stops it before it boots: every colour helper
+     and data table is present, but no app screen or state is started. -->
+<script>window.__SH_SKIP_BOOT = true;</script>
 <script src="src/boot/core.min.js"></script>
 <script>
   const styleFor = (tier) => (typeof RARITY_TIER_STYLES !== 'undefined' && RARITY_TIER_STYLES[tier]) || {

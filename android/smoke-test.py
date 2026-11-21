@@ -590,6 +590,30 @@ SUMMON_FLOW_JS = r"""
 })())()
 """
 
+# The summon probes draw random sprites (and a reveal card when the random pull
+# is rare), so two captures of the same build never match. Pin Math.random to a
+# fixed PRNG for the probe body and restore it afterwards: the screenshot then
+# shows the same pull in every release, which is what the compare gate needs.
+PIN_RANDOM_JS = (
+    "(() => {"
+    " if (Math.__shRealRandom) return 'already-pinned';"
+    " Math.__shRealRandom = Math.random; let t = 0x5EED1234 >>> 0;"
+    " Math.random = () => {"
+    "  t = (t + 0x6D2B79F5) >>> 0;"
+    "  let r = Math.imul(t ^ (t >>> 15), 1 | t);"
+    "  r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);"
+    "  return ((r ^ (r >>> 14)) >>> 0) / 4294967296;"
+    " };"
+    " return 'pinned';"
+    " })()"
+)
+RESTORE_RANDOM_JS = (
+    "(() => {"
+    " if (!Math.__shRealRandom) return 'not-pinned';"
+    " Math.random = Math.__shRealRandom; delete Math.__shRealRandom; return 'restored';"
+    " })()"
+)
+
 SUMMON_CLEAR_JS = (
     "(() => {"
     " const snap=window.__shSummon;"
@@ -2587,7 +2611,11 @@ def main():
         elif name in ('astral', 'astralcovers', 'omni'):
             # Behaviour, not layout: the 50x cover flow and the 100x Omni gate
             # must skip on one tap, lay out every card, and restore the save.
-            data = c.eval(summon_flow_js(name), timeout=180)
+            print('%-10s random: %s' % (name, c.eval(PIN_RANDOM_JS)))
+            try:
+                data = c.eval(summon_flow_js(name), timeout=180)
+            finally:
+                c.eval(RESTORE_RANDOM_JS)
         elif name == 'seasoncard':
             # Behaviour, not layout: the detail card's button has to land in the
             # wardrobe on the worn collection. The clear pass puts the look back.
@@ -2628,7 +2656,11 @@ def main():
         elif name == 'hybridframes':
             # Build screen and toon hybrid cards from the live card helpers and
             # verify the split rail and fluff halo in summon and home layouts.
-            data = c.eval(HYBRID_FRAME_JS, timeout=60)
+            print('%-10s random: %s' % (name, c.eval(PIN_RANDOM_JS)))
+            try:
+                data = c.eval(HYBRID_FRAME_JS, timeout=60)
+            finally:
+                c.eval(RESTORE_RANDOM_JS)
         elif name in ('seasonmods', 'seasonoff', 'seasonmix', 'seasonpuffle'):
             # Behaviour, not layout: read both screens' printed modifiers and
             # their live state for the current, off-season, mixed and Puffle-only states.

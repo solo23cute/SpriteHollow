@@ -623,4 +623,6 @@ async function boot() {
   else enterApp();
 }
 
-boot();
+/* Pages that load the bundle only for its renderers (the art contact-sheet
+   harness) set this flag so the app itself never boots. */
+if (!window.__SH_SKIP_BOOT) boot();

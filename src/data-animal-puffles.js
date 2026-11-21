@@ -128,42 +128,14 @@ const ANIMAL_PUFFLE_FAMILIES = [
 
 const ANIMAL_PUFFLE_STAGE_COUNT = ANIMAL_PUFFLE_FAMILIES.reduce((total, family) => total + family.stages.length, 0);
 
-/* Portrait art is drawn on the game's own round puffle body, tinted to each
-   family's hue with that family's animal shape added around it. This map keeps
-   the palette and silhouette profile each family was catalogued with; the kits
-   themselves no longer supply the portraits. */
-const ANIMAL_PUFFLE_KITS = {
-  /* The fur kit used to carry Fox, Bear, Lion and Cosmic Kitsune, so four
-     guardians read as the same shaggy round puff. Fox keeps the fur silhouette;
-     Bear moves to the stocky round kit, Lion to the maned feather kit, and
-     Cosmic Kitsune to the haloed glow kit. The remaining five-family clusters
-     are spread too: Void Lynx takes the unused robot kit, Leviathan the shell,
-     Moon Dragon and Eternal Wolf the glow, and Robin the feather. Every kit now
-     carries at most four families, and the fur kit only Fox. */
-  bunny: 'snow', squirrel: 'leaf', duck: 'round', hedgehog: 'spike', robin: 'feather',
-  marshmallow: 'snow', cloudsheep: 'fur', jellybean: 'flower', squishy: 'fur', squishygummies: 'glow',
-  cinderfox: 'feather', geodebear: 'spike', nebulaowl: 'feather',
-  fox: 'fur', deer: 'horn', otter: 'fin', owl: 'leaf', beaver: 'round',
-  wolf: 'snow', bear: 'round', butterfly: 'flower', bee: 'flower', tiger: 'spike', panther: 'crystal',
-  axolotl: 'fin', turtle: 'shell', dolphin: 'fin', peacock: 'flower', raven: 'spike', snowleopard: 'snow',
-  starcat: 'glow', lion: 'feather', swan: 'crystal', phoenix: 'dragon', unicorn: 'horn', dragonpup: 'dragon',
-  griffin: 'feather', kirin: 'horn', leviathan: 'shell', roc: 'spike', moondragon: 'glow',
-  cosmickitsune: 'glow', voidlynx: 'robot', genesisstag: 'leaf', heartlightbunny: 'flower', creatordragon: 'dragon',
-  prismchimera: 'crystal', eternalwolf: 'glow', worldphoenix: 'feather', crowngriffin: 'crystal', spriteprime: 'dragon',
-};
-const ANIMAL_PUFFLE_KIT_NAMES = ['crystal', 'dragon', 'feather', 'fin', 'flower', 'fur', 'glow', 'horn', 'leaf', 'robot', 'round', 'shell', 'snow', 'spike'];
-/* Kit variant per evolution stage: plain starter, adventuring mid kit, and the
-   guardian set the card portrait is cut from. */
-const ANIMAL_PUFFLE_STAGE_SLOTS = ['0', '3', '5'];
 const ANIMAL_PUFFLE_TIER_STEP = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5, secret: 5, ultra_secret: 5 };
+/* Medallions for the baby, sprite and guardian rows, in the order the gallery
+   lists them. */
+const ANIMAL_PUFFLE_STAGE_SLOTS = ['0', '3', '5'];
 
-/* Every kit sheet is drawn in the same neutral blue, so the portraits are
-   tinted per family. The golden angle keeps neighbouring families far apart in
-   hue, including the families that still share a kit after the spread. */
-/* Griffin and Thunder Roc are both mythic birds; the Griffin wears the feather
-   kit on a wide tufted body while the Roc keeps the spike kit, and both get
-   fixed hues (gold vs storm blue) so the two portraits never read as
-   recolours of one family. */
+/* Portraits are tinted to each family's own hue; the golden angle keeps
+   neighbouring families far apart, and a few pairs with similar silhouettes
+   get fixed hues so they never read as recolours of one family. */
 const ANIMAL_PUFFLE_HUE_OVERRIDES = {
   griffin: 42, roc: 205,
   marshmallow: 24, cloudsheep: 205, jellybean: 96, squishy: 188, squishygummies: 316,
@@ -172,26 +144,15 @@ const ANIMAL_PUFFLE_HUE_OVERRIDES = {
      Bunny, Wolf and Snow Leopard from reading as three washes of the same blue. */
   bunny: 328, wolf: 212, snowleopard: 174,
 };
-/* Snow needs more saturation than the other sheets to carry those hues; its
-   near-white fur otherwise swallows the tint at card size. Keep this in step
-   with the filter below so the three portraits stay clearly separated. */
-const ANIMAL_PUFFLE_KIT_TINTS = {
-  snow: { sat: 3.2, bright: 1.0 },
-};
 const ANIMAL_PUFFLE_HUES = new Map(ANIMAL_PUFFLE_FAMILIES.map((family, index) => [family.id,
   ANIMAL_PUFFLE_HUE_OVERRIDES[family.id] ?? Math.round((index * 137.508) % 360)]));
 
-/* The fourteen kit sheets are shared by up to four families each after the
-   spread, so the portrait art alone could still repeat a guardian in a different
-   hue. Every one of the fifty-one families carries an outline profile instead:
-   body class, fur, ears, crest, wings and tail are drawn behind the kit portrait,
-   giving every guardian its own silhouette without a new bitmap. Profiles never
-   repeat inside one kit.
-   Each portrait also gets a round puffball rim and a traced copy of the profile
-   over the shared art, so the family shape stays legible at card size. */
+/* Every one of the fifty-one families carries an outline profile: body class,
+   fur, ears, crest, wings and tail, drawn behind and around the puffle body so
+   every guardian has its own silhouette. The painted portrait and the outline
+   trace read this same profile. */
 const ANIMAL_PUFFLE_SILHOUETTES = {
-  /* Mammal profiles: the old fur kit was split across fur, round, feather and
-     glow, so this group no longer shares one portrait body. */
+  /* Mammal profiles: fur, ears and tail carry the family. */
   bunny: { body: 'tall', fur: 'tufts', ears: 'long', tail: 'puff' },
   marshmallow: { body: 'round', fur: 'fluffy', ears: 'round', tail: 'puff' },
   cloudsheep: { body: 'round', fur: 'fluffy', ears: 'round', tail: 'puff' },
@@ -272,35 +233,6 @@ Object.values(ANIMAL_PUFFLE_SILHOUETTES).forEach((profile) => { profile.body = '
    Kitsune's blaze and whisker diamonds, Void Lynx's bandit mask and rift,
    Heartlight Bunny's heart blaze and blush, Eternal Wolf's brow streaks and
    comet trail, and Sprite Prime's prismatic crown and orbit. */
-const ANIMAL_PUFFLE_FACE_MARKINGS = {
-  starcat: `
-    <path d="M64 35l2.8 7.2 7.7.6-5.9 5 1.8 7.5-6.4-4-6.4 4 1.8-7.5-5.9-5 7.7-.6Z" fill="#ffe08a" stroke="#7a4a1b" stroke-width="1.1"/>
-    <path d="M43 79l1.4 3.2 3.4.3-2.6 2.2.8 3.3-3-1.8-3 1.8.8-3.3-2.6-2.2 3.4-.3ZM85 79l1.4 3.2 3.4.3-2.6 2.2.8 3.3-3-1.8-3 1.8.8-3.3-2.6-2.2 3.4-.3Z" fill="#fff3c4" opacity=".95"/>
-    <g stroke="#fff3c4" stroke-width="2" stroke-linecap="round" opacity=".85"><path d="M29 74l12 3M28 82l12 1M99 74l-12 3M100 82l-12 1"/></g>`,
-  cosmickitsune: `
-    <path d="M64 34c-5 8-7 17-4 24h8c3-7 1-16-4-24Z" fill="#fff3e0" opacity=".94"/>
-    <path d="M37 78l7-4 7 4-7 4ZM91 78l-7-4-7 4 7 4Z" fill="#ff9ec7" stroke="#9d174d" stroke-width=".9"/>
-    <g stroke="#ffb3d1" stroke-width="2" stroke-linecap="round" opacity=".9"><path d="M27 71l14 3M26 78l15 1M101 71l-14 3M102 78l-15 1"/></g>`,
-  voidlynx: `
-    <path d="M34 49c8-4 17-4 24 0l-4 9c-6-3-13-4-20-2Z" fill="#160f2b" opacity=".82"/>
-    <path d="M94 49c-8-4-17-4-24 0l4 9c6-3 13-4 20-2Z" fill="#160f2b" opacity=".82"/>
-    <path d="M64 35l3 9 9 2-9 3-3 9-3-9-9-3 9-2Z" fill="#b18cff" stroke="#4a2a7a" stroke-width="1"/>
-    <g stroke="#d9c8f0" stroke-width="2" stroke-linecap="round" opacity=".85"><path d="M31 73l-9-4M31 80l-10 2M97 73l9-4M97 80l10 2"/></g>`,
-  heartlightbunny: `
-    <path d="M64 35c-4-6-13-3-13 4 0 7 13 15 13 15s13-8 13-15c0-7-9-10-13-4Z" fill="#ff9ec7" stroke="#9d174d" stroke-width="1.1"/>
-    <path d="M63 42c-2-3-6-1-6 2 0 3 6 7 6 7s6-4 6-7c0-3-4-5-6-2Z" fill="#fff3e0" opacity=".9"/>
-    <ellipse cx="39" cy="81" rx="7" ry="3.2" fill="#ff9ec7" opacity=".38"/><ellipse cx="89" cy="81" rx="7" ry="3.2" fill="#ff9ec7" opacity=".38"/>
-    <path d="M42 75l2 3 3.4.4-2.5 2.2.7 3.3-3.6-2-3.6 2 .7-3.3-2.5-2.2 3.4-.4ZM86 75l2 3 3.4.4-2.5 2.2.7 3.3-3.6-2-3.6 2 .7-3.3-2.5-2.2 3.4-.4Z" fill="#ffd6e8"/>`,
-  eternalwolf: `
-    <path d="M64 34l2.4 6.2 6.6.5-5.1 4.3 1.6 6.5-5.5-3.5-5.5 3.5 1.6-6.5-5.1-4.3 6.6-.5Z" fill="#bde9ff" stroke="#2b5f7a" stroke-width="1"/>
-    <g stroke="#e8f4ff" stroke-width="2.8" stroke-linecap="round" opacity=".9"><path d="M42 55l13-4M86 55l-13-4"/></g>
-    <path d="M34 76c6 3 10 3 15 0M34 83c5 3 9 3 14 1M94 76c-6 3-10 3-15 0M94 83c-5 3-9 3-14 1" fill="none" stroke="#d6f2ff" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>`,
-  spriteprime: `
-    <path d="M64 32l5 8 10-2-5 9 8 7-10 1-3 10-5-8-5 8-3-10-10-1 8-7-5-9 10 2Z" fill="#8fe8ff" stroke="#2e5c8c" stroke-width="1"/>
-    <path d="M64 40l2.6 6.4 6.4 2.6-6.4 2.6L64 58l-2.6-6.4L55 49l6.4-2.6Z" fill="#fff8e2"/>
-    <g stroke-width="2.4" stroke-linecap="round" opacity=".95"><path d="M34 73l13 2" stroke="#ffd166"/><path d="M34 79l13 1" stroke="#8fe8ff"/><path d="M34 85l12 0" stroke="#ff9ec7"/><path d="M94 73l-13 2" stroke="#ffd166"/><path d="M94 79l-13 1" stroke="#8fe8ff"/><path d="M94 85l-12 0" stroke="#ff9ec7"/></g>`,
-};
-
 /* The outline is drawn in a 64-unit box that the portrait maps onto the puffle
    body, so the ears, crest, wings and tail sit around the body at the same
    scale. Everything inherits currentColor, which the CSS sets to the aura. */
