@@ -166,30 +166,19 @@ function sptTierStyle(tier) {
    turtle reads from the shell, not from a different creature shape. */
 const SPRITE_PUFFLE_TURTLE_FALLBACK_PALETTE = { primary: '#DCE9F7', secondary: '#8FB6D9', shell: '#4F7FA8', glow: '#BFE3FF' };
 
-function sptMix(a, b, t) {
-  const parse = (hex) => {
-    const value = String(hex || '').replace('#', '');
-    const full = value.length === 3 ? value.split('').map((c) => c + c).join('') : value.padEnd(6, '0').slice(0, 6);
-    return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) || 0);
-  };
-  const from = parse(a);
-  const to = parse(b);
-  return `#${from.map((v, i) => Math.round(v + (to[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
-}
-
-function sptPuffleSprite(line, tier, label) {
+function sptPuffleArtSVG(line, tier, label) {
   const palette = line.palette || SPRITE_PUFFLE_TURTLE_FALLBACK_PALETTE;
   const slot = Number(tier.slot) || 0;
-  return {
+  const sprite = {
     id: `spt-${line.id}-${tier.id}`,
     element: 'bloom',
     palette: 'custom',
     custom: {
       body: palette.primary,
-      light: sptMix(palette.primary, '#ffffff', 0.45),
+      light: mix(palette.primary, '#ffffff', 0.45),
       deep: palette.shell,
       accent: palette.glow,
-      belly: sptMix(palette.primary, palette.secondary, 0.28),
+      belly: mix(palette.primary, palette.secondary, 0.28),
     },
     breed: 'basic_sprite',
     stage: slot >= 4 ? 'elder' : slot >= 2 ? 'sprite' : 'baby',
@@ -197,36 +186,21 @@ function sptPuffleSprite(line, tier, label) {
     fur: slot >= 3 ? 'shaggy' : 'tufty',
     name: label,
   };
-}
-
-function sptPuffleArtSVG(line, tier, label) {
-  const palette = line.palette || SPRITE_PUFFLE_TURTLE_FALLBACK_PALETTE;
-  const slot = Number(tier.slot) || 0;
-  const sprite = sptPuffleSprite(line, tier, label);
-  const art = typeof spriteSVG === 'function'
-    ? spriteSVG(sprite, { still: true, expr: 'happy', vectorOnly: true })
-    : '';
-  if (!art) return '';
-  const inner = art.slice(art.indexOf('>') + 1, art.lastIndexOf('</svg>'));
   const flippers = '<ellipse cx="13" cy="45" rx="6" ry="9" transform="rotate(-18 13 45)"/><ellipse cx="51" cy="45" rx="6" ry="9" transform="rotate(18 51 45)"/>';
-  const plate = sptMix(palette.shell, palette.primary, 0.32);
+  const plate = mix(palette.shell, palette.primary, 0.32);
   const seams = '<g fill="none" stroke="' + palette.shell + '" stroke-width=".65" opacity=".5"><path d="M32 43v14"/><path d="M24 46l-1.2 8"/><path d="M40 46l1.2 8"/><path d="M21 50h22"/></g>';
   const crystals = slot >= 2 ? `<path d="M21 49l2.6-5 2.6 5-2.6 3Z" fill="${palette.glow}" stroke="${palette.shell}" stroke-width=".6"/><path d="M37.8 49l2.6-5 2.6 5-2.6 3Z" fill="${palette.glow}" stroke="${palette.shell}" stroke-width=".6"/>` : '';
   const runes = slot >= 3 ? `<g fill="${palette.glow}" opacity=".9"><circle cx="24" cy="55" r="1.2"/><circle cx="32" cy="56.8" r="1.2"/><circle cx="40" cy="55" r="1.2"/></g>` : '';
-  const crown = slot >= 4 ? `<path d="M26 14l2.4 4.6 3.6-6 3.6 6 2.4-4.6 1.2 7H24.8Z" fill="${sptMix(palette.glow, '#ffffff', 0.3)}" stroke="${palette.shell}" stroke-width=".7" stroke-linejoin="round"/>` : '';
-  return `<svg class="ap-puffle-art" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      <g transform="translate(60 55) scale(.78) translate(-60 -62)">
-        <g transform="translate(60 61) scale(1.95) translate(-32 -37)" fill="${palette.primary}" stroke="${palette.shell}" stroke-width=".7" stroke-linejoin="round">${flippers}</g>
-        ${inner}
-        <g transform="translate(60 61) scale(1.95) translate(-32 -37)">
+  const crown = slot >= 4 ? `<path d="M26 14l2.4 4.6 3.6-6 3.6 6 2.4-4.6 1.2 7H24.8Z" fill="${mix(palette.glow, '#ffffff', 0.3)}" stroke="${palette.shell}" stroke-width=".7" stroke-linejoin="round"/>` : '';
+  const flippersGroup = `<g transform="translate(60 61) scale(1.95) translate(-32 -37)" fill="${palette.primary}" stroke="${palette.shell}" stroke-width=".7" stroke-linejoin="round">${flippers}</g>`;
+  const shellGroup = `<g transform="translate(60 61) scale(1.95) translate(-32 -37)">
           ${crown}${crystals}
-          <ellipse cx="32" cy="50" rx="11" ry="7.6" fill="${palette.shell}" stroke="${sptMix(palette.shell, '#000000', 0.35)}" stroke-width=".8"/>
+          <ellipse cx="32" cy="50" rx="11" ry="7.6" fill="${palette.shell}" stroke="${mix(palette.shell, '#000000', 0.35)}" stroke-width=".8"/>
           <ellipse cx="32" cy="49.6" rx="7.6" ry="4.9" fill="${plate}"/>
           ${seams}
           <circle cx="32" cy="49.6" r="1.9" fill="${palette.glow}"/>${runes}
-        </g>
-      </g>
-    </svg>`;
+        </g>`;
+  return pufflePortraitMarkup(sprite, flippersGroup, shellGroup);
 }
 
 function sptPortrait(line, tier, label) {

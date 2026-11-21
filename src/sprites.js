@@ -4288,6 +4288,17 @@ function spriteMotionFor(sprite, expr) {
   return SPRITE_MOTION_BY_BREED[breed] || spriteMotionHash(breed);
 }
 
+/* The Animal Puffle and turtle guides paint the live sprite body into the same
+   120-unit portrait space, so both wrap spriteSVG's inner markup here instead
+   of each keeping a copy of the transforms and the svg envelope. */
+const PUFFLE_PORTRAIT_FRAME = 'translate(60 55) scale(.78) translate(-60 -62)';
+
+function pufflePortraitMarkup(sprite, behind = '', over = '') {
+  const art = spriteSVG(sprite, { still: true, expr: 'happy', vectorOnly: true });
+  const inner = art.slice(art.indexOf('>') + 1, art.lastIndexOf('</svg>'));
+  return `<svg class="ap-puffle-art" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><g transform="${PUFFLE_PORTRAIT_FRAME}">${behind}${inner}${over}</g></svg>`;
+}
+
 function spriteSVG(sprite, opts = {}) {
   /* Pets wearing a Lumi sheet skin animate straight from the pack's frame
      indices; everything else uses the flat 2D starlit vector art. */

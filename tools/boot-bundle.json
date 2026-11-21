@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-21T00:57:35.089697+00:00",
+  "generated_at": "2026-11-21T07:11:42.021431+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1019,9 +1019,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4260598,
-      "sha256": "cccaa9fcb061d8a60ddd2cfba680411204dc9667c7eae5337a62deb21aabfa8c",
-      "version": "cccaa9fcb0"
+      "bytes": 4258583,
+      "sha256": "40a2b20154ef668aee75504836049d07bf8af6b4a1b1f593d50608a2f87a64e0",
+      "version": "40a2b20154"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1128,7 +1128,7 @@
     "src/lumi-hi.js?v=1": "a36cfc741c23366e3eba6e6280e417f7cf266fe28408ce4b41f0cb04f59359c7",
     "src/lumi-assets.js?v=1": "fddbf9b461af1a6e42ec513d894967baaf23ec58f14c2170a130699c77a0982c",
     "src/sprite-sheet.js?v=2026.11.22": "47f9f043f3f97f5dc6fe2423cddefa2a6ba9b7989b303d3cc0c3e1d9a343605f",
-    "src/sprites.js?v=5.4.64": "b86d060a0afeee115f5b6649d6035195aa70467d9eae98f4b6d9957bb295f30e",
+    "src/sprites.js?v=5.4.64": "b34a88433392aaa1626f5659ec34dc92831e6a0ed9490e9936da846c8dc4fe03",
     "src/family-atlas.js?v=4.9.67": "d19cecd2eacbbaccf51af27feda4aad28b0414f28cb9d09bcd51b7c6a36ed684",
     "src/sprite-abilities.js?v=1.1.0": "c54fb19d6a7688622dc52d39aac7fdcc637c62e1c8daa38f7aebe88b960f5772",
     "src/sprite-data.js?v=4.9.67": "b4fa6c54bb55cd119d4777130ab5565f311a901aadac7bcb5e76e94918f9529f",
@@ -1264,9 +1264,9 @@
     "src/screens/gender.js?v=81": "22bc48d5e1ea84c954a4e13fd4e50358f98b0334e8859d487518a4a5b285171b",
     "src/screens/codex.js?v=4.8.12": "c9110014c959a99dea1bbb21fb554b4afeb8ccc52afab6c8702313bb12954934",
     "src/screens/biomes.js?v=4.8.1": "50051a6c1f28e171cd89e0aa30a046a3b903acbc619c9e437beab6a0cefda7dd",
-    "src/data-animal-puffles.js?v=21": "c83306425eb602f82aebfd5bef7d2957ee1141b230e1772f75d98001b29092d8",
+    "src/data-animal-puffles.js?v=21": "cafb17ff82a8a03a2c46b339688bdf1f430f6f890fe6587f1d578a0045784c82",
     "src/data-fashion-sets.js?v=10": "510224d5e84d622c5462d0371262148f48d0ca8d848d8b33b467a88a1e9a37ad",
-    "src/data-sprite-puffle-turtles.js?v=11": "18d42d06c62ee0a9fb4319057a4885eb5fb3e3f78b15edcc09e8da4c6d8dc4d4",
+    "src/data-sprite-puffle-turtles.js?v=11": "4d5b5aab42005fe38c6f918a5c489b13d7aca8569dfd71990fe3e61a0b06e852",
     "src/eternal-harmony-card.js?v=4": "b7330a9b0e74bcdbe78025c2d58c63ce2b3902f91bf63fdebc52b2a41a674fd0",
     "src/screens/wardrobe.js?v=27": "5ad1ec7a6f57cf26234afd388d889ec5587d31786e5b505cbfcfa33e8a1d76f4",
     "src/screens/wiki.js?v=2026.11.32": "f2cec2bedc46e83339b0cf01673e4abbfb89ebcaf778b1d17ad0086391aa278f",

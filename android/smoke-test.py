@@ -15,6 +15,7 @@ and `adb` (found through ANDROID_SDK_ROOT or PATH). Exits 1 if a check fails.
 
 import argparse
 import base64
+import contextlib
 import json
 import os
 import socket
@@ -613,6 +614,17 @@ RESTORE_RANDOM_JS = (
     " Math.random = Math.__shRealRandom; delete Math.__shRealRandom; return 'restored';"
     " })()"
 )
+
+@contextlib.contextmanager
+def pinned_random(client, name):
+    """Pin Math.random while a probe renders, so the screen it leaves behind
+    is the same pull in every capture of the same build."""
+    print('%-10s random: %s' % (name, client.eval(PIN_RANDOM_JS)))
+    try:
+        yield
+    finally:
+        client.eval(RESTORE_RANDOM_JS)
+
 
 SUMMON_CLEAR_JS = (
     "(() => {"
@@ -2611,11 +2623,8 @@ def main():
         elif name in ('astral', 'astralcovers', 'omni'):
             # Behaviour, not layout: the 50x cover flow and the 100x Omni gate
             # must skip on one tap, lay out every card, and restore the save.
-            print('%-10s random: %s' % (name, c.eval(PIN_RANDOM_JS)))
-            try:
+            with pinned_random(c, name):
                 data = c.eval(summon_flow_js(name), timeout=180)
-            finally:
-                c.eval(RESTORE_RANDOM_JS)
         elif name == 'seasoncard':
             # Behaviour, not layout: the detail card's button has to land in the
             # wardrobe on the worn collection. The clear pass puts the look back.
@@ -2656,11 +2665,8 @@ def main():
         elif name == 'hybridframes':
             # Build screen and toon hybrid cards from the live card helpers and
             # verify the split rail and fluff halo in summon and home layouts.
-            print('%-10s random: %s' % (name, c.eval(PIN_RANDOM_JS)))
-            try:
+            with pinned_random(c, name):
                 data = c.eval(HYBRID_FRAME_JS, timeout=60)
-            finally:
-                c.eval(RESTORE_RANDOM_JS)
         elif name in ('seasonmods', 'seasonoff', 'seasonmix', 'seasonpuffle'):
             # Behaviour, not layout: read both screens' printed modifiers and
             # their live state for the current, off-season, mixed and Puffle-only states.

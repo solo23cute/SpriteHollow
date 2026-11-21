@@ -129,10 +129,6 @@ const ANIMAL_PUFFLE_FAMILIES = [
 const ANIMAL_PUFFLE_STAGE_COUNT = ANIMAL_PUFFLE_FAMILIES.reduce((total, family) => total + family.stages.length, 0);
 
 const ANIMAL_PUFFLE_TIER_STEP = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5, secret: 5, ultra_secret: 5 };
-/* Medallions for the baby, sprite and guardian rows, in the order the gallery
-   lists them. */
-const ANIMAL_PUFFLE_STAGE_SLOTS = ['0', '3', '5'];
-
 /* Portraits are tinted to each family's own hue; the golden angle keeps
    neighbouring families far apart, and a few pairs with similar silhouettes
    get fixed hues so they never read as recolours of one family. */
@@ -147,104 +143,83 @@ const ANIMAL_PUFFLE_HUE_OVERRIDES = {
 const ANIMAL_PUFFLE_HUES = new Map(ANIMAL_PUFFLE_FAMILIES.map((family, index) => [family.id,
   ANIMAL_PUFFLE_HUE_OVERRIDES[family.id] ?? Math.round((index * 137.508) % 360)]));
 
-/* Every one of the fifty-one families carries an outline profile: body class,
-   fur, ears, crest, wings and tail, drawn behind and around the puffle body so
-   every guardian has its own silhouette. The painted portrait and the outline
-   trace read this same profile. */
+/* Every one of the fifty-one families carries an outline profile: fur, ears,
+   crest, wings and tail, drawn around the shared puffle body so every guardian
+   has its own silhouette. The painted portrait and the silhouette both read it. */
 const ANIMAL_PUFFLE_SILHOUETTES = {
   /* Mammal profiles: fur, ears and tail carry the family. */
-  bunny: { body: 'tall', fur: 'tufts', ears: 'long', tail: 'puff' },
-  marshmallow: { body: 'round', fur: 'fluffy', ears: 'round', tail: 'puff' },
-  cloudsheep: { body: 'round', fur: 'fluffy', ears: 'round', tail: 'puff' },
-  jellybean: { body: 'round', fur: 'smooth', ears: 'tuft', tail: 'short' },
-  squishy: { body: 'round', fur: 'tufts', ears: 'round', tail: 'puff' },
-  squishygummies: { body: 'round', fur: 'smooth', ears: 'round', tail: 'heart' },
-  cinderfox: { body: 'tall', fur: 'tufts', ears: 'pointy', tail: 'bushy' },
-  geodebear: { body: 'wide', fur: 'fluffy', ears: 'round', tail: 'thin' },
-  nebulaowl: { body: 'round', fur: 'feather', ears: 'tuft', tail: 'short' },
-  squirrel: { body: 'round', fur: 'spiky', ears: 'tuft', tail: 'bushy', tailHigh: true },
-  fox: { body: 'sleek', fur: 'smooth', ears: 'pointy', tail: 'bushy' },
-  beaver: { body: 'squat', fur: 'smooth', ears: 'round', tail: 'flat' },
-  wolf: { body: 'sleek', fur: 'tufts', ears: 'pointy', tail: 'curl' },
-  bear: { body: 'round', fur: 'fluffy', ears: 'round', tail: 'puff' },
-  tiger: { body: 'wide', fur: 'fluffy', ears: 'round', crest: 'mane', tail: 'thin' },
-  panther: { body: 'sleek', fur: 'smooth', ears: 'round', tail: 'thin' },
-  lion: { body: 'round', fur: 'fluffy', ears: 'round', crest: 'mane', tail: 'tuft' },
-  griffin: { body: 'wide', fur: 'tufts', ears: 'tuft', wings: 'spread', tail: 'fan' },
+  bunny: { fur: 'tufts', ears: 'long', tail: 'puff' },
+  marshmallow: { fur: 'fluffy', ears: 'round', tail: 'puff' },
+  cloudsheep: { fur: 'fluffy', ears: 'round', tail: 'puff' },
+  jellybean: { fur: 'smooth', ears: 'tuft', tail: 'short' },
+  squishy: { fur: 'tufts', ears: 'round', tail: 'puff' },
+  squishygummies: { fur: 'smooth', ears: 'round', tail: 'heart' },
+  cinderfox: { fur: 'tufts', ears: 'pointy', tail: 'bushy' },
+  geodebear: { fur: 'fluffy', ears: 'round', tail: 'thin' },
+  nebulaowl: { fur: 'feather', ears: 'tuft', tail: 'short' },
+  squirrel: { fur: 'spiky', ears: 'tuft', tail: 'bushy', tailHigh: true },
+  fox: { fur: 'smooth', ears: 'pointy', tail: 'bushy' },
+  beaver: { fur: 'smooth', ears: 'round', tail: 'flat' },
+  wolf: { fur: 'tufts', ears: 'pointy', tail: 'curl' },
+  bear: { fur: 'fluffy', ears: 'round', tail: 'puff' },
+  tiger: { fur: 'fluffy', ears: 'round', crest: 'mane', tail: 'thin' },
+  panther: { fur: 'smooth', ears: 'round', tail: 'thin' },
+  lion: { fur: 'fluffy', ears: 'round', crest: 'mane', tail: 'tuft' },
+  griffin: { fur: 'tufts', ears: 'tuft', wings: 'spread', tail: 'fan' },
   /* Feather kit. */
-  duck: { body: 'squat', fur: 'smooth', beak: true, wings: 'folded', tail: 'fan' },
-  robin: { body: 'round', fur: 'tufts', crest: 'tuft', wings: 'folded', tail: 'short' },
-  owl: { body: 'wide', fur: 'fluffy', ears: 'tuft', wings: 'folded', tail: 'short' },
-  peacock: { body: 'tall', fur: 'smooth', crest: 'crown', wings: 'spread', tail: 'fan' },
-  raven: { body: 'sleek', fur: 'smooth', crest: 'spike', wings: 'spread', tail: 'wedge' },
-  swan: { body: 'tall', fur: 'smooth', neck: 'long', wings: 'spread', tail: 'fan' },
-  phoenix: { body: 'round', fur: 'spiky', crest: 'flame', wings: 'spread', tail: 'flame' },
-  roc: { body: 'wide', fur: 'spiky', crest: 'spike', wings: 'spread', tail: 'storm' },
-  worldphoenix: { body: 'tall', fur: 'spiky', crest: 'flame', wings: 'spread', tail: 'flame', halo: 'ring' },
+  duck: { fur: 'smooth', beak: true, wings: 'folded', tail: 'fan' },
+  robin: { fur: 'tufts', crest: 'tuft', wings: 'folded', tail: 'short' },
+  owl: { fur: 'fluffy', ears: 'tuft', wings: 'folded', tail: 'short' },
+  peacock: { fur: 'smooth', crest: 'crown', wings: 'spread', tail: 'fan' },
+  raven: { fur: 'smooth', crest: 'spike', wings: 'spread', tail: 'wedge' },
+  swan: { fur: 'smooth', neck: 'long', wings: 'spread', tail: 'fan' },
+  phoenix: { fur: 'spiky', crest: 'flame', wings: 'spread', tail: 'flame' },
+  roc: { fur: 'spiky', crest: 'spike', wings: 'spread', tail: 'storm' },
+  worldphoenix: { fur: 'spiky', crest: 'flame', wings: 'spread', tail: 'flame', halo: 'ring' },
   /* Glow kit. */
-  starcat: { body: 'round', fur: 'tufts', ears: 'pointy', tail: 'star' },
-  cosmickitsune: { body: 'sleek', fur: 'tufts', ears: 'pointy', tail: 'nine' },
+  starcat: { fur: 'tufts', ears: 'pointy', tail: 'star' },
+  cosmickitsune: { fur: 'tufts', ears: 'pointy', tail: 'nine' },
   /* Void Lynx uses the robot kit with portal rifts and cheek tufts; Eternal
      Wolf keeps the glow kit's halo ring on a sleek constellation body. */
-  voidlynx: { body: 'tall', fur: 'spiky', ears: 'tuft', tail: 'thin', halo: 'rift', cheek: 'lynx' },
-  heartlightbunny: { body: 'round', fur: 'fluffy', ears: 'long', tail: 'heart' },
-  eternalwolf: { body: 'sleek', fur: 'fluffy', ears: 'tuft', crest: 'star', tail: 'curl', halo: 'ring' },
-  spriteprime: { body: 'wide', fur: 'spiky', ears: 'round', crest: 'crown', mane: 'lion', wings: 'spread', halo: 'ring' },
+  voidlynx: { fur: 'spiky', ears: 'tuft', tail: 'thin', halo: 'rift', cheek: 'lynx' },
+  heartlightbunny: { fur: 'fluffy', ears: 'long', tail: 'heart' },
+  eternalwolf: { fur: 'fluffy', ears: 'tuft', crest: 'star', tail: 'curl', halo: 'ring' },
+  spriteprime: { fur: 'spiky', ears: 'round', crest: 'crown', mane: 'lion', wings: 'spread', halo: 'ring' },
   /* Spike kit. */
-  hedgehog: { body: 'squat', fur: 'spiky', ears: 'round', tail: 'short' },
+  hedgehog: { fur: 'spiky', ears: 'round', tail: 'short' },
   /* Horn kit. */
-  deer: { body: 'tall', fur: 'smooth', ears: 'tuft', crest: 'antler', tail: 'short' },
-  unicorn: { body: 'tall', fur: 'tufts', ears: 'pointy', crest: 'horn', tail: 'flow' },
+  deer: { fur: 'smooth', ears: 'tuft', crest: 'antler', tail: 'short' },
+  unicorn: { fur: 'tufts', ears: 'pointy', crest: 'horn', tail: 'flow' },
   /* Fin kit. */
-  otter: { body: 'sleek', fur: 'smooth', ears: 'round', tail: 'thick' },
-  axolotl: { body: 'squat', fur: 'smooth', gills: 'frill', tail: 'fin' },
-  dolphin: { body: 'sleek', fur: 'smooth', beak: true, dorsal: 'fin', tail: 'fluke' },
-  leviathan: { body: 'tall', fur: 'smooth', crest: 'horns', dorsal: 'spines', tail: 'serpent' },
+  otter: { fur: 'smooth', ears: 'round', tail: 'thick' },
+  axolotl: { fur: 'smooth', gills: 'frill', tail: 'fin' },
+  dolphin: { fur: 'smooth', beak: true, dorsal: 'fin', tail: 'fluke' },
+  leviathan: { fur: 'smooth', crest: 'horns', dorsal: 'spines', tail: 'serpent' },
   /* Flower kit. */
-  butterfly: { body: 'tall', fur: 'smooth', antennae: true, wings: 'butterfly', tail: 'short' },
-  bee: { body: 'round', fur: 'fluffy', antennae: true, wings: 'small', tail: 'sting' },
+  butterfly: { fur: 'smooth', antennae: true, wings: 'butterfly', tail: 'short' },
+  bee: { fur: 'fluffy', antennae: true, wings: 'small', tail: 'sting' },
   /* Shell, snow and leaf kits. */
-  turtle: { body: 'wide', fur: 'smooth', shell: 'dome', tail: 'short' },
-  snowleopard: { body: 'wide', fur: 'fluffy', ears: 'tuft', spots: true, tail: 'curl' },
-  genesisstag: { body: 'round', fur: 'tufts', ears: 'pointy', crest: 'antler', canopy: 'leaves', tail: 'puff' },
+  turtle: { fur: 'smooth', shell: 'dome', tail: 'short' },
+  snowleopard: { fur: 'fluffy', ears: 'tuft', spots: true, tail: 'curl' },
+  genesisstag: { fur: 'tufts', ears: 'pointy', crest: 'antler', canopy: 'leaves', tail: 'puff' },
   /* Dragon, glow and crystal profiles. The high-rarity pairs that share a kit
      are separated by body and appendage, not only hue: Creator Dragon is a tall,
      smooth horned serpent, while Sprite Prime Beast is a wide, spiky crown-maned
      beast; Eternal Wolf wears star-crested wolf tufts instead of the kitsune's
      fox ears; Crown Griffin gets a tufted lion tail instead of Prism Chimera's
      matching fan. */
-  dragonpup: { body: 'wide', fur: 'smooth', crest: 'horns', wings: 'dragon', tail: 'spade' },
-  kirin: { body: 'tall', fur: 'tufts', crest: 'antler', tail: 'flame' },
-  moondragon: { body: 'sleek', fur: 'smooth', crest: 'crescent', wings: 'dragon', tail: 'serpent', halo: 'ring' },
-  creatordragon: { body: 'tall', fur: 'smooth', crest: 'horns', wings: 'dragon', tail: 'serpent', dorsal: 'spines' },
+  dragonpup: { fur: 'smooth', crest: 'horns', wings: 'dragon', tail: 'spade' },
+  kirin: { fur: 'tufts', crest: 'antler', tail: 'flame' },
+  moondragon: { fur: 'smooth', crest: 'crescent', wings: 'dragon', tail: 'serpent', halo: 'ring' },
+  creatordragon: { fur: 'smooth', crest: 'horns', wings: 'dragon', tail: 'serpent', dorsal: 'spines' },
   /* Crystal kit. */
-  prismchimera: { body: 'tall', fur: 'fluffy', crest: 'antler', mane: 'lion', wings: 'dragon', tail: 'fan' },
-  crowngriffin: { body: 'wide', fur: 'tufts', ears: 'tuft', crest: 'crown', wings: 'spread', tail: 'tuft' },
+  prismchimera: { fur: 'fluffy', crest: 'antler', mane: 'lion', wings: 'dragon', tail: 'fan' },
+  crowngriffin: { fur: 'tufts', ears: 'tuft', crest: 'crown', wings: 'spread', tail: 'tuft' },
 };
-/* Profiles keep their authored body labels for reference, but every guardian
-   paints the same round base. Normalising here also covers any profile added
-   later, so a tall or wide label can never introduce a second body silhouette. */
-Object.values(ANIMAL_PUFFLE_SILHOUETTES).forEach((profile) => { profile.body = 'round'; });
-
-/* The six cosmic families that shared the glow kit used to show the same
-   kit-painted eyes and muzzle. These marks are drawn over the face in the same
-   128 cell as the kit frame, so each one keeps the shared chibi face but reads
-   as its own family: Star Cat's forehead star and cheek freckles, Cosmic
-   Kitsune's blaze and whisker diamonds, Void Lynx's bandit mask and rift,
-   Heartlight Bunny's heart blaze and blush, Eternal Wolf's brow streaks and
-   comet trail, and Sprite Prime's prismatic crown and orbit. */
-/* The outline is drawn in a 64-unit box that the portrait maps onto the puffle
-   body, so the ears, crest, wings and tail sit around the body at the same
-   scale. Everything inherits currentColor, which the CSS sets to the aura. */
-/* Every guardian silhouette now uses the same round puffball base as every
-   Sprite and Sprite Puffle. The body class stays as profile metadata for old
-   data, but family identity comes from the hairy fringe and the ears, crest,
-   wings and tail around that one round body. */
-const AP_SILHOUETTE_BODIES = {
-  /* The same round body path as the live sprite, scaled into the 64-unit
-     portrait box, so guardian, Sprite Puffle and sprite outlines match. */
-  round: '<path d="M32 17.5c11 0 20 9 20 20.5s-9 20.5-20 20.5-20-9-20-20.5 9-20.5 20-20.5Z"/>',
-};
+/* The same round body path the live sprite draws, scaled into the 64-unit
+   portrait box. Family identity comes from the fringe, ears, crest, wings and
+   tail in the profile, which the outline and the painted portrait both read. */
+const AP_SILHOUETTE_ROUND = '<path d="M32 17.5c11 0 20 9 20 20.5s-9 20.5-20 20.5-20-9-20-20.5 9-20.5 20-20.5Z"/>';
 
 function apSilhouetteFur(style) {
   if (!style || style === 'smooth') return '';
@@ -339,13 +314,13 @@ function apFamilyShapeParts(familyId) {
   return parts.join('');
 }
 
-function apSilhouetteSVG(familyId, className = 'ap-portrait-silhouette') {
+function apSilhouetteSVG(familyId) {
   const p = ANIMAL_PUFFLE_SILHOUETTES[familyId];
   if (!p) return '';
   /* The dotted rim and the round body are the shared puffball base; the fringe
      and appendages are what make two families read differently. */
   const puffball = '<circle cx="32" cy="38" r="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray=".6 3.6" stroke-linecap="round" opacity=".38"/>';
-  return `<svg class="${className}" viewBox="-4 -4 72 72" aria-hidden="true" focusable="false"><g fill="currentColor">${puffball}${AP_SILHOUETTE_BODIES.round}${apFamilyShapeParts(familyId)}</g></svg>`;
+  return `<svg class="ap-portrait-silhouette" viewBox="-4 -4 72 72" aria-hidden="true" focusable="false"><g fill="currentColor">${puffball}${AP_SILHOUETTE_ROUND}${apFamilyShapeParts(familyId)}</g></svg>`;
 }
 
 function apEsc(value) {
@@ -356,16 +331,7 @@ function apEsc(value) {
    to the family's own hue, with that family's animal shape around it. Features
    are authored in the silhouette's 64-unit space and mapped onto the body, so a
    Bunny keeps long ears and a Fox keeps a bushy tail while both stay puffles. */
-function apHueHex(hue, sat, light) {
-  const h = (((Number(hue) || 0) % 360) + 360) % 360 / 360;
-  const s = sat / 100;
-  const l = light / 100;
-  const k = (n) => (n + h * 12) % 12;
-  const a = s * Math.min(l, 1 - l);
-  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-  const to = (x) => Math.round(255 * Math.max(0, Math.min(1, x))).toString(16).padStart(2, '0');
-  return `#${to(f(0))}${to(f(8))}${to(f(4))}`;
-}
+const apTint = (hue, sat, light) => hslComponentsToHex(hue, sat / 100, light / 100);
 
 function apPuffleSprite(family, stageIndex) {
   const p = ANIMAL_PUFFLE_SILHOUETTES[family.id] || {};
@@ -379,11 +345,11 @@ function apPuffleSprite(family, stageIndex) {
     element: 'bloom',
     palette: 'custom',
     custom: {
-      body: apHueHex(hue, 66, 72 + Math.min(4, step)),
-      light: apHueHex(hue, 82, 88),
-      deep: apHueHex(hue, 58, 46),
-      accent: apHueHex(hue + 34, 85, 66),
-      belly: apHueHex(hue, 80, 86),
+      body: apTint(hue, 66, 72 + Math.min(4, step)),
+      light: apTint(hue, 82, 88),
+      deep: apTint(hue, 58, 46),
+      accent: apTint(hue + 34, 85, 66),
+      belly: apTint(hue, 80, 86),
     },
     breed: 'basic_sprite',
     stage: stageIndex === 0 ? 'baby' : stageIndex === 1 ? 'sprite' : 'elder',
@@ -393,21 +359,15 @@ function apPuffleSprite(family, stageIndex) {
 }
 
 function apPuffleArtSVG(family, stageIndex = 2) {
-  const sprite = apPuffleSprite(family, stageIndex);
-  const art = typeof spriteSVG === 'function'
-    ? spriteSVG(sprite, { still: true, expr: 'happy', vectorOnly: true })
+  const index = Math.max(0, Math.min(family.stages.length - 1, Number(stageIndex) || 0));
+  const sprite = apPuffleSprite(family, index);
+  const shape = apFamilyShapeParts(family.id);
+  const behind = shape
+    ? `<g transform="translate(60 61) scale(1.95) translate(-32 -37)" fill="${sprite.custom.body}" stroke="${sprite.custom.deep}" stroke-width=".7" stroke-linejoin="round">${shape}</g>`
     : '';
   /* The outline trace stays the fallback so a page that renders before the
      sprite renderer still shows the family's documented shape. */
-  if (!art) return apSilhouetteSVG(family.id);
-  const inner = art.slice(art.indexOf('>') + 1, art.lastIndexOf('</svg>'));
-  const shape = apFamilyShapeParts(family.id);
-  return `<svg class="ap-puffle-art" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      <g transform="translate(60 55) scale(.78) translate(-60 -62)">
-        ${shape ? `<g transform="translate(60 61) scale(1.95) translate(-32 -37)" fill="${sprite.custom.body}" stroke="${sprite.custom.deep}" stroke-width=".7" stroke-linejoin="round">${shape}</g>` : ''}
-        ${inner}
-      </g>
-    </svg>`;
+  return pufflePortraitMarkup(sprite, behind) || apSilhouetteSVG(family.id);
 }
 
 /* One guardian portrait per family, on the shared puffle body. */
@@ -427,9 +387,8 @@ function apStagePortrait(family, stageIndex = 2) {
 
 /* Stage rows use the same puffle art in place of emoji orbs, so baby and sprite
    already wear the family shape at the smaller size. */
-function apStageMedallion(family, slot) {
-  const index = Math.max(0, ANIMAL_PUFFLE_STAGE_SLOTS.indexOf(String(slot)));
-  return `<span class="ap-orb-slot">${apPuffleArtSVG(family, Math.min(index, family.stages.length - 1))}</span>`;
+function apStageMedallion(family, index) {
+  return `<span class="ap-orb-slot">${apPuffleArtSVG(family, index)}</span>`;
 }
 
 /* The encyclopedia page: one aura-tinted card per family, with the full
@@ -446,7 +405,7 @@ function wikiAnimalPufflesMarkup() {
       <div class="ap-tier-head"><h3>${group.style.icon} ${apEsc(group.style.name)} Animal Puffles</h3><span>${group.list.length} families · ${group.list.length * 3} stages</span></div>
       <div class="ap-grid">${group.list.map((family) => `<article class="ap-card" data-ap-family="${family.id}">
         <div class="ap-card-head">${apGuardianPortrait(family)}<span class="ap-family"><b>${apEsc(family.name)}</b><small>${apEsc(family.effect)}</small></span></div>
-        <ol class="ap-line">${family.stages.map((stage, index) => `<li class="ap-stage${index === family.stages.length - 1 ? ' is-guardian' : ''}">${apStageMedallion(family, ANIMAL_PUFFLE_STAGE_SLOTS[Math.min(index, ANIMAL_PUFFLE_STAGE_SLOTS.length - 1)])}<span>${apEsc(stage)}</span></li>`).join('')}</ol>
+        <ol class="ap-line">${family.stages.map((stage, index) => `<li class="ap-stage${index === family.stages.length - 1 ? ' is-guardian' : ''}">${apStageMedallion(family, index)}<span>${apEsc(stage)}</span></li>`).join('')}</ol>
         <p class="ap-note">${apEsc(family.note)}</p>
         <span class="ap-effect">${apEsc(family.effect)}</span>
       </article>`).join('')}</div>
