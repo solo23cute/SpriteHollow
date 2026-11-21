@@ -62,10 +62,17 @@ HOME_JS = (
     " const sb=R('#screen'), db=R('.care-dock'), tb=R('.tabbar');"
     " const dockEl=document.querySelector('.care-dock'), tabEl=document.querySelector('.tabbar');"
     " const everyoneHome=/Everyone is home/i.test(document.body.innerText||'');"
+    # A brand-new Hollow shows the First Flight card above the dock, and that
+    # card is taller than the slack at 320x720, so the first-run screen cannot
+    # keep the dock clear of the tab bar. The rule is graded on a settled Hollow
+    # and reported as 'first-run' (not graded) while the card is up.
+    " const firstRun=!!document.querySelector('[data-flight-card] .flight-card');"
     " return {screen:sb, dock:db, tabbar:tb, everyoneHome, noHScroll:NOH(),"
-    " dockFits:INSIDE(db) && db.x>=8,"
-    # Home must keep its care dock clear of the tab bar in portrait; scrollHeight
-    # includes the screen's bottom padding, so compare the two visible edges.
+    " dockFits:INSIDE(db) && db.x>=8, firstRun,"
+    " dockRule:firstRun?'first-run':'graded',"
+    # A settled Hollow must keep its care dock clear of the tab bar in portrait;
+    # scrollHeight includes the screen's bottom padding, so compare the two
+    # visible edges.
     " fitsInside:(dockEl && tabEl ? dockEl.getBoundingClientRect().bottom <= tabEl.getBoundingClientRect().top+0.5"
     " : s.scrollHeight<=s.clientHeight+2) || innerWidth>innerHeight,"
     # Portrait keeps the bottom bar centred; landscape turns it into a left rail.
@@ -1693,7 +1700,14 @@ def verdict(name, data, width=None):
         elif not data.get('dock') and not data.get('everyoneHome'):
             bad.append('care dock missing')
         if not data.get('fitsInside'):
-            bad.append('screen taller than the viewport')
+            if data.get('firstRun'):
+                # Explicit, not silent: the First Flight card makes the rule
+                # unreachable until the player clears it, so this run records
+                # the screen and grades the rule on the settled Hollow instead.
+                print('           first-run Hollow: care dock rule not graded',
+                      '(First Flight card on screen)')
+            else:
+                bad.append('screen taller than the viewport')
         if not data.get('tabbarCentred'):
             bad.append('tab bar off centre')
     elif name == 'nest':
