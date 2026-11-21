@@ -25,6 +25,11 @@ export ANDROID_HOME="$SDK"
 echo "==> Checking the pinned minifier and boot bundles"
 python "$ROOT/tools/build-deps.py"
 python "$ROOT/tools/boot-bundle.py" --check
+# The launcher crops an adaptive icon to its centre 66dp, so art that looks
+# right in a viewer can ship with the character's head sliced off. Check the
+# layers before Gradle packages them.
+echo "==> Checking the launcher icon layers"
+python "$ROOT/tools/check-launcher-icon.py"
 
 GRADLE="${GRADLE_BIN:-$HERE/gradlew}"
 if [ ! -x "$GRADLE" ]; then
