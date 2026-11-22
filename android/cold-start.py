@@ -17,6 +17,11 @@ Run it without a phone first to see the safety gates:
     python android/cold-start.py --help
     python android/cold-start.py --list-devices
 
+Check the save before a build, without touching it (what the release script
+runs first):
+
+    python android/cold-start.py --device <serial> --preflight
+
 Returning save (never clears or uninstalls anything):
 
     python android/cold-start.py --device <serial> --mode returning
@@ -1270,6 +1275,62 @@ def read_seeded_state(args, adb):
         force_stop(adb)
 
 
+def phases_for(mode):
+    return {'fresh': ('fresh',), 'returning': ('returning',),
+            'both': ('fresh', 'returning'), 'upgrade': ('upgrade',),
+            'all': ('fresh', 'returning', 'upgrade')}[mode]
+
+
+def preflight(args, adb, device):
+    """Ask the device, before a long build, whether the gate has a save to grade.
+
+    A returning save that is not the tracked fixture used to fail the startup
+    gate only after the APK was built and the smoke gate had shot every size.
+    This reads the same state the gate checks, in one untimed launch, and names
+    the command that fixes it. Nothing is installed, cleared or measured here.
+    """
+    fixture = load_seed_fixture(args.returning_save)
+    expected = len(fixture.get('sprites') or [])
+    version = installed_version(adb)
+    log('Device: %s %s (%s), Android %s'
+        % (device['manufacturer'], device['model'], device['serial'],
+           device['android_release']))
+    log('Screen: %s %s' % (device['wm_size'], device['wm_density']))
+    log('Installed: %s'
+        % (('%s (versionCode %s)' % (version['versionName'], version['versionCode']))
+           if version else 'nothing (%s not installed)' % PACKAGE))
+    old_timeout = keep_awake(adb)
+    try:
+        info = read_seeded_state(args, adb)
+        if info is None:
+            # The devtools channel occasionally drops right after a force-stop;
+            # one retry costs seconds and stops an attach failure from being
+            # reported as a bad save.
+            time.sleep(2)
+            info = read_seeded_state(args, adb)
+    finally:
+        restore_awake(adb, old_timeout)
+    if info is None:
+        log('UNKNOWN: the WebView never attached, so the save could not be read. '
+            'That is not proof of a bad save.')
+        log('Retry, or restart the app/device, before seeding anything.')
+        return 2
+    ok = bool(info) and info.get('started') is True \
+        and info.get('sprites') == expected and info.get('tourSeen') is True
+    if ok:
+        log('PASS: the installed save is the returning fixture (%d sprites, '
+            'tour seen).' % expected)
+        return 0
+    log('FAIL: the installed save is not the returning fixture; the startup gate '
+        'would fail after the build.')
+    log('  observed: %s' % (info,))
+    log('  expected: %s' % {'started': True, 'sprites': expected, 'tourSeen': True})
+    log('Seed it first, then release:')
+    log('    python android/cold-start.py --mode returning --seed-returning \\')
+    log('        --allow-data-clear --confirm-data-clear %s' % adb.serial)
+    return 1
+
+
 def verify_seed(args, adb, fixture, out_root):
     """Confirm the seeded save is what the app loads, not a fresh fallback."""
     expected = len(fixture.get('sprites') or [])
@@ -1941,6 +2002,9 @@ def parse_args(argv):
                         help='must repeat --device exactly to authorise a data clear')
     parser.add_argument('--list-devices', action='store_true',
                         help='list attached adb devices and exit')
+    parser.add_argument('--preflight', action='store_true',
+                        help='check the device and its save against the returning '
+                             'fixture, then exit: no install, clear or timing')
     parser.add_argument('--gate', action='store_true',
                         help='grade this run against the recorded baseline and '
                              'exit non-zero on a regression')
@@ -1982,6 +2046,9 @@ def parse_args(argv):
     if args.seed_returning and not args.allow_data_clear:
         parser.error('--seed-returning overwrites the live save; it also needs '
                      '--allow-data-clear --confirm-data-clear <serial>')
+    if args.preflight and 'returning' not in phases_for(args.mode):
+        parser.error('--preflight checks the save the returning state grades; it '
+                     'cannot run with --mode %s' % args.mode)
     return args
 
 
@@ -2026,6 +2093,8 @@ def main(argv=None):
             and not args.previous_apk.is_file():
         fail('Previous APK not found: %s' % args.previous_apk)
     device = device_info(adb)
+    if args.preflight:
+        return preflight(args, adb, device)
     if not device['emulator']:
         log('Device: %s %s (%s), Android %s'
             % (device['manufacturer'], device['model'], device['serial'],

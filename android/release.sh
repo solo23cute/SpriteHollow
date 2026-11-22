@@ -10,6 +10,7 @@
 # Flags: --dry-run  --no-smoke  --no-startup-gate  --allow-dirty  --push
 # Env:   STARTUP_GATE_ALLOW_EMULATOR=1 lets the startup gate grade an emulator
 #        (a development check; phone timings are still the real gate)
+#        STARTUP_GATE_PREFLIGHT=0 skips the pre-build save check
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -79,6 +80,24 @@ if [ -n "$EXTRA_APKS" ]; then
   printf '%s\n' "$EXTRA_APKS" >&2
   echo "Remove the other APK(s) from the index before releasing." >&2
   exit 1
+fi
+
+# The startup gate grades a returning launch, so a save that is not the tracked
+# fixture fails it only after the APK is built and the smoke gate has shot every
+# size. Asking the device first turns that ten-minute loss into a ten-second one.
+if [ "$RUN_STARTUP_GATE" = 1 ] && [ "${STARTUP_GATE_PREFLIGHT:-1}" = 1 ] \
+    && [ "${STARTUP_GATE_MODE:-returning}" = "returning" ]; then
+  echo "==> Startup gate preflight"
+  PREFLIGHT_ADB="$SDK/platform-tools/adb.exe"
+  [ -x "$PREFLIGHT_ADB" ] || PREFLIGHT_ADB="$(command -v adb || true)"
+  [ -n "$PREFLIGHT_ADB" ] || { echo "adb not found; cannot preflight the startup gate (or pass --no-startup-gate)." >&2; exit 1; }
+  PREFLIGHT_DEVICE="$(MSYS_NO_PATHCONV=1 "$PREFLIGHT_ADB" devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')"
+  [ -n "$PREFLIGHT_DEVICE" ] || { echo "No device or emulator attached; start one or pass --no-startup-gate." >&2; exit 1; }
+  if ! python "$ROOT/android/cold-start.py" --mode returning --preflight \
+      --device "$PREFLIGHT_DEVICE"; then
+    echo "Startup gate preflight failed; nothing was built, committed or tagged." >&2
+    exit 1
+  fi
 fi
 
 echo "==> Checking the pinned minifier and boot bundles"
