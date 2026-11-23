@@ -45,9 +45,16 @@ async function runSmoothieSmashGameTest() {
     const start = api()?.state();
     check('the first order starts with three ingredients', start?.ingredients.length === 3,
       start ? start.ingredients.join(', ') : 'missing');
+    /* The first order is a fruit, coffee or snack blend, so compare the reward
+       line against that recipe's own pantry entries instead of fruit names. */
+    const rewardText = document.querySelector('[data-smash-reward]')?.textContent || 'missing';
+    const firstRewardNames = (expectedFoods[start?.recipe] || [])
+      .map((key) => (typeof FOODS !== 'undefined' && FOODS[key] ? FOODS[key].name : key))
+      .filter(Boolean);
     check('the recipe names real pantry rewards',
-      /mango|cocoa|star|peach|coconut/i.test(document.querySelector('[data-smash-reward]')?.textContent || ''),
-      document.querySelector('[data-smash-reward]')?.textContent || 'missing');
+      firstRewardNames.length > 0 && firstRewardNames.every((name) => rewardText.includes(name)
+        || rewardText.includes(name.split(' ').pop())),
+      `${start?.recipe || 'missing'} -> ${rewardText}`);
     check('the counter starts with fruit to stomp', (start?.fruits.length || 0) >= 4,
       String(start?.fruits.length));
 
