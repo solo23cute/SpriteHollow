@@ -21,20 +21,43 @@
     /* The app supplies toast; the test page only needs the loader. */
     window.toast = function () {};
   </script>
-  <script src="src/sprite-abilities.js"></script>
-  <script src="src/sprite-data.js"></script>
-  <script src="tests/sprite-loader.test.js"></script>
   <script>
-    runSpriteLoaderTest().then(function (result) {
-      var lines = result.checks.map(function (check) {
-        return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
-      });
-      document.getElementById('out').innerHTML =
-        '<span class="' + (result.pass ? 'pass' : 'fail') + '">OVERALL: ' +
-        (result.pass ? 'PASS' : 'FAIL') + '</span>\n' + lines.join('\n');
-      /* The runner serves this page and records the result here. */
-      fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(function () {});
-    });
+    /* Loaded in order with a per-run stamp: the browser keeps these files in
+       its cache between runs, and a cached copy would let the previous build
+       report itself as the current one. */
+    (function () {
+      var bust = '?v=' + Date.now();
+      var files = ['src/sprite-abilities.js', 'src/sprite-data.js', 'tests/sprite-loader.test.js'];
+      var out = document.getElementById('out');
+
+      function fail(err) {
+        out.innerHTML = '<span class="fail">OVERALL: FAIL</span>\n' + (err && err.message ? err.message : String(err));
+      }
+
+      function run() {
+        runSpriteLoaderTest().then(function (result) {
+          var lines = result.checks.map(function (check) {
+            return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+          });
+          out.innerHTML =
+            '<span class="' + (result.pass ? 'pass' : 'fail') + '">OVERALL: ' +
+            (result.pass ? 'PASS' : 'FAIL') + '</span>\n' + lines.join('\n');
+          /* The runner serves this page and records the result here. */
+          fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(function () {});
+        }).catch(fail);
+      }
+
+      function next(index) {
+        if (index >= files.length) { run(); return; }
+        var script = document.createElement('script');
+        script.src = files[index] + bust;
+        script.onload = function () { next(index + 1); };
+        script.onerror = function () { fail(new Error('could not load ' + files[index])); };
+        document.head.appendChild(script);
+      }
+
+      next(0);
+    })();
   </script>
 </body>
 </html>

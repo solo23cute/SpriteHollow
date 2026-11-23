@@ -17,6 +17,7 @@ import shutil
 import socketserver
 import sys
 import threading
+import time
 import webbrowser
 from pathlib import Path
 
@@ -49,6 +50,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_response(204)
         self.end_headers()
 
+    def end_headers(self):
+        # The sources under test change between runs; a cached copy would
+        # let the browser report the previous build as the current one.
+        self.send_header('Cache-Control', 'no-store, max-age=0')
+        super().end_headers()
+
     def log_message(self, *args):
         pass
 
@@ -76,7 +83,10 @@ def main():
                     pass  # the socket closes on shutdown; not a test failure
 
             threading.Thread(target=serve, daemon=True).start()
-            url = f'http://127.0.0.1:{args.port}/tests/sprite-loader-test.html'
+            # A stamped URL: an already-open tab on the plain URL is reused
+            # without reloading, and would report the previous build.
+            url = (f'http://127.0.0.1:{args.port}/tests/sprite-loader-test.html'
+                   f'?run={int(time.time() * 1000)}')
             print(f'broken species file dropped at {TARGET.relative_to(ROOT)}')
             print(f'opening {url}')
             webbrowser.open(url)
