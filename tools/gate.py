@@ -28,6 +28,7 @@ import argparse
 import ast
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -64,6 +65,39 @@ HARNESS = {"run_page_test.py"}
 # this set the performance rig was the gate's one permanent red, which taught
 # everyone to ignore a red.
 REPORT_ONLY = {"large_save_perf"}
+
+# Checks that must actually run, not merely pass: a suite that quietly drops
+# one still reports PASS for the suite. Each entry names a check its suite
+# has to print, so a deleted or renamed guard shows up in the release
+# summary instead of disappearing with it.
+REQUIRED_CHECKS = {
+    "content_audit": [
+        "every family names a real pantry dish and feeds it",
+    ],
+}
+
+
+def parsed_checks(output: str) -> dict[str, tuple[bool, str]]:
+    """Every ``PASS``/``FAIL`` line a suite printed, keyed by check name."""
+    found: dict[str, tuple[bool, str]] = {}
+    for raw in (output or "").splitlines():
+        line = raw.strip()
+        for tag, ok in (("PASS ", True), ("FAIL ", False)):
+            if line.startswith(tag):
+                # Suites separate the check from its detail with an em dash
+                # or a plain hyphen; both have to parse or a real failure
+                # reads as a check that never ran.
+                parts = re.split(r"\s+[\u2014\u2013-]\s+", line[len(tag):], maxsplit=1)
+                name = parts[0].strip()
+                detail = parts[1].strip() if len(parts) > 1 else ""
+                # A check that reports twice keeps the worse verdict, so a
+                # later PASS cannot paper over an earlier failure.
+                previous = found.get(name)
+                if previous is None or (previous[0] and not ok):
+                    found[name] = (ok, detail)
+                break
+    return found
+
 
 
 def discover() -> list[Path]:
@@ -244,6 +278,26 @@ def main(argv: list[str]) -> int:
         with ThreadPoolExecutor(max_workers=jobs) as pool:
             list(pool.map(record, runners))
 
+    key_rows: list[tuple[str, str, bool, str]] = []
+    for name, wanted in REQUIRED_CHECKS.items():
+        if name not in results:
+            continue
+        ok, output, seconds = results[name]
+        parsed = parsed_checks(output)
+        missed = [check for check in wanted if check not in parsed]
+        for check in wanted:
+            if check in missed:
+                key_rows.append((name, check, False, "check did not run"))
+            else:
+                passed, detail = parsed[check]
+                key_rows.append((name, check, passed, detail))
+        if missed:
+            output = output.rstrip() + "".join(
+                "%sFAIL required check missing: %s%s" % (chr(10), check, chr(10))
+                for check in missed
+            )
+            results[name] = (False, output, seconds)
+
     failed = [name for name, (ok, _, _) in results.items() if not ok]
     for name in failed:
         output = results[name][1]
@@ -269,12 +323,23 @@ def main(argv: list[str]) -> int:
                 {"name": name, "ok": ok, "seconds": round(seconds, 1)}
                 for name, (ok, _, seconds) in sorted(results.items())
             ],
+            "checks": [
+                {"suite": suite, "name": check, "ok": ok, "detail": detail}
+                for suite, check, ok, detail in key_rows
+            ],
             "passed": len(results) - len(failed),
             "failed": failed,
             "verdict": "PASS" if not failed else "FAIL",
         }
         report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print("report: %s" % report_path.relative_to(ROOT).as_posix())
+    if key_rows:
+        print("\nkey checks:")
+        for suite, check, ok, detail in key_rows:
+            print("  %s  %s  %s%s" % (
+                "PASS" if ok else "FAIL", suite, check, (" — " + detail) if detail else "",
+            ))
+
     print("\n%d suites | %d passed | %d failed | %.1fs" % (len(results), len(results) - len(failed), len(failed), total))
     if failed:
         print("FAILED: %s" % ", ".join(failed))
