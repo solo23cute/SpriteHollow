@@ -4591,8 +4591,11 @@ function carePropsMarkup(profile, c) {
         <path d="M88 78h3a3 3 0 0 1 0 6h-3" fill="none" stroke="${deep}" stroke-width="1.6"/></g>`,
   };
   const pick = (state) => ((profile.propsByState && profile.propsByState[state]) || profile.props || '');
+  /* The variant class is namespaced: care-bubble and care-hearts are the art
+     groups that twinkle inside, so the wrapper must not share their names or
+     the twinkle animation would drive the wrapper's visibility too. */
   const group = (state, art, prop) => (art
-    ? `<g class="care-prop care-prop-${state} care-${prop}" data-care-prop="${prop}" pointer-events="none">${art}</g>`
+    ? `<g class="care-prop care-prop-${state} care-set-${prop}" data-care-prop="${prop}" pointer-events="none">${art}</g>`
     : '');
   const sleepProp = pick('sleep');
   const eatProp = pick('eat');

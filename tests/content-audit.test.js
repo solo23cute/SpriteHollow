@@ -442,6 +442,7 @@ function runContentAudit() {
     const eatAnimation = getComputedStyle(live).animationName;
     const eatOpacity = getComputedStyle(live.querySelector('.care-prop-eat')).opacity;
     const hiddenSleepOpacity = getComputedStyle(live.querySelector('.care-prop-sleep')).opacity;
+    const wrapperAnimations = [...live.querySelectorAll('.care-prop')].map((node) => getComputedStyle(node).animationName);
     probeHost.remove();
     add('each care state drives its own keyframes',
       idleAnimation === 'spriteAnimIdle' && sleepAnimation === 'spriteAnimSleep' && eatAnimation === 'spriteAnimEat'
@@ -450,6 +451,12 @@ function runContentAudit() {
     add('care props follow the live state',
       sleepOpacity === '1' && hiddenEatOpacity === '0' && eatOpacity === '1' && hiddenSleepOpacity === '0',
       `sleep ${sleepOpacity}, eat ${hiddenEatOpacity} then eat ${eatOpacity}, sleep ${hiddenSleepOpacity}`);
+    /* A prop wrapper must be driven only by the state rules. Sharing a class
+       with the art inside it (care-hearts, care-bubble) let a twinkle animation
+       animate the wrapper's own opacity, which is invisible to markup checks. */
+    add('prop wrappers are not animated themselves',
+      wrapperAnimations.length >= 3 && wrapperAnimations.every((name) => name === 'none'),
+      wrapperAnimations.join(', ') || 'no wrappers');
 
     const archiveHTML = typeof puffleArchiveHTML === 'function' ? puffleArchiveHTML() : '';
     const archiveFamilies = typeof PUFFLE_ARCHIVE !== 'undefined' && Array.isArray(PUFFLE_ARCHIVE.families) ? PUFFLE_ARCHIVE.families : [];
