@@ -1746,6 +1746,69 @@ const SPRITE_PUFFLE_FAMILY = [
       { name: 'Nebula Crown', icon: '👑', level: 45, bond: 90 },
     ],
   },
+  {
+    key: 'sp_signal', element: 'sp_signal', name: 'Signal Puffle', short: 'Signal', icon: '📡',
+    tier: 'ultra', rarity: 'ultra', rarityLabel: 'Ultra', stars: 7, color: '#B6F2FF',
+    puffleElement: 'Signal', habitatLabel: 'Signal Spire', habitats: ['aurora', 'grove'],
+    likes: 'Star Cookie', price: 1450, titan: 'Carrier Wave Sovereign',
+    style: { primary: '#CFF6FF', secondary: '#8FE8FF', belly: '#F4FEFF', ear: '#B6F2FF', iris: '#3FA9D8', eyeShadow: '#124A63', leaf: '#7FE3D0', leafGlow: '#DFFFF8', pads: '#FFD7E6' },
+    personality: ['📡 Broadcasting', '⚡ Overcharged', '💠 Clear', '☁️ Gentle'],
+    lore: "Signal Puffles hum at a frequency only the Hollow's older lamps answer. Their fluff carries a standing wave, so their curls never quite settle and the air around them tastes faintly of rain. They find lost things by listening for the room they are in.",
+    stats: { fluffiness: 94, cuddliness: 88, magic: 97, joy: 90, luck: 92 },
+    gene: { name: 'Carrier Wave', icon: '📡', desc: 'Tuned to the right frequency: XP gains +16% and energy fades 10% slower.', effect: { xp: 1.16, energyMod: 0.9 } },
+    traits: [
+      { name: 'Frequency Hum', icon: '📡', level: 1, bond: 0 },
+      { name: 'Clear Channel', icon: '💠', level: 5, bond: 10 },
+      { name: 'Signal Boost', icon: '📢', level: 12, bond: 30 },
+      { name: 'Quiet Carrier', icon: '☁️', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Crystal Broadcast', icon: '📡', level: 30, bond: 0 },
+      { name: 'Spire Sovereign', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_overdrive', element: 'sp_overdrive', name: 'Overdrive Puffle', short: 'Overdrive', icon: '⚡',
+    tier: 'ultra', rarity: 'ultra', rarityLabel: 'Ultra', stars: 7, color: '#B6F2FF',
+    puffleElement: 'Overdrive', habitatLabel: 'Overclock Warren', habitats: ['grove', 'biome-ice'],
+    likes: 'Cloudcakes', price: 1550, titan: 'Redline Sovereign',
+    style: { primary: '#E6DFFF', secondary: '#A9B6FF', belly: '#FBF8FF', ear: '#D6CDFF', iris: '#FFD35A', eyeShadow: '#2A2154', leaf: '#9FE8FF', leafGlow: '#F0FBFF', pads: '#FFD8F0' },
+    personality: ['⚡ Relentless', '💜 Driven', '🔮 Overclocked', '☁️ Devoted'],
+    lore: "Overdrive Puffles run a little hotter than the rest of the family, and their fur carries a faint lattice of light where the extra energy leaks out. They will not stop until the game is finished, the snack is eaten and the whole room has been checked twice.",
+    stats: { fluffiness: 88, cuddliness: 92, magic: 95, joy: 99, luck: 86 },
+    gene: { name: 'Redline', icon: '⚡', desc: 'Keeps the pace without the crash: games pay +12 coins and joy fades 12% slower.', effect: { gameCoins: 12, joyMod: 0.88 } },
+    traits: [
+      { name: 'Fast Start', icon: '⚡', level: 1, bond: 0 },
+      { name: 'Hot Lattice', icon: '🔮', level: 5, bond: 10 },
+      { name: 'Second Wind', icon: '💨', level: 12, bond: 30 },
+      { name: 'Finisher', icon: '🏁', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Redline Aura', icon: '💜', level: 30, bond: 0 },
+      { name: 'Overclock Crown', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_pulse', element: 'sp_pulse', name: 'Pulse Puffle', short: 'Pulse', icon: '💠',
+    tier: 'ultra', rarity: 'ultra', rarityLabel: 'Ultra', stars: 7, color: '#B6F2FF',
+    puffleElement: 'Pulse', habitatLabel: 'Pulse Garden', habitats: ['aurora', 'sugar'],
+    likes: 'Honey Drop', price: 1500, titan: 'Heartbeat Sovereign',
+    style: { primary: '#FFF6D9', secondary: '#FFE08A', belly: '#FFFDF2', ear: '#FFEDB8', iris: '#E8875A', eyeShadow: '#6B3A1E', leaf: '#FFD9A8', leafGlow: '#FFF6E0', pads: '#FFD2DE' },
+    personality: ['💠 Steady', '💛 Warm', '✨ Bright', '🌼 Patient'],
+    lore: "Pulse Puffles glow in time with whoever is holding them, and their light settles into a slow rhythm when the room is calm. Keepers say a Pulse Puffle is the surest way to know how somebody is really doing.",
+    stats: { fluffiness: 96, cuddliness: 99, magic: 90, joy: 94, luck: 88 },
+    gene: { name: 'Heartbeat', icon: '💠', desc: 'Settles the whole room: pets build +18% bond and every need fades 8% slower.', effect: { petBond: 1.18, needSlow: 0.92 } },
+    traits: [
+      { name: 'Steady Glow', icon: '💠', level: 1, bond: 0 },
+      { name: 'Warm Rhythm', icon: '💛', level: 5, bond: 10 },
+      { name: 'Calm Room', icon: '✨', level: 12, bond: 30 },
+      { name: 'Long Beat', icon: '🌼', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Golden Pulse', icon: '✨', level: 30, bond: 0 },
+      { name: 'Garden Heart', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
 ];
 
 SPRITE_PUFFLE_FAMILY.forEach((row) => {
@@ -1782,6 +1845,7 @@ const SPRITE_PUFFLE_FAMILY_MOTIFS = {
   sp_bloomlight: 'petal', sp_voidcrystal: 'crystal', sp_titanroot: 'leaf',
   sp_abyssal: 'wisp', sp_celestialprism: 'rainbow', sp_lifeheart: 'petal',
   sp_omnitype: 'rainbow',
+  sp_signal: 'bolt', sp_overdrive: 'crystal', sp_pulse: 'star',
 };
 
 const SPRITE_PUFFLE_FAMILY_BY_ELEMENT = SPRITE_PUFFLE_FAMILY.reduce((map, row) => {
@@ -2091,6 +2155,9 @@ window.SPRITE_PUFFLE_FAMILY_RELICS = {
   sp_celestialprism: { item: 'Star Prism', line: 'A star, folded small. It hums when I walk.', coins: 55, bond: 4 },
   sp_lifeheart: { item: 'Life Seed', line: 'It is beating. Softly. Do not put it in a drawer.', coins: 55, bond: 4 },
   sp_omnitype: { item: 'Allshard', line: 'Every element at once, all arguing politely.', coins: 60, bond: 5 },
+  sp_signal: { item: 'Wave Keeper', line: 'It hums when the lamps are on. I hold it up to listen.', coins: 65, bond: 5 },
+  sp_overdrive: { item: 'Redline Filament', line: 'Still warm. It has been warm all week.', coins: 65, bond: 5 },
+  sp_pulse: { item: 'Heart Amber', line: 'It beats a little. Only when I am holding it.', coins: 65, bond: 5 },
 };
 
 /* A family relic by species, not only by the `sp_*` chart key: most species do
@@ -2119,6 +2186,9 @@ window.puffleRelicFor = function puffleRelicFor(sprite) {
    EAR_STYLES and EYE_STYLES; sprites.js uses them when the player has not
    picked a face in Studio. */
 window.SPRITE_PUFFLE_FACES = {
+  sp_signal: { ear: 'antenna', eye: 'glow' },
+  sp_overdrive: { ear: 'horn', eye: 'flame' },
+  sp_pulse: { ear: 'tuft', eye: 'heart' },
   sp_sprite: { ear: 'tuft', eye: 'sparkle' },
   sp_blossom: { ear: 'petal', eye: 'heart' },
   sp_frost: { ear: 'tall', eye: 'lens' },

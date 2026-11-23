@@ -419,6 +419,7 @@ const SPRITE_FAMILY_ELEMENT_ALIASES = {
   sp_bloomlight: 'nature', sp_voidcrystal: 'shadow', sp_titanroot: 'earth',
   sp_abyssal: 'water', sp_celestialprism: 'light', sp_lifeheart: 'nature',
   sp_omnitype: 'crystal',
+  sp_signal: 'electric', sp_overdrive: 'crystal', sp_pulse: 'light',
   /* These five are themed rather than elemental, so the element follows the
      motif the family already carries: a gear, a lantern, a pixel, a glossy
      screen. */
