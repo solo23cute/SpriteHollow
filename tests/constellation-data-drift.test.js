@@ -186,6 +186,30 @@ async function runConstellationDataDriftTest() {
       missingTribridRecipes.length === 0,
       missingTribridRecipes.slice(0, 12).join(', '));
 
+    /* Celestial and creator forms each register a tribrid recipe under their
+       sorted part triple. Two forms on the same triple mean the later
+       registration silently owns the key and the earlier one can never be
+       crafted, so the triples are held apart and every name owns its key. */
+    const fusionSpecialRecipes = specials.filter((entry) => entry
+      && (entry.tier === 'celestial' || entry.tier === 'creator')
+      && Array.isArray(entry.parts) && entry.parts.length === 3);
+    const tripleOwners = new Map();
+    const tripleCollisions = [];
+    fusionSpecialRecipes.forEach((entry) => {
+      const key = keyOf(entry.parts);
+      if (tripleOwners.has(key)) tripleCollisions.push(`${tripleOwners.get(key)} / ${entry.name} -> ${key}`);
+      else tripleOwners.set(key, entry.name);
+    });
+    add('no two celestial or creator recipes share a part triple',
+      tripleCollisions.length === 0, tripleCollisions.slice(0, 8).join(' | '));
+    const shadowedFusionRecipes = fusionSpecialRecipes.filter((entry) => tribridNames[keyOf(entry.parts)] !== entry.name);
+    add('every celestial and creator recipe owns its own tribrid name',
+      shadowedFusionRecipes.length === 0,
+      shadowedFusionRecipes.map((entry) => `${entry.name} -> ${tribridNames[keyOf(entry.parts)] || 'missing'}`).slice(0, 8).join(' | '));
+    add('every celestial and creator recipe has a distinct registration',
+      fusionSpecialRecipes.length === tripleOwners.size,
+      `${fusionSpecialRecipes.length} recipes / ${tripleOwners.size} triples`);
+
     const unpricedCandidates = [];
     routeList.forEach((route) => {
       const seed = owners.seedById(route.seedId);

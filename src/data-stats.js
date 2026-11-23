@@ -41,6 +41,7 @@ const PUFFLE_FAMILY_STATS = {
   poison: { hp: 110, atk: 80, def: 100, mag: 170, spd: 120 },
   metal: { hp: 180, atk: 110, def: 180, mag: 90, spd: 70 },
   secret: { hp: 175, atk: 175, def: 175, mag: 175, spd: 175 },
+  classic: { hp: 150, atk: 110, def: 130, mag: 110, spd: 120 },
 };
 
 const PUFFLE_STAT_KEYS = ['hp', 'atk', 'def', 'mag', 'spd'];

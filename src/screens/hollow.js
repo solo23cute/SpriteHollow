@@ -1553,16 +1553,18 @@ function hollowScreen(root) {
     if (s.asleep) Actions.wake(s.id);
     const total = 5;
     const isCatch = mode === 'catch';
+    /* The sheet fetch is the puffle's own game, so it throws its own toy. */
+    const toy = typeof puffleFetchToy === 'function' ? puffleFetchToy(s) : { name: 'Ball', icon: '🎾' };
     let caught = 0;
     let finished = false;
     const { close } = openModal({
-      title: isCatch ? `Play catch with ${displayName(s)}` : `Throw ball with ${displayName(s)}`,
-      sub: isCatch ? 'Tap the ball as it comes back. Five clean catches.' : 'Tap the ball to send it flying. Five good throws.',
+      title: isCatch ? `Play catch with ${displayName(s)}` : `Throw the ${toy.name} with ${displayName(s)}`,
+      sub: isCatch ? `Tap the ${toy.name.toLowerCase()} as it comes back. Five clean catches.` : `Tap the ${toy.name.toLowerCase()} to send it flying. Five good throws.`,
       dismissible: true,
       body: `<div class="fetch-stage" data-fetch-stage>
           <div class="fetch-sun"></div>
           <div class="fetch-sprite">${spriteSVG(s, { expr: 'happy' })}</div>
-          <button class="fetch-ball" type="button" data-fetch-ball aria-label="Catch the ball">🎾</button>
+          <button class="fetch-ball" type="button" data-fetch-ball aria-label="Play with the ${esc(toy.name)}">${toy.icon}</button>
           <span class="fetch-spark a">✨</span><span class="fetch-spark b">✨</span>
         </div>
         <div class="bar joy" style="height:9px"><i data-fetch-bar style="width:0%"></i></div>
@@ -1577,7 +1579,7 @@ function hollowScreen(root) {
           caught += 1;
           bar.style.width = `${(caught / total) * 100}%`;
           hint.textContent = `${caught} / ${total} ${isCatch ? 'catches' : 'throws'}`;
-          burstAt(e.clientX, e.clientY, ['🎾', '✨', '💛'], 5);
+          burstAt(e.clientX, e.clientY, [toy.icon, '✨', '💛'], 5);
           Sfx.pop();
           ball.style.animationPlayState = 'paused';
           setTimeout(() => { if (!finished) ball.style.animationPlayState = 'running'; }, 180);
@@ -1590,11 +1592,11 @@ function hollowScreen(root) {
               return;
             }
             body.innerHTML = `<div class="gift-reward" style="text-align:center">
-              <div class="gr-emoji">${isCatch ? '🧤' : '🎾'}</div>
-              <h3>${isCatch ? 'Five clean catches!' : 'Five good throws!'}</h3>
+              <div class="gr-emoji">${isCatch ? '🧤' : toy.icon}</div>
+              <h3>${isCatch ? `Five clean catches of the ${toy.name.toLowerCase()}!` : `Five good throws with the ${toy.name.toLowerCase()}!`}</h3>
               <p class="muted small">${esc(displayName(s))} is delighted${res.careGift ? ' — and the Care Package is full!' : '.'}</p>
               <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap;margin-top:10px">
-                <span class="chip">🪙 +${res.coins}</span><span class="chip">⭐ +${res.xp} XP</span><span class="chip">💗 bond</span>
+                <span class="chip">🪙 +${res.coins}</span><span class="chip">⭐ +${res.xp} XP</span><span class="chip">💗 bond</span><span class="chip">${toy.icon} ${esc(toy.name)}${res.favouriteToy ? ' · favourite!' : ''}</span>
               </div>
             </div>
             <button class="btn btn-primary btn-block" data-fetch-done style="margin-top:12px">Lovely</button>`;

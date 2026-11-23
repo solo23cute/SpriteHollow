@@ -48,6 +48,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def main():
+    # Failure details can carry arrows or accents; a cp1252 console would crash
+    # mid-report and hide every check after the first red.
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    if hasattr(sys.stderr, 'reconfigure'):
+        sys.stderr.reconfigure(encoding='utf-8', errors='replace')
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8137)
     parser.add_argument('--timeout', type=float, default=120)

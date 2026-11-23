@@ -11,6 +11,10 @@ screen clips, scrolls sideways, or falls outside the viewport.
 
 Needs an installed build with `WebView.setWebContentsDebuggingEnabled(true)`
 and `adb` (found through ANDROID_SDK_ROOT or PATH). Exits 1 if a check fails.
+
+A devtools stall restarts the WebView and replays the screen that was being
+measured (SMOKE_SCREEN_ATTEMPTS, default 3), so one wedged screenshot at one
+viewport does not fail a whole size.
 """
 
 import argparse
@@ -30,6 +34,14 @@ PACKAGE = 'com.spritehollow.game'
 DEFAULT_WIDTH, DEFAULT_HEIGHT = 411, 866
 FORWARD_READY_ATTEMPTS = 40
 FORWARD_READY_PAUSE = 0.25
+
+# Transport failures on the devtools channel (a recv timeout, a socket closed
+# mid-frame, a dropped adb forward) say nothing about the app: the WebView wedges
+# under a long capture run, most often at the largest landscape viewport and most
+# often after several heavy screenshots. Each screen is replayed after a
+# reconnect instead of the whole gate dying at that size.
+TRANSPORT_ERRORS = (TimeoutError, ConnectionError, OSError)
+SCREEN_ATTEMPTS = int(os.environ.get('SMOKE_SCREEN_ATTEMPTS', '3'))
 
 # the family sprite sheet is optional art: the game falls back to its procedural
 # sprites when the PNG is not there. Only tolerate its 404 while the packaged
@@ -202,6 +214,17 @@ STUDIO_EGG_FRAME_JS = (
     " const c=card.getBoundingClientRect();"
     " return {scrolled:Math.round(sc.scrollTop), top:+c.top.toFixed(1),"
     "   scroll:sc.className || sc.tagName.toLowerCase()};"
+    " })()"
+)
+
+SMOKE_EGG_CLEAR_JS = (
+    "(() => {"
+    " if (typeof state!=='object') return 'no-state';"
+    " const before=(state.sprites||[]).length;"
+    " state.sprites=(state.sprites||[]).filter(s=>s.name!=='Smoke Frost Egg' && s.name!=='Smoke Warm Egg');"
+    " const removed=before-state.sprites.length;"
+    " if(removed && typeof saveState==='function') saveState();"
+    " return removed;"
     " })()"
 )
 
@@ -649,7 +672,11 @@ def pinned_random(client, name):
     try:
         yield
     finally:
-        client.eval(RESTORE_RANDOM_JS)
+        # Cosmetic restore; a stall here must not hide the one that got us here.
+        try:
+            client.eval(RESTORE_RANDOM_JS)
+        except TRANSPORT_ERRORS:
+            pass
 
 
 SUMMON_CLEAR_JS = (
@@ -1662,35 +1689,53 @@ def wake_device(adb):
             pass
 
 
-def open_socket(adb, port):
-    if adb:
-        pid = subprocess.run([adb, 'shell', 'pidof', PACKAGE],
-                             capture_output=True, text=True).stdout.strip()
-        if not pid:
-            sys.exit('App is not running: launch %s first.' % PACKAGE)
-        subprocess.run([adb, 'forward', 'tcp:%d' % port,
-                        'localabstract:webview_devtools_remote_%s' % pid],
-                       capture_output=True, check=False)
-    # adb returns from `forward` before the local port is actually accepting
-    # connections, so a single immediate probe races the forward and fails.
-    targets = None
+def open_socket(adb, port, wait_seconds=60):
+    """Connect to the WebView, waiting out a cold start and a dropped forward.
+
+    A just-launched app can take tens of seconds to expose its devtools socket,
+    and `adb forward` promises nothing about the abstract socket behind it: it
+    happily forwards to a port nothing answers, which shows up as a closed
+    connection rather than a refused one. Re-reading the pid and re-forwarding
+    on every attempt covers a cold start, a restart mid-run and a stale forward.
+    """
+    deadline = time.time() + wait_seconds
+    started = time.time()
     err = None
-    for attempt in range(FORWARD_READY_ATTEMPTS):
+    targets = None
+    restarted = False
+    while time.time() < deadline:
+        if adb:
+            pid = subprocess.run([adb, 'shell', 'pidof', PACKAGE],
+                                 capture_output=True, text=True).stdout.strip()
+            if not pid:
+                err = 'app is not running yet'
+                time.sleep(FORWARD_READY_PAUSE)
+                continue
+            # A page that runs but never answers devtools is the other half of
+            # the same wedge: the socket may be listed and still never reply, or
+            # never appear at all. Waiting cannot fix either, so start the app
+            # over once rather than burning the whole gate on one dead WebView.
+            if not restarted and time.time() - started > 25:
+                err = 'the app is running but its devtools endpoint is not answering'
+                restart_app(adb)
+                restarted = True
+                continue
+            subprocess.run([adb, 'forward', 'tcp:%d' % port,
+                            'localabstract:webview_devtools_remote_%s' % pid],
+                           capture_output=True, check=False)
         try:
-            with urllib.request.urlopen('http://127.0.0.1:%d/json' % port, timeout=20) as response:
+            with urllib.request.urlopen('http://127.0.0.1:%d/json' % port, timeout=5) as response:
                 targets = json.load(response)
-            break
+            if targets:
+                return CDP(targets[0]['webSocketDebuggerUrl'])
+            err = 'no WebView target yet'
         except OSError as exc:
             err = exc
-            if attempt + 1 < FORWARD_READY_ATTEMPTS:
-                time.sleep(FORWARD_READY_PAUSE)
-    if targets is None:
-        sys.exit('Cannot reach the WebView on port %d after %.1fs (%s). Is the build '
-                 'debuggable and running?' % (port, FORWARD_READY_ATTEMPTS * FORWARD_READY_PAUSE, err))
-    if not targets:
+        time.sleep(FORWARD_READY_PAUSE)
+    if targets is not None:
         sys.exit('No WebView target on port %d.' % port)
-    return CDP(targets[0]['webSocketDebuggerUrl'])
-
+    sys.exit('Cannot reach the WebView on port %d after %.0fs (%s). Is the build '
+             'debuggable and running?' % (port, wait_seconds, err))
 
 def verdict(name, data, width=None):
     """Judge a probe against the requested viewport.
@@ -2580,29 +2625,56 @@ def main():
         sys.exit('Cannot find adb; set ANDROID_SDK_ROOT or put it on PATH.')
     wake_device(adb)
     c = open_socket(adb, args.port)
-    c.call('Runtime.enable')
-    c.call('Log.enable')
-    c.call('Log.clear')
-    for _ in range(40):
-        if c.eval("!!document.querySelector('.topbar')"):
-            break
-        time.sleep(0.5)
-    time.sleep(1.2)
-    print('seed:', c.eval(SEED_JS))
 
-    print('build:', c.eval("typeof APP_VERSION !== 'undefined' ? APP_VERSION : null"),
-          '| label:', c.eval("(() => { const e=document.querySelector('.brand-version');"
-                             " return e ? e.textContent.trim() : null; })()"))
-    c.call('Emulation.setDeviceMetricsOverride',
-           {'width': args.width, 'height': args.height, 'deviceScaleFactor': 1, 'mobile': True})
-    c.eval("document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
-    print('viewport: %dx%d' % (args.width, args.height))
-    if not args.no_freeze:
-        print('freeze:', c.eval(FREEZE_JS))
+    def setup():
+        """Bring the page to the point every screen assumes: topbar up, seeded
+        save, target viewport, frozen state. Replayed like a screen after a stall,
+        so a wedge during boot costs one restart instead of the whole size.
+        """
+        nonlocal c
+        c.call('Runtime.enable')
+        c.call('Log.enable')
+        c.call('Log.clear')
+        for _ in range(40):
+            if c.eval("!!document.querySelector('.topbar')"):
+                break
+            time.sleep(0.5)
+        time.sleep(1.2)
+        print('seed:', c.eval(SEED_JS))
+
+        print('build:', c.eval("typeof APP_VERSION !== 'undefined' ? APP_VERSION : null"),
+              '| label:', c.eval("(() => { const e=document.querySelector('.brand-version');"
+                                 " return e ? e.textContent.trim() : null; })()"))
+        c.call('Emulation.setDeviceMetricsOverride',
+               {'width': args.width, 'height': args.height, 'deviceScaleFactor': 1, 'mobile': True})
+        c.eval("document.querySelectorAll('.overlay').forEach(o=>o.classList.add('hidden'))")
+        print('viewport: %dx%d' % (args.width, args.height))
+        if not args.no_freeze:
+            print('freeze:', c.eval(FREEZE_JS))
+
+    for attempt in range(1, SCREEN_ATTEMPTS + 1):
+        try:
+            setup()
+            break
+        except TRANSPORT_ERRORS as err:
+            if attempt >= SCREEN_ATTEMPTS:
+                raise
+            print('    setup stalled (%s); restarting the WebView (attempt %d of %d)'
+                  % (err.__class__.__name__, attempt, SCREEN_ATTEMPTS))
+            c = reconnect(c, adb, args.port, args.width, args.height, restart=True)
 
     results = []
     masks = {}
-    for name in wanted:
+
+    def run_screen(name):
+        """One screen end to end: set it up, measure it, capture it, restore.
+
+        Everything here drives the same live UI, so a transport stall cannot be
+        retried in place: the app may come back on another screen. The caller
+        replays this whole function instead, which is why every branch starts by
+        closing overlays and navigating to its own screen.
+        """
+        nonlocal c
         c.label = name
         shot = None
         if name == 'studio':
@@ -2621,8 +2693,7 @@ def main():
             # The compact personaliser hides the wheel by design on short screens.
             if c.eval("matchMedia('(max-height: 640px)').matches"):
                 print('%-10s skipped (compact personaliser hides the wheel)' % name)
-                results.append((name, {'skipped': True}))
-                continue
+                return {'skipped': True}, None
             c.eval("document.querySelectorAll('.sheet [data-close]').forEach(b=>b.click())")
             c.eval("openStudioSheet()")
             for _ in range(60):
@@ -2675,6 +2746,10 @@ def main():
             time.sleep(1.2)
             data = c.eval(GUARDIAN_GRID_JS)
         elif name in ('astral', 'astralcovers', 'omni'):
+            # A replay can start with the interrupted run's pull still in the
+            # save; clear it before the snapshot or the retry inherits it.
+            if c.eval('!!window.__shSummon'):
+                print('%s leftover cleared:' % name, json.dumps(c.eval(SUMMON_CLEAR_JS)))
             # Behaviour, not layout: the 50x cover flow and the 100x Omni gate
             # must skip on one tap, lay out every card, and restore the save.
             with pinned_random(c, name):
@@ -2805,8 +2880,6 @@ def main():
         elif not args.no_shots and shot is None:
             path = '%s-%s-%dx%d.png' % (args.shots, name, args.width, args.height)
             shot = c.shot(path)
-        print('%-10s %s%s' % (name, json.dumps(data), ' (%d bytes)' % shot if shot else ''))
-        results.append((name, data))
         if name in ('studio', 'wheel', 'eternalharmony', 'fusioncards', 'guardiangrid'):
             # App.closeSheet is not an entry point the app exposes, so the try/catch
             # that used to sit here silently left every sheet in the DOM. Click the
@@ -2829,11 +2902,47 @@ def main():
         elif name in ('seasonmods', 'seasonoff', 'seasonmix', 'seasonpuffle'):
             print('season state cleared:', json.dumps(c.eval(SEASON_MODS_CLEAR_JS)))
 
+        return data, shot
+
+    for name in wanted:
+        data = None
+        shot = None
+        for attempt in range(1, SCREEN_ATTEMPTS + 1):
+            try:
+                data, shot = run_screen(name)
+                break
+            except TRANSPORT_ERRORS as err:
+                if attempt >= SCREEN_ATTEMPTS:
+                    raise
+                print('    %s stalled (%s); restarting the WebView '
+                      '(attempt %d of %d)'
+                      % (name, err.__class__.__name__, attempt, SCREEN_ATTEMPTS))
+                c = reconnect(c, adb, args.port, args.width, args.height, restart=True)
+        if data is None:
+            print('%-10s no measurement' % name)
+        else:
+            print('%-10s %s%s' % (name, json.dumps(data),
+                                  ' (%d bytes)' % shot if shot else ''))
+            results.append((name, data))
+
     # The Nest's cold hatch is behaviour, not layout, so it runs as its own
     # named check after the shots are taken and needs a live screen to drive.
     if 'nest' in wanted:
-        c.label = 'coldhatch'
-        cold = c.eval(COLD_HATCH_JS, timeout=90)
+        for attempt in range(1, SCREEN_ATTEMPTS + 1):
+            c.label = 'coldhatch'
+            try:
+                stale = c.eval(SMOKE_EGG_CLEAR_JS)
+                if stale:
+                    print('stale smoke eggs cleared:', stale)
+                cold = c.eval(COLD_HATCH_JS, timeout=90)
+                break
+            except TRANSPORT_ERRORS as err:
+                if attempt >= SCREEN_ATTEMPTS:
+                    raise
+                print('    coldhatch stalled (%s); restarting the WebView '
+                      '(attempt %d of %d)'
+                      % (err.__class__.__name__, attempt, SCREEN_ATTEMPTS))
+                c = reconnect(c, adb, args.port, args.width, args.height, restart=True)
         print('%-10s %s' % ('coldhatch', json.dumps(cold)))
         results.append(('coldhatch', cold))
 
@@ -2859,7 +2968,10 @@ def main():
                                   ' (%d bytes)' % shot if shot else ''))
             time.sleep(VARIANT_PAUSE)
 
-    c.call('Emulation.clearDeviceMetricsOverride')
+    try:
+        c.call('Emulation.clearDeviceMetricsOverride')
+    except TRANSPORT_ERRORS:
+        pass  # the run is over; the device is disposable
     if not args.no_shots and masks:
         # The release gate runs once per size into the same prefix, so merge
         # rather than overwrite: every size needs its own mask to be compared.

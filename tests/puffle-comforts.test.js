@@ -1,0 +1,282 @@
+/* Favourite things regression.
+
+   Every puffle carries a stable set of comforts: favourite food, drink, treat,
+   toy and game plus a home biome, the scenes it thrives in and a favourite
+   nook. Runs inside the real game frame against the seeded save. */
+
+async function runPuffleComfortsTest() {
+  const checks = [];
+  const add = (name, ok, detail = '') => checks.push({ name, ok: !!ok, detail: String(detail || '') });
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  try {
+    const rows = typeof SPRITE_PUFFLE_FAMILY !== 'undefined' ? SPRITE_PUFFLE_FAMILY : [];
+    add('the Sprite Puffle family table is loaded', rows.length >= 40, `${rows.length} families`);
+
+    const familySprites = rows.map((row) => ({ element: row.key, breed: 'puff', stage: 'baby', level: 1 }));
+    const familyComforts = familySprites.map((sprite) => puffleComfortsFor(sprite));
+    add('every Sprite Puffle family resolves favourite things',
+      familyComforts.length === rows.length && familyComforts.every((set) => set && set.food && set.drink && set.treat && set.toy && set.game && set.biome && set.nook),
+      `${familyComforts.filter(Boolean).length}/${rows.length}`);
+
+    const pantryItem = (item) => !!item && typeof FOODS !== 'undefined' && !!FOODS[item.id] && FOODS[item.id].name === item.name;
+    add('favourite foods, drinks and treats are real pantry items',
+      familyComforts.every((set) => pantryItem(set.food) && pantryItem(set.drink) && pantryItem(set.treat)));
+    add('favourite drinks come from the drinks shelf',
+      familyComforts.every((set) => FOODS[set.drink.id].cat === 'drink'),
+      familyComforts.map((set) => set.drink.name).filter((name, index, list) => list.indexOf(name) === index).slice(0, 4).join(', '));
+    add('favourite treats come from the dessert and treat shelves',
+      familyComforts.every((set) => ['dessert', 'treat'].includes(FOODS[set.treat.id].cat)));
+    add('favourite toys and games come from the comfort tables',
+      familyComforts.every((set) => PUFFLE_TOYS.some((toy) => toy.name === set.toy.name)
+        && PUFFLE_GAMES.some((game) => game.name === set.game.name)));
+
+    add('favourite things are stable for one puffle',
+      familyComforts.every((set, index) => {
+        const again = puffleComfortsFor(familySprites[index]);
+        return JSON.stringify(again) === JSON.stringify(set);
+      }));
+    add('two coats of one species want different things',
+      (() => {
+        const blue = puffleComfortsFor({ element: 'sp_frost', breed: 'puff', stage: 'baby', puffleVariant: 'pc_deer_blue' });
+        const red = puffleComfortsFor({ element: 'sp_frost', breed: 'puff', stage: 'baby', puffleVariant: 'pc_deer_red' });
+        return !!blue && !!red
+          && (blue.food.id !== red.food.id || blue.toy.name !== red.toy.name || blue.nook !== red.nook);
+      })());
+    add('favourite things vary across the roster',
+      new Set(familyComforts.map((set) => set.food.id)).size >= 6
+        && new Set(familyComforts.map((set) => set.toy.name)).size >= 6
+        && new Set(familyComforts.map((set) => set.nook)).size >= 6,
+      `${new Set(familyComforts.map((set) => set.food.id)).size} foods · ${new Set(familyComforts.map((set) => set.toy.name)).size} toys`);
+
+    /* Every family row names its habitat, so the biome is compared outright:
+       no always-true fallback can hide a wrong label. */
+    const wrongBiome = rows.filter((row, index) => !row.habitatLabel || familyComforts[index].biome !== row.habitatLabel);
+    add('every family row names a habitat to check against', rows.every((row) => !!row.habitatLabel));
+    add('each family keeps its own home biome',
+      wrongBiome.length === 0 && rows.length === familyComforts.length,
+      wrongBiome.map((row) => `${row.key}: ${familyComforts[rows.indexOf(row)].biome} != ${row.habitatLabel}`).join(' · ')
+        || familyComforts.slice(0, 3).map((set) => set.biome).join(' · '));
+    add('every home scene is a real Hollow scene',
+      rows.every((row) => puffleHomeScenes({ element: row.key, breed: 'puff' }, row)
+        .every((key) => !!SCENES[key] && typeof SCENES[key].name === 'string')));
+    add('families with habitats list their thriving scenes',
+      familyComforts.every((set, index) => !(rows[index].habitats || []).length || set.scenes.length > 0));
+
+    const breedSprite = findSprite('comfort-breed');
+    const coatSprite = findSprite('comfort-coat');
+    const eggSprite = findSprite('comfort-egg');
+    add('the seeded puffles exist', !!breedSprite && !!coatSprite && !!eggSprite);
+    add('a breed puffle keeps its temperament favourite as its food',
+      puffleComfortsFor(breedSprite).food.id === BREED_TRAITS[breedSprite.breed].favorite,
+      `${puffleComfortsFor(breedSprite).food.name}`);
+    add('a coated puffle still gets a full set',
+      !!puffleComfortsFor(coatSprite) && puffleComfortsFor(coatSprite).food.id !== '');
+    add('an egg has no favourites yet', puffleComfortsFor(eggSprite) === null);
+
+    const comforts = puffleComfortsFor(breedSprite);
+    add('a form favourite is the dish the sheet names',
+      (() => {
+        const formKey = Object.keys(EVOLUTION_FORMS).find((key) => EVOLUTION_FORMS[key].favorite);
+        const favourite = EVOLUTION_FORMS[formKey].favorite;
+        const sprite = { element: 'bloom', breed: 'puff', stage: 'baby', form: formKey };
+        const set = puffleComfortsFor(sprite);
+        return !!set && set.food.id === favourite && isFavoriteFood(sprite, favourite)
+          && !isFavoriteFood(sprite, favourite === 'berry' ? 'soup' : 'berry');
+      })());
+    add('feeding an unrelated food is not a favourite',
+      !isFavoriteFood(breedSprite, comforts.food.id === 'berry' ? 'soup' : 'berry'));
+
+    /* Favourite toy and game are usable, not just labels: using one pays
+       extra Joy and bond, a favourite game also pays coins, and the sheet
+       button goes through the same action. */
+    const playSprite = findSprite('comfort-breed');
+    const ownToy = puffleComfortsFor(playSprite).toy;
+    const ownGame = puffleComfortsFor(playSprite).game;
+    playSprite.lastFavToy = 0;
+    playSprite.lastFavGame = 0;
+    playSprite.needs.joy = 35;
+    playSprite.bond = 20;
+    const toyStart = { joy: playSprite.needs.joy, bond: playSprite.bond };
+    const toyUse = Actions.playFavourite(playSprite.id, 'toy');
+    add('playing with the favourite toy restores extra Joy and bond',
+      toyUse.ok && toyUse.item.name === ownToy.name
+        && playSprite.needs.joy > toyStart.joy && playSprite.bond > toyStart.bond,
+      `${toyUse.item?.name} · joy ${toyStart.joy}→${playSprite.needs.joy} · bond ${toyStart.bond.toFixed(1)}→${playSprite.bond.toFixed(1)}`);
+    const toyAgain = Actions.playFavourite(playSprite.id, 'toy');
+    add('a favourite toy is a once-a-minute treat',
+      toyAgain.ok === false && toyAgain.reason === 'cooldown', toyAgain.reason || 'played twice');
+
+    const coinsBeforeGame = state.coins;
+    const gamesBefore = Number(state.stats.games) || 0;
+    const joyBeforeGame = playSprite.needs.joy;
+    const gameUse = Actions.playFavourite(playSprite.id, 'game');
+    add('playing the favourite game pays Joy, bond and coins',
+      gameUse.ok && gameUse.item.name === ownGame.name && gameUse.coins > 0
+        && state.coins > coinsBeforeGame && playSprite.needs.joy > joyBeforeGame
+        && (Number(state.stats.games) || 0) === gamesBefore + 1,
+      `${gameUse.item?.name} · +${gameUse.coins} coins · games ${gamesBefore}→${state.stats.games}`);
+    add('the favourite game is a once-a-minute treat',
+      Actions.playFavourite(playSprite.id, 'game').reason === 'cooldown');
+    add('an egg has no favourite to use',
+      Actions.playFavourite(eggSprite.id, 'toy').ok === false
+        && Actions.playFavourite(eggSprite.id, 'game').ok === false);
+
+    /* Fetch is the loop outside the sheet: it throws the puffle's own toy and
+       pays the favourite bonus there, and a plain ball proves it is the toy
+       that pays rather than the action. */
+    const fetchSprite = findSprite('comfort-coat');
+    const fetchToy = puffleFetchToy(fetchSprite);
+    add("the fetch game throws the puffle's own toy",
+      fetchToy.name === puffleComfortsFor(fetchSprite).toy.name
+        && fetchToy.icon === puffleComfortsFor(fetchSprite).toy.icon,
+      fetchToy.name);
+    fetchSprite.needs.joy = 30;
+    const ownFetch = Actions.playCatch(fetchSprite.id, 'throw', 4);
+    const ownFetchJoy = fetchSprite.needs.joy - 30;
+    fetchSprite.needs.joy = 30;
+    const plainFetch = Actions.playCatch(fetchSprite.id, 'throw', 4, { toy: { name: 'Plain Ball', icon: '🎾' } });
+    const plainFetchJoy = fetchSprite.needs.joy - 30;
+    add('throwing its favourite toy pays extra Joy in the fetch game',
+      ownFetch.ok === true && ownFetch.favouriteToy === true
+        && ownFetch.toy.name === fetchToy.name && ownFetchJoy > plainFetchJoy,
+      `${ownFetchJoy} vs ${plainFetchJoy} Joy`);
+    add('a plain ball is not the favourite toy',
+      plainFetch.ok === true && plainFetch.favouriteToy === false);
+    add('the fetch result names the toy it used', ownFetch.toy.icon === fetchToy.icon,
+      `${ownFetch.toy.icon} ${ownFetch.toy.name}`);
+
+    add('every comfort game maps to a real minigame',
+      PUFFLE_GAMES.every((game) => !!GAME_INFO[game.game]),
+      PUFFLE_GAMES.map((game) => `${game.name}→${game.game}`).filter((pair) => !GAME_INFO[pair.split('→')[1]]).join(', ') || `${PUFFLE_GAMES.length} games`);
+
+    /* The comfort game names the real minigame it stands for, so finishing that
+       minigame is the loop where the label pays out. */
+    state.activeId = playSprite.id;
+    const otherGame = Object.keys(GAME_INFO).find((key) => key !== ownGame.game && GAME_INFO[key]);
+    add('the favourite game names a real minigame', !!GAME_INFO[ownGame.game], ownGame.game);
+    playSprite.needs.joy = 30;
+    const plainGame = Actions.finishGame({ game: otherGame, score: 5 });
+    const plainJoy = playSprite.needs.joy - 30;
+    playSprite.needs.joy = 30;
+    const lovedGame = Actions.finishGame({ game: ownGame.game, score: 5 });
+    const lovedJoy = playSprite.needs.joy - 30;
+    add('finishing the favourite minigame pays extra Joy and says so',
+      lovedGame.favouriteGame === true && lovedGame.favouriteGameName === ownGame.name && lovedJoy > plainJoy,
+      `${ownGame.name} via ${ownGame.game} · +${lovedJoy} vs +${plainJoy}`);
+    add('a minigame the puffle does not care about is not a favourite',
+      plainGame.favouriteGame === false);
+
+    add("chat answers with the puffle's own favourite game",
+      chatReply(playSprite, 'What is your favourite game?').includes(ownGame.name));
+    const toyReply = chatReply(playSprite, 'What is your favourite toy?');
+    add("chat answers with the puffle's own favourite toy",
+      String(toyReply).toLowerCase().includes(ownToy.name.toLowerCase()), `${ownToy.name} → ${toyReply}`);
+    add("chat answers with the puffle's own favourite food",
+      chatReply(playSprite, 'What is your favourite food?').includes(puffleComfortsFor(playSprite).food.name),
+      puffleComfortsFor(playSprite).food.name);
+
+    /* A cooldown belongs to the puffle that used it, not the whole Hollow. */
+    const secondPuffle = findSprite('comfort-coat');
+    secondPuffle.lastFavToy = 0;
+    add('a second puffle can still use its own favourite toy',
+      Actions.playFavourite(secondPuffle.id, 'toy').ok === true);
+    add('the rest stamp is plain saved data',
+      JSON.parse(JSON.stringify(playSprite)).lastFavToy === playSprite.lastFavToy
+        && Number(playSprite.lastFavToy) > 0);
+
+    /* Every canon colourway of every creature carries a full set of favourites,
+       so the new variants are not a species the sheet cannot describe. */
+    const coatKeys = Object.keys(CP_PUFFLE_CREATURES).flatMap((species) => cpCreatureCoats(species)
+      .map((coat) => ({ species, key: `pc_${species}_${coat.key}` })));
+    const coatComforts = coatKeys.map(({ species, key }) => puffleComfortsFor({
+      element: 'sp_frost', breed: 'puff', stage: 'baby', form: `pc_${species}`, puffleVariant: key,
+    }));
+    add('every creature colourway keeps a full set of favourites',
+      coatComforts.length === coatKeys.length
+        && coatComforts.every((set) => set && set.toy && set.game && set.food && set.game.game),
+      `${coatComforts.filter(Boolean).length}/${coatKeys.length}`);
+    add('one species keeps a spread of favourite toys across its coats',
+      (() => {
+        const toys = cpCreatureCoats('trex').map((coat) => puffleComfortsFor({
+          element: 'sp_frost', breed: 'puff', stage: 'baby', puffleVariant: `pc_trex_${coat.key}`,
+        }).toy.name);
+        return new Set(toys).size >= 3;
+      })());
+    add('the whole roster spans the comfort tables',
+      (() => {
+        const all = coatComforts.map((set) => set.toy.name);
+        const games = coatComforts.map((set) => set.game.name);
+        return new Set(all).size >= 8 && new Set(games).size >= 6;
+      })());
+    add('two coats of one species do not share every favourite',
+      (() => {
+        const coats = cpCreatureCoats('deer');
+        const [a, b] = coats.slice(0, 2).map((coat) => puffleComfortsFor({
+          element: 'sp_frost', breed: 'puff', stage: 'baby', puffleVariant: `pc_deer_${coat.key}`,
+        }));
+        return !!a && !!b && (a.toy.name !== b.toy.name || a.game.name !== b.game.name || a.food.id !== b.food.id);
+      })());
+
+    breedSprite.lastFavToy = 0;
+    breedSprite.lastFavGame = 0;
+    close();
+    openSpriteDetail(breedSprite.id);
+    await sleep(150);
+    const sheet = document.body.innerText;
+    add('the detail sheet lists the favourite things', sheet.includes('FAVOURITE THINGS')
+      && sheet.includes(comforts.food.name) && sheet.includes(comforts.toy.name), sheet.slice(0, 120));
+    add('the detail sheet names the home biome and nook',
+      sheet.includes(comforts.biome) && sheet.includes(comforts.nook));
+    /* The temperament card owns the favourite dish and its feeding line; the
+       comforts card must not say the same thing a second time. */
+    add('the feeding line appears once on the sheet',
+      (sheet.match(/extra Joy and bond/g) || []).length === 1,
+      `${(sheet.match(/extra Joy and bond/g) || []).length} lines`);
+    add('the sheet writes out which minigame the game plays like',
+      (() => {
+        const line = document.querySelector('[data-comfort-like]');
+        const title = GAME_INFO[comforts.game.game].title;
+        return !!line && line.textContent.includes(comforts.game.name) && line.textContent.includes(title);
+      })(), GAME_INFO[comforts.game.game].title);
+    add('the sheet offers the favourite toy and game to use',
+      !!document.querySelector('[data-comfort-play="toy"]') && !!document.querySelector('[data-comfort-play="game"]'));
+    add('the sheet says what a favourite is worth',
+      sheet.includes('Its own toy and game are worth a little more Joy and bond.'));
+    const toyButton = document.querySelector('[data-comfort-play="toy"]');
+    if (toyButton) {
+      breedSprite.lastFavToy = 0;
+      breedSprite.needs.joy = 30;
+      const joyBeforeClick = breedSprite.needs.joy;
+      toyButton.click();
+      await sleep(80);
+      add('the sheet button really uses the favourite toy', breedSprite.needs.joy > joyBeforeClick,
+        `joy ${joyBeforeClick}→${breedSprite.needs.joy}`);
+      add('a used favourite rests on the sheet instead of only refusing later',
+        toyButton.disabled === true && /ready in [0-9]+s/.test(toyButton.textContent),
+        toyButton.textContent.trim());
+    }
+    add('the favourite dish is not chipped twice',
+      (sheet.match(new RegExp(`Eats ${comforts.food.name}`, 'g')) || []).length === 0,
+      `${(sheet.match(new RegExp(`Eats ${comforts.food.name}`, 'g')) || []).length} chips`);
+    close();
+    /* Fetch Frenzy is the other place a toy is used, so the board has to draw
+       the puffle's own toy rather than a generic ball. */
+    if (typeof openGame === 'function') {
+      const active = findSprite(state.activeId);
+      openGame('petfetch');
+      await sleep(240);
+      const toyButton = document.querySelector('[data-toy]');
+      const expected = active ? puffleFetchToy(active) : null;
+      add("Fetch Frenzy draws the puffle's own toy",
+        !!toyButton && !!expected && toyButton.textContent.trim() === expected.icon,
+        `${toyButton ? toyButton.textContent.trim() : 'no board'} vs ${expected ? expected.icon + ' ' + expected.name : 'no sprite'}`);
+      document.querySelector('[data-quit]')?.click();
+      await sleep(120);
+    }
+  } catch (err) {
+    add('favourite things regression completed', false, err && err.stack ? err.stack : String(err));
+  }
+
+  return { pass: checks.length > 0 && checks.every((entry) => entry.ok), checks };
+}

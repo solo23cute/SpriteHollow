@@ -85,7 +85,6 @@ const PUFFLE_CHAIN_RARITY = {
   evo_clockwork: ['rare', 'epic', 'mythic', 'secret'],
   evo_dreamwalker: ['rare', 'legendary', 'mythic', 'secret'],
   evo_fairy_spore: ['uncommon', 'rare', 'legendary', 'mythic'],
-  evo_void_dragon: ['rare', 'legendary', 'mythic', 'secret'],
   evo_prismatic: ['rare', 'epic', 'mythic', 'secret'],
   pc_creator: ['secret', 'secret', 'ultra_secret', 'ultra_secret'],
   pc_sprite_hollow_prime: ['ultra_secret', 'ultra_secret', 'ultra_secret', 'ultra_secret'],

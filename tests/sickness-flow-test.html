@@ -151,11 +151,17 @@
 
           /* A clinic visit cures outright and restores the needs. */
           json('Sickness.infect(findSprite(' + sprite + '), "tummy")');
-          var beforeVisit = json('state.coins');
-          var visit = json('Actions.doctorVisit(' + sprite + ', 1)');
+          /* Measure the charge through state.stats.spent, not net coins: the
+             visit's own XP can level the sprite up and pay level-up coins in the
+             same action, and a live tick can pay passive income between evals.
+             Spending is exactly what this check is about. */
+          var visit = json('(function () { var spent = state.stats.spent || 0;'
+            + ' var v = Actions.doctorVisit(' + sprite + ', 1);'
+            + ' return { ok: v.ok, cost: v.cost, xp: v.xp, charged: (state.stats.spent || 0) - spent, reason: v.reason }; })()');
           add('the clinic cures and charges one visit',
-            visit.ok && beforeVisit - json('state.coins') === visit.cost,
-            visit.cost + ' coins · ' + visit.xp + ' XP');
+            visit.ok && visit.charged === visit.cost,
+            visit.cost + ' coins · ' + visit.xp + ' XP · spent ' + visit.charged
+              + (visit.ok ? '' : ' · refused: ' + visit.reason));
           add('the clinic leaves the sprite healthy and looked after',
             json('Sickness.isSick(findSprite(' + sprite + '))') === false
               && json('findSprite(' + sprite + ').needs.joy') >= 60);

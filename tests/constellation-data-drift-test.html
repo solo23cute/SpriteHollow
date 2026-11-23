@@ -22,9 +22,13 @@
       'use strict';
 
       const out = document.getElementById('out');
+      /* Every script carries a run-unique token: the data files keep stable
+         names between runs, so a cached copy of an older data-hybrids.js would
+         silently answer the checks. */
+      const bust = (src) => `${src}${src.indexOf('?') >= 0 ? '&' : '?'}cb=${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const load = (src) => new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = src;
+        script.src = bust(src);
         script.onload = resolve;
         script.onerror = () => reject(new Error(`could not load ${src}`));
         document.head.appendChild(script);

@@ -304,6 +304,9 @@ function freshState() {
     geneDesigns: [],
     vaultDoors: [],
     guardiansBeaten: {},
+    /* Hollow Eclipse enemies are purified, not beaten: this is their own credit,
+       so a wisp never counts as a win over its element's guardian. */
+    enemiesPurified: {},
     gift: null,
     care: { tokens: 0, gifts: 0 },
     /* Puffle Hotel care moments fill their own counter, so spa visits earn
@@ -318,13 +321,15 @@ function freshState() {
       merges: 0, hatches: 0, earned: 0, spent: 0, bestStreak: 0,
       checkins: 0, twins: 0, specials: 0, evolves: 0, gifts: 0, wild: 0, tucks: 0, shinies: 0, candyMorphs: 0,
       walks: 0, walkDistance: 0, bestWalk: 0, walkGifts: 0, sports: 0, sportGifts: 0,
-      arcadeCoins: 0, arcadeGifts: 0, arcadeMonthGifts: 0, careGifts: 0, quests: 0, duels: 0, travels: 0,
+      arcadeCoins: 0, arcadeGifts: 0, arcadeMonthGifts: 0, careGifts: 0, quests: 0, duels: 0, purified: 0, travels: 0,
       rubs: 0, throws: 0, catches: 0, tasksClaimed: 0, rebirths: 0,
       hotelCareGifts: 0, hairBrushes: 0, teethBrushes: 0, mouthwashes: 0, grooms: 0,
       dailyEggs: 0, holidayGifts: 0, weekendGifts: 0, seasonEggs: 0,
       temps: 0, medicines: 0, doctorVisits: 0, colds: 0, cured: 0,
+      /* voice key -> first time that voice spoke, for the wiki's voice guide. */
+      voiceHeard: {},
     },
-    seen: { intro: false, tour: false },
+    seen: { intro: false, tour: false, worldheartFinale: false },
     /* The induction tour's last open step, kept even after the sheet closes so
        Studio can resume it. completeTour and Skip reset it to the first step. */
     tourStep: 0,
@@ -381,7 +386,7 @@ function normalizeSprite(raw) {
   const elementKey = ELEMENTS[s.element] ? s.element : 'bloom';
   const isMasterCheat = typeof MASTER_CHEAT_SPECIES !== 'undefined' && elementKey === MASTER_CHEAT_SPECIES;
   const level = isMasterCheat ? MAX_LEVEL : clamp(Number(s.level) || 1, 1, MAX_LEVEL);
-  return {
+  const sprite = {
     id: s.id || uid('sp'),
     name: cleanSpriteName(s.name) || null,
     element: elementKey,
@@ -425,7 +430,14 @@ function normalizeSprite(raw) {
       : null,
     /* The picked puffle style survives a reload; an unknown key is dropped so
        the species' own elemental style shows instead. */
-    puffleVariant: typeof s.puffleVariant === 'string' && typeof window !== 'undefined' && window.LUMI_PUFFLE_VARIANTS && window.LUMI_PUFFLE_VARIANTS[s.puffleVariant] ? s.puffleVariant : null,
+    /* Classic colours live in the palette table; a Puffle Creature's canon coat is
+       resolved by its own species table, so both survive a save. The check reads
+       the saved key alone: `form` is still the raw id here, and a legacy
+       `pc_dinosaur` save is only mapped to `pc_trex` further down this literal. */
+    puffleVariant: typeof s.puffleVariant === 'string' && (
+      (typeof window !== 'undefined' && window.LUMI_PUFFLE_VARIANTS && window.LUMI_PUFFLE_VARIANTS[s.puffleVariant])
+      || (typeof cpCreatureStylePalette === 'function' && cpCreatureStylePalette(s.puffleVariant))
+    ) ? s.puffleVariant : null,
     shiny: !!s.shiny,
     shinyRolled: !!s.shinyRolled,
     size: SIZES[s.size] ? s.size : 'standard',
@@ -441,7 +453,7 @@ function normalizeSprite(raw) {
     }, {}),
     sugar: Math.min(2, Math.max(0, Number(s.sugar) || 0)),
     rarityBoost: Math.max(0, Math.min(RARITY_BOOST_MAX, Math.floor(Number(s.rarityBoost) || 0))),
-    form: EVOLUTION_FORMS[s.form] ? s.form : null,
+    form: EVOLUTION_FORMS[s.form] ? s.form : (typeof LEGACY_EVOLUTION_FORMS !== 'undefined' ? LEGACY_EVOLUTION_FORMS[s.form] : null) || null,
     /* A picked ability branch outlives reloads; a malformed pick is dropped so
        the sprite simply offers the choice again. */
     abilityPath: s.abilityPath && typeof s.abilityPath === 'object' && typeof s.abilityPath.branch === 'string'
@@ -473,6 +485,17 @@ function normalizeSprite(raw) {
       : null,
     lastPet: Number(s.lastPet) || 0,
     lastChatReward: Number(s.lastChatReward) || 0,
+    /* When this puffle last spoke, when it last gave a gift, the quest total it
+       had heard about, and the topic it was last asked about, so chat can tell a
+       returning friend from someone who has been away and pick the conversation
+       back up. A retired `voice.gifts` count is dropped here. */
+    voice: {
+      at: Number(s.voice && s.voice.at) || 0,
+      giftAt: Number(s.voice && s.voice.giftAt) || 0,
+      quests: Number(s.voice && s.voice.quests) || 0,
+      topic: s.voice && typeof s.voice.topic === 'string' ? s.voice.topic.slice(0, 16) : null,
+      topicAt: Number(s.voice && s.voice.topicAt) || 0,
+    },
     lastBath: Number(s.lastBath) || 0,
     hygiene: {
       hair: clamp(Number(s.hygiene?.hair ?? 72)),
@@ -496,6 +519,9 @@ function normalizeSprite(raw) {
     homeCoins: Math.max(0, Number(s.homeCoins) || 0),
     sharedHouse: typeof s.sharedHouse === 'string' && s.sharedHouse ? s.sharedHouse : null,
   };
+  /* A Club Penguin Puffle wears the colour its own evolution line has reached. */
+  if (typeof syncCpPuffleEvolutionColour === 'function') syncCpPuffleEvolutionColour(sprite);
+  return sprite;
 }
 
 /* A missing live key is only a first run when there is no other copy on this
@@ -808,6 +834,15 @@ function hydrateSave(parsed) {
       if (!ELEMENTS[id]) return;
       merged.guardiansBeaten[id] = Math.max(0, Math.floor(Number(count) || 0));
     });
+    /* Only real Hollow Eclipse ids survive, so a renamed enemy cannot leave a
+       phantom row in the purification record. */
+    merged.enemiesPurified = {};
+    Object.entries(parsed.enemiesPurified && typeof parsed.enemiesPurified === 'object' ? parsed.enemiesPurified : {}).forEach(([id, count]) => {
+      const known = typeof SPRITE_HOLLOW_VOICES !== 'undefined' && Array.isArray(SPRITE_HOLLOW_VOICES)
+        && SPRITE_HOLLOW_VOICES.some((entry) => entry.enemy && entry.id === id);
+      if (!known) return;
+      merged.enemiesPurified[id] = Math.max(0, Math.floor(Number(count) || 0));
+    });
     merged.roomTheme = typeof HOME_ROOM_THEME_KEYS !== 'undefined' && HOME_ROOM_THEME_KEYS.includes(parsed.roomTheme) ? parsed.roomTheme : 'honey';
     /* Looks only exist for houses that still do: drop keys left by older splits. */
     const savedHouseIds = new Set(Object.keys(merged.houses));
@@ -952,6 +987,10 @@ function hydrateSave(parsed) {
     merged.sprites.forEach((sprite) => {
       if (sprite.outfit && !outfitIds.has(sprite.outfit)) sprite.outfit = null;
       if (sprite.puffleOutfit && !outfitIds.has(sprite.puffleOutfit)) sprite.puffleOutfit = null;
+      /* Legacy creatures in classic colours take the species coat of that colour. */
+      const legacyCoat = typeof cpCreatureCoatForClassic === 'function'
+        ? cpCreatureCoatForClassic(sprite.form, sprite.puffleVariant) : null;
+      if (legacyCoat) sprite.puffleVariant = legacyCoat;
     });
     merged.activeId = merged.sprites.some((s) => s.id === merged.activeId && s.stage !== 'egg' && !s.retired)
       ? merged.activeId
@@ -1369,8 +1408,74 @@ function displayName(s) {
   }
   return s.name || 'Sprite';
 }
+/* A creature's coat is part of its name, not only its portrait: the sheet,
+   chat, studio search and evolution results all read typeName, so a Green
+   T-Rex should say so everywhere. Null for everything that is not a creature. */
+function cpCreatureLookName(s) {
+  if (!s || typeof cpCreatureStylePalette !== 'function' || typeof cpCreatureStyleKey !== 'function') return '';
+  const key = cpCreatureStyleKey(s.form, s.puffleVariant);
+  const look = key ? cpCreatureStylePalette(key) : null;
+  if (look && look.name) return look.name;
+  /* A creature keeps its species in its name even when the curated coat is not
+     what it wears: a pink Dog Puffle is not a plain Pink Puffle, and a creature
+     carrying no style at all still has to read as its species. */
+  const form = s.form && typeof EVOLUTION_FORMS !== 'undefined' ? EVOLUTION_FORMS[s.form] : null;
+  const creature = form && form.creature && typeof CP_PUFFLE_CREATURES !== 'undefined' ? CP_PUFFLE_CREATURES[form.creature] : null;
+  if (!creature) return '';
+  const variant = s.puffleVariant && typeof window !== 'undefined' && window.LUMI_PUFFLE_VARIANTS
+    ? window.LUMI_PUFFLE_VARIANTS[s.puffleVariant] : null;
+  const colour = variant && variant.name
+    ? String(variant.name).replace(/^Classic /, '').replace(/ Puffle$/, '').trim()
+    : '';
+  return colour ? `${colour} ${creature.label}` : creature.label;
+}
+/* Every canon coat a creature has been dressed in. Coats are the one part of a
+   species a player collects by choice, so the list is what the coat card counts
+   instead of a static roster nobody can finish. */
+function recordCreatureCoat(s, bag) {
+  if (!s || typeof cpCreatureStyleKey !== 'function') return false;
+  const key = cpCreatureStyleKey(s.form, s.puffleVariant);
+  if (!key) return false;
+  const target = bag || (typeof state !== 'undefined' ? state : null);
+  if (!target) return false;
+  if (!target.stats || typeof target.stats !== 'object') target.stats = {};
+  if (!Array.isArray(target.stats.coats)) target.stats.coats = [];
+  if (target.stats.coats.includes(key)) return false;
+  target.stats.coats.push(key);
+  return true;
+}
+/* Older saves dress creatures in classic puffle colours (cp_color_purple and
+   friends). Where the species carries that colour as a canon coat, the coat is
+   the same look with a name and a palette the roster knows, so the load maps it
+   rather than leaving the creature in a state no coat chip can describe. */
+function cpCreatureCoatForClassic(formId, variantKey) {
+  if (typeof cpCreatureStyleKey !== 'function' || typeof cpCreatureCoats !== 'function') return null;
+  const form = formId && typeof EVOLUTION_FORMS !== 'undefined' ? EVOLUTION_FORMS[formId] : null;
+  const creature = form && form.creature;
+  if (!creature || !variantKey) return null;
+  if (cpCreatureStyleKey(formId, variantKey)) return null;
+  const match = /^cp_color_([a-z_]+)$/.exec(String(variantKey));
+  const table = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANTS : null;
+  const colour = match
+    ? match[1]
+    : (table && table[variantKey] && (table[variantKey].color || table[variantKey].colour)) || '';
+  if (!colour) return null;
+  const coat = cpCreatureCoats(creature).find((entry) => entry.color === colour);
+  return coat ? `pc_${creature}_${coat.key}` : null;
+}
+/* The twelve classic colour forms are species too: a Pink Puffle that reads
+   "Bloom" everywhere is a recolour with no name of its own. */
+function cpPuffleFormName(s) {
+  const form = s?.form && typeof EVOLUTION_FORMS !== 'undefined' ? EVOLUTION_FORMS[s.form] : null;
+  const type = form?.puffle && typeof CP_PUFFLE_TYPES !== 'undefined' ? CP_PUFFLE_TYPES[form.puffle] : null;
+  return type?.label || '';
+}
 function typeName(s) {
   if (!s) return 'Unknown';
+  const creature = cpCreatureLookName(s);
+  if (creature) return creature;
+  const colour = cpPuffleFormName(s);
+  if (colour) return colour;
   return s.hybrid || (ELEMENTS[s.element] || ELEMENTS.bloom).name;
 }
 function spriteRarityKey(s) {
@@ -1574,14 +1679,20 @@ function formName(s) {
   if (form.id === 'titan') return TITAN_NAMES[s.element] || form.label;
   return `${(ELEMENTS[s.element] || ELEMENTS.bloom).name} ${form.label}`;
 }
+/* The two buckets every effect bag has to land in. A key in neither is copied
+   through untouched and quietly does nothing, so the gate asserts the data only
+   uses these — a typo should fail a test, not ship. */
+const EFFECT_COIN_KEYS = ['gameCoins', 'petCoins', 'chatCoins', 'nightCoins', 'dayCoins', 'checkinCoins', 'taskCoins'];
+const EFFECT_MULTIPLIER_KEYS = ['xp', 'petBond', 'giftSpeed', 'decay', 'joyDecay', 'hungerDecay', 'energyDecay', 'cleanDecay', 'snackXp'];
+
 function spriteEffects(s) {
   if (!s) return {};
   const merged = {};
   const add = (effect = {}) => {
     Object.entries(effect).forEach(([key, value]) => {
-      if (['gameCoins', 'petCoins', 'chatCoins', 'nightCoins', 'dayCoins', 'checkinCoins', 'taskCoins'].includes(key)) {
+      if (EFFECT_COIN_KEYS.includes(key)) {
         merged[key] = (merged[key] || 0) + value;
-      } else if (['xp', 'petBond', 'giftSpeed', 'decay', 'joyDecay', 'hungerDecay', 'energyDecay', 'cleanDecay', 'snackXp'].includes(key)) {
+      } else if (EFFECT_MULTIPLIER_KEYS.includes(key)) {
         merged[key] = (merged[key] || 1) * value;
       } else {
         merged[key] = value;
@@ -1590,6 +1701,13 @@ function spriteEffects(s) {
   };
   add(GENE_POWERS[s.element]?.effect);
   add(typeof abilityEffectsFor === 'function' ? abilityEffectsFor(s) : {});
+  /* The colour a Club Penguin puffle wears is its gameplay kit too: its canon
+     ability and discipline each carry numbers this merge reads directly. */
+  const cpProfile = typeof cpPuffleProfileForSprite === 'function' ? cpPuffleProfileForSprite(s) : null;
+  if (cpProfile) {
+    add(cpProfile.type.ability?.effect);
+    add(cpProfile.type.skill?.effect);
+  }
   add(HABITS[s.breed]?.effect);
   add(FINISHES[s.variant]?.effect);
   add(specialCombo(s)?.power.effect);
@@ -1657,10 +1775,11 @@ function catchFoodSickness(s, food) {
   return illness;
 }
 
+/* One source of truth: the dish the sheet names is the dish that pays, and the
+   resolver already prefers the form, then the breed, then the family's likes. */
 function isFavoriteFood(s, foodId) {
-  const traits = typeof BREED_TRAITS !== 'undefined' ? BREED_TRAITS[s?.breed] : null;
-  const formFavorite = s?.form ? EVOLUTION_FORMS[s.form]?.favorite : null;
-  return !!((traits && traits.favorite === foodId) || formFavorite === foodId);
+  const comforts = typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s) : null;
+  return !!(comforts && comforts.food.id === foodId);
 }
 function dietGainRaw(s, foodId, bonus = 0) {
   const diet = FOOD_DIET[foodId];
@@ -2111,7 +2230,14 @@ function refundCoinsRaw(n) {
 function addBondRaw(s, amount) {
   const mod = BREEDS[s.breed]?.bondMod || 1;
   const outfit = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('bond', s) : 1;
+  const before = typeof relationshipTierFor === 'function' ? relationshipTierFor(s.bond) : null;
   s.bond = clamp(s.bond + amount * mod * weeklyEventBondMult() * outfit);
+  /* A rung reached is worth a line: the chat tiers otherwise only show up on
+     the collection sheet, never at the moment they are earned. */
+  const after = typeof relationshipTierFor === 'function' ? relationshipTierFor(s.bond) : null;
+  if (before && after && after.key !== before.key && after.min > before.min && typeof toast === 'function') {
+    toast(`${displayName(s)} now sees you as ${after.name}.`, '💞');
+  }
   if (s.bond >= 100) unlockSecret('heartkeeper');
 }
 /* A Starpath Feast is deliberately stage-based rather than a flat XP item. */
@@ -2386,6 +2512,14 @@ function makeSprite(opts = {}) {
   const element = opts.element || (window.wildSpeciesRoll ? window.wildSpeciesRoll() : pick(WILD_SPECIES));
   const forcedFinish = ELEMENTS[element]?.forcedVariant;
   const variant = FINISHES[forcedFinish] ? forcedFinish : FINISHES[opts.variant] ? opts.variant : null;
+  const breed = opts.breed || defaultBreedFor(element);
+  /* A Club Penguin puffle no longer arrives painted blue. Its colour is rolled
+     when the egg is laid or the puffle is caught, so the twelve colour kits are
+     something a player meets. The ten Penguin Puffle breeds keep their own
+     colour, because that colour is the breed. */
+  const rolledPuffleStyle = !opts.puffleVariant && breed === 'cp_puffle' && typeof cpPuffleRollStyle === 'function'
+    ? cpPuffleRollStyle()
+    : null;
   return {
     id: opts.id || uid('sp'),
     name: opts.name || null,
@@ -2393,10 +2527,10 @@ function makeSprite(opts = {}) {
     element,
     /* A species that names a puffle style wears it from birth, so every
        elemental type keeps its own painted eyes. */
-    puffleVariant: opts.puffleVariant || (ELEMENTS[element] && ELEMENTS[element].puffleStyle) || null,
+    puffleVariant: opts.puffleVariant || rolledPuffleStyle || (ELEMENTS[element] && ELEMENTS[element].puffleStyle) || null,
     hybrid: opts.hybrid || null,
     hybridParents: opts.hybridParents || null,
-    breed: opts.breed || defaultBreedFor(element),
+    breed,
     palette: opts.palette || 'native',
     custom: opts.custom || null,
     head: opts.head || 'breed',
@@ -2415,7 +2549,7 @@ function makeSprite(opts = {}) {
     cuisine: opts.cuisine || {},
     sugar: 0,
     rarityBoost: Math.max(0, Math.min(RARITY_BOOST_MAX, Math.floor(Number(opts.rarityBoost) || 0))),
-    form: EVOLUTION_FORMS[opts.form] ? opts.form : null,
+    form: EVOLUTION_FORMS[opts.form] ? opts.form : (typeof LEGACY_EVOLUTION_FORMS !== 'undefined' ? LEGACY_EVOLUTION_FORMS[opts.form] : null) || null,
     special: COMBOS.some((c) => c.id === opts.special) ? opts.special : null,
     evolvedAt: opts.evolvedAt || 0,
     stage: opts.stage || 'baby',
@@ -2650,7 +2784,9 @@ function hatchEggRaw(s) {
   addXpRaw(s, 20 + pendingXp);
   bump('hatches');
   state.stats.hatches += 1;
-  return { ok: true, sprite: s, newShine: !wasShiny && !!s.shiny };
+  /* The first thing a hatchling says, in its own role voice. */
+  const firstWords = typeof window.puffleVoiceLine === 'function' ? window.puffleVoiceLine(s, 'hatch') : null;
+  return { ok: true, sprite: s, newShine: !wasShiny && !!s.shiny, firstWords };
 }
 
 /* ---------------- actions ---------------- */
@@ -3191,7 +3327,7 @@ const Actions = {
     return { ok: true, coins };
   },
 
-  playCatch(id, mode = 'throw', catches = 5) {
+  playCatch(id, mode = 'throw', catches = 5, opts = {}) {
     const s = findSprite(id);
     if (!s || s.stage === 'egg') return { ok: false, reason: 'missing' };
     if (s.asleep) {
@@ -3200,12 +3336,18 @@ const Actions = {
     }
     const n = clamp(Math.round(Number(catches) || 5), 1, 8);
     const fx = spriteEffects(s);
+    /* Fetch throws the puffle's own toy. A caller can pass a different one (a
+       plain ball), and only the puffle's favourite pays the extra Joy and bond. */
+    const ownToy = typeof puffleFetchToy === 'function' ? puffleFetchToy(s) : { name: 'Ball', icon: '🎾' };
+    const toy = opts.toy && typeof opts.toy === 'object' ? opts.toy : ownToy;
+    const favouriteToy = !!toy && toy.name === ownToy.name;
     const coins = 8 + n * 4 + (fx.gameCoins || 0);
     const xp = 7 + n * 3;
-    s.needs.joy = clamp(s.needs.joy + 14);
+    const joy = 14 + (favouriteToy ? 6 : 0);
+    s.needs.joy = clamp(s.needs.joy + joy);
     s.needs.energy = clamp(s.needs.energy - 4);
     s.needs.hunger = clamp(s.needs.hunger - 2);
-    addBondRaw(s, 3 + n * (fx.petBond || 1));
+    addBondRaw(s, 3 + n * (fx.petBond || 1) + (favouriteToy ? 2 : 0));
     addXpRaw(s, xp);
     addCoinsRaw(coins);
     bump('games');
@@ -3214,8 +3356,46 @@ const Actions = {
     else state.stats.throws = (Number(state.stats.throws) || 0) + 1;
     const careGift = grantCarePackageRaw(s);
     Sfx.win();
-    commit('fetch', { spriteId: id, mode, catches: n, coins, careGift: !!careGift });
-    return { ok: true, coins, xp, catches: n, careGift };
+    commit('fetch', { spriteId: id, mode, catches: n, coins, joy, toy: toy.name, favouriteToy, careGift: !!careGift });
+    return { ok: true, coins, xp, joy, catches: n, toy: { name: toy.name, icon: toy.icon }, favouriteToy, careGift };
+  },
+
+  /* A puffle's favourite toy and game are hashed comforts, so they used to be
+     labels on the sheet and nothing more. Using one is a small piece of care:
+     it pays extra Joy and bond for that puffle, and a favourite game also pays
+     a few coins and XP. One use a minute per puffle and kind, so the sheet
+     button is a top-up rather than a coin press. */
+  playFavourite(id, kind = 'toy') {
+    const s = findSprite(id);
+    if (!s || s.stage === 'egg') return { ok: false, reason: 'missing' };
+    const isGame = kind === 'game';
+    const comforts = typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s) : null;
+    const item = comforts && (isGame ? comforts.game : comforts.toy);
+    if (!item) return { ok: false, reason: 'comforts' };
+    if (s.asleep) {
+      s.asleep = false;
+      s.sleepUntil = 0;
+    }
+    const stampKey = isGame ? 'lastFavGame' : 'lastFavToy';
+    const wait = 60000 - (Date.now() - (Number(s[stampKey]) || 0));
+    if (wait > 0) return { ok: false, reason: 'cooldown', wait, item };
+    s[stampKey] = Date.now();
+    const fx = spriteEffects(s);
+    const joy = isGame ? 10 : 8;
+    const xp = isGame ? 6 : 3;
+    const bond = (isGame ? 4 : 3) * (fx.petBond || 1);
+    s.needs.joy = clamp(s.needs.joy + joy);
+    addBondRaw(s, bond);
+    let coins = 0;
+    if (isGame) {
+      coins = 2 + (fx.gameCoins || 0);
+      addCoinsRaw(coins);
+      state.stats.games = (Number(state.stats.games) || 0) + 1;
+    }
+    addXpRaw(s, xp);
+    Sfx.pop();
+    commit('favourite-play', { spriteId: id, kind, item: item.name, joy, coins });
+    return { ok: true, kind, item, joy, bond: Math.round(bond), coins, xp };
   },
 
   tuckIn(id, opts = {}) {
@@ -3288,10 +3468,15 @@ const Actions = {
        the challenge's own game; the reward copy and the result preview say so. */
     const payout = Math.round(reward.payout * (liveEvent ? liveEvent.coinBoost : 1));
     const boostedXp = Math.round(Math.max(120, (Number(xp) || 25) * 4) * (liveEvent ? liveEvent.xpBoost : 1));
+    /* The puffle's favourite game is a comfort, and each comfort game names the
+       minigame it shows up in. Finishing that one is worth a little extra Joy
+       and bond for that puffle; the sheet action stays the bigger use. */
+    const favourites = s && typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s) : null;
+    const favouriteGame = !!(favourites && favourites.game && favourites.game.game === game);
     if (s) {
-      s.needs.joy = clamp(s.needs.joy + joy + 8);
+      s.needs.joy = clamp(s.needs.joy + joy + 8 + (favouriteGame ? 4 : 0));
       s.needs.energy = clamp(s.needs.energy - 2);
-      addBondRaw(s, 10 + (liveEvent ? liveEvent.bondBonus : 0));
+      addBondRaw(s, 10 + (liveEvent ? liveEvent.bondBonus : 0) + (favouriteGame ? 2 : 0));
       awardXpWithPartner(s, boostedXp);
     }
     addCoinsRaw(payout);
@@ -3369,9 +3554,11 @@ const Actions = {
       arcade = { coins: payout, lifetime: a.coins, monthCoins: a.monthCoins, nextBonusAt: arcadeNextBonusAt(a) };
     }
     bump('games');
-    commit('game', { game, score, rarityBonus: reward.rarityBonus, arcade, careGift: !!careGift, feasts: 1, foods: pantryFoods, recipeFoods, snacks, bestBonus });
+    commit('game', { game, score, rarityBonus: reward.rarityBonus, arcade, careGift: !!careGift, feasts: 1, foods: pantryFoods, recipeFoods, snacks, bestBonus, favouriteGame });
     return {
       sprite: s,
+      favouriteGame,
+      favouriteGameName: favouriteGame ? favourites.game.name : '',
       coins: payout,
       rarityBonus: reward.rarityBonus,
       effectCoins: reward.effectCoins,
@@ -4300,6 +4487,11 @@ const Actions = {
       addCoinsRaw(coins);
       reward = { kind: 'coins', icon: '🪙', title: 'A little coin gift', text: `+${coins} coins` };
     }
+    /* Only the puffle who actually gave the gift may mention it in chat. The
+       stamp lives on that sprite's voice state so it survives a reload; the
+       normalizer fills the other voice fields on save. */
+    if (!s.voice || typeof s.voice !== 'object') s.voice = {};
+    s.voice.giftAt = Date.now();
     state.stats.gifts = (state.stats.gifts || 0) + 1;
     if (state.stats.gifts >= 20) unlockSecret('giftkeeper');
     state.gift = null;
@@ -4321,6 +4513,11 @@ const Actions = {
       return { ok: false, reason: 'diet' };
     }
     s.form = form.id;
+    /* A creature meets its coat as it evolves: one of its species' canon
+       colourways, the species' own coat included. */
+    if (form.creature && typeof cpCreatureColourwayRoll === 'function') {
+      s.puffleVariant = cpCreatureColourwayRoll(form.creature);
+    }
     s.size = form.size;
     s.evolvedAt = Date.now();
     s.bond = clamp(s.bond + 8);
@@ -4350,9 +4547,14 @@ const Actions = {
     if (!s) return;
     /* Puffle colour variant, from the exact palette table. */
     if (patch.puffleVariant !== undefined) {
-      const key = String(patch.puffleVariant || 'common');
+      const key = String(patch.puffleVariant || '');
       const known = typeof window !== 'undefined' && window.LUMI_PUFFLE_VARIANTS && window.LUMI_PUFFLE_VARIANTS[key];
-      s.puffleVariant = known ? key : 'common';
+      const creature = s.form && typeof EVOLUTION_FORMS !== 'undefined' && EVOLUTION_FORMS[s.form] ? EVOLUTION_FORMS[s.form].creature : null;
+      const creatureKey = creature && typeof cpCreatureStyleKey === 'function' ? cpCreatureStyleKey(s.form, key) : null;
+      if (creatureKey) s.puffleVariant = creatureKey;
+      else if (creature) s.puffleVariant = `pc_${creature}`;
+      else s.puffleVariant = known ? key : 'common';
+      recordCreatureCoat(s);
     }
     /* Wardrobe slot for the baked Lumi garment (0-2). */
     if (patch.garment !== undefined) {
@@ -4459,8 +4661,10 @@ const Actions = {
     if (look.puffleVariant !== undefined) {
       const key = String(look.puffleVariant || '');
       const table = typeof window !== 'undefined' ? window.LUMI_PUFFLE_VARIANTS : null;
-      if (!table || !table[key]) return { ok: false, reason: 'style' };
-      next.puffleVariant = key;
+      /* Creature coats live outside the Sprite Puffle style table. */
+      const creatureKey = typeof cpCreatureStyleKey === 'function' ? cpCreatureStyleKey(sprite.form, key) : null;
+      if (!creatureKey && (!table || !table[key])) return { ok: false, reason: 'style' };
+      next.puffleVariant = creatureKey || key;
     }
     if (look.accessory !== undefined) {
       const key = String(look.accessory || 'none');
@@ -4479,6 +4683,7 @@ const Actions = {
       next.variant = key || null;
     }
     Object.assign(sprite, next);
+    recordCreatureCoat(sprite);
     commit('puffleLook', { spriteId: id, ...next });
     return { ok: true, sprite, look: { ...next } };
   },
@@ -5133,6 +5338,27 @@ const Actions = {
     return { ok: true, coins: door.coins || 0, secret: sprite ? sprite.name : null, spriteId: sprite ? sprite.id : null };
   },
 
+  /* A Hollow Eclipse bout is its own credit path: bond, joy and XP, a per-enemy
+     purification count, and nothing on the guardian record or the Season Charge. */
+  purifyEnemy(enemyId) {
+    const enemy = typeof SPRITE_HOLLOW_VOICES !== 'undefined' && Array.isArray(SPRITE_HOLLOW_VOICES)
+      ? SPRITE_HOLLOW_VOICES.find((entry) => entry.enemy && entry.id === enemyId) || null
+      : null;
+    if (!enemy) return { ok: false, reason: 'enemy' };
+    const s = typeof activeSprite === 'function' ? activeSprite() : null;
+    if (s) {
+      s.needs.joy = clamp(s.needs.joy + 12);
+      addBondRaw(s, 3);
+      addXpRaw(s, 8);
+    }
+    state.enemiesPurified = { ...(state.enemiesPurified || {}) };
+    const total = (Number(state.enemiesPurified[enemyId]) || 0) + 1;
+    state.enemiesPurified[enemyId] = total;
+    state.stats.purified = (Number(state.stats.purified) || 0) + 1;
+    commit('purify', { enemy: enemyId, total });
+    return { ok: true, bond: 3, joy: 12, xp: 8, total, enemy };
+  },
+
   guardianWin(sceneKey, guardianKey) {
     if (typeof ELEMENTS === 'undefined' || !ELEMENTS[guardianKey]) return { ok: false, reason: 'guardian' };
     const s = typeof activeSprite === 'function' ? activeSprite() : null;
@@ -5301,12 +5527,24 @@ const Actions = {
     }
     const nextStep = info.index + 1;
     const finished = nextStep >= def.steps.length;
+    /* A finished region leaves a relic with the family that walked it, on top of
+       the quest's own coins and XP. */
+    let relic = null;
+    if (finished && target && typeof window.puffleRelicFor === 'function') {
+      const entry = window.puffleRelicFor(target);
+      if (entry) {
+        const relicCoins = Math.max(0, Math.floor(Number(entry.coins) || 0));
+        if (relicCoins) addCoinsRaw(relicCoins);
+        addBondRaw(target, Math.max(0, Number(entry.bond) || 0));
+        relic = { item: entry.item, line: entry.line, coins: relicCoins, sprite: displayName(target) };
+      }
+    }
     state.biomeQuests = { ...(state.biomeQuests || {}) };
     state.biomeQuests[sceneKey] = { step: finished ? def.steps.length : nextStep, progress: 0, done: finished, beaten: finalStep ? true : !!q.beaten };
     if (finished) state.stats.quests = (Number(state.stats.quests) || 0) + 1;
     const eventEggs = finished && typeof addSeasonChargeRaw === 'function' ? addSeasonChargeRaw(1) : [];
     commit('biomeQuest', { scene: sceneKey, finished, coins, eventEggs: eventEggs.length });
-    return { ok: true, coins, bonus, xp: reward.xp || 0, finished, title: def.title, eventEggs, season: seasonChargeInfo() };
+    return { ok: true, coins, bonus, xp: reward.xp || 0, finished, title: def.title, eventEggs, relic, season: seasonChargeInfo() };
   },
 
   bondHouse(houseId) {

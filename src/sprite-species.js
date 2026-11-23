@@ -236,13 +236,13 @@ const SPRITE_AURA_SHAPES = {
   sparkles: (a, l) => `<path d="M26 30l1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4 4-1.4Z" fill="${l}"/>
     <path d="M94 44l1.2 3.4 3.4 1.2-3.4 1.2-1.2 3.4-1.2-3.4-3.4-1.2 3.4-1.2Z" fill="${a}"/>
     <circle cx="88" cy="86" r="2" fill="${l}"/><circle cx="30" cy="80" r="1.6" fill="${a}"/>`,
-  wingGlow: (a, l) => `<ellipse cx="60" cy="60" rx="50" ry="44" fill="${a}" opacity=".16"/>
+  wingGlow: (a, l) => `<ellipse cx="60" cy="60" rx="46" ry="44" fill="${a}" opacity=".16"/>
     <ellipse cx="60" cy="60" rx="44" ry="38" fill="none" stroke="${l}" stroke-width="1" opacity=".35"/>`,
   trailEffect: (a, l) => `<path d="M14 76c8 6 18 8 28 6" stroke="${a}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/>
     <path d="M10 88c10 7 22 9 34 6" stroke="${l}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".5"/>
     <circle cx="16" cy="66" r="1.8" fill="${a}"/>`,
-  shadowAura: (a, l) => `<ellipse cx="60" cy="62" rx="50" ry="44" fill="${a}" opacity=".2"/>
-    <ellipse cx="60" cy="62" rx="50" ry="44" fill="none" stroke="${l}" stroke-width="1.2" opacity=".4" stroke-dasharray="3 6"/>`,
+  shadowAura: (a, l) => `<ellipse cx="60" cy="62" rx="46" ry="44" fill="${a}" opacity=".2"/>
+    <ellipse cx="60" cy="62" rx="46" ry="44" fill="none" stroke="${l}" stroke-width="1.2" opacity=".4" stroke-dasharray="3 6"/>`,
   lightningAura: (a, l) => `<path d="M22 30l10 18-6 2 9 16" stroke="${a}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
     <path d="M98 34l-9 17 6 2-8 15" stroke="${l}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
   snowAura: (a, l) => `<g stroke="${l}" stroke-width="1.4" stroke-linecap="round" opacity=".8">

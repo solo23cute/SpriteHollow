@@ -166,8 +166,28 @@ async function runCpPuffleEvolutionTest() {
     add('a Club Penguin type egg keeps the Club Penguin body breed',
       rolledClassicEgg.element === 'cp_puffle'
         && rolledClassicEgg.breed === 'cp_puffle'
-        && rolledClassicEgg.puffleVariant === 'cp_color_blue',
+        && !!cpPuffleColourOfStyle(rolledClassicEgg.puffleVariant),
       `breed=${rolledClassicEgg.breed} style=${rolledClassicEgg.puffleVariant}`);
+    const rolledSweep = (() => {
+      const seen = [];
+      for (let i = 0; i < 4000; i += 1) seen.push(cpPuffleColourRoll(() => i / 4000));
+      return seen;
+    })();
+    add('every one of the twelve colours can be rolled',
+      new Set(rolledSweep).size === classicColors.length && classicColors.every((colour) => rolledSweep.includes(colour)),
+      [...new Set(rolledSweep)].join(', '));
+    add('the roll favours the common coats and keeps gold and rainbow rare',
+      (() => {
+        const total = Object.values(CP_PUFFLE_COLOUR_WEIGHTS).reduce((sum, weight) => sum + Number(weight), 0);
+        const share = (colors) => colors.reduce((sum, colour) => sum + Number(CP_PUFFLE_COLOUR_WEIGHTS[colour] || 0), 0) / total;
+        return share(['blue', 'red', 'pink', 'brown']) >= 0.6 && share(['gold', 'rainbow']) <= 0.05
+          && share(['blue', 'red', 'pink', 'brown']) > share(['green', 'purple', 'white', 'black', 'orange', 'yellow']);
+      })(),
+      `common ${Math.round((['blue', 'red', 'pink', 'brown'].reduce((sum, colour) => sum + CP_PUFFLE_COLOUR_WEIGHTS[colour], 0)))}% · rare ${['gold', 'rainbow'].reduce((sum, colour) => sum + CP_PUFFLE_COLOUR_WEIGHTS[colour], 0)}%`);
+    const hatchedPuffle = makeSprite({ element: 'cp_puffle' });
+    add('a newly hatched Club Penguin puffle rolls a colour of its own',
+      !!cpPuffleColourOfStyle(hatchedPuffle.puffleVariant),
+      `style=${hatchedPuffle.puffleVariant}`);
 
     const penguinRows = Array.isArray(CP_PENGUIN_PUFFLES) ? CP_PENGUIN_PUFFLES : [];
     const penguinKeys = penguinRows.map((row) => `cp_penguin_${row.color}`);
@@ -231,6 +251,70 @@ async function runCpPuffleEvolutionTest() {
       basePalette({ element: 'cp_puffle', breed: 'cp_puffle', puffleVariant: 'cp_color_red', palette: 'ocean' }).body
         === PALETTES.ocean.body);
 
+    const canonColours = Object.keys(CP_PUFFLE_TYPES);
+    add('every classic colour carries its Club Penguin ability, skill, personality and habitat',
+      canonColours.every((colour) => {
+        const type = CP_PUFFLE_TYPES[colour];
+        return type.personality && type.personality.length >= 2
+          && type.ability && type.ability.name && type.ability.desc
+          && type.skill && type.skill.name && type.skill.desc
+          && type.habitat && type.habitat.label
+          && Array.isArray(type.habitat.biomes) && type.habitat.biomes.length
+          && type.habitat.biomes.every((biome) => !!SCENES[biome])
+          && !!type.wild && !!type.snack && !!type.toy;
+      }),
+      canonColours.map((colour) => `${colour}:${CP_PUFFLE_TYPES[colour].ability.name}`).join(' · '));
+    add('every colour ability and skill carries live gameplay numbers',
+      canonColours.every((colour) => {
+        const type = CP_PUFFLE_TYPES[colour];
+        const live = (entry) => {
+          const bag = entry && entry.effect;
+          const keys = bag ? Object.keys(bag) : [];
+          return keys.length > 0 && keys.every((key) => isFinite(Number(bag[key])) && Number(bag[key]) > 0);
+        };
+        return live(type.ability) && live(type.skill);
+      }),
+      canonColours.map((colour) => `${colour}:${Object.keys(CP_PUFFLE_TYPES[colour].ability.effect).join('+')}/${Object.keys(CP_PUFFLE_TYPES[colour].skill.effect).join('+')}`).join(' · '));
+    /* A bag key in neither bucket is copied through untouched and does nothing,
+       so a typo would look like a working colour. Check against the engine. */
+    const knownEffectKeys = new Set([
+      ...(typeof EFFECT_COIN_KEYS !== 'undefined' ? EFFECT_COIN_KEYS : []),
+      ...(typeof EFFECT_MULTIPLIER_KEYS !== 'undefined' ? EFFECT_MULTIPLIER_KEYS : []),
+    ]);
+    const colourBags = (colour) => [CP_PUFFLE_TYPES[colour].ability.effect, CP_PUFFLE_TYPES[colour].skill.effect];
+    add('every colour effect uses a key the care loop reads',
+      knownEffectKeys.size > 0
+        && canonColours.every((colour) => colourBags(colour).every((bag) => Object.keys(bag || {}).every((key) => knownEffectKeys.has(key)))),
+      [...new Set(canonColours.flatMap((colour) => colourBags(colour)).flatMap((bag) => Object.keys(bag || {})))].join(', '));
+    const colourKit = (colour) => JSON.stringify(colourBags(colour));
+    add('each colour plays differently',
+      new Set(canonColours.map(colourKit)).size === canonColours.length,
+      canonColours.map(colourKit).join(' · '));
+    const goldPlay = spriteEffects({ ...classicSprite, puffleVariant: 'cp_color_gold' });
+    const whitePlay = spriteEffects({ ...classicSprite, puffleVariant: 'cp_color_white' });
+    /* Gold proves both halves of the kit land: +3 game coins comes from the
+       skill, +1 task coin from the ability. */
+    add('the colour a puffle wears reaches the gameplay effect pipeline',
+      (goldPlay.gameCoins || 0) >= 3 && (goldPlay.taskCoins || 0) >= 1 && (whitePlay.cleanDecay || 1) < 1
+        && (goldPlay.cleanDecay || 1) > (whitePlay.cleanDecay || 1),
+      `gold coins=${goldPlay.gameCoins} clean=${goldPlay.cleanDecay} · white coins=${whitePlay.gameCoins} clean=${whitePlay.cleanDecay}`);
+    add('an ordinary sprite picks up no Club Penguin colour coins',
+      !spriteEffects(guardSprite).taskCoins);
+    add('a colour spells its effect in plain language',
+      typeof cpPuffleEffectText === 'function'
+        && cpPuffleEffectText(CP_PUFFLE_TYPES.gold.skill.effect).includes('coins per game')
+        && cpPuffleEffectText(CP_PUFFLE_TYPES.orange.ability.effect).includes('hunger drains 12% slower')
+        && cpPuffleEffectText(CP_PUFFLE_TYPES.black.ability.effect).includes('night games'));
+    const cpProfile = cpPuffleProfileForSprite(classicSprite);
+    const cpWorn = cpPuffleColourOfStyle(cpPuffleStyleForSprite(classicSprite));
+    add('a Club Penguin puffle resolves the profile of the colour it wears',
+      cpProfile && cpProfile.colour === cpWorn
+        && cpProfile.bodyName === BODY_SHAPES[CP_PUFFLE_BODY_SHAPES[cpWorn]].name
+        && !!SCENES[cpProfile.habitat.biomes[0]],
+      cpProfile ? `${cpProfile.colour} · ${cpProfile.bodyName} · ${cpProfile.habitat.label}` : 'no profile');
+    add('an ordinary sprite carries no Club Penguin colour kit',
+      cpPuffleProfileForSprite(guardSprite) === null);
+
     const familyPanel = spSprite && typeof spritePuffleFamilyPanelHTML === 'function'
       ? spritePuffleFamilyPanelHTML(spSprite)
       : '';
@@ -277,6 +361,25 @@ async function runCpPuffleEvolutionTest() {
     close();
     document.body.classList.remove('reduce-motion');
 
+    openSpriteDetail(classicSprite.id);
+    await sleep(160);
+    const cpCard = document.querySelector('[data-cp-puffle]');
+    add('the detail sheet shows the Club Penguin colour kit',
+      !!cpCard
+        && !!cpCard.querySelector('[data-cp-ability]')
+        && !!cpCard.querySelector('[data-cp-skill]')
+        && !!cpCard.querySelector('[data-cp-habitat]')
+        && cpCard.querySelectorAll('[data-cp-personality]').length >= 2,
+      cpCard
+        ? `${cpCard.dataset.cpPuffle} · ${cpCard.querySelectorAll('[data-cp-personality]').length} traits · ${(cpCard.querySelector('[data-cp-habitat]')?.textContent || '').trim().slice(0, 60)}`
+        : 'no card');
+    add('the colour kit card stays out of an ordinary sprite\u2019s sheet',
+      typeof cpPuffleDetailHTML === 'function' && cpPuffleDetailHTML(guardSprite) === '');
+    add('the colour kit card prints what the ability actually does',
+      !!cpCard && /coins|XP|slower|gifts/.test(cpCard.querySelector('[data-cp-effect]')?.textContent || ''),
+      cpCard ? (cpCard.querySelector('[data-cp-effect]')?.textContent || '').trim().slice(0, 100) : 'no card');
+    close();
+
     const guardResult = Actions.evolve(guardSprite.id, 'cp_red');
     add('a puffle form rejects a sprite without its diet affinity',
       !guardResult.ok && guardResult.reason === 'diet', guardResult.reason);
@@ -291,9 +394,28 @@ async function runCpPuffleEvolutionTest() {
       savedSpritePuffle && savedSpritePuffle.puffleVariant === 'cp_color_red',
       savedSpritePuffle ? `style=${savedSpritePuffle.puffleVariant}` : 'missing sprite');
     const savedClassic = hydrated.sprites.find((sprite) => sprite.id === 'classic-test');
-    add('the Club Penguin breed and colour style survive a save round-trip',
-      savedClassic && savedClassic.breed === 'cp_puffle' && savedClassic.puffleVariant === 'cp_color_blue',
-      savedClassic ? `breed=${savedClassic.breed} style=${savedClassic.puffleVariant}` : 'missing sprite');
+    /* The colour it rolled is the puffle's identity now, so a save round-trip
+       must not repaint it to the stage's line colour. */
+    add('the Club Penguin breed survives a save round-trip and keeps its rolled colour',
+      savedClassic && savedClassic.breed === 'cp_puffle'
+        && savedClassic.puffleVariant === 'cp_color_blue'
+        && savedClassic.puffleVariant !== window.puffleEvolutionColour('cp_puffle', savedClassic.stage),
+      savedClassic ? `breed=${savedClassic.breed} stage=${savedClassic.stage} style=${savedClassic.puffleVariant}` : 'missing sprite');
+    /* The stage line follows the rolled coat through every stage it can reach. */
+    const aged = makeSprite({ element: 'cp_puffle', breed: 'cp_puffle', puffleVariant: 'cp_color_brown' });
+    const stageLine = ['juvenile', 'sprite', 'youngadult', 'midadult', 'highadult', 'elder', 'ancient'].map((stage) => {
+      aged.stage = stage;
+      syncCpPuffleEvolutionColour(aged);
+      return cpPuffleStyleForSprite(aged);
+    });
+    add('a rolled colour survives aging through the whole stage line',
+      stageLine.every((style) => style === 'cp_color_brown'),
+      stageLine.join(' · '));
+    const formColour = makeSprite({ element: 'cp_puffle', breed: 'cp_puffle', puffleVariant: 'cp_color_red', form: 'cp_gold' });
+    add('evolving into a colour form adopts that form\u2019s colour',
+      cpPuffleStyleForSprite(formColour) === 'cp_color_gold'
+        && (syncCpPuffleEvolutionColour(formColour), formColour.puffleVariant === 'cp_color_gold'),
+      `style=${cpPuffleStyleForSprite(formColour)}`);
 
     /* These intentionally run last: a real evolve opens the celebration
        overlay, which must not be present while the button-driven checks above

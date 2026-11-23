@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Puffle favourite things regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'puffle favourite things regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof puffleComfortsFor === "function" && typeof FOODS !== "undefined"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        sprites: [
+          {
+            id: 'comfort-breed', name: 'Petal', element: 'sp_blossom', breed: 'floof',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+          },
+          {
+            id: 'comfort-coat', name: 'Goldie', element: 'cp_puffle', breed: 'cp_puffle',
+            stage: 'baby', level: 1, xp: 0, bond: 20, puffleVariant: 'cp_color_gold',
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny',
+          },
+          {
+            id: 'comfort-egg', name: 'Egg', element: 'sp_frost', breed: 'puff',
+            stage: 'egg', level: 1, xp: 0, bond: 0, hatch: 40,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            born: Date.now(), personality: 'sunny',
+          },
+        ],
+        activeId: 'comfort-breed',
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'puffle-comforts.test.js',
+      run: 'runPuffleComfortsTest',
+    });
+  </script>
+</body>
+</html>

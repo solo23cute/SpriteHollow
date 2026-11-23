@@ -2,7 +2,7 @@
 """Puffle Creatures evolution regression test.
 
 Runs tests/cp-puffle-creature-evolution-test.html in headless Chrome. The checks
-cover the eight later Club Penguin creatures, their diet mapping and gating, the
+cover every later Club Penguin creature, their diet mapping and gating, the
 real detail-sheet picker, rendered creature layers, and save hydration.
 
     python tests/run_cp_puffle_creature_evolution_test.py

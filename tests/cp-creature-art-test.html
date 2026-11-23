@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Puffle Creature art gate</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Puffle Creature art gate',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        coins: 200,
+        hollowName: 'Art Gate',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 1, merges: 0, games: 0, feeds: 0, evolves: 0 },
+        activeId: 'art-holder',
+        inventory: { snacks: {}, foods: {} },
+        sprites: [
+          {
+            id: 'art-holder',
+            name: 'Palette',
+            element: 'bloom',
+            breed: 'puff',
+            stage: 'sprite',
+            level: 9,
+            xp: 0,
+            bond: 30,
+            diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+            cuisine: {},
+            form: null,
+            hatch: 100,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 70 },
+            born: Date.now() - 86400000,
+            atHome: true,
+            homeSince: Date.now() - 3600000,
+          },
+        ],
+      },
+      script: 'cp-creature-art.test.js',
+      run: 'runCpCreatureArtTest',
+    });
+  </script>
+</body>
+</html>

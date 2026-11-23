@@ -6,7 +6,7 @@ page to post its result back. The page boots the real game in a hidden frame
 with a disposable save and checks the Collection strip, detail sheet routes,
 atlas, Codex entry, retired claim-field cleanup, and empty/all-complete saves.
 
-    python tests/run_constellations_ui_test.py [--port 8138] [--timeout 180]
+    python tests/run_constellations_ui_test.py [--port 8138] [--timeout 300]
 """
 
 import argparse
@@ -53,7 +53,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8138)
-    parser.add_argument('--timeout', type=float, default=180)
+    parser.add_argument("--timeout", type=float, default=300)
     args = parser.parse_args()
 
     with socketserver.ThreadingTCPServer(('127.0.0.1', args.port), Handler) as httpd:

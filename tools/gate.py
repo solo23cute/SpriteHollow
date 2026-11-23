@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Run the browser test gate in one command.
+
+Every ``tests/run_*.py`` boots the real game in headless Chrome, prints
+``PASS``/``FAIL`` lines and an ``OVERALL:`` verdict. This runs all of them,
+preflights the boot bundle so a suite cannot test stale code, prints one line
+per suite with the failing check names, and exits non-zero if anything failed.
+
+A suite that owes an ``OVERALL:`` verdict (the browser suites, plus the
+Python-only checks that print one) passes only on ``OVERALL: PASS``. Exit 0
+with no ``FAIL`` line is not enough: a browser suite that dies after its first
+PASS line exits 0 with partial output and used to be marked green. The purely
+Python checks with no verdict still just need exit 0, no ``FAIL``, and a PASS.
+
+    python tools/gate.py                    # every suite
+    python tools/gate.py --list             # suite names only
+    python tools/gate.py --only cp,save     # substring match on the name
+    python tools/gate.py --jobs 4           # four suites at a time
+    python tools/gate.py --timeout 900      # seconds per suite
+
+The bundle preflight matters: ``tests`` load ``src/boot/core.min.js``, so a
+stale bundle means every suite is grading yesterday's code and passing.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TESTS = ROOT / "tests"
+BUNDLER = ROOT / "tools" / "boot-bundle.py"
+CHROME_CANDIDATES = (
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+)
+
+
+def suite_name(runner: Path) -> str:
+    stem = runner.stem
+    if stem.startswith("run_"):
+        stem = stem[4:]
+    if stem.endswith("_test"):
+        stem = stem[:-5]
+    return stem
+
+
+# Shared harness modules, not suites: they import into a runner and print no
+# verdict of their own, so running them directly proves nothing.
+HARNESS = {"run_page_test.py"}
+
+# Measurement harnesses: they print a table and deliberately do not judge the
+# numbers (see their docstrings), so there is no PASS line to demand. They still
+# have to finish cleanly: exit 0, no FAIL line, and something on stdout. Without
+# this set the performance rig was the gate's one permanent red, which taught
+# everyone to ignore a red.
+REPORT_ONLY = {"large_save_perf"}
+
+
+def discover() -> list[Path]:
+    return sorted(
+        (path for path in TESTS.glob("run_*.py") if path.name not in HARNESS),
+        key=lambda path: path.name,
+    )
+
+
+def chrome_env() -> dict:
+    """Runners look for CHROME_BIN; fill it in so the gate just works."""
+    env = dict(os.environ)
+    if env.get("CHROME_BIN"):
+        return env
+    for candidate in CHROME_CANDIDATES:
+        if Path(candidate).exists():
+            env["CHROME_BIN"] = candidate
+            return env
+    found = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chrome")
+    if found:
+        env["CHROME_BIN"] = found
+    return env
+
+
+def preflight(env: dict) -> bool:
+    check = subprocess.run(
+        [sys.executable, str(BUNDLER), "--check"],
+        cwd=str(ROOT), env=env, capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    if check.returncode == 0:
+        return True
+    print("GATE BLOCKED: the boot bundle is stale, so every suite would grade old code.")
+    print(((check.stdout or "") + (check.stderr or "")).strip()[:2000])
+    print("Fix it with: python tools/boot-bundle.py")
+    return False
+
+
+VERDICT = "OVERALL"
+
+
+def owes_verdict(runner: Path) -> bool:
+    """Does this suite have to end on an ``OVERALL:`` verdict?
+
+    Read from the runner itself, not its output: the suites that skip the
+    verdict are exactly the ones whose truncated output would otherwise look
+    green, so the decision cannot wait for a verdict to appear. Two shapes
+    count: an import of the shared browser harness (``tests/run_page_test.py``,
+    which prints the line through ``print_report``), or a ``print`` call that
+    carries the word itself. Matching the source text would also catch runners
+    that only mention the harness in prose, like the performance rig.
+    """
+    try:
+        tree = ast.parse(runner.read_text(encoding="utf-8", errors="replace"))
+    except SyntaxError:
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module == "run_page_test":
+            return True
+        if isinstance(node, ast.Import) and any(alias.name == "run_page_test" for alias in node.names):
+            return True
+        if isinstance(node, ast.Call) and (getattr(node.func, "id", None) or getattr(node.func, "attr", None)) == "print":
+            for arg in node.args:
+                for inner in ast.walk(arg):
+                    if isinstance(inner, ast.Constant) and isinstance(inner.value, str) and VERDICT in inner.value:
+                        return True
+    return False
+
+
+def verdict(output: str) -> str | None:
+    """The last ``OVERALL: <result>`` the suite printed, if any."""
+    lines = [line.strip() for line in (output or "").splitlines() if line.strip().startswith(VERDICT)]
+    if not lines:
+        return None
+    words = lines[-1].split()
+    return words[1].upper() if len(words) > 1 else ""
+
+
+def failure_lines(output: str, limit: int = 3) -> list[str]:
+    lines = [line.strip() for line in (output or "").splitlines() if line.strip().startswith("FAIL ")]
+    if not lines:
+        tail = [line.strip() for line in (output or "").splitlines() if line.strip()]
+        lines = tail[-limit:]
+    return lines[:limit]
+
+
+def run_suite(runner: Path, env: dict, timeout: float, strict: bool, report_only: bool = False) -> tuple[bool, str, float]:
+    started = time.time()
+    try:
+        # Suites print UTF-8 (emoji in check details); Windows would otherwise
+        # kill the reader thread on cp1252 and lose the failure text.
+        proc = subprocess.run(
+            [sys.executable, str(runner)],
+            cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=timeout,
+            encoding="utf-8", errors="replace",
+        )
+        output = (proc.stdout or "") + (proc.stderr or "")
+        # Trust neither the exit code alone nor the presence of the word PASS: a
+        # suite that exits 0 while printing a FAIL line is a failure, and a
+        # browser suite that dies mid-run exits 0 on a partial transcript. Those
+        # suites owe an OVERALL verdict, so only OVERALL: PASS counts.
+        has_fail_line = any(line.strip().startswith("FAIL ") for line in output.splitlines())
+        if proc.returncode != 0 or has_fail_line:
+            ok = False
+        elif report_only:
+            # A report-only harness proves it ran by printing its table.
+            ok = bool(output.strip())
+        elif strict:
+            result = verdict(output)
+            ok = result == "PASS"
+            # Name the reason in the report: exit 0 with no summary means the run
+            # died mid-flight, which used to look exactly like a green suite.
+            if result is None:
+                output = output.rstrip() + """
+FAIL no OVERALL verdict: the run ended before its summary
+"""
+        else:
+            ok = "PASS" in output
+        return ok, output, time.time() - started
+    except subprocess.TimeoutExpired:
+        return False, "FAIL timed out after %ds" % timeout, time.time() - started
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="Run the Sprite Hollow test gate.")
+    parser.add_argument("--list", action="store_true", help="print suite names and exit")
+    parser.add_argument("--only", default="", help="comma-separated substrings matched against suite names")
+    parser.add_argument("--jobs", type=int, default=1, help="suites to run at once (default 1; parallel runs can make timing-sensitive suites flake)")
+    parser.add_argument("--timeout", type=float, default=600.0, help="seconds allowed per suite")
+    parser.add_argument("--no-preflight", action="store_true", help="skip the boot bundle check")
+    parser.add_argument("--report", default=".artifacts/gate/report.json", help="write a JSON report here")
+    args = parser.parse_args(argv)
+    # Suite details carry emoji and the odd replacement character; Windows
+    # consoles default to cp1252 and would raise mid-report.
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except AttributeError:  # pragma: no cover - very old interpreters
+        pass
+
+    runners = discover()
+    if args.only:
+        wanted = [part.strip().lower() for part in args.only.split(",") if part.strip()]
+        runners = [path for path in runners if any(word in suite_name(path).lower() for word in wanted)]
+    if not runners:
+        print("no suites matched")
+        return 2
+    if args.list:
+        for path in runners:
+            print(suite_name(path))
+        return 0
+
+    env = chrome_env()
+    if not args.no_preflight and not preflight(env):
+        return 2
+
+    width = max(len(suite_name(path)) for path in runners)
+    jobs = max(1, args.jobs)
+    started = time.time()
+    results: dict[str, tuple[bool, str, float]] = {}
+    runner_of: dict[str, Path] = {}
+
+    def record(path: Path) -> None:
+        name = suite_name(path)
+        report_only = name in REPORT_ONLY
+        ok, output, seconds = run_suite(path, env, args.timeout, owes_verdict(path), report_only)
+        results[name] = (ok, output, seconds)
+        runner_of[name] = path
+        print("%s  %-*s  %6.1fs%s" % (
+            "PASS" if ok else "FAIL", width, name, seconds, "  (report only)" if report_only else "",
+        ), flush=True)
+
+    if jobs == 1:
+        for path in runners:
+            record(path)
+    else:
+        # Reports arrive in completion order; each suite owns its own server and
+        # browser, so they do not share ports.
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            list(pool.map(record, runners))
+
+    failed = [name for name, (ok, _, _) in results.items() if not ok]
+    for name in failed:
+        output = results[name][1]
+        print("\n%s" % name)
+        for line in failure_lines(output):
+            print("  " + line)
+        # Point at the file that actually ran: the old hint rebuilt the name and
+        # pointed at a runner that may not exist (the performance rig is
+        # run_large_save_perf.py, not run_large_save_perf_test.py).
+        hint = runner_of[name].relative_to(ROOT).as_posix() if name in runner_of else "tests/run_%s_test.py" % name
+        print("  rerun: python %s" % hint)
+
+    total = time.time() - started
+    # A release is audited after the fact: the console text scrolls out of reach,
+    # so the same verdict is written where CI and a later reviewer can read it.
+    if args.report:
+        report_path = ROOT / args.report
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report = {
+            "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "totalSeconds": round(total, 1),
+            "suites": [
+                {"name": name, "ok": ok, "seconds": round(seconds, 1)}
+                for name, (ok, _, seconds) in sorted(results.items())
+            ],
+            "passed": len(results) - len(failed),
+            "failed": failed,
+            "verdict": "PASS" if not failed else "FAIL",
+        }
+        report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print("report: %s" % report_path.relative_to(ROOT).as_posix())
+    print("\n%d suites | %d passed | %d failed | %.1fs" % (len(results), len(results) - len(failed), len(failed), total))
+    if failed:
+        print("FAILED: %s" % ", ".join(failed))
+        return 1
+    print("gate: PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

@@ -281,6 +281,12 @@ if [ "$RUN_SMOKE" = 1 ]; then
   # assertion failure fails the gate immediately.
   for size in ${SMOKE_SIZES:-320x720 411x866 914x363}; do
     echo "    $size"
+    # Every size starts on a fresh WebView. Two sizes' worth of screenshots leave
+    # the renderer heavy, and the last and largest viewport is the one that used
+    # to stall there; a restart costs seconds and takes that state away.
+    adb_bounded shell am force-stop com.spritehollow.game >/dev/null 2>&1 || true
+    sleep 1
+    adb_bounded shell am start -n com.spritehollow.game/.MainActivity >/dev/null 2>&1 || true
     SIZE_LOG="$SHOT_DIR/smoke-$size.log"
     passed=0
     for attempt in 1 2 3; do
@@ -303,7 +309,7 @@ if [ "$RUN_SMOKE" = 1 ]; then
         if ! adb_bounded shell am force-stop com.spritehollow.game >/dev/null 2>&1 \
           || ! adb_bounded shell am start -n com.spritehollow.game/.MainActivity >/dev/null 2>&1; then
           cat "$SIZE_LOG"
-          echo "The emulator stopped answering adb at $size; restart the device before releasing." >&2
+          echo "The emulator stopped answering adb at $size; reboot it with 'adb -s $DEVICE reboot' and rerun the gate." >&2
           echo "Nothing was committed or tagged." >&2
           exit 1
         fi

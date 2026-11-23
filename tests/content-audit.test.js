@@ -188,6 +188,19 @@ function runContentAudit() {
     });
     add('evolution chains have hatchable roots, families, stages and Titan/gene entries', badChains.length === 0, summarize(badChains, 8));
 
+    /* Every family is a five-form ladder: the twelve life stages split into five
+       named forms, so a chain with four names would leave the ascension stage
+       unnamed and the ladder would not change name at the top of a life. */
+    const wrongFormCounts = chains
+      .map((chain) => {
+        const stages = isObject(chain) && Array.isArray(chain.stages) ? chain.stages : [];
+        const named = stages.filter((stage) => !badText(stage)).length;
+        if (stages.length === 5 && named === 5) return null;
+        return `${(isObject(chain) && chain.key) || '?'} (${named} of ${stages.length} named)`;
+      })
+      .filter(Boolean);
+    add('every evolution family has five named forms', wrongFormCounts.length === 0, wrongFormCounts.length ? summarize(wrongFormCounts, 8) : `${chains.length} ladders`);
+
     const badFamily = Object.entries(evolutionFamilies).filter(([, family]) => {
       if (!isObject(family) || !isObject(family.gene) || !isObject(family.gene.effect)) return true;
       if (!Array.isArray(family.habitats) || family.habitats.some((scene) => typeof SCENES === 'undefined' || !SCENES[scene])) return true;
@@ -319,6 +332,27 @@ function runContentAudit() {
     const missingPuffleFinishes = finishKeys.filter((key) => !familySheet.includes(`data-family-finish="${key}"`));
     add('Sprite Puffle family sheet exposes every finish', !!familySheet && !missingPuffleFinishes.length && familySheet.includes('data-family-finish=""'), summarize(missingPuffleFinishes));
 
+    /* Every family style must carry its own face. A missing entry does not fail
+       loudly at runtime: spriteTraits falls back to round ears and a rolled eye,
+       so the whole family silently reads like every other one. */
+    const familyStyles = typeof SPRITE_PUFFLE_FAMILY !== 'undefined' && Array.isArray(SPRITE_PUFFLE_FAMILY) ? SPRITE_PUFFLE_FAMILY : [];
+    const faceTable = isObject(window.SPRITE_PUFFLE_FACES) ? window.SPRITE_PUFFLE_FACES : {};
+    const earStyles = typeof EAR_STYLES !== 'undefined' && isObject(EAR_STYLES) ? EAR_STYLES : {};
+    const eyeStyles = typeof EYE_STYLES !== 'undefined' && isObject(EYE_STYLES) ? EYE_STYLES : {};
+    const faceProblems = [];
+    familyStyles.forEach((row) => {
+      const key = row && row.key;
+      const face = key ? faceTable[key] : null;
+      if (!isObject(face)) { faceProblems.push(`${key || '?'} (no face)`); return; }
+      if (!earStyles[face.ear]) faceProblems.push(`${key} ear ${face.ear || '?'}`);
+      if (!eyeStyles[face.eye]) faceProblems.push(`${key} eye ${face.eye || '?'}`);
+    });
+    const knownStyles = new Set(familyStyles.map((row) => row && row.key));
+    Object.keys(faceTable).forEach((key) => { if (!knownStyles.has(key)) faceProblems.push(`${key} (unknown style)`); });
+    add('every Sprite Puffle style has valid ears and eyes',
+      familyStyles.length > 0 && faceProblems.length === 0 && Object.keys(faceTable).length === familyStyles.length,
+      summarize(faceProblems, 8) || `${familyStyles.length} styles · ${Object.keys(earStyles).length} ear shapes · ${Object.keys(eyeStyles).length} eye styles`);
+
     const archiveHTML = typeof puffleArchiveHTML === 'function' ? puffleArchiveHTML() : '';
     const archiveFamilies = typeof PUFFLE_ARCHIVE !== 'undefined' && Array.isArray(PUFFLE_ARCHIVE.families) ? PUFFLE_ARCHIVE.families : [];
     const archiveTiers = typeof PUFFLE_ARCHIVE !== 'undefined' && Array.isArray(PUFFLE_ARCHIVE.tiers) ? PUFFLE_ARCHIVE.tiers : [];
@@ -339,6 +373,102 @@ function runContentAudit() {
         && archiveHTML.includes('data-puffle-rank="all"')
         && archiveHTML.includes('data-puffle-member=') && !missingArchiveFamilyCount.length,
       summarize(missingArchiveFamilyCount.map((family) => family.key), 8));
+    /* Role voices and the named cast. A voice is only usable if every beat has
+       a line, and a cast member is only reachable if its region is a real travel
+       scene, so a typo in either table fails a suite instead of going silent. */
+    const voiceTypes = typeof window.PUFFLE_VOICE_TYPES !== 'undefined' && isObject(window.PUFFLE_VOICE_TYPES) ? window.PUFFLE_VOICE_TYPES : {};
+    const voiceKeys = Object.keys(voiceTypes);
+    const voiceSet = new Set(voiceKeys);
+    const voiceBeats = ['greet', 'idle', 'friend', 'best', 'quest', 'hatch', 'grow'];
+    const badVoices = [];
+    add('voice types load', voiceKeys.length > 0, `${voiceKeys.length} voices`);
+    voiceKeys.forEach((key) => {
+      const voice = voiceTypes[key];
+      if (!isObject(voice)) { badVoices.push(`${key} (not an object)`); return; }
+      if (voice.key !== key) badVoices.push(`${key} (key label)`);
+      if (badText(voice.name) || badText(voice.icon)) badVoices.push(`${key} (blank name or icon)`);
+      if (!Array.isArray(voice.loves) || !voice.loves.length || voice.loves.some(badText)) badVoices.push(`${key} (blank love)`);
+      voiceBeats.forEach((beat) => {
+        const lines = isObject(voice.lines) ? voice.lines[beat] : null;
+        if (!Array.isArray(lines) || !lines.length) { badVoices.push(`${key}.${beat} (missing)`); return; }
+        if (lines.some(badText)) badVoices.push(`${key}.${beat} (blank line)`);
+      });
+    });
+    add('every voice key has a name and every beat has a line', badVoices.length === 0, summarize(badVoices, 8));
+
+    const traitVoices = isObject(window.PUFFLE_VOICE_BY_TRAIT) ? window.PUFFLE_VOICE_BY_TRAIT : {};
+    const familyVoices = isObject(window.PUFFLE_VOICE_FAMILIES) ? window.PUFFLE_VOICE_FAMILIES : {};
+    const badVoiceMaps = [];
+    Object.entries(traitVoices).forEach(([trait, voiceKey]) => { if (!voiceSet.has(voiceKey)) badVoiceMaps.push(`trait ${trait} -> ${voiceKey || '?'}`); });
+    Object.entries(familyVoices).forEach(([family, voiceKey]) => { if (!voiceSet.has(voiceKey)) badVoiceMaps.push(`family ${family} -> ${voiceKey || '?'}`); });
+    add('voice trait and family maps point at real voices', Object.keys(traitVoices).length > 0 && badVoiceMaps.length === 0, summarize(badVoiceMaps, 8));
+
+    const contextTable = isObject(window.PUFFLE_VOICE_CONTEXT) ? window.PUFFLE_VOICE_CONTEXT : {};
+    const contextKeys = Object.keys(contextTable);
+    const badContext = contextKeys
+      .filter((kind) => !Array.isArray(contextTable[kind]) || !contextTable[kind].length || contextTable[kind].some(badText));
+    const requiredContext = ['helped', 'gifts', 'ignored', 'festival', 'rain', 'snow'];
+    const missingContext = requiredContext.filter((kind) => !contextKeys.includes(kind));
+    add('every context kind has a spoken line', contextKeys.length > 0 && badContext.length === 0 && missingContext.length === 0, summarize([...badContext, ...missingContext.map((kind) => `${kind} (missing)`)], 8) || `${contextKeys.length} kinds`);
+
+    /* The bond ladder is spoken as well as displayed, so every rung a player can
+       reach needs its own lines. */
+    const tierLines = isObject(window.PUFFLE_TIER_LINES) ? window.PUFFLE_TIER_LINES : {};
+    const tierTable = Array.isArray(window.PUFFLE_RELATIONSHIP_TIERS) ? window.PUFFLE_RELATIONSHIP_TIERS : [];
+    const badTiers = tierTable
+      .filter((tier) => !isObject(tier) || !Array.isArray(tierLines[tier.key]) || tierLines[tier.key].length < 2 || tierLines[tier.key].some(badText))
+      .map((tier) => (isObject(tier) ? tier.key : '?'));
+    add('every bond tier speaks in its own lines', tierTable.length > 0 && badTiers.length === 0, summarize(badTiers, 8) || `${tierTable.length} tiers`);
+
+    /* A trait should be audible as well as mechanical. */
+    const quirks = isObject(window.PUFFLE_QUIRK_LINES) ? window.PUFFLE_QUIRK_LINES : {};
+    const traitKeys = Array.isArray(window.PUFFLE_PERSONALITY_KEYS) ? window.PUFFLE_PERSONALITY_KEYS : Object.keys(window.PUFFLE_PERSONALITY_TRAITS || {});
+    const badQuirks = traitKeys.filter((key) => !Array.isArray(quirks[key]) || quirks[key].length < 2 || quirks[key].some(badText));
+    add('every personality has a spoken quirk', traitKeys.length > 0 && badQuirks.length === 0, summarize(badQuirks, 8) || `${traitKeys.length} traits`);
+
+    /* The 19 elemental families each leave a named relic when a region is done. */
+    const relics = isObject(window.SPRITE_PUFFLE_FAMILY_RELICS) ? window.SPRITE_PUFFLE_FAMILY_RELICS : {};
+    const relicKeys = ['sp_fire', 'sp_water', 'sp_nature', 'sp_lightning', 'sp_ice', 'sp_air', 'sp_earth', 'sp_light', 'sp_shadow', 'sp_crystal', 'sp_plasma', 'sp_frostwave', 'sp_bloomlight', 'sp_voidcrystal', 'sp_titanroot', 'sp_abyssal', 'sp_celestialprism', 'sp_lifeheart', 'sp_omnitype'];
+    const badRelics = relicKeys.filter((key) => !isObject(relics[key]) || badText(relics[key].item) || badText(relics[key].line) || !(Number(relics[key].coins) > 0));
+    add('every elemental family has a quest relic', badRelics.length === 0, summarize(badRelics, 8) || `${relicKeys.length} relics`);
+
+    const cast = Array.isArray(window.SPRITE_HOLLOW_VOICES) ? window.SPRITE_HOLLOW_VOICES : [];
+    const castIds = new Set();
+    const badCast = [];
+    const badCastRegions = [];
+    const sceneTable = typeof SCENES !== 'undefined' && isObject(SCENES) ? SCENES : {};
+    add('cast voices load', cast.length > 0, `${cast.length} cast members`);
+    cast.forEach((entry) => {
+      if (!isObject(entry)) { badCast.push('(not an object)'); return; }
+      const id = normalize(entry.id);
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) badCast.push(`${id || '?'} (bad id)`);
+      if (castIds.has(id)) badCast.push(`${id} (duplicate id)`);
+      castIds.add(id);
+      if (badText(entry.name) || badText(entry.role)) badCast.push(`${id || '?'} (blank name or role)`);
+      if (!voiceSet.has(entry.voice)) badCast.push(`${id || '?'} (unknown voice ${entry.voice || '?'})`);
+      if (!isObject(entry.beats) || !Object.keys(entry.beats).length) badCast.push(`${id || '?'} (no beats)`);
+      else {
+        const silent = Object.entries(entry.beats).filter(([, line]) => badText(line)).map(([beat]) => beat);
+        if (silent.length) badCast.push(`${id || '?'} (blank beat ${silent[0]})`);
+      }
+      const regionKey = normalize(entry.region);
+      if (!regionKey || !sceneTable[regionKey]) badCastRegions.push(`${id || '?'} -> ${regionKey || '(none)'}`);
+    });
+    add('cast ids are unique and every cast member speaks', cast.length > 0 && badCast.length === 0, summarize(badCast, 8) || `${castIds.size} ids`);
+    add('every cast region is a real travel scene', cast.length > 0 && badCastRegions.length === 0, summarize(badCastRegions, 8));
+
+    /* The four Hollow Eclipse enemies are spoken on their region's quest card,
+       so an enemy whose region has no quest line can never be met. */
+    const enemyRegions = cast.filter((entry) => isObject(entry) && entry.enemy).map((entry) => normalize(entry.region));
+    const missingEnemyQuests = enemyRegions
+      .filter((key) => typeof BIOME_QUESTS === 'undefined' || !BIOME_QUESTS[key]);
+    add('region leaders acknowledge your companion',
+      cast.filter((entry) => entry && entry.leader && typeof entry.companion === 'string' && entry.companion.includes('{name}')).length >= 9,
+      `${cast.filter((entry) => entry && entry.leader && typeof entry.companion === 'string').length} leader lines`);
+
+    add('every Hollow Eclipse enemy has a region quest card',
+      enemyRegions.length > 0 && missingEnemyQuests.length === 0,
+      summarize(missingEnemyQuests, 8) || `${enemyRegions.length} enemy regions`);
   } catch (err) {
     add('audit ran to completion', false, err && err.message ? err.message : String(err));
   }

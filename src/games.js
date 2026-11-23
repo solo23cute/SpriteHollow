@@ -199,6 +199,10 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, eve
   const boost = liveEvent && liveEvent.game === kind ? liveEvent : null;
   const previewCoins = Math.round(preview.payout * (boost ? boost.coinBoost : 1));
   const boostedXp = Math.round(Math.max(120, (Number(xp) || 25) * 4) * (boost ? boost.xpBoost : 1));
+  /* The puffle's favourite game is a comfort that names a real minigame, so the
+     result card says when this run was that game. */
+  const favourites = s && typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s) : null;
+  const lovedGame = !!(favourites && favourites.game && favourites.game.game === kind);
   const result = document.createElement('div');
   result.className = 'game-result';
   result.innerHTML = `
@@ -217,6 +221,7 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, eve
         ${bonusFoodKeys.map((key) => `<span class="chip" style="background:#dcfce7;color:#166534">${FOODS[key].emoji} +1 ${esc(FOODS[key].name)}</span>`).join('')}
         <span class="chip" style="background:#fce7f3;color:#9d174d">🎁 +2 Snack Gifts</span>
         <span class="chip">💗 +bond${boost && boost.bondBonus ? ` +${boost.bondBonus}` : ''}</span>
+        ${lovedGame ? `<span class="chip" style="background:#fce7f3;color:#9d174d" title="This puffle's favourite game">${favourites.game.icon} ${esc(favourites.game.name)} · +4 Joy +2 bond</span>` : ''}
         ${bestChips(record, score)}
         ${typeof arcadeGameKind === 'function' && arcadeGameKind(kind) ? `<span class="chip">🏟️ +${previewCoins.toLocaleString()} arcade progress</span>` : ''}
         ${typeof waveRewardChips === 'function' ? waveRewardChips(kind, score) : ''}
