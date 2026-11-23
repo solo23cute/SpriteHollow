@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Sprite loader test.
 
-Drops tests/fixtures/broken_species.json into assets/ and lists it in
+Drops tests/fixtures/broken_definition.json into assets/ and lists it in
 assets/sprite_hollow_index.json, then serves the project and opens the test
 page. The page runs the real loader, posts its result back to /__report, and
 this script asserts that the broken file was rejected. The index and assets/
@@ -21,10 +21,10 @@ import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / 'tests' / 'fixtures' / 'broken_species.json'
-TARGET = ROOT / 'assets' / 'sprite_hollow_broken_sprite.json'
+FIXTURE = ROOT / 'tests' / 'fixtures' / 'broken_definition.json'
+TARGET = ROOT / 'assets' / 'sprite_hollow_broken_definition.json'
 INDEX = ROOT / 'assets' / 'sprite_hollow_index.json'
-ENTRY = 'assets/sprite_hollow_broken_sprite.json'
+ENTRY = 'assets/sprite_hollow_broken_definition.json'
 
 RESULT = {}
 DONE = threading.Event()

@@ -3422,7 +3422,7 @@ Object.keys(TYPE_EGG_BASE_PRICE).forEach((key) => {
 const TYPE_EGG_RARITIES = Object.fromEntries(
   Object.entries(RARITY_TIER_STYLES).map(([key, style]) => [key, { ...style, key }]),
 );
-const RARITY_TIER_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'secret', 'exotic', 'master', 'ancient', 'celestial', 'divine', 'eternal', 'creator'];
+const RARITY_TIER_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'ultra', 'secret', 'exotic', 'master', 'ancient', 'celestial', 'divine', 'eternal', 'creator'];
 const RARITY_APEX_KEYS = ['celestial', 'divine', 'eternal'];
 /* Tier eggs: one egg for every rank of the ladder. A tier egg hatches a random
    species from the type roster raised to that exact rank with a rarity boost,
@@ -3434,6 +3434,7 @@ const TIER_EGG_META = {
   epic: { name: 'Epic Tier Egg', price: 520, mutation: 0.2, gen: 1, desc: 'Rose-lit shell. A random type raised to Epic rank.' },
   legendary: { name: 'Legendary Tier Egg', price: 800, mutation: 0.26, gen: 2, desc: 'Gold-flecked and warm. A random type raised to Legendary rank.' },
   mythic: { name: 'Mythic Tier Egg', price: 1250, mutation: 0.32, gen: 2, desc: 'Nebula swirl. A random type raised to Mythic rank.' },
+  ultra: { name: 'Ultra Tier Egg', price: 1550, mutation: 0.34, gen: 3, desc: 'Signal-bright shell. A random type raised to Ultra rank.' },
   secret: { name: 'Secret Tier Egg', price: 1900, mutation: 0.36, gen: 3, desc: 'Whispering shell. A random type raised to Secret rank — not a Vault keeper.' },
   exotic: { name: 'Exotic Tier Egg', price: 2800, mutation: 0.4, gen: 3, desc: 'Guardian-bright shell. A random type raised to Exotic rank.' },
   master: { name: 'Master Tier Egg', price: 4000, mutation: 0.44, gen: 4, desc: 'Crown-stamped shell. A random type raised to Master rank.' },
@@ -3524,6 +3525,7 @@ const RARITY_COIN_BONUS = {
   epic: 4000,
   legendary: 6750,
   mythic: 10000,
+  ultra: 11500,
   secret: 13500,
   exotic: 18000,
   master: 25000,

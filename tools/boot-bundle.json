@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-23T21:17:01.252525+00:00",
+  "generated_at": "2026-11-23T21:49:59.696443+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4448475,
-      "sha256": "2e93be3ea60247e5985a1362bd7f4650324cdee2ef5e231399b2aa6c709c006b",
-      "version": "2e93be3ea6"
+      "bytes": 4449915,
+      "sha256": "cf290b7527f77788b30cd5e9610f3a9b3af063d9849b1f5afcad623fb5ecf276",
+      "version": "cf290b7527"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1035,9 +1035,9 @@
     },
     "studio": {
       "path": "src/boot/route-studio.min.js",
-      "bytes": 186448,
-      "sha256": "372954342cac5ab6d11394600322eeb09e153f29045276bd668b69b24668e1ff",
-      "version": "372954342c"
+      "bytes": 186458,
+      "sha256": "c4658db2b3ad6708f0308589eb67a0fa255434c4628d49feea2111a0937f6294",
+      "version": "c4658db2b3"
     }
   },
   "sources": {
@@ -1045,8 +1045,8 @@
     "src/util.js?v=4.9.91": "b7e2fa03c3c5422910c7977a67096ed80817ebfd94df1a8a5c953a856c6775b7",
     "src/diagnostics.js?v=1": "1ea8d863ea1c68a990a5e09854cdf77eb7715a9c539b538a7aec44d2fb35c509",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
-    "src/data-rarity-colors.js?v=7": "d3ac6e86a278b8ac89cf824bd4fdb450d5de7370dc970a844d9b7158da9b9b7d",
-    "src/data.js?v=4.9.94": "df44aad3e6ea20050c903dc27126b9655d75e2332426916d055150e4ddb51a48",
+    "src/data-rarity-colors.js?v=7": "f03f99eec60f377d712e90ddc28c1a3bb0bf7d82cd68238226e891998205c965",
+    "src/data.js?v=4.9.94": "5a2a94934f5021b6feed637294a5ab1bf74a664eb1b1248da9d4ff3d4801ad86",
     "src/data-space-food.js": "776f4338b18b2ff6b4f317509881c67781cc2b83833ff6dd90f48c68febc59db",
     "src/data-anime-food.js": "5204025a486cc7b0a1211c70f48221ed775f21f636f820f401b62d0db9006c25",
     "src/data-food.js": "2889da41d85ca1504eaf3002b141a586e71b97b6cf906a4fe0b0bb730178258c",
@@ -1124,18 +1124,18 @@
     "src/data-vault-wave.js?v=3": "1fa522d7a292a3ff9a528dbab88624afc31720088f9e1e37e59ffeccdf5a402a",
     "src/puffle-style-art.js?v=4": "f272131a25e8f7f32134ba73715c8bc8dadf3b802ab464a17325824075eb5250",
     "src/data-evolution-lines.js?v=15": "6dde7c11fae2c67d73aedc8d21a55664764bd710bdee64d75edb23d61b7ead75",
-    "src/data-rarity.js?v=8": "31ccfcf83f30be4871533adff8dd3c9fa88c3c3e8f9d6b82eca887a459c26d01",
+    "src/data-rarity.js?v=8": "19e9dc713e2dc1f8b6ef7e622911cf010eb9360ce9dec66a345bc3602d6cbc52",
     "src/data-puffle-archive.js?v=12": "edbb47e61ce70ac441f084290e1405d09c1da04e5d55c654983c9e16403877c6",
     "src/data-hybrids.js?v=7": "14b653053a40b82f41808cbf4639860e52e59b59f68e93a74449500f6a89103a",
-    "src/data-stats.js?v=12": "4dd1896d23f084f09dae18b984add0e1b435d5d9a3a9ee079a5fe4a1f04c267e",
+    "src/data-stats.js?v=12": "eb1c470aabce5d8d4c26424b301a0b557af11970591cfeb9ae373d262a89510f",
     "src/data-matchups.js?v=5": "52789cc36e47d308b680bd4154f1f19a2112ce2372496dfd395ac04e7ffd4224",
     "src/lumi-hi.js?v=1": "a36cfc741c23366e3eba6e6280e417f7cf266fe28408ce4b41f0cb04f59359c7",
     "src/lumi-assets.js?v=1": "fddbf9b461af1a6e42ec513d894967baaf23ec58f14c2170a130699c77a0982c",
     "src/sprite-sheet.js?v=2026.11.22": "0d103b8925188c3b756c1dcfe78f1fb24fec24f1df816b408dd0de74ce3d2305",
     "src/sprites.js?v=5.4.64": "d222cdbf076472361608a9d3797f7d101afd2c70288ac279b3e0bb45fefae2fb",
     "src/family-atlas.js?v=4.9.67": "d19cecd2eacbbaccf51af27feda4aad28b0414f28cb9d09bcd51b7c6a36ed684",
-    "src/sprite-abilities.js?v=1.1.0": "c54fb19d6a7688622dc52d39aac7fdcc637c62e1c8daa38f7aebe88b960f5772",
-    "src/sprite-data.js?v=4.9.67": "b4fa6c54bb55cd119d4777130ab5565f311a901aadac7bcb5e76e94918f9529f",
+    "src/sprite-abilities.js?v=1.1.0": "6a40596f24c6e3548a8975cb415d67185154d82c15266243e4b6110771d9eda0",
+    "src/sprite-data.js?v=4.9.67": "a7178def463be8052576f680c70ea233f77ff59452f8ed31605436b3e82bb5eb",
     "src/sprite-species.js?v=1.1.3": "46c29121ca709c888584f8127b309e63eb1e4a1f9e0af4b81d4becb1a98b91f6",
     "src/starlit-look.js?v=5.9.86": "833d4ea1c7071863095e202a4253d083e7d2bf7820f896a016d675fe2fe5c4ce",
     "src/animal-art.js": "2fe49ef50b9f28fca4b63a23c16393e051483d82eb4ceca562d81a4d4d378dbb",
@@ -1160,7 +1160,7 @@
     "src/biome-art.js?v=69": "cd64542ff08ef7b20854031d261d87948c7c6aef5c63fae16a357d6c8ca9948d",
     "src/collection-secret-art.js?v=69": "e276b21b73f6b07d4f78e2526141c0a3577a99adf9c67d529aecb0db9bc56393",
     "src/catalog-art.js": "4bac75827eb2b9204fcbe42d40e950080b480eaf18d01378b2b29697e7e3202b",
-    "src/audio.js?v=2026.11.17": "c1c94f746c4f36b6f08ba67606d47630842f17bb418a67ad9dc812f3d043d230",
+    "src/audio.js?v=2026.11.17": "33a6f5bae07334599021da2b87460d5eb8b050013fbf7a4fc009dcff841bb34a",
     "src/music.js?v=4.9.34": "911b292a7224be547fa6fef2d4192e4056c73181bf0d3e07c1f34c8991af45dc",
     "src/notify.js?v=4.9.35": "f26caaf179368923a653f30e25c042b6ed78318e9d3d8606d2f3d08ea493c4e6",
     "src/captions.js?v=69": "b3e7703cf95ba6d983107019dc7ac4c3bf09b90cbe5adc3a52e53a28b57b533c",
@@ -1238,7 +1238,7 @@
     "src/screens/bonds.js?v=75": "b74aaa2fc400360f2002a912f3a850771816b65e0539d39a4f52f7b85e75e268",
     "src/screens/hollow.js?v=4.9.60": "fed7dcb8f32eb61aa7389d49b2e349dc5df2a3d299b0af2e7238c091b1bb52dd",
     "src/screens/sickbay.js?v=1": "4a77fc1bab57fa6104ca5664852b4e4267bda7cdc00c69ff012c2da34c36590f",
-    "src/data-ability-paths.js?v=2": "c0395e4cd8274d1347316342f282f66443559c236d19345761bbbd76d64357df",
+    "src/data-ability-paths.js?v=2": "a6290623c7148990a419f1dd7430eee854ba7a54c74d78d0dfd72c1a48ea3615",
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
     "src/data-personality.js?v=5": "fb8a9bc824394ec0cc5b0fcf436ea279cbcd801647d859f3b9d559a2e84c52aa",
     "src/collection-goals.js?v=1": "21b81e90e684396229c3577d0e030acffe050593cd28b76df8b00abccabf7fea",
@@ -1273,7 +1273,7 @@
     "src/data-fashion-sets.js?v=10": "510224d5e84d622c5462d0371262148f48d0ca8d848d8b33b467a88a1e9a37ad",
     "src/data-sprite-puffle-turtles.js?v=11": "4d5b5aab42005fe38c6f918a5c489b13d7aca8569dfd71990fe3e61a0b06e852",
     "src/eternal-harmony-card.js?v=4": "b7330a9b0e74bcdbe78025c2d58c63ce2b3902f91bf63fdebc52b2a41a674fd0",
-    "src/screens/wardrobe.js?v=27": "5ad1ec7a6f57cf26234afd388d889ec5587d31786e5b505cbfcfa33e8a1d76f4",
+    "src/screens/wardrobe.js?v=27": "74b6a65140db8f623a8b5b9869e78a86ae68f5b87b397922d3e99b1e0fd694e6",
     "src/screens/wiki.js?v=2026.11.32": "912df37ed1f3b8664a747b151128f33531fda2ffeb4d384c0e043f6daa2659ca",
     "src/screens/roster.js?v=73": "89dab8d2c53684794e80a86a4d9a5b4884b0e563394bf939841a029c00f6c580",
     "src/wiki-catalog.js": "a5775f5b3fb8947f118ec8c5e0026beaf7311c920ebf229535f45a423a139b93",
@@ -1284,7 +1284,7 @@
     "src/wiki-multiverse.js": "d48df9f30b55d8e31f2e26486430984be673405039678111b78be356fda43536",
     "src/screens/breeding.js?v=84": "992d5efc4db0deff18f0625561d36e621fe2a89f97fca669d3e626304edbd8ab",
     "src/screens/tour.js?v=2026.11.16": "009566d7b6f6b12409fd4f230d59f70ac3ecde6982efdab82949c892d3b07a10",
-    "src/data-rarity-economy.js?v=8": "21efc012f177c0697880d99ed90157a1b7947f06f5e05264b3ed907a8577b36d",
+    "src/data-rarity-economy.js?v=8": "8afb2b8f65ce8739ffa02d3c63a129407a4876d38293832a9824c47a066a42df",
     "src/data-species-families.js?v=9": "6e1a275d2412e9c5afac46643e5ee7d8292c78c7aaef528e0bfc85f23f27f255",
     "src/hollow-compass.js?v=2": "f5be070469b7d95a4d6aedc841fcd206cdad683a94b14b65cf9572f3d85fb032",
     "src/hollow-compass-ui.js?v=2": "0b8378f0d89aa6eed084698122942460a7c5f631dc1a71568bdb46138d1fabd4",

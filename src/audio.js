@@ -151,6 +151,18 @@ const SUMMON_CUE_SPECS = {
       ['sparkle', 4.2, { count: 5, base: 1174, vol: 0.012, step: 0.18 }],
     ],
   },
+  ultra: {
+    length: 7, theme: 'Signal Surge', layers: [
+      ['glide', 0, { from: 174, to: 1388, dur: 1.8, type: 'square', vol: 0.014 }],
+      ['noise', 0.3, { dur: 1.2, vol: 0.02, freq: 5200, q: 1.2 }],
+      ['pad', 1.4, { freq: 349, dur: 4.6, vol: 0.017, detune: 6 }],
+      ['pad', 1.5, { freq: 466, dur: 4.4, vol: 0.015, detune: 6 }],
+      ['bell', 2.6, { freq: 1318, dur: 1.8, vol: 0.022 }],
+      ['bell', 3.4, { freq: 1976, dur: 1.4, vol: 0.017 }],
+      ['thump', 4.6, { freq: 88, dur: 1.3, vol: 0.036 }],
+      ['sparkle', 5.4, { count: 6, base: 1760, vol: 0.011, step: 0.17 }],
+    ],
+  },
   divine: {
     length: 8, theme: 'Heavenly Arrival', layers: [
       ['pad', 0, { freq: 261, dur: 7.5, vol: 0.016, detune: 9 }],

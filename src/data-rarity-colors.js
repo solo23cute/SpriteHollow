@@ -47,6 +47,13 @@ const RARITY_TIER_STYLES = {
     eggName: 'Crimson Dragon Shell',
     effects: ['Cosmic fire particles', 'Mythic energy surges', 'Glowing animated wings'],
   },
+  ultra: {
+    name: 'Ultra', color: '#B6F2FF', glow: 'rgba(182, 242, 255, .56)', icon: '🛰',
+    gradient: 'linear-gradient(135deg, #EAFDFF, #B6F2FF 48%, #4F8BD6)',
+    stops: ['#EAFDFF', '#B6F2FF', '#4F8BD6'],
+    eggName: 'Signal Shell',
+    effects: ['Light-band shimmer', 'Signal sparkles'],
+  },
   secret: {
     name: 'Secret', color: '#FF8FD6', glow: 'rgba(255, 143, 214, .58)', icon: '🌈', animated: true,
     gradient: 'linear-gradient(135deg, #FF8FD6, #B18CFF 22%, #58B8FF 42%, #67F5D4 60%, #FFE58A 80%, #FF9F6E)',

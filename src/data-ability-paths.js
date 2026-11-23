@@ -15,13 +15,13 @@ const ABILITY_PATH_EVOLVE_LEVEL = 40;
    without being a trap. The first pick is always free. */
 const AP_PATH_CHANGE_COST = 60;
 const ABILITY_PATH_MASTERY_RANK = 4; /* legendary and above */
-const ABILITY_SECRET_RANK = 7;
 /* Every rarity tier has to appear here or it indexes as 0 and the creature is
    treated as Common: no mastery, no secret mutation, no star core. Ultra Secret
    and Ancient were both missing, so two whole tiers fought with nothing. */
-const ABILITY_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'divine', 'secret', 'ultra_secret', 'ancient', 'celestial', 'creator', 'master'];
+const ABILITY_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'ultra', 'divine', 'secret', 'ultra_secret', 'ancient', 'celestial', 'creator', 'master'];
 const ABILITY_CELESTIAL_RANK = ABILITY_RARITY_ORDER.indexOf('celestial');
 const ABILITY_CREATOR_RANK = ABILITY_RARITY_ORDER.indexOf('creator');
+const ABILITY_SECRET_RANK = ABILITY_RARITY_ORDER.indexOf('secret');
 
 const ABILITY_PATHS = {
   fire: {

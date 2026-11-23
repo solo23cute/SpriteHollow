@@ -2,6 +2,8 @@
   "id": "broken_sprite",
   "rarity": "ultra",
   "abilities": [
-    "not_a_real_ability"
-  ]
+    "glitch_hop",
+    "patch_stitch"
+  ],
+  "wings": false
 }
