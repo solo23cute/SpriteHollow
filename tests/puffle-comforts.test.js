@@ -131,10 +131,15 @@ async function runPuffleComfortsTest() {
       fetchToy.name === puffleComfortsFor(fetchSprite).toy.name
         && fetchToy.icon === puffleComfortsFor(fetchSprite).toy.icon,
       fetchToy.name);
+    /* A level-up pays its own +8 Joy, and two throws pay enough XP to reach
+       one, so the XP is pinned below the next level or the second throw would
+       read that bonus as the toy's. */
     fetchSprite.needs.joy = 30;
+    fetchSprite.xp = 0;
     const ownFetch = Actions.playCatch(fetchSprite.id, 'throw', 4);
     const ownFetchJoy = fetchSprite.needs.joy - 30;
     fetchSprite.needs.joy = 30;
+    fetchSprite.xp = 0;
     const plainFetch = Actions.playCatch(fetchSprite.id, 'throw', 4, { toy: { name: 'Plain Ball', icon: '🎾' } });
     const plainFetchJoy = fetchSprite.needs.joy - 30;
     add('throwing its favourite toy pays extra Joy in the fetch game',
