@@ -353,6 +353,40 @@ function runContentAudit() {
       familyStyles.length > 0 && faceProblems.length === 0 && Object.keys(faceTable).length === familyStyles.length,
       summarize(faceProblems, 8) || `${familyStyles.length} styles · ${Object.keys(earStyles).length} ear shapes · ${Object.keys(eyeStyles).length} eye styles`);
 
+    /* A family's element is its hidden style id, so the element aliases are what
+       give it a frame animation, an idle animation and an ability path. Without
+       the alias the creature fights with no signature ability and idles with no
+       animation, and nothing throws, so the audit has to go looking for it. */
+    const familyElementProblems = [];
+    familyStyles.forEach((row) => {
+      const raw = row && row.element;
+      const element = raw && typeof window.elementFrameKey === 'function' ? window.elementFrameKey(raw) : null;
+      if (!element) { familyElementProblems.push(`${(row && row.key) || '?'} (${raw || 'no element'})`); return; }
+      if (!isObject(window.ABILITY_PATHS) || !isObject(window.ABILITY_PATHS[element])) familyElementProblems.push(`${row.key} (${element} has no ability path)`);
+      if (!isObject(window.ELEMENT_IDLE_ANIMATIONS) || !window.ELEMENT_IDLE_ANIMATIONS[element]) familyElementProblems.push(`${row.key} (${element} has no idle animation)`);
+    });
+    add('every Sprite Puffle family resolves an element, an idle animation and an ability path',
+      familyStyles.length > 0 && familyElementProblems.length === 0,
+      summarize(familyElementProblems, 8) || `${familyStyles.length} families · ${Object.keys(window.ABILITY_PATHS || {}).length} ability paths`);
+
+    /* A rarity tier missing from the ability ladder indexes as Common, so the
+       creature silently loses its mastery and its secret mutation. */
+    const rarityTierRows = typeof PUFFLE_RARITY_TIERS !== 'undefined' && Array.isArray(PUFFLE_RARITY_TIERS) ? PUFFLE_RARITY_TIERS : [];
+    const abilityOrder = Array.isArray(window.ABILITY_RARITY_ORDER) ? window.ABILITY_RARITY_ORDER : [];
+    const unrankedTiers = rarityTierRows.map((tier) => tier && tier.key).filter((key) => !key || !abilityOrder.includes(key));
+    add('every rarity tier is ranked by the ability ladder',
+      rarityTierRows.length > 0 && abilityOrder.length > 0 && unrankedTiers.length === 0,
+      summarize(unrankedTiers, 8) || `${rarityTierRows.length} tiers · ${abilityOrder.length} ranks`);
+
+    /* A hand-written achievement shelf for a game with no listing is
+       unreachable rewards: nothing in the menu can ever award it. */
+    const shelfKeys = typeof WAVE_GAME_ACHIEVEMENTS !== 'undefined' && isObject(WAVE_GAME_ACHIEVEMENTS)
+      ? Object.keys(WAVE_GAME_ACHIEVEMENTS) : [];
+    const badShelves = shelfKeys.filter((key) => typeof GAME_INFO === 'undefined' || !isObject(GAME_INFO[key]));
+    add('every hand-written game shelf belongs to a listed game',
+      shelfKeys.length > 0 && badShelves.length === 0,
+      summarize(badShelves, 8) || `${shelfKeys.length} shelves listed`);
+
     const archiveHTML = typeof puffleArchiveHTML === 'function' ? puffleArchiveHTML() : '';
     const archiveFamilies = typeof PUFFLE_ARCHIVE !== 'undefined' && Array.isArray(PUFFLE_ARCHIVE.families) ? PUFFLE_ARCHIVE.families : [];
     const archiveTiers = typeof PUFFLE_ARCHIVE !== 'undefined' && Array.isArray(PUFFLE_ARCHIVE.tiers) ? PUFFLE_ARCHIVE.tiers : [];

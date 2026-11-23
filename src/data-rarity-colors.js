@@ -391,10 +391,39 @@ const ELEMENT_FRAME_ANIMATIONS = {
   },
 };
 
+/* Every Sprite Puffle family carries its own hidden style id as its element, and
+   that id is what a saved creature holds. Without an alias a family resolved no
+   frame animation, no idle animation and no ability path at all, so each one is
+   pointed at the canonical element its puffleElement names. */
+const SPRITE_FAMILY_ELEMENT_ALIASES = {
+  sp_sprite: 'wind', sp_blossom: 'nature', sp_frost: 'ice', sp_sunbeam: 'light',
+  sp_moonmist: 'shadow', sp_forest: 'nature', sp_bubble: 'water', sp_storm: 'electric',
+  sp_dream: 'shadow', sp_rainbow: 'crystal', sp_ancient: 'light', sp_minimiku: 'electric',
+  sp_squiplash: 'water', sp_siroscar: 'water', sp_zee: 'shadow', sp_aries: 'fire',
+  sp_taurus: 'earth', sp_gemini: 'wind', sp_cancer: 'water', sp_leo: 'fire',
+  sp_virgo: 'earth', sp_libra: 'wind', sp_scorpio: 'water', sp_sagittarius: 'fire',
+  sp_capricorn: 'earth', sp_aquarius: 'wind', sp_pisces: 'water', sp_hedgehog: 'earth',
+  sp_griffin: 'wind', sp_dragon: 'fire', sp_basilisk: 'earth', sp_unicorn: 'light',
+  sp_kitsune: 'shadow', sp_phoenix: 'fire', sp_fenrir: 'ice', sp_kirin: 'shadow',
+  sp_leviathan: 'water', sp_seraph: 'light', sp_voiddragon: 'shadow', sp_eclipse: 'light',
+  sp_fire: 'fire', sp_water: 'water', sp_nature: 'nature', sp_lightning: 'electric',
+  sp_ice: 'ice', sp_air: 'wind', sp_earth: 'earth', sp_light: 'light',
+  sp_shadow: 'shadow', sp_crystal: 'crystal', sp_plasma: 'electric', sp_frostwave: 'ice',
+  sp_bloomlight: 'nature', sp_voidcrystal: 'shadow', sp_titanroot: 'earth',
+  sp_abyssal: 'water', sp_celestialprism: 'light', sp_lifeheart: 'nature',
+  sp_omnitype: 'crystal',
+  /* These five are themed rather than elemental, so the element follows the
+     motif the family already carries: a gear, a lantern, a pixel, a glossy
+     screen. */
+  sp_admin: 'metal', sp_festival: 'light', sp_retro: 'electric',
+  sp_meme: 'crystal', sp_showcase: 'crystal', sp_liluzi: 'electric',
+};
+
 const ELEMENT_FRAME_ALIASES = Object.entries(ELEMENT_FRAME_ANIMATIONS).reduce((map, [key, entry]) => {
   (entry.aliases || [key]).forEach((alias) => { map[alias] = key; });
   return map;
 }, {});
+Object.assign(ELEMENT_FRAME_ALIASES, SPRITE_FAMILY_ELEMENT_ALIASES);
 
 function elementFrameKey(elementKey) {
   return ELEMENT_FRAME_ALIASES[elementKey] || null;
