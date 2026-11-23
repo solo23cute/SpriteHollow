@@ -353,6 +353,23 @@ function runContentAudit() {
       familyStyles.length > 0 && faceProblems.length === 0 && Object.keys(faceTable).length === familyStyles.length,
       summarize(faceProblems, 8) || `${familyStyles.length} styles · ${Object.keys(earStyles).length} ear shapes · ${Object.keys(eyeStyles).length} eye styles`);
 
+    /* The sheet prints the dish and the feeding bonus pays for it from the
+       same field only when the family names something the pantry sells; a
+       stale name silently fell back to a hashed dish and the two disagreed. */
+    const pantryNames = new Set(Object.keys(FOODS || {}).map((id) => FOODS[id] && FOODS[id].name));
+    const dishProblems = [];
+    familyStyles.forEach((row) => {
+      const key = row && row.key;
+      if (!pantryNames.has(row && row.likes)) { dishProblems.push(`${key} (${row && row.likes} is not a pantry item)`); return; }
+      const comforts = typeof puffleComfortsFor === 'function'
+        ? puffleComfortsFor({ element: key, breed: 'puff', stage: 'adult' }) : null;
+      const dish = comforts && comforts.food ? comforts.food.name : 'none';
+      if (dish !== row.likes) dishProblems.push(`${key} (panel says ${row.likes}, feeds ${dish})`);
+    });
+    add('every family names a real pantry dish and feeds it',
+      familyStyles.length > 0 && dishProblems.length === 0,
+      summarize(dishProblems, 8) || `${familyStyles.length} family dishes match the pantry`);
+
     /* A family's element is its hidden style id, so the element aliases are what
        give it a frame animation, an idle animation and an ability path. Without
        the alias the creature fights with no signature ability and idles with no
