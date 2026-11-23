@@ -417,8 +417,9 @@ function runContentAudit() {
       /data-anim="idle"/.test(idleSvg) && /data-anim-key=/.test(idleSvg) && /--anim-dur:/.test(idleSvg),
       (idleSvg.match(/data-anim-key="[^"]+"/) || ['missing'])[0]);
     add('a sleeping sprite renders its own sleep cycle and props',
-      /data-anim="sleep"/.test(sleepSvg) && /care-prop-sleep/.test(sleepSvg),
-      (sleepSvg.match(/data-anim-key="[^"]+"/) || ['missing'])[0]);
+      /data-anim="sleep"/.test(sleepSvg) && /care-prop-sleep/.test(sleepSvg)
+        && /care-prop-eat/.test(idleSvg) && /care-prop-drink/.test(idleSvg),
+      `${(sleepSvg.match(/data-anim-key="[^"]+"/) || ['missing'])[0]} · props ${/care-prop-eat/.test(idleSvg) ? 'eat' : 'no eat'}/${/care-prop-drink/.test(idleSvg) ? 'drink' : 'no drink'}`);
 
     /* Markup alone proves nothing: the stylesheet has to actually select each
        state, or every pet keeps the old idle cycle. */
@@ -428,12 +429,27 @@ function runContentAudit() {
     probeHost.innerHTML = idleSvg;
     const idleAnimation = getComputedStyle(probeHost.querySelector('svg.sprite-motion')).animationName;
     const idleDuration = getComputedStyle(probeHost.querySelector('svg.sprite-motion')).animationDuration;
+    /* The feed action switches data-anim on a live node, so the props have to
+       already be in the document and only change opacity. */
     probeHost.innerHTML = sleepSvg;
-    const sleepAnimation = getComputedStyle(probeHost.querySelector('svg.sprite-motion')).animationName;
+    const live = probeHost.querySelector('svg.sprite-motion');
+    live.querySelectorAll('.care-prop').forEach((node) => { node.style.transition = 'none'; });
+    live.dataset.anim = 'sleep';
+    const sleepAnimation = getComputedStyle(live).animationName;
+    const sleepOpacity = getComputedStyle(live.querySelector('.care-prop-sleep')).opacity;
+    const hiddenEatOpacity = getComputedStyle(live.querySelector('.care-prop-eat')).opacity;
+    live.dataset.anim = 'eat';
+    const eatAnimation = getComputedStyle(live).animationName;
+    const eatOpacity = getComputedStyle(live.querySelector('.care-prop-eat')).opacity;
+    const hiddenSleepOpacity = getComputedStyle(live.querySelector('.care-prop-sleep')).opacity;
     probeHost.remove();
     add('each care state drives its own keyframes',
-      idleAnimation === 'spriteAnimIdle' && sleepAnimation === 'spriteAnimSleep' && idleDuration !== '0s',
-      `${idleAnimation} ${idleDuration} / ${sleepAnimation}`);
+      idleAnimation === 'spriteAnimIdle' && sleepAnimation === 'spriteAnimSleep' && eatAnimation === 'spriteAnimEat'
+        && idleDuration !== '0s',
+      `${idleAnimation} ${idleDuration} / ${sleepAnimation} / ${eatAnimation}`);
+    add('care props follow the live state',
+      sleepOpacity === '1' && hiddenEatOpacity === '0' && eatOpacity === '1' && hiddenSleepOpacity === '0',
+      `sleep ${sleepOpacity}, eat ${hiddenEatOpacity} then eat ${eatOpacity}, sleep ${hiddenSleepOpacity}`);
 
     const archiveHTML = typeof puffleArchiveHTML === 'function' ? puffleArchiveHTML() : '';
     const archiveFamilies = typeof PUFFLE_ARCHIVE !== 'undefined' && Array.isArray(PUFFLE_ARCHIVE.families) ? PUFFLE_ARCHIVE.families : [];

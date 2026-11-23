@@ -4518,10 +4518,17 @@ function spriteAnimProfile(sprite, expr, override) {
   const amp = Number((0.78 + ((seed >> 7) % 9) * 0.055).toFixed(2));
   const tilt = Number((((seed >> 11) % 11) - 5) * 0.6).toFixed(1);
   const lean = Number((((seed >> 13) % 9) - 4) * 0.5).toFixed(1);
-  const sets = SPRITE_ANIM_PROP_SETS[state];
-  const props = sets ? sets[seed % sets.length] : '';
+  /* Every state's prop set is chosen up front, so a sprite rendered while
+     idling still has its eat and drink props ready when the feed action
+     switches the state on the live node. */
+  const propsByState = {};
+  Object.keys(SPRITE_ANIM_PROP_SETS).forEach((key) => {
+    const set = SPRITE_ANIM_PROP_SETS[key];
+    propsByState[key] = set[seed % set.length];
+  });
+  const props = propsByState[state] || '';
   return {
-    state, family, tune, seed, dur, amp, tilt, lean, props, band,
+    state, family, tune, seed, dur, amp, tilt, lean, props, propsByState, band,
     lift: Number((tune.lift * amp).toFixed(2)),
     drop: Number((tune.drop * amp).toFixed(2)),
     sway: Number((tune.sway * amp).toFixed(2)),
@@ -4583,12 +4590,17 @@ function carePropsMarkup(profile, c) {
     cup: `<g class="care-mug"><path d="M72 74h16v14a4 4 0 0 1-4 4H76a4 4 0 0 1-4-4Z" fill="${mix(accent, '#ffffff', 0.5)}" stroke="${deep}" stroke-width="1.4"/>
         <path d="M88 78h3a3 3 0 0 1 0 6h-3" fill="none" stroke="${deep}" stroke-width="1.6"/></g>`,
   };
-  const group = (state, art) => (art
-    ? `<g class="care-prop care-prop-${state} care-${profile.props}" data-care-prop="${profile.props}" pointer-events="none">${art}</g>`
+  const pick = (state) => ((profile.propsByState && profile.propsByState[state]) || profile.props || '');
+  const group = (state, art, prop) => (art
+    ? `<g class="care-prop care-prop-${state} care-${prop}" data-care-prop="${prop}" pointer-events="none">${art}</g>`
     : '');
+  const sleepProp = pick('sleep');
+  const eatProp = pick('eat');
+  const drinkProp = pick('drink');
   /* The blanket art carries its own drifting Zs; the other sets add ours. */
-  return `${group('sleep', sleepArt[profile.props] || zs)}
-    ${group('eat', eatArt[profile.props])}${group('drink', drinkArt[profile.props])}`;
+  return `${group('sleep', sleepArt[sleepProp] || zs, sleepProp)}
+    ${group('eat', eatArt[eatProp] || eatArt.crumbs, eatProp)}
+    ${group('drink', drinkArt[drinkProp] || drinkArt.cup, drinkProp)}`;
 }
 
 if (typeof window !== 'undefined') {
