@@ -458,6 +458,21 @@ function runContentAudit() {
       wrapperAnimations.length >= 3 && wrapperAnimations.every((name) => name === 'none'),
       wrapperAnimations.join(', ') || 'no wrappers');
 
+    /* The stage repaints, so a care state has to live on the sprite. */
+    const drinkingSprite = { id: 'anim-probe-drink', breed: probeBreed, stage: 'adult', careAnim: 'drink', careAnimUntil: Date.now() + 5000 };
+    const drinkSvg = window.spriteSVG(drinkingSprite, { expr: 'idle' });
+    const expiredSprite = { id: 'anim-probe-expired', breed: probeBreed, stage: 'adult', careAnim: 'drink', careAnimUntil: Date.now() - 1 };
+    const expiredSvg = window.spriteSVG(expiredSprite, { expr: 'idle' });
+    add('a care action on the sprite outranks the resting face',
+      /data-anim="drink"/.test(drinkSvg) && /care-prop-drink/.test(drinkSvg) && /data-anim="idle"/.test(expiredSvg),
+      `drink ${(drinkSvg.match(/data-anim="[^"]+"/) || ['missing'])[0]} / expired ${(expiredSvg.match(/data-anim="[^"]+"/) || ['missing'])[0]}`);
+
+    /* Thumbnails never change state, so they must not carry the care payload. */
+    const thumbSvg = window.spriteSVG({ id: 'anim-probe-thumb', breed: probeBreed, stage: 'adult' }, { expr: 'happy', still: true });
+    add('still thumbnails carry no care props or timing variables',
+      !/care-prop/.test(thumbSvg) && !/--anim-dur:/.test(thumbSvg) && /care-prop/.test(idleSvg),
+      `${thumbSvg.length} bytes vs ${idleSvg.length} live`);
+
     const archiveHTML = typeof puffleArchiveHTML === 'function' ? puffleArchiveHTML() : '';
     const archiveFamilies = typeof PUFFLE_ARCHIVE !== 'undefined' && Array.isArray(PUFFLE_ARCHIVE.families) ? PUFFLE_ARCHIVE.families : [];
     const archiveTiers = typeof PUFFLE_ARCHIVE !== 'undefined' && Array.isArray(PUFFLE_ARCHIVE.tiers) ? PUFFLE_ARCHIVE.tiers : [];

@@ -1340,15 +1340,20 @@ function hollowScreen(root) {
         node.classList.add('react-hop');
         setTimeout(() => node.classList.remove('react-hop'), 720);
         if (typeof lumiPlayClip === 'function') lumiPlayClip(node, item.cat === 'drink' ? 'drink' : 'eat', 1900);
-        /* Vector pets animate from their own care profile, so they switch state
-           for the same beat the sheet pets play their clip. */
-        const careArt = node.matches && node.matches('svg.sprite-motion') ? node : node.querySelector('svg.sprite-motion');
-        if (careArt) {
-          const careState = item.cat === 'drink' ? 'drink' : 'eat';
-          const restState = careArt.dataset.anim || 'idle';
-          careArt.dataset.anim = careState;
-          setTimeout(() => { if (careArt.dataset.anim === careState) careArt.dataset.anim = restState; }, 1900);
-        }
+        /* The care state lives on the sprite, not on the DOM node: the stage
+           repaints on its own schedule and a node-only state would be replaced
+           mid-bite. Every render reads sprite.careAnim for 1.9 s. */
+        const careState = item.cat === 'drink' ? 'drink' : 'eat';
+        s.careAnim = careState;
+        s.careAnimUntil = Date.now() + 1900;
+        paint();
+        setTimeout(() => {
+          if (s.careAnim === careState) {
+            delete s.careAnim;
+            delete s.careAnimUntil;
+            paint();
+          }
+        }, 1900);
         emote(s.id, item.emoji);
         fluffShed(node, s, 'feed');
         wagTail(node, s);

@@ -4460,13 +4460,16 @@ function spriteMotionFor(sprite, expr) {
 const SPRITE_ANIM_STATES = ['idle', 'sleep', 'walk', 'run', 'drink', 'eat'];
 
 /* lift/drop/sway are in the 120-unit portrait space; squash is a scale delta. */
+/* Amplitudes are in the 120-unit portrait space. A stage pet is drawn around 90
+   CSS px, so these are sized to land as several device pixels of travel: at the
+   old values the idle bob was under a pixel and read as a still image. */
 const SPRITE_ANIM_FAMILIES = {
-  hover: { lift: 5.4, drop: 0.4, sway: 1.2, squash: 0.02 },
-  float: { lift: 4.0, drop: 1.4, sway: 2.6, squash: 0.03 },
-  bob: { lift: 3.0, drop: 2.6, sway: 0.8, squash: 0.015 },
-  bounce: { lift: 7.2, drop: 3.2, sway: 0.4, squash: 0.05 },
-  sway: { lift: 1.8, drop: 1.0, sway: 3.4, squash: 0.01 },
-  spin: { lift: 2.8, drop: 1.2, sway: 1.8, squash: 0.03 },
+  hover: { lift: 8.4, drop: 0.6, sway: 2.0, squash: 0.03 },
+  float: { lift: 6.4, drop: 2.2, sway: 3.8, squash: 0.04 },
+  bob: { lift: 4.6, drop: 4.0, sway: 1.4, squash: 0.025 },
+  bounce: { lift: 11.0, drop: 4.6, sway: 0.8, squash: 0.07 },
+  sway: { lift: 3.0, drop: 1.6, sway: 5.2, squash: 0.02 },
+  spin: { lift: 4.4, drop: 2.0, sway: 2.8, squash: 0.04 },
 };
 
 /* Seconds per cycle. Walk and run are step tempos, so their bands are tight
@@ -4493,6 +4496,11 @@ function spriteAnimSeed(sprite) {
 
 function spriteAnimStateFor(sprite, expr, override) {
   if (override && SPRITE_ANIM_STATES.includes(override)) return override;
+  /* A care action parks its state on the sprite for a beat. The stage repaints
+     on its own schedule, so a state kept only on the DOM node would be wiped by
+     the next render; the sprite is the one thing every render reads. */
+  if (sprite && sprite.careAnim && SPRITE_ANIM_STATES.includes(sprite.careAnim)
+    && (!sprite.careAnimUntil || Date.now() < sprite.careAnimUntil)) return sprite.careAnim;
   if (sprite && sprite.stage === 'egg') return 'idle';
   if (expr === 'sleep') return 'sleep';
   if (expr === 'eat') return 'eat';
@@ -4855,6 +4863,11 @@ function spriteSVG(sprite, opts = {}) {
   const shade = typeof starlitShadeMarkup === 'function' ? starlitShadeMarkup(sprite, c, body, clipId) : '';
   const motion = spriteMotionFor(sprite, expr);
   const anim = spriteAnimProfile(sprite, expr, opts.anim);
+  /* A still render is a list thumbnail: it never switches state, so it carries
+     neither the care prop groups nor the inline timing variables. A roster of a
+     hundred rows would otherwise hold three extra groups and a style attribute
+     per row for motion nobody sees. */
+  const stillArt = !!opts.still;
   const earStyle = sprite.ears && sprite.ears !== 'breed' ? sprite.ears : traits.ears;
   const ears = speciesArt || creatureOwnEars ? '' : earMarkup(earStyle, c);
   const headStyle = sprite.head && sprite.head !== 'breed' ? sprite.head : traits.head;
@@ -4877,7 +4890,9 @@ function spriteSVG(sprite, opts = {}) {
     ? puffleStyleArt(styleKey, c, { view, element: styleElement.puffleElement || styleElement.collectionTier, stage })
     : null;
 
-  return `<svg class="sprite-motion motion-${motion} anim-${anim.state} anim-family-${anim.family}" data-motion="${motion}" ${spriteAnimAttrs(anim)}${sprite.fur === 'dream' ? ' data-dream="1"' : ''} viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  const animClass = stillArt ? '' : ` anim-${anim.state} anim-family-${anim.family}`;
+  const animAttrs = stillArt ? '' : ` ${spriteAnimAttrs(anim)}`;
+  return `<svg class="sprite-motion motion-${motion}${animClass}" data-motion="${motion}"${animAttrs}${sprite.fur === 'dream' ? ' data-dream="1"' : ''} viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <linearGradient id="${gradId}" x1="0" y1="0" x2="0.35" y2="1">
         <stop offset="0" stop-color="${c.light}"/>
@@ -4931,7 +4946,7 @@ function spriteSVG(sprite, opts = {}) {
       <g class="sprite-mouth">${view === 'side' ? sideMouth : (faceOff ? '' : mouth)}</g>
       ${view === 'side' ? sideNose : (faceOff ? '' : noseMarkup(sprite.nose || 'none', c))}</g>
       ${ultraFluff ? ultraForelockMarkup(c) : ''}
-      ${carePropsMarkup(anim, c)}
+      ${stillArt ? '' : carePropsMarkup(anim, c)}
       ${features}
       ${finishMarkup(sprite, c, clipId, !!features)}
       ${shinyMarkup(sprite, c, clipId)}
