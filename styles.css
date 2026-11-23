@@ -6100,7 +6100,7 @@ body.reduce-motion .overlay.overlay-evo .evo-seq.is-morph .evo-seq-new { animati
 }
 @media (prefers-reduced-motion: reduce) {
   .sprite-motion, .starlit-wings, .starlit-crest, .starlit-sparkle, .starlit-fluff, .fur-coat, .puff-tufts, .puff-motes circle,
-  .fluff-shed, .sleep-props, .nap-blanket, .nap-z, .ultra-tail, .ultra-tail-tip, .tail-puff, .tail-heart, .tail-heart-core, .tail-blush ellipse, .ultra-forelock, .puff-magic,
+  .fluff-shed, .sleep-props, .nap-blanket, .nap-z, .care-prop, .care-prop *, .ultra-tail, .ultra-tail-tip, .tail-puff, .tail-heart, .tail-heart-core, .tail-blush ellipse, .ultra-forelock, .puff-magic,
   .dream-trail .dream-star, .dream-trail .trail-line, .constellation-dot { animation: none !important; }
 }
 
@@ -6123,6 +6123,87 @@ body.reduce-motion .overlay.overlay-evo .evo-seq.is-morph .evo-seq-new { animati
   100% { transform: rotate(0deg); }
 }
 
+/* ---------- per-sprite care animation identity ---------- */
+/* data-anim names the state and the inline custom properties carry this
+   sprite's own tempo, amplitude and lean, so two pets of one breed still move
+   differently. These rules outrank .motion-* so a state (sleep, walk, run,
+   drink, eat) replaces the idle cycle instead of layering on it. */
+svg.sprite-motion[data-anim] {
+  animation-duration: var(--anim-dur, 3.6s);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+svg.sprite-motion[data-anim="idle"] { animation-name: spriteAnimIdle; }
+svg.sprite-motion[data-anim="sleep"] { animation-name: spriteAnimSleep; }
+svg.sprite-motion[data-anim="walk"] { animation-name: spriteAnimWalk; }
+svg.sprite-motion[data-anim="run"] { animation-name: spriteAnimRun; }
+svg.sprite-motion[data-anim="drink"] { animation-name: spriteAnimDrink; }
+svg.sprite-motion[data-anim="eat"] { animation-name: spriteAnimEat; }
+
+@keyframes spriteAnimIdle {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+  38% { transform: translateY(calc(-1 * var(--anim-lift, 4px))) rotate(var(--anim-tilt, 2deg)) scale(calc(1 + var(--anim-squash, .02)), calc(1 - var(--anim-squash, .02))); }
+  62% { transform: translateY(calc(-0.55 * var(--anim-lift, 4px))) rotate(calc(-0.4 * var(--anim-tilt, 2deg))) scale(calc(1 - var(--anim-squash, .02)), calc(1 + var(--anim-squash, .02))); }
+}
+@keyframes spriteAnimSleep {
+  0%, 100% { transform: translateY(var(--anim-drop, 2px)) translateX(calc(-0.4 * var(--anim-sway, 2px))) rotate(calc(-6deg + var(--anim-lean, 0deg))) scale(1, .995); }
+  50% { transform: translateY(calc(var(--anim-drop, 2px) + 1.6px)) translateX(var(--anim-sway, 2px)) rotate(calc(-6deg + var(--anim-lean, 0deg))) scale(calc(1 + var(--anim-squash, .02)), calc(1 - var(--anim-squash, .02))); }
+}
+@keyframes spriteAnimWalk {
+  0%, 100% { transform: translateY(0) rotate(var(--anim-lean, 0deg)) scale(1, 1); }
+  25% { transform: translateY(calc(-0.6 * var(--anim-lift, 4px))) rotate(calc(var(--anim-lean, 0deg) + 1.6deg)) scale(calc(1 + var(--anim-squash, .02)), calc(1 - var(--anim-squash, .02))); }
+  50% { transform: translateY(0) rotate(var(--anim-lean, 0deg)) scale(calc(1 - var(--anim-squash, .02)), calc(1 + var(--anim-squash, .02))); }
+  75% { transform: translateY(calc(-0.6 * var(--anim-lift, 4px))) rotate(calc(var(--anim-lean, 0deg) - 1.6deg)) scale(calc(1 + var(--anim-squash, .02)), calc(1 - var(--anim-squash, .02))); }
+}
+@keyframes spriteAnimRun {
+  0%, 100% { transform: translateY(0) translateX(0) rotate(calc(var(--anim-lean, 0deg) + 2deg)) scale(1, 1); }
+  30% { transform: translateY(calc(-1.1 * var(--anim-lift, 4px))) translateX(calc(0.5 * var(--anim-sway, 2px))) rotate(calc(var(--anim-lean, 0deg) + 4deg)) scale(calc(1 + var(--anim-squash, .02)), calc(1 - var(--anim-squash, .02))); }
+  60% { transform: translateY(0) translateX(0) rotate(calc(var(--anim-lean, 0deg) + 2deg)) scale(calc(1 - var(--anim-squash, .02)), calc(1 + var(--anim-squash, .02))); }
+  85% { transform: translateY(calc(-0.5 * var(--anim-lift, 4px))) translateX(calc(-0.3 * var(--anim-sway, 2px))) rotate(calc(var(--anim-lean, 0deg) + 3deg)); }
+}
+@keyframes spriteAnimDrink {
+  0%, 100% { transform: translateY(0) rotate(var(--anim-lean, 0deg)) scale(1, 1); }
+  35% { transform: translateY(calc(-0.35 * var(--anim-lift, 4px))) rotate(calc(var(--anim-lean, 0deg) - 3.5deg)) scale(1.01, .99); }
+  55% { transform: translateY(0) rotate(calc(var(--anim-lean, 0deg) - 1.5deg)) scale(.995, 1.005); }
+}
+@keyframes spriteAnimEat {
+  0%, 100% { transform: translateY(0) rotate(var(--anim-lean, 0deg)) scale(1, 1); }
+  20% { transform: translateY(calc(-0.2 * var(--anim-lift, 4px))) rotate(calc(var(--anim-lean, 0deg) + 1.5deg)) scale(calc(1 + var(--anim-squash, .02)), calc(1 - var(--anim-squash, .02))); }
+  40% { transform: translateY(0) rotate(calc(var(--anim-lean, 0deg) - 1deg)) scale(calc(1 - var(--anim-squash, .02)), calc(1 + var(--anim-squash, .02))); }
+  60% { transform: translateY(calc(-0.15 * var(--anim-lift, 4px))) rotate(calc(var(--anim-lean, 0deg) + 1deg)) scale(calc(1 + var(--anim-squash, .02)), calc(1 - var(--anim-squash, .02))); }
+}
+
+/* Care props ride along with their state: a blanket and Zs while asleep,
+   crumbs or sparkles while eating, a cup or fizz while drinking. */
+.care-prop { opacity: 0; transition: opacity .18s ease; }
+svg.sprite-motion[data-anim="sleep"] .care-prop-sleep,
+svg.sprite-motion[data-anim="eat"] .care-prop-eat,
+svg.sprite-motion[data-anim="drink"] .care-prop-drink { opacity: 1; }
+.care-z1 { animation: careZ 3.4s ease-in-out infinite; }
+.care-z2 { animation: careZ 3.4s ease-in-out .9s infinite; }
+.care-z3 { animation: careZ 4.2s ease-in-out .4s infinite; }
+.care-crumbs circle { animation: careCrumb 1.6s ease-out infinite; }
+.care-crumbs circle:nth-child(2) { animation-delay: .35s; }
+.care-crumbs circle:nth-child(3) { animation-delay: .7s; }
+.care-spark, .care-hearts, .care-bubble, .care-fizz { animation: careTwinkle 2.4s ease-in-out infinite; }
+.care-fizz circle { animation: careCrumb 1.9s ease-out infinite; }
+.care-fizz circle:nth-child(2) { animation-delay: .4s; }
+.care-fizz circle:nth-child(3) { animation-delay: .8s; }
+@keyframes careZ {
+  0% { opacity: 0; transform: translateY(3px); }
+  25% { opacity: .9; }
+  100% { opacity: 0; transform: translateY(-9px); }
+}
+@keyframes careCrumb {
+  0% { opacity: 0; transform: translateY(0); }
+  30% { opacity: .8; }
+  100% { opacity: 0; transform: translateY(6px); }
+}
+@keyframes careTwinkle {
+  0%, 100% { opacity: .55; transform: scale(.94); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
 /* ---------- dye wheel hex field ---------- */
 .wheel-hex { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 10.5px; color: var(--muted); }
 .wheel-hex > span { flex: 0 0 auto; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
@@ -6139,6 +6220,8 @@ body.reduce-motion .overlay.overlay-evo .evo-seq.is-morph .evo-seq-new { animati
    leaving gameplay animation (games, evolutions) untouched. */
 .reduce-motion .sprite-motion,
 .reduce-motion .sprite-motion *,
+.reduce-motion .care-prop,
+.reduce-motion .care-prop *,
 .reduce-motion .starlit-wings, .reduce-motion .starlit-crest,
 .reduce-motion .starlit-sparkle, .reduce-motion .starlit-fluff,
 .reduce-motion .puff-motes circle,

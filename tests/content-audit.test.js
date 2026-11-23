@@ -387,6 +387,54 @@ function runContentAudit() {
       shelfKeys.length > 0 && badShelves.length === 0,
       summarize(badShelves, 8) || `${shelfKeys.length} shelves listed`);
 
+    /* Six care states per sprite, each with its own rhythm. A sprite that fell
+       back to one generic cycle would still look alive, so this pins the state
+       names and the per-sprite variety separately. */
+    const animStates = window.SPRITE_ANIM_STATES || [];
+    const animBreeds = typeof BREEDS !== 'undefined' ? Object.keys(BREEDS) : [];
+    const animSamples = (animBreeds.length ? animBreeds : ['basic_sprite']).slice(0, 40)
+      .map((breed, index) => ({ id: `anim-probe-${index}`, breed, stage: 'adult' }));
+    const badStates = [];
+    animSamples.forEach((sample) => {
+      animStates.forEach((state) => {
+        const expr = state === 'sleep' ? 'sleep' : state === 'eat' ? 'eat' : 'idle';
+        const profile = window.spriteAnimProfile(sample, expr, state);
+        if (!profile || profile.state !== state || !(profile.dur > 0)) badStates.push(`${sample.breed}:${state}`);
+      });
+    });
+    const idleProfiles = new Set(animSamples.map((sample) => `${window.spriteAnimProfile(sample, 'idle').key}@${window.spriteAnimProfile(sample, 'idle').dur}`));
+    add('every sprite animates all six care states',
+      animStates.length === 6 && animSamples.length > 0 && badStates.length === 0,
+      summarize(badStates, 6) || `${animSamples.length} sprites · ${animStates.join(', ')}`);
+    add('care animations are unique per sprite',
+      idleProfiles.size >= Math.max(1, Math.round(animSamples.length * 0.9)),
+      `${idleProfiles.size} distinct rhythms across ${animSamples.length} sprites`);
+
+    const probeBreed = animSamples[0].breed;
+    const idleSvg = window.spriteSVG({ id: 'anim-probe-idle', breed: probeBreed, stage: 'adult' }, { expr: 'idle' });
+    const sleepSvg = window.spriteSVG({ id: 'anim-probe-sleep', breed: probeBreed, stage: 'adult' }, { expr: 'sleep' });
+    add('the rendered sprite carries its animation profile',
+      /data-anim="idle"/.test(idleSvg) && /data-anim-key=/.test(idleSvg) && /--anim-dur:/.test(idleSvg),
+      (idleSvg.match(/data-anim-key="[^"]+"/) || ['missing'])[0]);
+    add('a sleeping sprite renders its own sleep cycle and props',
+      /data-anim="sleep"/.test(sleepSvg) && /care-prop-sleep/.test(sleepSvg),
+      (sleepSvg.match(/data-anim-key="[^"]+"/) || ['missing'])[0]);
+
+    /* Markup alone proves nothing: the stylesheet has to actually select each
+       state, or every pet keeps the old idle cycle. */
+    const probeHost = document.createElement('div');
+    probeHost.setAttribute('style', 'position:fixed;left:-9999px;top:0;width:120px;height:120px');
+    document.body.appendChild(probeHost);
+    probeHost.innerHTML = idleSvg;
+    const idleAnimation = getComputedStyle(probeHost.querySelector('svg.sprite-motion')).animationName;
+    const idleDuration = getComputedStyle(probeHost.querySelector('svg.sprite-motion')).animationDuration;
+    probeHost.innerHTML = sleepSvg;
+    const sleepAnimation = getComputedStyle(probeHost.querySelector('svg.sprite-motion')).animationName;
+    probeHost.remove();
+    add('each care state drives its own keyframes',
+      idleAnimation === 'spriteAnimIdle' && sleepAnimation === 'spriteAnimSleep' && idleDuration !== '0s',
+      `${idleAnimation} ${idleDuration} / ${sleepAnimation}`);
+
     const archiveHTML = typeof puffleArchiveHTML === 'function' ? puffleArchiveHTML() : '';
     const archiveFamilies = typeof PUFFLE_ARCHIVE !== 'undefined' && Array.isArray(PUFFLE_ARCHIVE.families) ? PUFFLE_ARCHIVE.families : [];
     const archiveTiers = typeof PUFFLE_ARCHIVE !== 'undefined' && Array.isArray(PUFFLE_ARCHIVE.tiers) ? PUFFLE_ARCHIVE.tiers : [];

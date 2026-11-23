@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-23T19:01:53.489203+00:00",
+  "generated_at": "2026-11-23T19:08:19.972179+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4439917,
-      "sha256": "08c287df3ad4799810fdcedd9925d121b02d67b31bf52260fff0a1281e40f8d2",
-      "version": "08c287df3a"
+      "bytes": 4447133,
+      "sha256": "fb145c774427dde9a5fb049db837f3192d44f0e39b5d68109015452264586c9d",
+      "version": "fb145c7744"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1132,7 +1132,7 @@
     "src/lumi-hi.js?v=1": "a36cfc741c23366e3eba6e6280e417f7cf266fe28408ce4b41f0cb04f59359c7",
     "src/lumi-assets.js?v=1": "fddbf9b461af1a6e42ec513d894967baaf23ec58f14c2170a130699c77a0982c",
     "src/sprite-sheet.js?v=2026.11.22": "47f9f043f3f97f5dc6fe2423cddefa2a6ba9b7989b303d3cc0c3e1d9a343605f",
-    "src/sprites.js?v=5.4.64": "cab7d9e7d5558680e842645e3564e9b7a420831cbb764206cd78e7e896db46fe",
+    "src/sprites.js?v=5.4.64": "e965f6862afebf277416275cdcc15a4181dcc9b32c0192e2aeff5c84286a2c57",
     "src/family-atlas.js?v=4.9.67": "d19cecd2eacbbaccf51af27feda4aad28b0414f28cb9d09bcd51b7c6a36ed684",
     "src/sprite-abilities.js?v=1.1.0": "c54fb19d6a7688622dc52d39aac7fdcc637c62e1c8daa38f7aebe88b960f5772",
     "src/sprite-data.js?v=4.9.67": "b4fa6c54bb55cd119d4777130ab5565f311a901aadac7bcb5e76e94918f9529f",
@@ -1211,9 +1211,9 @@
     "src/games-match3.js?v=1": "dfc7b74efe62a614e9ead0eab5248cc61129b1b2ba6529872e82f3af9cd8babd",
     "src/games-arcade.js?v=2026.11.12": "ccd5611bebba86def67f19dc74c8064c2bee9e1fa18ef1423c4e97d3f7ed8934",
     "src/games-arcade-extra.js?v=69": "8cd1b93181b4b3fe0be54bbfa74f51d4ff14a80a95fcaa0c78e1fc9d5f958961",
-    "src/games-race-pet.js?v=1": "abb6df1e9cf028e02b634675dff789138fb349b4d4d5d4d4b75edb0cc7a81827",
+    "src/games-race-pet.js?v=1": "9a774a7c2f9953590d3563f85a899b01e8674d9d583278b6546fdfd467027de9",
     "src/games-arcade-hits.js?v=1": "3c77f06cfc334f6ae01187a7b28012472bc80bcd227ba405201e5882937a65bd",
-    "src/games-walk.js?v=70": "cb4cd3eef142d21beab00fa156b72082faba251c42a76ee5748c1c3451490a46",
+    "src/games-walk.js?v=70": "370fc08b55b2d6bf22ec414029f76296db983a5f5b504f57cc45aacbba442bcc",
     "src/games-sports.js?v=71": "ee6d09473a59b50434a135ac63c78e3d3e7b46db65429e290c38f3e4697743e2",
     "src/games-slam-dunk.js?v=1": "d077d7c5c6a074b8e6a0e280788178ebd99ace724bcdf67988832eed1cf5af32",
     "src/games-sports-extra.js?v=69": "f0546492aa03b50ab9a281a2e77544cb8119d1b7c3c56386870248fca42351ed",
@@ -1236,7 +1236,7 @@
     "src/games-sim-music.js?v=81": "8175e9571c06900d981f63c307c785a0b00fcc5b4a81a680c3f2995786e51895",
     "src/screens/world-evolution.js?v=84": "6478851c2a427126fa13b7340e6201e8296e84396aace6c130e969386d08a5e5",
     "src/screens/bonds.js?v=75": "b74aaa2fc400360f2002a912f3a850771816b65e0539d39a4f52f7b85e75e268",
-    "src/screens/hollow.js?v=4.9.60": "468f13793d2c251ed6b43af1e9b473cc91d14ec33d64fb2ac3fa0bf4a73e2a51",
+    "src/screens/hollow.js?v=4.9.60": "f60460eaa7565ba116eb00488e35493eb32a56ffc7962a8d34113be015ed4668",
     "src/screens/sickbay.js?v=1": "4a77fc1bab57fa6104ca5664852b4e4267bda7cdc00c69ff012c2da34c36590f",
     "src/data-ability-paths.js?v=2": "c0395e4cd8274d1347316342f282f66443559c236d19345761bbbd76d64357df",
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",

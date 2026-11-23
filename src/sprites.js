@@ -4449,6 +4449,156 @@ function spriteMotionFor(sprite, expr) {
   return SPRITE_MOTION_BY_BREED[breed] || spriteMotionHash(breed);
 }
 
+/* ---------- per-sprite care animations ----------
+   Six states drive a pet's body: idle, sleep, walk, run, drink and eat. Every
+   sprite draws its own rhythm for all six out of a stable hash of its identity
+   (id, breed, gene, palette, coat, eyes), so two pets of the same breed still
+   move differently. The hash picks a motion family, a tempo band inside that
+   state's range, an amplitude, a lean and a prop set; the CSS reads them back
+   as custom properties, so the animation lives in one place and the variety
+   lives on the sprite. */
+const SPRITE_ANIM_STATES = ['idle', 'sleep', 'walk', 'run', 'drink', 'eat'];
+
+/* lift/drop/sway are in the 120-unit portrait space; squash is a scale delta. */
+const SPRITE_ANIM_FAMILIES = {
+  hover: { lift: 5.4, drop: 0.4, sway: 1.2, squash: 0.02 },
+  float: { lift: 4.0, drop: 1.4, sway: 2.6, squash: 0.03 },
+  bob: { lift: 3.0, drop: 2.6, sway: 0.8, squash: 0.015 },
+  bounce: { lift: 7.2, drop: 3.2, sway: 0.4, squash: 0.05 },
+  sway: { lift: 1.8, drop: 1.0, sway: 3.4, squash: 0.01 },
+  spin: { lift: 2.8, drop: 1.2, sway: 1.8, squash: 0.03 },
+};
+
+/* Seconds per cycle. Walk and run are step tempos, so their bands are tight
+   enough to read as footsteps rather than as floating. */
+const SPRITE_ANIM_TEMPO = {
+  idle: [2.8, 5.4], sleep: [4.4, 7.6], walk: [0.66, 0.98],
+  run: [0.36, 0.54], drink: [0.92, 1.4], eat: [0.74, 1.12],
+};
+
+const SPRITE_ANIM_PROP_SETS = {
+  sleep: ['blanket', 'cloud', 'moon', 'bubble'],
+  eat: ['crumbs', 'sparkle', 'chew', 'hearts'],
+  drink: ['straw', 'fizz', 'slurp', 'cup'],
+};
+
+function spriteAnimSeed(sprite) {
+  const parts = [sprite && sprite.id, sprite && sprite.breed, sprite && sprite.gene,
+    sprite && sprite.palette, sprite && sprite.fur, sprite && sprite.eyes, sprite && sprite.stage];
+  const text = parts.map((value) => (value == null ? '' : String(value))).join('|');
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) % 100003;
+  return hash;
+}
+
+function spriteAnimStateFor(sprite, expr, override) {
+  if (override && SPRITE_ANIM_STATES.includes(override)) return override;
+  if (sprite && sprite.stage === 'egg') return 'idle';
+  if (expr === 'sleep') return 'sleep';
+  if (expr === 'eat') return 'eat';
+  return 'idle';
+}
+
+function spriteAnimFamilyFor(sprite) {
+  /* Read the family from the breed, not from the expression: a sleeping pet
+     keeps its own body rhythm underneath the sleep cycle. */
+  const base = spriteMotionFor({ ...(sprite || {}), stage: 'adult' }, 'idle');
+  return SPRITE_ANIM_FAMILIES[base] ? base : 'bob';
+}
+
+function spriteAnimProfile(sprite, expr, override) {
+  const state = spriteAnimStateFor(sprite, expr, override);
+  const seed = spriteAnimSeed(sprite);
+  const family = spriteAnimFamilyFor(sprite);
+  const tune = SPRITE_ANIM_FAMILIES[family];
+  const [min, max] = SPRITE_ANIM_TEMPO[state];
+  const band = (seed >> 2) % 5;
+  const ramp = min + ((max - min) * band) / 4;
+  const dur = Number((ramp * (0.94 + ((seed >> 5) % 7) * 0.02)).toFixed(2));
+  const amp = Number((0.78 + ((seed >> 7) % 9) * 0.055).toFixed(2));
+  const tilt = Number((((seed >> 11) % 11) - 5) * 0.6).toFixed(1);
+  const lean = Number((((seed >> 13) % 9) - 4) * 0.5).toFixed(1);
+  const sets = SPRITE_ANIM_PROP_SETS[state];
+  const props = sets ? sets[seed % sets.length] : '';
+  return {
+    state, family, tune, seed, dur, amp, tilt, lean, props, band,
+    lift: Number((tune.lift * amp).toFixed(2)),
+    drop: Number((tune.drop * amp).toFixed(2)),
+    sway: Number((tune.sway * amp).toFixed(2)),
+    squash: Number((tune.squash * amp).toFixed(3)),
+    key: `${family}-${band}-${Math.round(amp * 100)}-${props || 'none'}`,
+  };
+}
+
+function spriteAnimAttrs(profile) {
+  return `data-anim="${profile.state}" data-anim-key="${profile.key}" data-anim-family="${profile.family}" data-anim-prop="${profile.props || 'none'}"
+    style="--anim-dur:${profile.dur}s;--anim-amp:${profile.amp};--anim-lift:${profile.lift}px;--anim-drop:${profile.drop}px;--anim-sway:${profile.sway}px;--anim-squash:${profile.squash};--anim-tilt:${profile.tilt}deg;--anim-lean:${profile.lean}deg"`;
+}
+
+/* Care props are drawn for every pet but only shown in their own state, so the
+   feed action can switch data-anim on a live sprite without re-rendering it.
+   The variant itself comes from the sprite's hash. */
+function carePropsMarkup(profile, c) {
+  const light = c.light;
+  const accent = c.accent;
+  const deep = c.deep;
+  const zs = `<g class="care-z">
+      <path class="care-z1" d="M86 40h9l-9 8h9" stroke="${light}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="care-z2" d="M98 29h6.5l-6.5 5.6h6.5" stroke="${light}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+      <circle class="care-z3" cx="28" cy="40" r="1.6" fill="${light}" opacity=".8"/>
+    </g>`;
+  const sleepArt = {
+    /* The blanket keeps the original nap art, so its breath and Z cycles still
+       apply underneath the per-sprite sleep state. */
+    blanket: napPropsMarkup(c),
+    cloud: `<g class="care-pillow"><ellipse cx="60" cy="98" rx="38" ry="12" fill="${mix(light, '#ffffff', 0.4)}" opacity=".9"/>
+        <ellipse cx="44" cy="96" rx="13" ry="9" fill="${mix(light, '#ffffff', 0.7)}" opacity=".85"/>
+        <ellipse cx="74" cy="97" rx="15" ry="9" fill="${mix(accent, '#ffffff', 0.6)}" opacity=".8"/></g>`,
+    moon: `<path class="care-moon" d="M92 34a11 11 0 1 0 0 20 13 13 0 1 1 0-20Z" fill="${light}" opacity=".8"/>
+      <circle cx="84" cy="58" r="1.3" fill="${light}" opacity=".7"/>`,
+    bubble: `<g class="care-bubble"><circle cx="88" cy="40" r="7" fill="none" stroke="${light}" stroke-width="1.6" opacity=".7"/>
+        <circle cx="80" cy="54" r="4" fill="none" stroke="${accent}" stroke-width="1.3" opacity=".8"/>
+        <circle cx="92" cy="26" r="2.6" fill="${light}" opacity=".55"/></g>`,
+  };
+  const eatArt = {
+    crumbs: `<g class="care-crumbs"><circle cx="72" cy="84" r="1.8" fill="${deep}" opacity=".6"/>
+        <circle cx="78" cy="89" r="1.4" fill="${accent}" opacity=".7"/>
+        <circle cx="66" cy="90" r="1.2" fill="${light}" opacity=".65"/></g>`,
+    sparkle: `<g class="care-spark"><path d="M88 38l1.6 4.4 4.4 1.6-4.4 1.6L88 50l-1.6-4.4L82 44l4.4-1.6Z" fill="${light}" opacity=".85"/>
+        <path d="M96 58l1.1 3 3 1.1-3 1.1L96 66l-1.1-3-3-1.1 3-1.1Z" fill="${accent}" opacity=".8"/></g>`,
+    chew: `<g class="care-chew"><path d="M66 76q6 5 12 0" stroke="${deep}" stroke-width="2" fill="none" opacity=".45" stroke-linecap="round"/>
+        <path d="M70 84q4 3 8 0" stroke="${deep}" stroke-width="1.6" fill="none" opacity=".3" stroke-linecap="round"/></g>`,
+    hearts: `<g class="care-hearts"><path d="M88 40c2-3 6-2 6 1 0 3-6 6-6 6s-6-3-6-6c0-3 4-4 6-1Z" fill="${accent}" opacity=".75"/>
+        <path d="M98 56c1.4-2 4-1.4 4 .7 0 2-4 4-4 4s-4-2-4-4c0-2.1 2.6-2.7 4-.7Z" fill="${light}" opacity=".7"/></g>`,
+  };
+  const drinkArt = {
+    straw: `<g class="care-cup"><path d="M74 72h14l-2 18H76Z" fill="${mix(light, '#ffffff', 0.3)}" stroke="${deep}" stroke-width="1.4"/>
+        <path d="M81 72l6-14" stroke="${accent}" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M74 78h14" stroke="#fff" stroke-width="1.6" opacity=".55"/></g>`,
+    fizz: `<g class="care-fizz"><circle cx="82" cy="70" r="2" fill="${light}" opacity=".75"/>
+        <circle cx="88" cy="60" r="1.6" fill="${accent}" opacity=".7"/>
+        <circle cx="80" cy="54" r="1.2" fill="${light}" opacity=".6"/></g>`,
+    slurp: `<g class="care-slurp"><path d="M78 74q6-3 10 2" stroke="${accent}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".8"/>
+        <circle cx="92" cy="70" r="1.8" fill="${light}" opacity=".7"/></g>`,
+    cup: `<g class="care-mug"><path d="M72 74h16v14a4 4 0 0 1-4 4H76a4 4 0 0 1-4-4Z" fill="${mix(accent, '#ffffff', 0.5)}" stroke="${deep}" stroke-width="1.4"/>
+        <path d="M88 78h3a3 3 0 0 1 0 6h-3" fill="none" stroke="${deep}" stroke-width="1.6"/></g>`,
+  };
+  const group = (state, art) => (art
+    ? `<g class="care-prop care-prop-${state} care-${profile.props}" data-care-prop="${profile.props}" pointer-events="none">${art}</g>`
+    : '');
+  /* The blanket art carries its own drifting Zs; the other sets add ours. */
+  return `${group('sleep', sleepArt[profile.props] || zs)}
+    ${group('eat', eatArt[profile.props])}${group('drink', drinkArt[profile.props])}`;
+}
+
+if (typeof window !== 'undefined') {
+  window.SPRITE_ANIM_STATES = SPRITE_ANIM_STATES;
+  window.SPRITE_ANIM_TEMPO = SPRITE_ANIM_TEMPO;
+  window.SPRITE_ANIM_PROP_SETS = SPRITE_ANIM_PROP_SETS;
+  window.spriteAnimProfile = spriteAnimProfile;
+  window.spriteAnimAttrs = spriteAnimAttrs;
+}
+
 /* The Animal Puffle and turtle guides paint the live sprite body into the same
    120-unit portrait space, so both wrap spriteSVG's inner markup here instead
    of each keeping a copy of the transforms and the svg envelope. */
@@ -4689,6 +4839,7 @@ function spriteSVG(sprite, opts = {}) {
   const starlitFx = typeof starlitSparkleMarkup === 'function' ? starlitSparkleMarkup(sprite) : '';
   const shade = typeof starlitShadeMarkup === 'function' ? starlitShadeMarkup(sprite, c, body, clipId) : '';
   const motion = spriteMotionFor(sprite, expr);
+  const anim = spriteAnimProfile(sprite, expr, opts.anim);
   const earStyle = sprite.ears && sprite.ears !== 'breed' ? sprite.ears : traits.ears;
   const ears = speciesArt || creatureOwnEars ? '' : earMarkup(earStyle, c);
   const headStyle = sprite.head && sprite.head !== 'breed' ? sprite.head : traits.head;
@@ -4711,7 +4862,7 @@ function spriteSVG(sprite, opts = {}) {
     ? puffleStyleArt(styleKey, c, { view, element: styleElement.puffleElement || styleElement.collectionTier, stage })
     : null;
 
-  return `<svg class="sprite-motion motion-${motion}" data-motion="${motion}"${sprite.fur === 'dream' ? ' data-dream="1"' : ''} viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  return `<svg class="sprite-motion motion-${motion} anim-${anim.state} anim-family-${anim.family}" data-motion="${motion}" ${spriteAnimAttrs(anim)}${sprite.fur === 'dream' ? ' data-dream="1"' : ''} viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <linearGradient id="${gradId}" x1="0" y1="0" x2="0.35" y2="1">
         <stop offset="0" stop-color="${c.light}"/>
@@ -4765,7 +4916,7 @@ function spriteSVG(sprite, opts = {}) {
       <g class="sprite-mouth">${view === 'side' ? sideMouth : (faceOff ? '' : mouth)}</g>
       ${view === 'side' ? sideNose : (faceOff ? '' : noseMarkup(sprite.nose || 'none', c))}</g>
       ${ultraFluff ? ultraForelockMarkup(c) : ''}
-      ${expr === 'sleep' ? napPropsMarkup(c) : ''}
+      ${carePropsMarkup(anim, c)}
       ${features}
       ${finishMarkup(sprite, c, clipId, !!features)}
       ${shinyMarkup(sprite, c, clipId)}
