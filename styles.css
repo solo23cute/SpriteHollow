@@ -3322,6 +3322,14 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   transition-duration: 0.001ms !important;
 }
 
+/* A 320x720 phone has room for the stage's own 170px floor but not for the
+   200px wrapper floor on top of the care dock: the dock landed 25px under the
+   tab bar and had to be scrolled into view. Match the wrapper to the stage it
+   holds on these short, narrow screens. */
+@media (max-width: 360px) and (max-height: 760px) {
+  .stage-wrap { min-height: 170px; }
+}
+
 @media (max-width: 360px) {
   .brand-sub { display: none; }
   .surface { font-size: 13px; }
