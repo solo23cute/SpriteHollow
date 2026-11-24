@@ -3410,7 +3410,13 @@ const TYPE_EGG_BASE_PRICE = {
   gracecrowne: 165, geno: 215, nicorobin: 205, ace: 200, cuddle: 160,
   charlotte: 120, captainx: 175, kirby: 175,
 };
-const TYPE_EGG_DISCOUNT = 0.65;
+/* The shelf discount every species egg carries off its base price. Base prices
+   are untouched: they are what typeEggRarity() reads, so a sale price can move
+   without a species changing band. The tier eggs took a quarter off their own
+   ladder, so this takes the same quarter off the species shelf — 0.65 x 0.75.
+   The sprite-sheet species divide a tier price by this to get a base, so the
+   two cuts cancel there and their eggs land on the new tier price. */
+const TYPE_EGG_DISCOUNT = 0.4875;
 function discountedEggPrice(price, step = 5) {
   return Math.max(step, Math.round((price * TYPE_EGG_DISCOUNT) / step) * step);
 }

@@ -57,7 +57,7 @@ async function runHighValuePurchaseTest() {
     await waitFor(removedProbe, `${label} undo`);
   };
   const closeAll = () => closeAllOverlays();
-  /* The Apex and Epic cards use different handlers but the same guard. Run the
+  /* The Apex and tier eggs use different handlers but the same guard. Run the
      full confirm/cancel/charge/undo contract once for each path. */
   const exerciseGuardedEgg = async ({ label, selector, price, count, title = null }) => {
     const coins = state.coins;
@@ -182,29 +182,38 @@ async function runHighValuePurchaseTest() {
       !confirmOpen() && state.coins === cheapCoins - cheapPrice,
       `${cheapCoins} -> ${state.coins} · confirm ${!!confirmOpen()}`);
 
-    /* Epic is just over the guard threshold: exercise its distinct card path
-       through cancel, purchase and undo. Buy one more Epic egg afterwards as
-       setup for the post-hatch undo refusal. */
+    /* The cheapest tier egg that still crosses the guard threshold: exercise
+       its distinct card path through cancel, purchase and undo. Which tier sits
+       just over the line moves whenever the egg ladder is repriced, so it is
+       read from the live table instead of named. Buy one more of them
+       afterwards as setup for the post-hatch undo refusal. */
+    const guardFloor = typeof HIGH_VALUE_PRICE === 'number' ? HIGH_VALUE_PRICE : 500;
+    const guardedTier = RARITY_TIER_ORDER
+      .filter((key) => Number(TIER_EGG_META[key] && TIER_EGG_META[key].price) >= guardFloor
+        && tierEggBandPool(key).length > 0)
+      .sort((a, b) => TIER_EGG_META[a].price - TIER_EGG_META[b].price)[0];
+    const guardSelector = `[data-buy-tier="${guardedTier}"]`;
+    const guardedName = TYPE_EGG_RARITIES[guardedTier].name;
     closeAll();
-    await waitFor(() => document.querySelector('[data-buy-tier="epic"]'), 'Epic tier egg');
-    const epicPrice = TIER_EGG_META.epic.price;
+    await waitFor(() => document.querySelector(guardSelector), `${guardedName} tier egg`);
+    const guardPrice = TIER_EGG_META[guardedTier].price;
     await exerciseGuardedEgg({
-      label: 'an Epic tier egg',
-      selector: '[data-buy-tier="epic"]',
-      price: epicPrice,
+      label: `a ${guardedName} tier egg`,
+      selector: guardSelector,
+      price: guardPrice,
       count: eggTotal,
     });
 
     closeAll();
     const keptEggs = new Set(state.sprites.map((sprite) => sprite.id));
-    await openConfirm(() => click('[data-buy-tier="epic"]'), 'Epic tier egg for the hatch');
+    await openConfirm(() => click(guardSelector), `${guardedName} tier egg for the hatch`);
     await submitConfirm();
     const purchased = await waitFor(
       () => state.sprites.find((sprite) => sprite.stage === 'egg' && !keptEggs.has(sprite.id)),
-      'purchased Epic egg',
+      `purchased ${guardedName} egg`,
     );
 
-    await waitFor(undoOffered, 'Epic tier undo button');
+    await waitFor(undoOffered, `${guardedName} tier undo button`);
     closeAll();
     purchased.hatch = 100;
     const hatched = Actions.hatchEgg(purchased.id);
@@ -213,7 +222,7 @@ async function runHighValuePurchaseTest() {
       hatched && hatched.ok ? purchased.stage : 'hatch failed');
 
     const coinsAfterHatch = state.coins;
-    const refusedUndo = await waitFor(undoOffered, 'Epic tier undo after hatching');
+    const refusedUndo = await waitFor(undoOffered, `${guardedName} tier undo after hatching`);
     refusedUndo.click();
     await waitFor(
       () => [...document.querySelectorAll('.toast')].some((toast) => /no longer be undone/i.test(toast.textContent)),
@@ -222,7 +231,7 @@ async function runHighValuePurchaseTest() {
     const keptEgg = state.sprites.find((sprite) => sprite.id === purchased.id);
     check('undo is refused after the egg hatches',
       state.coins === coinsAfterHatch && keptEgg?.stage === 'baby',
-      `coins stayed at ${state.coins} after a ${epicPrice} purchase · stage ${keptEgg?.stage || 'missing'}`);
+      `coins stayed at ${state.coins} after a ${guardPrice} purchase · stage ${keptEgg?.stage || 'missing'}`);
   } catch (err) {
     check('high-value purchase guard regression completed', false, err && err.message ? err.message : String(err));
   }
