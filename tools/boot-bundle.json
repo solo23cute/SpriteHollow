@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-24T20:35:03.790618+00:00",
+  "generated_at": "2026-11-24T21:45:20.422999+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4564264,
-      "sha256": "d3f2cd2b75feaa258f0dfc60baa1c7234fc738fc2003fdb82f709161f820d488",
-      "version": "d3f2cd2b75"
+      "bytes": 4567686,
+      "sha256": "3e477efb03cfc269f4b99196a8270e46f7efc1b9459edabddee50a504490e35d",
+      "version": "3e477efb03"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1191,7 +1191,7 @@
     "src/family-completion.js?v=1": "50a71d9ab6626925ac874e711eb9e951d118c0a180232bf62447792a101c045a",
     "src/sickness-data.js?v=1": "f9270a5d4d02faa220216fc569589d9824493a609bfcdd274b08c8c63a44c319",
     "src/game-scores.js?v=1": "e65c669189f79636fb223ea15ac82a2882fb0ce751e2f50e353dda0cbab589d6",
-    "src/state.js?v=4.11.39": "d23e6b40bba59e7efce279c60a69ef29be997f58038ad7050f68b4d8d9eb8cca",
+    "src/state.js?v=4.11.39": "802f045882d8f593f364edce620e10557c9ae014661cb3196b79ef564d9194b2",
     "src/sickness.js?v=1": "ef2c0a1c51c6d2474495a33dfb82f18ba7e017f0cb204c7ae1cfaf0aa79ba726",
     "src/save-code.js?v=4.9.16": "b8b2d9a8e89eea39dd2cba6049e4eda0670cc667542b532f7e993b3ea5e2ef67",
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
@@ -1236,7 +1236,7 @@
     "src/games-sim-music.js?v=81": "8175e9571c06900d981f63c307c785a0b00fcc5b4a81a680c3f2995786e51895",
     "src/screens/world-evolution.js?v=84": "b48ba64ae5f377e4eb95605b89cbb788b4a236b03ea492d49758c996a3ebe1f1",
     "src/screens/bonds.js?v=75": "b74aaa2fc400360f2002a912f3a850771816b65e0539d39a4f52f7b85e75e268",
-    "src/screens/hollow.js?v=4.9.60": "bea437480be8950d204027e1253229b1987bea7f672e8a2ce1118a0a0c264c72",
+    "src/screens/hollow.js?v=4.9.60": "18b475acf3d3e440edfcf03113c8265d53215a142ace2551638990067c33e7e6",
     "src/screens/sickbay.js?v=1": "4a77fc1bab57fa6104ca5664852b4e4267bda7cdc00c69ff012c2da34c36590f",
     "src/data-ability-paths.js?v=2": "94340457c995b44659ca82e37e45daed0b9e3155b8651acbe9e0945902f6bd57",
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",

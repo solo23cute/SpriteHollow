@@ -70,6 +70,25 @@ async function runMarketFavouritesTest() {
       !!marketHeading && !!(order & Node.DOCUMENT_POSITION_FOLLOWING),
       marketHeading ? 'favourites before Market' : 'no Market heading');
 
+    /* One query narrows the pantry and the market together; clearing it brings
+       the whole sheet back. */
+    const searchInput = document.querySelector('[data-feed-search]');
+    const allCards = document.querySelectorAll('[data-feed-body] .food-card').length;
+    searchInput.value = 'honeycomb';
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(90);
+    const narrowed = [...document.querySelectorAll('[data-feed-body] .food-card h4')]
+      .map((h) => h.textContent.trim());
+    searchInput.value = '';
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(90);
+    const restoredCards = document.querySelectorAll('[data-feed-body] .food-card').length;
+    add('searching the feed sheet narrows both lists',
+      allCards > 1 && narrowed.length > 0
+        && narrowed.every((name) => name.toLowerCase().includes('honeycomb'))
+        && restoredCards === allCards,
+      `${allCards} cards · ${narrowed.join(' · ')} · back to ${restoredCards}`);
+
     /* One tap on a favourites row stocks the dish and feeds the puffle who
        loves it. The sheet is opened on a different resident, so the row has to
        reach past the open guest, and the pantry starts empty. */
@@ -136,6 +155,25 @@ async function runMarketFavouritesTest() {
       !document.querySelector('.sheet') && Math.round(state.coins) === coinsGuest - hungryPrice
         && hungry.needs.hunger > 20,
       `sheet ${document.querySelector('.sheet') ? 'open' : 'closed'} · coins ${coinsGuest} -> ${Math.round(state.coins)} · food 20 -> ${Math.round(hungry.needs.hunger)}`);
+    /* Stocking the whole Hollow buys each missing favourite once — secret
+       species excluded — and charges nothing when everything is stocked. */
+    const openGuestKey = puffleComfortsFor(openGuest).food.id;
+    const secretKey = puffleComfortsFor(secret).food.id;
+    [hungryKey, openGuestKey, secretKey].forEach((key) => addFoodRaw(key, -foodCount(key)));
+    const stockCoins = Math.round(state.coins);
+    const stock = Actions.stockFavourites();
+    const expectedSpend = FOODS[hungryKey].price + FOODS[openGuestKey].price;
+    add('stocking every favourite buys each missing dish once',
+      stock.bought.length === 2 && stock.spent === expectedSpend
+        && foodCount(hungryKey) === 1 && foodCount(openGuestKey) === 1
+        && foodCount(secretKey) === 0
+        && Math.round(state.coins) === stockCoins - expectedSpend,
+      `${stock.bought.join(' ')} · ${stock.spent} coins · coins ${stockCoins} -> ${Math.round(state.coins)}`);
+    const stockedAgain = Actions.stockFavourites();
+    add('a stocked Hollow is not charged again',
+      stockedAgain.bought.length === 0 && stockedAgain.spent === 0
+        && Math.round(state.coins) === stockCoins - expectedSpend,
+      `${stockedAgain.bought.length} bought · coins ${Math.round(state.coins)}`);
     add('market favourites ran to completion', true, titles[0] || 'no dishes');
   } catch (err) {
     add('market favourites ran to completion', false, err && err.message ? err.message : String(err));

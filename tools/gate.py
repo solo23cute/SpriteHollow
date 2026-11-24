@@ -108,10 +108,13 @@ REQUIRED_CHECKS = {
         "a dish two puffles share names both of them",
         "the hungriest resident’s dish is first",
         "the favourites sit at the top of the market list",
+        "searching the feed sheet narrows both lists",
         "one tap on a favourite buys the dish and feeds that puffle",
         "a stocked favourite is fed without buying another",
         "a full resident is not charged for its favourite",
         "one tap from its own sheet feeds and closes the sheet",
+        "stocking every favourite buys each missing dish once",
+        "a stocked Hollow is not charged again",
     ],
     "puffle_voices": [
         "two puffles of the same species still have different voices",

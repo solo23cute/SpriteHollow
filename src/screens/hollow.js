@@ -1390,6 +1390,36 @@ function hollowScreen(root) {
       return diet ? ` · ${DIET_PATHS[diet.path].icon} ${DIET_PATHS[diet.path].label}` : '';
     };
     const cuisineTag = (key) => FOODS[key]?.region ? ' · 🌍 World Kitchen' : '';
+    /* One query narrows the pantry and the market together: with hundreds of
+       dishes, finding one by name was scrolling, not shopping. */
+    let query = '';
+    const matchesText = (...parts) => {
+      if (!query) return true;
+      return parts.some((part) => String(part || '').toLowerCase().includes(query));
+    };
+    /* The pantry marks the dishes a resident loves, so stocking for someone is
+       visible without opening the market. One pass over the roster per render:
+       the comfort table is not cheap enough to rebuild for every pantry row. */
+    function favouriteLovers() {
+      const byFood = new Map();
+      (typeof puffleComfortsFor === 'function' ? roster() : [])
+        .filter((row) => row.stage !== 'egg'
+          && !(typeof SECRET_SPECIES_META !== 'undefined' && SECRET_SPECIES_META[row.element]))
+        .forEach((row) => {
+          const food = puffleComfortsFor(row)?.food;
+          if (!food) return;
+          const names = byFood.get(food.id) || [];
+          names.push(displayName(row));
+          byFood.set(food.id, names);
+        });
+      return byFood;
+    }
+    const loveTag = (lovers, key) => {
+      const names = lovers.get(key) || [];
+      if (!names.length) return '';
+      const who = names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(' & ');
+      return ` · 💛 ${who}`;
+    };
     const feedSuccess = (res) => {
       close();
       const item = res.food || res.snack;
@@ -1424,14 +1454,17 @@ function hollowScreen(root) {
     };
 
     function pantryHTML() {
-      const foodKeys = FOOD_KEYS.filter((key) => foodCount(key) > 0);
-      const snackKeys = SNACK_KEYS.filter((key) => snackCount(key) > 0);
+      const lovers = favouriteLovers();
+      const foodKeys = FOOD_KEYS.filter((key) => foodCount(key) > 0
+        && matchesText(FOODS[key].name, FOODS[key].desc));
+      const snackKeys = SNACK_KEYS.filter((key) => snackCount(key) > 0
+        && matchesText(SNACKS[key].name, SNACKS[key].desc));
       const rows = [
         ...foodKeys.map((key) => {
           const f = FOODS[key];
           return `<button class="food-card" data-stock-feed="${key}">
             <span class="food-emoji">${f.emoji}</span>
-            <span style="flex:1"><h4>${f.name}</h4><p>${f.desc}${dietTag(key)}${cuisineTag(key)}</p></span>
+            <span style="flex:1"><h4>${f.name}</h4><p>${f.desc}${dietTag(key)}${cuisineTag(key)}${loveTag(lovers, key)}</p></span>
             <span class="price snack-count">×${foodCount(key)}</span>
           </button>`;
         }),
@@ -1445,10 +1478,11 @@ function hollowScreen(root) {
         }),
       ];
       const total = foodTotal() + snackTotal();
-      return `<div class="section-title" style="margin-top:4px"><h2>Pantry</h2><span>${total} item${total === 1 ? '' : 's'}</span></div>
+      const showing = rows.length ? `${rows.length} of ${total}` : `${total}`;
+      return `<div class="section-title" style="margin-top:4px"><h2>Pantry</h2><span>${showing} item${total === 1 ? '' : 's'}</span></div>
         ${rows.length
           ? `<div class="list-gap">${rows.join('')}</div>`
-          : '<div class="tiny muted">The pantry is empty. Stock food from the market or earn snacks from check-ins.</div>'}`;
+          : `<div class="tiny muted">${query ? `Nothing in the pantry matches “${esc(query)}”.` : 'The pantry is empty. Stock food from the market or earn snacks from check-ins.'}</div>`}`;
     }
 
     /* The market opens on what the Hollow actually eats: every puffle's
@@ -1472,11 +1506,13 @@ function hollowScreen(root) {
           favourites.set(food.id, entry);
         });
       if (!favourites.size) return '';
-      const cards = [...favourites.entries()]
+      const shown = [...favourites.entries()]
+        .filter(([key, { rows: lovers }]) => matchesText(FOODS[key].name, lovers.map(displayName).join(' ')))
         /* Hungriest resident first: the top shortcut is the one the Hollow most
            wants right now. */
-        .sort((a, b) => hungerOf(a[1].feeder) - hungerOf(b[1].feeder))
-        .map(([key, { rows: lovers, feeder }]) => {
+        .sort((a, b) => hungerOf(a[1].feeder) - hungerOf(b[1].feeder));
+      if (!shown.length) return '';
+      const cards = shown.map(([key, { rows: lovers, feeder }]) => {
           const f = FOODS[key];
           const stocked = foodCount(key);
           const names = lovers.map(displayName);
@@ -1488,14 +1524,18 @@ function hollowScreen(root) {
             <span style="flex:1"><h4>${f.name}</h4><p>${who} · favourite${stocked ? ` · ×${stocked} in the pantry` : ''} · tap to feed ${displayName(feeder)}</p></span>
             <span class="price">${stocked ? 'from pantry' : `${icon('coin')}${f.price}`}</span>
           </button>`;
-        }).join('');
-      return `<div class="section-title"><h2>Favourites in the Hollow</h2><span>${favourites.size} favourite${favourites.size === 1 ? '' : 's'} · hungriest first</span></div>
-        <div class="list-gap" data-favourites>${cards}</div>`;
+      }).join('');
+      return `<div class="section-title"><h2>Favourites in the Hollow</h2><span>${shown.length} favourite${shown.length === 1 ? '' : 's'} · hungriest first</span></div>
+        <div class="list-gap" data-favourites>${cards}</div>
+        <div class="between" style="margin-top:8px"><span class="tiny muted">Bought only while coins last</span>
+        <button class="btn btn-sm btn-soft" type="button" data-stock-favourites>Stock missing favourites</button></div>`;
     }
 
     function marketHTML() {
       const groups = Object.entries(FOOD_CATEGORIES).map(([id, cat]) => {
-        const keys = FOOD_KEYS.filter((key) => !FOODS[key].giftOnly && FOODS[key].cat === id && (!FOODS[key].monthly || (state.foodUnlocks || []).includes(key)));
+        const keys = FOOD_KEYS.filter((key) => !FOODS[key].giftOnly && FOODS[key].cat === id
+          && (!FOODS[key].monthly || (state.foodUnlocks || []).includes(key))
+          && matchesText(FOODS[key].name, FOODS[key].desc));
         if (!keys.length) return '';
         const rows = keys.map((key) => {
           const f = FOODS[key];
@@ -1510,7 +1550,7 @@ function hollowScreen(root) {
         return `<div class="food-cat">${cat.icon} ${cat.name}</div><div class="list-gap">${rows}</div>`;
       }).join('');
       const lockedMonthly = MONTHLY_FOOD_KEYS.filter((k) => !(state.foodUnlocks || []).includes(k)).length;
-      return `${favouritesHTML()}<div class="section-title"><h2>Market</h2><span>stock your pantry</span></div>${groups}
+      return `${favouritesHTML()}<div class="section-title"><h2>Market</h2><span>${query ? 'matching dishes' : 'stock your pantry'}</span></div>${groups}
         ${lockedMonthly ? `<div class="tiny muted" style="margin-top:10px;line-height:1.5">${lockedMonthly} monthly food${lockedMonthly === 1 ? '' : 's'} still locked. Open the first Friday crate of the month on Today to unlock one each month.</div>` : ''}
         <div class="between" style="margin-top:12px"><span class="tiny muted">You have <b>${state.coins}</b> coins</span>
         <button class="btn btn-sm btn-soft" data-earn>Earn coins</button></div>`;
@@ -1519,11 +1559,25 @@ function hollowScreen(root) {
     const { close } = openSheet({
       title: `Feed ${displayName(s)}`,
       sub: `Food ${Math.round(s.needs.hunger)}/100 · Joy ${Math.round(s.needs.joy)}/100.${dietLine ? ` Diet: ${dietLine}` : ''}${cuisineLine ? ` · Cuisine: ${cuisineLine}` : ''}`,
-      body: '<div data-feed-body></div>',
+      body: `<label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;padding:9px 12px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid var(--line)">
+          <span aria-hidden="true">🔍</span>
+          <input type="search" data-feed-search placeholder="Search the pantry and market" autocomplete="off" style="flex:1;min-width:0;background:none;border:0;outline:none;color:var(--text);font-size:13px">
+        </label><div data-feed-body></div>`,
       onMount: (overlay) => {
         const body = overlay.querySelector('[data-feed-body]');
+        const search = overlay.querySelector('[data-feed-search]');
         const draw = () => {
           body.innerHTML = pantryHTML() + marketHTML();
+          body.querySelector('[data-stock-favourites]')?.addEventListener('click', () => {
+            const res = Actions.stockFavourites();
+            if (res.bought.length) {
+              Sfx.coin();
+              toast(`Stocked ${res.bought.length} favourite${res.bought.length === 1 ? '' : 's'} for ${res.spent} coins.${res.missed ? ` ${res.missed} still need${res.missed === 1 ? 's' : ''} more coins.` : ''}`, '🧺');
+              draw();
+            } else {
+              toast(res.missed ? 'Not enough coins left to stock a favourite.' : 'Every favourite is already stocked.', '🧺');
+            }
+          });
           body.querySelectorAll('[data-stock-feed]').forEach((btn) => {
             btn.addEventListener('click', () => {
               const res = Actions.feedStock(s.id, btn.dataset.stockFeed);
@@ -1591,6 +1645,12 @@ function hollowScreen(root) {
             App.go('play');
           });
         };
+        /* The search sits outside the lists, so typing re-renders them without
+           stealing the caret. */
+        search?.addEventListener('input', () => {
+          query = search.value.trim().toLowerCase();
+          draw();
+        });
         draw();
       },
     });

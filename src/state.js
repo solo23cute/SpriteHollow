@@ -3245,6 +3245,38 @@ const Actions = {
     return { ok: true, food, diet, cuisine, candy, stageBoost, loved, illness };
   },
 
+  /* Stock the whole Hollow in one go: every favourite dish the pantry is out
+     of, hungriest puffle first, bought only while the wallet allows. Secret
+     species are not puffles, so their dish is not part of the list. */
+  stockFavourites() {
+    const hungerOf = (row) => Number(row.needs?.hunger) || 0;
+    const byFood = new Map();
+    state.sprites
+      .filter((s) => s.stage !== 'egg' && !s.retired
+        && !(typeof SECRET_SPECIES_META !== 'undefined' && SECRET_SPECIES_META[s.element]))
+      .forEach((s) => {
+        const food = typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s)?.food : null;
+        if (!food) return;
+        const entry = byFood.get(food.id) || { id: food.id, hunger: hungerOf(s) };
+        entry.hunger = Math.min(entry.hunger, hungerOf(s));
+        byFood.set(food.id, entry);
+      });
+    const wanted = [...byFood.values()]
+      .filter((entry) => foodCount(entry.id) === 0)
+      .sort((a, b) => a.hunger - b.hunger);
+    const bought = [];
+    let spent = 0;
+    wanted.forEach((entry) => {
+      const food = FOODS[entry.id];
+      if (!food || state.coins < food.price) return;
+      const res = this.buyFoodStock(entry.id);
+      if (!res.ok) return;
+      bought.push(entry.id);
+      spent += food.price;
+    });
+    return { ok: bought.length > 0, bought, spent, missed: wanted.length - bought.length };
+  },
+
   /* The market's favourites rows are one tap: stock the dish if the pantry has
      none, then put it in front of the puffle who loves it. Nothing is bought
      for a guest who cannot eat, and a stocked dish never charges twice. */
