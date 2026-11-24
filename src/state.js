@@ -2697,7 +2697,8 @@ function rollEgg(tierId, opts = {}) {
   const palette = mutation
     ? mutation.palette
     : chance(0.32)
-      ? pick(['aurora', 'candy', 'matcha', 'deepsea', 'sunset', 'midnight'])
+      ? pick(['aurora', 'candy', 'matcha', 'deepsea', 'sunset', 'midnight',
+        'godlight', 'nebularose', 'emberglass', 'tidefrost', 'mossveil', 'crownrose'])
       : 'native';
   const element = opts.element || (window.wildSpeciesRoll ? window.wildSpeciesRoll() : pick(WILD_SPECIES));
   const egg = makeSprite({

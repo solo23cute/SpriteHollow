@@ -1456,6 +1456,12 @@ const PALETTES = {
   tangerine: { name: 'Tangerine', body: '#ff8a3d', light: '#ffd6b8', deep: '#8a3b12', accent: '#8be9ff', belly: '#fff0e4' },
   graphite: { name: 'Graphite', body: '#4a4d5c', light: '#aeb2c4', deep: '#1b1d26', accent: '#8be9ff', belly: '#e8eaf2' },
   honey: { name: 'Honey', body: '#f0b429', light: '#ffe9a8', deep: '#8a5a0a', accent: '#ff8fa3', belly: '#fff8e1' },
+  godlight: { name: 'Godlight', body: '#ffe9b0', light: '#fffbe6', deep: '#8a6a14', accent: '#ffffff', belly: '#fffdf5' },
+  nebularose: { name: 'Nebula Rose', body: '#7a5cc8', light: '#cfc2ff', deep: '#2a1b54', accent: '#ff8fd6', belly: '#efe8ff' },
+  emberglass: { name: 'Emberglass', body: '#ff9e6b', light: '#ffd8be', deep: '#7a2a12', accent: '#ffe066', belly: '#ffede0' },
+  tidefrost: { name: 'Tidefrost', body: '#8fd8e8', light: '#e2faff', deep: '#2a5f73', accent: '#b9a8ff', belly: '#f2feff' },
+  mossveil: { name: 'Mossveil', body: '#9fcb8a', light: '#e8ffd8', deep: '#36521f', accent: '#ffe08a', belly: '#f5ffee' },
+  crownrose: { name: 'Crown Rose', body: '#e8a8c8', light: '#ffe2f0', deep: '#7a2f55', accent: '#ffd166', belly: '#fff2f8' },
 };
 const PALETTE_KEYS = Object.keys(PALETTES);
 

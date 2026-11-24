@@ -88,7 +88,7 @@ async function runTierEggBandTest() {
       sweep.push(`${band}: ${result.ok ? `${result.egg.element} ${rank} ${charged}` : result.reason}`);
     }
     check('every sold band hatches a species that owns its rank',
-      sweepOk && sweep.length === bands.length - 3,
+      sweepOk && sweep.length === bands.length,
       sweep.join(' · '));
 
     /* A deep band has to sell a window, or one named species costs the whole
@@ -239,21 +239,22 @@ async function runTierEggBandTest() {
       `${unpinnedBuy.reason || 'bought'}`);
     Actions.unpinBandSpecies('secret');
 
-    const refusals = [];
-    let emptyOk = true;
-    for (const band of ['celestial', 'eternal', 'god']) {
-      const before = coins();
-      const spritesBefore = state.sprites.length;
-      const result = Actions.buyTierEgg(band);
-      const ok = isEmptyBand(band)
-        && result.ok === false
-        && result.reason === 'empty'
-        && coins() === before
-        && state.sprites.length === spritesBefore;
-      emptyOk = emptyOk && ok;
-      refusals.push(`${band}: ${result.ok ? 'bought' : result.reason} · coins ${before} -> ${coins()}`);
-    }
-    check('a band no species owns returns empty and charges nothing', emptyOk, refusals.join(' · '));
+    /* A rank no species owns has no roll to sell, and no shipped band is empty
+       now that every tier has its own family. Take the one God species out of
+       its band for the length of the check and put it back: the refusal has to
+       hold for a rank whose roster has not shipped yet. */
+    const godSole = tierEggBandPool('god')[0];
+    const godSoleRarity = godSole ? ELEMENTS[godSole].eggRarity : undefined;
+    if (godSole) delete ELEMENTS[godSole].eggRarity;
+    const emptyBefore = coins();
+    const emptySprites = state.sprites.length;
+    const emptyRes = Actions.buyTierEgg('god');
+    const godEmptied = isEmptyBand('god');
+    if (godSole) ELEMENTS[godSole].eggRarity = godSoleRarity;
+    check('a band no species owns returns empty and charges nothing',
+      !!godSole && godEmptied && emptyRes.ok === false && emptyRes.reason === 'empty'
+        && coins() === emptyBefore && state.sprites.length === emptySprites,
+      `${godSole || 'no god species'} · ${emptyRes.reason || 'bought'} · coins ${emptyBefore} -> ${coins()}`);
 
     const nestTab = await waitFor(() => document.querySelector('[data-tab="nest"]'), 'nest tab');
     nestTab.click();
@@ -304,31 +305,34 @@ async function runTierEggBandTest() {
       `${chipTarget || 'none'} · "${textOf(buyChip)}" · expected ${chipCost.toLocaleString()} with ${chipLeft} left`);
     Actions.unpinBandSpecies('secret');
 
-    /* A sold-out card must not be a dead end: Celestial, Divine, Eternal and God
-       species are still sold one at a time at apex prices, so each card opens
-       that shelf. */
-    const redirects = [...document.querySelectorAll('#nest-tier-shop [data-apex-tier]')];
+    /* A sold-out card must not be a dead end: the card for a rank with no
+       species opens the type shelf at that rank's apex premium. Every shipped
+       band has a species now, so empty the God band for this check and put it
+       back afterwards. */
+    const soleGod = tierEggBandPool('god')[0];
+    const soleGodRarity = soleGod ? ELEMENTS[soleGod].eggRarity : undefined;
+    if (soleGod) delete ELEMENTS[soleGod].eggRarity;
+    App.go('nest');
+    const apexCard = soleGod
+      ? await waitFor(() => document.querySelector('#nest-tier-shop [data-apex-tier="god"]'), 'the emptied God card')
+      : null;
     const shelves = [];
-    let redirectOk = redirects.length >= 2;
-    for (const band of ['celestial', 'eternal', 'god']) {
-      const card = redirects.find((entry) => entry.dataset.apexTier === band);
-      if (!card || card.disabled || !/apex/i.test(textOf(card))) {
-        redirectOk = false;
-        shelves.push(`${band}: ${card ? textOf(card) : 'no card'}`);
-        continue;
-      }
-      card.click();
-      const apexEggs = await waitFor(() => {
-        const list = [...document.querySelectorAll(`#nest-type-shop [data-buy-type][data-buy-rank="${band}"]`)];
-        return list.length ? list : null;
-      }, `${band} apex eggs`);
-      const species = apexEggs[0].dataset.buyType;
-      const apexPrice = typeEggApexPrice(species, band).toLocaleString();
-      redirectOk = redirectOk && apexEggs.every((entry) => entry.dataset.buyRank === band)
-        && textOf(apexEggs[0]).includes(apexPrice);
-      shelves.push(`${band}: ${apexEggs.length} cards at ${apexPrice}`);
+    let redirectOk = !!apexCard && !apexCard.disabled && /apex/i.test(textOf(apexCard));
+    if (redirectOk) {
+      apexCard.click();
+      const godEggs = await waitFor(() => {
+        const list = [...document.querySelectorAll('#nest-type-shop [data-buy-type][data-buy-rank="god"]')];
+        return list.length > 1 ? list : null;
+      }, 'god apex eggs');
+      const apexPrice = typeEggApexPrice(godEggs[0].dataset.buyType, 'god').toLocaleString();
+      redirectOk = godEggs.every((entry) => entry.dataset.buyRank === 'god')
+        && textOf(godEggs[0]).includes(apexPrice);
+      shelves.push(`${godEggs.length} cards at ${apexPrice}`);
+    } else {
+      shelves.push(apexCard ? textOf(apexCard) : 'no card');
     }
-    check('the sold-out band cards open apex-priced species eggs', redirectOk, shelves.join(' · '));
+    if (soleGod) ELEMENTS[soleGod].eggRarity = soleGodRarity;
+    check('the sold-out band cards open apex-priced species eggs', redirectOk && !!soleGod, shelves.join(' · '));
   } catch (err) {
     const detail = err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : (err && err.message ? err.message : String(err));
     check('tier egg band regression completed', false, detail);
