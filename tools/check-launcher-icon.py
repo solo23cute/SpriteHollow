@@ -10,6 +10,11 @@ This measures the packaged PNGs the way the launcher draws them: artwork cut by
 the viewport, artwork touching the canvas edge, or a see-through background core
 fails the build. It decodes PNG with zlib, so no image library is needed.
 
+It also reads the foreground's face: the puffle's eye has to fill its pink rim.
+A regenerated icon that comes back with a small pupil inside the rim reads as a
+dot behind a pair of glasses, which is what shipped once already; repaint it
+with tools/fix-launcher-eyes.py.
+
     python tools/check-launcher-icon.py
     python tools/check-launcher-icon.py --res path/to/res
 """
@@ -28,14 +33,17 @@ BLEED = 10                        # ~2dp of decoration may be trimmed; more is a
 SOLID = 200                       # alpha that counts as artwork
 
 LAYERS = ('ic_launcher_foreground.png', 'ic_launcher_monochrome.png')
+EYE_LAYER = 'ic_launcher_foreground.png'
+MIN_EYE_SHARE = 35      # ink as a share of the rim's inner box; the dot eye scored 10,
+                        # so a slightly inset eye still passes and only a dot fails
 BACKGROUND = 'drawable/ic_launcher_background.png'
 LEGACY = 'mipmap-anydpi/ic_launcher.png'
 
 CHANNELS = {2: 3, 6: 4}
 
 
-def read_alpha(path):
-    """Return (width, height, alpha rows) for an 8-bit RGB or RGBA PNG."""
+def read_png(path):
+    """Return (width, height, colour rows, bytes per pixel) for an 8-bit PNG."""
     data = path.read_bytes()
     if data[:8] != b'\x89PNG\r\n\x1a\n':
         raise SystemExit('%s: not a PNG' % path)
@@ -84,9 +92,13 @@ def read_alpha(path):
                 line[x] = (line[x] + pred) & 255
         elif filt != 0:
             raise SystemExit('%s: unknown row filter %d' % (path, filt))
-        rows.append(line[step - 1::step])
+        rows.append(bytes(line))
         prev = line
-    return width, height, rows
+    return width, height, rows, step
+
+
+def alpha_rows(rows, step):
+    return [row[step - 1::step] for row in rows]
 
 
 def radius(x, y):
@@ -95,7 +107,8 @@ def radius(x, y):
 
 def check_layer(path):
     """Artwork must survive the mask: report its furthest opaque pixel."""
-    width, height, rows = read_alpha(path)
+    width, height, rows, step = read_png(path)
+    rows = alpha_rows(rows, step)
     if (width, height) != (CANVAS, CANVAS):
         return ['%dx%d canvas, expected %dx%d' % (width, height, CANVAS, CANVAS)], None
     worst = 0.0
@@ -123,7 +136,8 @@ def check_layer(path):
 
 def check_background(path):
     """The drawn core must be solid; a soft rim outside it is fine."""
-    width, height, rows = read_alpha(path)
+    width, height, rows, step = read_png(path)
+    rows = alpha_rows(rows, step)
     if (width, height) != (CANVAS, CANVAS):
         return ['%dx%d canvas, expected %dx%d' % (width, height, CANVAS, CANVAS)]
     clear = 0
@@ -136,6 +150,97 @@ def check_background(path):
         return ['%d pixels inside the safe circle are see-through; the wallpaper shows'
                 % clear]
     return []
+
+
+def pixel(row, x, step):
+    i = x * step
+    return row[i], row[i + 1], row[i + 2], (row[i + 3] if step > 3 else 255)
+
+
+def is_pink(r, g, b):
+    """The icon's eye rim and its hearts."""
+    return r > 200 and g < 175 and 140 < b < 225
+
+
+def is_ink(r, g, b):
+    """The game's #1d1734 eye ink."""
+    return max(r, g, b) < 70
+
+
+def blobs(points):
+    seen, out = set(), []
+    for start in points:
+        if start in seen:
+            continue
+        stack, comp = [start], []
+        seen.add(start)
+        while stack:
+            cx, cy = stack.pop()
+            comp.append((cx, cy))
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    q = (cx + dx, cy + dy)
+                    if q in points and q not in seen:
+                        seen.add(q)
+                        stack.append(q)
+        out.append(comp)
+    return out
+
+
+def eye_shares(path):
+    """Ink coverage of each eye rim, and how many rims the art has."""
+    width, height, rows, step = read_png(path)
+    if (width, height) != (CANVAS, CANVAS):
+        return None, 0
+    pink = set()
+    for y in range(height):
+        row = rows[y]
+        for x in range(width):
+            r, g, b, a = pixel(row, x, step)
+            if a >= SOLID and is_pink(r, g, b):
+                pink.add((x, y))
+    # An eye rim is taller than it is wide; the pink hearts on the feet are not.
+    boxes = []
+    for comp in blobs(pink):
+        xs = [p[0] for p in comp]
+        ys = [p[1] for p in comp]
+        w, h = max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
+        if w >= 20 and h >= 20 and w < h:
+            boxes.append((min(xs), min(ys), w, h))
+    boxes.sort(key=lambda box: box[2] * box[3], reverse=True)
+    boxes = boxes[:2]
+    shares = []
+    for x0, y0, w, h in boxes:
+        cy = y0 + h // 2
+        stroke, run = 2, 0
+        for x in range(x0 - 2, x0 + w + 2):
+            run = run + 1 if (x, cy) in pink else 0
+            stroke = max(stroke, run)
+        inner_w, inner_h = max(1, w - 2 * stroke), max(1, h - 2 * stroke)
+        ink = 0
+        for y in range(y0 + stroke, y0 + h - stroke):
+            row = rows[y]
+            for x in range(x0 + stroke, x0 + w - stroke):
+                r, g, b, a = pixel(row, x, step)
+                if a >= SOLID and is_ink(r, g, b):
+                    ink += 1
+        shares.append(100.0 * ink / (inner_w * inner_h))
+    return shares, len(boxes)
+
+
+def check_eyes(path):
+    """The puffle's eye has to fill its rim, not float inside it."""
+    shares, count = eye_shares(path)
+    if shares is None:
+        return ['%dx%d canvas, expected %dx%d' % (CANVAS, CANVAS, CANVAS, CANVAS)], []
+    if count != 2:
+        return (['found %d eye rims, expected 2 - the face art changed shape' % count], shares)
+    thin = [share for share in shares if share < MIN_EYE_SHARE]
+    if thin:
+        return (['the eye fills only %s of its rim (needs %d%%): the puffle has dot eyes '
+                 'again - run python tools/fix-launcher-eyes.py --write'
+                 % (' and '.join('%.0f%%' % share for share in thin), MIN_EYE_SHARE)], shares)
+    return [], shares
 
 
 def main():
@@ -164,6 +269,16 @@ def main():
             print('     %-36s %.1fpx of decoration bleeds into the padding'
                   % ('', worst - SAFE_R))
 
+    eye_path = res / 'drawable' / EYE_LAYER
+    if eye_path.is_file():
+        problems, shares = check_eyes(eye_path)
+        if problems:
+            failures += 1
+            print('FAIL %-36s %s' % (EYE_LAYER, problems[0]))
+        else:
+            print('ok   %-36s eye fills %s of its pink rim'
+                  % (EYE_LAYER, ' and '.join('%.0f%%' % share for share in shares)))
+
     for rel in (BACKGROUND, LEGACY):
         path = res / rel
         if not path.is_file():
@@ -179,7 +294,7 @@ def main():
             print('ok   %-36s solid inside the safe circle' % rel)
 
     if failures:
-        print('\n%d launcher icon problem(s): the launcher would crop these.' % failures,
+        print('\n%d launcher icon problem(s): fix the layers named above.' % failures,
               file=sys.stderr)
         return 1
     print('\nlauncher icon layers fit the adaptive icon safe zone')

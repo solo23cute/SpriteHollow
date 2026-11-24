@@ -156,6 +156,12 @@ REQUIRED_CHECKS = {
         "every required check is still printed by its suite",
     ],
 
+    "launcher_icon": [
+        "the launcher icon layers fit the adaptive icon mask",
+        "the launcher foreground fills each eye rim",
+        "a dot-in-a-rim icon is refused",
+    ],
+
     "event_vigil": [
         "every event preset names the mote its vigil catches",
         "the Starlight Vigil is the preset that can be played",
