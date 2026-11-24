@@ -6189,6 +6189,11 @@ const Actions = {
     /* Lock the old Hollow's saves before reloading: pagehide/beforeunload would
        otherwise write it back over the fresh save and undo the reset. */
     if (typeof lockSaves === 'function') lockSaves();
+    /* Release the active slot before the fresh save boots. The old Hollow stays
+       in that slot, and without the pointer the new Hollow's first autosave
+       cannot mirror over it; the new Hollow adopts a free slot on its next
+       save instead of consuming the one it just left. */
+    if (typeof releaseActiveSlot === 'function') releaseActiveSlot();
     const banked = Math.max(0, Math.floor(Number(state.coins) || 0));
     if (typeof CoinBank !== 'undefined') CoinBank.keep(banked);
     const fresh = freshState();

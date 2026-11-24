@@ -771,6 +771,9 @@
             return quotaWin.SaveIntegrity.readCopy(entry.key) === quotaDamageRaw;
           }), 'quota pre-image held');
 
+        /* Aim the pointer at the slot this Hollow owns, so start-over has to
+           release it rather than let the fresh Hollow mirror over it. */
+        localStorage.setItem('sprite-hollow.slot.active', '1');
         var slotsBeforeReset = snapshot(function (key) {
           return key === 'sprite-hollow.slot.1' || key === 'sprite-hollow.slot.2'
             || key.indexOf('sprite-hollow.slot.label.') === 0;
@@ -818,6 +821,16 @@
         })), Object.keys(cloudBeforeReset).length + ' cloud keys');
         check('reset clears only the active-slot pointer',
           localStorage.getItem('sprite-hollow.slot.active') === null);
+        var slotsAfterReset = snapshot(function (key) {
+          return key === 'sprite-hollow.slot.1' || key === 'sprite-hollow.slot.2';
+        });
+        var mirroredAfterReset = resetWin.mirrorActiveSaveSlot();
+        await sleep(120);
+        check('the fresh Hollow does not overwrite the Hollow it replaced',
+          mirroredAfterReset === true && sameSnapshot(slotsAfterReset, snapshot(function (key) {
+            return key === 'sprite-hollow.slot.1' || key === 'sprite-hollow.slot.2';
+          })),
+          mirroredAfterReset === true ? 'without a pointer the mirror writes nothing' : 'the mirror never ran');
 
         /* A live key can disappear while its active slot is still intact. Boot
            must offer recovery from that slot, not mirror a fresh Hollow over it. */

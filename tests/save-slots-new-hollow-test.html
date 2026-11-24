@@ -184,6 +184,34 @@
             && localStorage.getItem(POINTER) === '4',
           JSON.stringify({ kept: keptSlot, corrupt: localStorage.getItem('sprite-hollow.slot.3'), pointer: localStorage.getItem(POINTER) }));
 
+        /* Overwriting a slot keeps the generation it replaced, so the card can
+           bring it back, and deleting the slot clears both copies. */
+        win = frame.contentWindow;
+        win.__savesLocked = false;
+        localStorage.setItem(POINTER, '1');
+        localStorage.setItem('sprite-hollow.slot.1', JSON.stringify(OLD));
+        localStorage.setItem('sprite-hollow.slot.2', JSON.stringify(Object.assign({}, OLD, { hollowName: 'First Hollow' })));
+        var beforeCard = win.saveSlotCardHTML(win.saveSlotInfo(2));
+        var rotation = win.writeSaveSlot(2);
+        var previousRaw = localStorage.getItem('sprite-hollow.slot.2.prev');
+        var afterCard = win.saveSlotCardHTML(win.saveSlotInfo(2));
+        var restored = win.restoreSaveSlotGeneration(2);
+        var broughtBack = parse('sprite-hollow.slot.2');
+        check('overwriting a slot keeps the Hollow it replaced',
+          rotation === true && !!previousRaw
+            && (JSON.parse(previousRaw) || {}).hollowName === 'First Hollow'
+            && beforeCard.indexOf('data-slot-undo="2"') === -1
+            && afterCard.indexOf('data-slot-undo="2"') !== -1
+            && restored === true && !!broughtBack && broughtBack.hollowName === 'First Hollow'
+            && localStorage.getItem('sprite-hollow.slot.2.prev') === null,
+          JSON.stringify({ rotation: rotation, previous: previousRaw && JSON.parse(previousRaw).hollowName, restored: restored }));
+        localStorage.setItem('sprite-hollow.slot.2.prev', JSON.stringify(OLD));
+        win.clearSaveSlot(2);
+        check('deleting a slot clears its previous copy too',
+          localStorage.getItem('sprite-hollow.slot.2') === null
+            && localStorage.getItem('sprite-hollow.slot.2.prev') === null,
+          JSON.stringify({ slot: localStorage.getItem('sprite-hollow.slot.2'), previous: localStorage.getItem('sprite-hollow.slot.2.prev') }));
+
         localStorage.clear();
       } catch (error) {
         check('the slot harness ran without throwing', false,

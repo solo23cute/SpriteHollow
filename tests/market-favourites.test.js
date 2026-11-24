@@ -88,6 +88,9 @@ async function runMarketFavouritesTest() {
     addFoodRaw(hungryKey, -foodCount(hungryKey));
     hungry.needs.hunger = 20;
     openGuest.needs.hunger = 40;
+    /* A tick can land during the tap and shave a fraction off a bar, so the
+       untouched puffle is compared against its own starting value, not 40. */
+    const openGuestBefore = openGuest.needs.hunger;
     Actions.setActive(openGuest.id);
     let fav = await openFavourites();
     const coinsBeforeTap = Math.round(state.coins);
@@ -96,9 +99,9 @@ async function runMarketFavouritesTest() {
     add('one tap on a favourite buys the dish and feeds that puffle',
       Math.round(state.coins) === coinsBeforeTap - hungryPrice
         && hungry.needs.hunger > 20 && foodCount(hungryKey) === 0
-        && openGuest.needs.hunger === 40
+        && openGuest.needs.hunger <= openGuestBefore
         && !!document.querySelector('[data-favourites]'),
-      `${FOODS[hungryKey].name} · coins ${coinsBeforeTap} -> ${Math.round(state.coins)} · ${displayName(hungry)} food 20 -> ${Math.round(hungry.needs.hunger)} · ${displayName(openGuest)} ${Math.round(openGuest.needs.hunger)}`);
+      `${FOODS[hungryKey].name} · coins ${coinsBeforeTap} -> ${Math.round(state.coins)} · pantry ${foodCount(hungryKey)} · ${displayName(hungry)} food 20 -> ${Math.round(hungry.needs.hunger)} · ${displayName(openGuest)} ${openGuestBefore.toFixed(2)} -> ${openGuest.needs.hunger.toFixed(2)} · sheet ${document.querySelector('[data-favourites]') ? 'open' : 'closed'}`);
 
     /* A dish already in the pantry is carried over without a second charge. */
     addFoodRaw(hungryKey, 1);

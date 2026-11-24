@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-24T20:10:27.713425+00:00",
+  "generated_at": "2026-11-24T20:35:03.790618+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4562517,
-      "sha256": "557bfb9272469601814d8cd19fad1217ac06b47136bbde8c4ff6177533eaa868",
-      "version": "557bfb9272"
+      "bytes": 4564264,
+      "sha256": "d3f2cd2b75feaa258f0dfc60baa1c7234fc738fc2003fdb82f709161f820d488",
+      "version": "d3f2cd2b75"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1191,13 +1191,13 @@
     "src/family-completion.js?v=1": "50a71d9ab6626925ac874e711eb9e951d118c0a180232bf62447792a101c045a",
     "src/sickness-data.js?v=1": "f9270a5d4d02faa220216fc569589d9824493a609bfcdd274b08c8c63a44c319",
     "src/game-scores.js?v=1": "e65c669189f79636fb223ea15ac82a2882fb0ce751e2f50e353dda0cbab589d6",
-    "src/state.js?v=4.11.39": "a3e600a6b477b6c944da993a4cc143274125a8173cbe37d8c46ba2f3834aa795",
+    "src/state.js?v=4.11.39": "d23e6b40bba59e7efce279c60a69ef29be997f58038ad7050f68b4d8d9eb8cca",
     "src/sickness.js?v=1": "ef2c0a1c51c6d2474495a33dfb82f18ba7e017f0cb204c7ae1cfaf0aa79ba726",
     "src/save-code.js?v=4.9.16": "b8b2d9a8e89eea39dd2cba6049e4eda0670cc667542b532f7e993b3ea5e2ef67",
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
     "src/save-conflict.js?v=1": "af3f3bfe240caf1a939fb995aa43777a2024cc59e0d59961c6cf0fe22e5a818c",
     "src/save-handoff-panels.js?v=1": "a3d6a84b2fd59ea29730fe51d1b6190787b74f503550f954210e255fb96ddae0",
-    "src/save-slots.js?v=7": "37d89f1ac5609e20258b6e801df06edd562c126b19376517b35c235fd2770142",
+    "src/save-slots.js?v=7": "9f62cfbf032f8c9605965d3183ba7c2636a6902bb699217655b371c2012720ee",
     "src/screens/health.js?v=12": "b839aef2cca8d878769ed8083843b5835982c301a77e23e1f6bc8371684c418d",
     "src/voice.js?v=4.9.3": "77655001bbec28ba450575d52c357b7cf7919ae0d32483ac2e2f7d166fc8338e",
     "src/chat.js?v=4.9.3": "fa305cdfe1b5f1b0e042e9929dfa2cf9990823b69eadb71dde21c3f2cbdc0d52",
