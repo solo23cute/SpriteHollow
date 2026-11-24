@@ -3501,7 +3501,9 @@ function tierEggBandPool(tierKey) {
   const roster = typeof ELEMENT_KEYS !== 'undefined' && Array.isArray(ELEMENT_KEYS)
     ? ELEMENT_KEYS.filter((key) => key && !guardians.includes(key))
     : (typeof TYPE_EGG_SPECIES !== 'undefined' ? TYPE_EGG_SPECIES : WILD_SPECIES);
-  return roster.filter((key) => ELEMENTS[key]
+  /* ELEMENT_KEYS can list a key twice when two data files register it, and a
+     duplicate would sit in the band twice and draw at double weight. */
+  return [...new Set(roster)].filter((key) => ELEMENTS[key]
     && !(typeof isSecretSpecies === 'function' && isSecretSpecies(key))
     && typeEggRarity(key) === tierKey);
 }

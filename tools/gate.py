@@ -80,13 +80,11 @@ REQUIRED_CHECKS = {
     ],
     "tier_egg_band": [
         "buying an Ultra Tier Egg hatches a species from the Ultra band",
-        "a band no species owns returns empty and charges nothing",
-        "the Celestial and Eternal cards offer the apex route instead of sitting disabled",
-        "both sold-out bands redirect to apex-priced species eggs",
         "a band egg fills the band before repeating",
-        "the band card reports how much of the band is still unowned",
-        "every purchasable species has a band to hatch from",
-        "a band of a thousand species is sold as a wide band",
+        "a band no species owns returns empty and charges nothing",
+        "every purchasable species has exactly one band",
+        "band cards label a finished band and a wide band",
+        "the sold-out band cards open apex-priced species eggs",
     ],
     "check_registry": [
         "every required check is still printed by its suite",
