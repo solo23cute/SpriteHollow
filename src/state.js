@@ -981,7 +981,6 @@ function hydrateSave(parsed) {
           id: entry.id,
           since: Number(entry.since) || 0,
           room: Math.max(0, Math.floor(Number(entry.room) || 0)),
-          atHome: !!entry.atHome,
         })),
     };
     merged.journal = (Array.isArray(parsed.journal) ? parsed.journal : [])
@@ -6173,12 +6172,14 @@ function tick(force = false) {
   let changed = false;
   let woke = [];
   const healed = [];
+  /* One stay lookup for the whole tick; isHotelGuest() rebuilds the guest list. */
+  const stayingIds = new Set(typeof hotelGuests === 'function' ? hotelGuests().map((entry) => entry.id) : []);
   state.sprites.forEach((s) => {
     if (s.stage === 'egg' || s.retired) return;
     const hyg = hygieneOf(s);
     /* A checked-in guest is being looked after on site: the hotel feeds, rests,
        washes and entertains them instead of letting the bars drain. */
-    if (typeof isHotelGuest === 'function' && isHotelGuest(s)) {
+    if (stayingIds.has(s.id)) {
       s.needs.hunger = clamp(s.needs.hunger + 1.6 * min);
       s.needs.energy = clamp(s.needs.energy + 1.4 * min);
       s.needs.joy = clamp(s.needs.joy + 1.1 * min);

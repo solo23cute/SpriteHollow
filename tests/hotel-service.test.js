@@ -202,47 +202,41 @@ async function runHotelServiceTest() {
       scrollBefore > 400 && scrollAfter >= scrollBefore - 40,
       `${scrollBefore} -> ${scrollAfter}`);
 
-    /* The screen itself: a tab per course that swaps the list, the rush banner
-       and the stay desk. Rendered into a detached host so the check reads the
-       screen function rather than the shell's mount timing. */
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    if (typeof hotelScreen === 'function') hotelScreen(host);
-    await sleep(80);
-    const tabs = [...host.querySelectorAll('[data-hotel-course]')];
-    const list = host.querySelector('[data-hotel-menu-list]');
-    const firstCount = list ? list.querySelectorAll('[data-hotel-order]').length : 0;
-    if (tabs[2]) tabs[2].click();
-    await sleep(90);
-    const secondCount = list ? list.querySelectorAll('[data-hotel-order]').length : 0;
+    /* The screen itself, on the mounted tab: a tab per course that swaps the
+       list, plus the rush banner and the stay desk. */
+    const screenOf = () => document.getElementById('screen');
+    App.go('hollow');
+    App.go('hotel');
+    await sleep(250);
+    const tabs = [...document.querySelectorAll('#screen [data-hotel-course]')];
+    const list = () => document.querySelector('#screen [data-hotel-menu-list]');
+    const firstCount = list() ? list().querySelectorAll('[data-hotel-order]').length : 0;
+    tabs[2]?.click();
+    await sleep(120);
+    const secondCount = list() ? list().querySelectorAll('[data-hotel-order]').length : 0;
     add('the hotel screen shows a course tab for every menu and swaps lists',
-      tabs.length === courses.length && firstCount > 0 && secondCount > 0,
+      tabs.length === courses.length && firstCount > 0
+        && secondCount === hotelCourseKeys(tabs[2].dataset.hotelCourse).length,
       `${tabs.length} tabs · ${firstCount} then ${secondCount} dishes`);
     add('the hotel screen offers room service rush and the stay desk',
-      !!host.querySelector('[data-hotel-rush]')
-        && (!!host.querySelector('[data-hotel-checkin]') || !!host.querySelector('[data-hotel-checkout]')),
-      host.querySelector('[data-hotel-rush]') ? 'rush banner · stay desk' : 'missing');
+      !!document.querySelector('#screen [data-hotel-rush]')
+        && (!!document.querySelector('#screen [data-hotel-checkin]') || !!document.querySelector('#screen [data-hotel-checkout]')),
+      document.querySelector('#screen [data-hotel-rush]') ? 'rush banner · stay desk' : 'missing');
 
     /* The desk itself, end to end: the card's check-in button takes the room,
-       the screen then offers check-out, and checking back out frees the room
-       and returns the guest to the Hollow. */
-    /* A guest that was living in its own house goes back there on check-out. */
-    first.atHome = true;
-    const paintDesk = () => { host.innerHTML = ''; hotelScreen(host); };
-    paintDesk();
-    host.querySelector('[data-hotel-checkin]')?.click();
-    await sleep(60);
+       the stay row carries the only check-out, and checking back out frees the
+       room and brings the check-in button back. */
+    document.querySelector('#screen [data-hotel-checkin]')?.click();
+    await sleep(250);
     const deskIn = hotelGuests().length === 1 && isHotelGuest(first);
-    paintDesk();
-    const outButton = host.querySelector('[data-hotel-checkout]');
-    const roomShown = !!outButton && /Room 01/.test(host.textContent) && /checked in/i.test(host.textContent);
+    const outButton = document.querySelector('#screen [data-hotel-checkout]');
+    const roomShown = !!outButton && /Room 01/.test(screenOf().textContent)
+      && document.querySelectorAll('#screen [data-hotel-checkout]').length === 1;
     outButton?.click();
-    await sleep(60);
-    paintDesk();
+    await sleep(250);
     add('the hotel desk checks a guest in and back out',
-      deskIn && roomShown && hotelGuests().length === 0 && !!host.querySelector('[data-hotel-checkin]')
-        && first.atHome === true,
-      `in ${deskIn ? 'yes' : 'no'} · room ${roomShown ? '01 shown' : 'missing'} · guests ${hotelGuests().length} · home restored ${first.atHome === true}`);
+      deskIn && roomShown && hotelGuests().length === 0 && !!document.querySelector('#screen [data-hotel-checkin]'),
+      `in ${deskIn ? 'yes' : 'no'} · room ${roomShown ? '01 with one check-out' : 'missing'} · guests ${hotelGuests().length}`);
 
     /* The hero names the room the guest actually holds. Pip takes room 01 and
        Mallow room 02; once Pip leaves, Mallow still holds 02 rather than the
@@ -261,7 +255,6 @@ async function runHotelServiceTest() {
       roomKept === 2 && heroText.includes('Room 02') && !/Room 0[7-9]/.test(heroText),
       `room ${roomKept} · hero: ${heroText || 'missing'}`);
     Actions.checkOutHotel(first.id);
-    first.atHome = true;
 
     /* The stay itself never moves the guest: sending them home mid-stay is the
        keeper's call, and checking out must not undo it. */
@@ -272,7 +265,6 @@ async function runHotelServiceTest() {
       movedStay.ok === true && other.atHome === true && !isHotelGuest(other),
       `staying ${movedStay.ok ? 'yes' : 'no'} · atHome ${other.atHome}`);
     other.atHome = false;
-    host.remove();
   } catch (err) {
     add('hotel room service regression completed', false, err && err.stack ? err.stack : String(err));
   }

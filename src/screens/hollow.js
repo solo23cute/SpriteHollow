@@ -1908,7 +1908,6 @@ function hotelScreen(root) {
       <button class="btn btn-soft" type="button" data-hotel-checkout="${s.id}">Check out</button>
     </div>`;
   }).join('');
-  const staying = typeof isHotelGuest === 'function' && isHotelGuest(guest);
   const roomsLeft = typeof HOTEL_ROOM_COUNT !== 'undefined' ? HOTEL_ROOM_COUNT - stayEntries.length : 0;
   const guestStay = stayEntries.find((entry) => entry.id === guest.id) || null;
   const stayPrice = typeof HOTEL_STAY_COINS !== 'undefined' ? HOTEL_STAY_COINS : 30;
@@ -1938,9 +1937,7 @@ function hotelScreen(root) {
       <div class="card hotel-stay-card">
         <div class="between"><span class="eyebrow">🛏️ In residence</span><span class="chip">${stayEntries.length} of ${typeof HOTEL_ROOM_COUNT !== 'undefined' ? HOTEL_ROOM_COUNT : 6} rooms · ${roomsLeft} free</span></div>
         ${stayRows || '<p class="tiny muted">No guests are checked in yet. A stay costs 30 coins and covers food, rest, joy and washing until you check out.</p>'}
-        ${staying
-          ? `<div class="tiny muted">${esc(displayName(guest))} is checked in: the floor keeps every bar full while the room is theirs. Check out any time from their row above.</div>`
-          : `<button class="btn btn-primary btn-block" type="button" data-hotel-checkin style="margin-top:9px">Check ${esc(displayName(guest))} in · ${icon('coin')}${stayPrice}</button>`}
+        ${guestStay ? '' : `<button class="btn btn-primary btn-block" type="button" data-hotel-checkin style="margin-top:9px">Check ${esc(displayName(guest))} in · ${icon('coin')}${stayPrice}</button>`}
       </div>
       <button class="hotel-spa-banner" type="button" data-hotel-spa>
         <span class="hsb-icon">✨🪮🪥</span>
