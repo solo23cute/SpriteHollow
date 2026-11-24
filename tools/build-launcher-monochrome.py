@@ -123,7 +123,7 @@ def colour(side):
 
 def sheet(before, after, scale):
     pad, home, zoom = 22, 158, 3
-    out = Image.new('RGBA', (pad * 8 + home * 4 + home * zoom * 2, 620), (250, 250, 253, 255))
+    out = Image.new('RGBA', (pad * 8 + home * 4 + home * zoom * 2, 790), (250, 250, 253, 255))
     d = ImageDraw.Draw(out)
     font = ImageFont.load_default()
     d.rectangle((0, 0, out.width, 62), fill=(12, 18, 34, 255))
