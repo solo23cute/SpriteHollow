@@ -3875,6 +3875,12 @@ const Actions = {
     return { ok: true, egg, price: tier.price };
   },
 
+  /* A band egg draws only from species that own that rank. Drawing from every
+     species at or below the band made one specific Ultra a 1-in-4,000 roll:
+     1,550 coins per egg against a pool of thousands is 6.2M coins for the pet
+     you actually wanted. Same-rank pools make a rank findable, and a band no
+     species owns is simply not sold.
+  */
   buyTierEgg(tierKey) {
     const meta = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[tierKey] : null;
     const target = typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER.indexOf(tierKey) : -1;
@@ -3884,9 +3890,11 @@ const Actions = {
       Sfx.error();
       return { ok: false, reason: 'coins' };
     }
-    const roster = typeof TYPE_EGG_SPECIES !== 'undefined' ? TYPE_EGG_SPECIES : WILD_SPECIES;
-    const pool = roster.filter((key) => ELEMENTS[key] && RARITY_TIER_ORDER.indexOf(typeEggRarity(key)) <= target);
-    if (!pool.length) return { ok: false, reason: 'empty' };
+    const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(tierKey) : [];
+    if (!pool.length) {
+      toast(`No species owns ${meta.name.replace(' Tier Egg', '')} rank yet.`, '🥚');
+      return { ok: false, reason: 'empty' };
+    }
     const element = pick(pool);
     const boost = Math.max(0, target - RARITY_TIER_ORDER.indexOf(typeEggRarity(element)));
     addCoinsRaw(-meta.price);

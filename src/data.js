@@ -3489,6 +3489,15 @@ function typeEggApexPrice(key, rank) {
   const base = TYPE_EGG_PRICE[key] || TYPE_EGG_BASE_PRICE[key] || 90;
   return premium ? base + premium : base;
 }
+/* The species a band egg may hatch: exactly those whose own rank is the band.
+   One definition, read by the shop, the purchase and the audit, so the odds a
+   card prints are the odds the roll uses. */
+function tierEggBandPool(tierKey) {
+  const roster = typeof TYPE_EGG_SPECIES !== 'undefined' ? TYPE_EGG_SPECIES
+    : (typeof WILD_SPECIES !== 'undefined' ? WILD_SPECIES : []);
+  return roster.filter((key) => ELEMENTS[key] && typeEggRarity(key) === tierKey);
+}
+
 function typeEggRarityBoost(key, rank) {
   if (!TYPE_EGG_APEX_PREMIUM[rank]) return 0;
   const target = RARITY_TIER_ORDER.indexOf(rank);

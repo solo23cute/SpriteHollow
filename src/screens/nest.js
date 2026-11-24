@@ -873,10 +873,12 @@ function nestScreen(root) {
     box.innerHTML = RARITY_TIER_ORDER.map((key) => {
       const meta = TIER_EGG_META[key];
       const tier = TYPE_EGG_RARITIES[key];
-      const affordable = state.coins >= meta.price;
-      return `<button class="tier-egg-card${tier.animated ? ' animated-rarity' : ''}" data-buy-tier="${key}" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color};--sh-rim-a:${tier.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2))" ${affordable ? '' : 'disabled'} title="${tier.eggName || `${tier.name} egg`} — ${meta.desc}">
+      const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
+      const soldOut = pool.length === 0;
+      const affordable = !soldOut && state.coins >= meta.price;
+      return `<button class="tier-egg-card${tier.animated ? ' animated-rarity' : ''}" data-buy-tier="${key}" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color};--sh-rim-a:${tier.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2))" ${affordable ? '' : 'disabled'} title="${soldOut ? `No species owns ${tier.name} rank yet` : `${tier.eggName || `${tier.name} egg`} — ${meta.desc} · any of ${pool.length} ${tier.name} species`}">
         <span class="tegg-art">${tierEggArt(key, tier)}</span>
-        <span class="tegg-copy"><b>${tier.name}</b><span>${meta.price.toLocaleString()} 🪙</span></span>
+        <span class="tegg-copy"><b>${tier.name}</b><span>${soldOut ? 'No species yet' : `${meta.price.toLocaleString()} 🪙 · ${pool.length} species`}</span></span>
       </button>`;
     }).join('');
     box.querySelectorAll('[data-buy-tier]').forEach((btn) => {
