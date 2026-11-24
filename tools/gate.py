@@ -107,7 +107,10 @@ REQUIRED_CHECKS = {
         "a dish two puffles share names both of them",
         "the hungriest resident’s dish is first",
         "the favourites sit at the top of the market list",
-        "the shortcut buys the dish into the pantry",
+        "one tap on a favourite buys the dish and feeds that puffle",
+        "a stocked favourite is fed without buying another",
+        "a full resident is not charged for its favourite",
+        "one tap from its own sheet feeds and closes the sheet",
     ],
     "puffle_voices": [
         "two puffles of the same species still have different voices",

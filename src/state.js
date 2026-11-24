@@ -3245,6 +3245,27 @@ const Actions = {
     return { ok: true, food, diet, cuisine, candy, stageBoost, loved, illness };
   },
 
+  /* The market's favourites rows are one tap: stock the dish if the pantry has
+     none, then put it in front of the puffle who loves it. Nothing is bought
+     for a guest who cannot eat, and a stocked dish never charges twice. */
+  feedFavourite(id, foodId) {
+    const s = findSprite(id);
+    const food = FOODS[foodId];
+    if (!s || s.stage === 'egg' || s.retired || !food) return { ok: false, reason: 'missing' };
+    if (!food.stageBoost && s.needs.hunger >= 97 && (food.hunger || 0) > 0) {
+      toast(`${displayName(s)} is too full for that.`, '😅');
+      return { ok: false, reason: 'full' };
+    }
+    const stocked = foodCount(foodId) > 0;
+    if (!stocked) {
+      const bought = this.buyFoodStock(foodId);
+      if (!bought.ok) return bought;
+    }
+    const fed = this.feedStock(id, foodId);
+    if (!fed.ok) return fed;
+    return { ...fed, bought: !stocked, sprite: s };
+  },
+
   feedSnack(id, snackId) {
     const s = findSprite(id);
     const snack = SNACKS[snackId];

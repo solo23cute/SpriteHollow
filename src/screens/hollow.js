@@ -1466,9 +1466,10 @@ function hollowScreen(root) {
         const comforts = typeof puffleComfortsFor === 'function' ? puffleComfortsFor(row) : null;
         const key = comforts && comforts.food && FOODS[comforts.food.id] ? comforts.food.id : null;
         if (!key) return;
-        if (!byFood.has(key)) byFood.set(key, { names: [], hunger: 100 });
+        if (!byFood.has(key)) byFood.set(key, { names: [], rows: [], hunger: 100 });
         const entry = byFood.get(key);
         entry.names.push(displayName(row));
+        entry.rows.push(row);
         entry.hunger = Math.min(entry.hunger, Math.round(Number(row.needs?.hunger) || 0));
       });
       if (!byFood.size) return '';
@@ -1479,13 +1480,16 @@ function hollowScreen(root) {
         .map(([key, entry]) => {
           const f = FOODS[key];
           const stocked = foodCount(key);
+          /* The row feeds the hungriest puffle who loves the dish, so a shared
+             favourite still has one clear guest at the other end of the tap. */
+          const feeder = entry.rows.slice().sort((a, b) => (Number(a.needs?.hunger) || 0) - (Number(b.needs?.hunger) || 0))[0];
           const who = entry.names.length > 2
             ? `${entry.names.slice(0, 2).join(', ')} +${entry.names.length - 2}`
             : entry.names.join(' & ');
-          return `<button class="food-card" data-buy-food="${key}" ${state.coins < f.price ? 'disabled style="opacity:.5"' : ''}>
+          return `<button class="food-card" data-feed-favourite="${key}" data-feed-resident="${feeder.id}" ${!stocked && state.coins < f.price ? 'disabled style="opacity:.5"' : ''}>
             <span class="food-emoji">${f.emoji}</span>
-            <span style="flex:1"><h4>${f.name}</h4><p>${who} · favourite${stocked ? ` · ×${stocked} in the pantry` : ''}</p></span>
-            <span class="price">${icon('coin')}${f.price}</span>
+            <span style="flex:1"><h4>${f.name}</h4><p>${who} · favourite${stocked ? ` · ×${stocked} in the pantry` : ''} · tap to feed ${displayName(feeder)}</p></span>
+            <span class="price">${stocked ? 'from pantry' : `${icon('coin')}${f.price}`}</span>
           </button>`;
         }).join('');
       return `<div class="section-title"><h2>Favourites in the Hollow</h2><span>${byFood.size} favourite${byFood.size === 1 ? '' : 's'} · hungriest first</span></div>
@@ -1533,6 +1537,38 @@ function hollowScreen(root) {
             btn.addEventListener('click', () => {
               const res = Actions.feedSnack(s.id, btn.dataset.snack);
               if (res.ok) feedSuccess(res);
+            });
+          });
+          body.querySelectorAll('[data-feed-favourite]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const target = findSprite(btn.dataset.feedResident);
+              const res = Actions.feedFavourite(btn.dataset.feedResident, btn.dataset.feedFavourite);
+              if (!res.ok) {
+                if (res.reason === 'coins') toast('Not enough coins for that.', '🪙');
+                else if (res.reason === 'recipe' && res.recipe) toast(`Finish one ${res.recipe.title} run to unlock ${FOODS[res.recipe.food].name}.`, '☕');
+                return;
+              }
+              /* Eating for the puffle whose sheet is open is the normal feed:
+                 the sheet closes and the stage shows the bite. Another
+                 resident's dish is served in place so the market stays open. */
+              if (target && target.id === s.id) {
+                feedSuccess(res);
+                return;
+              }
+              const item = res.food;
+              toast(`${displayName(target)} loved the ${item.name}${res.bought ? ' — bought and served' : ' from the pantry'}.`, item.emoji);
+              if (target) {
+                const node = actors.get(target.id);
+                if (node) {
+                  const r = node.getBoundingClientRect();
+                  burstAt(r.left + r.width / 2, r.top + r.height / 2, [item.emoji, '✨', '💛'], 6);
+                  node.classList.add('react-hop');
+                  setTimeout(() => node.classList.remove('react-hop'), 720);
+                }
+                emote(target.id, item.emoji);
+              }
+              paint();
+              draw();
             });
           });
           body.querySelectorAll('[data-buy-food]').forEach((btn) => {

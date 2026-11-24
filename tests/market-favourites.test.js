@@ -65,19 +65,72 @@ async function runMarketFavouritesTest() {
       !!marketHeading && !!(order & Node.DOCUMENT_POSITION_FOLLOWING),
       marketHeading ? 'favourites before Market' : 'no Market heading');
 
-    /* Buying from the shortcut stocks the pantry exactly like a market row. */
+    /* One tap on a favourites row stocks the dish and feeds the puffle who
+       loves it. The sheet is opened on a different resident, so the row has to
+       reach past the open guest, and the pantry starts empty. */
     const target = FOODS[puffleComfortsFor(residents[0]).food.id];
-    const before = foodCount(puffleComfortsFor(residents[0]).food.id);
-    const coinsBefore = Math.round(state.coins);
-    const first = cards[0];
-    const boughtKey = first.dataset.buyFood;
-    const bought = FOODS[boughtKey];
-    first.click();
-    await sleep(150);
-    add('the shortcut buys the dish into the pantry',
-      !!bought && foodCount(boughtKey) === (boughtKey === puffleComfortsFor(residents[0]).food.id ? before + 1 : foodCount(boughtKey))
-        && Math.round(state.coins) === coinsBefore - bought.price,
-      `${boughtKey} · pantry ${foodCount(boughtKey)} · coins ${coinsBefore} -> ${Math.round(state.coins)}`);
+    const closeSheet = () => document.querySelector('.sheet [data-close]')?.click();
+    const openFavourites = async () => {
+      closeSheet();
+      await sleep(150);
+      document.querySelector('[data-care="feed"]')?.click();
+      await sleep(250);
+      return document.querySelector('[data-favourites]');
+    };
+    const hungry = state.sprites.find((row) => row.id === 'market-hungry');
+    const openGuest = state.sprites.find((row) => row.id === 'market-full');
+    const hungryKey = puffleComfortsFor(hungry).food.id;
+    const hungryPrice = FOODS[hungryKey].price;
+    state.inventory = state.inventory || { foods: {}, snacks: {} };
+    state.inventory.foods = state.inventory.foods || {};
+    state.inventory.foods[hungryKey] = 0;
+    hungry.needs.hunger = 20;
+    openGuest.needs.hunger = 40;
+    Actions.setActive(openGuest.id);
+    let fav = await openFavourites();
+    const coinsBeforeTap = Math.round(state.coins);
+    fav?.querySelector(`[data-feed-favourite="${hungryKey}"]`)?.click();
+    await sleep(350);
+    add('one tap on a favourite buys the dish and feeds that puffle',
+      Math.round(state.coins) === coinsBeforeTap - hungryPrice
+        && hungry.needs.hunger > 20 && foodCount(hungryKey) === 0
+        && openGuest.needs.hunger === 40
+        && !!document.querySelector('[data-favourites]'),
+      `${FOODS[hungryKey].name} · coins ${coinsBeforeTap} -> ${Math.round(state.coins)} · ${displayName(hungry)} food 20 -> ${Math.round(hungry.needs.hunger)} · ${displayName(openGuest)} ${Math.round(openGuest.needs.hunger)}`);
+
+    /* A dish already in the pantry is carried over without a second charge. */
+    addFoodRaw(hungryKey, 1);
+    hungry.needs.hunger = 30;
+    const coinsStocked = Math.round(state.coins);
+    document.querySelector(`[data-feed-favourite="${hungryKey}"]`)?.click();
+    await sleep(350);
+    add('a stocked favourite is fed without buying another',
+      Math.round(state.coins) === coinsStocked && foodCount(hungryKey) === 0
+        && hungry.needs.hunger > 30,
+      `coins ${coinsStocked} -> ${Math.round(state.coins)} · pantry ${foodCount(hungryKey)} · food 30 -> ${Math.round(hungry.needs.hunger)}`);
+
+    /* A guest who cannot eat is told so and nothing is bought. */
+    hungry.needs.hunger = 100;
+    const coinsFull = Math.round(state.coins);
+    const pantryFull = foodCount(hungryKey);
+    document.querySelector(`[data-feed-favourite="${hungryKey}"]`)?.click();
+    await sleep(300);
+    add('a full resident is not charged for its favourite',
+      Math.round(state.coins) === coinsFull && foodCount(hungryKey) === pantryFull,
+      `coins ${coinsFull} -> ${Math.round(state.coins)} · pantry ${pantryFull} -> ${foodCount(hungryKey)}`);
+
+    /* Feeding the puffle whose sheet is open is the normal feed: the sheet
+       closes and the bite plays on the stage. */
+    hungry.needs.hunger = 20;
+    Actions.setActive(hungry.id);
+    fav = await openFavourites();
+    const coinsGuest = Math.round(state.coins);
+    fav?.querySelector(`[data-feed-favourite="${hungryKey}"]`)?.click();
+    await sleep(450);
+    add('one tap from its own sheet feeds and closes the sheet',
+      !document.querySelector('.sheet') && Math.round(state.coins) === coinsGuest - hungryPrice
+        && hungry.needs.hunger > 20,
+      `sheet ${document.querySelector('.sheet') ? 'open' : 'closed'} · coins ${coinsGuest} -> ${Math.round(state.coins)} · food 20 -> ${Math.round(hungry.needs.hunger)}`);
     add('market favourites ran to completion', true, target.name);
   } catch (err) {
     add('market favourites ran to completion', false, err && err.message ? err.message : String(err));
