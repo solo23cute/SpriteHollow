@@ -107,6 +107,7 @@ REQUIRED_CHECKS = {
         "a stocked dish only pays the tray fee",
         "a guest checks in with every need met",
         "a checked-in guest is fed and rested by the floor",
+        "the hotel desk checks a guest in and back out",
         "the service game pays the plates it carried",
     ],
     "cp_puffle_evolution": [

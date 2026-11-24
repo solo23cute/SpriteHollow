@@ -977,7 +977,12 @@ function hydrateSave(parsed) {
       guests: (Array.isArray(savedHotel.guests) ? savedHotel.guests : [])
         .filter((entry) => entry && typeof entry.id === 'string')
         .slice(0, 6)
-        .map((entry) => ({ id: entry.id, since: Number(entry.since) || 0, room: Math.max(0, Math.floor(Number(entry.room) || 0)) })),
+        .map((entry) => ({
+          id: entry.id,
+          since: Number(entry.since) || 0,
+          room: Math.max(0, Math.floor(Number(entry.room) || 0)),
+          atHome: !!entry.atHome,
+        })),
     };
     merged.journal = (Array.isArray(parsed.journal) ? parsed.journal : [])
       .filter((e) => e && e.text)
@@ -3368,7 +3373,9 @@ const Actions = {
     hyg.breath = 100;
     addBondRaw(s, 4);
     addXpRaw(s, 12);
-    hotelGuests().push({ id: s.id, since: Date.now(), room });
+    /* A sprite that was sent home keeps that status while it is away, so it goes
+       back to its own house on check-out instead of being moved to the Hollow. */
+    hotelGuests().push({ id: s.id, since: Date.now(), room, atHome: !!s.atHome });
     state.hotel.lastStay = new Date().toISOString();
     const meal = grantHotelCareItemRaw('meal');
     state.stats.hotelStays = (Number(state.stats.hotelStays) || 0) + 1;
@@ -3384,6 +3391,7 @@ const Actions = {
     const entry = guests.find((row) => row.id === id);
     if (!entry) return { ok: false, reason: 'not-staying' };
     state.hotel.guests = guests.filter((row) => row.id !== id);
+    s.atHome = !!entry.atHome;
     s.needs.hunger = 100;
     s.needs.energy = 100;
     s.needs.joy = 100;

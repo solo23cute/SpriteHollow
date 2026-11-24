@@ -1932,7 +1932,8 @@ function hotelScreen(root) {
         <div class="between"><span class="eyebrow">🛏️ In residence</span><span class="chip">${stayEntries.length} of ${typeof HOTEL_ROOM_COUNT !== 'undefined' ? HOTEL_ROOM_COUNT : 6} rooms · ${roomsLeft} free</span></div>
         ${stayRows || '<p class="tiny muted">No guests are checked in yet. A stay costs 30 coins and covers food, rest, joy and washing until you check out.</p>'}
         ${staying
-          ? `<div class="tiny muted" style="margin-top:8px">${esc(displayName(guest))} is checked in: the floor keeps every bar full while the room is theirs.</div>`
+          ? `<div class="tiny muted">${esc(displayName(guest))} is checked in: the floor keeps every bar full while the room is theirs. Check out any time.</div>
+             <button class="btn btn-soft btn-block" type="button" data-hotel-checkout="${guest.id}" style="margin-top:9px">Check ${esc(displayName(guest))} out</button>`
           : `<button class="btn btn-primary btn-block" type="button" data-hotel-checkin style="margin-top:9px">Check ${esc(displayName(guest))} in · ${icon('coin')}30</button>`}
       </div>
       <button class="hotel-spa-banner" type="button" data-hotel-spa>

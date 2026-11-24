@@ -155,6 +155,27 @@ async function runHotelServiceTest() {
       !!host.querySelector('[data-hotel-rush]')
         && (!!host.querySelector('[data-hotel-checkin]') || !!host.querySelector('[data-hotel-checkout]')),
       host.querySelector('[data-hotel-rush]') ? 'rush banner · stay desk' : 'missing');
+
+    /* The desk itself, end to end: the card's check-in button takes the room,
+       the screen then offers check-out, and checking back out frees the room
+       and returns the guest to the Hollow. */
+    /* A guest that was living in its own house goes back there on check-out. */
+    first.atHome = true;
+    const paintDesk = () => { host.innerHTML = ''; hotelScreen(host); };
+    paintDesk();
+    host.querySelector('[data-hotel-checkin]')?.click();
+    await sleep(60);
+    const deskIn = hotelGuests().length === 1 && isHotelGuest(first);
+    paintDesk();
+    const outButton = host.querySelector('[data-hotel-checkout]');
+    const roomShown = !!outButton && /Room 01/.test(host.textContent) && /checked in/i.test(host.textContent);
+    outButton?.click();
+    await sleep(60);
+    paintDesk();
+    add('the hotel desk checks a guest in and back out',
+      deskIn && roomShown && hotelGuests().length === 0 && !!host.querySelector('[data-hotel-checkin]')
+        && first.atHome === true,
+      `in ${deskIn ? 'yes' : 'no'} · room ${roomShown ? '01 shown' : 'missing'} · guests ${hotelGuests().length} · home restored ${first.atHome === true}`);
     host.remove();
   } catch (err) {
     add('hotel room service regression completed', false, err && err.stack ? err.stack : String(err));
