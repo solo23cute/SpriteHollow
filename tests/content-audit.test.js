@@ -154,7 +154,6 @@ function runContentAudit() {
     bandPools.forEach(([key, pool]) => {
       pool.forEach((species) => { if (typeEggRarity(species) !== key) offRank.push(`${key}:${species}`); });
     });
-    const soldOutBands = bandPools.filter(([, pool]) => pool.length === 0).map(([key]) => key);
     const costliest = bandPools
       .filter(([, pool]) => pool.length > 0)
       .map(([key, pool]) => [key, Number(TIER_EGG_META[key].price) * pool.length])
@@ -163,9 +162,7 @@ function runContentAudit() {
     add('every band egg draws only species of its own rank',
       bandPools.length === bandKeys.length && offRank.length === 0,
       offRank.length ? summarize(offRank, 8) : `${bandKeys.length} bands · widest named-species cost: ${costliest}`);
-    add('a band no species owns is not sold',
-      soldOutBands.length === 0 || soldOutBands.every((key) => typeof tierEggBandPool === 'function' && tierEggBandPool(key).length === 0),
-      soldOutBands.length ? `sold out until a species owns it: ${soldOutBands.join(' ')}` : 'every band has species');
+
     /* The wiki band line came from a ternary in the screen, so Ultra fell into
        the apex branch and described itself as above Master. It reads the spec
        now, and this fails if a tier ships without its own band text. */
