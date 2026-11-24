@@ -121,9 +121,9 @@ async function runRarityTierCoverageTest() {
       unsold.join(' ') || `${order.length} ranks priced`);
 
     const offLadder = RARITY_SPEC_KEYS.filter((tier) => !order.includes(tier)
-      && !(RARITY_SPEC[tier] && RARITY_SPEC[tier].unlisted));
-    add('every spec rank is on the ladder or marked unlisted', offLadder.length === 0,
-      offLadder.join(' ') || `${RARITY_SPEC_KEYS.length - order.length} unlisted on purpose`);
+      && RARITY_SPEC[tier].boostable !== false);
+    add('every spec rank is on the ladder or marked unboostable', offLadder.length === 0,
+      offLadder.join(' ') || `${RARITY_SPEC_KEYS.length - order.length} off the ladder on purpose`);
 
     /* The rarer rung has to cost more, or the Nest sells a lower rank for more
        than the rank above it. Ancient was priced above Celestial, which put the
@@ -136,9 +136,10 @@ async function runRarityTierCoverageTest() {
 
     const saleDrift = order.filter((tier) => {
       const list = Number(RARITY_SPEC[tier].listPrice);
-      return list > 0 && RARITY_SPEC[tier].price !== tierEggSalePrice(list);
+      const sale = Number.isFinite(RARITY_SPEC[tier].sale) ? RARITY_SPEC[tier].sale : TIER_EGG_SALE;
+      return !(list > 0) || RARITY_SPEC[tier].price !== tierEggSalePrice(list, sale);
     });
-    add('every sale tier charges its list price off the same lever', saleDrift.length === 0,
+    add('every rank derives its shelf price from a list price', saleDrift.length === 0,
       saleDrift.join(' ') || `sale ${TIER_EGG_SALE} · species discount ${TYPE_EGG_DISCOUNT}`);
     add('the species discount is the old discount times the tier sale',
       Math.abs(TYPE_EGG_DISCOUNT - 0.65 * TIER_EGG_SALE) < 1e-9,

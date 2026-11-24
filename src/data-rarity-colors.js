@@ -328,7 +328,8 @@ const RARITY_SPEC = {
     stops: ['#FFFFFF', '#FFDD88', '#FF8FD6', '#8B7BFF', '#FFF4C4'],
     eggName: 'Throne of Creation Shell',
     effects: ['A crown of every element in orbit', 'Godlight beams through the frame', 'Elemental sovereign sigils', 'Reality rewritten at the rim'],
-    price: 16000,
+    listPrice: 16000,
+    sale: 1,
     mutation: 0.65,
     gen: 5,
     desc: 'A shell no ladder was built to hold. Raises a random type to God rank.',
@@ -355,7 +356,6 @@ const RARITY_SPEC = {
     spawnWeight: 0.001,
     abilityRank: 9,
     wikiBand: 'Cosmic Throne · the rarest rank',
-    unlisted: true,
     boostable: false,
     animated: true,
   },
@@ -364,15 +364,17 @@ const RARITY_SPEC = {
 const RARITY_SPEC_KEYS = Object.keys(RARITY_SPEC).sort((a, b) => RARITY_SPEC[a].rank - RARITY_SPEC[b].rank);
 
 /* The tier shelf's sale is one lever, like the species-egg discount: every rank
-   keeps the list price it was designed at, and the shelf takes the same quarter
-   off all of them. God shipped after the sale, so it carries a price and no
-   list price; a rank with no list price simply keeps what it declares. */
+   declares the list price it was designed at and the shelf derives what it
+   charges, so the promotion is a number here and not sixteen hand edits. A rank
+   that ships outside a promotion sets `sale: 1` and keeps its list price. */
 const TIER_EGG_SALE = 0.75;
-function tierEggSalePrice(listPrice, step = 5) {
-  return Math.max(step, Math.round((listPrice * TIER_EGG_SALE) / step) * step);
+function tierEggSalePrice(listPrice, sale = TIER_EGG_SALE, step = 5) {
+  return Math.max(step, Math.round((listPrice * sale) / step) * step);
 }
 Object.values(RARITY_SPEC).forEach((tier) => {
-  if (Number(tier.listPrice) > 0) tier.price = tierEggSalePrice(tier.listPrice);
+  if (!(Number(tier.listPrice) > 0)) return;
+  const sale = Number.isFinite(tier.sale) ? tier.sale : TIER_EGG_SALE;
+  tier.price = tierEggSalePrice(tier.listPrice, sale);
 });
 
 /* The official Sprite Hollow rarity palette, generated per tier. One source of
