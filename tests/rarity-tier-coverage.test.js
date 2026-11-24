@@ -15,7 +15,7 @@
 const BAND_PRICE_SNAPSHOT = {
   common: 90, uncommon: 150, rare: 240, epic: 390, legendary: 600, mythic: 940,
   ultra: 1165, secret: 1425, exotic: 2100, master: 3000, ancient: 4500,
-  celestial: 4200, divine: 5625, eternal: 7500, creator: 15000, god: 16000,
+  celestial: 4650, divine: 5625, eternal: 7500, creator: 15000, god: 16000,
 };
 
 async function runRarityTierCoverageTest() {
@@ -111,6 +111,61 @@ async function runRarityTierCoverageTest() {
           && Number(spec.length) > Number(common.length);
       }),
       theTopFours.map((tier) => `${tier}:${(SUMMON_CUE_SPECS && SUMMON_CUE_SPECS[tier] && SUMMON_CUE_SPECS[tier].length) || '—'}s`).join(' '));
+
+    /* Every one of these reads the spec key directly, so a rank that is missing
+       an entry does not fail loudly: it quotes a bare species price, falls back
+       to the generic legacy frame, or paints a card with no summon motion. The
+       checks below are what make a new rank come with its own facts. */
+    const unsold = order.filter((tier) => !(Number(TIER_EGG_META && TIER_EGG_META[tier] && TIER_EGG_META[tier].price) > 0));
+    add('every ladder rank sells a tier egg at a price', unsold.length === 0,
+      unsold.join(' ') || `${order.length} ranks priced`);
+
+    const offLadder = RARITY_SPEC_KEYS.filter((tier) => !order.includes(tier)
+      && !(RARITY_SPEC[tier] && RARITY_SPEC[tier].unlisted));
+    add('every spec rank is on the ladder or marked unlisted', offLadder.length === 0,
+      offLadder.join(' ') || `${RARITY_SPEC_KEYS.length - order.length} unlisted on purpose`);
+
+    /* The rarer rung has to cost more, or the Nest sells a lower rank for more
+       than the rank above it. Ancient was priced above Celestial, which put the
+       cheaper egg one rung higher. */
+    const priceBreaks = order.filter((tier, i) => i > 0
+      && !(TIER_EGG_META[tier].price > TIER_EGG_META[order[i - 1]].price));
+    add('tier egg prices rise with the ladder', priceBreaks.length === 0,
+      priceBreaks.length ? `out of order at: ${priceBreaks.join(' ')}`
+        : order.map((tier) => `${tier} ${TIER_EGG_META[tier].price}`).join(' < '));
+
+    const saleDrift = order.filter((tier) => {
+      const list = Number(RARITY_SPEC[tier].listPrice);
+      return list > 0 && RARITY_SPEC[tier].price !== tierEggSalePrice(list);
+    });
+    add('every sale tier charges its list price off the same lever', saleDrift.length === 0,
+      saleDrift.join(' ') || `sale ${TIER_EGG_SALE} · species discount ${TYPE_EGG_DISCOUNT}`);
+    add('the species discount is the old discount times the tier sale',
+      Math.abs(TYPE_EGG_DISCOUNT - 0.65 * TIER_EGG_SALE) < 1e-9,
+      `${TYPE_EGG_DISCOUNT} vs ${0.65 * TIER_EGG_SALE}`);
+
+    const apexGaps = RARITY_APEX_KEYS.filter((tier) => {
+      if (!(Number(RARITY_SPEC[tier].apexPremium) > 0)) return true;
+      const sample = typeof typeEggApexPrice === 'function' ? typeEggApexPrice('normal', tier) : 0;
+      return !(sample > (TYPE_EGG_PRICE.normal || 0));
+    });
+    add('every apex rank carries a premium that lifts the species price', apexGaps.length === 0,
+      apexGaps.join(' ') || RARITY_APEX_KEYS.map((tier) => `${tier} +${RARITY_SPEC[tier].apexPremium}`).join(' '));
+
+    const missingFrames = order.filter((tier) => {
+      const style = RARITY_TIER_STYLES[tier];
+      return !style || !String(style.frameTheme || '').trim() || !String(style.framePrompt || '').trim();
+    });
+    add('every tier has its own frame identity', missingFrames.length === 0,
+      missingFrames.join(' ') || `${order.length} frame themes`);
+
+    const missingApexMotion = RARITY_APEX_KEYS.filter((tier) => {
+      const style = RARITY_TIER_STYLES[tier];
+      return !style || !Array.isArray(style.summonSequence) || style.summonSequence.length < 2
+        || !String(style.idleStyle || '').trim() || !String(style.idleBackground || '').trim();
+    });
+    add('every apex rank has its own summon and idle spec', missingApexMotion.length === 0,
+      missingApexMotion.join(' ') || RARITY_APEX_KEYS.join(' '));
 
     const missingStyles = order.filter((tier) => !RARITY_TIER_STYLES || !RARITY_TIER_STYLES[tier]);
     add('every tier has a frame style', missingStyles.length === 0, missingStyles.join(' ') || 'none missing');

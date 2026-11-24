@@ -21,7 +21,7 @@ const RARITY_SPEC = {
     stops: ['#F7F8FA', '#C9CDD2', '#8E949D'],
     eggName: 'Gray Shell',
     effects: ['Basic silver sparkle particles', 'Simple silver border'],
-    price: 90,
+    listPrice: 120,
     mutation: 0.06,
     gen: 0,
     desc: 'A plain shell from the meadow. A random type at Common rank.',
@@ -41,7 +41,7 @@ const RARITY_SPEC = {
     stops: ['#B9FFD1', '#42D97C', '#127A3E'],
     eggName: 'Emerald Shell',
     effects: ['Green magical glow', 'Leaf particles', 'Enhanced border shine'],
-    price: 150,
+    listPrice: 200,
     mutation: 0.1,
     gen: 0,
     desc: 'Freckled shell. A random type raised to Uncommon rank.',
@@ -61,7 +61,7 @@ const RARITY_SPEC = {
     stops: ['#A9C8FF', '#3E89FF', '#123C8A'],
     eggName: 'Blue Crystal Shell',
     effects: ['Blue aura', 'Crystal particles', 'Animated border'],
-    price: 240,
+    listPrice: 320,
     mutation: 0.14,
     gen: 1,
     desc: 'Cool blue veins. A random type raised to Rare rank.',
@@ -81,7 +81,7 @@ const RARITY_SPEC = {
     stops: ['#D9C2FF', '#9A5CFF', '#4A1D8A'],
     eggName: 'Purple Arcane Shell',
     effects: ['Purple energy waves', 'Floating runes', 'Multi-layer frame'],
-    price: 390,
+    listPrice: 520,
     mutation: 0.2,
     gen: 1,
     desc: 'Rose-lit shell. A random type raised to Epic rank.',
@@ -101,7 +101,7 @@ const RARITY_SPEC = {
     stops: ['#FFE1A0', '#FFB62E', '#A45A00'],
     eggName: 'Gold Sun Shell',
     effects: ['Golden flames', 'Radiant rays', 'Animated crown effects'],
-    price: 600,
+    listPrice: 800,
     mutation: 0.26,
     gen: 2,
     desc: 'Gold-flecked and warm. A random type raised to Legendary rank.',
@@ -121,7 +121,7 @@ const RARITY_SPEC = {
     stops: ['#FFB8C0', '#FF4B5C', '#8A1020'],
     eggName: 'Crimson Dragon Shell',
     effects: ['Cosmic fire particles', 'Mythic energy surges', 'Glowing animated wings'],
-    price: 940,
+    listPrice: 1250,
     mutation: 0.32,
     gen: 2,
     desc: 'Nebula swirl. A random type raised to Mythic rank.',
@@ -141,7 +141,7 @@ const RARITY_SPEC = {
     stops: ['#EAFDFF', '#B6F2FF', '#4F8BD6'],
     eggName: 'Signal Shell',
     effects: ['Light-band shimmer', 'Signal sparkles'],
-    price: 1165,
+    listPrice: 1550,
     mutation: 0.34,
     gen: 3,
     desc: 'Signal-bright shell. A random type raised to Ultra rank.',
@@ -161,7 +161,7 @@ const RARITY_SPEC = {
     stops: ['#FF8FD6', '#B18CFF', '#58B8FF', '#67F5D4', '#FFE58A', '#FF9F6E'],
     eggName: 'Rainbow Prism Shell',
     effects: ['Constant color shifting', 'Rainbow trails', 'Prism sparkles', 'Shimmering holographic frame'],
-    price: 1425,
+    listPrice: 1900,
     mutation: 0.36,
     gen: 3,
     desc: 'Whispering shell. A random type raised to Secret rank — not a Vault keeper.',
@@ -182,7 +182,7 @@ const RARITY_SPEC = {
     stops: ['#C9FFF4', '#7AF0D0', '#117A66'],
     eggName: 'Guardian Shell',
     effects: ['Guardian shimmer', 'Mint sparkles'],
-    price: 2100,
+    listPrice: 2800,
     mutation: 0.4,
     gen: 3,
     desc: 'Guardian-bright shell. A random type raised to Exotic rank.',
@@ -201,7 +201,7 @@ const RARITY_SPEC = {
     stops: ['#FFF8D8', '#FFE9A3', '#B8891C'],
     eggName: 'Crown Shell',
     effects: ['Crown light', 'Champion sparkles'],
-    price: 3000,
+    listPrice: 4000,
     mutation: 0.44,
     gen: 4,
     desc: 'Crown-stamped shell. A random type raised to Master rank.',
@@ -221,7 +221,7 @@ const RARITY_SPEC = {
     stops: ['#C2B2EE', '#6B5C9B', '#241A3D'],
     eggName: 'Rune Shell',
     effects: ['Ancient runes', 'Relic dust'],
-    price: 4500,
+    listPrice: 6000,
     mutation: 0.5,
     gen: 4,
     desc: 'Rune-scored shell. A random type raised to Ancient rank.',
@@ -241,7 +241,7 @@ const RARITY_SPEC = {
     stops: ['#0B1035', '#3A2268', '#A34C9E', '#D66BB5', '#F4F1FF'],
     eggName: 'Galaxy Nebula Shell',
     effects: ['Constellations moving in border', 'Tiny orbiting stars', 'Nebula particles', 'Cosmic glow'],
-    price: 4200,
+    listPrice: 6200,
     mutation: 0.48,
     gen: 4,
     desc: 'Star-fired shell. A random type raised to Celestial rank.',
@@ -264,7 +264,7 @@ const RARITY_SPEC = {
     stops: ['#FFFFFF', '#FFF4C4', '#E8C86A'],
     eggName: 'White-Gold Sacred Shell',
     effects: ['Celestial light beams', 'Floating halos', 'Sacred glyph animations'],
-    price: 5625,
+    listPrice: 7500,
     mutation: 0.52,
     gen: 4,
     desc: 'Haloed shell. A random type raised to Divine rank.',
@@ -286,7 +286,7 @@ const RARITY_SPEC = {
     stops: ['#FFFFFF', '#F4F1FF', '#B8C8E8'],
     eggName: 'Eternal Shell',
     effects: ['Endless light', 'Time-ring particles'],
-    price: 7500,
+    listPrice: 10000,
     mutation: 0.55,
     gen: 4,
     desc: 'A shell that seems to have always existed. Raises a random type to Eternal rank.',
@@ -307,7 +307,7 @@ const RARITY_SPEC = {
     stops: ['#FFD166', '#FF8FD6', '#8B7BFF', '#6FD6FF', '#FFF4C4'],
     eggName: 'Living Cosmic Rainbow Shell',
     effects: ['Animated elemental icons orbiting', 'Living constellation frame', 'Reality distortion effect', 'Rainbow cosmic wings', 'Twelve-element energy rings'],
-    price: 15000,
+    listPrice: 20000,
     mutation: 0.6,
     gen: 5,
     desc: 'An origin shell holding every element at once. Raises a random type to Creator rank.',
@@ -355,12 +355,25 @@ const RARITY_SPEC = {
     spawnWeight: 0.001,
     abilityRank: 9,
     wikiBand: 'Cosmic Throne · the rarest rank',
+    unlisted: true,
     boostable: false,
     animated: true,
   },
 };
 
 const RARITY_SPEC_KEYS = Object.keys(RARITY_SPEC).sort((a, b) => RARITY_SPEC[a].rank - RARITY_SPEC[b].rank);
+
+/* The tier shelf's sale is one lever, like the species-egg discount: every rank
+   keeps the list price it was designed at, and the shelf takes the same quarter
+   off all of them. God shipped after the sale, so it carries a price and no
+   list price; a rank with no list price simply keeps what it declares. */
+const TIER_EGG_SALE = 0.75;
+function tierEggSalePrice(listPrice, step = 5) {
+  return Math.max(step, Math.round((listPrice * TIER_EGG_SALE) / step) * step);
+}
+Object.values(RARITY_SPEC).forEach((tier) => {
+  if (Number(tier.listPrice) > 0) tier.price = tierEggSalePrice(tier.listPrice);
+});
 
 /* The official Sprite Hollow rarity palette, generated per tier. One source of
    truth for creature cards, eggs, hatch/summon reveals, nameplates, borders and
@@ -421,6 +434,30 @@ const RARITY_FRAME_META = {
     theme: 'Omni-Spectrum', glow: '#FFF4C4',
     prompt: 'Creator rarity fantasy creature frame, ultimate cosmic border, rainbow galaxy energy, floating elemental symbols, divine crown ornaments, universe creation effects, constellation runes, premium legendary RPG frame, god-tier collectible game UI, transparent background',
   },
+  ultra: {
+    theme: 'Signal Bright', glow: '#B6F2FF',
+    prompt: 'Ultra rarity creature frame, signal-bright cyan border, horizontal light bands scanning the edge, drifting data sparkles, clean sci-fi fantasy RPG card frame, premium mobile game UI, transparent background',
+  },
+  exotic: {
+    theme: 'Mint Guardian', glow: '#7AF0D0',
+    prompt: 'Exotic rarity creature frame, mint guardian shimmer border, jade relic ornaments, drifting guardian motes, fantasy RPG card frame, premium collectible game UI, transparent background',
+  },
+  master: {
+    theme: 'Champion Crown', glow: '#FFE9A3',
+    prompt: 'Master rarity creature frame, champion gold border, arcade crown ornaments, star-burst sparkles, competitive fantasy RPG card frame, premium collectible game UI, transparent background',
+  },
+  ancient: {
+    theme: 'Rune Relic', glow: '#6B5C9B',
+    prompt: 'Ancient rarity creature frame, violet rune-carved stone border, relic dust particles, weathered glyph band, deep fantasy RPG card frame, premium game UI, transparent background',
+  },
+  eternal: {
+    theme: 'Endless Light', glow: '#F4F1FF',
+    prompt: 'Eternal rarity creature frame, pale white ring border, slow time-ring ornaments, endless soft light, timeless fantasy RPG card frame, premium collectible game UI, transparent background',
+  },
+  god: {
+    theme: 'Godlight Throne', glow: '#FFDD88',
+    prompt: 'God tier creature frame, white-gold throne border, a crown of every element in orbit, godlight beams crossing the card, sovereign sigils at the rim, reality-rewritten card edge, premium legendary RPG UI, ultra detailed, transparent background',
+  },
 };
 
 const RARITY_FRAME_ANIMATIONS = {
@@ -463,6 +500,10 @@ const RARITY_FRAME_ANIMATIONS = {
   creator: {
     style: 'Elemental orbits, galaxy expansion, reality distortions', speed: 'Looping', special: 'Orbiting elemental icons, universe expansion, rainbow nebula motion, constellation lines and rotating crown',
     prompt: 'Creator tier animated fantasy frame, rainbow galaxy border, orbiting elemental symbols, moving constellations, floating creator crown, universe creation effects, cosmic energy streams, god-tier collectible game frame, ultra detailed, transparent background',
+  },
+  god: {
+    style: 'Element crown orbits, godlight beams sweep the rim, sovereign sigils ignite', speed: 'Looping', special: 'The crown completes one slow rotation while the beam sweeps twice',
+    prompt: 'God tier animated card frame, a crown of all twelve elements orbiting the border, godlight beams sweeping across it, sovereign sigils igniting at the rim, reality shimmering along the card edge, premium legendary RPG game UI, ultra detailed looping animation, transparent background',
   },
 };
 
@@ -507,6 +548,14 @@ const RARITY_SUMMON_ANIMATIONS = {
     sequence: ['Universe fades in', 'All element symbols orbit', 'A cosmic egg forms', 'Big Bang explosion', 'Origin Nexus Puffle appears'],
     prompt: 'Creator tier summon animation, universe creation sequence, orbiting elemental symbols, rainbow galaxy explosion, cosmic creator entity reveal, god-tier fantasy RPG summon cinematic, ultra detailed, legendary mobile game animation',
   },
+  eternal: {
+    sequence: ['A ring of pale light opens', 'Time folds inward on the shell', 'Every age of the egg shows at once', 'The ring closes', 'Eternal Puffle steps out'],
+    prompt: 'Eternal rarity summon animation, a slow ring of pale light, time folding around the egg, overlapping afterimages of every age, timeless fantasy RPG summon cinematic, premium mobile game animation',
+  },
+  god: {
+    sequence: ['Every element symbol orbits at once', 'A throne of light forms', 'Godlight floods the frame', 'The crown settles', 'God Puffle rises'],
+    prompt: 'God tier summon animation, orbiting crown of every element, a throne of light assembling, godlight flooding the screen, sovereign creature rising through it, legendary fantasy RPG summon cinematic, ultra detailed',
+  },
 };
 
 const RARITY_IDLE_ANIMATIONS = {
@@ -519,6 +568,8 @@ const RARITY_IDLE_ANIMATIONS = {
   secret: { style: 'Holographic shifts, rainbow movement, prism reflections', prompt: 'Secret rarity holographic creature card animation, rainbow prism effects, color-shifting fantasy frame, animated collectible card' },
   celestial: { style: 'Moving constellations, orbiting stars, nebula movement', prompt: 'Celestial fantasy creature card animation, moving galaxy background, orbiting stars and constellations, premium cosmic collectible card' },
   creator: { style: 'Element symbols orbit, wings breathe, constellation flow, galaxy rotation, rainbow streams, crown spin and creature glow', prompt: 'Creator tier animated creature card, galaxy background rotation, orbiting elemental symbols, constellation energy effects, animated rainbow cosmic wings, divine creator crown, living fantasy collectible card, ultra premium mobile game showcase, no empty space' },
+  eternal: { style: 'Time rings turn slowly, pale light holds steady, the creature breathes in long slow cycles', prompt: 'Eternal rarity animated creature card, turning rings of pale light, steady timeless glow, long slow breathing motion, premium collectible card' },
+  god: { style: 'Element crown orbits, godlight beams sweep, sovereign sigils pulse with the creature glow', prompt: 'God tier animated creature card, orbiting crown of every element, sweeping godlight beams, pulsing sovereign sigils, living legend collectible card, ultra premium mobile game showcase, no empty space' },
 };
 
 const RARITY_IDLE_BACKGROUNDS = {
@@ -531,6 +582,8 @@ const RARITY_IDLE_BACKGROUNDS = {
   secret: { style: 'Holographic reality', prompt: 'Secret creature card, holographic reality background, rainbow prism reflections' },
   celestial: { style: 'Galaxy panorama', prompt: 'Celestial creature card, galaxy panorama background, moving constellations and nebulae' },
   creator: { style: 'Infinite universe', prompt: 'Creator creature card, infinite universe background, rotating galaxies and elemental symbols' },
+  eternal: { style: 'Endless horizon', prompt: 'Eternal creature card, endless pale horizon background, slow turning light rings, timeless atmosphere' },
+  god: { style: 'Throne of light', prompt: 'God creature card, throne of light background, an orbiting crown of elements, sovereign godlight across the frame' },
 };
 
 /* Elemental idle layer. The card art gets one small moving element motif, so the
