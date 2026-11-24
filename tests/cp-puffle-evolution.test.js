@@ -413,6 +413,36 @@ async function runCpPuffleEvolutionTest() {
         && STAGE_LEVEL.toddler < STAGE_LEVEL.child && STAGE_LEVEL.child < STAGE_LEVEL.juvenile,
       `${earlyYears.join(' ')} · levels ${earlyYears.map((stage) => STAGE_LEVEL[stage]).join('/')}`);
 
+    /* A trail stage-up is one age forward, but it cannot drop a grown sprite
+       back to an age its level has already passed. A level-40 baby is an earned
+       High Adult, so one lucky walk lands there rather than on toddler. */
+    const trailRoll = (stage, level) => {
+      const walker = makeSprite({ element: 'sp_mossmallow', breed: 'puff' });
+      walker.stage = stage;
+      walker.level = level;
+      walker.xp = 0;
+      const realRandom = Math.random;
+      Math.random = () => 0;
+      let result = null;
+      try {
+        result = rollTrailBonus(walker, { trailEvolveChance: 1, trailTierChance: 0, trailCoinMult: 1.5 }, 10);
+      } finally {
+        Math.random = realRandom;
+      }
+      return { result, walker };
+    };
+    const grown = trailRoll('baby', 40);
+    const cared = trailRoll('baby', 3);
+    const fresh = trailRoll('baby', 1);
+    add('a trail stage-up lands on the age the level earned',
+      grown.result?.kind === 'evolve' && grown.walker.stage === stageForLevel(40)
+        && grown.walker.stage === 'highadult' && grown.walker.level === 40,
+      `${grown.result?.kind || 'none'} · level 40 baby -> ${grown.walker.stage} (earned ${stageForLevel(40)})`);
+    add('a trail stage-up still advances one age from a young sprite',
+      fresh.result?.kind === 'evolve' && fresh.walker.stage === 'toddler'
+        && cared.result?.kind === 'evolve' && cared.walker.stage === 'child',
+      `level 1 -> ${fresh.walker.stage} · level 3 -> ${cared.walker.stage}`);
+
     /* The stage line follows the rolled coat through every stage it can reach. */
     const aged = makeSprite({ element: 'cp_puffle', breed: 'cp_puffle', puffleVariant: 'cp_color_brown' });
     const stageLine = ['juvenile', 'sprite', 'youngadult', 'midadult', 'highadult', 'elder', 'ancient'].map((stage) => {

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-24T13:02:11.603843+00:00",
+  "generated_at": "2026-11-24T13:50:31.984834+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4552534,
-      "sha256": "9278504eb57bfd6f5f2bdffc74e86b299e70665793ee25180b2c2e5738088b85",
-      "version": "9278504eb5"
+      "bytes": 4552751,
+      "sha256": "30e262e496265440a91bcd39f33c37d3d0e6b539f13e7f6a0ad62a403bdf0ee5",
+      "version": "30e262e496"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1191,7 +1191,7 @@
     "src/family-completion.js?v=1": "50a71d9ab6626925ac874e711eb9e951d118c0a180232bf62447792a101c045a",
     "src/sickness-data.js?v=1": "f9270a5d4d02faa220216fc569589d9824493a609bfcdd274b08c8c63a44c319",
     "src/game-scores.js?v=1": "e65c669189f79636fb223ea15ac82a2882fb0ce751e2f50e353dda0cbab589d6",
-    "src/state.js?v=4.11.39": "70cac46cf42acf266fb9bc7ce462dd881b02e66c2959e16cdeee15e16a11f5c5",
+    "src/state.js?v=4.11.39": "b4aaa918011eefde6038dabd3dc7e264844686cf61e02857e58cd1ab8a6d16a5",
     "src/sickness.js?v=1": "ef2c0a1c51c6d2474495a33dfb82f18ba7e017f0cb204c7ae1cfaf0aa79ba726",
     "src/save-code.js?v=4.9.16": "b8b2d9a8e89eea39dd2cba6049e4eda0670cc667542b532f7e993b3ea5e2ef67",
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",

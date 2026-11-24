@@ -112,6 +112,8 @@ REQUIRED_CHECKS = {
     ],
     "cp_puffle_evolution": [
         "the early years run baby, toddler, child, juvenile and teen",
+        "a trail stage-up lands on the age the level earned",
+        "a trail stage-up still advances one age from a young sprite",
     ],
     "check_registry": [
         "every required check is still printed by its suite",

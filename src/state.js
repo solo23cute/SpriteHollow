@@ -2795,7 +2795,13 @@ function rollTrailBonus(s, info, payout) {
   const roll = Math.random();
   if (canEvolve && roll < evolveChance) {
     const fromStage = s.stage;
-    const toStage = TRAIL_STAGE_ORDER[stageIndex + 1];
+    /* The trail advances one age, but never below the age the sprite's level has
+       already earned: a level-40 baby that takes a trail stage-up lands on High
+       Adult, instead of dropping to toddler and walking the whole ladder back. */
+    const earnedStage = typeof stageForLevel === 'function' ? stageForLevel(s.level) : fromStage;
+    const earnedIndex = STAGE_ORDER.indexOf(earnedStage);
+    const toIndex = Math.min(TRAIL_STAGE_ORDER.length - 1, Math.max(stageIndex + 1, earnedIndex));
+    const toStage = TRAIL_STAGE_ORDER[toIndex];
     s.stage = toStage;
     s.level = Math.max(s.level, TRAIL_STAGE_LEVEL[toStage] || s.level);
     if (typeof announceStageEvolution === 'function') announceStageEvolution(s, fromStage, toStage);
