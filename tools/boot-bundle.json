@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-24T11:21:11.157534+00:00",
+  "generated_at": "2026-11-24T12:06:38.657847+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,15 +1023,15 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4505244,
-      "sha256": "d1ba46368989960c8b9e0ebee5c8f6bb199db776ef79b8a7d3888f5dbd118f3d",
-      "version": "d1ba463689"
+      "bytes": 4505543,
+      "sha256": "d842333e64f075f80fe03ed92c712fd7722bdb5b147056e78b8f89b8a0300349",
+      "version": "d842333e64"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
-      "bytes": 179769,
-      "sha256": "23bf4640b205d174851026f74733e17c84a648511d96923a4f53962aeb088251",
-      "version": "23bf4640b2"
+      "bytes": 179784,
+      "sha256": "405bc3583abedda0d979cd1345d0c8507d0b2542e01d2bbb71362b33bb3a1552",
+      "version": "405bc3583a"
     },
     "studio": {
       "path": "src/boot/route-studio.min.js",
@@ -1045,8 +1045,8 @@
     "src/util.js?v=4.9.91": "b7e2fa03c3c5422910c7977a67096ed80817ebfd94df1a8a5c953a856c6775b7",
     "src/diagnostics.js?v=1": "1ea8d863ea1c68a990a5e09854cdf77eb7715a9c539b538a7aec44d2fb35c509",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
-    "src/data-rarity-colors.js?v=7": "52b6692590a0ecaaaf9ca1df5bd017fd944832a417876d1b361a6dcd153920a2",
-    "src/data.js?v=4.9.94": "516ab1074ca30a690ddadc63439df7ffadac8844632325b0f0e3e121d4d8d081",
+    "src/data-rarity-colors.js?v=7": "23369db20f57a63501a1765c2b4f9827cd7dd2cc945d042e9468cb315dd57de3",
+    "src/data.js?v=4.9.94": "b816c1bc8b12bf0dc366745d35b57e9688553b5b8efc328d372d7106f1355676",
     "src/data-space-food.js": "776f4338b18b2ff6b4f317509881c67781cc2b83833ff6dd90f48c68febc59db",
     "src/data-anime-food.js": "5204025a486cc7b0a1211c70f48221ed775f21f636f820f401b62d0db9006c25",
     "src/data-food.js": "2889da41d85ca1504eaf3002b141a586e71b97b6cf906a4fe0b0bb730178258c",
@@ -1234,7 +1234,7 @@
     "src/wave-rewards.js?v=5": "e2d4e8444a9e2e6d8191385ffcde0242934b44df2e3edf8dc077d8af2f3af135",
     "src/games-mobile-classics.js?v=80": "0b605afd05bfb5164aaa7c34b7f6c6b4f0027961e54deece1213ecc5c8f50020",
     "src/games-sim-music.js?v=81": "8175e9571c06900d981f63c307c785a0b00fcc5b4a81a680c3f2995786e51895",
-    "src/screens/world-evolution.js?v=84": "10e9b6a3cb6c8254dd4d0dfc68f24363be7e745e977f2e004195eedce23b4856",
+    "src/screens/world-evolution.js?v=84": "b48ba64ae5f377e4eb95605b89cbb788b4a236b03ea492d49758c996a3ebe1f1",
     "src/screens/bonds.js?v=75": "b74aaa2fc400360f2002a912f3a850771816b65e0539d39a4f52f7b85e75e268",
     "src/screens/hollow.js?v=4.9.60": "691664f571b59c7c50258ccac0d27c75c1570ffaee6155e6007e3f879f4442ae",
     "src/screens/sickbay.js?v=1": "4a77fc1bab57fa6104ca5664852b4e4267bda7cdc00c69ff012c2da34c36590f",
@@ -1245,7 +1245,7 @@
     "src/screens/collection.js?v=137": "8cb1c52e4672108e25935e25bdc7ee83031536174728486377cd83e24dd927a8",
     "src/screens/foods.js?v=30": "2fead7758ef560cf5339418a66865dd2d999fe555f68f4561406cf2ffebcd444",
     "src/nest-batch.js?v=1": "4d2cc0af1665d1ace6556cce6cc838af8bf19d00a80b499e29858fc0ed7241c2",
-    "src/screens/nest.js?v=4.9.65.46": "f78ad26b2fa540d76351b47adac830ed51d3f7eeee52ba72838b095fc721c17c",
+    "src/screens/nest.js?v=4.9.65.46": "8cc81ca62fdff02f8394d0ce955ae7ed202878dddd202e72967d18f68445b0e2",
     "src/screens/summon.js?v=15": "0bc6363d24508d8cf56497e2a0424bfdaf8c31e2d906ada816af7b4142d773a1",
     "src/daily-wheel.js?v=1": "05d98d58d53876b30b9fce50f54c1cc0100a9566fb87195ffd4d62bd110d8a49",
     "src/screens/play.js?v=4.9.23": "fe676d983f7e97bc537003c4bfd1b3fab84a73d23a92259a3232bc64825ba556",
@@ -1266,7 +1266,7 @@
     "src/screens/hatch.js?v=85": "7db3ea1c7af42fb125eb49cc2961761ac5516f1fafad8d5f81decf8db4052ed1",
     "src/screens/intro.js": "1f21855c8a805e65aafc93a1e497bdd71d0f5b12883a06587c9ab3d12cacc38d",
     "src/screens/gender.js?v=81": "22bc48d5e1ea84c954a4e13fd4e50358f98b0334e8859d487518a4a5b285171b",
-    "src/screens/codex.js?v=4.8.12": "4e1ce112194029e1de01ba329c343eabf614f8d5ce3a44f2bb61129ec267ce54",
+    "src/screens/codex.js?v=4.8.12": "0c2f47e1ca7e849113e15e685b640bd452c2704cf941b48ba012831a57b469bb",
     "src/screens/biomes.js?v=4.8.1": "b87cf80547d777f730e0aa6da693cce1b3c181365c2d2424da40ea3c1d59221d",
     "src/data-animal-puffles.js?v=21": "cafb17ff82a8a03a2c46b339688bdf1f430f6f890fe6587f1d578a0045784c82",
     "src/data-mythical-puffles.js?v=1": "85bce518fe4a4c49723741885c7bc00d517d7077deee96d38baad51b17842cac",
@@ -1274,7 +1274,7 @@
     "src/data-sprite-puffle-turtles.js?v=11": "4d5b5aab42005fe38c6f918a5c489b13d7aca8569dfd71990fe3e61a0b06e852",
     "src/eternal-harmony-card.js?v=4": "b7330a9b0e74bcdbe78025c2d58c63ce2b3902f91bf63fdebc52b2a41a674fd0",
     "src/screens/wardrobe.js?v=27": "74b6a65140db8f623a8b5b9869e78a86ae68f5b87b397922d3e99b1e0fd694e6",
-    "src/screens/wiki.js?v=2026.11.32": "54bd39b3d359b3b44e1820cd15c5161ce3a3557892f04fd89c3df4ea2138dd05",
+    "src/screens/wiki.js?v=2026.11.32": "ad51ba0311a3b0fe6a98d0bd016ceffe92250e7b832e713cf07153a4dd4a4a5c",
     "src/screens/roster.js?v=73": "89dab8d2c53684794e80a86a4d9a5b4884b0e563394bf939841a029c00f6c580",
     "src/wiki-catalog.js": "a5775f5b3fb8947f118ec8c5e0026beaf7311c920ebf229535f45a423a139b93",
     "src/wiki-extras.js?v=2026.11.16": "1583068626cf4e35757ab95fb82dc63488c1730d10a7df2608a2bb1bebae44ed",
@@ -1283,7 +1283,7 @@
     "src/wiki-medical.js?v=1": "55956d4fe4a37d69355f000d5492b773dea492e6cc380310334c373b7b9b2746",
     "src/wiki-multiverse.js": "d48df9f30b55d8e31f2e26486430984be673405039678111b78be356fda43536",
     "src/screens/breeding.js?v=84": "992d5efc4db0deff18f0625561d36e621fe2a89f97fca669d3e626304edbd8ab",
-    "src/screens/tour.js?v=2026.11.16": "009566d7b6f6b12409fd4f230d59f70ac3ecde6982efdab82949c892d3b07a10",
+    "src/screens/tour.js?v=2026.11.16": "04047bdc0897da2a1840671b4da324976ff097dc6c9ef4caf3a09f2434d786d8",
     "src/data-rarity-economy.js?v=8": "01361cf0d2940a7d2e134317762a3825fdf262253abf31a55b990df11d2dbabb",
     "src/data-species-families.js?v=9": "d39b70a4e0855c81d0ec22a1893043841ce3e43a7ceaa8cfb19a598d7e13db1e",
     "src/hollow-compass.js?v=2": "f5be070469b7d95a4d6aedc841fcd206cdad683a94b14b65cf9572f3d85fb032",

@@ -577,7 +577,7 @@ const WIKI_GUIDES = [
     id: 'types',
     icon: '📚',
     title: 'Types & rarity',
-    summary: 'How the twelve rarity tiers, gene powers, and type eggs work.',
+    summary: `How the ${RARITY_TIER_ORDER.length} rarity tiers, gene powers, and type eggs work.`,
     body: () => `<p class="wiki-lede">Every sprite belongs to one of <b>${ELEMENT_KEYS.length} species</b>. A species is more than a colour: it carries a gene power, a Titan name, an egg price, a habitat family, and its own hybrid list.</p>
       <h3>Rarity bands</h3>
       <div class="wiki-rarity-list">
@@ -586,7 +586,7 @@ const WIKI_GUIDES = [
           return `<div><span class="te-dot" style="background:${TYPE_EGG_RARITIES[key].color}"></span><b>${TYPE_EGG_RARITIES[key].name}</b><span>${band}</span></div>`;
         }).join('')}
       </div>
-      <p class="tiny muted">The ladder has <b>${RARITY_TIER_ORDER.length} tiers</b>. The final four — <b>Celestial</b>, <b>Divine</b>, <b>Eternal</b>, and <b>God</b> — are sold as type eggs in the Nest at an apex premium, their tier eggs hatch any type at that rank, and Trail Upgrades still push an owned sprite upward.</p>
+      <p class="tiny muted">The ladder has <b>${RARITY_TIER_ORDER.length} tiers</b>. The final <b>${RARITY_APEX_KEYS.length}</b> — <b>${RARITY_APEX_PHRASE}</b> — are sold as type eggs in the Nest at an apex premium, their tier eggs hatch any type at that rank, and Trail Upgrades still push an owned sprite upward.</p>
       <h3>Gene powers</h3>
       <p>Every species has one gene power. It is always active while that sprite lives in the Hollow, stacking with its breed habit, finish, combo, and evolution. A Fire sprite might add game coins; a Mother Earth adds slower need decay and a bigger XP gain.</p>
       <h3>Type eggs</h3>

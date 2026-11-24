@@ -6,8 +6,8 @@
    focus until the player clears the pin. */
 const NEST_FOCUS_KEY = 'sprite-hollow.nest-focus.v1';
 /* A 'base' focus means the species' ordinary band egg rather than an apex
-   premium egg, so one deep link can point at either the plain card or a
-   Celestial/Divine/Eternal one. */
+   premium egg, so one deep link can point at either the plain card or an
+   apex-rank one. */
 const BASE_EGG_FOCUS_RANK = 'base';
 const TYPE_EGG_STARTER_PATH = ['normal', 'splash', 'rock', 'mushroom', 'snow', 'pc_breeze', 'evo_spark', 'pa_shadow_dusky_puffle'];
 /* The type shelf's Owned badge and filter mean a species has a hatched,

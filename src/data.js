@@ -3439,6 +3439,14 @@ const RARITY_TIER_ORDER = RARITY_SPEC_KEYS.filter((key) => RARITY_SPEC[key].boos
 const RARITY_RANK_STEP = 10;
 const RARITY_TIER_RANKS = RARITY_TIER_ORDER.map((key) => ({ key, rank: RARITY_SPEC[key].rank }));
 const RARITY_APEX_KEYS = RARITY_SPEC_KEYS.filter((key) => RARITY_SPEC[key].apex);
+/* Copy that names the apex ranks reads the spec, so a new apex rank is one
+   entry here and nowhere else. */
+function rarityNamePhrase(keys) {
+  const names = keys.map((key) => RARITY_SPEC[key] && RARITY_SPEC[key].name).filter(Boolean);
+  if (names.length < 2) return names[0] || '';
+  return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
+}
+const RARITY_APEX_PHRASE = rarityNamePhrase(RARITY_APEX_KEYS);
 
 /* Tier eggs: one egg for every rank of the ladder. A tier egg hatches a random
    species from the type roster raised to that exact rank with a rarity boost,
@@ -3490,8 +3498,8 @@ function typeEggRarity(key) {
   if (typeof isExoticSpecies === 'function' && isExoticSpecies(key)) return 'exotic';
   return baseTypeEggRarity(key);
 }
-/* Apex type eggs: the same species egg, sold at Celestial, Divine, or Eternal
-   rank instead of its base band. The premium is what buys the trail-only ranks. */
+/* Apex type eggs: the same species egg, sold at an apex rank instead of its
+   base band. The premium is what buys the trail-only ranks. */
 const TYPE_EGG_APEX_PREMIUM = Object.fromEntries(RARITY_SPEC_KEYS
   .filter((key) => Number(RARITY_SPEC[key].apexPremium) > 0)
   .map((key) => [key, RARITY_SPEC[key].apexPremium]));

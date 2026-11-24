@@ -8,14 +8,14 @@
    This walks the ladder and fails when any consumer is missing a tier, and when
    a cue is an empty or duplicated stub. */
 
-/* What one named species costs in band eggs, as shipped: price x pool. A
-   species moving band silently repriced its band (a 3,763-deep Secret is
-   5.4M coins for one named sprite), so drift has to be deliberate. */
-const BAND_ECONOMY_SNAPSHOT = {
-  common: [42, 90], uncommon: [228, 150], rare: [482, 240], epic: [942, 390],
-  legendary: [1393, 600], mythic: [958, 940], ultra: [4, 1165], secret: [3763, 1425],
-  exotic: [22, 2100], master: [26, 3000], ancient: [1, 4500], celestial: [0, 4200],
-  divine: [3, 5625], eternal: [0, 7500], creator: [2, 15000], god: [0, 16000],
+/* What a band egg costs, as shipped. A species moving band silently repriced
+   its band (a 3,763-deep Secret is 5.4M coins for one named sprite), so price
+   drift has to be deliberate. Pool depth is not frozen here: it follows the
+   roster, so the report prints the live pool beside the live cost. */
+const BAND_PRICE_SNAPSHOT = {
+  common: 90, uncommon: 150, rare: 240, epic: 390, legendary: 600, mythic: 940,
+  ultra: 1165, secret: 1425, exotic: 2100, master: 3000, ancient: 4500,
+  celestial: 4200, divine: 5625, eternal: 7500, creator: 15000, god: 16000,
 };
 
 async function runRarityTierCoverageTest() {
@@ -54,11 +54,11 @@ async function runRarityTierCoverageTest() {
        price x window no matter how deep the band is. */
     const featuredCap = typeof TIER_BAND_FEATURED !== 'undefined' ? TIER_BAND_FEATURED : 32;
     const namedBudget = typeof TIER_BAND_NAMED_BUDGET !== 'undefined' ? TIER_BAND_NAMED_BUDGET : 120000;
-    Object.keys(BAND_ECONOMY_SNAPSHOT).forEach((key) => {
-      const [savedPool, savedPrice] = BAND_ECONOMY_SNAPSHOT[key];
+    Object.keys(BAND_PRICE_SNAPSHOT).forEach((key) => {
+      const savedPrice = BAND_PRICE_SNAPSHOT[key];
       const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
       const price = Number(TIER_EGG_META[key] && TIER_EGG_META[key].price);
-      bandPools.push(`${key} ${pool.length}/${savedPool}`);
+      bandPools.push(`${key} ${pool.length}`);
       const windowed = price * pool.length > namedBudget ? featuredCap : pool.length;
       bandCosts.push([key, price * Math.min(pool.length, windowed)]);
       if (price !== savedPrice) bandDrift.push(`${key}: ${savedPrice} -> ${price}`);
@@ -72,7 +72,7 @@ async function runRarityTierCoverageTest() {
       overBudget.length ? overBudget.join(', ') : `worst ${widest}`);
     add('every band still charges its shipped price',
       bandDrift.length === 0,
-      bandDrift.length ? bandDrift.join(', ') : `${Object.keys(BAND_ECONOMY_SNAPSHOT).length} prices unchanged · named-species cost: ${widest} · pools ${bandPools.join(' ')}`);
+      bandDrift.length ? bandDrift.join(', ') : `${Object.keys(BAND_PRICE_SNAPSHOT).length} prices unchanged · named-species cost: ${widest} · pools ${bandPools.join(' ')}`);
 
     const cueKeys = Object.keys(SUMMON_CUE_SPECS || {});
     const missingCues = order.filter((tier) => !SUMMON_CUE_SPECS || !SUMMON_CUE_SPECS[tier]);
