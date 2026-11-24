@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-24T00:47:43.006065+00:00",
+  "generated_at": "2026-11-24T00:49:39.434870+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4462877,
-      "sha256": "4397bbeaa842fae79bea36e1fac574cfec07a10688ca0a6563737bff0e2320a0",
-      "version": "4397bbeaa8"
+      "bytes": 4463850,
+      "sha256": "dc83def8291e1fd09bc57eaa2c6b5d9839def13591f0110b9235987b9a105a05",
+      "version": "dc83def829"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1245,7 +1245,7 @@
     "src/screens/collection.js?v=137": "8cb1c52e4672108e25935e25bdc7ee83031536174728486377cd83e24dd927a8",
     "src/screens/foods.js?v=30": "2fead7758ef560cf5339418a66865dd2d999fe555f68f4561406cf2ffebcd444",
     "src/nest-batch.js?v=1": "4d2cc0af1665d1ace6556cce6cc838af8bf19d00a80b499e29858fc0ed7241c2",
-    "src/screens/nest.js?v=4.9.65.46": "4ca39680c0d870742aa973484278acd441bb81fbba2cfb138b834f37b3da0d8d",
+    "src/screens/nest.js?v=4.9.65.46": "cb868136234b8652f600a5675a02f144f0087c7ffd52f8ad75d5914319015a4b",
     "src/screens/summon.js?v=15": "0bc6363d24508d8cf56497e2a0424bfdaf8c31e2d906ada816af7b4142d773a1",
     "src/daily-wheel.js?v=1": "05d98d58d53876b30b9fce50f54c1cc0100a9566fb87195ffd4d62bd110d8a49",
     "src/screens/play.js?v=4.9.23": "fe676d983f7e97bc537003c4bfd1b3fab84a73d23a92259a3232bc64825ba556",

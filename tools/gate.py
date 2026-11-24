@@ -80,6 +80,8 @@ REQUIRED_CHECKS = {
     "tier_egg_band": [
         "buying an Ultra Tier Egg hatches a species from the Ultra band",
         "a band no species owns returns empty and charges nothing",
+        "the Celestial and Eternal cards offer the apex route instead of sitting disabled",
+        "both sold-out bands redirect to apex-priced species eggs",
     ],
     "rarity_tier_coverage": [
         "every boosted rank still matches the saved ladder snapshot",
