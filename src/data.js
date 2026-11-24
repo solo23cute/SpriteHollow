@@ -3538,28 +3538,23 @@ function tierEggFeaturedPool(tierKey, date = new Date(),
   if (!pin) return window;
   return [pin, ...order.filter((key) => key !== pin).slice(0, TIER_BAND_FEATURED - 1)];
 }
-/* How many species in a band's window the player has not claimed yet, the
-   pinned one included. This is what a named purchase is paying for. */
-function tierBandWindowLeft(tierKey) {
-  const window = tierEggFeaturedPool(tierKey);
-  const sprites = typeof state !== 'undefined' && Array.isArray(state.sprites) ? state.sprites : [];
-  const owned = new Set(sprites.map((sprite) => sprite.element).filter(Boolean));
-  return window.reduce((left, key) => left + (owned.has(key) ? 0 : 1), 0);
-}
 /* What one named species costs in a band right now: the expected number of eggs
-   it takes to roll it out of what is left. The window fills the band before
-   repeating, so with `left` unowned species drawn without replacement the
-   expected draw is (left + 1) / 2 — 16.5 eggs from a full window, and one egg
-   when the pinned species is all that is missing. A pin keeps a species on sale
-   every day but does not weight the draw, so this is what buying it outright
-   costs: the same coins as rolling for it on average, with none of the variance
-   and none of the extra species. It never exceeds the empty-window price, which
-   is the band's ceiling. `left` is for a caller that already counted. */
-function tierBandNamedPrice(tierKey, left = tierBandWindowLeft(tierKey)) {
+   it takes to roll it out of what is left. The band egg fills the window's
+   unowned species before repeating, so the pinned species is equally likely to
+   be any one of the `left` that are missing and the expected draw is
+   (left + 1) / 2 — 16.5 eggs from a full window, one egg when it is all that is
+   missing. A pin keeps a species on sale every day but does not weight the
+   draw, so this is what buying it outright costs: the same coins as rolling for
+   it on average, with none of the variance and none of the other species. It
+   tops out at the empty-window price, which is the band's ceiling. */
+function tierBandNamedPrice(tierKey) {
   const meta = TIER_EGG_META[tierKey];
   if (!meta) return 0;
-  const remaining = Math.max(1, Number(left) || 0);
-  return Math.round(Number(meta.price) * (remaining + 1) / 2);
+  const window = tierEggFeaturedPool(tierKey);
+  const sprites = typeof state !== 'undefined' ? state.sprites : [];
+  const owned = new Set(sprites.map((sprite) => sprite.element).filter(Boolean));
+  const left = Math.max(1, window.reduce((count, key) => count + (owned.has(key) ? 0 : 1), 0));
+  return Math.round(Number(meta.price) * (left + 1) / 2);
 }
 
 
