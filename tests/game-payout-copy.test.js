@@ -73,7 +73,7 @@ async function runGamePayoutCopyTest() {
     const guideBody = gamesGuide ? gamesGuide.body() : '';
     check('the Wiki payout section names the cap',
       guideBody.includes(`capped at <b>${GAME_COIN_CAP} coins</b>`)
-      && guideBody.includes('Creator 100,000'),
+      && guideBody.includes('God 150,000'),
       guideBody.includes('Rarity play payouts') ? 'found' : 'no rarity section');
 
     return { pass: checks.every((entry) => entry.ok), checks };

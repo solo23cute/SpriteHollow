@@ -10,12 +10,12 @@
 
 /* What one named species costs in band eggs, as shipped: price x pool. A
    species moving band silently repriced its band (a 3,763-deep Secret is
-   7.1M coins for one named sprite), so drift has to be deliberate. */
+   5.4M coins for one named sprite), so drift has to be deliberate. */
 const BAND_ECONOMY_SNAPSHOT = {
-  common: [42, 120], uncommon: [228, 200], rare: [482, 320], epic: [942, 520],
-  legendary: [1393, 800], mythic: [958, 1250], ultra: [4, 1550], secret: [3763, 1900],
-  exotic: [22, 2800], master: [26, 4000], ancient: [1, 6000], celestial: [0, 5600],
-  divine: [3, 7500], eternal: [0, 10000], creator: [2, 20000],
+  common: [42, 90], uncommon: [228, 150], rare: [482, 240], epic: [942, 390],
+  legendary: [1393, 600], mythic: [958, 940], ultra: [4, 1165], secret: [3763, 1425],
+  exotic: [22, 2100], master: [26, 3000], ancient: [1, 4500], celestial: [0, 4200],
+  divine: [3, 5625], eternal: [0, 7500], creator: [2, 15000], god: [0, 16000],
 };
 
 async function runRarityTierCoverageTest() {
@@ -26,8 +26,8 @@ async function runRarityTierCoverageTest() {
     const order = RARITY_TIER_ORDER;
     add('the tier ladder is readable', Array.isArray(order) && order.length >= 8,
       Array.isArray(order) ? `${order.length} tiers: ${order.join(' ')}` : typeof order);
-    add('the ladder still runs from common to creator',
-      order[0] === 'common' && order[order.length - 1] === 'creator',
+    add('the ladder still runs from common to god',
+      order[0] === 'common' && order[order.length - 1] === 'god',
       `${order[0]} … ${order[order.length - 1]}`);
 
     const rankOf = Object.fromEntries((RARITY_TIER_RANKS || []).map((entry) => [entry.key, entry.rank]));
@@ -165,12 +165,12 @@ async function runRarityTierCoverageTest() {
       step: 10,
       order: [
         'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'ultra',
-        'secret', 'exotic', 'master', 'ancient', 'celestial', 'divine', 'eternal', 'creator',
+        'secret', 'exotic', 'master', 'ancient', 'celestial', 'divine', 'eternal', 'creator', 'god',
       ],
       ranks: {
         common: 0, uncommon: 10, rare: 20, epic: 30, legendary: 40, mythic: 50,
         ultra: 60, secret: 70, exotic: 80, master: 90, ancient: 100,
-        celestial: 110, divine: 120, eternal: 130, creator: 140,
+        celestial: 110, divine: 120, eternal: 130, creator: 140, god: 150,
       },
     };
     const snapshotName = (base, boost) => {

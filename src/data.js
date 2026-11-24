@@ -3507,8 +3507,8 @@ function tierEggBandPool(tierKey) {
     && !(typeof isSecretSpecies === 'function' && isSecretSpecies(key))
     && typeEggRarity(key) === tierKey);
 }
-/* A band of thousands cannot price a named species at one egg: 1,900 coins
-   against 3,763 secrets is 7.1M for the one you want. Each deep band sells a
+/* A band of thousands cannot price a named species at one egg: 1,425 coins
+   against 3,763 secrets is 5.4M for the one you want. Each deep band sells a
    window of this many species instead, so one named species costs at most
    price x window, and the window rotates daily so every species comes round. */
 const TIER_BAND_FEATURED = 32;

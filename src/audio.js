@@ -262,6 +262,22 @@ const SUMMON_CUE_SPECS = {
       ['bell', 12, { freq: 1568, dur: 2.8, vol: 0.018 }],
     ],
   },
+  god: {
+    length: 18, theme: 'Godlight Ascension', layers: [
+      ['thump', 0, { freq: 42, dur: 2.4, vol: 0.05 }],
+      ['pad', 0, { freq: 55, dur: 17, vol: 0.02, detune: 3 }],
+      ['pad', 0.6, { freq: 82.4, dur: 16, vol: 0.016 }],
+      ['pad', 1.2, { freq: 110, dur: 15, vol: 0.014, detune: 5 }],
+      ['glide', 2, { from: 55, to: 880, dur: 8, type: 'sawtooth', vol: 0.016 }],
+      ['bell', 4, { freq: 1760, dur: 3.6, vol: 0.02 }],
+      ['bell', 7.2, { freq: 2093, dur: 3.2, vol: 0.016 }],
+      ['thump', 8.4, { freq: 49, dur: 2.4, vol: 0.045 }],
+      ['noise', 8.4, { dur: 2.4, vol: 0.022, freq: 700, q: 0.7 }],
+      ['shimmer', 10, { count: 16, base: 2093, vol: 0.01, step: 0.32 }],
+      ['pad', 12, { freq: 659, dur: 6, vol: 0.014 }],
+      ['sparkle', 14, { count: 10, base: 1568, vol: 0.009, step: 0.22 }],
+    ],
+  },
 };
 
 /* Furniture cues, from the home UI wireframes (§17 recipes, §18 timings).

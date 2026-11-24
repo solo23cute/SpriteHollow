@@ -88,7 +88,7 @@ async function runTierEggBandTest() {
       sweep.push(`${band}: ${result.ok ? `${result.egg.element} ${rank} ${charged}` : result.reason}`);
     }
     check('every sold band hatches a species that owns its rank',
-      sweepOk && sweep.length === bands.length - 2,
+      sweepOk && sweep.length === bands.length - 3,
       sweep.join(' · '));
 
     /* A deep band has to sell a window, or one named species costs the whole
@@ -241,7 +241,7 @@ async function runTierEggBandTest() {
 
     const refusals = [];
     let emptyOk = true;
-    for (const band of ['celestial', 'eternal']) {
+    for (const band of ['celestial', 'eternal', 'god']) {
       const before = coins();
       const spritesBefore = state.sprites.length;
       const result = Actions.buyTierEgg(band);
@@ -304,12 +304,13 @@ async function runTierEggBandTest() {
       `${chipTarget || 'none'} · "${textOf(buyChip)}" · expected ${chipCost.toLocaleString()} with ${chipLeft} left`);
     Actions.unpinBandSpecies('secret');
 
-    /* A sold-out card must not be a dead end: Celestial and Eternal species are
-       still sold one at a time at apex prices, so each card opens that shelf. */
+    /* A sold-out card must not be a dead end: Celestial, Divine, Eternal and God
+       species are still sold one at a time at apex prices, so each card opens
+       that shelf. */
     const redirects = [...document.querySelectorAll('#nest-tier-shop [data-apex-tier]')];
     const shelves = [];
     let redirectOk = redirects.length >= 2;
-    for (const band of ['celestial', 'eternal']) {
+    for (const band of ['celestial', 'eternal', 'god']) {
       const card = redirects.find((entry) => entry.dataset.apexTier === band);
       if (!card || card.disabled || !/apex/i.test(textOf(card))) {
         redirectOk = false;
