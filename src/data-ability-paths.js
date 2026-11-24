@@ -18,7 +18,12 @@ const ABILITY_PATH_MASTERY_RANK = 4; /* legendary and above */
 /* Every rarity tier has to appear here or it indexes as 0 and the creature is
    treated as Common: no mastery, no secret mutation, no star core. Ultra Secret
    and Ancient were both missing, so two whole tiers fought with nothing. */
-const ABILITY_RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'ultra', 'divine', 'secret', 'ultra_secret', 'ancient', 'celestial', 'creator', 'master'];
+/* Generated from the spec's abilityRank, so a new tier is one number there.
+   Tiers with no abilityRank (exotic, eternal today) stay unranked exactly as
+   they were; giving them one is a balance decision, not a table edit. */
+const ABILITY_RARITY_ORDER = RARITY_SPEC_KEYS
+  .filter((key) => Number.isFinite(RARITY_SPEC[key].abilityRank))
+  .sort((left, right) => RARITY_SPEC[left].abilityRank - RARITY_SPEC[right].abilityRank);
 const ABILITY_CELESTIAL_RANK = ABILITY_RARITY_ORDER.indexOf('celestial');
 const ABILITY_CREATOR_RANK = ABILITY_RARITY_ORDER.indexOf('creator');
 const ABILITY_SECRET_RANK = ABILITY_RARITY_ORDER.indexOf('secret');

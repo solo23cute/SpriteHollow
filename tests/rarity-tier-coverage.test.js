@@ -102,6 +102,59 @@ async function runRarityTierCoverageTest() {
     const bonusBreaks = order.filter((tier, i) => i > 0 && !(bonuses[i] > 0 && bonuses[i] > bonuses[i - 1]));
     add('coin bonuses strictly grow up the ladder', bonusBreaks.length === 0,
       bonusBreaks.length ? `out of order at: ${bonusBreaks.join(' ')}` : bonuses.join(' < '));
+
+    /* A saved rarityBoost is a step count, so resolving it by ladder index
+       renumbers every rung above a newly inserted tier and silently rewrites
+       what old sprites hatch as. This is the ladder as shipped: resolution is
+       pinned to it, and a renumber fails here instead of in someone's save. */
+    const BOOST_SNAPSHOT = {
+      step: 10,
+      order: [
+        'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'ultra',
+        'secret', 'exotic', 'master', 'ancient', 'celestial', 'divine', 'eternal', 'creator',
+      ],
+      ranks: {
+        common: 0, uncommon: 10, rare: 20, epic: 30, legendary: 40, mythic: 50,
+        ultra: 60, secret: 70, exotic: 80, master: 90, ancient: 100,
+        celestial: 110, divine: 120, eternal: 130, creator: 140,
+      },
+    };
+    const snapshotName = (base, boost) => {
+      const index = BOOST_SNAPSHOT.order.indexOf(base);
+      if (index < 0) return null;
+      const step = Math.max(0, Math.floor(Number(boost) || 0));
+      return BOOST_SNAPSHOT.order[Math.min(BOOST_SNAPSHOT.order.length - 1, index + step)];
+    };
+    const drifted = [];
+    BOOST_SNAPSHOT.order.forEach((base) => {
+      for (let boost = 0; boost < BOOST_SNAPSHOT.order.length; boost += 1) {
+        const live = typeof rarityResolveByRank === 'function' ? rarityResolveByRank(RARITY_TIER_RANKS, base, boost) : null;
+        const saved = snapshotName(base, boost);
+        if (live !== saved) drifted.push(`${base}+${boost}: ${saved} -> ${live}`);
+      }
+    });
+    add('every boosted rank still matches the saved ladder snapshot', drifted.length === 0,
+      drifted.slice(0, 6).join('; ')
+        || `${BOOST_SNAPSHOT.order.length * BOOST_SNAPSHOT.order.length} base and boost pairs`);
+
+    /* Inserting a tier at a fresh rank between mythic and ultra is how a new
+       rung should be added. No existing base plus boost may move, and the
+       probe must not capture a step that already had a destination. */
+    const probe = { key: 'probe_rank', rank: (BOOST_SNAPSHOT.ranks.mythic + BOOST_SNAPSHOT.ranks.ultra) / 2 };
+    const liveRanks = typeof RARITY_TIER_RANKS !== 'undefined' && Array.isArray(RARITY_TIER_RANKS) ? RARITY_TIER_RANKS : [];
+    const withProbe = liveRanks.concat([probe]);
+    const moved = [];
+    BOOST_SNAPSHOT.order.forEach((base) => {
+      for (let boost = 0; boost < BOOST_SNAPSHOT.order.length; boost += 1) {
+        const before = rarityResolveByRank(RARITY_TIER_RANKS, base, boost);
+        const after = typeof rarityResolveByRank === 'function' ? rarityResolveByRank(withProbe, base, boost) : null;
+        if (before !== after) moved.push(`${base}+${boost}: ${before} -> ${after}`);
+      }
+    });
+    add('inserting a tier leaves every boosted rank on the same tier',
+      liveRanks.length === BOOST_SNAPSHOT.order.length && moved.length === 0,
+      moved.slice(0, 6).join('; ')
+        || `${withProbe.length} ranks including the inserted probe`);
   } catch (err) {
     add('the tier coverage test ran to completion', false, err && err.message ? err.message : String(err));
   }

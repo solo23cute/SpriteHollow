@@ -75,6 +75,10 @@ REQUIRED_CHECKS = {
         "every family names a real pantry dish and feeds it",
         "every breed has an acquisition path",
     ],
+    "rarity_tier_coverage": [
+        "every boosted rank still matches the saved ladder snapshot",
+        "inserting a tier leaves every boosted rank on the same tier",
+    ],
 }
 
 

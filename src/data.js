@@ -3422,28 +3422,24 @@ Object.keys(TYPE_EGG_BASE_PRICE).forEach((key) => {
 const TYPE_EGG_RARITIES = Object.fromEntries(
   Object.entries(RARITY_TIER_STYLES).map(([key, style]) => [key, { ...style, key }]),
 );
-const RARITY_TIER_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'ultra', 'secret', 'exotic', 'master', 'ancient', 'celestial', 'divine', 'eternal', 'creator'];
-const RARITY_APEX_KEYS = ['celestial', 'divine', 'eternal'];
+/* The boost ladder and the economy read the spec, so a rank is added in one place. */
+const RARITY_TIER_ORDER = RARITY_SPEC_KEYS.filter((key) => RARITY_SPEC[key].boostable !== false);
+const RARITY_RANK_STEP = 10;
+const RARITY_TIER_RANKS = RARITY_TIER_ORDER.map((key) => ({ key, rank: RARITY_SPEC[key].rank }));
+const RARITY_APEX_KEYS = RARITY_SPEC_KEYS.filter((key) => RARITY_SPEC[key].apex);
+
 /* Tier eggs: one egg for every rank of the ladder. A tier egg hatches a random
    species from the type roster raised to that exact rank with a rarity boost,
    so the whole ladder is buyable without selling Vault keepers or the Master. */
-const TIER_EGG_META = {
-  common: { name: 'Common Tier Egg', price: 120, mutation: 0.06, gen: 0, desc: 'A plain shell from the meadow. A random type at Common rank.' },
-  uncommon: { name: 'Uncommon Tier Egg', price: 200, mutation: 0.1, gen: 0, desc: 'Freckled shell. A random type raised to Uncommon rank.' },
-  rare: { name: 'Rare Tier Egg', price: 320, mutation: 0.14, gen: 1, desc: 'Cool blue veins. A random type raised to Rare rank.' },
-  epic: { name: 'Epic Tier Egg', price: 520, mutation: 0.2, gen: 1, desc: 'Rose-lit shell. A random type raised to Epic rank.' },
-  legendary: { name: 'Legendary Tier Egg', price: 800, mutation: 0.26, gen: 2, desc: 'Gold-flecked and warm. A random type raised to Legendary rank.' },
-  mythic: { name: 'Mythic Tier Egg', price: 1250, mutation: 0.32, gen: 2, desc: 'Nebula swirl. A random type raised to Mythic rank.' },
-  ultra: { name: 'Ultra Tier Egg', price: 1550, mutation: 0.34, gen: 3, desc: 'Signal-bright shell. A random type raised to Ultra rank.' },
-  secret: { name: 'Secret Tier Egg', price: 1900, mutation: 0.36, gen: 3, desc: 'Whispering shell. A random type raised to Secret rank — not a Vault keeper.' },
-  exotic: { name: 'Exotic Tier Egg', price: 2800, mutation: 0.4, gen: 3, desc: 'Guardian-bright shell. A random type raised to Exotic rank.' },
-  master: { name: 'Master Tier Egg', price: 4000, mutation: 0.44, gen: 4, desc: 'Crown-stamped shell. A random type raised to Master rank.' },
-  ancient: { name: 'Ancient Tier Egg', price: 6000, mutation: 0.5, gen: 4, desc: 'Rune-scored shell. A random type raised to Ancient rank.' },
-  celestial: { name: 'Celestial Tier Egg', price: 5600, mutation: 0.48, gen: 4, desc: 'Star-fired shell. A random type raised to Celestial rank.' },
-  divine: { name: 'Divine Tier Egg', price: 7500, mutation: 0.52, gen: 4, desc: 'Haloed shell. A random type raised to Divine rank.' },
-  eternal: { name: 'Eternal Tier Egg', price: 10000, mutation: 0.55, gen: 4, desc: 'A shell that seems to have always existed. Raises a random type to Eternal rank.' },
-  creator: { name: 'Creator Tier Egg', price: 20000, mutation: 0.6, gen: 5, desc: 'An origin shell holding every element at once. Raises a random type to Creator rank.' },
-};
+const TIER_EGG_META = Object.fromEntries(RARITY_SPEC_KEYS
+  .filter((key) => Number(RARITY_SPEC[key].price) > 0)
+  .map((key) => [key, {
+    name: `${RARITY_SPEC[key].name} Tier Egg`,
+    price: RARITY_SPEC[key].price,
+    mutation: RARITY_SPEC[key].mutation,
+    gen: RARITY_SPEC[key].gen,
+    desc: RARITY_SPEC[key].desc,
+  }]));
 const RARITY_BOOST_MAX = RARITY_TIER_ORDER.length - 1;
 
 /* Bond ranks are earned by care, play, trails, and time together. */
@@ -3484,7 +3480,9 @@ function typeEggRarity(key) {
 }
 /* Apex type eggs: the same species egg, sold at Celestial, Divine, or Eternal
    rank instead of its base band. The premium is what buys the trail-only ranks. */
-const TYPE_EGG_APEX_PREMIUM = { celestial: 8000, divine: 11000, eternal: 15000 };
+const TYPE_EGG_APEX_PREMIUM = Object.fromEntries(RARITY_SPEC_KEYS
+  .filter((key) => Number(RARITY_SPEC[key].apexPremium) > 0)
+  .map((key) => [key, RARITY_SPEC[key].apexPremium]));
 const WISHLIST_LIMIT = 12;
 function typeEggApexPrice(key, rank) {
   const premium = TYPE_EGG_APEX_PREMIUM[rank];
@@ -3518,29 +3516,29 @@ function typeEggBulkPrice(rank, size) {
 /* Listed coin bonuses: strictly up the ladder, so no two rungs tie. Uncommon
    used to share common's 1,500; raising it to 2,000 fills the gap to rare
    without touching what a Common earns. */
-const RARITY_COIN_BONUS = {
-  common: 1500,
-  uncommon: 2000,
-  rare: 2700,
-  epic: 4000,
-  legendary: 6750,
-  mythic: 10000,
-  ultra: 11500,
-  secret: 13500,
-  exotic: 18000,
-  master: 25000,
-  ancient: 30000,
-  celestial: 35000,
-  divine: 50000,
-  eternal: 75000,
-  creator: 100000,
-};
-function rarityTierWithBoost(key, boost = 0) {
-  const base = typeEggRarity(key);
-  const start = RARITY_TIER_ORDER.indexOf(base);
-  const step = Math.max(0, Math.min(RARITY_BOOST_MAX, Math.floor(Number(boost) || 0)));
-  return RARITY_TIER_ORDER[Math.min(RARITY_BOOST_MAX, Math.max(0, start) + step)];
+const RARITY_COIN_BONUS = Object.fromEntries(RARITY_SPEC_KEYS
+  .filter((key) => Number(RARITY_SPEC[key].coinBonus) > 0)
+  .map((key) => [key, RARITY_SPEC[key].coinBonus]));
+/* Boosts resolve against each tier's stable rank, not its array index. A tier
+   inserted later takes a fresh rank number between two existing ones, so every
+   already-stored boost still lands on the tier it always did; renumbering the
+   ladder instead is what silently rewrote saved sprites. */
+function rarityResolveByRank(tiers, baseKey, boost = 0) {
+  const base = tiers.find((tier) => tier.key === baseKey) || tiers[0];
+  if (!base) return null;
+  const step = Math.max(0, Math.floor(Number(boost) || 0));
+  const target = base.rank + step * RARITY_RANK_STEP;
+  let chosen = base;
+  tiers.forEach((tier) => {
+    if (tier.rank <= target && tier.rank >= chosen.rank) chosen = tier;
+  });
+  return chosen.key;
 }
+function rarityTierWithBoost(key, boost = 0) {
+  return rarityResolveByRank(RARITY_TIER_RANKS, typeEggRarity(key), boost);
+}
+window.rarityResolveByRank = rarityResolveByRank;
+window.RARITY_TIER_RANKS = RARITY_TIER_RANKS;
 function rarityCoinBonus(key, boost = 0) {
   return RARITY_COIN_BONUS[rarityTierWithBoost(key, boost)] || 0;
 }

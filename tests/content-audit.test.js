@@ -144,6 +144,14 @@ function runContentAudit() {
       return !rarity || !TYPE_EGG_RARITIES[rarity];
     });
     add('every type egg resolves to a rarity tier', badEggRarity.length === 0, summarize(badEggRarity));
+    /* The wiki band line came from a ternary in the screen, so Ultra fell into
+       the apex branch and described itself as above Master. It reads the spec
+       now, and this fails if a tier ships without its own band text. */
+    const missingBands = (typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER : [])
+      .filter((key) => !(typeof RARITY_SPEC !== 'undefined' && RARITY_SPEC[key] && String(RARITY_SPEC[key].wikiBand || '').trim()));
+    add('every rarity tier names its own wiki band',
+      typeof RARITY_SPEC !== 'undefined' && Object.keys(RARITY_SPEC || {}).length > 0 && missingBands.length === 0,
+      missingBands.length ? summarize(missingBands, 8) : `${Object.keys(RARITY_SPEC || {}).length} spec tiers`);
     /* Every breed must resolve at least one acquisition path: a priced type
        egg, a wild draw, a scene member or the summon banner. A breed that names
        a species with none of those is content that ships and never plays; the

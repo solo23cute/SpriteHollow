@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 """Rarity order literals guard.
 
-`RARITY_TIER_ORDER` in src/data.js is the one ladder. Anywhere else that spells
+`RARITY_SPEC` in src/data-rarity-colors.js is the one ladder; every tier table
+is generated from it, so a literal tier list anywhere else is a fork. Anywhere else that spells
 out three or more tier names in one array has quietly forked the order, so it
 stops tracking a tier added to the ladder — which is exactly how a new rank goes
 missing from a filter, a cue list or a reveal. This fails when such a literal
@@ -16,8 +17,9 @@ import pathlib
 import re
 import sys
 
-ORDER_FILE = 'src/data.js'
-ORDER_DECLARATION = re.compile(r'const RARITY_TIER_ORDER = \[(.*?)\];', re.S)
+ORDER_FILE = 'src/data-rarity-colors.js'
+SPEC_BLOCK = re.compile(r'const RARITY_SPEC = \{(.*?)\n\};', re.S)
+SPEC_TIER = re.compile(r'^  ([a-z_]+): \{', re.M)
 
 # Content tables, not order: each entry lists the tiers one species, evolution
 # line or sprite style can occupy. They are drawn from, not restated ladders.
@@ -43,10 +45,10 @@ QUOTED = re.compile(r"['\"]([a-z_]+)['\"]")
 
 def order(root):
     text = (root / ORDER_FILE).read_text(encoding='utf-8')
-    match = ORDER_DECLARATION.search(text)
+    match = SPEC_BLOCK.search(text)
     if not match:
         return []
-    return QUOTED.findall(match.group(1))
+    return SPEC_TIER.findall(match.group(1))
 
 
 def sources(root):
@@ -72,7 +74,7 @@ def main():
         checks.append((name, bool(ok), detail))
 
     tiers = order(root)
-    check('src/data.js declares RARITY_TIER_ORDER', len(tiers) >= 3, f'{len(tiers)} tiers')
+    check('src/data-rarity-colors.js declares the RARITY_SPEC ladder', len(tiers) >= 3, f'{len(tiers)} tiers')
     check('the ladder has no repeated tier', len(tiers) == len(set(tiers)),
           ', '.join(sorted({tier for tier in tiers if tiers.count(tier) > 1})) or 'unique')
     tier_names = set(tiers)
