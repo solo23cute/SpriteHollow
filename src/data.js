@@ -3544,14 +3544,12 @@ function tierEggFeaturedPool(tierKey, date = new Date(),
    expected draw is (slots + 1) / 2 — 16.5 eggs for a 32-slot band, not 32. A
    pin puts a species in the window every day but does not weight the draw, so
    this is what buying it outright costs: the same coins as rolling for it on
-   average, with none of the variance and none of the extra species. */
-function tierBandNamedPrice(tierKey) {
-  const meta = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[tierKey] : null;
-  if (!meta) return 0;
-  const slots = typeof tierEggFeaturedPool === 'function'
-    ? tierEggFeaturedPool(tierKey, new Date(), null).length : 0;
-  if (!slots) return 0;
-  return Math.round(Number(meta.price) * (slots + 1) / 2);
+   average, with none of the variance and none of the extra species.
+   `slots` is for a caller that already holds the band's window. */
+function tierBandNamedPrice(tierKey,
+  slots = tierEggFeaturedPool(tierKey, new Date(), null).length) {
+  const meta = TIER_EGG_META[tierKey];
+  return meta && slots ? Math.round(Number(meta.price) * (slots + 1) / 2) : 0;
 }
 
 

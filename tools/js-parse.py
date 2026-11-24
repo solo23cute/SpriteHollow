@@ -49,8 +49,7 @@ process.exit(bad ? 1 : 0);
 
 
 def scripts() -> list[Path]:
-    found = sorted((ROOT / "src").rglob("*.js")) + sorted((ROOT / "tests").glob("*.js"))
-    return [path for path in found if path.is_file()]
+    return sorted((ROOT / "src").rglob("*.js")) + sorted((ROOT / "tests").glob("*.js"))
 
 
 def runtime() -> str | None:
@@ -66,9 +65,6 @@ def runtime() -> str | None:
 
 def main(argv: list[str]) -> int:
     files = [Path(arg).resolve() for arg in argv] or scripts()
-    if not files:
-        print("SKIP no scripts found to parse")
-        return 0
     binary = runtime()
     if not binary:
         print("SKIP no bun or node on PATH, so JS syntax cannot be checked without a browser")

@@ -947,8 +947,7 @@ function nestScreen(root) {
       const pinName = pinned && ELEMENTS[pinned] ? ELEMENTS[pinned].name : '';
       /* On sale is not the same as yours: the window draw is uniform, so the
          pinned species can also be bought outright for what rolling averages. */
-      const namedPrice = pinned && !owned.has(pinned) && typeof tierBandNamedPrice === 'function'
-        ? tierBandNamedPrice(key) : 0;
+      const namedPrice = pinned && !owned.has(pinned) ? tierBandNamedPrice(key, plain.length) : 0;
       return `<div class="tier-pin-row" data-pin-band="${key}">
         <span class="tier-pin-band">${esc(TYPE_EGG_RARITIES[key].name)}</span>
         <span class="tier-pin-slot">${pinned ? `📌 ${esc(pinName)}${owned.has(pinned) ? ' · owned' : ''}` : 'No pin — the window rotates'}</span>
@@ -972,14 +971,12 @@ function nestScreen(root) {
         const species = typeof bandPinFor === 'function' ? bandPinFor(tierKey) : null;
         if (!species) return;
         const name = (ELEMENTS[species] && ELEMENTS[species].name) || species;
-        const price = typeof tierBandNamedPrice === 'function' ? tierBandNamedPrice(tierKey) : 0;
-        const res = await buyEggAndOpen(
+        await buyEggAndOpen(
           `${name} ${TYPE_EGG_RARITIES[tierKey].name} egg`,
-          price,
+          tierBandNamedPrice(tierKey),
           () => Actions.buyBandNamed(tierKey),
           `${name} joined the Nest!`,
         );
-        if (res) paintTierShop();
       });
     });
     box.querySelectorAll('[data-pin-clear]').forEach((button) => {
@@ -987,7 +984,6 @@ function nestScreen(root) {
         const tierKey = button.dataset.pinClear;
         Actions.unpinBandSpecies(tierKey);
         Sfx.click();
-        paintTierShop();
         toast(`${TYPE_EGG_RARITIES[tierKey].name} window follows its rotation again.`, '📌');
       });
     });
@@ -1032,7 +1028,6 @@ function nestScreen(root) {
           }
           Sfx.click();
           close();
-          paintTierShop();
           toast(`📌 ${nameOf(res.species)} is featured every day.`, '📌');
         });
       },
