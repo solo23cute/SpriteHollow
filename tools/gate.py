@@ -81,6 +81,7 @@ REQUIRED_CHECKS = {
         "buying an Ultra Tier Egg hatches a species from the Ultra band",
         "a band egg fills the band before repeating",
         "every sold band hatches a species that owns its rank",
+        "a deep band sells a rotating window of species",
         "a band no species owns returns empty and charges nothing",
         "every purchasable species has exactly one band",
         "band cards label a finished band and a wide band",
@@ -94,6 +95,7 @@ REQUIRED_CHECKS = {
         "every boosted rank still matches the saved ladder snapshot",
         "inserting a tier leaves every boosted rank on the same tier",
         "every spec rank is unique, step-aligned and increasing",
+        "no band costs more than 120,000 coins for a named species",
         "every band still charges its shipped price",
     ],
 }

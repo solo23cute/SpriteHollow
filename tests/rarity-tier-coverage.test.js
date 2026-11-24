@@ -50,16 +50,26 @@ async function runRarityTierCoverageTest() {
     const bandDrift = [];
     const bandPools = [];
     const bandCosts = [];
+    /* One egg can only promise a window, so a named species costs at most
+       price x window no matter how deep the band is. */
+    const featuredCap = typeof TIER_BAND_FEATURED !== 'undefined' ? TIER_BAND_FEATURED : 32;
+    const namedBudget = typeof TIER_BAND_NAMED_BUDGET !== 'undefined' ? TIER_BAND_NAMED_BUDGET : 120000;
     Object.keys(BAND_ECONOMY_SNAPSHOT).forEach((key) => {
       const [savedPool, savedPrice] = BAND_ECONOMY_SNAPSHOT[key];
       const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
       const price = Number(TIER_EGG_META[key] && TIER_EGG_META[key].price);
       bandPools.push(`${key} ${pool.length}/${savedPool}`);
-      bandCosts.push([key, price * pool.length]);
+      const windowed = price * pool.length > namedBudget ? featuredCap : pool.length;
+      bandCosts.push([key, price * Math.min(pool.length, windowed)]);
       if (price !== savedPrice) bandDrift.push(`${key}: ${savedPrice} -> ${price}`);
     });
     const widest = bandCosts.sort((a, b) => b[1] - a[1]).slice(0, 3)
       .map(([key, spent]) => `${key} ${spent.toLocaleString()} coins`).join(', ');
+    const overBudget = bandCosts.filter(([, cost]) => cost > namedBudget)
+      .map(([key, cost]) => `${key} ${cost.toLocaleString()}`);
+    add('no band costs more than 120,000 coins for a named species',
+      overBudget.length === 0,
+      overBudget.length ? overBudget.join(', ') : `worst ${widest}`);
     add('every band still charges its shipped price',
       bandDrift.length === 0,
       bandDrift.length ? bandDrift.join(', ') : `${Object.keys(BAND_ECONOMY_SNAPSHOT).length} prices unchanged · named-species cost: ${widest} · pools ${bandPools.join(' ')}`);

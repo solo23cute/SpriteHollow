@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-24T01:11:23.234029+00:00",
+  "generated_at": "2026-11-24T01:15:08.075848+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4464552,
-      "sha256": "653a7acab13f22e725f1810eb23a8df03c934ee09da713bafc7fa4ce797e17f8",
-      "version": "653a7acab1"
+      "bytes": 4465540,
+      "sha256": "a3cb0fde825bfd4478ff3251ede23f42940348d9db25b062b895f52b18622405",
+      "version": "a3cb0fde82"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1046,7 +1046,7 @@
     "src/diagnostics.js?v=1": "1ea8d863ea1c68a990a5e09854cdf77eb7715a9c539b538a7aec44d2fb35c509",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "2e0da3e857fa848b0b209869320eea2cde1393ec0b05422993a4db703d742778",
-    "src/data.js?v=4.9.94": "35af47d52130f69825579be48a1335aa519345d4e67db662d4485d6bedef207a",
+    "src/data.js?v=4.9.94": "af17189dbaaddcd34a4dab7563c59970f1e79a8b84633e4b8c1114713649e1fb",
     "src/data-space-food.js": "776f4338b18b2ff6b4f317509881c67781cc2b83833ff6dd90f48c68febc59db",
     "src/data-anime-food.js": "5204025a486cc7b0a1211c70f48221ed775f21f636f820f401b62d0db9006c25",
     "src/data-food.js": "2889da41d85ca1504eaf3002b141a586e71b97b6cf906a4fe0b0bb730178258c",
@@ -1191,7 +1191,7 @@
     "src/family-completion.js?v=1": "50a71d9ab6626925ac874e711eb9e951d118c0a180232bf62447792a101c045a",
     "src/sickness-data.js?v=1": "f9270a5d4d02faa220216fc569589d9824493a609bfcdd274b08c8c63a44c319",
     "src/game-scores.js?v=1": "e65c669189f79636fb223ea15ac82a2882fb0ce751e2f50e353dda0cbab589d6",
-    "src/state.js?v=4.11.39": "7f63d06857cc2655091deb470eb1926224c942eba56bece4c7ce53a9a56cafa5",
+    "src/state.js?v=4.11.39": "e1eaf974bbe17b4f3647cc94bc2a661d550608e8158c23f6946e0500f8c4258f",
     "src/sickness.js?v=1": "ef2c0a1c51c6d2474495a33dfb82f18ba7e017f0cb204c7ae1cfaf0aa79ba726",
     "src/save-code.js?v=4.9.16": "b8b2d9a8e89eea39dd2cba6049e4eda0670cc667542b532f7e993b3ea5e2ef67",
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
@@ -1245,7 +1245,7 @@
     "src/screens/collection.js?v=137": "8cb1c52e4672108e25935e25bdc7ee83031536174728486377cd83e24dd927a8",
     "src/screens/foods.js?v=30": "2fead7758ef560cf5339418a66865dd2d999fe555f68f4561406cf2ffebcd444",
     "src/nest-batch.js?v=1": "4d2cc0af1665d1ace6556cce6cc838af8bf19d00a80b499e29858fc0ed7241c2",
-    "src/screens/nest.js?v=4.9.65.46": "e52868aa59e976593f8236e8eff7e164974110290619cd25f993ac459128f6c2",
+    "src/screens/nest.js?v=4.9.65.46": "cff273e6f203ed84e961a12e7bcb072098626db10aa96e52ec6a0606a28d2a23",
     "src/screens/summon.js?v=15": "0bc6363d24508d8cf56497e2a0424bfdaf8c31e2d906ada816af7b4142d773a1",
     "src/daily-wheel.js?v=1": "05d98d58d53876b30b9fce50f54c1cc0100a9566fb87195ffd4d62bd110d8a49",
     "src/screens/play.js?v=4.9.23": "fe676d983f7e97bc537003c4bfd1b3fab84a73d23a92259a3232bc64825ba556",

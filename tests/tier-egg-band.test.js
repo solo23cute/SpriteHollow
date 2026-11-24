@@ -91,6 +91,32 @@ async function runTierEggBandTest() {
       sweepOk && sweep.length === bands.length - 2,
       sweep.join(' · '));
 
+    /* A deep band has to sell a window, or one named species costs the whole
+       catalogue; the window must rotate or species never come round. */
+    const cap = typeof TIER_BAND_FEATURED !== 'undefined' ? TIER_BAND_FEATURED : 32;
+    const budget = typeof TIER_BAND_NAMED_BUDGET !== 'undefined' ? TIER_BAND_NAMED_BUDGET : 120000;
+    const deepBands = bands.filter((band) => Number(TIER_EGG_META[band].price) * tierEggBandPool(band).length > budget);
+    const windows = [];
+    let windowOk = deepBands.length > 0;
+    deepBands.forEach((band) => {
+      const pool = tierEggBandPool(band);
+      const windowPool = tierEggFeaturedPool(band);
+      const week = new Set();
+      for (let i = 0; i < 7; i += 1) {
+        week.add(tierEggFeaturedPool(band, new Date(Date.now() + i * 86400000)).slice().sort().join('|'));
+      }
+      const ok = windowPool.length <= cap
+        && windowPool.every((key) => pool.includes(key))
+        && week.size === 7;
+      windowOk = windowOk && ok;
+      windows.push(`${band}: ${windowPool.length}/${pool.length} · ${week.size} windows a week`);
+    });
+    const wholeBands = bands.filter((band) => !deepBands.includes(band) && tierEggBandPool(band).length > cap);
+    const unexpectedWindows = wholeBands.filter((band) => tierEggFeaturedPool(band).length !== tierEggBandPool(band).length);
+    check('a deep band sells a rotating window of species',
+      windowOk && deepBands.length > 0 && unexpectedWindows.length === 0,
+      `${windows.join(' · ')} · whole pool kept: ${wholeBands.join(' ') || 'none'}`);
+
     const refusals = [];
     let emptyOk = true;
     for (const band of ['celestial', 'eternal']) {
@@ -115,8 +141,9 @@ async function runTierEggBandTest() {
     const secretCard = document.querySelector('#nest-tier-shop [data-buy-tier="secret"]');
     check('band cards label a finished band and a wide band',
       /band complete · dupes only/.test(textOf(ultraCard))
-        && /wide band/i.test(textOf(secretCard))
-        && !/wide band/i.test(textOf(ultraCard)),
+        && /featured/i.test(textOf(secretCard))
+        && /featured today/i.test(textOf(secretCard))
+        && !/featured/i.test(textOf(ultraCard)),
       `ultra "${textOf(ultraCard)}" · secret "${textOf(secretCard)}"`);
 
     /* A sold-out card must not be a dead end: Celestial and Eternal species are

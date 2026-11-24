@@ -886,21 +886,21 @@ function nestScreen(root) {
   function paintTierShop() {
     const box = root.querySelector('#nest-tier-shop');
     if (!box) return;
-    /* A band this deep is a catalogue, not a lottery; its card says so. */
-    const WIDE_BAND_SPECIES = 1000;
     const owned = new Set(state.sprites.map((sprite) => sprite.element).filter(Boolean));
     box.innerHTML = RARITY_TIER_ORDER.map((key) => {
       const meta = TIER_EGG_META[key];
       const tier = TYPE_EGG_RARITIES[key];
       const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
       const soldOut = pool.length === 0;
-      const left = pool.reduce((count, member) => count + (owned.has(member) ? 0 : 1), 0);
+      const windowPool = typeof tierEggFeaturedPool === 'function' ? tierEggFeaturedPool(key) : pool;
+      const rotating = windowPool.length < pool.length;
+      const left = windowPool.reduce((count, member) => count + (owned.has(member) ? 0 : 1), 0);
       const apexRoute = soldOut && typeof RARITY_APEX_KEYS !== 'undefined' && RARITY_APEX_KEYS.includes(key);
       const hook = apexRoute ? `data-apex-tier="${key}"` : `data-buy-tier="${key}"`;
       const disabled = !apexRoute && state.coins < meta.price ? ' disabled' : '';
-      const wide = pool.length >= WIDE_BAND_SPECIES ? 'Wide band · ' : '';
+      const windowLabel = rotating ? 'Featured · ' : '';
       const label = apexRoute ? 'Apex eggs below ›' : soldOut ? 'No species yet'
-        : `${wide}${meta.price.toLocaleString()} 🪙 · ${left ? `${left} of ${pool.length} still unowned` : 'band complete · dupes only'}`;
+        : `${windowLabel}${meta.price.toLocaleString()} 🪙 · ${left ? `${left} of ${windowPool.length} ${rotating ? 'featured today' : 'still unowned'}` : `${rotating ? 'window complete' : 'band complete'} · dupes only`}`;
       const hint = apexRoute
         ? `No species owns ${tier.name} rank, but ${tier.name} eggs are sold per species at apex prices — tap to show them`
         : (soldOut ? `No species owns ${tier.name} rank yet` : `${tier.eggName || `${tier.name} egg`} — ${meta.desc} · any of ${pool.length} ${tier.name} species`);

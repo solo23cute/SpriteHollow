@@ -3507,6 +3507,28 @@ function tierEggBandPool(tierKey) {
     && !(typeof isSecretSpecies === 'function' && isSecretSpecies(key))
     && typeEggRarity(key) === tierKey);
 }
+/* A band of thousands cannot price a named species at one egg: 1,900 coins
+   against 3,763 secrets is 7.1M for the one you want. Each deep band sells a
+   window of this many species instead, so one named species costs at most
+   price x window, and the window rotates daily so every species comes round. */
+const TIER_BAND_FEATURED = 32;
+/* The most a named species may cost in band eggs. Bands under it sell their
+   whole pool; deeper ones sell a window. */
+const TIER_BAND_NAMED_BUDGET = 120000;
+function tierEggFeaturedPool(tierKey, date = new Date()) {
+  const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(tierKey) : [];
+  const price = Number(typeof TIER_EGG_META !== 'undefined' && TIER_EGG_META[tierKey]
+    ? TIER_EGG_META[tierKey].price : 0);
+  if (pool.length <= TIER_BAND_FEATURED || price * pool.length <= TIER_BAND_NAMED_BUDGET) return pool;
+  const seed = `band-${tierKey}-${typeof dayKey === 'function' ? dayKey(date) : 'today'}`;
+  const rnd = typeof seedRandom === 'function' ? seedRandom(seed) : Math.random;
+  const order = pool.slice();
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rnd() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order.slice(0, TIER_BAND_FEATURED);
+}
 
 
 function typeEggRarityBoost(key, rank) {

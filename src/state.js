@@ -3890,8 +3890,8 @@ const Actions = {
       Sfx.error();
       return { ok: false, reason: 'coins' };
     }
-    const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(tierKey) : [];
-    if (!pool.length) {
+    const band = typeof tierEggBandPool === 'function' ? tierEggBandPool(tierKey) : [];
+    if (!band.length) {
       toast('No species owns that rank yet.', '🥚');
       return { ok: false, reason: 'empty' };
     }
@@ -3899,6 +3899,7 @@ const Actions = {
        does not own yet is drawn first and duplicates only start once the
        band is complete. Without this the last Ultra is 1-in-4 but the last
        Secret is 1-in-3,763 no matter how many you already have. */
+    const pool = typeof tierEggFeaturedPool === 'function' ? tierEggFeaturedPool(tierKey) : band;
     const owned = new Set(state.sprites.map((sprite) => sprite.element).filter(Boolean));
     const fresh = pool.filter((key) => !owned.has(key));
     const element = pick(fresh.length ? fresh : pool);
