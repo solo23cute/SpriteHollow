@@ -507,6 +507,26 @@ const RARITY_FRAME_ANIMATIONS = {
     style: 'Element crown orbits, godlight beams sweep the rim, sovereign sigils ignite', speed: 'Looping', special: 'The crown completes one slow rotation while the beam sweeps twice',
     prompt: 'God tier animated card frame, a crown of all twelve elements orbiting the border, godlight beams sweeping across it, sovereign sigils igniting at the rim, reality shimmering along the card edge, premium legendary RPG game UI, ultra detailed looping animation, transparent background',
   },
+  ultra: {
+    style: 'Scanning light bands, data sparkles, signal pulse', speed: 'Looping', special: 'A bright scan line crosses the border every few seconds',
+    prompt: 'Ultra rarity animated card frame, scanning cyan light bands crossing the border, drifting data sparkles, a signal pulse sweeping the edges, clean sci-fi fantasy RPG UI, smooth looping animation, transparent background',
+  },
+  exotic: {
+    style: 'Guardian shimmer, drifting motes, jade pulse', speed: 'Looping', special: 'Guardian motes gather at the corners and drift away',
+    prompt: 'Exotic rarity animated card frame, mint guardian shimmer moving along the border, jade relic ornaments glowing, guardian motes drifting out of the corners, fantasy RPG card frame, premium collectible game UI, transparent background',
+  },
+  master: {
+    style: 'Crown spin, star bursts, champion glow', speed: 'Looping', special: 'Star bursts pop on the corners between rotations',
+    prompt: 'Master rarity animated card frame, arcade champion crown rotating above the card, gold star bursts at the corners, competitive fantasy RPG UI, premium collectible game frame, smooth looping animation, transparent background',
+  },
+  ancient: {
+    style: 'Runed stone breathing, relic dust, glyph crawl', speed: 'Slow', special: 'The glyphs crawl one slot along the border with each breath',
+    prompt: 'Ancient rarity animated card frame, rune-carved stone border breathing with violet light, relic dust drifting off it, glyphs crawling along the band, deep fantasy RPG UI, smooth looping animation, transparent background',
+  },
+  eternal: {
+    style: 'Time rings turning, pale light steady, one slow pulse', speed: 'Slow', special: 'The outer ring completes one turn every twelve seconds',
+    prompt: 'Eternal rarity animated card frame, pale rings turning slowly around the border, steady timeless light, one slow pulse across the frame, premium collectible game frame, smooth looping animation, transparent background',
+  },
 };
 
 const RARITY_SUMMON_ANIMATIONS = {
@@ -558,10 +578,27 @@ const RARITY_SUMMON_ANIMATIONS = {
     sequence: ['Every element symbol orbits at once', 'A throne of light forms', 'Godlight floods the frame', 'The crown settles', 'God Puffle rises'],
     prompt: 'God tier summon animation, orbiting crown of every element, a throne of light assembling, godlight flooding the screen, sovereign creature rising through it, legendary fantasy RPG summon cinematic, ultra detailed',
   },
+  ultra: {
+    sequence: ['A signal ring opens', 'Data runes scroll around the shell', 'The band locks on', 'Signal Puffle answers'],
+    prompt: 'Ultra rarity summon animation, scanning signal ring opening, scrolling data runes around a glowing egg, a lock-on reticle closing, sci-fi fantasy creature reveal, premium mobile game animation',
+  },
+  exotic: {
+    sequence: ['A jade gate appears', 'Guardian motes circle the egg', 'The gate holds steady', 'Exotic Puffle wanders through'],
+    prompt: 'Exotic rarity summon animation, a mint jade gate opening, guardian motes circling a glowing egg, a wandering creature stepping through, premium fantasy RPG creature reveal',
+  },
+  master: {
+    sequence: ['An arcade cabinet flickers on', 'A champion crown descends', 'The crowd roar surges', 'Master Puffle takes the podium'],
+    prompt: 'Master rarity summon animation, arcade cabinet lights flickering on, a champion crown descending, roaring crowd light pulses, a victor creature taking the podium, retro fantasy RPG reveal',
+  },
+  ancient: {
+    sequence: ['Runes wake along the shell', 'A buried doorway rises', 'Dust pours out of the dark', 'Ancient Puffle remembers you'],
+    prompt: 'Ancient rarity summon animation, glowing runes waking across an old shell, a buried stone doorway rising, dust pouring out of the dark, archaic creature reveal, premium fantasy RPG cinematic',
+  },
 };
 
 const RARITY_IDLE_ANIMATIONS = {
   common: { style: 'Sparkles every 3 seconds, gentle border shimmer, eye blink', prompt: 'Animated creature card, subtle sparkle sweep, gentle idle movement, premium mobile game collectible card' },
+  uncommon: { style: 'Leaf particles drift, the border blooms once in a while, gentle sway', prompt: 'Uncommon fantasy creature card animation, drifting leaf particles, an occasional bloom of green light along the border, gentle idle sway, premium mobile collectible card' },
   rare: { style: 'Floating particles, fur movement, soft aura pulse', prompt: 'Fantasy creature card idle animation, floating magical particles, gentle aura pulse, premium collectible monster card' },
   epic: { style: 'Floating runes, orbiting elemental symbols, dynamic lighting', prompt: 'Epic creature card animation, magical runes orbiting creature, dynamic fantasy lighting effects, RPG collection screen' },
   legendary: { style: 'Crown rotation, animated background, halo pulse', prompt: 'Legendary rarity creature card idle animation, floating royal crown, radiant lighting effects, premium fantasy card display' },
@@ -572,10 +609,15 @@ const RARITY_IDLE_ANIMATIONS = {
   creator: { style: 'Element symbols orbit, wings breathe, constellation flow, galaxy rotation, rainbow streams, crown spin and creature glow', prompt: 'Creator tier animated creature card, galaxy background rotation, orbiting elemental symbols, constellation energy effects, animated rainbow cosmic wings, divine creator crown, living fantasy collectible card, ultra premium mobile game showcase, no empty space' },
   eternal: { style: 'Time rings turn slowly, pale light holds steady, the creature breathes in long slow cycles', prompt: 'Eternal rarity animated creature card, turning rings of pale light, steady timeless glow, long slow breathing motion, premium collectible card' },
   god: { style: 'Element crown orbits, godlight beams sweep, sovereign sigils pulse with the creature glow', prompt: 'God tier animated creature card, orbiting crown of every element, sweeping godlight beams, pulsing sovereign sigils, living legend collectible card, ultra premium mobile game showcase, no empty space' },
+  ultra: { style: 'Scan lines sweep, data sparkles drift, the creature blinks in sync with the pulse', prompt: 'Ultra rarity animated creature card, cyan scan lines sweeping the card, drifting data sparkles, a steady signal pulse, premium sci-fi collectible card' },
+  exotic: { style: 'Guardian motes circle slowly, jade light breathes with the creature', prompt: 'Exotic rarity animated creature card, guardian motes circling lazily, breathing mint jade light, premium fantasy collectible card' },
+  master: { style: 'Crown glints, star bursts blink, a confident champion sway', prompt: 'Master rarity animated creature card, glinting champion crown, blinking star bursts, a victorious idle sway, retro premium game card' },
+  ancient: { style: 'Runes pulse slowly, dust drifts, heavy deliberate breathing', prompt: 'Ancient rarity animated creature card, slowly pulsing runes, drifting relic dust, heavy deliberate breathing, archaic premium card' },
 };
 
 const RARITY_IDLE_BACKGROUNDS = {
   common: { style: 'Static sparkle', prompt: 'Common creature card, static silver sparkle background, premium collectible card' },
+  uncommon: { style: 'Meadow verge', prompt: 'Uncommon creature card, soft meadow verge background, drifting leaves, light green glow' },
   rare: { style: 'Animated backdrop', prompt: 'Rare fantasy creature card, softly animated blue backdrop, floating particles, premium collectible card' },
   epic: { style: 'Floating runes', prompt: 'Epic creature card, floating violet runes, arcane backdrop, dynamic fantasy lighting' },
   legendary: { style: 'Moving environment', prompt: 'Legendary creature card, moving golden environment, radiant crown light, luxury fantasy card' },
@@ -586,6 +628,10 @@ const RARITY_IDLE_BACKGROUNDS = {
   creator: { style: 'Infinite universe', prompt: 'Creator creature card, infinite universe background, rotating galaxies and elemental symbols' },
   eternal: { style: 'Endless horizon', prompt: 'Eternal creature card, endless pale horizon background, slow turning light rings, timeless atmosphere' },
   god: { style: 'Throne of light', prompt: 'God creature card, throne of light background, an orbiting crown of elements, sovereign godlight across the frame' },
+  ultra: { style: 'Signal field', prompt: 'Ultra creature card, cyan signal field background, scanning light bands, clean sci-fi premium card' },
+  exotic: { style: 'Guardian garden', prompt: 'Exotic creature card, mint guardian garden background, drifting motes, jade relic light' },
+  master: { style: 'Champion arena', prompt: 'Master creature card, arcade champion arena background, star bursts and crown light' },
+  ancient: { style: 'Buried hall', prompt: 'Ancient creature card, buried stone hall background, rune light and drifting dust' },
 };
 
 /* Elemental idle layer. The card art gets one small moving element motif, so the

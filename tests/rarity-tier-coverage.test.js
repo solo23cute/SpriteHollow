@@ -160,13 +160,24 @@ async function runRarityTierCoverageTest() {
     add('every tier has its own frame identity', missingFrames.length === 0,
       missingFrames.join(' ') || `${order.length} frame themes`);
 
-    const missingApexMotion = RARITY_APEX_KEYS.filter((tier) => {
+    /* Every rank is a purchasable card that can be opened in the frame lab, so
+       every rank needs its own motion. The generic legacy prompt is what a rank
+       got when it had none, and it says nothing about the rank it is drawing. */
+    const missingMotion = order.filter((tier) => {
       const style = RARITY_TIER_STYLES[tier];
       return !style || !Array.isArray(style.summonSequence) || style.summonSequence.length < 2
         || !String(style.idleStyle || '').trim() || !String(style.idleBackground || '').trim();
     });
-    add('every apex rank has its own summon and idle spec', missingApexMotion.length === 0,
-      missingApexMotion.join(' ') || RARITY_APEX_KEYS.join(' '));
+    add('every tier has its own summon and idle spec', missingMotion.length === 0,
+      missingMotion.join(' ') || `${order.length} motion specs`);
+
+    const missingFrameMotion = order.filter((tier) => {
+      const style = RARITY_TIER_STYLES[tier];
+      return !style || !String(style.frameAnimationStyle || '').trim()
+        || !String(style.frameAnimationPrompt || '').trim();
+    });
+    add('every tier has its own frame animation', missingFrameMotion.length === 0,
+      missingFrameMotion.join(' ') || `${order.length} frame animations`);
 
     const missingStyles = order.filter((tier) => !RARITY_TIER_STYLES || !RARITY_TIER_STYLES[tier]);
     add('every tier has a frame style', missingStyles.length === 0, missingStyles.join(' ') || 'none missing');
