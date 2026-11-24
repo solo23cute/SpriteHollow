@@ -31,6 +31,19 @@ async function runTierEggBandTest() {
       ultraPool.length > 0 && ultraPool.every((key) => typeEggRarity(key) === 'ultra'),
       `${ultraPool.length} species · ${ultraPool.join(', ')}`);
 
+    /* The band roster is read live, so a species that registers after the data
+       files load still has a band; anything without one can never be hatched. */
+    const secrets = new Set(typeof SECRET_SPECIES !== 'undefined' ? SECRET_SPECIES : []);
+    const guardianKeys = new Set((typeof CUSTOM_GUARDIANS !== 'undefined' ? CUSTOM_GUARDIANS : []).map((entry) => entry && entry.key));
+    const bands = Object.keys(TIER_EGG_META);
+    const banded = new Set(bands.flatMap((band) => tierEggBandPool(band)));
+    const unbanded = ELEMENT_KEYS.filter((key) => ELEMENTS[key]
+      && !secrets.has(key) && !guardianKeys.has(key)
+      && TIER_EGG_META[typeEggRarity(key)] && !banded.has(key));
+    check('every purchasable species has a band to hatch from',
+      unbanded.length === 0 && banded.size > 0,
+      unbanded.length ? unbanded.slice(0, 8).join(', ') : `${banded.size} species across ${bands.length} bands`);
+
     const before = coins();
     const bought = [];
     for (let i = 0; i < 12; i += 1) {
@@ -85,8 +98,14 @@ async function runTierEggBandTest() {
     }, 'apex redirect cards');
     const ultraCard = document.querySelector('#nest-tier-shop [data-buy-tier="ultra"]');
     check('the band card reports how much of the band is still unowned',
-      !!ultraCard && /0 of 4 still unowned/.test(ultraCard.textContent || ''),
+      !!ultraCard && /band complete · dupes only/.test(ultraCard.textContent || ''),
       ultraCard ? (ultraCard.textContent || '').trim().replace(/\s+/g, ' ') : 'no Ultra card');
+
+    const secretCard = document.querySelector('#nest-tier-shop [data-buy-tier="secret"]');
+    check('a band of a thousand species is sold as a wide band',
+      !!secretCard && /wide band/i.test(secretCard.textContent || '')
+        && !/wide band/i.test(ultraCard.textContent || ''),
+      secretCard ? (secretCard.textContent || '').trim().replace(/\s+/g, ' ') : 'no Secret card');
 
     const routed = redirects.map((card) => card.dataset.apexTier);
     check('the Celestial and Eternal cards offer the apex route instead of sitting disabled',

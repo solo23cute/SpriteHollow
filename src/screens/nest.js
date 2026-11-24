@@ -897,7 +897,8 @@ function nestScreen(root) {
       const affordable = !soldOut && state.coins >= meta.price;
       const hook = apexRoute ? `data-apex-tier="${key}"` : 'data-buy-tier="' + key + '"';
       const disabled = apexRoute ? '' : (affordable ? '' : 'disabled');
-      const label = apexRoute ? 'Apex eggs below ›' : (soldOut ? 'No species yet' : `${meta.price.toLocaleString()} 🪙 · ${left} of ${pool.length} still unowned`);
+      const label = apexRoute ? 'Apex eggs below ›' : soldOut ? 'No species yet'
+        : `${tierEggBandIsWide(key) ? 'Wide band · ' : ''}${meta.price.toLocaleString()} 🪙 · ${left ? `${left} of ${pool.length} still unowned` : 'band complete · dupes only'}`;
       const hint = apexRoute
         ? `No species owns ${tier.name} rank, but ${tier.name} eggs are sold per species at apex prices — tap to show them`
         : (soldOut ? `No species owns ${tier.name} rank yet` : `${tier.eggName || `${tier.name} egg`} — ${meta.desc} · any of ${pool.length} ${tier.name} species`);

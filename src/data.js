@@ -3493,9 +3493,23 @@ function typeEggApexPrice(key, rank) {
    One definition, read by the shop, the purchase and the audit, so the odds a
    card prints are the odds the roll uses. */
 function tierEggBandPool(tierKey) {
-  const roster = typeof TYPE_EGG_SPECIES !== 'undefined' ? TYPE_EGG_SPECIES
-    : (typeof WILD_SPECIES !== 'undefined' ? WILD_SPECIES : []);
-  return roster.filter((key) => ELEMENTS[key] && typeEggRarity(key) === tierKey);
+  const guardians = typeof CUSTOM_GUARDIANS !== 'undefined' && Array.isArray(CUSTOM_GUARDIANS)
+    ? CUSTOM_GUARDIANS.map((guardian) => guardian && guardian.key).filter(Boolean) : [];
+  /* TYPE_EGG_SPECIES is a snapshot taken when the data files load, and later
+     registration waves leave species out of it for good. Read the live roster
+     so a species that registers late still has a band to hatch from. */
+  const roster = typeof ELEMENT_KEYS !== 'undefined' && Array.isArray(ELEMENT_KEYS)
+    ? ELEMENT_KEYS.filter((key) => key && !guardians.includes(key))
+    : (typeof TYPE_EGG_SPECIES !== 'undefined' ? TYPE_EGG_SPECIES : WILD_SPECIES);
+  return roster.filter((key) => ELEMENTS[key]
+    && !(typeof isSecretSpecies === 'function' && isSecretSpecies(key))
+    && typeEggRarity(key) === tierKey);
+}
+
+/* A band this deep is a catalogue, not a lottery; the shop says so. */
+const WIDE_BAND_SPECIES = 1000;
+function tierEggBandIsWide(tierKey) {
+  return typeof tierEggBandPool === 'function' && tierEggBandPool(tierKey).length >= WIDE_BAND_SPECIES;
 }
 
 function typeEggRarityBoost(key, rank) {

@@ -254,9 +254,11 @@ function runContentAudit() {
       .map((guardian) => guardian && guardian.key).filter(Boolean));
     const unreachableSpecies = [];
     const guardianSpecies = [];
+    const guardianSpeciesKeys = [];
     speciesRoster.forEach((key) => {
       const paths = speciesPaths(key);
       if (!paths.length) {
+        if (guardianOnly.has(key)) guardianSpeciesKeys.push(key);
         (guardianOnly.has(key) ? guardianSpecies : unreachableSpecies)
           .push(`${key} (${ELEMENTS[key] ? 'no route' : 'breed-only, no element'})`);
       }
@@ -266,6 +268,19 @@ function runContentAudit() {
       unreachableSpecies.length === 0,
       summarize(unreachableSpecies, 12)
         || `${speciesRoster.length} species (${speciesRoutes['type egg']} egg, ${speciesRoutes.wild} wild, ${speciesRoutes.scene} scene, ${speciesRoutes.summon} summon, ${speciesRoutes.vault} vault, ${speciesRoutes['master cheat']} master cheat) · guardian-only: ${guardianSpecies.length || 'none'}`);
+    /* The guardian exemption is only honest while the guardian is on a bench a
+       scene can draw from; otherwise it is a species nobody can ever meet. */
+    /* Unlocking a guardian puts it on the roaming bench and every scene pool,
+       so the exemption is only honest if that wiring still reaches every one. */
+    if (typeof syncCustomGuardians === 'function') syncCustomGuardians(guardianSpeciesKeys);
+    const guardianBench = new Set([
+      ...(typeof GUARDIAN_ROAMING !== 'undefined' && Array.isArray(GUARDIAN_ROAMING) ? GUARDIAN_ROAMING : []),
+      ...Object.values(typeof GUARDIAN_POOLS !== 'undefined' ? GUARDIAN_POOLS : {}).flat(),
+    ]);
+    const offBench = guardianSpeciesKeys.filter((key) => !guardianBench.has(key));
+    add('every guardian-only species is on a guardian bench',
+      offBench.length === 0,
+      offBench.length ? summarize(offBench, 8) : `${guardianSpeciesKeys.length} guardians guard a scene`);
 
     const basePriceKeys = Object.keys(TYPE_EGG_BASE_PRICE);
     const salePriceKeys = Object.keys(TYPE_EGG_PRICE);

@@ -76,6 +76,7 @@ REQUIRED_CHECKS = {
         "every breed has an acquisition path",
         "every band egg draws only species of its own rank",
         "every species has an acquisition path",
+        "every guardian-only species is on a guardian bench",
     ],
     "tier_egg_band": [
         "buying an Ultra Tier Egg hatches a species from the Ultra band",
@@ -84,7 +85,13 @@ REQUIRED_CHECKS = {
         "both sold-out bands redirect to apex-priced species eggs",
         "a band egg fills the band before repeating",
         "the band card reports how much of the band is still unowned",
+        "every purchasable species has a band to hatch from",
+        "a band of a thousand species is sold as a wide band",
     ],
+    "check_registry": [
+        "every required check is still printed by its suite",
+    ],
+
     "rarity_tier_coverage": [
         "every boosted rank still matches the saved ladder snapshot",
         "inserting a tier leaves every boosted rank on the same tier",
