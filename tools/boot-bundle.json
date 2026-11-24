@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-24T00:49:39.434870+00:00",
+  "generated_at": "2026-11-24T00:54:24.331738+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4463850,
-      "sha256": "dc83def8291e1fd09bc57eaa2c6b5d9839def13591f0110b9235987b9a105a05",
-      "version": "dc83def829"
+      "bytes": 4464164,
+      "sha256": "f99fc1d55a92b8a53386244a5b2b9c798728c6d501946e030cf37a0d0cfd1c3e",
+      "version": "f99fc1d55a"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1191,7 +1191,7 @@
     "src/family-completion.js?v=1": "50a71d9ab6626925ac874e711eb9e951d118c0a180232bf62447792a101c045a",
     "src/sickness-data.js?v=1": "f9270a5d4d02faa220216fc569589d9824493a609bfcdd274b08c8c63a44c319",
     "src/game-scores.js?v=1": "e65c669189f79636fb223ea15ac82a2882fb0ce751e2f50e353dda0cbab589d6",
-    "src/state.js?v=4.11.39": "c903cdccc6dec6627316279519e4b49abf36f874085233712e9cb73ea72d89ec",
+    "src/state.js?v=4.11.39": "e01753970619456458b896fe65ee1a15a8569b58322dc2410d983a16c3358b14",
     "src/sickness.js?v=1": "ef2c0a1c51c6d2474495a33dfb82f18ba7e017f0cb204c7ae1cfaf0aa79ba726",
     "src/save-code.js?v=4.9.16": "b8b2d9a8e89eea39dd2cba6049e4eda0670cc667542b532f7e993b3ea5e2ef67",
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
@@ -1245,7 +1245,7 @@
     "src/screens/collection.js?v=137": "8cb1c52e4672108e25935e25bdc7ee83031536174728486377cd83e24dd927a8",
     "src/screens/foods.js?v=30": "2fead7758ef560cf5339418a66865dd2d999fe555f68f4561406cf2ffebcd444",
     "src/nest-batch.js?v=1": "4d2cc0af1665d1ace6556cce6cc838af8bf19d00a80b499e29858fc0ed7241c2",
-    "src/screens/nest.js?v=4.9.65.46": "cb868136234b8652f600a5675a02f144f0087c7ffd52f8ad75d5914319015a4b",
+    "src/screens/nest.js?v=4.9.65.46": "32f5ed5ea2a412fc664ee48cabfcbb01e50592728adc1cecc87a2b0313e700ea",
     "src/screens/summon.js?v=15": "0bc6363d24508d8cf56497e2a0424bfdaf8c31e2d906ada816af7b4142d773a1",
     "src/daily-wheel.js?v=1": "05d98d58d53876b30b9fce50f54c1cc0100a9566fb87195ffd4d62bd110d8a49",
     "src/screens/play.js?v=4.9.23": "fe676d983f7e97bc537003c4bfd1b3fab84a73d23a92259a3232bc64825ba556",

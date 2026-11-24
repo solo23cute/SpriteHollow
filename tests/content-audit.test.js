@@ -190,7 +190,9 @@ function runContentAudit() {
         roster.forEach((key) => summonSet.add(key));
       } catch (err) { /* the banner needs a saved pity meter on some builds */ }
     }
-    if (!summonSet.size) eggRoster.forEach((key) => summonSet.add(key));
+    /* The old fallback put every type egg in the summon pool when the banner
+       could not be read, which made the summon route true by default. A route
+       only counts when the banner actually lists the species. */
     const breedKeys = Object.keys(typeof BREEDS !== 'undefined' ? BREEDS : {});
     const speciesBreeds = breedKeys.filter((key) => BREEDS[key] && BREEDS[key].species);
     const appearanceBreeds = breedKeys.filter((key) => speciesBreeds.indexOf(key) < 0);

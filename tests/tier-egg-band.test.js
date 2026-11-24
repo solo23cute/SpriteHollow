@@ -52,6 +52,11 @@ async function runTierEggBandTest() {
           ? wrongHatchRank.map((egg) => `${egg.element} hatches as ${spriteRarityKey(egg)}`).join(', ')
           : `${eggs.length} eggs · ${[...new Set(eggs.map((egg) => egg.element))].join(', ')}`);
 
+    const firstFill = eggs.slice(0, ultraPool.length).map((egg) => egg.element);
+    check('a band egg fills the band before repeating',
+      new Set(firstFill).size === ultraPool.length && ultraPool.every((key) => firstFill.includes(key)),
+      `${firstFill.length} eggs · ${firstFill.join(', ')}`);
+
     const spent = before - coins();
     check('an Ultra Tier Egg charges exactly its price',
       spent === priceOf('ultra') * eggs.length,
@@ -78,6 +83,11 @@ async function runTierEggBandTest() {
       const list = [...document.querySelectorAll('#nest-tier-shop [data-apex-tier]')];
       return list.length >= 2 ? list : null;
     }, 'apex redirect cards');
+    const ultraCard = document.querySelector('#nest-tier-shop [data-buy-tier="ultra"]');
+    check('the band card reports how much of the band is still unowned',
+      !!ultraCard && /0 of 4 still unowned/.test(ultraCard.textContent || ''),
+      ultraCard ? (ultraCard.textContent || '').trim().replace(/\s+/g, ' ') : 'no Ultra card');
+
     const routed = redirects.map((card) => card.dataset.apexTier);
     check('the Celestial and Eternal cards offer the apex route instead of sitting disabled',
       routed.includes('celestial') && routed.includes('eternal')

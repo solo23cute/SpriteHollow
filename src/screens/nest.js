@@ -891,11 +891,13 @@ function nestScreen(root) {
       const tier = TYPE_EGG_RARITIES[key];
       const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
       const soldOut = pool.length === 0;
+      const ownedInBand = pool.filter((member) => state.sprites.some((sprite) => sprite.element === member)).length;
+      const left = Math.max(0, pool.length - ownedInBand);
       const apexRoute = soldOut && typeof RARITY_APEX_KEYS !== 'undefined' && RARITY_APEX_KEYS.includes(key);
       const affordable = !soldOut && state.coins >= meta.price;
       const hook = apexRoute ? `data-apex-tier="${key}"` : 'data-buy-tier="' + key + '"';
       const disabled = apexRoute ? '' : (affordable ? '' : 'disabled');
-      const label = apexRoute ? 'Apex eggs below ›' : (soldOut ? 'No species yet' : `${meta.price.toLocaleString()} 🪙 · ${pool.length} species`);
+      const label = apexRoute ? 'Apex eggs below ›' : (soldOut ? 'No species yet' : `${meta.price.toLocaleString()} 🪙 · ${left} of ${pool.length} still unowned`);
       const hint = apexRoute
         ? `No species owns ${tier.name} rank, but ${tier.name} eggs are sold per species at apex prices — tap to show them`
         : (soldOut ? `No species owns ${tier.name} rank yet` : `${tier.eggName || `${tier.name} egg`} — ${meta.desc} · any of ${pool.length} ${tier.name} species`);

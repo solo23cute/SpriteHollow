@@ -8,6 +8,16 @@
    This walks the ladder and fails when any consumer is missing a tier, and when
    a cue is an empty or duplicated stub. */
 
+/* What one named species costs in band eggs, as shipped: price x pool. A
+   species moving band silently repriced its band (a 3,763-deep Secret is
+   7.1M coins for one named sprite), so drift has to be deliberate. */
+const BAND_ECONOMY_SNAPSHOT = {
+  common: [42, 120], uncommon: [228, 200], rare: [482, 320], epic: [942, 520],
+  legendary: [1393, 800], mythic: [958, 1250], ultra: [4, 1550], secret: [3763, 1900],
+  exotic: [22, 2800], master: [26, 4000], ancient: [1, 6000], celestial: [0, 5600],
+  divine: [3, 7500], eternal: [0, 10000], creator: [2, 20000],
+};
+
 async function runRarityTierCoverageTest() {
   const checks = [];
   const add = (name, ok, detail = '') => checks.push({ name, ok: !!ok, detail: String(detail || '') });
@@ -19,6 +29,36 @@ async function runRarityTierCoverageTest() {
     add('the ladder still runs from common to creator',
       order[0] === 'common' && order[order.length - 1] === 'creator',
       `${order[0]} … ${order[order.length - 1]}`);
+
+    const rankOf = Object.fromEntries((RARITY_TIER_RANKS || []).map((entry) => [entry.key, entry.rank]));
+    const ranks = order.map((key) => rankOf[key]);
+    const step = RARITY_RANK_STEP;
+    /* Adding Ultra renumbered a hand-written ladder once; nothing stopped a
+       duplicate or off-step rank from shipping with it. */
+    const badRanks = order.filter((key, index) => {
+      const rank = rankOf[key];
+      if (!Number.isFinite(rank) || rank % step !== 0) return true;
+      return index > 0 && rank <= rankOf[order[index - 1]];
+    });
+    add('every spec rank is unique, step-aligned and increasing',
+      badRanks.length === 0 && new Set(ranks).size === ranks.length,
+      badRanks.length ? `bad: ${badRanks.join(' ')}` : `${ranks.length} ranks step ${step} · ${ranks[0]} … ${ranks[ranks.length - 1]}`);
+
+    /* Only the price half is frozen. Pool sizes still vary with how early the
+       audit samples the roster (mythic reads 958 or 720 between boots), so the
+       pool total is reported for the next pass rather than asserted here. */
+    const bandDrift = [];
+    const bandPools = [];
+    Object.keys(BAND_ECONOMY_SNAPSHOT).forEach((key) => {
+      const [savedPool, savedPrice] = BAND_ECONOMY_SNAPSHOT[key];
+      const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
+      const price = Number(TIER_EGG_META[key] && TIER_EGG_META[key].price);
+      bandPools.push(`${key} ${pool.length}/${savedPool}`);
+      if (price !== savedPrice) bandDrift.push(`${key}: ${savedPrice} -> ${price}`);
+    });
+    add('every band still charges its shipped price',
+      bandDrift.length === 0,
+      bandDrift.length ? bandDrift.join(', ') : `${Object.keys(BAND_ECONOMY_SNAPSHOT).length} prices unchanged · pools ${bandPools.join(' ')}`);
 
     const cueKeys = Object.keys(SUMMON_CUE_SPECS || {});
     const missingCues = order.filter((tier) => !SUMMON_CUE_SPECS || !SUMMON_CUE_SPECS[tier]);

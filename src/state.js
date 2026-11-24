@@ -3895,7 +3895,13 @@ const Actions = {
       toast(`No species owns ${meta.name.replace(' Tier Egg', '')} rank yet.`, '🥚');
       return { ok: false, reason: 'empty' };
     }
-    const element = pick(pool);
+    /* The band is a collection, so the egg fills it: a species the player
+       does not own yet is drawn first and duplicates only start once the
+       band is complete. Without this the last Ultra is 1-in-4 but the last
+       Secret is 1-in-3,763 no matter how many you already have. */
+    const owned = new Set(state.sprites.map((sprite) => sprite.element).filter(Boolean));
+    const fresh = pool.filter((key) => !owned.has(key));
+    const element = pick(fresh.length ? fresh : pool);
     const boost = Math.max(0, target - RARITY_TIER_ORDER.indexOf(typeEggRarity(element)));
     addCoinsRaw(-meta.price);
     const egg = rollEgg('wild', {

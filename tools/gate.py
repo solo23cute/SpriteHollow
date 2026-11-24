@@ -82,10 +82,14 @@ REQUIRED_CHECKS = {
         "a band no species owns returns empty and charges nothing",
         "the Celestial and Eternal cards offer the apex route instead of sitting disabled",
         "both sold-out bands redirect to apex-priced species eggs",
+        "a band egg fills the band before repeating",
+        "the band card reports how much of the band is still unowned",
     ],
     "rarity_tier_coverage": [
         "every boosted rank still matches the saved ladder snapshot",
         "inserting a tier leaves every boosted rank on the same tier",
+        "every spec rank is unique, step-aligned and increasing",
+        "every band still charges its shipped price",
     ],
 }
 
