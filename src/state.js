@@ -313,7 +313,7 @@ function freshState() {
     care: { tokens: 0, gifts: 0 },
     /* Puffle Hotel care moments fill their own counter, so spa visits earn
        hotel treats and meals without changing the Care Bear package track. */
-    hotel: { careTokens: 0, careGifts: 0, lastStay: null },
+    hotel: { careTokens: 0, careGifts: 0, lastStay: null, guests: [] },
     /* The Daily Wheel: today's free spin and paid allowance, plus lifetime
        winnings. Reset hands over a new wheel; the coins stay banked. */
     wheel: { day: null, free: false, paid: 0, won: 0, lifetime: 0 },
@@ -974,6 +974,10 @@ function hydrateSave(parsed) {
       careTokens: Math.max(0, Number(savedHotel.careTokens) || 0),
       careGifts: Math.max(0, Number(savedHotel.careGifts) || 0),
       lastStay: typeof savedHotel.lastStay === 'string' ? savedHotel.lastStay : null,
+      guests: (Array.isArray(savedHotel.guests) ? savedHotel.guests : [])
+        .filter((entry) => entry && typeof entry.id === 'string')
+        .slice(0, 6)
+        .map((entry) => ({ id: entry.id, since: Number(entry.since) || 0, room: Math.max(0, Math.floor(Number(entry.room) || 0)) })),
     };
     merged.journal = (Array.isArray(parsed.journal) ? parsed.journal : [])
       .filter((e) => e && e.text)
@@ -1415,6 +1419,39 @@ function grantHotelCareItemRaw(kind = 'any') {
   addFoodRaw(foodKey, 1);
   return foodKey;
 }
+
+/* ---------------- hotel stays ----------------
+   A stay is a room assignment, not a spa visit: the guest is checked in until
+   the keeper checks them out, and the simulation feeds, rests and washes them
+   while the badge is up. The floor is capped so the lobby stays believable. */
+const HOTEL_ROOM_COUNT = 6;
+const HOTEL_STAY_COINS = 30;
+
+function hotelGuests() {
+  if (!state.hotel || typeof state.hotel !== 'object') state.hotel = { careTokens: 0, careGifts: 0, lastStay: null, guests: [] };
+  if (!Array.isArray(state.hotel.guests)) state.hotel.guests = [];
+  const seen = new Set();
+  state.hotel.guests = state.hotel.guests.filter((entry) => {
+    if (!entry || typeof entry.id !== 'string' || seen.has(entry.id)) return false;
+    const s = findSprite(entry.id);
+    if (!s || s.stage === 'egg' || s.retired) return false;
+    seen.add(entry.id);
+    return true;
+  });
+  return state.hotel.guests;
+}
+
+function isHotelGuest(sprite) {
+  if (!sprite || !sprite.id) return false;
+  return hotelGuests().some((entry) => entry.id === sprite.id);
+}
+
+function hotelFreeRoom() {
+  const taken = new Set(hotelGuests().map((entry) => entry.room));
+  for (let room = 1; room <= HOTEL_ROOM_COUNT; room += 1) if (!taken.has(room)) return room;
+  return 0;
+}
+
 function eggs() {
   return state.sprites.filter((s) => s.stage === 'egg');
 }
@@ -3278,20 +3315,119 @@ const Actions = {
     return { ok: true, service, coins: service.price, hygiene: { ...hyg }, careGift };
   },
 
+  /* Room service takes anything the kitchen can send up, not only the hotel's
+     own menu. A stocked dish costs the tray fee; an unstocked one is bought in
+     at shelf price first, and a refused feed refunds both. */
   orderHotelFood(id, foodKey) {
     const s = findSprite(id);
-    const food = FOODS[foodKey];
-    if (!s || s.stage === 'egg' || !food || food.cat !== 'hotel') return { ok: false, reason: 'missing' };
-    if (state.coins < food.price) return { ok: false, reason: 'coins', need: food.price - state.coins };
-    if (food.hunger > 0 && s.needs.hunger >= 97) return { ok: false, reason: 'full' };
+    const entry = typeof hotelMenuEntry === 'function' ? hotelMenuEntry(foodKey) : null;
+    if (!s || s.stage === 'egg' || !entry) return { ok: false, reason: 'missing' };
+    const price = hotelServePrice(foodKey);
+    if (!Number.isFinite(price) || price <= 0) return { ok: false, reason: 'missing' };
+    const item = entry.item;
+    if (state.coins < price) return { ok: false, reason: 'coins', need: price - state.coins };
+    if (item.hunger > 0 && s.needs.hunger >= 97) return { ok: false, reason: 'full' };
     if (s.asleep) { s.asleep = false; s.sleepUntil = 0; }
-    addCoinsRaw(-food.price);
-    addFoodRaw(foodKey, 1);
-    const fed = this.feedStock(id, foodKey);
-    if (!fed?.ok) return { ok: false, reason: fed?.reason || 'feed', refund: food.price };
+    const stocked = entry.kind === 'snack' ? snackCount(foodKey) > 0 : foodCount(foodKey) > 0;
+    addCoinsRaw(-price);
+    if (!stocked) {
+      if (entry.kind === 'snack') addSnackRaw(foodKey, 1);
+      else addFoodRaw(foodKey, 1);
+    }
+    const fed = entry.kind === 'snack' ? this.feedSnack(id, foodKey) : this.feedStock(id, foodKey);
+    if (!fed?.ok) {
+      addCoinsRaw(price);
+      if (!stocked) {
+        if (entry.kind === 'snack') addSnackRaw(foodKey, -1);
+        else addFoodRaw(foodKey, -1);
+      }
+      return { ok: false, reason: fed?.reason || 'feed', refund: price };
+    }
     const careGift = grantHotelCareBonusRaw(s);
-    commit('hotelOrder', { spriteId: id, foodKey, careGift: !!careGift });
-    return { ok: true, food, fed, careGift };
+    commit('hotelOrder', { spriteId: id, foodKey, kind: entry.kind, course: entry.course, price, careGift: !!careGift });
+    return { ok: true, food: item, entry, entryKey: foodKey, price, fromPantry: stocked, fed, careGift };
+  },
+
+  checkInHotel(id) {
+    const s = findSprite(id);
+    if (!s || s.stage === 'egg' || s.retired) return { ok: false, reason: 'missing' };
+    if (isHotelGuest(s)) return { ok: false, reason: 'staying' };
+    const room = hotelFreeRoom();
+    if (!room) return { ok: false, reason: 'full' };
+    if (state.coins < HOTEL_STAY_COINS) return { ok: false, reason: 'coins', need: HOTEL_STAY_COINS - state.coins };
+    addCoinsRaw(-HOTEL_STAY_COINS);
+    s.asleep = false;
+    s.sleepUntil = 0;
+    s.needs.hunger = 100;
+    s.needs.energy = 100;
+    s.needs.joy = 100;
+    s.needs.clean = 100;
+    const hyg = hygieneOf(s);
+    hyg.hair = 100;
+    hyg.teeth = 100;
+    hyg.breath = 100;
+    addBondRaw(s, 4);
+    addXpRaw(s, 12);
+    hotelGuests().push({ id: s.id, since: Date.now(), room });
+    state.hotel.lastStay = new Date().toISOString();
+    const meal = grantHotelCareItemRaw('meal');
+    state.stats.hotelStays = (Number(state.stats.hotelStays) || 0) + 1;
+    commit('hotelCheckIn', { spriteId: id, room, meal });
+    toast(`🏨 ${displayName(s)} checks into room ${String(room).padStart(2, '0')}. Every need seen to.`, '🏨');
+    return { ok: true, room, meal, coins: HOTEL_STAY_COINS };
+  },
+
+  checkOutHotel(id) {
+    const s = findSprite(id);
+    if (!s) return { ok: false, reason: 'missing' };
+    const guests = hotelGuests();
+    const entry = guests.find((row) => row.id === id);
+    if (!entry) return { ok: false, reason: 'not-staying' };
+    state.hotel.guests = guests.filter((row) => row.id !== id);
+    s.needs.hunger = 100;
+    s.needs.energy = 100;
+    s.needs.joy = 100;
+    s.needs.clean = 100;
+    const hyg = hygieneOf(s);
+    hyg.hair = 100;
+    hyg.teeth = 100;
+    hyg.breath = 100;
+    addBondRaw(s, 3);
+    addXpRaw(s, 10);
+    const minutes = Math.max(1, Math.round((Date.now() - (Number(entry.since) || Date.now())) / 60000));
+    state.stats.hotelCheckOuts = (Number(state.stats.hotelCheckOuts) || 0) + 1;
+    commit('hotelCheckOut', { spriteId: id, room: entry.room, minutes });
+    toast(`🏨 ${displayName(s)} checks out of room ${String(entry.room).padStart(2, '0')} — rested, fed and gleaming.`, '🏨');
+    return { ok: true, room: entry.room, minutes };
+  },
+
+  /* The hotel service mini-game pays the run in coins, XP and bond, and the
+     dishes actually carried to the tables come home as pantry stock. */
+  finishHotelService({ score = 0, served = 0, perfect = 0, dishes = [] } = {}) {
+    const s = activeSprite();
+    if (!s || s.stage === 'egg') return { ok: false, reason: 'sprite' };
+    const points = Math.max(0, Math.floor(Number(score) || 0));
+    const plates = Math.max(0, Math.floor(Number(served) || 0));
+    const keys = [...new Set(Array.isArray(dishes) ? dishes : [])]
+      .filter((key) => (typeof FOODS !== 'undefined' && FOODS[key]) || (typeof SNACKS !== 'undefined' && SNACKS[key]))
+      .slice(0, 4);
+    const coins = Math.min(200, 24 + points * 3 + plates * 2);
+    const xp = 22 + Math.min(96, points * 3);
+    const bond = 5 + Math.min(8, Math.floor(plates / 2));
+    keys.forEach((key) => {
+      if (FOODS[key]) addFoodRaw(key, 1);
+      else addSnackRaw(key, 1);
+    });
+    addCoinsRaw(coins);
+    addXpRaw(s, xp);
+    addBondRaw(s, bond);
+    state.stats.games = (Number(state.stats.games) || 0) + 1;
+    state.stats.hotelPlatesServed = (Number(state.stats.hotelPlatesServed) || 0) + plates;
+    bump('games');
+    const careGift = grantHotelCareBonusRaw(s);
+    Sfx.win();
+    commit('hotelServiceGame', { spriteId: s.id, score: points, plates, foodKeys: keys, careGift: !!careGift });
+    return { ok: true, coins, xp, bond, foodKeys: keys, plates, careGift };
   },
 
   finishGroomGame({ score = 0, hair = 0, teeth = 0, perfect = 0 } = {}) {
@@ -6026,6 +6162,20 @@ function tick(force = false) {
   state.sprites.forEach((s) => {
     if (s.stage === 'egg' || s.retired) return;
     const hyg = hygieneOf(s);
+    /* A checked-in guest is being looked after on site: the hotel feeds, rests,
+       washes and entertains them instead of letting the bars drain. */
+    if (typeof isHotelGuest === 'function' && isHotelGuest(s)) {
+      s.needs.hunger = clamp(s.needs.hunger + 1.6 * min);
+      s.needs.energy = clamp(s.needs.energy + 1.4 * min);
+      s.needs.joy = clamp(s.needs.joy + 1.1 * min);
+      s.needs.clean = clamp(s.needs.clean + 0.9 * min);
+      hyg.hair = clamp(hyg.hair + 0.14 * min);
+      hyg.teeth = clamp(hyg.teeth + 0.1 * min);
+      hyg.breath = clamp(hyg.breath + 0.12 * min);
+      s.bond = clamp(s.bond + 0.05 * min);
+      changed = true;
+      return;
+    }
     if (s.atHome) {
       /* A sprite sent home grazes, relaxes, recovers every need, sleeps long,
          and tucks a few coins away while the keeper is busy. */

@@ -8974,3 +8974,18 @@ html.reduce-motion .med-marker { animation-duration: 2.8s; }
   .hsb-copy b { font-size: 13px; }
   .hsb-copy small { font-size: 8px; }
 }
+
+/* Puffle Hotel: in-residence desk and room-service courses. */
+.hotel-stay-card { display: grid; gap: 8px; }
+.hotel-stay-row { display: flex; gap: 9px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .08); }
+.hotel-stay-row:first-of-type { border-top: 0; }
+.hotel-stay-art { width: 52px; flex: none; }
+.hotel-stay-art svg { width: 52px; height: 52px; }
+.hotel-stay-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.hotel-stay-copy small { font-size: 9.5px; color: var(--muted); }
+.hotel-stay-needs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; margin-top: 3px; }
+.hotel-stay-needs .hotel-stat { font-size: 9px; }
+.hotel-course-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+.hotel-course-tabs::-webkit-scrollbar { display: none; }
+.hotel-course-tab { flex: none; padding: 7px 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); color: var(--muted); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+.hotel-course-tab.on { color: #111; background: linear-gradient(135deg, #ffd166, #ffb347); border-color: transparent; }

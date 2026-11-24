@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Puffle Hotel room service regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'puffle hotel room service regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof hotelMenuEntry === "function" && typeof hotelCourseKeys === "function" && typeof Actions !== "undefined" && typeof tick === "function"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 900,
+        sprites: [
+          {
+            id: 'hotel-guest', name: 'Mallow', element: 'sp_mossmallow', breed: 'puff',
+            stage: 'baby', level: 4, xp: 0, bond: 30,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 70 },
+            hygiene: { hair: 60, teeth: 60, breath: 60 },
+            hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+          },
+          {
+            id: 'hotel-other', name: 'Pip', element: 'sp_honeybell', breed: 'puff',
+            stage: 'baby', level: 2, xp: 0, bond: 10,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 70 },
+            hatch: 100, born: Date.now(), personality: 'goofy',
+          },
+        ],
+        activeId: 'hotel-guest',
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'hotel-service.test.js',
+      run: 'runHotelServiceTest',
+    });
+  </script>
+</body>
+</html>

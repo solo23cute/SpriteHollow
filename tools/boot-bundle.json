@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-24T12:48:55.057974+00:00",
+  "generated_at": "2026-11-24T12:57:00.152981+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4535959,
-      "sha256": "1d199bf4af296d938a56de74c8a58493480b74ed9bab560e1e9fdd50edbf0c92",
-      "version": "1d199bf4af"
+      "bytes": 4552303,
+      "sha256": "f5b9efa1f790ff4a1e0321b412e73e50155375ce8c3e9b87aec96e545486c53d",
+      "version": "f5b9efa1f7"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1060,7 +1060,7 @@
     "src/data-arcade-hits.js?v=1": "3129d3580fd32d279818301df5d81157b0ba1779ffefcc11efe3087aff289af5",
     "src/data-tribrids.js?v=1": "7947c6b20976a4a918867b138349cd9eb77cd7904a83a55a9372316a5f4afb16",
     "src/data-candy.js": "58fbf79fe8fadc8e2e528865a03d11ee2206f40af5ba0877706502e1c14d7b6d",
-    "src/data-cafe.js?v=4": "3ef0445900527ca7dfe2ce50c88db3c7e2cb1bfb59b53648f0691d9504bf3048",
+    "src/data-cafe.js?v=4": "f3a13087c3e3c6abcdc3ffb83fc19fdf72e838a101c443cf69af1a7f14340ce7",
     "src/data-holidays.js?v=70": "0001f1c6406b3898a9ac0f2da675ce9bcf87d9e752c8f2647ec26f165310b9b7",
     "src/data-fortnite.js": "6fb9bdceb9646608c1a04d5ab3be78845d58f183efa6c48a0cca8b6d68f3de90",
     "src/data-fortnite-legacy.js?v=69": "5767b46d10a8a1064f38ba414db2e28b2aac7365585280284c135ceb20b5894f",
@@ -1191,7 +1191,7 @@
     "src/family-completion.js?v=1": "50a71d9ab6626925ac874e711eb9e951d118c0a180232bf62447792a101c045a",
     "src/sickness-data.js?v=1": "f9270a5d4d02faa220216fc569589d9824493a609bfcdd274b08c8c63a44c319",
     "src/game-scores.js?v=1": "e65c669189f79636fb223ea15ac82a2882fb0ce751e2f50e353dda0cbab589d6",
-    "src/state.js?v=4.11.39": "2cbf279461220f9e6a34564dfa51d2b3b63dbe4ad751566c8c21ccc4f2ca59b7",
+    "src/state.js?v=4.11.39": "3a1d076f5e7b5fbe050c5f312fb4222d303d8b0e2c8b5878d8f0b22a78a985c5",
     "src/sickness.js?v=1": "ef2c0a1c51c6d2474495a33dfb82f18ba7e017f0cb204c7ae1cfaf0aa79ba726",
     "src/save-code.js?v=4.9.16": "b8b2d9a8e89eea39dd2cba6049e4eda0670cc667542b532f7e993b3ea5e2ef67",
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
@@ -1202,7 +1202,7 @@
     "src/voice.js?v=4.9.3": "ce9cbb65c9df4374008044e8b93646a231f6af5fce6c7c73cdbf0307f74b2f56",
     "src/chat.js?v=4.9.3": "134c652052d216026696ed2eb48c775924316fe700ef3e28c8d8e22836eaee7f",
     "src/stories.js?v=1": "b17e4403efdd136e8f46fae9b1d0abc81a6e5b4805b466c773579a8bcb680137",
-    "src/games.js?v=4.9.70": "4a45ed98ab4d6092ea683abbabe67c3eb49339bcdccf88e156ed23f26952e809",
+    "src/games.js?v=4.9.70": "70fdb6e7a440e00ba7561ad09bd1e76b7c0b5f1748ad24a9e8e131fde0e121b7",
     "src/games-temple.js?v=1": "b2fab0514908b6f7d2140a584e0d5ceac2a69e040c1189b8352b47412c7c0fbd",
     "src/games-world.js?v=1": "5f64d69d63fb5ef51600b90707cff5a1df299094d7e787b8a4c2444211356a34",
     "src/games-extra.js": "3f38258bb6ae8cdf99a069c561287771d1a9e7ca8963c7261f71b19d59e68d8a",
@@ -1222,7 +1222,7 @@
     "src/games-nest.js?v=4.9.36": "1a52b8523402ca510450fde6b8cf20a0a73cafb8f0e87ebaa9facc307d97b1e5",
     "src/games-more-pets.js?v=81": "c6e78fd0d1cb340c96e48d563c4fd35a7fbe683ec687bca5d34fffa334bd7683",
     "src/games-new-wave.js?v=1": "37fa2dd0d14030e73eab2cbe967235c6147a02e0239c1d8674139133c285e8b4",
-    "src/games-kitchen.js?v=1": "f7fa6408cd7b17d3bbe353ed593e1fb8208855d77f55485b43a222edcf23a9dd",
+    "src/games-kitchen.js?v=1": "6663406eb8b9e624e769c66695ef0d5a0e9e68c26970f583e5536b6a358b4194",
     "src/games-smoothie-smash.js?v=1": "062c8d56e8b3ab043b4b4fab521f2d98de08a096196fe7eec7805048d451e5bd",
     "src/games-classic-wave.js?v=3": "a02f71317dc5214f1825f3376beeecaea2f0106de415610e5d685c2da21e11a9",
     "src/games-club-wave.js?v=3": "fe21eed1269bad080d8115c676f58428c0712456c81fe8309ceeb82e97e58058",
@@ -1236,7 +1236,7 @@
     "src/games-sim-music.js?v=81": "8175e9571c06900d981f63c307c785a0b00fcc5b4a81a680c3f2995786e51895",
     "src/screens/world-evolution.js?v=84": "b48ba64ae5f377e4eb95605b89cbb788b4a236b03ea492d49758c996a3ebe1f1",
     "src/screens/bonds.js?v=75": "b74aaa2fc400360f2002a912f3a850771816b65e0539d39a4f52f7b85e75e268",
-    "src/screens/hollow.js?v=4.9.60": "691664f571b59c7c50258ccac0d27c75c1570ffaee6155e6007e3f879f4442ae",
+    "src/screens/hollow.js?v=4.9.60": "89aab4624abe253b14c7988b36d70c0a43bd521d9365d6b9a1056f3ff65b6875",
     "src/screens/sickbay.js?v=1": "4a77fc1bab57fa6104ca5664852b4e4267bda7cdc00c69ff012c2da34c36590f",
     "src/data-ability-paths.js?v=2": "94340457c995b44659ca82e37e45daed0b9e3155b8651acbe9e0945902f6bd57",
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",

@@ -1351,6 +1351,7 @@ function openGame(kind) {
   else if (typeof CLASSIC_GAME_KEYS !== 'undefined' && CLASSIC_GAME_KEYS.includes(kind)) openClassicGame(kind);
   else if (typeof CASH_GAME_KEYS !== 'undefined' && CASH_GAME_KEYS.includes(kind)) openCashGame(kind);
   else if (kind === 'kitchen') openKitchenGame();
+  else if (kind === 'hotelrush') openHotelServiceGame();
   else if (kind === 'smoothie') openSmoothieGame();
   else if (kind === 'musicjam') openMusicJamGame();
   else if (kind === 'eggarcade') openEggArcadeGame();

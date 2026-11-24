@@ -102,6 +102,13 @@ REQUIRED_CHECKS = {
     "puffle_comforts": [
         "a family that names a favourite toy always brings it",
     ],
+    "hotel_service": [
+        "room service spans every course the Hollow cooks",
+        "a stocked dish only pays the tray fee",
+        "a guest checks in with every need met",
+        "a checked-in guest is fed and rested by the floor",
+        "the service game pays the plates it carried",
+    ],
     "cp_puffle_evolution": [
         "the early years run baby, toddler, child, juvenile and teen",
     ],

@@ -1,0 +1,164 @@
+/* Puffle Hotel room service and stays.
+
+   The hotel serves every course the Hollow cooks, not only its own menu; a
+   guest can check in and have every need met on site; and the service game
+   pays the plates it actually carried. Runs inside the real game frame against
+   the seeded save. */
+
+async function runHotelServiceTest() {
+  const checks = [];
+  const add = (name, ok, detail = '') => checks.push({ name, ok: !!ok, detail: String(detail || '') });
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const coinCount = () => Math.round(Number(state.coins) || 0);
+
+  try {
+    const grown = state.sprites.filter((s) => s.stage !== 'egg');
+    const first = grown[0];
+    state.activeId = first.id;
+
+    /* Every course has dishes, and every dish on every course resolves. */
+    const courses = typeof HOTEL_COURSES !== 'undefined' ? HOTEL_COURSES : [];
+    const courseCounts = courses.map((course) => ({ key: course.key, keys: hotelCourseKeys(course.key) }));
+    const badCourses = courseCounts.filter((row) => !row.keys.length || row.keys.some((key) => !hotelMenuEntry(key)));
+    add('room service spans every course the Hollow cooks',
+      courses.length >= 8 && badCourses.length === 0,
+      courseCounts.map((row) => `${row.key} ${row.keys.length}`).join(' · '));
+
+    const all = courses.flatMap((course) => hotelCourseKeys(course.key));
+    const cats = new Set(all.map((key) => (FOODS[key] ? FOODS[key].cat : 'snack')));
+    add('the menu carries meals, snacks, cafe food and specialist dishes',
+      all.length > 300 && ['hotel', 'cafe', 'cp', 'snack', 'dessert', 'space'].every((cat) => cats.has(cat)),
+      `${all.length} dishes · ${[...cats].sort().join(' ')}`);
+    /* A rebirth feast rewrites the sprite itself, so the kitchen cannot send it. */
+    add('a rebirth feast is not room service',
+      hotelMenuEntry('rebirthmeal') === null && all.indexOf('rebirthmeal') < 0);
+
+    /* A cafe meal ordered in is bought at shelf price plus the tray fee. */
+    const cafeKey = Object.keys(FOODS).find((key) => FOODS[key].cat === 'cafe'
+      && hotelMenuEntry(key) && FOODS[key].hunger > 0 && foodCount(key) === 0);
+    const cafe = FOODS[cafeKey];
+    first.needs.hunger = 40;
+    const cafeBefore = coinCount();
+    const cafeOrder = Actions.orderHotelFood(first.id, cafeKey);
+    add('a cafe meal can be ordered into a room',
+      cafeOrder.ok === true && coinCount() === cafeBefore - (cafe.price + 4)
+        && first.needs.hunger > 40 && foodCount(cafeKey) === 0,
+      cafeOrder.ok
+        ? `${cafe.name} · ${cafeBefore} -> ${coinCount()} coins · hunger 40 -> ${Math.round(first.needs.hunger)}`
+        : cafeOrder.reason);
+
+    /* A dish already in the pantry is only carried up. */
+    addFoodRaw(cafeKey, 1);
+    first.needs.hunger = 30;
+    const stockedBefore = coinCount();
+    const stockedOrder = Actions.orderHotelFood(first.id, cafeKey);
+    add('a stocked dish only pays the tray fee',
+      stockedOrder.ok === true && stockedOrder.fromPantry === true && stockedOrder.price === 4
+        && coinCount() === stockedBefore - 4 && foodCount(cafeKey) === 0,
+      stockedOrder.ok ? `${stockedOrder.price} coins · pantry emptied` : stockedOrder.reason);
+
+    /* Snacks come up from the snack shelf as well. */
+    const snackKey = SNACK_KEYS.find((key) => !FOODS[key] && SNACKS[key].hunger > 0 && hotelMenuEntry(key));
+    first.needs.hunger = 20;
+    const snackBefore = coinCount();
+    const snackOrder = Actions.orderHotelFood(first.id, snackKey);
+    const snackGift = snackOrder.careGift ? snackOrder.careGift.coins : 0;
+    add('a snack can be sent up as well',
+      snackOrder.ok === true && snackOrder.entry.kind === 'snack'
+        && first.needs.hunger > 20
+        && snackOrder.price === hotelMenuEntry(snackKey).price + 4
+        && coinCount() === snackBefore - snackOrder.price + snackGift,
+      snackOrder.ok
+        ? `${SNACKS[snackKey].name} · ${snackOrder.price} coins · ${snackBefore} -> ${coinCount()}`
+        : snackOrder.reason);
+
+    /* A full guest refuses the plate without being charged. */
+    first.needs.hunger = 100;
+    const fullBefore = coinCount();
+    const fullOrder = Actions.orderHotelFood(first.id, cafeKey);
+    add('a full guest refuses room service without charge',
+      fullOrder.ok === false && fullOrder.reason === 'full' && coinCount() === fullBefore,
+      `${fullOrder.reason || 'served'} · coins ${fullBefore} -> ${coinCount()}`);
+
+    /* Checking in takes a room and meets every bar on the spot. The guest is
+       parked at a level where the check-in XP cannot level them, so the coin
+       delta is the stay price and nothing else. */
+    first.level = 30;
+    first.xp = 0;
+    first.needs.hunger = 22;
+    first.needs.energy = 18;
+    first.needs.joy = 25;
+    first.needs.clean = 12;
+    const hyg = hygieneOf(first);
+    hyg.hair = 30;
+    hyg.teeth = 25;
+    hyg.breath = 20;
+    const stayBefore = coinCount();
+    const checkIn = Actions.checkInHotel(first.id);
+    add('a guest checks in with every need met',
+      checkIn.ok === true && checkIn.room === 1 && isHotelGuest(first)
+        && first.needs.hunger === 100 && first.needs.energy === 100
+        && first.needs.joy === 100 && first.needs.clean === 100
+        && hygieneOf(first).teeth === 100 && coinCount() === stayBefore - 30,
+      checkIn.ok
+        ? `room ${checkIn.room} · ${stayBefore} -> ${coinCount()} coins · meal ${checkIn.meal || 'none'}`
+        : checkIn.reason);
+
+    /* While the room is theirs the floor feeds and rests them, so the bars rise
+       instead of draining even outside the Hollow. */
+    first.needs.hunger = 40;
+    first.needs.joy = 40;
+    state.lastTick = Date.now() - 60000;
+    tick(true);
+    add('a checked-in guest is fed and rested by the floor',
+      first.needs.hunger > 40 && first.needs.joy > 40,
+      `hunger 40 -> ${Math.round(first.needs.hunger)} · joy 40 -> ${Math.round(first.needs.joy)}`);
+
+    /* Check-out hands the guest back, still looked after, and frees the room. */
+    const checkOut = Actions.checkOutHotel(first.id);
+    add('check-out hands the guest back and frees the room',
+      checkOut.ok === true && checkOut.room === 1 && !isHotelGuest(first)
+        && first.needs.hunger === 100 && first.needs.joy === 100 && hotelGuests().length === 0,
+      checkOut.ok ? `room ${checkOut.room} · ${checkOut.minutes} min` : checkOut.reason);
+
+    /* The service mini-game pays the plates that were carried, and the dishes
+       it served come home as pantry stock. */
+    const tray = all.slice(0, 2);
+    const tokenBefore = Math.max(0, Number(state.hotel.careTokens) || 0);
+    const gameBefore = coinCount();
+    const game = Actions.finishHotelService({ score: 40, served: 4, perfect: 3, dishes: tray });
+    add('the service game pays the plates it carried',
+      game.ok === true && game.plates === 4 && game.coins > 0
+        && coinCount() >= gameBefore + game.coins
+        && game.foodKeys.length === tray.length
+        && tray.every((key) => (FOODS[key] ? foodCount(key) : snackCount(key)) > 0)
+        && (Number(state.hotel.careTokens) || 0) > tokenBefore,
+      game.ok ? `${game.plates} plates · +${game.coins} coins · ${game.foodKeys.join(' ')}` : game.reason);
+
+    /* The screen itself: a tab per course that swaps the list, the rush banner
+       and the stay desk. Rendered into a detached host so the check reads the
+       screen function rather than the shell's mount timing. */
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    if (typeof hotelScreen === 'function') hotelScreen(host);
+    await sleep(80);
+    const tabs = [...host.querySelectorAll('[data-hotel-course]')];
+    const list = host.querySelector('[data-hotel-menu-list]');
+    const firstCount = list ? list.querySelectorAll('[data-hotel-order]').length : 0;
+    if (tabs[2]) tabs[2].click();
+    await sleep(90);
+    const secondCount = list ? list.querySelectorAll('[data-hotel-order]').length : 0;
+    add('the hotel screen shows a course tab for every menu and swaps lists',
+      tabs.length === courses.length && firstCount > 0 && secondCount > 0,
+      `${tabs.length} tabs · ${firstCount} then ${secondCount} dishes`);
+    add('the hotel screen offers room service rush and the stay desk',
+      !!host.querySelector('[data-hotel-rush]')
+        && (!!host.querySelector('[data-hotel-checkin]') || !!host.querySelector('[data-hotel-checkout]')),
+      host.querySelector('[data-hotel-rush]') ? 'rush banner · stay desk' : 'missing');
+    host.remove();
+  } catch (err) {
+    add('hotel room service regression completed', false, err && err.stack ? err.stack : String(err));
+  }
+
+  return { pass: checks.length > 0 && checks.every((entry) => entry.ok), checks };
+}
