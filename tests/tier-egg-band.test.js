@@ -117,6 +117,70 @@ async function runTierEggBandTest() {
       windowOk && deepBands.length > 0 && unexpectedWindows.length === 0,
       `${windows.join(' · ')} · whole pool kept: ${wholeBands.join(' ') || 'none'}`);
 
+    /* A pin is the way out of the rotation: the chosen species is in today's
+       window, and it takes a slot rather than adding a 33rd, so the ceiling on
+       a named species does not move. */
+    const pinNotes = [];
+    const costNotes = [];
+    const pinTargets = {};
+    let pinOk = deepBands.length > 0;
+    let ceilingOk = deepBands.length > 0;
+    deepBands.forEach((band) => {
+      const pool = tierEggBandPool(band);
+      const price = Number(TIER_EGG_META[band].price);
+      const plain = tierEggFeaturedPool(band, new Date(), null);
+      const nameOf = (key) => (ELEMENTS[key] && ELEMENTS[key].name) || key;
+      const outsider = pool.find((key) => !plain.includes(key));
+      if (!outsider) {
+        pinOk = false;
+        pinNotes.push(`${band}: the window already covers the band`);
+        return;
+      }
+      pinTargets[band] = outsider;
+      const pinned = tierEggFeaturedPool(band, new Date(), outsider);
+      const added = pinned.filter((key) => !plain.includes(key));
+      const dropped = plain.filter((key) => !pinned.includes(key));
+      const cost = price * pinned.length;
+      pinOk = pinOk
+        && pinned.length === plain.length
+        && pinned.length === cap
+        && pinned.includes(outsider)
+        && added.length === 1
+        && dropped.length === 1
+        && pinned.every((key) => pool.includes(key));
+      ceilingOk = ceilingOk && cost <= budget;
+      pinNotes.push(`${band}: ${nameOf(outsider)} in ${pinned.length} slots`);
+      costNotes.push(`${band} ${cost.toLocaleString()}`);
+    });
+    check('a pinned species is in the window without widening it', pinOk, pinNotes.join(' · '));
+    check('a pinned window still keeps the named-species ceiling',
+      ceilingOk && costNotes.length === deepBands.length,
+      `ceiling ${budget.toLocaleString()} coins · ${costNotes.join(' · ')}`);
+
+    const secretOutsider = pinTargets.secret;
+    const commonSpecies = tierEggBandPool('common')[0];
+    const crossBandPin = Actions.pinBandSpecies('secret', commonSpecies);
+    const wholePool = Actions.pinBandSpecies('common', commonSpecies);
+    check('a pin is refused outside its band and on a whole-pool band',
+      !crossBandPin.ok && crossBandPin.reason === 'missing' && !wholePool.ok && wholePool.reason === 'not-windowed',
+      `${crossBandPin.reason || 'accepted'} / ${wholePool.reason || 'accepted'} · ${commonSpecies}`);
+
+    const pinnedSecret = secretOutsider ? Actions.pinBandSpecies('secret', secretOutsider) : { ok: false, reason: 'no outsider' };
+    const liveWindow = tierEggFeaturedPool('secret');
+    check('the shop window carries the pinned species',
+      !!secretOutsider && pinnedSecret.ok && liveWindow.includes(secretOutsider) && liveWindow.length === cap,
+      `${secretOutsider || 'none'} · ${liveWindow.length} slots`);
+    Actions.unpinBandSpecies('secret');
+
+    /* The pin is read at draw time, so a save that names a species outside the
+       band cannot smuggle it into the window or into a purchased egg. */
+    const savedPins = { ...(state.tierPins || {}) };
+    state.tierPins = { ...savedPins, secret: tierEggBandPool('common')[0] };
+    const staleDropped = bandPinFor('secret') === null
+      && !tierEggFeaturedPool('secret').includes(state.tierPins.secret);
+    state.tierPins = savedPins;
+    check('a stale pin falls out of its band', staleDropped, `bandPinFor(secret) = ${String(bandPinFor('secret'))}`);
+
     const refusals = [];
     let emptyOk = true;
     for (const band of ['celestial', 'eternal']) {
@@ -145,6 +209,26 @@ async function runTierEggBandTest() {
         && /featured today/i.test(textOf(secretCard))
         && !/featured/i.test(textOf(ultraCard)),
       `ultra "${textOf(ultraCard)}" · secret "${textOf(secretCard)}"`);
+
+    /* The pin has to be reachable from the shop itself, not only from a save.
+       Open the picker, take the first offer, and the Secret card must name it. */
+    const pinButton = document.querySelector('#nest-tier-pins [data-pin-open="secret"]');
+    pinButton?.click();
+    const pickRow = await waitFor(() => document.querySelector('[data-pin-list] [data-pin-pick]'), 'the pin picker');
+    const pickKey = pickRow.dataset.pinPick;
+    pickRow.click();
+    await waitFor(() => bandPinFor('secret') === pickKey, 'the pin to save');
+    const pinnedCard = await waitFor(() => document.querySelector('#nest-tier-shop [data-buy-tier="secret"]'), 'the repainted secret card');
+    const pinnedWindowNow = tierEggFeaturedPool('secret');
+    const pickName = (ELEMENTS[pickKey] && ELEMENTS[pickKey].name) || pickKey;
+    check('a pinned secret is featured in the shop card',
+      bandPinFor('secret') === pickKey
+        && pinnedWindowNow.includes(pickKey)
+        && pinnedWindowNow.length === cap
+        && textOf(pinnedCard).includes(pickName)
+        && /📌/.test(textOf(pinnedCard)),
+      `${pickName} · ${pinnedWindowNow.length} slots · "${textOf(pinnedCard)}"`);
+    Actions.unpinBandSpecies('secret');
 
     /* A sold-out card must not be a dead end: Celestial and Eternal species are
        still sold one at a time at apex prices, so each card opens that shelf. */

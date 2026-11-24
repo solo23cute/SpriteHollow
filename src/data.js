@@ -3515,7 +3515,13 @@ const TIER_BAND_FEATURED = 32;
 /* The most a named species may cost in band eggs. Bands under it sell their
    whole pool; deeper ones sell a window. */
 const TIER_BAND_NAMED_BUDGET = 120000;
-function tierEggFeaturedPool(tierKey, date = new Date()) {
+/* `pinned` is the species the player asked to see. It takes one of the window's
+   slots instead of adding one, so pinning never widens the window and never
+   moves the ceiling on what a named species costs. The pin is read through
+   bandPinFor when the save has one, and dropped when it is no longer a member
+   of the band, so a stale pin cannot sell a species the band does not own. */
+function tierEggFeaturedPool(tierKey, date = new Date(),
+  pinned = (typeof bandPinFor === 'function' ? bandPinFor(tierKey) : null)) {
   const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(tierKey) : [];
   const price = Number(typeof TIER_EGG_META !== 'undefined' && TIER_EGG_META[tierKey]
     ? TIER_EGG_META[tierKey].price : 0);
@@ -3527,7 +3533,10 @@ function tierEggFeaturedPool(tierKey, date = new Date()) {
     const j = Math.floor(rnd() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
-  return order.slice(0, TIER_BAND_FEATURED);
+  const window = order.slice(0, TIER_BAND_FEATURED);
+  const pin = pinned && pool.includes(pinned) && !window.includes(pinned) ? pinned : null;
+  if (!pin) return window;
+  return [pin, ...order.filter((key) => key !== pin).slice(0, TIER_BAND_FEATURED - 1)];
 }
 
 

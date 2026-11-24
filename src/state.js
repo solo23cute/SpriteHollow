@@ -271,6 +271,8 @@ function freshState() {
     quiz: { date: null, readyAt: 0, doneDate: null },
     waveGames: {},
     favoriteGames: [],
+    /* One pinned species per band, used by the windowed tier bands. */
+    tierPins: {},
     arcade: { coins: 0, bonusClaims: 0, monthKey: null, monthCoins: 0, monthClaims: [] },
     checkin: {
       last: null, streak: 0,
@@ -795,6 +797,13 @@ function hydrateSave(parsed) {
           }])
       ),
     };
+    /* A pin is only a species id; bandPinFor decides at draw time whether it
+       still belongs to that band. */
+    merged.tierPins = {};
+    Object.entries(parsed.tierPins && typeof parsed.tierPins === 'object' ? parsed.tierPins : {}).forEach(([tierKey, speciesKey]) => {
+      if (!TIER_EGG_META[tierKey] || typeof speciesKey !== 'string' || !speciesKey) return;
+      merged.tierPins[tierKey] = speciesKey;
+    });
     merged.homes = {};
     Object.entries(parsed.homes && typeof parsed.homes === 'object' ? parsed.homes : {}).forEach(([spriteId, sceneKey]) => {
       if (SCENES[sceneKey]) merged.homes[spriteId] = sceneKey;
@@ -2144,6 +2153,15 @@ function ensureQuests() {
 function favoriteGames() {
   return (Array.isArray(state.favoriteGames) ? state.favoriteGames : [])
     .filter((kind) => typeof GAME_INFO === 'undefined' || GAME_INFO[kind]);
+}
+
+/* A pin is the species the player asked to see in a windowed band. It is read
+   at draw time and dropped the moment it stops being a member of that band, so
+   a stale save or a renamed species cannot pin something that is not on sale. */
+function bandPinFor(tierKey) {
+  const key = tierKey && state.tierPins ? state.tierPins[tierKey] : null;
+  if (!key || typeof tierEggBandPool !== 'function') return null;
+  return tierEggBandPool(tierKey).includes(key) ? key : null;
 }
 
 function isFavoriteGame(kind) {
@@ -3885,6 +3903,32 @@ const Actions = {
     state.sprites.push(egg);
     commit('buyEgg', { spriteId: egg.id });
     return { ok: true, egg, price: tier.price };
+  },
+
+  /* A windowed band can only sell 32 species a day, so the one you want could be
+     weeks away. Pinning takes one of those slots for it. The window keeps its
+     length, so the ceiling on a named species does not move — a pin buys a
+     guarantee, not a wider shop. */
+  pinBandSpecies(tierKey, speciesKey) {
+    const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(tierKey) : [];
+    if (!pool.length) return { ok: false, reason: 'empty' };
+    const windowed = typeof tierEggFeaturedPool === 'function'
+      && tierEggFeaturedPool(tierKey, new Date(), null).length < pool.length;
+    if (!windowed) return { ok: false, reason: 'not-windowed' };
+    if (!speciesKey || !pool.includes(speciesKey)) return { ok: false, reason: 'missing' };
+    if (bandPinFor(tierKey) === speciesKey) return { ok: true, already: true, tier: tierKey, species: speciesKey };
+    state.tierPins = { ...(state.tierPins || {}), [tierKey]: speciesKey };
+    commit('tierPins', { tier: tierKey, species: speciesKey });
+    return { ok: true, tier: tierKey, species: speciesKey };
+  },
+
+  unpinBandSpecies(tierKey) {
+    const pins = { ...(state.tierPins || {}) };
+    if (!pins[tierKey]) return { ok: true, already: true };
+    delete pins[tierKey];
+    state.tierPins = pins;
+    commit('tierPins', { tier: tierKey, species: null });
+    return { ok: true, tier: tierKey };
   },
 
   /* A band egg draws only from species that own that rank. Drawing from every

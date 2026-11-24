@@ -3010,6 +3010,14 @@ body.reduce-motion .scene-transition .st-motif { display: none; }
 .stage.event-starlight .event-wash { background: linear-gradient(180deg, rgba(143,182,255,.24), rgba(182,156,255,.18) 60%, transparent); }
 .stage.event-firstlight .event-wash { background: linear-gradient(180deg, rgba(255,209,102,.18), rgba(143,224,122,.22) 60%, rgba(143,224,122,.12)); }
 .event-chip { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+.tier-pin-panel:empty { display: none; }
+.tier-pin-row { display: flex; align-items: center; gap: 8px; padding: 7px 9px; margin: 4px 0; border-radius: 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: color-mix(in srgb, var(--gold) 7%, transparent); }
+.tier-pin-band { font-weight: 800; font-size: 12px; min-width: 84px; }
+.tier-pin-slot { flex: 1; min-width: 0; font-size: 12px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pin-list { max-height: min(52vh, 420px); overflow-y: auto; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.pin-species-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 9px 11px; border-radius: 11px; border: 1px solid var(--line, rgba(255,255,255,.1)); background: color-mix(in srgb, var(--gold) 5%, transparent); text-align: left; }
+.pin-species-row:active { transform: scale(.99); }
+.pin-species-name { font-weight: 700; font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .event-vigil-chip { border-color: color-mix(in srgb, var(--gold) 70%, transparent); background: color-mix(in srgb, var(--gold) 14%, transparent); font-weight: 800; }
 .event-vigil { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 10px 0 4px; }
 .event-vigil-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(320px, 78vw); }

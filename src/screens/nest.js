@@ -293,6 +293,7 @@ function nestScreen(root) {
     <div class="section-title" style="margin-top:14px"><h2>Tier eggs</h2><span>all ${RARITY_TIER_ORDER.length} tiers</span></div>
     <p class="tiny muted" style="margin:0 2px 8px">Every rank of the ladder, Common → Eternal. A tier egg hatches a random type raised to exactly that rank.</p>
     <div id="nest-tier-shop" class="tier-egg-grid"></div>
+    <div id="nest-tier-pins" class="tier-pin-panel" data-tier-pins></div>
     <div id="nest-eggs" style="margin-top:14px"></div>
     <div class="section-title"><h2>Merge sprites &amp; eggs</h2><span>genes, colors &amp; new breeds</span></div>
     <div id="nest-merge"></div>
@@ -892,7 +893,10 @@ function nestScreen(root) {
       const tier = TYPE_EGG_RARITIES[key];
       const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
       const soldOut = pool.length === 0;
-      const windowPool = typeof tierEggFeaturedPool === 'function' ? tierEggFeaturedPool(key) : pool;
+      const pinnedKey = typeof bandPinFor === 'function' ? bandPinFor(key) : null;
+      const windowPool = typeof tierEggFeaturedPool === 'function' ? tierEggFeaturedPool(key, new Date(), pinnedKey) : pool;
+      const pinnedLabel = pinnedKey && windowPool.length < pool.length && ELEMENTS[pinnedKey]
+        ? ` · 📌 ${esc(ELEMENTS[pinnedKey].name)}` : '';
       const rotating = windowPool.length < pool.length;
       const left = windowPool.reduce((count, member) => count + (owned.has(member) ? 0 : 1), 0);
       const apexRoute = soldOut && typeof RARITY_APEX_KEYS !== 'undefined' && RARITY_APEX_KEYS.includes(key);
@@ -900,7 +904,7 @@ function nestScreen(root) {
       const disabled = !apexRoute && state.coins < meta.price ? ' disabled' : '';
       const windowLabel = rotating ? 'Featured · ' : '';
       const label = apexRoute ? 'Apex eggs below ›' : soldOut ? 'No species yet'
-        : `${windowLabel}${meta.price.toLocaleString()} 🪙 · ${left ? `${left} of ${windowPool.length} ${rotating ? 'featured today' : 'still unowned'}` : `${rotating ? 'window complete' : 'band complete'} · dupes only`}`;
+        : `${windowLabel}${meta.price.toLocaleString()} 🪙 · ${left ? `${left} of ${windowPool.length} ${rotating ? 'featured today' : 'still unowned'}` : `${rotating ? 'window complete' : 'band complete'} · dupes only`}${pinnedLabel}`;
       const hint = apexRoute
         ? `No species owns ${tier.name} rank, but ${tier.name} eggs are sold per species at apex prices — tap to show them`
         : (soldOut ? `No species owns ${tier.name} rank yet` : `${tier.eggName || `${tier.name} egg`} — ${meta.desc} · any of ${pool.length} ${tier.name} species`);
@@ -923,6 +927,92 @@ function nestScreen(root) {
           `A ${name} tier egg joined the Nest!`,
         );
       });
+    });
+    paintTierPins();
+  }
+
+  /* A pinned species is in its band's window every day, so the one Secret you
+     want does not wait out a 118-day rotation. The window keeps its slots, so
+     the ceiling on a named species does not move. */
+  function paintTierPins() {
+    const box = root.querySelector('#nest-tier-pins');
+    if (!box) return;
+    const owned = new Set(state.sprites.map((sprite) => sprite.element).filter(Boolean));
+    const rows = RARITY_TIER_ORDER.map((key) => {
+      const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
+      if (pool.length <= 1) return '';
+      const plain = typeof tierEggFeaturedPool === 'function' ? tierEggFeaturedPool(key, new Date(), null) : pool;
+      if (plain.length >= pool.length) return '';
+      const pinned = typeof bandPinFor === 'function' ? bandPinFor(key) : null;
+      const pinName = pinned && ELEMENTS[pinned] ? ELEMENTS[pinned].name : '';
+      return `<div class="tier-pin-row" data-pin-band="${key}">
+        <span class="tier-pin-band">${esc(TYPE_EGG_RARITIES[key].name)}</span>
+        <span class="tier-pin-slot">${pinned ? `📌 ${esc(pinName)}${owned.has(pinned) ? ' · owned' : ''}` : 'No pin — the window rotates'}</span>
+        <button class="chip" type="button" data-pin-open="${key}">${pinned ? 'Change' : 'Pin'}</button>
+        ${pinned ? `<button class="chip" type="button" data-pin-clear="${key}">Clear</button>` : ''}
+      </div>`;
+    }).filter(Boolean).join('');
+    box.innerHTML = rows
+      ? `<div class="tiny muted" style="font-weight:800;letter-spacing:.08em;margin:12px 2px 6px">PIN A SPECIES</div>${rows}
+        <p class="tiny muted" style="margin:6px 2px 0;line-height:1.5">A pinned species takes one of its band's featured slots, so it is on sale every day and the named-egg price stays the same.</p>`
+      : '';
+    box.querySelectorAll('[data-pin-open]').forEach((button) => {
+      button.addEventListener('click', () => { Sfx.click(); openBandPinSheet(button.dataset.pinOpen); });
+    });
+    box.querySelectorAll('[data-pin-clear]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const tierKey = button.dataset.pinClear;
+        Actions.unpinBandSpecies(tierKey);
+        Sfx.click();
+        paintTierShop();
+        toast(`${TYPE_EGG_RARITIES[tierKey].name} window follows its rotation again.`, '📌');
+      });
+    });
+  }
+
+  function openBandPinSheet(tierKey) {
+    const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(tierKey) : [];
+    if (!pool.length) { toast('No species owns that rank yet.', '🥚'); return; }
+    const owned = new Set(state.sprites.map((sprite) => sprite.element).filter(Boolean));
+    const nameOf = (key) => (ELEMENTS[key] && ELEMENTS[key].name) || key;
+    const rowsFor = (query) => {
+      const needle = String(query || '').trim().toLowerCase();
+      const matches = pool
+        .filter((key) => !needle || `${nameOf(key)} ${key}`.toLowerCase().includes(needle))
+        .slice(0, 60);
+      if (!matches.length) return '<p class="tiny muted" style="margin:8px 2px">No species match that name.</p>';
+      return matches.map((key) => `<button class="pin-species-row" type="button" data-pin-pick="${esc(key)}">
+          <span class="pin-species-name">${esc(nameOf(key))}</span>
+          <span class="tiny muted">${owned.has(key) ? 'owned' : 'not owned'}</span>
+        </button>`).join('');
+    };
+    const { close } = openSheet({
+      title: `Pin a ${TYPE_EGG_RARITIES[tierKey].name}`,
+      sub: `The pinned species is featured every day. The window keeps its slots, so the price of one named species does not change. ${pool.length} species to choose from.`,
+      body: `<input class="type-search" type="search" data-pin-search placeholder="Search ${pool.length} species…" aria-label="Search species to pin" autocomplete="off">
+        <div class="pin-list" data-pin-list>${rowsFor('')}</div>`,
+      onMount: (sheetRoot) => {
+        const list = sheetRoot.querySelector('[data-pin-list]');
+        const search = sheetRoot.querySelector('[data-pin-search]');
+        if (search && list) {
+          search.addEventListener('input', () => { list.innerHTML = rowsFor(search.value); });
+        }
+        if (!list) return;
+        list.addEventListener('click', (event) => {
+          const pick = event.target.closest('[data-pin-pick]');
+          if (!pick) return;
+          const res = Actions.pinBandSpecies(tierKey, pick.dataset.pinPick);
+          if (!res.ok) {
+            toast('That species cannot be pinned to this band.', '📌');
+            Sfx.error();
+            return;
+          }
+          Sfx.click();
+          close();
+          paintTierShop();
+          toast(`📌 ${nameOf(res.species)} is featured every day.`, '📌');
+        });
+      },
     });
   }
 
