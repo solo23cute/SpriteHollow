@@ -38,8 +38,11 @@ LAYERS = ('ic_launcher_foreground.png', 'ic_launcher_monochrome.png')
 # android/ rather than in res, and is the web favicon and apple-touch icon too.
 EYE_LAYERS = ('drawable/ic_launcher_foreground.png', 'mipmap-anydpi/ic_launcher.png')
 MASKABLE = 'icon.png'
+MONO_LAYER = 'drawable/ic_launcher_monochrome.png'
 MIN_EYE_SHARE = 35      # ink as a share of the rim's inner box; the dot eye scored 10,
                         # so an inset eye still passes and only a dot fails
+MIN_FACE_SHARE = 2.0    # face holes as a share of the silhouette; the cut-outs score 7
+MAX_FACE_SHARE = 25.0   # a silhouette with more than this is swiss cheese, not a puffle
 BACKGROUND = 'drawable/ic_launcher_background.png'
 LEGACY = 'mipmap-anydpi/ic_launcher.png'
 
@@ -254,6 +257,70 @@ def check_eyes(path):
     return [], shares
 
 
+def face_holes(path):
+    """Enclosed see-through areas inside the silhouette: its face cut-outs.
+
+    Flooding the transparent pixels in from the canvas edge separates the
+    holes from the space around the puffle, so this measures the face without
+    knowing where on the layer it sits.
+    """
+    width, height, rows, step = read_png(path)
+    if (width, height) != (CANVAS, CANVAS) or step < 4:
+        return None
+    clear = [[rows[y][x * step + 3] < SOLID for x in range(width)] for y in range(height)]
+    solid = sum(1 for y in range(height) for x in range(width) if not clear[y][x])
+    if not solid:
+        return None
+
+    outside = [[False] * width for _ in range(height)]
+    stack = [(x, y) for y in (0, height - 1) for x in range(width) if clear[y][x]]
+    stack += [(x, y) for x in (0, width - 1) for y in range(height) if clear[y][x]]
+    for x, y in stack:
+        outside[y][x] = True
+    while stack:
+        x, y = stack.pop()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < width and 0 <= ny < height and clear[ny][nx] and not outside[ny][nx]:
+                outside[ny][nx] = True
+                stack.append((nx, ny))
+
+    holes = 0
+    seen = [[False] * width for _ in range(height)]
+    blobs = 0
+    for y in range(height):
+        for x in range(width):
+            if not clear[y][x] or outside[y][x] or seen[y][x]:
+                continue
+            blobs += 1
+            stack = [(x, y)]
+            seen[y][x] = True
+            while stack:
+                hx, hy = stack.pop()
+                holes += 1
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = hx + dx, hy + dy
+                    if 0 <= nx < width and 0 <= ny < height and clear[ny][nx] \
+                            and not outside[ny][nx] and not seen[ny][nx]:
+                        seen[ny][nx] = True
+                        stack.append((nx, ny))
+    return 100.0 * holes / solid, blobs
+
+
+def check_face(path):
+    """The themed layer needs a face cut into it, not a blank silhouette."""
+    result = face_holes(path)
+    if result is None:
+        return ['not a %dx%d RGBA layer' % (CANVAS, CANVAS)], None
+    share, blobs = result
+    if share < MIN_FACE_SHARE or blobs < 2:
+        return (['the silhouette is blank (%.1f%% in %d hole(s)): the themed icon is a blob - '
+                 'run python tools/build-launcher-monochrome.py --write' % (share, blobs)], result)
+    if share > MAX_FACE_SHARE:
+        return (['the silhouette is %.0f%% holes, which is more than a face' % share], result)
+    return [], result
+
+
 def main():
     parser = argparse.ArgumentParser(description='Check the launcher icon layers.')
     parser.add_argument('--res', default=str(ROOT / 'android' / 'res'))
@@ -288,6 +355,16 @@ def main():
         else:
             print('ok   %-36s eye fills %s of its pink rim'
                   % (label, ' and '.join('%.0f%%' % share for share in shares)))
+
+    mono_path = res / MONO_LAYER
+    if mono_path.is_file():
+        problems, result = check_face(mono_path)
+        if problems:
+            failures += 1
+            print('FAIL %-36s %s' % (MONO_LAYER, problems[0]))
+        else:
+            print('ok   %-36s face cut-outs cover %.1f%% in %d holes'
+                  % (MONO_LAYER, result[0], result[1]))
 
     for rel in (BACKGROUND, LEGACY):
         path = res / rel

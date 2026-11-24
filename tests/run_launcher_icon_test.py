@@ -45,6 +45,20 @@ def run(res=None):
                           encoding='utf-8', errors='replace')
 
 
+def blank_mono_res(tmp):
+    """A res folder whose themed layer is the old solid silhouette."""
+    target = Path(tmp) / 'res'
+    (target / 'drawable').mkdir(parents=True)
+    (target / 'mipmap-anydpi').mkdir(parents=True)
+    for rel in ('drawable/ic_launcher_foreground.png', 'drawable/ic_launcher_background.png',
+                'mipmap-anydpi/ic_launcher.png'):
+        (target / rel).write_bytes((RES / rel).read_bytes())
+    mono = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
+    ImageDraw.Draw(mono).ellipse((118, 112, 394, 388), fill=(255, 255, 255, 255))
+    mono.save(target / 'drawable' / 'ic_launcher_monochrome.png')
+    return target
+
+
 def dot_eye_res(tmp):
     """A res folder whose foreground has the old 19px pupil inside a 59x70 rim."""
     target = Path(tmp) / 'res'
@@ -86,12 +100,24 @@ def main():
           len(copies) == 3 and not thin,
           '; '.join(detail) if copies else 'no icon copies found')
 
+    share, blobs = checker.face_holes(RES / 'drawable' / 'ic_launcher_monochrome.png') or (0.0, 0)
+    check('the themed layer keeps the puffle face',
+          share >= checker.MIN_FACE_SHARE and blobs >= 2,
+          '%.1f%% of the silhouette cut in %d holes' % (share, blobs))
+
     with tempfile.TemporaryDirectory(prefix='sprite-hollow-icon-') as tmp:
         refused = run(dot_eye_res(tmp))
     text = refused.stdout + refused.stderr
     check('a dot-in-a-rim icon is refused',
           refused.returncode != 0 and 'dot eyes' in text,
           'the fixture was accepted' if refused.returncode == 0 else '')
+
+    with tempfile.TemporaryDirectory(prefix='sprite-hollow-mono-') as tmp:
+        blank = run(blank_mono_res(tmp))
+    blank_text = blank.stdout + blank.stderr
+    check('a blank themed layer is refused',
+          blank.returncode != 0 and 'blob' in blank_text,
+          'the fixture was accepted' if blank.returncode == 0 else '')
 
     print('OVERALL: %s' % ('FAIL' if FAILURES else 'PASS'))
     return 1 if FAILURES else 0

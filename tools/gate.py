@@ -159,7 +159,9 @@ REQUIRED_CHECKS = {
     "launcher_icon": [
         "the launcher icon layers fit the adaptive icon mask",
         "the launcher eye fills its rim on every icon copy",
+        "the themed layer keeps the puffle face",
         "a dot-in-a-rim icon is refused",
+        "a blank themed layer is refused",
     ],
 
     "event_vigil": [
