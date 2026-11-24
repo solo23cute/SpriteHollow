@@ -1960,11 +1960,15 @@ function hotelScreen(root) {
     const s = findSprite(entry.id);
     if (!s) return '';
     const stayMinutes = Math.max(1, Math.round((Date.now() - (Number(entry.since) || Date.now())) / 60000));
+    /* A stay runs until dawn, so the row says how long the room is theirs. */
+    const stayHours = typeof HOTEL_STAY_HOURS === 'number' ? HOTEL_STAY_HOURS : 8;
+    const hoursLeft = Math.max(0, stayHours - stayMinutes / 60);
+    const dawnIn = hoursLeft >= 1 ? `${Math.ceil(hoursLeft)}h` : `${Math.max(1, Math.round(hoursLeft * 60))}m`;
     return `<div class="hotel-stay-row">
       <span class="hotel-stay-art">${spriteSVG(s, { expr: 'happy' })}</span>
       <span class="hotel-stay-copy">
         <b>${esc(displayName(s))}</b>
-        <small>Room ${String(entry.room).padStart(2, '0')} · ${stayMinutes} min stayed · needs met by the floor</small>
+        <small>Room ${String(entry.room).padStart(2, '0')} · dawn in ${dawnIn} · needs met by the floor</small>
         <span class="hotel-stay-needs">${hotelStat('Food', s.needs.hunger, 'hunger')}${hotelStat('Rest', s.needs.energy, 'energy')}${hotelStat('Joy', s.needs.joy, 'joy')}${hotelStat('Clean', s.needs.clean, 'clean')}</span>
       </span>
       <button class="btn btn-soft" type="button" data-hotel-checkout="${s.id}">Check out</button>
@@ -1998,7 +2002,7 @@ function hotelScreen(root) {
       <div class="hotel-guests" role="group" aria-label="Choose a hotel guest">${guests.slice(0, 18).map((s) => `<button class="hotel-guest-chip ${s.id === guest.id ? 'on' : ''}" type="button" data-hotel-guest="${s.id}">${esc(displayName(s))}</button>`).join('')}</div>
       <div class="card hotel-stay-card">
         <div class="between"><span class="eyebrow">🛏️ In residence</span><span class="chip">${stayEntries.length} of ${typeof HOTEL_ROOM_COUNT !== 'undefined' ? HOTEL_ROOM_COUNT : 6} rooms · ${roomsLeft} free</span></div>
-        ${stayRows || '<p class="tiny muted">No guests are checked in yet. A stay costs 30 coins and covers food, rest, joy and washing until you check out.</p>'}
+        ${stayRows || '<p class="tiny muted">No guests are checked in yet. A stay costs 30 coins, covers food, rest, joy and washing until dawn, and ends with a tip when the guest leaves.</p>'}
         ${guestStay ? '' : `<button class="btn btn-primary btn-block" type="button" data-hotel-checkin style="margin-top:9px">Check ${esc(displayName(guest))} in · ${icon('coin')}${stayPrice}</button>`}
       </div>
       <button class="hotel-spa-banner" type="button" data-hotel-spa>

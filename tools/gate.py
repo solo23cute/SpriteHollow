@@ -135,6 +135,10 @@ REQUIRED_CHECKS = {
         "a checked-in guest is fed and rested by the floor",
         "the hotel desk checks a guest in and back out",
         "the service game pays the plates it carried",
+        "a stay before dawn is still served by the floor",
+        "a stay past dawn checks itself out and frees the room",
+        "dawn checkout leaves a tip and a toast",
+        "an ended stay stops topping the bars up for free",
     ],
     "cp_puffle_evolution": [
         "the early years run baby, toddler, child, juvenile and teen",

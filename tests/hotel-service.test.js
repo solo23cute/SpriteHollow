@@ -298,6 +298,46 @@ async function runHotelServiceTest() {
       movedStay.ok === true && other.atHome === true && !isHotelGuest(other),
       `staying ${movedStay.ok ? 'yes' : 'no'} · atHome ${other.atHome}`);
     other.atHome = false;
+
+    /* A stay is a night, not a free spa subscription. The floor serves a guest
+       while the room is theirs, but a stay that runs past dawn ends on its own:
+       the guest checks out, leaves a tip with a toast, and the room frees up.
+       A stay still short of dawn is still served as before. */
+    const stayHours = typeof HOTEL_STAY_HOURS === 'number' ? HOTEL_STAY_HOURS : 8;
+    const tipFor = (hours) => (typeof hotelStayTip === 'function' ? hotelStayTip(hours) : 0);
+    Actions.checkInHotel(first.id);
+    const nightStay = hotelGuests().find((row) => row.id === first.id);
+    nightStay.since = Date.now() - 3 * 3600 * 1000;
+    first.needs.hunger = 40;
+    first.needs.joy = 40;
+    state.lastTick = Date.now() - 60000;
+    tick(true);
+    add('a stay before dawn is still served by the floor',
+      isHotelGuest(first) && first.needs.hunger > 40 && first.needs.joy > 40,
+      `hunger 40 -> ${Math.round(first.needs.hunger)} · joy 40 -> ${Math.round(first.needs.joy)}`);
+
+    nightStay.since = Date.now() - 25 * 3600 * 1000;
+    const dawnBefore = coinCount();
+    state.lastTick = Date.now() - 60000;
+    tick(true);
+    const leftAtDawn = hotelGuests().length;
+    const dawnToast = [...document.querySelectorAll('.toast')].map((el) => el.textContent || '').join(' | ');
+    add('a stay past dawn checks itself out and frees the room',
+      leftAtDawn === 0 && !isHotelGuest(first) && hotelFreeRoom() === 1,
+      `${leftAtDawn} guest(s) still in residence · room 01 ${hotelFreeRoom() === 1 ? 'free' : 'held'}`);
+    add('dawn checkout leaves a tip and a toast',
+      coinCount() - dawnBefore === tipFor(stayHours) && /dawn/i.test(dawnToast) && /tip/i.test(dawnToast),
+      `${dawnBefore} -> ${coinCount()} coins · ${coinCount() - dawnBefore} of ${tipFor(stayHours)} tip · toast: ${dawnToast || 'none'}`);
+    first.needs.hunger = 100;
+    first.needs.energy = 100;
+    first.needs.joy = 100;
+    first.needs.clean = 100;
+    state.lastTick = Date.now() - 90 * 60000;
+    tick(true);
+    add('an ended stay stops topping the bars up for free',
+      first.needs.hunger < 100 && first.needs.energy < 100
+        && first.needs.joy < 100 && first.needs.clean < 100,
+      `hunger ${Math.round(first.needs.hunger)} · energy ${Math.round(first.needs.energy)} · joy ${Math.round(first.needs.joy)} · clean ${Math.round(first.needs.clean)}`);
   } catch (err) {
     add('hotel room service regression completed', false, err && err.stack ? err.stack : String(err));
   }

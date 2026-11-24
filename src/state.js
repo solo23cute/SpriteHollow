@@ -6,6 +6,14 @@ const MAX_LEVEL = 10000;
    load and repairs a saved floor before any hotel helper has been defined. */
 const HOTEL_ROOM_COUNT = 6;
 const HOTEL_STAY_COINS = 30;
+/* A stay is one night, not an open-ended spa pass. The floor serves the room
+   until dawn, eight in-game hours after check-in, and then the guest leaves on
+   their own with a tip. In-game hours track wall-clock hours (the save's days
+   do too), so dawn arrives the same way whether the keeper is watching or the
+   save is reopened the next morning. */
+const HOTEL_STAY_HOURS = 8;
+const HOTEL_STAY_MS = HOTEL_STAY_HOURS * 60 * 60 * 1000;
+const HOTEL_TIP_SHARE = 0.6;
 const TRAVEL_COINS = 10;
 const SEASON_CHARGE_GOAL = 3;
 /* Phase 0 economy values live in data-first-flight.js so the booted-frame
@@ -329,7 +337,8 @@ function freshState() {
       walks: 0, walkDistance: 0, bestWalk: 0, walkGifts: 0, sports: 0, sportGifts: 0,
       arcadeCoins: 0, arcadeGifts: 0, arcadeMonthGifts: 0, careGifts: 0, quests: 0, duels: 0, purified: 0, travels: 0,
       rubs: 0, throws: 0, catches: 0, tasksClaimed: 0, rebirths: 0,
-      hotelCareGifts: 0, hairBrushes: 0, teethBrushes: 0, mouthwashes: 0, grooms: 0,
+      hotelCareGifts: 0, hotelStays: 0, hotelCheckOuts: 0, hotelDawnCheckOuts: 0,
+      hairBrushes: 0, teethBrushes: 0, mouthwashes: 0, grooms: 0,
       dailyEggs: 0, holidayGifts: 0, weekendGifts: 0, seasonEggs: 0,
       temps: 0, medicines: 0, doctorVisits: 0, colds: 0, cured: 0,
       /* voice key -> first time that voice spoke, for the wiki's voice guide. */
@@ -1486,6 +1495,9 @@ function hotelGuests() {
     if (!entry || typeof entry.id !== 'string' || seen.has(entry.id)) return false;
     const s = findSprite(entry.id);
     if (!s || s.stage === 'egg' || s.retired) return false;
+    /* Older builds stamped no check-in time. Give them a fresh night instead of
+       reading a missing stamp as a stay that ended long ago. */
+    if (!(Number(entry.since) > 0)) entry.since = Date.now();
     seen.add(entry.id);
     return true;
   });
@@ -1495,6 +1507,53 @@ function hotelGuests() {
 function isHotelGuest(sprite) {
   if (!sprite || !sprite.id) return false;
   return hotelGuests().some((entry) => entry.id === sprite.id);
+}
+
+/* How far into the night a stay is, and what it owes at the door. A tip is a
+   share of the stay price, prorated by the hours actually spent in the room, so
+   an early check-out still tips a little and a full night tips the most. */
+function hotelStayHours(entry) {
+  const since = Number(entry && entry.since) || 0;
+  if (!since) return 0;
+  return Math.max(0, (Date.now() - since) / 3600000);
+}
+function hotelStayDue(entry) {
+  const since = Number(entry && entry.since) || 0;
+  return !!since && Date.now() - since >= HOTEL_STAY_MS;
+}
+function hotelStayTip(hours) {
+  const stayed = Math.max(0, Math.min(HOTEL_STAY_HOURS, Number(hours) || 0));
+  return Math.max(1, Math.round(HOTEL_STAY_COINS * HOTEL_TIP_SHARE * stayed / HOTEL_STAY_HOURS));
+}
+
+/* One exit path for the desk button and for dawn: the room frees, the guest is
+   handed back rested, and the stay pays its tip. */
+function finishHotelStay(entry, { dawn = false } = {}) {
+  if (!entry) return { ok: false, reason: 'not-staying' };
+  const s = findSprite(entry.id);
+  state.hotel.guests = hotelGuests().filter((row) => row.id !== entry.id);
+  if (!s) return { ok: false, reason: 'missing' };
+  s.needs.hunger = 100;
+  s.needs.energy = 100;
+  s.needs.joy = 100;
+  s.needs.clean = 100;
+  const hyg = hygieneOf(s);
+  hyg.hair = 100;
+  hyg.teeth = 100;
+  hyg.breath = 100;
+  addBondRaw(s, 3);
+  addXpRaw(s, 10);
+  const minutes = Math.max(1, Math.round((Date.now() - (Number(entry.since) || Date.now())) / 60000));
+  const tip = hotelStayTip(minutes / 60);
+  addCoinsRaw(tip);
+  const room = String(entry.room).padStart(2, '0');
+  state.stats.hotelCheckOuts = (Number(state.stats.hotelCheckOuts) || 0) + 1;
+  if (dawn) state.stats.hotelDawnCheckOuts = (Number(state.stats.hotelDawnCheckOuts) || 0) + 1;
+  commit('hotelCheckOut', { spriteId: s.id, room: entry.room, minutes, tip, dawn });
+  toast(dawn
+    ? `🌅 Dawn checkout — ${displayName(s)} leaves room ${room} with a tip of ${tip} coins.`
+    : `🏨 ${displayName(s)} checks out of room ${room} — rested, fed and gleaming. Tip of ${tip} coins.`, dawn ? '🌅' : '🏨');
+  return { ok: true, room: entry.room, minutes, tip, dawn };
 }
 
 function hotelFreeRoom() {
@@ -3430,35 +3489,19 @@ const Actions = {
     const meal = grantHotelCareItemRaw('meal');
     state.stats.hotelStays = (Number(state.stats.hotelStays) || 0) + 1;
     commit('hotelCheckIn', { spriteId: id, room, meal });
-    toast(`🏨 ${displayName(s)} checks into room ${String(room).padStart(2, '0')}. Every need seen to.`, '🏨');
+    toast(`🏨 ${displayName(s)} checks into room ${String(room).padStart(2, '0')} until dawn. Every need seen to.`, '🏨');
     return { ok: true, room, meal, coins: HOTEL_STAY_COINS };
   },
 
   checkOutHotel(id) {
     const s = findSprite(id);
     if (!s) return { ok: false, reason: 'missing' };
-    const guests = hotelGuests();
-    const entry = guests.find((row) => row.id === id);
+    const entry = hotelGuests().find((row) => row.id === id);
     if (!entry) return { ok: false, reason: 'not-staying' };
-    state.hotel.guests = guests.filter((row) => row.id !== id);
     /* A stay never moves the guest: check-in leaves atHome alone, so check-out
        must too. Restoring the value captured at check-in would undo a home move
        the keeper made while the room was theirs. */
-    s.needs.hunger = 100;
-    s.needs.energy = 100;
-    s.needs.joy = 100;
-    s.needs.clean = 100;
-    const hyg = hygieneOf(s);
-    hyg.hair = 100;
-    hyg.teeth = 100;
-    hyg.breath = 100;
-    addBondRaw(s, 3);
-    addXpRaw(s, 10);
-    const minutes = Math.max(1, Math.round((Date.now() - (Number(entry.since) || Date.now())) / 60000));
-    state.stats.hotelCheckOuts = (Number(state.stats.hotelCheckOuts) || 0) + 1;
-    commit('hotelCheckOut', { spriteId: id, room: entry.room, minutes });
-    toast(`🏨 ${displayName(s)} checks out of room ${String(entry.room).padStart(2, '0')} — rested, fed and gleaming.`, '🏨');
-    return { ok: true, room: entry.room, minutes };
+    return finishHotelStay(entry);
   },
 
   /* The hotel service mini-game pays the run in coins, XP and bond, and the
@@ -6219,6 +6262,12 @@ function tick(force = false) {
   let changed = false;
   let woke = [];
   const healed = [];
+  /* Dawn checkout runs before the floor serves anyone: a stay that has run its
+     eight hours ends here, so an abandoned room cannot keep a guest topped up
+     at 100 forever. */
+  if (typeof hotelGuests === 'function' && typeof finishHotelStay === 'function') {
+    hotelGuests().filter((entry) => hotelStayDue(entry)).forEach((entry) => finishHotelStay(entry, { dawn: true }));
+  }
   /* One stay lookup for the whole tick; isHotelGuest() rebuilds the guest list. */
   const stayingIds = new Set(typeof hotelGuests === 'function' ? hotelGuests().map((entry) => entry.id) : []);
   state.sprites.forEach((s) => {
