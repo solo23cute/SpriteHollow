@@ -8988,4 +8988,4 @@ html.reduce-motion .med-marker { animation-duration: 2.8s; }
 .hotel-course-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
 .hotel-course-tabs::-webkit-scrollbar { display: none; }
 .hotel-course-tab { flex: none; padding: 7px 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); color: var(--muted); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
-.hotel-course-tab.on { color: #111; background: linear-gradient(135deg, #ffd166, #ffb347); border-color: transparent; }
+.hotel-course-tab.on { color: #111; background: linear-gradient(135deg, var(--gold), color-mix(in srgb, var(--gold) 68%, var(--accent))); border-color: transparent; }
