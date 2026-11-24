@@ -1,11 +1,11 @@
 /* Runs inside the real game frame after boot with a disposable save.
 
    The band pool is a data question, and the audit already checks its shape.
-   What can only fail at runtime is the purchase and the cards: an Ultra Tier
-   Egg must hatch one of the four species that own Ultra rather than a random
-   low-rank species boosted to it, a band no species owns must refuse without
-   taking coins, and the cards for those bands must reach the shop that does
-   sell them. */
+   What can only fail at runtime is the purchase and the cards: every sold band
+   must hatch a species that owns that band rather than a random low-rank
+   species boosted to it, a band no species owns must refuse without taking
+   coins, and the cards for those bands must reach the shop that does sell
+   them. */
 
 async function runTierEggBandTest() {
   const checks = [];
@@ -25,6 +25,7 @@ async function runTierEggBandTest() {
     throw new Error(`timed out waiting for ${label}${last ? ` (${last.message})` : ''}`);
   };
   const textOf = (node) => (node && node.textContent ? node.textContent.trim().replace(/\s+/g, ' ') : '');
+  const isEmptyBand = (band) => tierEggBandPool(band).length === 0;
 
   try {
     /* The band roster is read live, so a species that registers after the data
@@ -71,18 +72,40 @@ async function runTierEggBandTest() {
       new Set(firstFill).size === ultraPool.length && ultraPool.every((key) => firstFill.includes(key)),
       `${firstFill.length} eggs · ${firstFill.join(', ')}`);
 
-    /* Celestial has no species of its own, so the egg has nothing honest to
-       roll; the old cumulative pool sold one anyway. */
-    const coinsBeforeRefusal = coins();
-    const spritesBefore = state.sprites.length;
-    const refuse = Actions.buyTierEgg('celestial');
-    check('a band no species owns returns empty and charges nothing',
-      tierEggBandPool('celestial').length === 0
-        && refuse.ok === false
-        && refuse.reason === 'empty'
-        && coins() === coinsBeforeRefusal
-        && state.sprites.length === spritesBefore,
-      `${refuse.ok ? 'bought' : refuse.reason} · coins ${coinsBeforeRefusal} -> ${coins()}`);
+    /* One purchase per band, so a band that silently draws from the ranks below
+       it cannot hide behind Ultra being right. */
+    const sweep = [];
+    let sweepOk = true;
+    for (const band of bands) {
+      if (isEmptyBand(band)) continue;
+      const tierPrice = Number(TIER_EGG_META[band].price);
+      const before = coins();
+      const result = Actions.buyTierEgg(band);
+      const rank = result.ok ? typeEggRarity(result.egg.element) : null;
+      const charged = before - coins();
+      const ok = result.ok && rank === band && charged === tierPrice;
+      sweepOk = sweepOk && ok;
+      sweep.push(`${band}: ${result.ok ? `${result.egg.element} ${rank} ${charged}` : result.reason}`);
+    }
+    check('every sold band hatches a species that owns its rank',
+      sweepOk && sweep.length === bands.length - 2,
+      sweep.join(' · '));
+
+    const refusals = [];
+    let emptyOk = true;
+    for (const band of ['celestial', 'eternal']) {
+      const before = coins();
+      const spritesBefore = state.sprites.length;
+      const result = Actions.buyTierEgg(band);
+      const ok = isEmptyBand(band)
+        && result.ok === false
+        && result.reason === 'empty'
+        && coins() === before
+        && state.sprites.length === spritesBefore;
+      emptyOk = emptyOk && ok;
+      refusals.push(`${band}: ${result.ok ? 'bought' : result.reason} · coins ${before} -> ${coins()}`);
+    }
+    check('a band no species owns returns empty and charges nothing', emptyOk, refusals.join(' · '));
 
     const nestTab = await waitFor(() => document.querySelector('[data-tab="nest"]'), 'nest tab');
     nestTab.click();
