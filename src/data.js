@@ -3538,17 +3538,20 @@ function tierEggFeaturedPool(tierKey, date = new Date(),
   if (!pin) return window;
   return [pin, ...order.filter((key) => key !== pin).slice(0, TIER_BAND_FEATURED - 1)];
 }
-/* What one named species costs in a band: one egg's price times the number of
-   slots it is sold through. A pin puts a species in the window every day but
-   does not weight the draw, so buying the window outright at this price is what
-   turns "on sale" into "mine". It is the same number the band already quotes as
-   its ceiling, so the named purchase cannot cost more than the band promises. */
+/* What one named species costs in a band: the expected number of eggs it takes
+   to roll it. The window fills the band before repeating, so from an unowned
+   window the pinned species is one of `slots` drawn without replacement and the
+   expected draw is (slots + 1) / 2 — 16.5 eggs for a 32-slot band, not 32. A
+   pin puts a species in the window every day but does not weight the draw, so
+   this is what buying it outright costs: the same coins as rolling for it on
+   average, with none of the variance and none of the extra species. */
 function tierBandNamedPrice(tierKey) {
   const meta = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[tierKey] : null;
   if (!meta) return 0;
   const slots = typeof tierEggFeaturedPool === 'function'
     ? tierEggFeaturedPool(tierKey, new Date(), null).length : 0;
-  return Number(meta.price) * slots;
+  if (!slots) return 0;
+  return Math.round(Number(meta.price) * (slots + 1) / 2);
 }
 
 

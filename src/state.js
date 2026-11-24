@@ -3933,10 +3933,11 @@ const Actions = {
   },
 
   /* Pinning keeps a species on sale; it does not make the roll land on it. From
-     an unowned window the pinned species is a 1-in-32 shot, so a player who
-     wants that pet rather than a chance at it buys it outright: one egg times
-     the window, which is exactly the ceiling the band already promises. The pin
-     is still required, so this can never sell a species the band does not own. */
+     an unowned window the pinned species is one of 32 drawn without replacement,
+     so rolling for it costs 16.5 eggs on average. Buying it outright costs the
+     same on average — price x (slots + 1) / 2 — with no variance and none of the
+     other species. The pin is still required, so this can never sell a species
+     the band does not own. */
   buyBandNamed(tierKey) {
     const meta = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[tierKey] : null;
     if (!meta) return { ok: false, reason: 'missing' };

@@ -193,7 +193,9 @@ async function runTierEggBandTest() {
       .find((key) => !plainSecret.includes(key) && !ownedNow.has(key));
     const pinForNamed = namedTarget ? Actions.pinBandSpecies('secret', namedTarget) : { ok: false };
     const namedWindow = tierEggFeaturedPool('secret');
-    const namedPrice = Number(TIER_EGG_META.secret.price) * namedWindow.length;
+    /* Expected eggs to draw one member of a window filled without replacement,
+       computed here rather than read back from the purchase. */
+    const namedPrice = Math.round(Number(TIER_EGG_META.secret.price) * (namedWindow.length + 1) / 2);
     const namedBefore = coins();
     const spritesBeforeNamed = state.sprites.length;
     const namedRes = pinForNamed.ok ? Actions.buyBandNamed('secret') : { ok: false, reason: 'no pin' };
@@ -204,6 +206,7 @@ async function runTierEggBandTest() {
         && typeEggRarity(namedRes.egg.element) === 'secret'
         && namedCharged === namedPrice
         && namedPrice > Number(TIER_EGG_META.secret.price)
+        && namedPrice < Number(TIER_EGG_META.secret.price) * namedWindow.length
         && namedPrice <= budget
         && state.sprites.length === spritesBeforeNamed + 1,
       `${namedTarget || 'none'} · ${namedCharged.toLocaleString()} charged of ${namedPrice.toLocaleString()} · window ${namedWindow.length}`);
@@ -269,9 +272,10 @@ async function runTierEggBandTest() {
     const buyChip = chipPin.ok
       ? await waitFor(() => document.querySelector('#nest-tier-pins [data-pin-buy="secret"]'), 'the named buy chip')
       : null;
-    const chipPrice = (Number(TIER_EGG_META.secret.price) * cap).toLocaleString();
+    const chipPrice = (Math.round(Number(TIER_EGG_META.secret.price) * (cap + 1) / 2)).toLocaleString();
     check('the pin row offers the named purchase at its ceiling',
-      !!buyChip && textOf(buyChip).includes(chipPrice) && Number(TIER_EGG_META.secret.price) * cap <= budget,
+      !!buyChip && textOf(buyChip).includes(chipPrice)
+        && Math.round(Number(TIER_EGG_META.secret.price) * (cap + 1) / 2) <= budget,
       `${chipTarget || 'none'} · "${textOf(buyChip)}" · expected ${chipPrice}`);
     Actions.unpinBandSpecies('secret');
 
