@@ -25,8 +25,11 @@ function gameIntroStyle(kind, info) {
   return 'pop';
 }
 
-function gameOverlayShell(kind) {
-  const info = GAME_INFO[kind] || { title: 'Mini Game', icon: '🎮', tag: 'Arcade', desc: 'Play and win rewards.', g1: '#8b7bff', g2: '#ffd166' };
+/* `overrideInfo` lets a game whose theming changes with the world (the event
+   vigil takes the live preset's name, colour and mote) use this shell without
+   parking a card in GAME_INFO that the Play screen would list all year. */
+function gameOverlayShell(kind, overrideInfo = null) {
+  const info = overrideInfo || GAME_INFO[kind] || { title: 'Mini Game', icon: '🎮', tag: 'Arcade', desc: 'Play and win rewards.', g1: '#8b7bff', g2: '#ffd166' };
   const introStyle = gameIntroStyle(kind, info);
   const intro = `<div class="game-intro game-intro--${introStyle}" data-game-intro="${esc(kind)}" style="--game-a:${info.g1 || '#8b7bff'};--game-b:${info.g2 || '#ffd166'}" aria-hidden="true">
     <span class="game-intro__halo"></span>
@@ -1355,5 +1358,6 @@ function openGame(kind) {
   else if (kind === 'spa') openSpaGame();
   else if (kind === 'starlane') openStarLaneGame();
   else if (kind === 'portalmatch') openPortalPairGame();
+  else if (String(kind).startsWith('vigil-')) openEventVigilGame(String(kind).slice(6));
   else if (typeof openSeasonalGame === 'function') openSeasonalGame(kind);
 }

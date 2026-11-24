@@ -3010,6 +3010,14 @@ body.reduce-motion .scene-transition .st-motif { display: none; }
 .stage.event-starlight .event-wash { background: linear-gradient(180deg, rgba(143,182,255,.24), rgba(182,156,255,.18) 60%, transparent); }
 .stage.event-firstlight .event-wash { background: linear-gradient(180deg, rgba(255,209,102,.18), rgba(143,224,122,.22) 60%, rgba(143,224,122,.12)); }
 .event-chip { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+.event-vigil-chip { border-color: color-mix(in srgb, var(--gold) 70%, transparent); background: color-mix(in srgb, var(--gold) 14%, transparent); font-weight: 800; }
+.event-vigil { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 10px 0 4px; }
+.event-vigil-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(320px, 78vw); }
+.vigil-mote { aspect-ratio: 1; display: grid; place-items: center; font-size: 26px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--vigil, #8fb6ff) 32%, transparent); background: color-mix(in srgb, var(--vigil, #8fb6ff) 8%, transparent); opacity: .32; transition: opacity .14s ease, transform .14s ease, box-shadow .14s ease; }
+.vigil-mote.is-lit { opacity: 1; transform: scale(1.06); box-shadow: 0 0 20px color-mix(in srgb, var(--vigil-2, #b69cff) 55%, transparent); }
+.vigil-mote.is-hit { opacity: 1; transform: scale(.94); }
+.vigil-mote.is-miss { animation: vigil-miss .22s ease; }
+@keyframes vigil-miss { 50% { transform: translateX(-4px); } }
 /* Badge shelf: claimed event moments stay visible after the preset ends. */
 .event-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0 2px; }
 .event-shelf-badge { position: relative; display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--line) 85%, transparent); background: rgba(255, 255, 255, .02); min-width: 0; }

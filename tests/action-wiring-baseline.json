@@ -2,7 +2,6 @@
   "_comment": "Actions that were already unreferenced when tests/run_action_wiring.py was added. New unreachable actions fail the gate; entries here are reported as stale once something calls them.",
   "unused": [
     "buyLeafHomeTier",
-    "tapLeafHome",
-    "clearEventPreset"
+    "tapLeafHome"
   ]
 }

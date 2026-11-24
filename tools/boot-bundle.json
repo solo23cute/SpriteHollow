@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-24T01:15:08.075848+00:00",
+  "generated_at": "2026-11-24T03:15:12.713401+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4465540,
-      "sha256": "a3cb0fde825bfd4478ff3251ede23f42940348d9db25b062b895f52b18622405",
-      "version": "a3cb0fde82"
+      "bytes": 4473211,
+      "sha256": "d0d06836cce4d01196c728dcd87cc5f274c5cfd3788122be145222a24c59f15f",
+      "version": "d0d06836cc"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1046,7 +1046,7 @@
     "src/diagnostics.js?v=1": "1ea8d863ea1c68a990a5e09854cdf77eb7715a9c539b538a7aec44d2fb35c509",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "2e0da3e857fa848b0b209869320eea2cde1393ec0b05422993a4db703d742778",
-    "src/data.js?v=4.9.94": "af17189dbaaddcd34a4dab7563c59970f1e79a8b84633e4b8c1114713649e1fb",
+    "src/data.js?v=4.9.94": "0a184197909bb265ed3719827a9dd4717a6d3dc7ec55e433dc7599797b10f37c",
     "src/data-space-food.js": "776f4338b18b2ff6b4f317509881c67781cc2b83833ff6dd90f48c68febc59db",
     "src/data-anime-food.js": "5204025a486cc7b0a1211c70f48221ed775f21f636f820f401b62d0db9006c25",
     "src/data-food.js": "2889da41d85ca1504eaf3002b141a586e71b97b6cf906a4fe0b0bb730178258c",
@@ -1191,7 +1191,7 @@
     "src/family-completion.js?v=1": "50a71d9ab6626925ac874e711eb9e951d118c0a180232bf62447792a101c045a",
     "src/sickness-data.js?v=1": "f9270a5d4d02faa220216fc569589d9824493a609bfcdd274b08c8c63a44c319",
     "src/game-scores.js?v=1": "e65c669189f79636fb223ea15ac82a2882fb0ce751e2f50e353dda0cbab589d6",
-    "src/state.js?v=4.11.39": "e1eaf974bbe17b4f3647cc94bc2a661d550608e8158c23f6946e0500f8c4258f",
+    "src/state.js?v=4.11.39": "08869a1abab8eae996b231c118b3d59322145ae808da9a97c4e0b856abbc3b54",
     "src/sickness.js?v=1": "ef2c0a1c51c6d2474495a33dfb82f18ba7e017f0cb204c7ae1cfaf0aa79ba726",
     "src/save-code.js?v=4.9.16": "b8b2d9a8e89eea39dd2cba6049e4eda0670cc667542b532f7e993b3ea5e2ef67",
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
@@ -1202,9 +1202,9 @@
     "src/voice.js?v=4.9.3": "ce9cbb65c9df4374008044e8b93646a231f6af5fce6c7c73cdbf0307f74b2f56",
     "src/chat.js?v=4.9.3": "134c652052d216026696ed2eb48c775924316fe700ef3e28c8d8e22836eaee7f",
     "src/stories.js?v=1": "b17e4403efdd136e8f46fae9b1d0abc81a6e5b4805b466c773579a8bcb680137",
-    "src/games.js?v=4.9.70": "29109f3503205f0d44671ac8a4105d88a7006812b1eda4743723ee5d0cfb8ce6",
+    "src/games.js?v=4.9.70": "4a45ed98ab4d6092ea683abbabe67c3eb49339bcdccf88e156ed23f26952e809",
     "src/games-temple.js?v=1": "b2fab0514908b6f7d2140a584e0d5ceac2a69e040c1189b8352b47412c7c0fbd",
-    "src/games-world.js?v=1": "72770504162c96da2f9650658ef3110587d7baf5783014640063a9c968fa68e1",
+    "src/games-world.js?v=1": "5f64d69d63fb5ef51600b90707cff5a1df299094d7e787b8a4c2444211356a34",
     "src/games-extra.js": "3f38258bb6ae8cdf99a069c561287771d1a9e7ca8963c7261f71b19d59e68d8a",
     "src/games-glimmer.js?v=1": "bafaf588de0c31c81bdd554038cfbab2e9dce5248090983f464e055ab763c71f",
     "src/games-cash.js?v=1": "6182dcc19534748e07f6ed528f60d907df8c6146160684f0c1d49415db6e2bc6",
@@ -1236,7 +1236,7 @@
     "src/games-sim-music.js?v=81": "8175e9571c06900d981f63c307c785a0b00fcc5b4a81a680c3f2995786e51895",
     "src/screens/world-evolution.js?v=84": "6478851c2a427126fa13b7340e6201e8296e84396aace6c130e969386d08a5e5",
     "src/screens/bonds.js?v=75": "b74aaa2fc400360f2002a912f3a850771816b65e0539d39a4f52f7b85e75e268",
-    "src/screens/hollow.js?v=4.9.60": "fed7dcb8f32eb61aa7389d49b2e349dc5df2a3d299b0af2e7238c091b1bb52dd",
+    "src/screens/hollow.js?v=4.9.60": "691664f571b59c7c50258ccac0d27c75c1570ffaee6155e6007e3f879f4442ae",
     "src/screens/sickbay.js?v=1": "4a77fc1bab57fa6104ca5664852b4e4267bda7cdc00c69ff012c2da34c36590f",
     "src/data-ability-paths.js?v=2": "94340457c995b44659ca82e37e45daed0b9e3155b8651acbe9e0945902f6bd57",
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",

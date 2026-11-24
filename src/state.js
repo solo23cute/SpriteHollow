@@ -782,6 +782,18 @@ function hydrateSave(parsed) {
           last: Number(badge.last) || 0,
         }))
         .slice(0, EVENT_PRESET_KEYS.length),
+      /* A kept vigil is a day stamp, so an old or hand-edited save cannot claim
+         today's vigil without a run today. */
+      vigils: Object.fromEntries(
+        Object.entries(parsed.world?.vigils && typeof parsed.world.vigils === 'object' ? parsed.world.vigils : {})
+          .filter(([key, row]) => EVENT_PRESETS[key] && row && typeof row === 'object')
+          .map(([key, row]) => [key, {
+            day: /^\d{4}-\d{2}-\d{2}$/.test(String(row.day || '')) ? String(row.day) : '',
+            best: Math.max(0, Math.min(9999, Number(row.best) || 0)),
+            runs: Math.max(0, Math.min(9999, Number(row.runs) || 0)),
+            last: Number(row.last) || 0,
+          }])
+      ),
     };
     merged.homes = {};
     Object.entries(parsed.homes && typeof parsed.homes === 'object' ? parsed.homes : {}).forEach(([spriteId, sceneKey]) => {
@@ -5621,6 +5633,46 @@ const Actions = {
     state.world = { ...(state.world || {}), eventPreset: null };
     commit('world', { eventPreset: null });
     return { ok: true };
+  },
+
+  /* Keeping a vigil is the playable half of an event preset: a run that reaches
+     the target files the badge for the day. It pays no coins of its own — the
+     run already pays like any mini game — so the result card never promises
+     money the wallet does not also gain. */
+  recordVigil(key, score) {
+    const preset = key && typeof EVENT_PRESETS !== 'undefined' ? EVENT_PRESETS[key] : null;
+    const target = typeof EVENT_VIGIL !== 'undefined' ? Number(EVENT_VIGIL.target) || 1 : 1;
+    if (!preset) return { ok: false, reason: 'missing', target };
+    /* The vigil belongs to the sky that is up right now, not to a key a caller
+       names, so a stale button cannot file a badge for a preset that ended. */
+    if (state.world?.eventPreset !== preset.key) return { ok: false, reason: 'no-event', target };
+    if (!(Number(score) >= target)) return { ok: false, reason: 'short', score: Math.max(0, Number(score) || 0), target };
+    const day = dayKey();
+    const vigils = { ...(state.world?.vigils || {}) };
+    const previous = vigils[preset.key] || null;
+    const best = Math.max(Number(previous?.best) || 0, Number(score) || 0);
+    if (previous && previous.day === day) {
+      vigils[preset.key] = { ...previous, best, runs: (Number(previous.runs) || 1) + 1 };
+      state.world = { ...(state.world || {}), vigils };
+      commit('world', { vigils });
+      return { ok: true, already: true, best, target, day };
+    }
+    /* The badge is the keepsake, so a kept vigil counts on the shelf exactly the
+       way applying the preset does. */
+    const now = Date.now();
+    const badges = Array.isArray(state.world?.badges) ? state.world.badges.map((badge) => ({ ...badge })) : [];
+    const existing = badges.find((badge) => badge && badge.key === preset.key);
+    if (existing) {
+      existing.count = (Number(existing.count) || 1) + 1;
+      existing.last = now;
+      if (!existing.first) existing.first = now;
+    } else {
+      badges.push({ key: preset.key, count: 1, first: now, last: now });
+    }
+    vigils[preset.key] = { day, best, runs: (Number(previous?.runs) || 0) + 1, last: now };
+    state.world = { ...(state.world || {}), vigils, badges };
+    commit('world', { vigils, badges });
+    return { ok: true, kept: true, day, best, target, badge: badges.find((badge) => badge.key === preset.key) };
   },
 
   setSeason(key) {

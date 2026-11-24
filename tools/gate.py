@@ -91,6 +91,17 @@ REQUIRED_CHECKS = {
         "every required check is still printed by its suite",
     ],
 
+    "event_vigil": [
+        "every event preset names the mote its vigil catches",
+        "the Celestial Vigil is the preset that can be played",
+        "a vigil short of the target files nothing",
+        "a vigil at the target is kept for the day",
+        "a second vigil the same day adds no second badge",
+        "a vigil cannot be kept under another event",
+        "the vigil opens with the live event own motes",
+        "the Hollow chip names today vigil state",
+    ],
+
     "rarity_tier_coverage": [
         "every boosted rank still matches the saved ladder snapshot",
         "inserting a tier leaves every boosted rank on the same tier",

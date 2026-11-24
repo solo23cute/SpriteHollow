@@ -3882,19 +3882,31 @@ const EVENT_PRESETS = {
     key: 'prismatic', name: 'Prismatic Procession', icon: '🌈', badge: 'Prismatic',
     weather: 'rainbow', tint: '#ff9ec7', tint2: '#5ad6ff',
     blurb: 'A rainbow arch, petals on the wind, and butterflies over every biome.',
+    mote: '🌸',
+    vigilBlurb: 'Petals ride the arch tonight. Tap each one while it glows, and the procession keeps its light.',
   },
   starlight: {
     key: 'starlight', name: 'Celestial Vigil', icon: '✨', badge: 'Celestial',
     weather: 'celestial', tint: '#8fb6ff', tint2: '#b69cff',
     blurb: 'Stars lean close and moonbeams pool across the Hollow.',
+    mote: '✨',
+    vigilBlurb: 'Stars lean close for the vigil. Tap each mote of starlight while it glows to keep it.',
   },
   firstlight: {
     key: 'firstlight', name: 'Genesis Dawn', icon: '🌱', badge: 'Genesis',
     weather: 'genesis', tint: '#8fe07a', tint2: '#ffd166',
     blurb: 'New ground, fresh sprouts, and light that has never been used.',
+    mote: '🌱',
+    vigilBlurb: 'New sprouts break the first light. Tap each one as it surfaces.',
   },
 };
 const EVENT_PRESET_KEYS = Object.keys(EVENT_PRESETS);
+
+/* A preset is a sky and a keepsake until it is played. The vigil is that play:
+   a short tap game where the live event's own motes surface, and reaching the
+   target keeps the badge for the day. One duration and one target for every
+   event, so a new preset only has to name what its vigil catches. */
+const EVENT_VIGIL = Object.freeze({ duration: 30, target: 18 });
 
 /* ---------- names ---------- */
 const NAME_START = {

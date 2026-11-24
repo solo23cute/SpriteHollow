@@ -168,6 +168,18 @@ function currentEventPreset() {
   return key && typeof EVENT_PRESETS !== 'undefined' ? EVENT_PRESETS[key] || null : null;
 }
 
+/* The chip that makes an event playable. The label is built in one place so the
+   chip painted with the screen and a chip created after a preset is applied
+   cannot disagree about whether today's vigil is already kept. */
+function eventVigilKept(key) {
+  const row = key && state.world && state.world.vigils ? state.world.vigils[key] : null;
+  return !!(row && row.day === dayKey());
+}
+
+function eventVigilChipLabel(key) {
+  return eventVigilKept(key) ? '✓ Vigil kept' : '▶ Play vigil';
+}
+
 function openWeatherSheet() {
   const selected = state.world?.weather || 'auto';
   const seasonSel = state.world?.season || 'auto';
@@ -444,6 +456,7 @@ function hollowScreen(root) {
         <button class="chip weather-chip" type="button" data-weather title="Change the Hollow weather">${currentWeather().icon} ${currentWeather().name} · change</button>
         <button class="chip badge-shelf-chip" type="button" data-badge-shelf title="Every event badge the Hollow has hosted" ${eventBadges.length ? '' : 'hidden'}>🏅 ${eventBadges.length} event badge${eventBadges.length === 1 ? '' : 's'}</button>
         ${eventPreset ? `<button class="chip event-chip" type="button" data-event-chip title="${esc(eventPreset.blurb)}">${eventPreset.icon} ${esc(eventPreset.badge)} · ${esc(eventPreset.name)}</button>` : ''}
+        ${eventPreset ? `<button class="chip event-vigil-chip" type="button" data-event-vigil title="Play the ${esc(eventPreset.name)} — ${esc(eventPreset.vigilBlurb || 'keep the badge for today')}">${eventVigilChipLabel(eventPreset.key)}</button>` : ''}
         <button class="chip habitat-chip" type="button" data-habitat title="${esc(hab0.scene.habitat)} habitat — ${hab0.scene.name}">${hab0.scene.emoji} ${esc(hab0.scene.habitat)} · +${hab0.percent}% XP</button>
         <button class="chip" type="button" data-warm title="Warm clothes" hidden></button>
         <span class="chip" data-phase>${timePhase().icon} ${timePhase().label}</span>
@@ -522,6 +535,10 @@ function hollowScreen(root) {
   root.querySelector('[data-world]')?.addEventListener('click', () => { Sfx.click(); openWeatherSheet(); });
   root.querySelector('[data-weather]')?.addEventListener('click', () => { Sfx.click(); openWeatherSheet(); });
   root.querySelector('[data-badge-shelf]')?.addEventListener('click', () => { Sfx.click(); openWeatherSheet(); });
+  root.querySelector('[data-event-vigil]')?.addEventListener('click', () => {
+    Sfx.click();
+    if (typeof openEventVigilGame === 'function') openEventVigilGame(state.world?.eventPreset);
+  });
   root.querySelector('[data-habitat]')?.addEventListener('click', () => { Sfx.click(); openStudioSheet(); });
   root.querySelector('[data-warm]')?.addEventListener('click', () => { Sfx.click(); openStudioSheet(); });
   root.querySelector('[data-bedroom]')?.addEventListener('click', () => { Sfx.click(); openBedroomSheet(); });
@@ -889,6 +906,26 @@ function hollowScreen(root) {
       eventChip.title = liveEvent.blurb;
     } else if (eventChip) {
       eventChip.remove();
+    }
+    /* The vigil chip follows the event chip, including when the preset is
+       applied while this screen is already mounted. */
+    let vigilChip = root.querySelector('[data-event-vigil]');
+    if (liveEvent) {
+      if (!vigilChip) {
+        vigilChip = document.createElement('button');
+        vigilChip.type = 'button';
+        vigilChip.className = 'chip event-vigil-chip';
+        vigilChip.dataset.eventVigil = '';
+        vigilChip.addEventListener('click', () => {
+          Sfx.click();
+          if (typeof openEventVigilGame === 'function') openEventVigilGame(state.world?.eventPreset);
+        });
+        if (eventChip && eventChip.parentNode) eventChip.parentNode.insertBefore(vigilChip, eventChip.nextSibling);
+      }
+      vigilChip.textContent = eventVigilChipLabel(liveEvent.key);
+      vigilChip.title = `Play the ${liveEvent.name} — ${liveEvent.vigilBlurb || 'keep the badge for today'}`;
+    } else if (vigilChip) {
+      vigilChip.remove();
     }
     const badgeChip = root.querySelector('[data-badge-shelf]');
     if (badgeChip) {

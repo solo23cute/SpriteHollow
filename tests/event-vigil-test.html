@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Event vigil regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'event vigil regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof EVENT_PRESETS !== "undefined" && typeof openEventVigilGame === "function"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 5000,
+        sprites: [],
+        activeId: null,
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'event-vigil.test.js',
+      run: 'runEventVigilTest',
+    });
+  </script>
+</body>
+</html>
