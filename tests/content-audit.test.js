@@ -86,7 +86,7 @@ function runContentAudit() {
     add('every type egg has a family', unassignedEggs.length === 0, summarize(unassignedEggs, 8));
 
     const typeEggFamilyIds = new Set(eggRoster.map((key) => speciesFamilyFor(key)?.id).filter(Boolean));
-    add('type eggs span the expected 124 families', typeEggFamilyIds.size === 124, `${typeEggFamilyIds.size} families`);
+    add('type eggs span the expected 125 families', typeEggFamilyIds.size === 125, `${typeEggFamilyIds.size} families`);
 
     const missingGenes = elementKeys.filter((key) => !GENE_POWERS[key]);
     const extraGenes = geneKeys.filter((key) => !ELEMENTS[key]);
@@ -144,6 +144,42 @@ function runContentAudit() {
       return !rarity || !TYPE_EGG_RARITIES[rarity];
     });
     add('every type egg resolves to a rarity tier', badEggRarity.length === 0, summarize(badEggRarity));
+    /* A breed with no route is content that ships and never plays: the sprite
+       sheet registered its species as breeds while none of them had an element,
+       so nothing could hatch, find or summon one. Every breed that claims a
+       species must be reachable through a priced egg, a wild draw or a scene. */
+    const sceneSpecies = new Set();
+    Object.values(SCENES).forEach((scene) => {
+      (scene && Array.isArray(scene.species) ? scene.species : []).forEach((key) => sceneSpecies.add(key));
+    });
+    const wildSet = new Set(typeof WILD_SPECIES !== 'undefined' && Array.isArray(WILD_SPECIES) ? WILD_SPECIES : []);
+    const breedKeys = Object.keys(typeof BREEDS !== 'undefined' ? BREEDS : {});
+    const speciesBreeds = breedKeys.filter((key) => BREEDS[key] && BREEDS[key].species);
+    const breedPaths = (key) => {
+      const paths = [];
+      if (ELEMENTS[key] && eggSet.has(key) && Number(TYPE_EGG_PRICE[key]) > 0) paths.push('type egg');
+      if (wildSet.has(key)) paths.push('wild');
+      if (sceneSpecies.has(key)) paths.push('scene');
+      if (typeof isSecretSpecies === 'function' && isSecretSpecies(key)) paths.push('vault');
+      return paths;
+    };
+    const breedlessElements = speciesBreeds.filter((key) => !ELEMENTS[key]);
+    const pathlessBreeds = speciesBreeds.filter((key) => ELEMENTS[key] && !breedPaths(key).length);
+    /* An element with no forced breed hatches as a random appearance, which is
+       how a sheet species used to arrive as a plain pillow. */
+    const wrongForced = speciesBreeds.filter((key) => !ELEMENTS[key] || ELEMENTS[key].forcedBreed !== key);
+    const wrongHatch = typeof defaultBreedFor === 'function'
+      ? speciesBreeds.filter((key) => ELEMENTS[key] && defaultBreedFor(key) !== key)
+      : [];
+    add('every breed has an acquisition path',
+      pathlessBreeds.length === 0 && breedlessElements.length === 0 && wrongForced.length === 0 && wrongHatch.length === 0,
+      summarize([
+        ...pathlessBreeds.map((key) => `${key} (no egg, wild or scene route)`),
+        ...breedlessElements.map((key) => `${key} (no element)`),
+        ...wrongForced.map((key) => `${key} (element does not force its breed)`),
+        ...wrongHatch.map((key) => `${key} (hatches as ${defaultBreedFor(key)})`),
+      ], 8)
+        || `${speciesBreeds.length} species breeds on ${breedKeys.length} breeds`);
 
     const basePriceKeys = Object.keys(TYPE_EGG_BASE_PRICE);
     const salePriceKeys = Object.keys(TYPE_EGG_PRICE);

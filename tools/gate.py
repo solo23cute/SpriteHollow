@@ -73,6 +73,7 @@ REPORT_ONLY = {"large_save_perf"}
 REQUIRED_CHECKS = {
     "content_audit": [
         "every family names a real pantry dish and feeds it",
+        "every breed has an acquisition path",
     ],
 }
 

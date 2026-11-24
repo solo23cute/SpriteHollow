@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-23T23:51:26.490489+00:00",
+  "generated_at": "2026-11-24T00:03:39.898525+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4454508,
-      "sha256": "3e4ac171651b0c7aa5160cc895858f3c9d26eab5cdb5902b1159c5bb14c56e6f",
-      "version": "3e4ac17165"
+      "bytes": 4460293,
+      "sha256": "0035afd8efb2bfaf71060371b21fb600d4728eab3a821b923c7ff1650768729f",
+      "version": "0035afd8ef"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1136,7 +1136,7 @@
     "src/family-atlas.js?v=4.9.67": "d19cecd2eacbbaccf51af27feda4aad28b0414f28cb9d09bcd51b7c6a36ed684",
     "src/sprite-abilities.js?v=1.1.0": "6a40596f24c6e3548a8975cb415d67185154d82c15266243e4b6110771d9eda0",
     "src/sprite-data.js?v=4.9.67": "a7178def463be8052576f680c70ea233f77ff59452f8ed31605436b3e82bb5eb",
-    "src/sprite-species.js?v=1.1.3": "46c29121ca709c888584f8127b309e63eb1e4a1f9e0af4b81d4becb1a98b91f6",
+    "src/sprite-species.js?v=1.1.3": "6ae5fcdedb1cb0c46cecedbf8b77f9e4eca50cd54d780679413b15f8840ae832",
     "src/starlit-look.js?v=5.9.86": "833d4ea1c7071863095e202a4253d083e7d2bf7820f896a016d675fe2fe5c4ce",
     "src/animal-art.js": "2fe49ef50b9f28fca4b63a23c16393e051483d82eb4ceca562d81a4d4d378dbb",
     "src/seasonal-art.js": "e3807fcb62222c2124b22713b9836ba8f49007729a6a384b15f6c737573afa81",
@@ -1285,7 +1285,7 @@
     "src/screens/breeding.js?v=84": "992d5efc4db0deff18f0625561d36e621fe2a89f97fca669d3e626304edbd8ab",
     "src/screens/tour.js?v=2026.11.16": "009566d7b6f6b12409fd4f230d59f70ac3ecde6982efdab82949c892d3b07a10",
     "src/data-rarity-economy.js?v=8": "8afb2b8f65ce8739ffa02d3c63a129407a4876d38293832a9824c47a066a42df",
-    "src/data-species-families.js?v=9": "dd1a0744cde682b1986d23732491fbd2119a4838927b17b9fff55165c21221c8",
+    "src/data-species-families.js?v=9": "dbff45ac99fe8a4472bec669676972cc2674bdba30a2136fbff8641993358df8",
     "src/hollow-compass.js?v=2": "f5be070469b7d95a4d6aedc841fcd206cdad683a94b14b65cf9572f3d85fb032",
     "src/hollow-compass-ui.js?v=2": "0b8378f0d89aa6eed084698122942460a7c5f631dc1a71568bdb46138d1fabd4",
     "src/sprite-detail.js?v=3": "a0e4633649db849b148d1d4c1b5fcbac86007d00e917fd887dd54bb09be13641",
