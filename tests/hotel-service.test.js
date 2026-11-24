@@ -189,6 +189,19 @@ async function runHotelServiceTest() {
       !!dishKey && spent === orderPrice,
       dishKey ? `tap ${dishKey} · ${beforeTap} -> ${coinCount()} coins (${spent} vs ${orderPrice})` : 'no dish button');
 
+    /* The refresh after an order must not throw the player to the top of a
+       long room-service list. */
+    const screenEl = document.getElementById('screen');
+    first.needs.hunger = 30;
+    screenEl.scrollTop = 600;
+    const scrollBefore = screenEl.scrollTop;
+    document.querySelector('#screen [data-hotel-order]')?.click();
+    await sleep(450);
+    const scrollAfter = document.getElementById('screen')?.scrollTop ?? 0;
+    add('ordering keeps the player where they were scrolled',
+      scrollBefore > 400 && scrollAfter >= scrollBefore - 40,
+      `${scrollBefore} -> ${scrollAfter}`);
+
     /* The screen itself: a tab per course that swaps the list, the rush banner
        and the stay desk. Rendered into a detached host so the check reads the
        screen function rather than the shell's mount timing. */

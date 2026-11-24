@@ -106,6 +106,7 @@ REQUIRED_CHECKS = {
         "the Hollow hotel chip opens the hotel screen",
         "room service keeps the course you were browsing",
         "one tap on the hotel menu places one order",
+        "ordering keeps the player where they were scrolled",
         "check-out keeps a home move made during the stay",
         "the hotel hero names the room the guest actually holds",
         "room service spans every course the Hollow cooks",
