@@ -10,10 +10,11 @@ This measures the packaged PNGs the way the launcher draws them: artwork cut by
 the viewport, artwork touching the canvas edge, or a see-through background core
 fails the build. It decodes PNG with zlib, so no image library is needed.
 
-It also reads the foreground's face: the puffle's eye has to fill its pink rim.
-A regenerated icon that comes back with a small pupil inside the rim reads as a
-dot behind a pair of glasses, which is what shipped once already; repaint it
-with tools/fix-launcher-eyes.py.
+It also reads the face on every copy that carries it - the adaptive foreground,
+the legacy mipmap and the maskable icon beside android/: the puffle's eye has
+to fill its pink rim. A regenerated icon that comes back with a small pupil
+inside the rim reads as a dot behind a pair of glasses, which is what shipped
+once already; repaint it with tools/fix-launcher-eyes.py.
 
     python tools/check-launcher-icon.py
     python tools/check-launcher-icon.py --res path/to/res
@@ -33,9 +34,12 @@ BLEED = 10                        # ~2dp of decoration may be trimmed; more is a
 SOLID = 200                       # alpha that counts as artwork
 
 LAYERS = ('ic_launcher_foreground.png', 'ic_launcher_monochrome.png')
-EYE_LAYER = 'ic_launcher_foreground.png'
+# Every packaged copy that draws the puffle's face. The maskable icon sits beside
+# android/ rather than in res, and is the web favicon and apple-touch icon too.
+EYE_LAYERS = ('drawable/ic_launcher_foreground.png', 'mipmap-anydpi/ic_launcher.png')
+MASKABLE = 'icon.png'
 MIN_EYE_SHARE = 35      # ink as a share of the rim's inner box; the dot eye scored 10,
-                        # so a slightly inset eye still passes and only a dot fails
+                        # so an inset eye still passes and only a dot fails
 BACKGROUND = 'drawable/ic_launcher_background.png'
 LEGACY = 'mipmap-anydpi/ic_launcher.png'
 
@@ -228,11 +232,18 @@ def eye_shares(path):
     return shares, len(boxes)
 
 
+def eye_paths(res):
+    """Every packaged copy of the art, maskable icon included."""
+    out = [(rel, res / rel) for rel in EYE_LAYERS]
+    out.append((MASKABLE, res.parent.parent / MASKABLE))
+    return [(label, path) for label, path in out if path.is_file()]
+
+
 def check_eyes(path):
     """The puffle's eye has to fill its rim, not float inside it."""
     shares, count = eye_shares(path)
     if shares is None:
-        return ['%dx%d canvas, expected %dx%d' % (CANVAS, CANVAS, CANVAS, CANVAS)], []
+        return ['not a %dx%d canvas' % (CANVAS, CANVAS)], []
     if count != 2:
         return (['found %d eye rims, expected 2 - the face art changed shape' % count], shares)
     thin = [share for share in shares if share < MIN_EYE_SHARE]
@@ -269,15 +280,14 @@ def main():
             print('     %-36s %.1fpx of decoration bleeds into the padding'
                   % ('', worst - SAFE_R))
 
-    eye_path = res / 'drawable' / EYE_LAYER
-    if eye_path.is_file():
-        problems, shares = check_eyes(eye_path)
+    for label, path in eye_paths(res):
+        problems, shares = check_eyes(path)
         if problems:
             failures += 1
-            print('FAIL %-36s %s' % (EYE_LAYER, problems[0]))
+            print('FAIL %-36s %s' % (label, problems[0]))
         else:
             print('ok   %-36s eye fills %s of its pink rim'
-                  % (EYE_LAYER, ' and '.join('%.0f%%' % share for share in shares)))
+                  % (label, ' and '.join('%.0f%%' % share for share in shares)))
 
     for rel in (BACKGROUND, LEGACY):
         path = res / rel

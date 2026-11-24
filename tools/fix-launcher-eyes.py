@@ -37,9 +37,12 @@ ICONS = (
 SS = 4                  # supersample factor while painting
 DARK = (29, 23, 52)     # the game's #1d1734 eye ink
 
-# Eye size as a share of the rim's inner box. 1.0 fills it edge to edge, which
-# is how the game draws an eye inside its rim.
-VARIANTS = {'rim': 1.0, 'bold': 1.08}
+# Eye size as a share of the rim's inner box. `settled` is what ships: it keeps
+# the game's tall dark eye while leaving a sliver of body colour inside the pink
+# rim, so the rim reads as a ring around the eye instead of a fringe behind a
+# black pill. 1.0 fills the box edge to edge; 1.08 crops the rim.
+VARIANTS = {'settled': 0.90, 'rim': 1.0, 'bold': 1.08}
+DEFAULT_VARIANT = 'settled'
 
 
 def pink_pixels(im):
@@ -126,20 +129,32 @@ def clear_interior(im, rim, stroke):
     """Wipe the rim's inside back to body colour, so the eye can go either way.
 
     The paint is additive: drawing a smaller eye over a bigger one would leave
-    the bigger one showing. Each row is filled from the body just outside the
-    rim on both sides, which follows the face's soft shading closely enough for
-    the sliver of it the eye leaves visible.
+    the bigger one showing. Only the old eye's dark pixels are replaced, inside
+    an ellipse a couple of pixels larger than the rim's opening: a square wipe
+    over the whole box eats the rim's top and bottom arcs, and wiping every
+    pixel also flattens the body's shading. Each row is filled from the body
+    just outside the rim on both sides, which follows that shading closely
+    enough for the sliver the eye leaves visible.
     """
     px = im.load()
     x0, y0, w, h = rim['box']
+    cx, cy = x0 + (w - 1) / 2, y0 + (h - 1) / 2
+    rx, ry = max(1, (w - 2 * stroke) / 2), max(1, (h - 2 * stroke) / 2)
     out = im.copy()
     op = out.load()
-    for y in range(max(0, y0 + stroke), min(im.height, y0 + h - stroke)):
+    reach = 2.0          # the old eye's antialiased edge sits just outside the rim opening
+    for y in range(max(0, y0), min(im.height, y0 + h)):
         left = px[max(0, x0 - 2), y]
         right = px[min(im.width - 1, x0 + w + 1), y]
-        span = max(1, w - 2 * stroke - 1)
-        for x in range(max(0, x0 + stroke), min(im.width, x0 + w - stroke)):
-            t = (x - (x0 + stroke)) / span
+        for x in range(max(0, x0), min(im.width, x0 + w)):
+            nx, ny = (x - cx) / (rx + reach), (y - cy) / (ry + reach)
+            if nx * nx + ny * ny > 1.0:
+                continue
+            r, g, b, a = px[x, y]
+            # Body, blush and the pink rim are all light; only the eye is dark.
+            if a < 200 or max(r, g, b) >= 150:
+                continue
+            t = min(1.0, max(0.0, (x - (cx - rx)) / (2 * rx)))
             op[x, y] = tuple(round(left[i] + (right[i] - left[i]) * t) for i in range(4))
     return out
 
@@ -274,7 +289,7 @@ def sheet(before, afters, legacy_before, legacy_after):
 def main():
     parser = argparse.ArgumentParser(description='Repaint the launcher icon eyes at game size.')
     parser.add_argument('--write', action='store_true', help='repaint the packaged PNGs')
-    parser.add_argument('--variant', choices=sorted(VARIANTS), default='rim')
+    parser.add_argument('--variant', choices=sorted(VARIANTS), default=DEFAULT_VARIANT)
     args = parser.parse_args()
 
     results = []

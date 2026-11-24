@@ -72,12 +72,19 @@ def main():
     check('the launcher icon layers fit the adaptive icon mask', shipped.returncode == 0,
           (shipped.stdout + shipped.stderr).strip().splitlines()[-1] if shipped.stdout.strip() else '')
 
-    shares, count = checker.eye_shares(FOREGROUND)
-    share = min(shares) if shares else 0.0
-    check('the launcher foreground fills each eye rim',
-          count == 2 and share >= checker.MIN_EYE_SHARE,
-          '%d rims, ink %s of the inner rim' % (
-              count, ' and '.join('%.0f%%' % value for value in (shares or []))))
+    copies = checker.eye_paths(RES)
+    thin, detail = [], []
+    for label, path in copies:
+        shares, count = checker.eye_shares(path)
+        low = min(shares) if shares else 0.0
+        detail.append('%s %d rims at %s' % (
+            label.split('/')[-1], count, ' and '.join('%.0f%%' % value for value in (shares or []))))
+        if count != 2 or low < checker.MIN_EYE_SHARE:
+            thin.append(label)
+    # Three copies carry the face; a dropped copy would otherwise pass quietly.
+    check('the launcher eye fills its rim on every icon copy',
+          len(copies) == 3 and not thin,
+          '; '.join(detail) if copies else 'no icon copies found')
 
     with tempfile.TemporaryDirectory(prefix='sprite-hollow-icon-') as tmp:
         refused = run(dot_eye_res(tmp))

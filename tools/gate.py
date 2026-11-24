@@ -158,7 +158,7 @@ REQUIRED_CHECKS = {
 
     "launcher_icon": [
         "the launcher icon layers fit the adaptive icon mask",
-        "the launcher foreground fills each eye rim",
+        "the launcher eye fills its rim on every icon copy",
         "a dot-in-a-rim icon is refused",
     ],
 
