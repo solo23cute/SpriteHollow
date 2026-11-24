@@ -49,16 +49,20 @@ async function runRarityTierCoverageTest() {
        pool total is reported for the next pass rather than asserted here. */
     const bandDrift = [];
     const bandPools = [];
+    const bandCosts = [];
     Object.keys(BAND_ECONOMY_SNAPSHOT).forEach((key) => {
       const [savedPool, savedPrice] = BAND_ECONOMY_SNAPSHOT[key];
       const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
       const price = Number(TIER_EGG_META[key] && TIER_EGG_META[key].price);
       bandPools.push(`${key} ${pool.length}/${savedPool}`);
+      bandCosts.push([key, price * pool.length]);
       if (price !== savedPrice) bandDrift.push(`${key}: ${savedPrice} -> ${price}`);
     });
+    const widest = bandCosts.sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([key, spent]) => `${key} ${spent.toLocaleString()} coins`).join(', ');
     add('every band still charges its shipped price',
       bandDrift.length === 0,
-      bandDrift.length ? bandDrift.join(', ') : `${Object.keys(BAND_ECONOMY_SNAPSHOT).length} prices unchanged · pools ${bandPools.join(' ')}`);
+      bandDrift.length ? bandDrift.join(', ') : `${Object.keys(BAND_ECONOMY_SNAPSHOT).length} prices unchanged · named-species cost: ${widest} · pools ${bandPools.join(' ')}`);
 
     const cueKeys = Object.keys(SUMMON_CUE_SPECS || {});
     const missingCues = order.filter((tier) => !SUMMON_CUE_SPECS || !SUMMON_CUE_SPECS[tier]);

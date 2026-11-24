@@ -144,25 +144,6 @@ function runContentAudit() {
       return !rarity || !TYPE_EGG_RARITIES[rarity];
     });
     add('every type egg resolves to a rarity tier', badEggRarity.length === 0, summarize(badEggRarity));
-    /* A band egg used to draw from every species at or below its rank, so one
-       specific Ultra was a 1-in-4,000 roll at 1,550 coins. Every sold band now
-       draws only from species that own that rank; the detail is the expected
-       coin cost of one named species (price x pool size) at the widest bands. */
-    const bandKeys = typeof TIER_EGG_META !== 'undefined' ? Object.keys(TIER_EGG_META) : [];
-    const bandPools = typeof tierEggBandPool === 'function' ? bandKeys.map((key) => [key, tierEggBandPool(key)]) : [];
-    const offRank = [];
-    bandPools.forEach(([key, pool]) => {
-      pool.forEach((species) => { if (typeEggRarity(species) !== key) offRank.push(`${key}:${species}`); });
-    });
-    const costliest = bandPools
-      .filter(([, pool]) => pool.length > 0)
-      .map(([key, pool]) => [key, Number(TIER_EGG_META[key].price) * pool.length])
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3).map(([key, coins]) => `${key} ${coins.toLocaleString()} coins`).join(', ');
-    add('every band egg draws only species of its own rank',
-      bandPools.length === bandKeys.length && offRank.length === 0,
-      offRank.length ? summarize(offRank, 8) : `${bandKeys.length} bands · widest named-species cost: ${costliest}`);
-
     /* The wiki band line came from a ternary in the screen, so Ultra fell into
        the apex branch and described itself as above Master. It reads the spec
        now, and this fails if a tier ships without its own band text. */

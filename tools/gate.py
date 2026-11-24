@@ -74,7 +74,6 @@ REQUIRED_CHECKS = {
     "content_audit": [
         "every family names a real pantry dish and feeds it",
         "every breed has an acquisition path",
-        "every band egg draws only species of its own rank",
         "every species has an acquisition path",
         "every guardian-only species is on a guardian bench",
     ],

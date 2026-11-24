@@ -3508,11 +3508,6 @@ function tierEggBandPool(tierKey) {
     && typeEggRarity(key) === tierKey);
 }
 
-/* A band this deep is a catalogue, not a lottery; the shop says so. */
-const WIDE_BAND_SPECIES = 1000;
-function tierEggBandIsWide(tierKey) {
-  return typeof tierEggBandPool === 'function' && tierEggBandPool(tierKey).length >= WIDE_BAND_SPECIES;
-}
 
 function typeEggRarityBoost(key, rank) {
   if (!TYPE_EGG_APEX_PREMIUM[rank]) return 0;

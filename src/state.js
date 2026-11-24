@@ -3892,7 +3892,7 @@ const Actions = {
     }
     const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(tierKey) : [];
     if (!pool.length) {
-      toast(`No species owns ${meta.name.replace(' Tier Egg', '')} rank yet.`, '🥚');
+      toast('No species owns that rank yet.', '🥚');
       return { ok: false, reason: 'empty' };
     }
     /* The band is a collection, so the egg fills it: a species the player
