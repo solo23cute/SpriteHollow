@@ -103,6 +103,11 @@ REQUIRED_CHECKS = {
         "a family that names a favourite toy always brings it",
     ],
     "hotel_service": [
+        "the Hollow hotel chip opens the hotel screen",
+        "room service keeps the course you were browsing",
+        "one tap on the hotel menu places one order",
+        "check-out keeps a home move made during the stay",
+        "the hotel hero names the room the guest actually holds",
         "room service spans every course the Hollow cooks",
         "a stocked dish only pays the tray fee",
         "a guest checks in with every need met",

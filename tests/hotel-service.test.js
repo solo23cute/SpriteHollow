@@ -10,6 +10,17 @@ async function runHotelServiceTest() {
   const add = (name, ok, detail = '') => checks.push({ name, ok: !!ok, detail: String(detail || '') });
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const coinCount = () => Math.round(Number(state.coins) || 0);
+  /* Boot renders the shell behind its loading bar, so wait for it rather than
+     racing the sprite load: the hotel route check below needs the real shell. */
+  const waitFor = async (probe, label, timeout = 15000) => {
+    const start = Date.now();
+    while (Date.now() - start < timeout) {
+      const value = probe();
+      if (value) return value;
+      await sleep(50);
+    }
+    throw new Error(`timed out waiting for ${label}`);
+  };
 
   try {
     const grown = state.sprites.filter((s) => s.stage !== 'egg');
@@ -135,6 +146,49 @@ async function runHotelServiceTest() {
         && (Number(state.hotel.careTokens) || 0) > tokenBefore,
       game.ok ? `${game.plates} plates · +${game.coins} coins · ${game.foodKeys.join(' ')}` : game.reason);
 
+    /* The route first: the Hollow's hotel chip goes through App.go('hotel'), so
+       the hotel screen has to be the one the shell mounts for that tab. */
+    await waitFor(() => document.querySelector('#screen'), 'the app shell');
+    App.go('hotel');
+    await sleep(350);
+    const routed = document.querySelector('#screen [data-hotel-course]');
+    add('the Hollow hotel chip opens the hotel screen',
+      !!routed && !!document.querySelector('#screen [data-hotel-rush]'),
+      routed ? `${document.querySelectorAll('#screen [data-hotel-course]').length} course tabs mounted`
+        : `screen: ${(document.querySelector('#screen')?.className || 'missing')}`);
+
+    /* Ordering a dish re-renders the screen, so the course being browsed has
+       to survive that refresh instead of dropping back to the hotel menu. */
+    const routedTabs = [...document.querySelectorAll('#screen [data-hotel-course]')];
+    const browsed = routedTabs[3]?.dataset.hotelCourse;
+    routedTabs[3]?.click();
+    await sleep(60);
+    App.refresh();
+    await sleep(250);
+    const keptTab = document.querySelector('#screen .hotel-course-tab.on');
+    const routedDishes = document.querySelectorAll('#screen [data-hotel-order]').length;
+    add('room service keeps the course you were browsing',
+      !!browsed && keptTab?.dataset.hotelCourse === browsed && routedDishes === hotelCourseKeys(browsed).length,
+      `browsed ${browsed || 'none'} · after refresh ${keptTab?.dataset.hotelCourse || 'none'} · ${routedDishes} dishes`);
+
+    /* One tap on the mounted menu is one order: the re-render after an order
+       must not leave a second listener on the list charging the same dish. */
+    first.needs.hunger = 30;
+    state.hotel.careTokens = 0;
+    App.go('hollow');
+    App.go('hotel');
+    await sleep(250);
+    const dishButton = document.querySelector('#screen [data-hotel-order]');
+    const dishKey = dishButton?.dataset.hotelOrder;
+    const orderPrice = dishKey ? hotelServePrice(dishKey) : 0;
+    const beforeTap = coinCount();
+    dishButton?.click();
+    await sleep(350);
+    const spent = beforeTap - coinCount();
+    add('one tap on the hotel menu places one order',
+      !!dishKey && spent === orderPrice,
+      dishKey ? `tap ${dishKey} · ${beforeTap} -> ${coinCount()} coins (${spent} vs ${orderPrice})` : 'no dish button');
+
     /* The screen itself: a tab per course that swaps the list, the rush banner
        and the stay desk. Rendered into a detached host so the check reads the
        screen function rather than the shell's mount timing. */
@@ -176,6 +230,35 @@ async function runHotelServiceTest() {
       deskIn && roomShown && hotelGuests().length === 0 && !!host.querySelector('[data-hotel-checkin]')
         && first.atHome === true,
       `in ${deskIn ? 'yes' : 'no'} · room ${roomShown ? '01 shown' : 'missing'} · guests ${hotelGuests().length} · home restored ${first.atHome === true}`);
+
+    /* The hero names the room the guest actually holds. Pip takes room 01 and
+       Mallow room 02; once Pip leaves, Mallow still holds 02 rather than the
+       first slot of the roster. */
+    const other = state.sprites.find((s) => s.id === 'hotel-other');
+    Actions.checkInHotel(other.id);
+    Actions.checkInHotel(first.id);
+    const roomKept = hotelGuests().find((entry) => entry.id === first.id)?.room;
+    Actions.checkOutHotel(other.id);
+    state.activeId = first.id;
+    App.go('hollow');
+    App.go('hotel');
+    await sleep(250);
+    const heroText = (document.querySelector('#screen .hotel-guest-copy p')?.textContent || '').trim();
+    add('the hotel hero names the room the guest actually holds',
+      roomKept === 2 && heroText.includes('Room 02') && !/Room 0[7-9]/.test(heroText),
+      `room ${roomKept} · hero: ${heroText || 'missing'}`);
+    Actions.checkOutHotel(first.id);
+    first.atHome = true;
+
+    /* The stay itself never moves the guest: sending them home mid-stay is the
+       keeper's call, and checking out must not undo it. */
+    Actions.checkInHotel(other.id);
+    other.atHome = true;
+    const movedStay = Actions.checkOutHotel(other.id);
+    add('check-out keeps a home move made during the stay',
+      movedStay.ok === true && other.atHome === true && !isHotelGuest(other),
+      `staying ${movedStay.ok ? 'yes' : 'no'} · atHome ${other.atHome}`);
+    other.atHome = false;
     host.remove();
   } catch (err) {
     add('hotel room service regression completed', false, err && err.stack ? err.stack : String(err));

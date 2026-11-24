@@ -343,6 +343,10 @@ function syncSceneTransitions() {
 }
 syncSceneTransitions();
 let pendingSceneTransition = null;
+/* The room-service course the player is browsing. The screen re-renders after
+   every order, so this keeps the browsed course instead of snapping back to
+   the hotel menu mid-order. */
+let hotelCourseView = '';
 
 function queueSceneTransition(from, to) {
   syncSceneTransitions();
@@ -1870,8 +1874,9 @@ function hotelScreen(root) {
      drinks and sweets. A stocked dish costs the tray fee; the rest are ordered
      in at shelf price. */
   const hotelCourses = typeof HOTEL_COURSES !== 'undefined' ? HOTEL_COURSES : [];
-  const courseTabs = hotelCourses.map((course, index) =>
-    `<button class="hotel-course-tab ${index === 0 ? 'on' : ''}" type="button" data-hotel-course="${course.key}">${course.icon} ${esc(course.name)}</button>`).join('');
+  const shownCourse = hotelCourses.find((course) => course.key === hotelCourseView) || hotelCourses[0] || null;
+  const courseTabs = hotelCourses.map((course) =>
+    `<button class="hotel-course-tab ${course === shownCourse ? 'on' : ''}" type="button" data-hotel-course="${course.key}">${course.icon} ${esc(course.name)}</button>`).join('');
   const coursePanel = (courseKey) => {
     const keys = typeof hotelCourseKeys === 'function' ? hotelCourseKeys(courseKey) : [];
     if (!keys.length) return '<div class="tiny muted">Nothing on this course tonight.</div>';
@@ -1905,6 +1910,8 @@ function hotelScreen(root) {
   }).join('');
   const staying = typeof isHotelGuest === 'function' && isHotelGuest(guest);
   const roomsLeft = typeof HOTEL_ROOM_COUNT !== 'undefined' ? HOTEL_ROOM_COUNT - stayEntries.length : 0;
+  const guestStay = stayEntries.find((entry) => entry.id === guest.id) || null;
+  const stayPrice = typeof HOTEL_STAY_COINS !== 'undefined' ? HOTEL_STAY_COINS : 30;
 
   root.innerHTML = `
     <div class="hotel-page">
@@ -1917,9 +1924,9 @@ function hotelScreen(root) {
         <div class="hotel-bell" aria-hidden="true">🛎️</div>
         <div class="hotel-guest-art">${spriteSVG(guest, { expr: guest.asleep ? 'sleep' : 'happy' })}</div>
         <div class="hotel-guest-copy">
-          <span class="eyebrow">In residence</span>
+          <span class="eyebrow">${guestStay ? 'In residence' : 'At the desk'}</span>
           <h2>${esc(displayName(guest))}</h2>
-          <p class="tiny muted">Lv ${guest.level} · ${esc((ELEMENTS[guest.element] || {}).name || 'Sprite')} · Room ${String((guests.indexOf(guest) % 9) + 1).padStart(2, '0')}</p>
+          <p class="tiny muted">Lv ${guest.level} · ${esc((ELEMENTS[guest.element] || {}).name || 'Sprite')} · ${guestStay ? `Room ${String(guestStay.room).padStart(2, '0')}` : 'Lobby'}</p>
           <div class="hotel-stats">
             ${hotelStat('Hair', hyg.hair, 'hotel-hair')}
             ${hotelStat('Teeth', hyg.teeth, 'hotel-teeth')}
@@ -1934,7 +1941,7 @@ function hotelScreen(root) {
         ${staying
           ? `<div class="tiny muted">${esc(displayName(guest))} is checked in: the floor keeps every bar full while the room is theirs. Check out any time.</div>
              <button class="btn btn-soft btn-block" type="button" data-hotel-checkout="${guest.id}" style="margin-top:9px">Check ${esc(displayName(guest))} out</button>`
-          : `<button class="btn btn-primary btn-block" type="button" data-hotel-checkin style="margin-top:9px">Check ${esc(displayName(guest))} in · ${icon('coin')}30</button>`}
+          : `<button class="btn btn-primary btn-block" type="button" data-hotel-checkin style="margin-top:9px">Check ${esc(displayName(guest))} in · ${icon('coin')}${stayPrice}</button>`}
       </div>
       <button class="hotel-spa-banner" type="button" data-hotel-spa>
         <span class="hsb-icon">✨🪮🪥</span>
@@ -1968,7 +1975,7 @@ function hotelScreen(root) {
       </div>
       <div class="section-title" id="hotel-menu" style="scroll-margin-top:12px"><h2>🍽️ Room Service</h2><span>every course the Hollow cooks</span></div>
       <div class="hotel-course-tabs" role="group" aria-label="Room service courses">${courseTabs}</div>
-      <div class="list-gap" data-hotel-menu-list>${coursePanel(hotelCourses.length ? hotelCourses[0].key : 'hotel')}</div>
+      <div class="list-gap" data-hotel-menu-list>${coursePanel(shownCourse ? shownCourse.key : 'hotel')}</div>
       <button class="hotel-spa-banner" type="button" data-hotel-rush>
         <span class="hsb-icon">🛎️🍽️</span>
         <span class="hsb-copy"><b>Room Service Rush</b><small>Play the serving mini-game: read each ticket, carry the right dish from any course, and take the plates you served home to the pantry.</small></span>
@@ -2032,6 +2039,7 @@ function hotelScreen(root) {
     });
   }
   root.querySelectorAll('[data-hotel-course]').forEach((button) => button.addEventListener('click', () => {
+    hotelCourseView = button.dataset.hotelCourse;
     root.querySelectorAll('[data-hotel-course]').forEach((other) => other.classList.toggle('on', other === button));
     if (menuList) menuList.innerHTML = coursePanel(button.dataset.hotelCourse);
     Sfx.tap();
@@ -2039,7 +2047,7 @@ function hotelScreen(root) {
   root.querySelector('[data-hotel-checkin]')?.addEventListener('click', () => {
     const res = Actions.checkInHotel(guest.id);
     if (!res.ok) {
-      if (res.reason === 'coins') toast(`A stay costs 30 coins — you need ${res.need || 0} more.`, '🪙');
+      if (res.reason === 'coins') toast(`A stay costs ${stayPrice} coins — you need ${res.need || 0} more.`, '🪙');
       else if (res.reason === 'full') toast('Every room is taken. Check a guest out first.', '🛏️');
       else if (res.reason === 'staying') toast(`${displayName(guest)} already has a room.`, '🛏️');
       else toast('That guest cannot check in right now.', '🏨');
