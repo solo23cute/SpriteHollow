@@ -1,0 +1,8 @@
+{
+  "body": "#A2D7F5",
+  "light": "#FFFFFF",
+  "ink": "#241540",
+  "rim": "#FF9EC7",
+  "plate": "#1C163F",
+  "merge": "materials the sprite inherits from its element, so the icon uses the merge colours"
+}

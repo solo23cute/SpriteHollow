@@ -163,6 +163,13 @@ REQUIRED_CHECKS = {
         "a dot-in-a-rim icon is refused",
         "a blank themed layer is refused",
     ],
+    "brand_assets": [
+        "every brand surface is the size the launcher draws",
+        "the launcher art still matches the tracked master",
+        "the themed face survives a 32px icon",
+        "the web manifest points at real icons",
+        "a drifted brand file is refused",
+    ],
 
     "event_vigil": [
         "every event preset names the mote its vigil catches",

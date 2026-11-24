@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "files": {
+    "android/res/drawable/ic_launcher_foreground.png": {
+      "sha256": "4a19f2d630ca9d18d4648baff7eb0fa8c22cd94c99e1c95bc14db6aac52087cb",
+      "bytes": 107133,
+      "size": "512x512",
+      "mode": "RGBA"
+    },
+    "android/res/drawable/ic_launcher_monochrome.png": {
+      "sha256": "39c5c41faf2bf8e69baaf864e856e12e481ff4de2db6577f90ddf37a360b4adb",
+      "bytes": 8728,
+      "size": "512x512",
+      "mode": "RGBA"
+    },
+    "android/res/drawable/ic_launcher_background.png": {
+      "sha256": "88ad3180f1752e747f3574a2693fcadbee494254111d50b5553952c75d0479a7",
+      "bytes": 32504,
+      "size": "512x512",
+      "mode": "RGBA"
+    },
+    "android/res/mipmap-anydpi/ic_launcher.png": {
+      "sha256": "91040a7dbd7f605d06525b0a0c34b0e67a9167c31b285783dc431a1a9d293a6f",
+      "bytes": 156221,
+      "size": "512x512",
+      "mode": "RGBA"
+    },
+    "android/res/drawable-nodpi/ic_notification.png": {
+      "sha256": "77906f6b28085c8600302f0ca2db21e142ae6f5cc721e66b372feed5b953146f",
+      "bytes": 3139,
+      "size": "96x96",
+      "mode": "RGBA"
+    },
+    "android/res/drawable-nodpi/splash_puffle.png": {
+      "sha256": "18879f3e7ace2f3a6dd92e9e70fa5b5f0612dc331ee0c59895f2bd335b2e3898",
+      "bytes": 98885,
+      "size": "384x384",
+      "mode": "RGBA"
+    },
+    "android/res/drawable-nodpi/splash_icon.png": {
+      "sha256": "31786c275f9daba7a18c8163a93136da8c5992ca7a671c10c713eb95d9f9e7c8",
+      "bytes": 181846,
+      "size": "1152x1152",
+      "mode": "RGBA"
+    },
+    "assets/title-screen/puffle-mascot.png": {
+      "sha256": "18879f3e7ace2f3a6dd92e9e70fa5b5f0612dc331ee0c59895f2bd335b2e3898",
+      "bytes": 98885,
+      "size": "384x384",
+      "mode": "RGBA"
+    },
+    "icon.png": {
+      "sha256": "6f08312aaa480a29a5e859e6da88d1220d04c3b35002e036f0f037a3560a4bb4",
+      "bytes": 141996,
+      "size": "512x512",
+      "mode": "RGB"
+    },
+    "assets/brand/icon-192.png": {
+      "sha256": "7c8f60bde6bbcacaa7d62a201be356afdbad97e2c80b81a41b1684186e691645",
+      "bytes": 21632,
+      "size": "192x192",
+      "mode": "RGB"
+    },
+    "assets/brand/icon-512.png": {
+      "sha256": "0fa41f4eb1e53e484c905c230f6aa0a5cf045e614000c5665fbbd4f42fc86ea7",
+      "bytes": 67544,
+      "size": "512x512",
+      "mode": "RGB"
+    },
+    "assets/brand/puffle.png": {
+      "sha256": "4a19f2d630ca9d18d4648baff7eb0fa8c22cd94c99e1c95bc14db6aac52087cb",
+      "bytes": 107133,
+      "size": "512x512",
+      "mode": "RGBA"
+    }
+  }
+}
