@@ -27,6 +27,39 @@ async function runHotelServiceTest() {
     const first = grown[0];
     state.activeId = first.id;
 
+    /* A saved floor came from an older build, so it can name a room twice, a
+       room that is not on the floor, or a guest whose sprite is gone. Loading
+       repairs the floor instead of trusting it. */
+    const floorSave = JSON.parse(JSON.stringify(state));
+    const baseSprite = floorSave.sprites[0];
+    const roomSprite = (id, extra = {}) => ({ ...baseSprite, id, name: id, ...extra });
+    floorSave.sprites = [
+      roomSprite('room-a'), roomSprite('room-b'), roomSprite('room-c'), roomSprite('room-d'),
+      roomSprite('room-egg', { stage: 'egg' }),
+    ];
+    floorSave.hotel = {
+      careTokens: 0, careGifts: 0, lastStay: null,
+      guests: [
+        { id: 'room-a', since: 1, room: 0 },
+        { id: 'room-b', since: 1, room: 7 },
+        { id: 'room-c', since: 1, room: 3 },
+        { id: 'room-d', since: 1, room: 3 },
+        { id: 'room-egg', since: 1, room: 2 },
+        { id: 'nobody', since: 1, room: 4 },
+      ],
+    };
+    const loadedRows = hydrateSave(floorSave).hotel.guests;
+    const loadedRooms = loadedRows.map((row) => row.room);
+    add('a loaded save repairs rooms that collide or leave the floor',
+      loadedRows.length === 4
+        && loadedRooms.every((room) => room >= 1 && room <= 6)
+        && new Set(loadedRooms).size === 4
+        && loadedRows.find((row) => row.id === 'room-c')?.room === 3,
+      loadedRows.map((row) => `${row.id}:${row.room}`).join(' · '));
+    add('a loaded floor keeps only real guests and real rooms',
+      !loadedRows.some((row) => row.id === 'room-egg' || row.id === 'nobody'),
+      loadedRows.map((row) => row.id).join(' · '));
+
     /* Every course has dishes, and every dish on every course resolves. */
     const courses = typeof HOTEL_COURSES !== 'undefined' ? HOTEL_COURSES : [];
     const courseCounts = courses.map((course) => ({ key: course.key, keys: hotelCourseKeys(course.key) }));

@@ -2,6 +2,10 @@
 
 const SAVE_KEY = 'sprite-hollow.save.v2';
 const MAX_LEVEL = 10000;
+/* The Puffle Hotel floor. Declared up here because hydrateSave() runs at module
+   load and repairs a saved floor before any hotel helper has been defined. */
+const HOTEL_ROOM_COUNT = 6;
+const HOTEL_STAY_COINS = 30;
 const TRAVEL_COINS = 10;
 const SEASON_CHARGE_GOAL = 3;
 /* Phase 0 economy values live in data-first-flight.js so the booted-frame
@@ -974,13 +978,15 @@ function hydrateSave(parsed) {
       careTokens: Math.max(0, Number(savedHotel.careTokens) || 0),
       careGifts: Math.max(0, Number(savedHotel.careGifts) || 0),
       lastStay: typeof savedHotel.lastStay === 'string' ? savedHotel.lastStay : null,
+      /* Only a floor's worth of stays can survive, so the work is capped before
+         the rooms are repaired below. */
       guests: (Array.isArray(savedHotel.guests) ? savedHotel.guests : [])
         .filter((entry) => entry && typeof entry.id === 'string')
-        .slice(0, 6)
+        .slice(0, HOTEL_ROOM_COUNT * 4)
         .map((entry) => ({
           id: entry.id,
           since: Number(entry.since) || 0,
-          room: Math.max(0, Math.floor(Number(entry.room) || 0)),
+          room: Math.floor(Number(entry.room) || 0),
         })),
     };
     merged.journal = (Array.isArray(parsed.journal) ? parsed.journal : [])
@@ -996,6 +1002,10 @@ function hydrateSave(parsed) {
         cycles: Math.max(1, Number(e.cycles) || 1),
       }));
     merged.sprites = Array.isArray(parsed.sprites) ? parsed.sprites.map(normalizeSprite) : [];
+    /* A saved floor can name a room twice, a room that is not on it (older
+       builds wrote 0 when the hotel was full), or a guest whose sprite is
+       gone. Repair it now that both the stays and the sprites are known. */
+    merged.hotel.guests = normalizeHotelStays(merged.hotel.guests, merged.sprites);
     /* Finish ownership is permanent, and older saves did not store it. Seed it
        from every hatched sprite so existing collections keep their shells. */
     merged.finishUnlocks = Array.from(new Set([
@@ -1424,13 +1434,50 @@ function grantHotelCareItemRaw(kind = 'any') {
   return foodKey;
 }
 
-/* ---------------- hotel stays ----------------
-   A stay is a room assignment, not a spa visit: the guest is checked in until
+/* ---------------- hotel stays ---------------- */
+
+/* A save can carry a room twice, a room outside the floor, or a guest whose
+   sprite is gone. Every real guest keeps a room the save got right; the rest
+   take the lowest free room, so the lobby never shows two Room 03s or a room
+   that does not exist. */
+function normalizeHotelStays(rows, sprites) {
+  const entries = Array.isArray(rows) ? rows : [];
+  const wanted = new Set(entries.map((entry) => (entry && typeof entry.id === 'string' ? entry.id : null)).filter(Boolean));
+  const byId = new Map();
+  (Array.isArray(sprites) ? sprites : []).forEach((sprite) => {
+    if (sprite && wanted.has(sprite.id)) byId.set(sprite.id, sprite);
+  });
+  const seen = new Set();
+  const taken = new Set();
+  const kept = [];
+  entries.forEach((entry) => {
+    if (!entry || typeof entry.id !== 'string' || seen.has(entry.id)) return;
+    const sprite = byId.get(entry.id);
+    if (!sprite || sprite.stage === 'egg' || sprite.retired) return;
+    seen.add(entry.id);
+    const room = Math.floor(Number(entry.room) || 0);
+    const row = { ...entry, id: entry.id, since: Number(entry.since) || 0, room: 0 };
+    if (room >= 1 && room <= HOTEL_ROOM_COUNT && !taken.has(room)) {
+      taken.add(room);
+      row.room = room;
+    }
+    kept.push(row);
+  });
+  kept.forEach((row) => {
+    if (row.room) return;
+    for (let room = 1; room <= HOTEL_ROOM_COUNT; room += 1) {
+      if (taken.has(room)) continue;
+      taken.add(room);
+      row.room = room;
+      return;
+    }
+  });
+  return kept.filter((row) => row.room >= 1).slice(0, HOTEL_ROOM_COUNT);
+}
+
+/* A stay is a room assignment, not a spa visit: the guest is checked in until
    the keeper checks them out, and the simulation feeds, rests and washes them
    while the badge is up. The floor is capped so the lobby stays believable. */
-const HOTEL_ROOM_COUNT = 6;
-const HOTEL_STAY_COINS = 30;
-
 function hotelGuests() {
   if (!state.hotel || typeof state.hotel !== 'object') state.hotel = { careTokens: 0, careGifts: 0, lastStay: null, guests: [] };
   if (!Array.isArray(state.hotel.guests)) state.hotel.guests = [];

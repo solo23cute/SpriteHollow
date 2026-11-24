@@ -111,6 +111,8 @@ REQUIRED_CHECKS = {
         "the hotel hero names the room the guest actually holds",
         "room service spans every course the Hollow cooks",
         "a stocked dish only pays the tray fee",
+        "a loaded save repairs rooms that collide or leave the floor",
+        "a loaded floor keeps only real guests and real rooms",
         "a guest checks in with every need met",
         "a checked-in guest is fed and rested by the floor",
         "the hotel desk checks a guest in and back out",
