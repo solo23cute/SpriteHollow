@@ -151,6 +151,22 @@ function captureSaveSlot(index) {
   return writeSlotRaw(index, saveStorageString(state));
 }
 
+/* The Hollow in use has to live somewhere before its live key is replaced. The
+   active pointer is its normal home; without one (a lost pointer, an early
+   write failure) it goes to the first empty slot that is not the one about to
+   be overwritten. Returns the slot holding it, or 0 when there is nowhere to
+   keep it -- then the caller refuses instead of dropping the Hollow the dialog
+   promised to keep. */
+function keepLiveHollowInSlot(exceptIndex = 0) {
+  const active = activeSaveSlot();
+  if (active) return captureSaveSlot(active) ? active : 0;
+  for (let index = 1; index <= SAVE_SLOT_COUNT; index += 1) {
+    if (index === exceptIndex || !saveSlotInfo(index).empty) continue;
+    return writeSaveSlot(index) ? index : 0;
+  }
+  return 0;
+}
+
 /* Called after every normal save so the active slot tracks the live Hollow.
    The caller supplies the payload it just wrote. When called without one, the
    live payload must still match the in-memory state; otherwise a failed save
@@ -177,8 +193,7 @@ function switchToSaveSlot(index) {
   if (typeof savesLocked === 'function' && savesLocked()) return false;
   const target = readSaveSlot(index);
   if (!target) return false;
-  const active = activeSaveSlot();
-  if (active && active !== index && !captureSaveSlot(active)) return false;
+  if (!keepLiveHollowInSlot(index)) return false;
   try {
     /* Snapshot the Hollow in memory, not the possibly stale live key. */
     const current = typeof state !== 'undefined' ? saveStorageString(state) : localStorage.getItem(SAVE_KEY);
@@ -277,9 +292,9 @@ function writeSaveSlot(index) {
 function startNewSaveSlot(index, opts = {}) {
   if (typeof savesLocked === 'function' && savesLocked()) return false;
   if (!index || index < 1 || index > SAVE_SLOT_COUNT) return false;
-  /* Keep the Hollow in memory in its own slot before the live key is replaced. */
-  const active = activeSaveSlot();
-  if (active && !captureSaveSlot(active)) return false;
+  /* The Hollow in memory gets a slot of its own before the live key is
+     replaced; with nowhere to keep it, nothing is changed. */
+  if (!keepLiveHollowInSlot(index)) return false;
   let raw;
   try {
     raw = saveStorageString(freshState());

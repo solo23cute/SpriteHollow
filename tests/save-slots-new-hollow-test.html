@@ -137,6 +137,37 @@
           JSON.stringify(bank));
         check('saves lock before the reload', localStorage.getItem('test.saves-locked') === '1');
 
+        /* A lost pointer must not cost the player the Hollow they are in: with
+           no active slot it is kept in a free slot before the new one starts. */
+        localStorage.setItem(LIVE, JSON.stringify(OLD));
+        localStorage.removeItem(POINTER);
+        ['2', '3', '4'].forEach(function (n) { localStorage.removeItem('sprite-hollow.slot.' + n); });
+        await boot();
+        win = frame.contentWindow;
+        var keptReload = new Promise(function (resolve) {
+          var seen = false;
+          frame.onload = function () { if (!seen) { seen = true; resolve(); } };
+        });
+        var kept = win.startNewSaveSlot(2);
+        await keptReload;
+        var keptHome = parse('sprite-hollow.slot.3');
+        var replacement = parse('sprite-hollow.slot.2');
+        check('with no pointer the Hollow in use is kept in a free slot',
+          kept === true && !!keptHome && keptHome.hollowName === 'Old Hollow'
+            && !!replacement && replacement.started === false && replacement.sprites.length === 0,
+          JSON.stringify({ kept: kept, slot3: keptHome && keptHome.hollowName, slot2Started: replacement && replacement.started }));
+
+        /* With every other slot taken there is nowhere to keep it, so the run
+           is refused and the live Hollow is left exactly as it was. */
+        win = frame.contentWindow;
+        localStorage.setItem(LIVE, JSON.stringify(OLD));
+        localStorage.removeItem(POINTER);
+        ['1', '2', '3', '4'].forEach(function (n) { localStorage.setItem('sprite-hollow.slot.' + n, JSON.stringify(OLD)); });
+        var refused = win.startNewSaveSlot(2);
+        check('a full floor with no pointer refuses rather than drop the Hollow',
+          refused === false && (parse(LIVE) || {}).hollowName === 'Old Hollow',
+          JSON.stringify({ refused: refused, live: (parse(LIVE) || {}).hollowName }));
+
         localStorage.clear();
       } catch (error) {
         check('the slot harness ran without throwing', false,

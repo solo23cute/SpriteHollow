@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-24T16:54:31.658970+00:00",
+  "generated_at": "2026-11-24T17:02:50.692321+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4553974,
-      "sha256": "b7dfc3505116fcca7657817a722bad45b90a9f4ef12d61440c58ba1c762136ba",
-      "version": "b7dfc35051"
+      "bytes": 4554173,
+      "sha256": "65c5890cabcbf65e6cb0d9e8f00f7b3ffef5f006a532440a567090ea05e7a244",
+      "version": "65c5890cab"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1197,7 +1197,7 @@
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
     "src/save-conflict.js?v=1": "af3f3bfe240caf1a939fb995aa43777a2024cc59e0d59961c6cf0fe22e5a818c",
     "src/save-handoff-panels.js?v=1": "a3d6a84b2fd59ea29730fe51d1b6190787b74f503550f954210e255fb96ddae0",
-    "src/save-slots.js?v=7": "484a8c7ef9ad5cc3042a1653ea3100631c4f84afdf3ddb1055f9e22decd424c0",
+    "src/save-slots.js?v=7": "5bd0c9c5c756e29a6cd1a5cef8df05026dbf6c9900925a44dca7eaf2a4157b54",
     "src/screens/health.js?v=12": "b839aef2cca8d878769ed8083843b5835982c301a77e23e1f6bc8371684c418d",
     "src/voice.js?v=4.9.3": "ce9cbb65c9df4374008044e8b93646a231f6af5fce6c7c73cdbf0307f74b2f56",
     "src/chat.js?v=4.9.3": "134c652052d216026696ed2eb48c775924316fe700ef3e28c8d8e22836eaee7f",
