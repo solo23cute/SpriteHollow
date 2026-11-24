@@ -1146,10 +1146,29 @@ function hollowScreen(root) {
 
   function ambientWhisper() {
     if (Date.now() - lastWhisper < 9000) return;
-    const s = currentSprite();
+    const s = pick(visibleRoster());
     if (!s) return;
-    const line = idleLine(pick(visibleRoster()));
+    const line = idleLine(s);
     setWhisper(line);
+  }
+
+  /* A puffle with something on its mind says it out loud in its own voice: the
+     favourite snack, the favourite toy and the need that wants fixing. Its own
+     timer, because the whisper line above refreshes too often for the throttle
+     to ever come due. */
+  let lastSpokenAt = 0;
+  function speakNeeds() {
+    if (Date.now() - lastSpokenAt < 90000) return;
+    /* A care sheet may be open on purpose (the feed list, for one); only a
+       full chat or a game owns the screen too completely to talk over. */
+    if (document.querySelector('.chat-overlay, .game-overlay, .modal')) return;
+    if (typeof Voice === 'undefined' || !Voice.spriteSpeak) return;
+    const s = pick(visibleRoster());
+    if (!s || s.stage === 'egg' || s.asleep) return;
+    const low = Voice.lowestNeed ? Voice.lowestNeed(s) : null;
+    if (!low || low.value >= 60) return;
+    const spoken = typeof puffleGuideText === 'function' ? puffleGuideText(s) : '';
+    if (spoken && Voice.spriteSpeak(s, spoken)) lastSpokenAt = Date.now();
   }
 
   // caretakers
@@ -1700,6 +1719,7 @@ function hollowScreen(root) {
   const moveTimer = setInterval(() => { moveSprites(); paint(); }, 3000);
   const ambientTimer = setInterval(ambientInteraction, 9000);
   const whisperTimer = setInterval(ambientWhisper, 12000);
+  const voiceTimer = setInterval(speakNeeds, 20000);
   const sceneSig = () => state.theme.scene;
   let lastScene = sceneSig();
   const sceneTimer = setInterval(() => {
@@ -1728,6 +1748,7 @@ function hollowScreen(root) {
     clearInterval(moveTimer);
     clearInterval(ambientTimer);
     clearInterval(whisperTimer);
+    clearInterval(voiceTimer);
     clearInterval(sceneTimer);
     clearInterval(clockTimer);
   };

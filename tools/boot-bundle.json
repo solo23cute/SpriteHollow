@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-24T17:02:50.692321+00:00",
+  "generated_at": "2026-11-24T17:43:17.138250+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4554173,
-      "sha256": "65c5890cabcbf65e6cb0d9e8f00f7b3ffef5f006a532440a567090ea05e7a244",
-      "version": "65c5890cab"
+      "bytes": 4557881,
+      "sha256": "5afc46859d865efbc799f114d36fc5746c08f3b4ce4e024c97922b3ffcd9f274",
+      "version": "5afc46859d"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1199,8 +1199,8 @@
     "src/save-handoff-panels.js?v=1": "a3d6a84b2fd59ea29730fe51d1b6190787b74f503550f954210e255fb96ddae0",
     "src/save-slots.js?v=7": "5bd0c9c5c756e29a6cd1a5cef8df05026dbf6c9900925a44dca7eaf2a4157b54",
     "src/screens/health.js?v=12": "b839aef2cca8d878769ed8083843b5835982c301a77e23e1f6bc8371684c418d",
-    "src/voice.js?v=4.9.3": "ce9cbb65c9df4374008044e8b93646a231f6af5fce6c7c73cdbf0307f74b2f56",
-    "src/chat.js?v=4.9.3": "134c652052d216026696ed2eb48c775924316fe700ef3e28c8d8e22836eaee7f",
+    "src/voice.js?v=4.9.3": "77655001bbec28ba450575d52c357b7cf7919ae0d32483ac2e2f7d166fc8338e",
+    "src/chat.js?v=4.9.3": "fa305cdfe1b5f1b0e042e9929dfa2cf9990823b69eadb71dde21c3f2cbdc0d52",
     "src/stories.js?v=1": "b17e4403efdd136e8f46fae9b1d0abc81a6e5b4805b466c773579a8bcb680137",
     "src/games.js?v=4.9.70": "70fdb6e7a440e00ba7561ad09bd1e76b7c0b5f1748ad24a9e8e131fde0e121b7",
     "src/games-temple.js?v=1": "b2fab0514908b6f7d2140a584e0d5ceac2a69e040c1189b8352b47412c7c0fbd",
@@ -1236,7 +1236,7 @@
     "src/games-sim-music.js?v=81": "8175e9571c06900d981f63c307c785a0b00fcc5b4a81a680c3f2995786e51895",
     "src/screens/world-evolution.js?v=84": "b48ba64ae5f377e4eb95605b89cbb788b4a236b03ea492d49758c996a3ebe1f1",
     "src/screens/bonds.js?v=75": "b74aaa2fc400360f2002a912f3a850771816b65e0539d39a4f52f7b85e75e268",
-    "src/screens/hollow.js?v=4.9.60": "1f8398cb0e3c10dc90cade6f73e6ab739c3c9b21166dd90136e8e79492457f33",
+    "src/screens/hollow.js?v=4.9.60": "d2f9d004439b3cb03753ab5848cb5a675f670f2fab0d7b3c7c45284edc6b7265",
     "src/screens/sickbay.js?v=1": "4a77fc1bab57fa6104ca5664852b4e4267bda7cdc00c69ff012c2da34c36590f",
     "src/data-ability-paths.js?v=2": "94340457c995b44659ca82e37e45daed0b9e3155b8651acbe9e0945902f6bd57",
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
@@ -1262,7 +1262,7 @@
     "src/screens/home.js?v=2026.11.19": "9c61f456cc0bb83ec466457a6850ff4a4117c48f11206462ce168852542dc73d",
     "src/screens/furniture.js?v=1.2.1": "f39c0db209e681b6ce3a405e064ad53b76c8719818d6e5b32579d8d092fd6580",
     "src/screens/quests.js?v=2026.11.14": "33bfbcb262d755504bcde073630ed0c23a27feca552e3efbdea64fed7abe4f33",
-    "src/screens/chatview.js?v=4.9.1": "6ee01d9737720bb7100cc85d36f975d76d4b94eeb0a3c964f91c7e6f597ea25d",
+    "src/screens/chatview.js?v=4.9.1": "5b32d7d54b274c770bdfc4bb4f7a32d6d935d575d561f0a7b9c34f3afcc36910",
     "src/screens/hatch.js?v=85": "7db3ea1c7af42fb125eb49cc2961761ac5516f1fafad8d5f81decf8db4052ed1",
     "src/screens/intro.js": "1f21855c8a805e65aafc93a1e497bdd71d0f5b12883a06587c9ab3d12cacc38d",
     "src/screens/gender.js?v=81": "22bc48d5e1ea84c954a4e13fd4e50358f98b0334e8859d487518a4a5b285171b",

@@ -102,6 +102,17 @@ REQUIRED_CHECKS = {
     "puffle_comforts": [
         "a family that names a favourite toy always brings it",
     ],
+    "puffle_voices": [
+        "two puffles of the same species still have different voices",
+        "a young puffle sounds higher than its grown self",
+        "the guide names the favourite snack, toy and need",
+        "chat answers what the puffle needs with its favourites",
+        "the chat greeting names the snack when the puffle is hungry",
+        "the Hollow line names the snack when hunger is low",
+        "the browser voice never adopts itself as the phone bridge",
+        "the puffle speaks its line in its own voice",
+        "puffles take different installed voices when the device has them",
+    ],
     "hotel_service": [
         "the Hollow hotel chip opens the hotel screen",
         "room service keeps the course you were browsing",

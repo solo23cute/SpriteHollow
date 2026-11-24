@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Puffle voices regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'puffle voices regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof Voice !== "undefined" && typeof puffleGuideText === "function" && typeof chatReply === "function"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        sprites: [
+          {
+            id: 'voice-a', name: 'Mallow', element: 'sp_blossom', breed: 'puff',
+            stage: 'baby', level: 2, xp: 0, bond: 30,
+            needs: { hunger: 74, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+          },
+          {
+            id: 'voice-b', name: 'Pip', element: 'sp_blossom', breed: 'puff',
+            stage: 'child', level: 3, xp: 0, bond: 20,
+            needs: { hunger: 76, energy: 78, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny',
+          },
+          {
+            id: 'voice-needy', name: 'Tansy', element: 'sp_honeybell', breed: 'puff',
+            stage: 'juvenile', level: 6, xp: 0, bond: 40,
+            needs: { hunger: 12, energy: 70, joy: 64, clean: 58 },
+            hatch: 100, born: Date.now(), personality: 'shy',
+          },
+        ],
+        activeId: 'voice-a',
+        theme: { spriteVoice: true, voice: true },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'puffle-voices.test.js',
+      run: 'runPuffleVoicesTest',
+    });
+  </script>
+</body>
+</html>

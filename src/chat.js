@@ -11,6 +11,8 @@ const CHAT_QUICK = [
   'What do you dream about?',
   'Sing me something',
   'What is your favourite food?',
+  'What do you need?',
+  'Favourite toy?',
   'Boop',
   'Any world days today?',
   'What is your favourite game?',
@@ -248,12 +250,38 @@ function toneLine(s, key) {
 
 function one(arr) { return pick(arr); }
 
+/* The favourite things this puffle actually wants, plus its lowest need, said
+   plainly enough that the keeper knows exactly what to get. Shared by chat and
+   the Hollow so both name the same snack and toy. */
+function puffleGuideText(s) {
+  if (!s || s.stage === 'egg' || !s.needs) return '';
+  const comforts = typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s) : null;
+  const snack = comforts ? comforts.food.name.toLowerCase() : 'a snack';
+  const toy = comforts ? comforts.toy.name.toLowerCase() : 'a toy';
+  const low = typeof Voice !== 'undefined' && Voice.lowestNeed ? Voice.lowestNeed(s) : null;
+  const needWord = { hunger: 'hungry', energy: 'sleepy', joy: 'bored', clean: 'grubby' }[low && low.key] || 'cozy';
+  const fix = {
+    hunger: `a ${snack} would fix that`,
+    energy: 'a nap would fix that',
+    joy: `playing with my ${toy} would fix that`,
+    clean: 'a bubble bath would fix that',
+  }[low && low.key] || 'nothing needs fixing right now';
+  const needSummary = low
+    ? `Right now I’m ${needWord} — ${low.key} is ${Math.round(low.value)} out of 100 — so ${fix}.`
+    : '';
+  /* No name prefix: the puffle is speaking in its own bubble and voice, and the
+     line reads the same whether it is typed in chat or said in the Hollow. */
+  return `“My favourite snack is ${snack} and my favourite toy is the ${toy}. ${needSummary}”`.replace(/\s+/g, ' ').trim();
+}
+
 function needsNote(s) {
   const n = s.needs;
+  const comforts = typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s) : null;
+  const snack = comforts ? comforts.food.name.toLowerCase() : 'a berry';
   if (n.hunger < 22) return one([
-    'Also, I am approximately one hundred percent empty. Snack?',
-    'My tummy is making whale noises. Help a sprite out?',
-    'I’m not saying I’m starving, but a berry would be very appreciated.',
+    `Also, I am approximately one hundred percent empty. ${snack[0].toUpperCase()}${snack.slice(1)}?`,
+    `My tummy is making whale noises. A ${snack} would help a sprite out?`,
+    `I’m not saying I’m starving, but a ${snack} would be very appreciated.`,
   ]);
   if (n.energy < 22) return one([
     'Also my eyelids are doing the slow blink. Nap soon?',
@@ -326,6 +354,11 @@ function chatReply(s, text) {
   if (/\b(bath|clean|wash|dirty|smell|stink|bubble)\b/.test(t)) {
     if (grubby) return one(['Yes. Please. The bubbles. I’ll be so shiny after.', 'I may have rolled in something. I regret nothing. But yes, bath.']);
     return one(['A bath? I’m already basically a masterpiece.', 'Bubbles are my favourite shape.']);
+  }
+  /* The direct question gets the whole answer: favourite snack, favourite toy
+     and the need that actually wants fixing, with its number. */
+  if (/\b(what do you need|what do you want|what should i (get|give|feed|buy)|how can i help|how do i help|what('s| is) wrong|favourite snack|favorite snack)\b/.test(t)) {
+    return puffleGuideText(s);
   }
   if (/\b(toy|toys|plaything)\b/.test(t)) {
     return comforts
@@ -563,7 +596,11 @@ function idleLine(s) {
   if (!s) return '';
   if (s.stage === 'egg') return 'The egg wiggles a little. Something in there is dreaming.';
   if (s.asleep) return `${nameOf(s)} is dreaming. Their tail twitches.`;
-  if (s.needs.hunger < 25) return `${nameOf(s)}: “so… about snacks.”`;
+  if (s.needs.hunger < 25) {
+    const comforts = typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s) : null;
+    const snack = comforts ? comforts.food.name.toLowerCase() : 'a snack';
+    return `${nameOf(s)}: “I could really go for ${snack} right now.”`;
+  }
   if (s.needs.clean < 25) return `${nameOf(s)} is leaving little dirt prints. “I found a puddle.”`;
   if (s.needs.energy < 25) return `${nameOf(s)} yawns so widely they almost fall over.`;
   if (s.needs.joy < 25) return `${nameOf(s)} is trying to get your attention by being dramatically bored.`;
