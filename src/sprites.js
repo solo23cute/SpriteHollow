@@ -242,7 +242,9 @@ function bodyPath(breed) {
    Sprite, Sprite Puffle and guardian wears this exact path. */
 const PUFFLE_BODY_PATH = 'M60 20c22 0 40 18 40 41s-18 41-40 41-40-18-40-41 18-41 40-41Z';
 
-const STAGE_SCALE = { baby: 0.78, juvenile: 0.9, sprite: 1, youngadult: 1.025, midadult: 1.045, highadult: 1.06, elder: 1.07, ancient: 1.12, sensei: 1.12 };
+/* Toddler and child sit between the swaddled baby and the teen, so the early
+   years read as four sizes instead of one jump. */
+const STAGE_SCALE = { baby: 0.78, toddler: 0.82, child: 0.86, juvenile: 0.9, sprite: 1, youngadult: 1.025, midadult: 1.045, highadult: 1.06, elder: 1.07, ancient: 1.12, sensei: 1.12 };
 
 /* Optional silhouette shaping, extra ears, and eye styles. All three are
    per-sprite and default to the breed's own art. */
@@ -4647,7 +4649,7 @@ function spriteSVG(sprite, opts = {}) {
   const expr = opts.expr || 'idle';
   const stage = sprite.stage === 'egg' ? 'baby' : (sprite.stage || 'baby');
   const scale = STAGE_SCALE[stage] || 1;
-  const baby = stage === 'baby';
+  const baby = stage === 'baby' || stage === 'toddler';
   const id = String(sprite.id || 'spr').replace(/[^a-zA-Z0-9_-]/g, '');
   const delay = (id.length % 7) * 0.4 + 0.4;
   const clipId = `clip-${id}`;

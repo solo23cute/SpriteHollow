@@ -1521,15 +1521,20 @@ function stageForLevel(level) {
   if (level >= 18) return 'youngadult';
   if (level >= 10) return 'sprite';
   if (level >= 5) return 'juvenile';
+  if (level >= 3) return 'child';
+  if (level >= 2) return 'toddler';
   return 'baby';
 }
 function xpNeeded(level) {
   return 50 + level * 18;
 }
-const STAGE_ORDER = ['baby', 'juvenile', 'sprite', 'youngadult', 'midadult', 'highadult', 'elder', 'ancient', 'sensei', 'apex', 'omni', 'celestial'];
-const STAGE_LABELS = { baby: 'Baby', juvenile: 'Juvenile', sprite: 'Teen', youngadult: 'Young Adult', midadult: 'Mid-Adult', highadult: 'High Adult', elder: 'Elderly', ancient: 'Ancient', sensei: 'Sensei', apex: 'Apex Cosmic', omni: 'Omni Immortal', celestial: 'Celestial Mythic' };
-const STAGE_LEVEL = { baby: 1, juvenile: 5, sprite: 10, youngadult: 18, midadult: 25, highadult: 35, elder: 100, ancient: 500, sensei: 1000, apex: 2500, omni: 5000, celestial: 10000 };
-const GROWTH_MILESTONES = [5, 10, 18, 25, 35, 100, 250, 500, 1000, 2500, 5000, 10000];
+/* The early years run baby, toddler, child, then Juvenile and Teen. The levels
+   below Juvenile keep their shipped values, so a save that already grew up
+   does not change stage when toddler and child are inserted ahead of it. */
+const STAGE_ORDER = ['baby', 'toddler', 'child', 'juvenile', 'sprite', 'youngadult', 'midadult', 'highadult', 'elder', 'ancient', 'sensei', 'apex', 'omni', 'celestial'];
+const STAGE_LABELS = { baby: 'Baby', toddler: 'Toddler', child: 'Child', juvenile: 'Juvenile', sprite: 'Teen', youngadult: 'Young Adult', midadult: 'Mid-Adult', highadult: 'High Adult', elder: 'Elderly', ancient: 'Ancient', sensei: 'Sensei', apex: 'Apex Cosmic', omni: 'Omni Immortal', celestial: 'Celestial Mythic' };
+const STAGE_LEVEL = { baby: 1, toddler: 2, child: 3, juvenile: 5, sprite: 10, youngadult: 18, midadult: 25, highadult: 35, elder: 100, ancient: 500, sensei: 1000, apex: 2500, omni: 5000, celestial: 10000 };
+const GROWTH_MILESTONES = [2, 3, 5, 10, 18, 25, 35, 100, 250, 500, 1000, 2500, 5000, 10000];
 function stageEvolutionInfo(s) {
   if (!s || s.stage === 'egg') return { egg: true, current: 'egg', next: null, nextLabel: 'Egg', required: 1, levelsLeft: 0, ready: false, final: false, progress: 0 };
   const index = STAGE_ORDER.indexOf(s.stage);
@@ -2731,7 +2736,7 @@ function rollEgg(tierId, opts = {}) {
 
 const TRAIL_STAGE_ORDER = STAGE_ORDER;
 const TRAIL_STAGE_LABELS = STAGE_LABELS;
-const TRAIL_STAGE_LEVEL = { juvenile: 5, sprite: 10, youngadult: 18, midadult: 25, highadult: 35, elder: 100, ancient: 500, sensei: 1000 };
+const TRAIL_STAGE_LEVEL = { toddler: 2, child: 3, juvenile: 5, sprite: 10, youngadult: 18, midadult: 25, highadult: 35, elder: 100, ancient: 500, sensei: 1000 };
 
 /* Every finished trail resolves one visible reward: a type-tier rise, a stage
    evolution, or a generous coin bonus. Higher trails roll the rare outcomes more often. */

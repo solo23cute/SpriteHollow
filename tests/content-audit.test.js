@@ -86,7 +86,7 @@ function runContentAudit() {
     add('every type egg has a family', unassignedEggs.length === 0, summarize(unassignedEggs, 8));
 
     const typeEggFamilyIds = new Set(eggRoster.map((key) => speciesFamilyFor(key)?.id).filter(Boolean));
-    add('type eggs span the expected 125 families', typeEggFamilyIds.size === 125, `${typeEggFamilyIds.size} families`);
+    add('type eggs span the expected 127 families', typeEggFamilyIds.size === 127, `${typeEggFamilyIds.size} families`);
 
     const missingGenes = elementKeys.filter((key) => !GENE_POWERS[key]);
     const extraGenes = geneKeys.filter((key) => !ELEMENTS[key]);

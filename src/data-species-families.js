@@ -8714,6 +8714,34 @@ const SPECIES_FAMILY_GROUPS = [
       "valentine_sprite",
     ],
   },
+  {
+    id: "cradle-kin",
+    label: "Cradle Kin",
+    species: [
+      "sp_naptime",
+      "sp_rattle",
+      "sp_stuffie",
+      "sp_puppet",
+      "sp_kite",
+      "sp_marble",
+      "sp_musicbox",
+      "sp_lullaby",
+    ],
+  },
+  {
+    id: "throne-kin",
+    label: "Throne Kin",
+    species: [
+      "sp_thorncrown",
+      "sp_gilded",
+      "sp_obsidian",
+      "sp_cometkin",
+      "sp_halokin",
+      "sp_everstar",
+      "sp_crownforge",
+      "sp_firstword",
+    ],
+  },
 ];
 
 const SPECIES_FAMILY_BY_SPECIES = new Map();

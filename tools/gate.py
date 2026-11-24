@@ -99,6 +99,12 @@ REQUIRED_CHECKS = {
         "band cards label a finished band and a wide band",
         "no shipped band is sold out",
     ],
+    "puffle_comforts": [
+        "a family that names a favourite toy always brings it",
+    ],
+    "cp_puffle_evolution": [
+        "the early years run baby, toddler, child, juvenile and teen",
+    ],
     "check_registry": [
         "every required check is still printed by its suite",
     ],

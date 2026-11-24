@@ -790,6 +790,12 @@ const SPRITE_FAMILY_ELEMENT_ALIASES = {
   sp_crownquill: 'metal', sp_runebloom: 'earth', sp_aureate: 'light',
   sp_nebulace: 'shadow', sp_aeonpuff: 'wind', sp_cosmocrown: 'light',
   sp_godspark: 'light',
+  sp_naptime: 'shadow', sp_rattle: 'wind', sp_stuffie: 'nature',
+  sp_puppet: 'electric', sp_kite: 'wind', sp_marble: 'crystal',
+  sp_musicbox: 'electric', sp_lullaby: 'shadow', sp_thorncrown: 'earth',
+  sp_gilded: 'light', sp_obsidian: 'shadow', sp_cometkin: 'wind',
+  sp_halokin: 'light', sp_everstar: 'light', sp_crownforge: 'fire',
+  sp_firstword: 'crystal',
 };
 
 const ELEMENT_FRAME_ALIASES = Object.entries(ELEMENT_FRAME_ANIMATIONS).reduce((map, [key, entry]) => {

@@ -401,6 +401,18 @@ async function runCpPuffleEvolutionTest() {
         && savedClassic.puffleVariant === 'cp_color_blue'
         && savedClassic.puffleVariant !== window.puffleEvolutionColour('cp_puffle', savedClassic.stage),
       savedClassic ? `breed=${savedClassic.breed} stage=${savedClassic.stage} style=${savedClassic.puffleVariant}` : 'missing sprite');
+    /* The early years are a real ladder now: baby, toddler, child, then the
+       shipped Juvenile and Teen levels. stageForLevel is what a fresh hatch and
+       an XP level-up both read, so the two names have to agree. */
+    const earlyYears = STAGE_ORDER.slice(0, 5);
+    add('the early years run baby, toddler, child, juvenile and teen',
+      earlyYears.join(' ') === 'baby toddler child juvenile sprite'
+        && stageForLevel(1) === 'baby' && stageForLevel(2) === 'toddler'
+        && stageForLevel(3) === 'child' && stageForLevel(5) === 'juvenile'
+        && STAGE_LABELS.toddler === 'Toddler' && STAGE_LABELS.child === 'Child'
+        && STAGE_LEVEL.toddler < STAGE_LEVEL.child && STAGE_LEVEL.child < STAGE_LEVEL.juvenile,
+      `${earlyYears.join(' ')} · levels ${earlyYears.map((stage) => STAGE_LEVEL[stage]).join('/')}`);
+
     /* The stage line follows the rolled coat through every stage it can reach. */
     const aged = makeSprite({ element: 'cp_puffle', breed: 'cp_puffle', puffleVariant: 'cp_color_brown' });
     const stageLine = ['juvenile', 'sprite', 'youngadult', 'midadult', 'highadult', 'elder', 'ancient'].map((stage) => {

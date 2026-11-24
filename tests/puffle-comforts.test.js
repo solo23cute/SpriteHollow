@@ -30,6 +30,15 @@ async function runPuffleComfortsTest() {
     add('favourite toys and games come from the comfort tables',
       familyComforts.every((set) => PUFFLE_TOYS.some((toy) => toy.name === set.toy.name)
         && PUFFLE_GAMES.some((game) => game.name === set.game.name)));
+    /* A family that names a favourite toy brings that one instead of the hash
+       pick, and the sheet and fetch both read this list, so they cannot
+       disagree about what a puffle throws. */
+    const namedToyRows = rows.filter((row) => row.favoriteToy);
+    const wrongToyRows = namedToyRows.filter((row) =>
+      puffleComfortsFor({ element: row.key, breed: 'puff', stage: 'baby', level: 1 }).toy.name !== row.favoriteToy);
+    add('a family that names a favourite toy always brings it',
+      namedToyRows.length > 0 && wrongToyRows.length === 0,
+      `${namedToyRows.length} named families · ${wrongToyRows.length ? wrongToyRows.map((row) => row.key).slice(0, 3).join(' ') : 'all match'}`);
 
     add('favourite things are stable for one puffle',
       familyComforts.every((set, index) => {

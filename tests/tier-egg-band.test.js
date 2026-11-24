@@ -247,21 +247,21 @@ async function runTierEggBandTest() {
     Actions.unpinBandSpecies('secret');
 
     /* A rank no species owns has no roll to sell, and no shipped band is empty
-       now that every tier has its own family. Take the one God species out of
-       its band for the length of the check and put it back: the refusal has to
-       hold for a rank whose roster has not shipped yet. */
-    const godSole = tierEggBandPool('god')[0];
-    const godSoleRarity = godSole ? ELEMENTS[godSole].eggRarity : undefined;
-    if (godSole) delete ELEMENTS[godSole].eggRarity;
+       now that every tier has its own family. Empty the whole God band for the
+       length of the check and put it back: the refusal has to hold for a rank
+       whose roster has not shipped yet, however many species it will hold. */
+    const godRoster = tierEggBandPool('god');
+    const godRarities = godRoster.map((key) => [key, ELEMENTS[key].eggRarity]);
+    godRoster.forEach((key) => { delete ELEMENTS[key].eggRarity; });
     const emptyBefore = coins();
     const emptySprites = state.sprites.length;
     const emptyRes = Actions.buyTierEgg('god');
     const godEmptied = isEmptyBand('god');
-    if (godSole) ELEMENTS[godSole].eggRarity = godSoleRarity;
+    godRarities.forEach(([key, rarity]) => { ELEMENTS[key].eggRarity = rarity; });
     check('a band no species owns returns empty and charges nothing',
-      !!godSole && godEmptied && emptyRes.ok === false && emptyRes.reason === 'empty'
+      godRoster.length > 0 && godEmptied && emptyRes.ok === false && emptyRes.reason === 'empty'
         && coins() === emptyBefore && state.sprites.length === emptySprites,
-      `${godSole || 'no god species'} · ${emptyRes.reason || 'bought'} · coins ${emptyBefore} -> ${coins()}`);
+      `${godRoster.length} god species emptied · ${emptyRes.reason || 'bought'} · coins ${emptyBefore} -> ${coins()}`);
 
     const nestTab = await waitFor(() => document.querySelector('[data-tab="nest"]'), 'nest tab');
     nestTab.click();
