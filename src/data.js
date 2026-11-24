@@ -3875,8 +3875,10 @@ const WEATHER_KEYS = Object.keys(WEATHERS);
 
 /* Event presets: one press sets the sky, the stage tint and the badge that
    names the moment. They only use the three event skies, so an ordinary day
-   never picks one by itself. Keys stay stable so saved badges keep resolving;
-   the visible name follows the badge. */
+   never picks one by itself. Keys stay stable so saved badges keep resolving.
+   A preset's name is the moment's own name, which is not always its badge:
+   the Starlight Vigil is kept under the Celestial badge, and restoring that
+   name is a product decision the preset table records, not a typo. */
 const EVENT_PRESETS = {
   prismatic: {
     key: 'prismatic', name: 'Prismatic Procession', icon: '🌈', badge: 'Prismatic',
@@ -3886,7 +3888,7 @@ const EVENT_PRESETS = {
     vigilBlurb: 'Petals ride the arch tonight. Tap each one while it glows, and the procession keeps its light.',
   },
   starlight: {
-    key: 'starlight', name: 'Celestial Vigil', icon: '✨', badge: 'Celestial',
+    key: 'starlight', name: 'Starlight Vigil', icon: '✨', badge: 'Celestial',
     weather: 'celestial', tint: '#8fb6ff', tint2: '#b69cff',
     blurb: 'Stars lean close and moonbeams pool across the Hollow.',
     mote: '✨',

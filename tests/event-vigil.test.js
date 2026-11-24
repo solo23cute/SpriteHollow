@@ -41,8 +41,8 @@ async function runEventVigilTest() {
     Actions.clearEventPreset();
     const applied = Actions.applyEventPreset('starlight');
     check(
-      'the Celestial Vigil is the preset that can be played',
-      applied.ok && applied.preset && applied.preset.name === 'Celestial Vigil' && !!applied.preset.mote,
+      'the Starlight Vigil is the preset that can be played',
+      applied.ok && applied.preset && applied.preset.name === 'Starlight Vigil' && !!applied.preset.mote,
       applied.ok ? `${applied.preset.name} · ${applied.preset.mote}` : String(applied.reason)
     );
 

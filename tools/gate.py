@@ -93,7 +93,7 @@ REQUIRED_CHECKS = {
 
     "event_vigil": [
         "every event preset names the mote its vigil catches",
-        "the Celestial Vigil is the preset that can be played",
+        "the Starlight Vigil is the preset that can be played",
         "a vigil short of the target files nothing",
         "a vigil at the target is kept for the day",
         "a second vigil the same day adds no second badge",

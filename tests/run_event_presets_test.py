@@ -1,83 +1,28 @@
 #!/usr/bin/env python
-"""Event preset regression test.
+"""Event preset regression.
 
-Serves the project, opens tests/event-presets-test.html, and waits for the page
-to post its result back. The check covers saved badge keys, including the
-legacy ``starlight`` key, resolving to the current Celestial name and badge.
+Saved badges store only their key, so the preset table has to keep resolving
+that key to the visible name and badge. The suite boots the real game with a
+disposable save and reads the table in it: the Starlight Vigil keeps its name
+under the Celestial badge, the legacy ``starlight`` key still resolves, and the
+genesis preset still answers to Genesis Dawn.
 
-    python tests/run_event_presets_test.py [--port 8132] [--timeout 120]
+It runs through the shared headless harness rather than a normal browser tab:
+a tab can answer from its own cache and grade an older copy of the checks.
+
+    python tests/run_event_presets_test.py
+    python tests/run_event_presets_test.py --timeout 120
+    CHROME_BIN="/path/to/chrome" python tests/run_event_presets_test.py
 """
 
-import argparse
-import http.server
-import json
-import socketserver
 import sys
-import threading
-import webbrowser
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-RESULT = {}
-DONE = threading.Event()
-
-
-class Handler(http.server.SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(ROOT), **kwargs)
-
-    def do_POST(self):
-        if self.path != '/__report':
-            self.send_response(404)
-            self.end_headers()
-            return
-        length = int(self.headers.get('Content-Length') or 0)
-        raw = self.rfile.read(length)
-        try:
-            RESULT.update(json.loads(raw or b'{}'))
-        except Exception as exc:  # a malformed report is a failed test, not a crash
-            RESULT['parseError'] = str(exc)
-        DONE.set()
-        self.send_response(204)
-        self.end_headers()
-
-    def log_message(self, *args):
-        pass
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--port', type=int, default=8132)
-    parser.add_argument('--timeout', type=float, default=120)
-    args = parser.parse_args()
-
-    with socketserver.TCPServer(('127.0.0.1', args.port), Handler) as httpd:
-        def serve():
-            try:
-                httpd.serve_forever()
-            except OSError:
-                pass  # the socket closes on shutdown; not a test failure
-
-        threading.Thread(target=serve, daemon=True).start()
-        url = f'http://127.0.0.1:{args.port}/tests/event-presets-test.html'
-        print(f'opening {url}')
-        webbrowser.open(url)
-        if not DONE.wait(args.timeout):
-            print(f'FAIL could not get a result from the browser within {args.timeout:.0f}s')
-            print('open the URL above yourself if no tab appeared')
-            return 1
-
-    checks = RESULT.get('checks') or []
-    failed = [check for check in checks if not check.get('ok')]
-    for check in checks:
-        detail = check.get('detail') or ''
-        print(('PASS ' if check.get('ok') else 'FAIL ') + check.get('name', '?') + (f' — {detail}' if detail else ''))
-    if RESULT.get('parseError'):
-        print('ERROR ' + RESULT['parseError'])
-    overall = bool(RESULT.get('pass')) and bool(checks) and not failed
-    print('OVERALL:', 'PASS' if overall else 'FAIL')
-    return 0 if overall else 1
-
+from run_page_test import main
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(main(
+        '/tests/event-presets-test.html',
+        'event preset test',
+        default_timeout=120,
+        realtime=True,
+    ))

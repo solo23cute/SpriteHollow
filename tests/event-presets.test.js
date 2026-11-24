@@ -1,6 +1,7 @@
 /* Event preset regression checks. Saved badges store only their key, so the
-   preset table has to keep resolving that key to the current visible name and
-   badge. The starlight key is deliberately older than its Celestial name. */
+   preset table has to keep resolving that key to the visible name and badge.
+   The Starlight Vigil keeps that name while its badge stays Celestial, so the
+   name may not follow the badge: a save shows both fields as they are here. */
 
 async function runEventPresetTest() {
   const checks = [];
@@ -15,28 +16,36 @@ async function runEventPresetTest() {
 
     const starlight = presets.starlight || {};
     add('starlight resolves to the Celestial badge', starlight.badge === 'Celestial', starlight.badge || 'missing');
-    add('starlight resolves to Celestial Vigil', starlight.name === 'Celestial Vigil', starlight.name || 'missing');
-    add('old Starlight Vigil name is gone', starlight.name !== 'Starlight Vigil', starlight.name || 'missing');
+    add('starlight resolves to Starlight Vigil', starlight.name === 'Starlight Vigil', starlight.name || 'missing');
+    add(
+      'the restored Starlight name keeps its Celestial badge',
+      starlight.name === 'Starlight Vigil' && starlight.badge === 'Celestial',
+      `${starlight.name || 'missing'} / ${starlight.badge || 'missing'}`
+    );
 
     /* This is the shape a save keeps: only the key survives. */
     const savedBadge = { key: 'starlight', count: 4, first: 1, last: 2 };
     const resolved = presets[savedBadge.key] || {};
     add(
       'saved starlight badge resolves name and badge',
-      resolved.name === 'Celestial Vigil' && resolved.badge === 'Celestial',
+      resolved.name === 'Starlight Vigil' && resolved.badge === 'Celestial',
       `${resolved.name || 'missing'} / ${resolved.badge || 'missing'}`
     );
 
     add('Genesis Dawn replaces First Light', presets.firstlight && presets.firstlight.name === 'Genesis Dawn', presets.firstlight && presets.firstlight.name);
 
-    const mismatched = keys.filter((key) => {
+    /* A name and its badge may differ on purpose (Starlight Vigil / Celestial),
+       so the rule is that each preset keeps its own non-empty name instead of
+       that the name spells the badge. */
+    const blankPairs = keys.filter((key) => {
       const preset = presets[key] || {};
-      return !String(preset.name || '').toLowerCase().includes(String(preset.badge || '').toLowerCase());
+      return !String(preset.name || '').trim() || !String(preset.badge || '').trim();
     });
+    const names = keys.map((key) => String(presets[key].name || '').toLowerCase());
     add(
-      'every preset name includes its badge',
-      mismatched.length === 0,
-      mismatched.map((key) => `${key}: ${presets[key].name} / ${presets[key].badge}`).join('; ')
+      'every preset keeps its own non-empty name and badge',
+      blankPairs.length === 0 && new Set(names).size === names.length,
+      blankPairs.length ? blankPairs.join(', ') : names.join(' · ')
     );
 
     const badges = keys.map((key) => presets[key].badge);
