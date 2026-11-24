@@ -3538,18 +3538,28 @@ function tierEggFeaturedPool(tierKey, date = new Date(),
   if (!pin) return window;
   return [pin, ...order.filter((key) => key !== pin).slice(0, TIER_BAND_FEATURED - 1)];
 }
-/* What one named species costs in a band: the expected number of eggs it takes
-   to roll it. The window fills the band before repeating, so from an unowned
-   window the pinned species is one of `slots` drawn without replacement and the
-   expected draw is (slots + 1) / 2 — 16.5 eggs for a 32-slot band, not 32. A
-   pin puts a species in the window every day but does not weight the draw, so
-   this is what buying it outright costs: the same coins as rolling for it on
-   average, with none of the variance and none of the extra species.
-   `slots` is for a caller that already holds the band's window. */
-function tierBandNamedPrice(tierKey,
-  slots = tierEggFeaturedPool(tierKey, new Date(), null).length) {
+/* How many species in a band's window the player has not claimed yet, the
+   pinned one included. This is what a named purchase is paying for. */
+function tierBandWindowLeft(tierKey) {
+  const window = tierEggFeaturedPool(tierKey);
+  const sprites = typeof state !== 'undefined' && Array.isArray(state.sprites) ? state.sprites : [];
+  const owned = new Set(sprites.map((sprite) => sprite.element).filter(Boolean));
+  return window.reduce((left, key) => left + (owned.has(key) ? 0 : 1), 0);
+}
+/* What one named species costs in a band right now: the expected number of eggs
+   it takes to roll it out of what is left. The window fills the band before
+   repeating, so with `left` unowned species drawn without replacement the
+   expected draw is (left + 1) / 2 — 16.5 eggs from a full window, and one egg
+   when the pinned species is all that is missing. A pin keeps a species on sale
+   every day but does not weight the draw, so this is what buying it outright
+   costs: the same coins as rolling for it on average, with none of the variance
+   and none of the extra species. It never exceeds the empty-window price, which
+   is the band's ceiling. `left` is for a caller that already counted. */
+function tierBandNamedPrice(tierKey, left = tierBandWindowLeft(tierKey)) {
   const meta = TIER_EGG_META[tierKey];
-  return meta && slots ? Math.round(Number(meta.price) * (slots + 1) / 2) : 0;
+  if (!meta) return 0;
+  const remaining = Math.max(1, Number(left) || 0);
+  return Math.round(Number(meta.price) * (remaining + 1) / 2);
 }
 
 

@@ -140,7 +140,11 @@ async function runTierEggBandTest() {
       const pinned = tierEggFeaturedPool(band, new Date(), outsider);
       const added = pinned.filter((key) => !plain.includes(key));
       const dropped = plain.filter((key) => !pinned.includes(key));
-      const cost = price * pinned.length;
+      /* The ceiling is what one named species costs, at its worst: an empty
+         window. The live price can only be lower, because it tracks what the
+         player still has left to find. */
+      const worst = Math.round(price * (cap + 1) / 2);
+      const live = tierBandNamedPrice(band);
       pinOk = pinOk
         && pinned.length === plain.length
         && pinned.length === cap
@@ -148,9 +152,9 @@ async function runTierEggBandTest() {
         && added.length === 1
         && dropped.length === 1
         && pinned.every((key) => pool.includes(key));
-      ceilingOk = ceilingOk && cost <= budget;
+      ceilingOk = ceilingOk && worst <= budget && live > 0 && live <= worst;
       pinNotes.push(`${band}: ${nameOf(outsider)} in ${pinned.length} slots`);
-      costNotes.push(`${band} ${cost.toLocaleString()}`);
+      costNotes.push(`${band} ${live.toLocaleString()} of ${worst.toLocaleString()}`);
     });
     check('a pinned species is in the window without widening it', pinOk, pinNotes.join(' · '));
     check('a pinned window still keeps the named-species ceiling',
@@ -181,11 +185,10 @@ async function runTierEggBandTest() {
     state.tierPins = savedPins;
     check('a stale pin falls out of its band', staleDropped, `bandPinFor(secret) = ${String(bandPinFor('secret'))}`);
 
-    /* A pin keeps a species on sale but does not weight the draw: from an
-       unowned window the pinned one is still 1 in 32 eggs. It can also be
-       bought outright for one egg times the window, which is the ceiling the
-       band already promises. The price is computed here from the window, not
-       read back from the purchase, so the check can fail. */
+    /* A pin keeps a species on sale but does not weight the draw, so it is also
+       bought outright for what rolling it still averages: (left + 1) / 2 eggs,
+       where `left` is what the window still owes this player. Both numbers are
+       computed here from the window, never read back from the purchase. */
     const unpinnedBuy = Actions.buyBandNamed('epic');
     const ownedNow = new Set(state.sprites.map((sprite) => sprite.element).filter(Boolean));
     const plainSecret = tierEggFeaturedPool('secret', new Date(), null);
@@ -193,9 +196,23 @@ async function runTierEggBandTest() {
       .find((key) => !plainSecret.includes(key) && !ownedNow.has(key));
     const pinForNamed = namedTarget ? Actions.pinBandSpecies('secret', namedTarget) : { ok: false };
     const namedWindow = tierEggFeaturedPool('secret');
-    /* Expected eggs to draw one member of a window filled without replacement,
-       computed here rather than read back from the purchase. */
-    const namedPrice = Math.round(Number(TIER_EGG_META.secret.price) * (namedWindow.length + 1) / 2);
+    const leftNow = namedWindow.filter((key) => !ownedNow.has(key)).length;
+    const eggPrice = Number(TIER_EGG_META.secret.price);
+    const namedPrice = Math.round(eggPrice * (leftNow + 1) / 2);
+
+    /* With the pin the only species left in the window, the purchase is one
+       egg: the price has to fall with the collection, not stay at the
+       empty-window average. */
+    const spritesBeforeFloor = state.sprites;
+    state.sprites = spritesBeforeFloor.concat(namedWindow
+      .filter((key) => key !== namedTarget && !ownedNow.has(key))
+      .map((key) => ({ element: key })));
+    const lastOnePrice = tierBandNamedPrice('secret');
+    state.sprites = spritesBeforeFloor;
+    check('the named price falls to one egg when the pin is all that is left',
+      leftNow > 1 && lastOnePrice === eggPrice,
+      `${lastOnePrice.toLocaleString()} with 1 left · ${namedPrice.toLocaleString()} with ${leftNow} left of ${namedWindow.length}`);
+
     const namedBefore = coins();
     const spritesBeforeNamed = state.sprites.length;
     const namedRes = pinForNamed.ok ? Actions.buyBandNamed('secret') : { ok: false, reason: 'no pin' };
@@ -205,11 +222,18 @@ async function runTierEggBandTest() {
         && namedRes.egg.element === namedTarget
         && typeEggRarity(namedRes.egg.element) === 'secret'
         && namedCharged === namedPrice
-        && namedPrice > Number(TIER_EGG_META.secret.price)
-        && namedPrice < Number(TIER_EGG_META.secret.price) * namedWindow.length
+        && namedPrice >= eggPrice
         && namedPrice <= budget
         && state.sprites.length === spritesBeforeNamed + 1,
-      `${namedTarget || 'none'} · ${namedCharged.toLocaleString()} charged of ${namedPrice.toLocaleString()} · window ${namedWindow.length}`);
+      `${namedTarget || 'none'} · ${namedCharged.toLocaleString()} charged of ${namedPrice.toLocaleString()} · ${leftNow} of ${namedWindow.length} left`);
+
+    /* Duplicates are what the band egg sells at one egg each; a named purchase
+       of a species already owned would undercut that roll. */
+    const duplicateBefore = coins();
+    const duplicateBuy = Actions.buyBandNamed('secret');
+    check('a named purchase refuses a species you already own',
+      duplicateBuy.ok === false && duplicateBuy.reason === 'owned' && coins() === duplicateBefore,
+      `${duplicateBuy.reason || 'bought'} · coins ${duplicateBefore} -> ${coins()}`);
     check('an unpinned named species cannot be bought',
       unpinnedBuy.ok === false && unpinnedBuy.reason === 'no-pin',
       `${unpinnedBuy.reason || 'bought'}`);
@@ -272,11 +296,12 @@ async function runTierEggBandTest() {
     const buyChip = chipPin.ok
       ? await waitFor(() => document.querySelector('#nest-tier-pins [data-pin-buy="secret"]'), 'the named buy chip')
       : null;
-    const chipPrice = (Math.round(Number(TIER_EGG_META.secret.price) * (cap + 1) / 2)).toLocaleString();
+    const chipOwned = new Set(state.sprites.map((sprite) => sprite.element).filter(Boolean));
+    const chipLeft = tierEggFeaturedPool('secret').filter((key) => !chipOwned.has(key)).length;
+    const chipCost = Math.round(Number(TIER_EGG_META.secret.price) * (chipLeft + 1) / 2);
     check('the pin row offers the named purchase at its ceiling',
-      !!buyChip && textOf(buyChip).includes(chipPrice)
-        && Math.round(Number(TIER_EGG_META.secret.price) * (cap + 1) / 2) <= budget,
-      `${chipTarget || 'none'} · "${textOf(buyChip)}" · expected ${chipPrice}`);
+      !!buyChip && chipLeft > 0 && textOf(buyChip).includes(chipCost.toLocaleString()) && chipCost <= budget,
+      `${chipTarget || 'none'} · "${textOf(buyChip)}" · expected ${chipCost.toLocaleString()} with ${chipLeft} left`);
     Actions.unpinBandSpecies('secret');
 
     /* A sold-out card must not be a dead end: Celestial and Eternal species are

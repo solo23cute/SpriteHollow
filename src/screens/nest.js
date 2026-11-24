@@ -946,8 +946,9 @@ function nestScreen(root) {
       const pinned = typeof bandPinFor === 'function' ? bandPinFor(key) : null;
       const pinName = pinned && ELEMENTS[pinned] ? ELEMENTS[pinned].name : '';
       /* On sale is not the same as yours: the window draw is uniform, so the
-         pinned species can also be bought outright for what rolling averages. */
-      const namedPrice = pinned && !owned.has(pinned) ? tierBandNamedPrice(key, plain.length) : 0;
+         pinned species can also be bought outright for what rolling what is
+         left of the window averages, which falls as the band fills. */
+      const namedPrice = pinned && !owned.has(pinned) ? tierBandNamedPrice(key) : 0;
       return `<div class="tier-pin-row" data-pin-band="${key}">
         <span class="tier-pin-band">${esc(TYPE_EGG_RARITIES[key].name)}</span>
         <span class="tier-pin-slot">${pinned ? `📌 ${esc(pinName)}${owned.has(pinned) ? ' · owned' : ''}` : 'No pin — the window rotates'}</span>
@@ -960,7 +961,7 @@ function nestScreen(root) {
     }).filter(Boolean).join('');
     box.innerHTML = rows
       ? `<div class="tiny muted" style="font-weight:800;letter-spacing:.08em;margin:12px 2px 6px">PIN A SPECIES</div>${rows}
-        <p class="tiny muted" style="margin:6px 2px 0;line-height:1.5">A pinned species takes one of its band's featured slots, so it is on sale every day. The window roll is still a roll: buy it outright for what rolling it averages — half the window, plus a bit.</p>`
+        <p class="tiny muted" style="margin:6px 2px 0;line-height:1.5">A pinned species takes one of its band's featured slots, so it is on sale every day. The window roll is still a roll: buy it outright for what rolling what is left averages, so it gets cheaper as you fill the band.</p>`
       : '';
     box.querySelectorAll('[data-pin-open]').forEach((button) => {
       button.addEventListener('click', () => { Sfx.click(); openBandPinSheet(button.dataset.pinOpen); });
@@ -1007,7 +1008,7 @@ function nestScreen(root) {
     };
     const { close } = openSheet({
       title: `Pin a ${TYPE_EGG_RARITIES[tierKey].name}`,
-      sub: `The pinned species is featured every day and can be bought outright for the average cost of rolling it. The window keeps its slots, so the price of one named species does not change. ${pool.length} species to choose from.`,
+      sub: `The pinned species is featured every day and can be bought outright for the average cost of rolling what is left of the window. The window keeps its slots, so one named species never costs more than the band allows. ${pool.length} species to choose from.`,
       body: `<input class="type-search" type="search" data-pin-search placeholder="Search ${pool.length} species…" aria-label="Search species to pin" autocomplete="off">
         <div class="pin-list" data-pin-list>${rowsFor('')}</div>`,
       onMount: (sheetRoot) => {

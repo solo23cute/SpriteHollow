@@ -3934,14 +3934,19 @@ const Actions = {
 
   /* Pinning keeps a species on sale; it does not make the roll land on it. From
      an unowned window the pinned species is one of 32 drawn without replacement,
-     so rolling for it costs 16.5 eggs on average. Buying it outright costs the
-     same on average — price x (slots + 1) / 2 — with no variance and none of the
-     other species. The pin is still required, so this can never sell a species
-     the band does not own. */
+     so rolling for it costs 16.5 eggs on average, and one egg once it is the
+     last one missing. Buying it outright costs the same — price x (left + 1) / 2
+     — with no variance and none of the other species. The pin is still required,
+     so this can never sell a species the band does not own. */
   buyBandNamed(tierKey) {
     const meta = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[tierKey] : null;
     const species = meta && typeof bandPinFor === 'function' ? bandPinFor(tierKey) : null;
     if (!species) return { ok: false, reason: meta ? 'no-pin' : 'missing' };
+    /* Duplicates are what the band egg sells, at one egg each; a named purchase
+       of something already owned would undercut that roll, so it is refused. */
+    if (state.sprites.some((sprite) => sprite.element === species)) {
+      return { ok: false, reason: 'owned' };
+    }
     const price = typeof tierBandNamedPrice === 'function' ? tierBandNamedPrice(tierKey) : 0;
     if (state.coins < price) {
       toast('Not enough coins for that species.', '🪙');

@@ -89,6 +89,8 @@ REQUIRED_CHECKS = {
         "the shop window carries the pinned species",
         "a stale pin falls out of its band",
         "a pinned species is sold outright at its named price",
+        "the named price falls to one egg when the pin is all that is left",
+        "a named purchase refuses a species you already own",
         "an unpinned named species cannot be bought",
         "the pin row offers the named purchase at its ceiling",
         "a pinned secret is featured in the shop card",
