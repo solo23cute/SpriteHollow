@@ -168,6 +168,22 @@
           refused === false && (parse(LIVE) || {}).hollowName === 'Old Hollow',
           JSON.stringify({ refused: refused, live: (parse(LIVE) || {}).hollowName }));
 
+        /* Adoption treats bytes it cannot read as occupied: a corrupt slot is
+           never the home it picks, even though it has no readable save in it. */
+        win = frame.contentWindow;
+        localStorage.setItem(LIVE, JSON.stringify(OLD));
+        localStorage.removeItem(POINTER);
+        localStorage.setItem('sprite-hollow.slot.1', JSON.stringify(OLD));
+        localStorage.setItem('sprite-hollow.slot.2', JSON.stringify(OLD));
+        localStorage.setItem('sprite-hollow.slot.3', '{not a save');
+        localStorage.removeItem('sprite-hollow.slot.4');
+        var keptSlot = win.keepLiveHollowInSlot(2);
+        check('an unreadable slot is not taken as the Hollow’s home',
+          keptSlot === 4 && localStorage.getItem('sprite-hollow.slot.3') === '{not a save'
+            && (parse('sprite-hollow.slot.4') || {}).hollowName === 'Old Hollow'
+            && localStorage.getItem(POINTER) === '4',
+          JSON.stringify({ kept: keptSlot, corrupt: localStorage.getItem('sprite-hollow.slot.3'), pointer: localStorage.getItem(POINTER) }));
+
         localStorage.clear();
       } catch (error) {
         check('the slot harness ran without throwing', false,

@@ -94,15 +94,17 @@ function writeSlotRaw(index, raw) {
 
 /* The first time the panel opens, give the Hollow that is already here a home
    in the first empty slot. Never overwrite an existing (or unreadable) slot
-   just because no pointer survived a reset or switch failure. */
-function adoptSaveSlot() {
+   just because no pointer survived a reset or switch failure. `exceptIndex`
+   skips a slot the caller is about to replace, so adoption cannot put the
+   Hollow somewhere that is already booked for something else. */
+function adoptSaveSlot(exceptIndex = 0) {
   if (typeof savesLocked === 'function' && savesLocked()) return 0;
   const active = activeSaveSlot();
   if (active) return active;
   let target = 0;
   for (let index = 1; index <= SAVE_SLOT_COUNT; index += 1) {
     try {
-      if (!localStorage.getItem(saveSlotKey(index))) { target = index; break; }
+      if (index !== exceptIndex && !localStorage.getItem(saveSlotKey(index))) { target = index; break; }
     } catch (err) {
       markSlotWriteFailure(err);
       return 0;
@@ -153,18 +155,17 @@ function captureSaveSlot(index) {
 
 /* The Hollow in use has to live somewhere before its live key is replaced. The
    active pointer is its normal home; without one (a lost pointer, an early
-   write failure) it goes to the first empty slot that is not the one about to
-   be overwritten. Returns the slot holding it, or 0 when there is nowhere to
-   keep it -- then the caller refuses instead of dropping the Hollow the dialog
-   promised to keep. */
+   write failure) adoption gives it the first empty slot that is not the one
+   about to be overwritten. Returns the slot holding it, or 0 when there is
+   nowhere to keep it -- then the caller refuses instead of dropping the Hollow
+   the dialog promised to keep. Replacing the active slot itself is the one case
+   with nothing to copy: both callers roll the slot back if the replacement
+   fails, so the bytes are never lost. */
 function keepLiveHollowInSlot(exceptIndex = 0) {
   const active = activeSaveSlot();
+  if (active && active === exceptIndex) return active;
   if (active) return captureSaveSlot(active) ? active : 0;
-  for (let index = 1; index <= SAVE_SLOT_COUNT; index += 1) {
-    if (index === exceptIndex || !saveSlotInfo(index).empty) continue;
-    return writeSaveSlot(index) ? index : 0;
-  }
-  return 0;
+  return adoptSaveSlot(exceptIndex);
 }
 
 /* Called after every normal save so the active slot tracks the live Hollow.
