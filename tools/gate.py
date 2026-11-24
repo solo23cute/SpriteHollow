@@ -97,7 +97,7 @@ REQUIRED_CHECKS = {
         "a band no species owns returns empty and charges nothing",
         "every purchasable species has exactly one band",
         "band cards label a finished band and a wide band",
-        "the sold-out band cards open apex-priced species eggs",
+        "no shipped band is sold out",
     ],
     "check_registry": [
         "every required check is still printed by its suite",

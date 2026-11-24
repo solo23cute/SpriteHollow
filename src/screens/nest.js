@@ -868,22 +868,6 @@ function nestScreen(root) {
     </svg>`;
   }
 
-  /* A band no species owns has no random roll to sell. Celestial and Eternal
-     are still buyable one species at a time at their apex price, so their
-     card selects that rank on the shelf below instead of sitting disabled. */
-  function focusTypeRank(rank) {
-    if (typeof RARITY_APEX_KEYS === 'undefined' || !RARITY_APEX_KEYS.includes(rank)) return;
-    typeFilter.rarity = rank;
-    typeFilter.q = '';
-    typeFilter.owned = 'all';
-    typeFilter.family = '';
-    paintTypeFilterControls();
-    resetTypePaging();
-    const shelf = root.querySelector('#nest-type-shop');
-    if (shelf) shelf.scrollIntoView({ block: 'start' });
-    toast(`${TYPE_EGG_RARITIES[rank].name} eggs are sold per species — pick one below.`, '🥚');
-  }
-
   function paintTierShop() {
     const box = root.querySelector('#nest-tier-shop');
     if (!box) return;
@@ -899,23 +883,20 @@ function nestScreen(root) {
         ? ` · 📌 ${esc(ELEMENTS[pinnedKey].name)}` : '';
       const rotating = windowPool.length < pool.length;
       const left = windowPool.reduce((count, member) => count + (owned.has(member) ? 0 : 1), 0);
-      const apexRoute = soldOut && typeof RARITY_APEX_KEYS !== 'undefined' && RARITY_APEX_KEYS.includes(key);
-      const hook = apexRoute ? `data-apex-tier="${key}"` : `data-buy-tier="${key}"`;
-      const disabled = !apexRoute && state.coins < meta.price ? ' disabled' : '';
+      /* An empty band is a content bug the gate catches before it ships, so the
+         card only has to say so; buying it refuses without charging. */
+      const disabled = soldOut || state.coins < meta.price ? ' disabled' : '';
       const windowLabel = rotating ? 'Featured · ' : '';
-      const label = apexRoute ? 'Apex eggs below ›' : soldOut ? 'No species yet'
+      const label = soldOut ? 'No species yet'
         : `${windowLabel}${meta.price.toLocaleString()} 🪙 · ${left ? `${left} of ${windowPool.length} ${rotating ? 'featured today' : 'still unowned'}` : `${rotating ? 'window complete' : 'band complete'} · dupes only`}${pinnedLabel}`;
-      const hint = apexRoute
-        ? `No species owns ${tier.name} rank, but ${tier.name} eggs are sold per species at apex prices — tap to show them`
-        : (soldOut ? `No species owns ${tier.name} rank yet` : `${tier.eggName || `${tier.name} egg`} — ${meta.desc} · any of ${pool.length} ${tier.name} species`);
-      return `<button class="tier-egg-card${tier.animated ? ' animated-rarity' : ''}${apexRoute ? ' apex-redirect' : ''}" ${hook} style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color};--sh-rim-a:${tier.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2))" ${disabled} title="${hint}">
+      const hint = soldOut
+        ? `No species owns ${tier.name} rank yet`
+        : `${tier.eggName || `${tier.name} egg`} — ${meta.desc} · any of ${pool.length} ${tier.name} species`;
+      return `<button class="tier-egg-card${tier.animated ? ' animated-rarity' : ''}" data-buy-tier="${key}" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color};--sh-rim-a:${tier.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2))" ${disabled} title="${hint}">
         <span class="tegg-art">${tierEggArt(key, tier)}</span>
         <span class="tegg-copy"><b>${tier.name}</b><span>${label}</span></span>
       </button>`;
     }).join('');
-    box.querySelectorAll('[data-apex-tier]').forEach((btn) => {
-      btn.addEventListener('click', () => focusTypeRank(btn.dataset.apexTier));
-    });
     box.querySelectorAll('[data-buy-tier]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const key = btn.dataset.buyTier;

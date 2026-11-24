@@ -91,6 +91,13 @@ async function runTierEggBandTest() {
       sweepOk && sweep.length === bands.length,
       sweep.join(' · '));
 
+    /* Every shipped band owns a species, which is why the tier card no longer
+       offers a sold-out redirect. If a band empties, this fails and the card
+       contract needs another look. */
+    const emptyBands = bands.filter((band) => isEmptyBand(band));
+    check('no shipped band is sold out', emptyBands.length === 0,
+      emptyBands.length ? `empty: ${emptyBands.join(' ')}` : `${bands.length} bands stocked`);
+
     /* A deep band has to sell a window, or one named species costs the whole
        catalogue; the window must rotate or species never come round. */
     const cap = typeof TIER_BAND_FEATURED !== 'undefined' ? TIER_BAND_FEATURED : 32;
@@ -305,34 +312,6 @@ async function runTierEggBandTest() {
       `${chipTarget || 'none'} · "${textOf(buyChip)}" · expected ${chipCost.toLocaleString()} with ${chipLeft} left`);
     Actions.unpinBandSpecies('secret');
 
-    /* A sold-out card must not be a dead end: the card for a rank with no
-       species opens the type shelf at that rank's apex premium. Every shipped
-       band has a species now, so empty the God band for this check and put it
-       back afterwards. */
-    const soleGod = tierEggBandPool('god')[0];
-    const soleGodRarity = soleGod ? ELEMENTS[soleGod].eggRarity : undefined;
-    if (soleGod) delete ELEMENTS[soleGod].eggRarity;
-    App.go('nest');
-    const apexCard = soleGod
-      ? await waitFor(() => document.querySelector('#nest-tier-shop [data-apex-tier="god"]'), 'the emptied God card')
-      : null;
-    const shelves = [];
-    let redirectOk = !!apexCard && !apexCard.disabled && /apex/i.test(textOf(apexCard));
-    if (redirectOk) {
-      apexCard.click();
-      const godEggs = await waitFor(() => {
-        const list = [...document.querySelectorAll('#nest-type-shop [data-buy-type][data-buy-rank="god"]')];
-        return list.length > 1 ? list : null;
-      }, 'god apex eggs');
-      const apexPrice = typeEggApexPrice(godEggs[0].dataset.buyType, 'god').toLocaleString();
-      redirectOk = godEggs.every((entry) => entry.dataset.buyRank === 'god')
-        && textOf(godEggs[0]).includes(apexPrice);
-      shelves.push(`${godEggs.length} cards at ${apexPrice}`);
-    } else {
-      shelves.push(apexCard ? textOf(apexCard) : 'no card');
-    }
-    if (soleGod) ELEMENTS[soleGod].eggRarity = soleGodRarity;
-    check('the sold-out band cards open apex-priced species eggs', redirectOk && !!soleGod, shelves.join(' · '));
   } catch (err) {
     const detail = err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : (err && err.message ? err.message : String(err));
     check('tier egg band regression completed', false, detail);
