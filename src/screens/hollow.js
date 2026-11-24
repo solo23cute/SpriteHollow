@@ -1451,6 +1451,47 @@ function hollowScreen(root) {
           : '<div class="tiny muted">The pantry is empty. Stock food from the market or earn snacks from check-ins.</div>'}`;
     }
 
+    /* The market opens on what the Hollow actually eats: every resident's
+       favourite dish at the top, so finding it never means digging through the
+       categories. A dish two puffles share is one row naming both. */
+    function favouritesHTML() {
+      /* Secret species (the Hollow Guide, the Heart Keeper) live in the roster
+         but are not puffles, so their comfort table is not a shopping list. */
+      const isSecret = (row) => typeof SECRET_SPECIES_META !== 'undefined'
+        && !!SECRET_SPECIES_META[row.element];
+      const residents = (typeof roster === 'function' ? roster() : grownSprites())
+        .filter((row) => row && row.stage !== 'egg' && !isSecret(row));
+      const byFood = new Map();
+      residents.forEach((row) => {
+        const comforts = typeof puffleComfortsFor === 'function' ? puffleComfortsFor(row) : null;
+        const key = comforts && comforts.food && FOODS[comforts.food.id] ? comforts.food.id : null;
+        if (!key) return;
+        if (!byFood.has(key)) byFood.set(key, { names: [], hunger: 100 });
+        const entry = byFood.get(key);
+        entry.names.push(displayName(row));
+        entry.hunger = Math.min(entry.hunger, Math.round(Number(row.needs?.hunger) || 0));
+      });
+      if (!byFood.size) return '';
+      /* Hungriest resident first: the top shortcut is the one the Hollow most
+         wants right now. */
+      const rows = [...byFood.entries()]
+        .sort((a, b) => a[1].hunger - b[1].hunger)
+        .map(([key, entry]) => {
+          const f = FOODS[key];
+          const stocked = foodCount(key);
+          const who = entry.names.length > 2
+            ? `${entry.names.slice(0, 2).join(', ')} +${entry.names.length - 2}`
+            : entry.names.join(' & ');
+          return `<button class="food-card" data-buy-food="${key}" ${state.coins < f.price ? 'disabled style="opacity:.5"' : ''}>
+            <span class="food-emoji">${f.emoji}</span>
+            <span style="flex:1"><h4>${f.name}</h4><p>${who} · favourite${stocked ? ` · ×${stocked} in the pantry` : ''}</p></span>
+            <span class="price">${icon('coin')}${f.price}</span>
+          </button>`;
+        }).join('');
+      return `<div class="section-title"><h2>Favourites in the Hollow</h2><span>${byFood.size} favourite${byFood.size === 1 ? '' : 's'} · hungriest first</span></div>
+        <div class="list-gap" data-favourites>${rows}</div>`;
+    }
+
     function marketHTML() {
       const groups = Object.entries(FOOD_CATEGORIES).map(([id, cat]) => {
         const keys = FOOD_KEYS.filter((key) => !FOODS[key].giftOnly && FOODS[key].cat === id && (!FOODS[key].monthly || (state.foodUnlocks || []).includes(key)));
@@ -1468,7 +1509,7 @@ function hollowScreen(root) {
         return `<div class="food-cat">${cat.icon} ${cat.name}</div><div class="list-gap">${rows}</div>`;
       }).join('');
       const lockedMonthly = MONTHLY_FOOD_KEYS.filter((k) => !(state.foodUnlocks || []).includes(k)).length;
-      return `<div class="section-title"><h2>Market</h2><span>stock your pantry</span></div>${groups}
+      return `${favouritesHTML()}<div class="section-title"><h2>Market</h2><span>stock your pantry</span></div>${groups}
         ${lockedMonthly ? `<div class="tiny muted" style="margin-top:10px;line-height:1.5">${lockedMonthly} monthly food${lockedMonthly === 1 ? '' : 's'} still locked. Open the first Friday crate of the month on Today to unlock one each month.</div>` : ''}
         <div class="between" style="margin-top:12px"><span class="tiny muted">You have <b>${state.coins}</b> coins</span>
         <button class="btn btn-sm btn-soft" data-earn>Earn coins</button></div>`;

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Market favourites regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'market favourites regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof puffleComfortsFor === "function" && typeof App !== "undefined"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 900,
+        sprites: [
+          {
+            id: 'market-full', name: 'Mallow', element: 'sp_naptime', breed: 'puff',
+            stage: 'juvenile', level: 6, xp: 0, bond: 30,
+            needs: { hunger: 84, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+          },
+          {
+            id: 'market-same', name: 'Pip', element: 'sp_naptime', breed: 'puff',
+            stage: 'child', level: 3, xp: 0, bond: 20,
+            needs: { hunger: 76, energy: 78, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny',
+          },
+          {
+            id: 'market-hungry', name: 'Tansy', element: 'sp_honeybell', breed: 'puff',
+            stage: 'juvenile', level: 6, xp: 0, bond: 40,
+            needs: { hunger: 18, energy: 70, joy: 64, clean: 58 },
+            hatch: 100, born: Date.now(), personality: 'shy',
+          },
+        ],
+        activeId: 'market-hungry',
+        theme: { spriteVoice: false, voice: false },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'market-favourites.test.js',
+      run: 'runMarketFavouritesTest',
+    });
+  </script>
+</body>
+</html>

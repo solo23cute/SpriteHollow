@@ -102,6 +102,13 @@ REQUIRED_CHECKS = {
     "puffle_comforts": [
         "a family that names a favourite toy always brings it",
     ],
+    "market_favourites": [
+        "the market opens on every resident’s favourite dish",
+        "a dish two puffles share names both of them",
+        "the hungriest resident’s dish is first",
+        "the favourites sit at the top of the market list",
+        "the shortcut buys the dish into the pantry",
+    ],
     "puffle_voices": [
         "two puffles of the same species still have different voices",
         "a young puffle sounds higher than its grown self",
