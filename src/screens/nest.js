@@ -945,19 +945,40 @@ function nestScreen(root) {
       if (plain.length >= pool.length) return '';
       const pinned = typeof bandPinFor === 'function' ? bandPinFor(key) : null;
       const pinName = pinned && ELEMENTS[pinned] ? ELEMENTS[pinned].name : '';
+      /* On sale is not the same as yours: the window draw is uniform, so the
+         pinned species can also be bought outright at its named price. */
+      const namedPrice = pinned && !owned.has(pinned) && typeof tierBandNamedPrice === 'function'
+        ? tierBandNamedPrice(key) : 0;
       return `<div class="tier-pin-row" data-pin-band="${key}">
         <span class="tier-pin-band">${esc(TYPE_EGG_RARITIES[key].name)}</span>
         <span class="tier-pin-slot">${pinned ? `📌 ${esc(pinName)}${owned.has(pinned) ? ' · owned' : ''}` : 'No pin — the window rotates'}</span>
+        ${namedPrice ? `<button class="chip" type="button" data-pin-buy="${key}">Buy ${namedPrice.toLocaleString()} 🪙</button>` : ''}
         <button class="chip" type="button" data-pin-open="${key}">${pinned ? 'Change' : 'Pin'}</button>
         ${pinned ? `<button class="chip" type="button" data-pin-clear="${key}">Clear</button>` : ''}
       </div>`;
     }).filter(Boolean).join('');
     box.innerHTML = rows
       ? `<div class="tiny muted" style="font-weight:800;letter-spacing:.08em;margin:12px 2px 6px">PIN A SPECIES</div>${rows}
-        <p class="tiny muted" style="margin:6px 2px 0;line-height:1.5">A pinned species takes one of its band's featured slots, so it is on sale every day and the named-egg price stays the same.</p>`
+        <p class="tiny muted" style="margin:6px 2px 0;line-height:1.5">A pinned species takes one of its band's featured slots, so it is on sale every day. The window roll is still a roll: buy it outright at its named price — one egg times the window.</p>`
       : '';
     box.querySelectorAll('[data-pin-open]').forEach((button) => {
       button.addEventListener('click', () => { Sfx.click(); openBandPinSheet(button.dataset.pinOpen); });
+    });
+    box.querySelectorAll('[data-pin-buy]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const tierKey = button.dataset.pinBuy;
+        const species = typeof bandPinFor === 'function' ? bandPinFor(tierKey) : null;
+        if (!species) return;
+        const name = (ELEMENTS[species] && ELEMENTS[species].name) || species;
+        const price = typeof tierBandNamedPrice === 'function' ? tierBandNamedPrice(tierKey) : 0;
+        const res = await buyEggAndOpen(
+          `${name} ${TYPE_EGG_RARITIES[tierKey].name} egg`,
+          price,
+          () => Actions.buyBandNamed(tierKey),
+          `${name} joined the Nest!`,
+        );
+        if (res) paintTierShop();
+      });
     });
     box.querySelectorAll('[data-pin-clear]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -988,7 +1009,7 @@ function nestScreen(root) {
     };
     const { close } = openSheet({
       title: `Pin a ${TYPE_EGG_RARITIES[tierKey].name}`,
-      sub: `The pinned species is featured every day. The window keeps its slots, so the price of one named species does not change. ${pool.length} species to choose from.`,
+      sub: `The pinned species is featured every day and can be bought outright at its named price. The window keeps its slots, so the price of one named species does not change. ${pool.length} species to choose from.`,
       body: `<input class="type-search" type="search" data-pin-search placeholder="Search ${pool.length} species…" aria-label="Search species to pin" autocomplete="off">
         <div class="pin-list" data-pin-list>${rowsFor('')}</div>`,
       onMount: (sheetRoot) => {

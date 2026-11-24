@@ -181,6 +181,37 @@ async function runTierEggBandTest() {
     state.tierPins = savedPins;
     check('a stale pin falls out of its band', staleDropped, `bandPinFor(secret) = ${String(bandPinFor('secret'))}`);
 
+    /* A pin keeps a species on sale but does not weight the draw: from an
+       unowned window the pinned one is still 1 in 32 eggs. It can also be
+       bought outright for one egg times the window, which is the ceiling the
+       band already promises. The price is computed here from the window, not
+       read back from the purchase, so the check can fail. */
+    const unpinnedBuy = Actions.buyBandNamed('epic');
+    const ownedNow = new Set(state.sprites.map((sprite) => sprite.element).filter(Boolean));
+    const plainSecret = tierEggFeaturedPool('secret', new Date(), null);
+    const namedTarget = tierEggBandPool('secret')
+      .find((key) => !plainSecret.includes(key) && !ownedNow.has(key));
+    const pinForNamed = namedTarget ? Actions.pinBandSpecies('secret', namedTarget) : { ok: false };
+    const namedWindow = tierEggFeaturedPool('secret');
+    const namedPrice = Number(TIER_EGG_META.secret.price) * namedWindow.length;
+    const namedBefore = coins();
+    const spritesBeforeNamed = state.sprites.length;
+    const namedRes = pinForNamed.ok ? Actions.buyBandNamed('secret') : { ok: false, reason: 'no pin' };
+    const namedCharged = namedBefore - coins();
+    check('a pinned species is sold outright at its named price',
+      !!namedTarget && pinForNamed.ok && namedRes.ok
+        && namedRes.egg.element === namedTarget
+        && typeEggRarity(namedRes.egg.element) === 'secret'
+        && namedCharged === namedPrice
+        && namedPrice > Number(TIER_EGG_META.secret.price)
+        && namedPrice <= budget
+        && state.sprites.length === spritesBeforeNamed + 1,
+      `${namedTarget || 'none'} · ${namedCharged.toLocaleString()} charged of ${namedPrice.toLocaleString()} · window ${namedWindow.length}`);
+    check('an unpinned named species cannot be bought',
+      unpinnedBuy.ok === false && unpinnedBuy.reason === 'no-pin',
+      `${unpinnedBuy.reason || 'bought'}`);
+    Actions.unpinBandSpecies('secret');
+
     const refusals = [];
     let emptyOk = true;
     for (const band of ['celestial', 'eternal']) {
@@ -228,6 +259,20 @@ async function runTierEggBandTest() {
         && textOf(pinnedCard).includes(pickName)
         && /📌/.test(textOf(pinnedCard)),
       `${pickName} · ${pinnedWindowNow.length} slots · "${textOf(pinnedCard)}"`);
+    Actions.unpinBandSpecies('secret');
+
+    /* The named purchase has to be reachable from the pin itself, at the price
+       the band promises rather than a number the row happens to render. */
+    const chipTarget = tierEggBandPool('secret')
+      .find((key) => !new Set(state.sprites.map((sprite) => sprite.element)).has(key));
+    const chipPin = chipTarget ? Actions.pinBandSpecies('secret', chipTarget) : { ok: false };
+    const buyChip = chipPin.ok
+      ? await waitFor(() => document.querySelector('#nest-tier-pins [data-pin-buy="secret"]'), 'the named buy chip')
+      : null;
+    const chipPrice = (Number(TIER_EGG_META.secret.price) * cap).toLocaleString();
+    check('the pin row offers the named purchase at its ceiling',
+      !!buyChip && textOf(buyChip).includes(chipPrice) && Number(TIER_EGG_META.secret.price) * cap <= budget,
+      `${chipTarget || 'none'} · "${textOf(buyChip)}" · expected ${chipPrice}`);
     Actions.unpinBandSpecies('secret');
 
     /* A sold-out card must not be a dead end: Celestial and Eternal species are

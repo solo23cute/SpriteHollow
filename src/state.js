@@ -3907,8 +3907,9 @@ const Actions = {
 
   /* A windowed band can only sell 32 species a day, so the one you want could be
      weeks away. Pinning takes one of those slots for it. The window keeps its
-     length, so the ceiling on a named species does not move — a pin buys a
-     guarantee, not a wider shop. */
+     length, so the ceiling on a named species does not move. A pin is a place in
+     the shop, not a weighting: the draw is still uniform over the window's
+     unowned species, so buyBandNamed is what actually buys the pet. */
   pinBandSpecies(tierKey, speciesKey) {
     const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(tierKey) : [];
     if (!pool.length) return { ok: false, reason: 'empty' };
@@ -3929,6 +3930,39 @@ const Actions = {
     state.tierPins = pins;
     commit('tierPins', { tier: tierKey, species: null });
     return { ok: true, tier: tierKey };
+  },
+
+  /* Pinning keeps a species on sale; it does not make the roll land on it. From
+     an unowned window the pinned species is a 1-in-32 shot, so a player who
+     wants that pet rather than a chance at it buys it outright: one egg times
+     the window, which is exactly the ceiling the band already promises. The pin
+     is still required, so this can never sell a species the band does not own. */
+  buyBandNamed(tierKey) {
+    const meta = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[tierKey] : null;
+    if (!meta) return { ok: false, reason: 'missing' };
+    const species = typeof bandPinFor === 'function' ? bandPinFor(tierKey) : null;
+    if (!species) return { ok: false, reason: 'no-pin' };
+    const price = typeof tierBandNamedPrice === 'function' ? tierBandNamedPrice(tierKey) : 0;
+    if (!price) return { ok: false, reason: 'missing' };
+    if (state.coins < price) {
+      toast('Not enough coins for that species.', '🪙');
+      Sfx.error();
+      return { ok: false, reason: 'coins', price };
+    }
+    const target = typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER.indexOf(tierKey) : -1;
+    const rank = typeof typeEggRarity === 'function' ? typeEggRarity(species) : tierKey;
+    const boost = Math.max(0, target - RARITY_TIER_ORDER.indexOf(rank));
+    addCoinsRaw(-price);
+    const egg = rollEgg('wild', {
+      element: species,
+      eggLabel: meta.name,
+      rarityBoost: boost,
+      mutation: meta.mutation,
+      gen: meta.gen,
+    });
+    state.sprites.push(egg);
+    commit('buyEgg', { spriteId: egg.id, tier: tierKey, pinned: species });
+    return { ok: true, egg, tier: tierKey, species, price, boost };
   },
 
   /* A band egg draws only from species that own that rank. Drawing from every

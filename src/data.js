@@ -3538,6 +3538,18 @@ function tierEggFeaturedPool(tierKey, date = new Date(),
   if (!pin) return window;
   return [pin, ...order.filter((key) => key !== pin).slice(0, TIER_BAND_FEATURED - 1)];
 }
+/* What one named species costs in a band: one egg's price times the number of
+   slots it is sold through. A pin puts a species in the window every day but
+   does not weight the draw, so buying the window outright at this price is what
+   turns "on sale" into "mine". It is the same number the band already quotes as
+   its ceiling, so the named purchase cannot cost more than the band promises. */
+function tierBandNamedPrice(tierKey) {
+  const meta = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[tierKey] : null;
+  if (!meta) return 0;
+  const slots = typeof tierEggFeaturedPool === 'function'
+    ? tierEggFeaturedPool(tierKey, new Date(), null).length : 0;
+  return Number(meta.price) * slots;
+}
 
 
 function typeEggRarityBoost(key, rank) {

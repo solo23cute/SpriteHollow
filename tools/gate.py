@@ -39,6 +39,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
 BUNDLER = ROOT / "tools" / "boot-bundle.py"
+JS_PARSE = ROOT / "tools" / "js-parse.py"
 CHROME_CANDIDATES = (
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
@@ -87,6 +88,9 @@ REQUIRED_CHECKS = {
         "a pin is refused outside its band and on a whole-pool band",
         "the shop window carries the pinned species",
         "a stale pin falls out of its band",
+        "a pinned species is sold outright at its named price",
+        "an unpinned named species cannot be bought",
+        "the pin row offers the named purchase at its ceiling",
         "a pinned secret is featured in the shop card",
         "a band no species owns returns empty and charges nothing",
         "every purchasable species has exactly one band",
@@ -164,6 +168,21 @@ def chrome_env() -> dict:
 
 
 def preflight(env: dict) -> bool:
+    # A syntax error in one file fails every check its suite owns, so it is
+    # caught here, before a browser boots, and named by file instead.
+    parse = subprocess.run(
+        [sys.executable, str(JS_PARSE)],
+        cwd=str(ROOT), env=env, capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    parse_output = ((parse.stdout or "") + (parse.stderr or "")).strip()
+    if parse.returncode != 0:
+        print("GATE BLOCKED: a source or test script does not parse, so its suite would report every check as missing.")
+        print(parse_output[:2000])
+        print("Fix the syntax error, then rerun.")
+        return False
+    if "SKIP" in parse_output:
+        print(parse_output)
     check = subprocess.run(
         [sys.executable, str(BUNDLER), "--check"],
         cwd=str(ROOT), env=env, capture_output=True, text=True,
@@ -326,15 +345,20 @@ def main(argv: list[str]) -> int:
         ok, output, seconds = results[name]
         parsed = parsed_checks(output)
         missed = [check for check in wanted if check not in parsed]
+        # A suite that printed nothing at all did not remove one guard: it died
+        # before running (a parse error, a browser that never booted). Report
+        # that once instead of calling each of its checks a missing guard.
+        why = ("the suite printed no checks at all - it crashed or never booted"
+               if not parsed else "the suite stopped before this check")
         for check in wanted:
             if check in missed:
-                key_rows.append((name, check, False, "check did not run"))
+                key_rows.append((name, check, False, why))
             else:
                 passed, detail = parsed[check]
                 key_rows.append((name, check, passed, detail))
         if missed:
             output = output.rstrip() + "".join(
-                "%sFAIL required check missing: %s%s" % (chr(10), check, chr(10))
+                "%sFAIL required check missing: %s (%s)%s" % (chr(10), check, why, chr(10))
                 for check in missed
             )
             results[name] = (False, output, seconds)
