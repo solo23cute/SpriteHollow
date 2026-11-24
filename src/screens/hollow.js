@@ -1451,49 +1451,46 @@ function hollowScreen(root) {
           : '<div class="tiny muted">The pantry is empty. Stock food from the market or earn snacks from check-ins.</div>'}`;
     }
 
-    /* The market opens on what the Hollow actually eats: every resident's
+    /* The market opens on what the Hollow actually eats: every puffle's
        favourite dish at the top, so finding it never means digging through the
-       categories. A dish two puffles share is one row naming both. */
+       categories. A dish two puffles share is one row naming both, and that row
+       feeds the hungriest of them. Secret species (the Hollow Guide, the Heart
+       Keeper) live in the roster but are not puffles, so their comfort table is
+       not a shopping list. */
     function favouritesHTML() {
-      /* Secret species (the Hollow Guide, the Heart Keeper) live in the roster
-         but are not puffles, so their comfort table is not a shopping list. */
-      const isSecret = (row) => typeof SECRET_SPECIES_META !== 'undefined'
-        && !!SECRET_SPECIES_META[row.element];
-      const residents = (typeof roster === 'function' ? roster() : grownSprites())
-        .filter((row) => row && row.stage !== 'egg' && !isSecret(row));
-      const byFood = new Map();
-      residents.forEach((row) => {
-        const comforts = typeof puffleComfortsFor === 'function' ? puffleComfortsFor(row) : null;
-        const key = comforts && comforts.food && FOODS[comforts.food.id] ? comforts.food.id : null;
-        if (!key) return;
-        if (!byFood.has(key)) byFood.set(key, { names: [], rows: [], hunger: 100 });
-        const entry = byFood.get(key);
-        entry.names.push(displayName(row));
-        entry.rows.push(row);
-        entry.hunger = Math.min(entry.hunger, Math.round(Number(row.needs?.hunger) || 0));
-      });
-      if (!byFood.size) return '';
-      /* Hungriest resident first: the top shortcut is the one the Hollow most
-         wants right now. */
-      const rows = [...byFood.entries()]
-        .sort((a, b) => a[1].hunger - b[1].hunger)
-        .map(([key, entry]) => {
+      const hungerOf = (row) => Number(row.needs?.hunger) || 0;
+      const favourites = new Map();
+      roster()
+        .filter((row) => row.stage !== 'egg'
+          && !(typeof SECRET_SPECIES_META !== 'undefined' && SECRET_SPECIES_META[row.element]))
+        .forEach((row) => {
+          const food = typeof puffleComfortsFor === 'function' ? puffleComfortsFor(row)?.food : null;
+          if (!food) return;
+          const entry = favourites.get(food.id) || { rows: [], feeder: row };
+          entry.rows.push(row);
+          if (hungerOf(row) < hungerOf(entry.feeder)) entry.feeder = row;
+          favourites.set(food.id, entry);
+        });
+      if (!favourites.size) return '';
+      const cards = [...favourites.entries()]
+        /* Hungriest resident first: the top shortcut is the one the Hollow most
+           wants right now. */
+        .sort((a, b) => hungerOf(a[1].feeder) - hungerOf(b[1].feeder))
+        .map(([key, { rows: lovers, feeder }]) => {
           const f = FOODS[key];
           const stocked = foodCount(key);
-          /* The row feeds the hungriest puffle who loves the dish, so a shared
-             favourite still has one clear guest at the other end of the tap. */
-          const feeder = entry.rows.slice().sort((a, b) => (Number(a.needs?.hunger) || 0) - (Number(b.needs?.hunger) || 0))[0];
-          const who = entry.names.length > 2
-            ? `${entry.names.slice(0, 2).join(', ')} +${entry.names.length - 2}`
-            : entry.names.join(' & ');
+          const names = lovers.map(displayName);
+          const who = names.length > 2
+            ? `${names.slice(0, 2).join(', ')} +${names.length - 2}`
+            : names.join(' & ');
           return `<button class="food-card" data-feed-favourite="${key}" data-feed-resident="${feeder.id}" ${!stocked && state.coins < f.price ? 'disabled style="opacity:.5"' : ''}>
             <span class="food-emoji">${f.emoji}</span>
             <span style="flex:1"><h4>${f.name}</h4><p>${who} · favourite${stocked ? ` · ×${stocked} in the pantry` : ''} · tap to feed ${displayName(feeder)}</p></span>
             <span class="price">${stocked ? 'from pantry' : `${icon('coin')}${f.price}`}</span>
           </button>`;
         }).join('');
-      return `<div class="section-title"><h2>Favourites in the Hollow</h2><span>${byFood.size} favourite${byFood.size === 1 ? '' : 's'} · hungriest first</span></div>
-        <div class="list-gap" data-favourites>${rows}</div>`;
+      return `<div class="section-title"><h2>Favourites in the Hollow</h2><span>${favourites.size} favourite${favourites.size === 1 ? '' : 's'} · hungriest first</span></div>
+        <div class="list-gap" data-favourites>${cards}</div>`;
     }
 
     function marketHTML() {

@@ -3,8 +3,8 @@
    The feed sheet's market opens on the favourite dish of every puffle in the
    Hollow, so the keeper never has to dig through the categories for it. A dish
    two puffles share is one row naming both, the hungriest resident is first,
-   and the shortcut buys exactly like a normal market row. Runs mounted against
-   the seeded save. */
+   secret species are not on the list, and one tap buys and feeds the puffle who
+   loves the dish. Runs mounted against the seeded save. */
 
 async function runMarketFavouritesTest() {
   const checks = [];
@@ -21,12 +21,11 @@ async function runMarketFavouritesTest() {
   };
 
   try {
-    const residents = state.sprites.filter((s) => s.stage !== 'egg');
-    const expected = residents.map((s) => ({
-      name: displayName(s),
-      food: puffleComfortsFor(s).food.name,
-      price: FOODS[puffleComfortsFor(s).food.id].price,
-    }));
+    /* Only puffles shop here: a secret species can have a comfort table, but it
+       is not a resident whose dinner the keeper is stocking. */
+    const residents = state.sprites.filter((s) => s.stage !== 'egg'
+      && !(typeof SECRET_SPECIES_META !== 'undefined' && SECRET_SPECIES_META[s.element]));
+    const expected = residents.map((s) => ({ name: displayName(s), food: puffleComfortsFor(s).food.name }));
 
     const feed = await waitFor(() => document.querySelector('[data-care="feed"]'), 'the feed button');
     feed.click();
@@ -35,10 +34,16 @@ async function runMarketFavouritesTest() {
     const cards = [...list.querySelectorAll('.food-card')];
     const titles = cards.map((card) => card.querySelector('h4')?.textContent.trim() || '');
     const copy = cards.map((card) => card.textContent.replace(/\s+/g, ' ').trim());
-    add('the market opens on every resident’s favourite dish',
+    add('the market opens on every puffle’s favourite dish',
       expected.every((row) => titles.includes(row.food))
         && titles.length === new Set(expected.map((row) => row.food)).size,
       titles.join(' · '));
+
+    const secret = state.sprites.find((s) => s.stage !== 'egg'
+      && typeof SECRET_SPECIES_META !== 'undefined' && SECRET_SPECIES_META[s.element]);
+    add('a secret species is not on the shopping list',
+      !!secret && !titles.includes(puffleComfortsFor(secret).food.name),
+      secret ? `${displayName(secret)} · ${puffleComfortsFor(secret).food.name}` : 'no secret species seeded');
 
     /* Two puffles of the same family share one dish and one row. */
     const counts = new Map();
@@ -50,7 +55,7 @@ async function runMarketFavouritesTest() {
       !!sharedFood && shared.length === 2 && shared.every((name) => sharedRow.includes(name)),
       sharedRow.slice(0, 90));
 
-    /* The hungriest resident's dish leads the shortcut list. */
+    /* The hungriest puffle's dish leads the shortcut list. */
     const hungriest = residents.slice().sort((a, b) => a.needs.hunger - b.needs.hunger)[0];
     const hungriestFood = puffleComfortsFor(hungriest).food.name;
     add('the hungriest resident’s dish is first',
@@ -68,7 +73,6 @@ async function runMarketFavouritesTest() {
     /* One tap on a favourites row stocks the dish and feeds the puffle who
        loves it. The sheet is opened on a different resident, so the row has to
        reach past the open guest, and the pantry starts empty. */
-    const target = FOODS[puffleComfortsFor(residents[0]).food.id];
     const closeSheet = () => document.querySelector('.sheet [data-close]')?.click();
     const openFavourites = async () => {
       closeSheet();
@@ -81,9 +85,7 @@ async function runMarketFavouritesTest() {
     const openGuest = state.sprites.find((row) => row.id === 'market-full');
     const hungryKey = puffleComfortsFor(hungry).food.id;
     const hungryPrice = FOODS[hungryKey].price;
-    state.inventory = state.inventory || { foods: {}, snacks: {} };
-    state.inventory.foods = state.inventory.foods || {};
-    state.inventory.foods[hungryKey] = 0;
+    addFoodRaw(hungryKey, -foodCount(hungryKey));
     hungry.needs.hunger = 20;
     openGuest.needs.hunger = 40;
     Actions.setActive(openGuest.id);
@@ -131,7 +133,7 @@ async function runMarketFavouritesTest() {
       !document.querySelector('.sheet') && Math.round(state.coins) === coinsGuest - hungryPrice
         && hungry.needs.hunger > 20,
       `sheet ${document.querySelector('.sheet') ? 'open' : 'closed'} · coins ${coinsGuest} -> ${Math.round(state.coins)} · food 20 -> ${Math.round(hungry.needs.hunger)}`);
-    add('market favourites ran to completion', true, target.name);
+    add('market favourites ran to completion', true, titles[0] || 'no dishes');
   } catch (err) {
     add('market favourites ran to completion', false, err && err.message ? err.message : String(err));
   }

@@ -103,7 +103,8 @@ REQUIRED_CHECKS = {
         "a family that names a favourite toy always brings it",
     ],
     "market_favourites": [
-        "the market opens on every resident’s favourite dish",
+        "the market opens on every puffle’s favourite dish",
+        "a secret species is not on the shopping list",
         "a dish two puffles share names both of them",
         "the hungriest resident’s dish is first",
         "the favourites sit at the top of the market list",
