@@ -140,9 +140,13 @@ async function runPuffleComfortsTest() {
       fetchToy.name === puffleComfortsFor(fetchSprite).toy.name
         && fetchToy.icon === puffleComfortsFor(fetchSprite).toy.icon,
       fetchToy.name);
-    /* A level-up pays its own +8 Joy, and two throws pay enough XP to reach
-       one, so the XP is pinned below the next level or the second throw would
-       read that bonus as the toy's. */
+    /* A fetch pays 14 Joy and the favourite toy adds 6. A level-up also pays 8
+       and the XP behind it moves with the weekly event, so the level is pinned
+       out of level-up range and each run is compared with its documented Joy
+       rather than against the other run's roll. */
+    const fetchBaseline = 14;
+    const pinnedFetchLevel = fetchSprite.level;
+    fetchSprite.level = 200;
     fetchSprite.needs.joy = 30;
     fetchSprite.xp = 0;
     const ownFetch = Actions.playCatch(fetchSprite.id, 'throw', 4);
@@ -151,10 +155,12 @@ async function runPuffleComfortsTest() {
     fetchSprite.xp = 0;
     const plainFetch = Actions.playCatch(fetchSprite.id, 'throw', 4, { toy: { name: 'Plain Ball', icon: '🎾' } });
     const plainFetchJoy = fetchSprite.needs.joy - 30;
+    fetchSprite.level = pinnedFetchLevel;
     add('throwing its favourite toy pays extra Joy in the fetch game',
       ownFetch.ok === true && ownFetch.favouriteToy === true
-        && ownFetch.toy.name === fetchToy.name && ownFetchJoy > plainFetchJoy,
-      `${ownFetchJoy} vs ${plainFetchJoy} Joy`);
+        && ownFetch.toy.name === fetchToy.name
+        && plainFetchJoy === fetchBaseline && ownFetchJoy === fetchBaseline + 6,
+      `${ownFetchJoy} vs ${plainFetchJoy} Joy (expected ${fetchBaseline + 6} vs ${fetchBaseline})`);
     add('a plain ball is not the favourite toy',
       plainFetch.ok === true && plainFetch.favouriteToy === false);
     add('the fetch result names the toy it used', ownFetch.toy.icon === fetchToy.icon,
@@ -169,15 +175,29 @@ async function runPuffleComfortsTest() {
     state.activeId = playSprite.id;
     const otherGame = Object.keys(GAME_INFO).find((key) => key !== ownGame.game && GAME_INFO[key]);
     add('the favourite game names a real minigame', !!GAME_INFO[ownGame.game], ownGame.game);
+    /* A finished game pays its documented 12 + 8 Joy, and the favourite adds
+       exactly 4. A level-up pays another 8 on top, and the XP that decides it
+       moves with the weekly event and habitat, so a run can land on 20, 28 or
+       36 Joy depending on the date — that is what made this check flake when
+       it compared two runs. Pin the level out of level-up range and compare
+       the favourite against the known non-favourite baseline instead. */
+    const gameBaseline = 12 + 8;
+    const pinnedLevel = playSprite.level;
+    const pinnedXp = playSprite.xp;
+    playSprite.level = 200;
+    playSprite.xp = 0;
     playSprite.needs.joy = 30;
     const plainGame = Actions.finishGame({ game: otherGame, score: 5 });
     const plainJoy = playSprite.needs.joy - 30;
     playSprite.needs.joy = 30;
     const lovedGame = Actions.finishGame({ game: ownGame.game, score: 5 });
     const lovedJoy = playSprite.needs.joy - 30;
+    playSprite.level = pinnedLevel;
+    playSprite.xp = pinnedXp;
     add('finishing the favourite minigame pays extra Joy and says so',
-      lovedGame.favouriteGame === true && lovedGame.favouriteGameName === ownGame.name && lovedJoy > plainJoy,
-      `${ownGame.name} via ${ownGame.game} · +${lovedJoy} vs +${plainJoy}`);
+      lovedGame.favouriteGame === true && lovedGame.favouriteGameName === ownGame.name
+        && plainJoy === gameBaseline && lovedJoy === gameBaseline + 4,
+      `${ownGame.name} via ${ownGame.game} · +${lovedJoy} vs baseline +${plainJoy} (expected +${gameBaseline + 4} vs +${gameBaseline})`);
     add('a minigame the puffle does not care about is not a favourite',
       plainGame.favouriteGame === false);
 
