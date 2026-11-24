@@ -1,7 +1,8 @@
 /* Event preset regression checks. Saved badges store only their key, so the
    preset table has to keep resolving that key to the visible name and badge.
-   The Starlight Vigil keeps that name while its badge stays Celestial, so the
-   name may not follow the badge: a save shows both fields as they are here. */
+   Two presets keep a name that does not spell their badge (Starlight Vigil /
+   Celestial, First Light / Genesis), so the name may not follow the badge: a
+   save shows both fields as this table has them. */
 
 async function runEventPresetTest() {
   const checks = [];
@@ -32,7 +33,11 @@ async function runEventPresetTest() {
       `${resolved.name || 'missing'} / ${resolved.badge || 'missing'}`
     );
 
-    add('Genesis Dawn replaces First Light', presets.firstlight && presets.firstlight.name === 'Genesis Dawn', presets.firstlight && presets.firstlight.name);
+    add(
+      'the restored First Light keeps its Genesis badge',
+      presets.firstlight && presets.firstlight.name === 'First Light' && presets.firstlight.badge === 'Genesis',
+      `${(presets.firstlight && presets.firstlight.name) || 'missing'} / ${(presets.firstlight && presets.firstlight.badge) || 'missing'}`
+    );
 
     /* A name and its badge may differ on purpose (Starlight Vigil / Celestial),
        so the rule is that each preset keeps its own non-empty name instead of

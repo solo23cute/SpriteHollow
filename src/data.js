@@ -3886,8 +3886,9 @@ const WEATHER_KEYS = Object.keys(WEATHERS);
    names the moment. They only use the three event skies, so an ordinary day
    never picks one by itself. Keys stay stable so saved badges keep resolving.
    A preset's name is the moment's own name, which is not always its badge:
-   the Starlight Vigil is kept under the Celestial badge, and restoring that
-   name is a product decision the preset table records, not a typo. */
+   Starlight Vigil is kept under the Celestial badge and First Light under the
+   Genesis badge. Those names are product decisions the table records, not a
+   typo, so nothing should "fix" them to match their badges again. */
 const EVENT_PRESETS = {
   prismatic: {
     key: 'prismatic', name: 'Prismatic Procession', icon: '🌈', badge: 'Prismatic',
@@ -3904,7 +3905,7 @@ const EVENT_PRESETS = {
     vigilBlurb: 'Stars lean close for the vigil. Tap each mote of starlight while it glows to keep it.',
   },
   firstlight: {
-    key: 'firstlight', name: 'Genesis Dawn', icon: '🌱', badge: 'Genesis',
+    key: 'firstlight', name: 'First Light', icon: '🌱', badge: 'Genesis',
     weather: 'genesis', tint: '#8fe07a', tint2: '#ffd166',
     blurb: 'New ground, fresh sprouts, and light that has never been used.',
     mote: '🌱',
