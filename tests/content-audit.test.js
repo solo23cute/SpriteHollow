@@ -229,6 +229,44 @@ function runContentAudit() {
         ...wrongHatch.map((key) => `${key} (hatches as ${defaultBreedFor(key)})`),
       ], 10)
         || `${breedKeys.length} breeds · ${speciesBreeds.length} species (${routeCounts['type egg']} egg, ${routeCounts.wild} wild, ${routeCounts.scene} scene, ${routeCounts.summon} summon) · ${variantOnly.length} appearance-only`);
+    /* Every species, not just every breed, must resolve at least one route:
+       a priced type egg, the wild pool, a scene member, the summon banner,
+       the Vault or the Master Cheat. This walks ELEMENTS as well as the
+       breeds that declare a species, so content that exists only as a breed
+       (the 29 archive species before they got elements) is named here instead
+       of hiding outside a breed-only walk. */
+    const speciesPaths = (key) => {
+      const paths = [];
+      if (ELEMENTS[key] && eggSet.has(key) && Number(TYPE_EGG_PRICE[key]) > 0) paths.push('type egg');
+      if (wildSet.has(key)) paths.push('wild');
+      if (sceneSpecies.has(key)) paths.push('scene');
+      if (summonSet.has(key)) paths.push('summon');
+      if (typeof isSecretSpecies === 'function' && isSecretSpecies(key)) paths.push('vault');
+      if (typeof MASTER_CHEAT_SPECIES !== 'undefined' && key === MASTER_CHEAT_SPECIES) paths.push('master cheat');
+      return paths;
+    };
+    const speciesRoster = [...new Set([...elementKeys, ...speciesBreeds])];
+    const speciesRoutes = { 'type egg': 0, wild: 0, scene: 0, summon: 0, vault: 0, 'master cheat': 0 };
+    /* Custom guardians are earned, not hatched: a duel-win milestone adds them
+       to the guardian bench, where they guard biomes. They are content that
+       plays without ever being owned, so they are named and exempt here rather
+       than quietly failing a check nobody can satisfy. */
+    const guardianOnly = new Set((typeof CUSTOM_GUARDIANS !== 'undefined' && Array.isArray(CUSTOM_GUARDIANS) ? CUSTOM_GUARDIANS : [])
+      .map((guardian) => guardian && guardian.key).filter(Boolean));
+    const unreachableSpecies = [];
+    const guardianSpecies = [];
+    speciesRoster.forEach((key) => {
+      const paths = speciesPaths(key);
+      if (!paths.length) {
+        (guardianOnly.has(key) ? guardianSpecies : unreachableSpecies)
+          .push(`${key} (${ELEMENTS[key] ? 'no route' : 'breed-only, no element'})`);
+      }
+      paths.forEach((path) => { speciesRoutes[path] += 1; });
+    });
+    add('every species has an acquisition path',
+      unreachableSpecies.length === 0,
+      summarize(unreachableSpecies, 12)
+        || `${speciesRoster.length} species (${speciesRoutes['type egg']} egg, ${speciesRoutes.wild} wild, ${speciesRoutes.scene} scene, ${speciesRoutes.summon} summon, ${speciesRoutes.vault} vault, ${speciesRoutes['master cheat']} master cheat) · guardian-only: ${guardianSpecies.length || 'none'}`);
 
     const basePriceKeys = Object.keys(TYPE_EGG_BASE_PRICE);
     const salePriceKeys = Object.keys(TYPE_EGG_PRICE);
