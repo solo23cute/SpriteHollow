@@ -10,8 +10,13 @@ is development art a browser never opens:
   assets/lumi/art/**        ~25 MiB  written art briefs and master sheets
 
 The hosted tree keeps the boot bundle, the runtime data and the assets the game
-actually fetches, and lands around 9 MiB. Everything is copied rather than
-linked: the deployer refuses anything that is not a plain regular file.
+actually fetches. Of the painted puffle art it keeps the elemental atlas, whose
+rows every Lumi-skinned puffle draws from, and drops the contact sheet the art
+tool writes. The kit sheets stay out: they are 163 MiB, and the build tells the
+game so through `window.LUMI_KIT_PACK = false`, which lands those skins on the
+painted family sheet instead of requesting frames that are not there. The tree
+lands around 9.5 MiB, under the 10 MiB upload limit. Everything is copied rather
+than linked: the deployer refuses anything that is not a plain regular file.
 
     python tools/build-web.py      # refresh sites/site-dist from git
     python sites/build-sites.py    # stage sites/site-publish
@@ -29,6 +34,11 @@ DST = os.path.join(ROOT, 'sites', 'site-publish')
 ROOT_FILES = {'index.html', 'manifest.webmanifest', 'icon.png'}
 CSS = {'styles.css', 'styles-arcade.css', 'styles-hollow-home.css'}
 SRC_KEEP_FILES = {'src/boot-detail.css', 'src/lumi-hi.js'}
+# Runtime art below assets/lumi that the hosted game loads.
+LUMI_RUNTIME_ART = {'assets/lumi/art/puffle-elemental-atlas.png'}
+# Art-tool output a browser never opens.
+LUMI_ART_SKIP = {'assets/lumi/sheet-contact.png'}
+KIT_PACK_FLAG = '<script>window.LUMI_KIT_PACK=false;</script>\n'
 LIMIT = 10 * 1024 * 1024
 
 
@@ -41,13 +51,30 @@ def included(rel):
         return False
     if rel.startswith('freebuff/'):
         return True
+    if rel in LUMI_ART_SKIP:
+        return False
     if rel.startswith('assets/lumi/'):
-        # Runtime data files live at the root of assets/lumi; the sheets, kits
-        # and briefs below it are development art.
-        return '/' not in rel[len('assets/lumi/'):]
+        # Runtime data files live at the root of assets/lumi and the painted
+        # elemental atlas below it; the sheets, kits and briefs are dev art.
+        return rel in LUMI_RUNTIME_ART or '/' not in rel[len('assets/lumi/'):]
     if rel.startswith('assets/'):
         return True
     return False
+
+
+def inject_host_flags():
+    """Tell the runtime what art this build carries before the boot bundle runs."""
+    path = os.path.join(DST, 'index.html')
+    with open(path, encoding='utf-8', newline='') as fh:
+        html = fh.read()
+    if 'window.LUMI_KIT_PACK' in html:
+        return
+    marker = '<script src="src/boot/core.min.js'
+    if marker not in html:
+        sys.exit('index.html has no boot bundle to attach the hosted art flags to.')
+    html = html.replace(marker, KIT_PACK_FLAG + marker, 1)
+    with open(path, 'w', encoding='utf-8', newline='') as fh:
+        fh.write(html)
 
 
 def main():
@@ -73,6 +100,8 @@ def main():
             shutil.copy2(os.path.join(dp, name), target)
             count += 1
             total += os.path.getsize(os.path.join(dp, name))
+
+    inject_host_flags()
 
     if total > LIMIT:
         sys.exit('Hosting build is %.2f MiB; the upload limit is 10 MiB.' % (total / 1048576))

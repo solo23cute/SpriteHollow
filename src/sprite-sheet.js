@@ -116,7 +116,9 @@ const LUMI_SHEET_HUES = {
    tools/puffle_elements.py: front, three-quarter, side, back, idle, attack and
    the element's own special pose. */
 const LUMI_PUFFLE_ATLAS = {
-  image: 'assets/lumi/art/puffle-elemental-atlas.png',
+  /* A hosted build may ship its own copy of the painted rows, so the path is
+     overridable; the PNG stays the default for the app and local runs. */
+  image: (typeof window !== 'undefined' && window.LUMI_ATLAS_IMAGE) || 'assets/lumi/art/puffle-elemental-atlas.png',
   cell: 128,
   columns: 8,
   rows: 26,
@@ -1198,6 +1200,9 @@ function lumiSkinMarkup(sprite, opts = {}) {
      explicitly set to a Lumi sheet. Every other sprite draws the round puffle
      vector body, so the whole roster shares one furry silhouette. */
   if (String(sprite.skin || '').indexOf('lumi:') !== 0) return null;
+  /* A hosted build that does not carry the kit sheets draws the painted family
+     sheet instead of asking for frames that would 404. */
+  if (typeof window !== 'undefined' && window.LUMI_KIT_PACK === false) return null;
   SPRITE_SHEET.startBlink();
   return SPRITE_SHEET.markup(sprite, opts);
 }
