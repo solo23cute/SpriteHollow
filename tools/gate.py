@@ -78,6 +78,14 @@ REQUIRED_CHECKS = {
         "every species has an acquisition path",
         "every guardian-only species is on a guardian bench",
     ],
+    "puffle_roster": [
+        "every breed carries the full family shape",
+        "every breed has a complete rarity badge",
+        "every breed rarity names a tier the game knows",
+        "every habitat names a real scene or biome",
+        "no two breeds share a name, Titan, gene or look",
+        "a family never charges less for a higher tier",
+    ],
     "tier_egg_band": [
         "buying an Ultra Tier Egg hatches a species from the Ultra band",
         "a band egg fills the band before repeating",

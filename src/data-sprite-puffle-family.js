@@ -736,7 +736,7 @@ const SPRITE_PUFFLE_FAMILY = [
   },
   {
     key: 'sp_squiplash', element: 'sp_squiplash', name: 'Squiplash', short: 'Squiplash', icon: '🦑',
-    tier: 'epic', rarity: 'epic', rarityLabel: 'Epic', stars: 4, color: '#4C8DFF',
+    tier: 'epic', rarity: 'epic', rarityLabel: 'Epic', stars: 4, color: '#A46BFF',
     puffleElement: 'Water', habitatLabel: 'Inkwell Cove', habitats: ['tide', 'crystal'],
     likes: 'Coconut Water', price: 135, titan: 'Inkwell Sovereign',
     style: { primary: '#8B5CF6', secondary: '#C4B5FD', belly: '#F0E9FF', ear: '#A78BFA', iris: '#2DD4BF', eyeShadow: '#3B1D6E', leaf: '#22D3EE', leafGlow: '#A5F3FC', pads: '#FBCFE8' },
@@ -799,7 +799,7 @@ const SPRITE_PUFFLE_FAMILY = [
   },
   {
     key: 'sp_liluzi', element: 'sp_liluzi', name: "Lil' Uzi Vert Jr.", short: "Lil' Uzi", icon: '🎤',
-    tier: 'legendary', rarity: 'legendary', rarityLabel: 'Legendary', stars: 5, color: '#4C8DFF',
+    tier: 'legendary', rarity: 'legendary', rarityLabel: 'Legendary', stars: 5, color: '#FFC94D',
     puffleElement: 'Music', habitatLabel: 'Neon Verse', habitats: ['sugar', 'neon'],
     likes: 'Star Pop', price: 140, titan: 'Neon Verse Sovereign',
     style: { primary: '#B388FF', secondary: '#FFD1F0', belly: '#FFF0FF', ear: '#D1B3FF', iris: '#FFD166', eyeShadow: '#3A1B6B', leaf: '#FF71CE', leafGlow: '#FFB8E6', pads: '#FFD9E8' },
@@ -3636,7 +3636,9 @@ function puffleFamilyRowFor(sprite) {
 }
 
 /* Scenes where this puffle thrives: the family's own homes first, then any
-   Hollow scene that lists its element. */
+   Hollow scene that lists its element. Habitats name a scene, and biomes
+   register themselves into SCENES, so `starlit` (Starfall Basin) resolves as
+   readily as `night` does. */
 function puffleHomeScenes(sprite, row) {
   if (typeof SCENES === 'undefined') return [];
   const listed = row && Array.isArray(row.habitats) ? row.habitats.filter((key) => SCENES[key]) : [];
