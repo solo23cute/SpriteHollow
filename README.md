@@ -68,6 +68,10 @@ Written art direction lives in `assets/lumi/art/`, one brief per subject, beside
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
 
+## 4.9.77 Steal a Sprite and loader-fixture puffles, plus a hosted web build
+
+- **Release build**: `versionName 4.9.77` / `versionCode 205`; the release APK is 102,104,026 bytes with SHA-256 `c1783614f12e7639ac621b234e792cdf47bcb4943a079ce92da4cd1081330854`.
+
 ## 4.9.76 Painted animal portraits, a round launcher puffle, the Mythical Puffle Codex and home layout gates
 
 ## 4.9.75 Add sunstroke and food/weather sickness risk, finish the frame controls and tour fixes, and publish the web build
