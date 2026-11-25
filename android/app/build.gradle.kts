@@ -17,7 +17,12 @@ val webAssetsStamp = layout.buildDirectory.file("generated/web-assets-source.sha
 
 /* Keep this in step with the files syncWebAssets copies and the trimming it
    performs. A revision bump invalidates an otherwise matching staged tree. */
-val webAssetSyncRevision = "sprite-hollow-web-assets-v1"
+val webAssetSyncRevision = "sprite-hollow-web-assets-v2"
+/* Build metadata for the brand audit, excluded from the bundle and the stamp. */
+val brandMetadata = setOf(
+    "assets/brand/manifest.json",
+    "assets/brand/palette.json"
+)
 val webAssetRootFiles = listOf(
     "index.html",
     "styles.css",
@@ -59,7 +64,7 @@ fun webAssetsFingerprint(): String {
     addTree(repoRoot.resolve("src"))
     addTree(repoRoot.resolve("assets")) { file ->
         val relative = repoRoot.toPath().relativize(file.toPath()).toString().replace('\\', '/')
-        relative.startsWith("assets/lumi/hi/")
+        relative.startsWith("assets/lumi/hi/") || relative in brandMetadata
     }
     addTree(repoRoot.resolve("freebuff"))
     addFile(shrinkScript)
@@ -99,6 +104,11 @@ val syncWebAssets by tasks.registering(Sync::class) {
                alone is ~750 MB, which turned the release APK into a 1 GB
                download. The game falls back to the kit sheets without it. */
             exclude("lumi/hi/**")
+            /* The brand audit's bookkeeping - every asset's hash and the derived
+               palette - is build metadata. The WebView never reads it, so it has
+               no business in the shipped bundle. */
+            exclude("brand/manifest.json")
+            exclude("brand/palette.json")
         }
     }
     /* The master atlas and its config sit under freebuff/assets/sprite-hollow,

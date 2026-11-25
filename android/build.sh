@@ -78,6 +78,10 @@ cp -R "$ROOT/src" "$HERE/assets/www/src"
 if [ -d "$ROOT/assets" ]; then
   mkdir -p "$HERE/assets/www/assets"
   cp -R "$ROOT/assets/." "$HERE/assets/www/assets/"
+  # The brand audit's bookkeeping (asset hashes, derived palette) is build
+  # metadata, not something the WebView loads. syncWebAssets excludes it too.
+  rm -f "$HERE/assets/www/assets/brand/manifest.json" \
+        "$HERE/assets/www/assets/brand/palette.json"
 fi
 # The master atlas and its config live under freebuff/assets/sprite-hollow; the
 # WebView reaches them through www/, so that folder is mirrored too.

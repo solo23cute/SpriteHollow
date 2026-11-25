@@ -6,6 +6,8 @@ binary what version it was, so a build that quietly failed to pick up the bump
 was committed under the new tag. This refuses that trade. An optional byte cap
 and a scan for untrimmed Lumi entries stop the old 241 MB Gradle output, or a
 partially trimmed one, from reaching the commit and the published release tag.
+The brand audit's metadata (asset hashes, palette) is refused too: the app never
+loads it, so it belongs in the repository, not in the shipped bundle.
 The scan also requires the packaged 128 px kit art to be the 84 lossless WebP
 sheets and 84 thumbs produced by shrink-lumi-assets.py.
 
@@ -34,6 +36,13 @@ TRIM_ART = {
     'art/puffle-master-sheet-64.png',
 }
 TRIM_MANIFEST = 'assets/www/src/lumi-hi.js'
+# The brand audit's bookkeeping: every surface's hash, and the palette derived
+# from the art. The WebView never loads either, so shipping them would only put
+# build metadata in the app. syncWebAssets and android/build.sh both drop them.
+BUNDLE_METADATA = (
+    'assets/www/assets/brand/manifest.json',
+    'assets/www/assets/brand/palette.json',
+)
 # 14 kit families x 6 garments. Every slot ships one sheet and one thumb.
 EXPECTED_KIT_SLOTS = 84
 
@@ -49,6 +58,13 @@ def find_aapt():
             if os.path.exists(candidate):
                 return candidate
     return None
+
+
+def metadata_violations(apk):
+    """Return brand build-metadata entries that were packaged anyway."""
+    with zipfile.ZipFile(apk) as archive:
+        names = set(archive.namelist())
+    return sorted(name for name in BUNDLE_METADATA if name in names)
 
 
 def trim_violations(apk):
@@ -149,6 +165,15 @@ def main(argv):
         print('Rebuild through Gradle so syncWebAssets runs android/shrink-lumi-assets.py; '
               'nothing was committed.', file=sys.stderr)
         return 1
+    if metadata_violations(apk):
+        print('Refusing to publish: %s carries brand build metadata the app never loads.'
+              % os.path.basename(apk), file=sys.stderr)
+        for name in metadata_violations(apk):
+            print('    %s' % name, file=sys.stderr)
+        print('syncWebAssets and android/build.sh both exclude assets/brand/*.json; rebuild '
+              'so they run; nothing was committed.', file=sys.stderr)
+        return 1
+
     aapt = find_aapt()
     if not aapt:
         print('Cannot find aapt2 under $ANDROID_SDK_ROOT/build-tools; set the SDK path so the '
@@ -175,6 +200,7 @@ def main(argv):
         return 1
 
     print('    trimmed lossless WebP Lumi assets OK')
+    print('    no brand build metadata in the bundle')
     if max_bytes is not None:
         print('    %s reports %s (versionCode %s), %.1f MiB (cap %.1f MiB)'
               % (os.path.basename(apk), name.group(1), code.group(1),
