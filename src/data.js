@@ -2027,6 +2027,10 @@ const FOODS = {
   aurorabun: { id: 'aurorabun', name: 'Aurora Bun', emoji: '🥐', price: 13, hunger: 18, joy: 22, xp: 12, desc: '+18 food · +22 joy', cat: 'dessert', monthly: true },
   solarcurry: { id: 'solarcurry', name: 'Solar Curry', emoji: '🍛', price: 21, hunger: 55, energy: 12, joy: 6, xp: 17, desc: '+55 food · +12 rest', cat: 'meal', monthly: true },
   cloudsorbet: { id: 'cloudsorbet', name: 'Cloud Sorbet', emoji: '🍨', price: 15, hunger: 16, joy: 30, xp: 14, desc: '+16 food · +30 joy', cat: 'dessert', monthly: true },
+  honeymallow: { id: 'honeymallow', name: 'Honey Marshmallow', emoji: '🍡', price: 11, hunger: 20, joy: 26, bond: 1, xp: 12, desc: '+20 food · +26 joy', cat: 'dessert' },
+  toastmallow: { id: 'toastmallow', name: 'Toasted Mallow', emoji: '🍢', price: 12, hunger: 26, joy: 18, xp: 11, desc: '+26 food · +18 joy', cat: 'dessert' },
+  mallowcloud: { id: 'mallowcloud', name: 'Marshmallow Cloud', emoji: '☁️', price: 9, hunger: 14, joy: 24, xp: 10, desc: '+14 food · +24 joy', cat: 'dessert' },
+  honeyicecube: { id: 'honeyicecube', name: 'Honey Ice Cube', emoji: '🧊', price: 10, energy: 24, joy: 14, clean: 4, xp: 9, desc: '+24 rest · +14 joy', cat: 'dessert' },
   rebirthmeal: { id: 'rebirthmeal', name: 'Rebirth Meal', emoji: '🌱', price: 600, hunger: 0, energy: 0, joy: 40, bond: 4, xp: 0, desc: 'MAX only · returns a retired sprite to an egg with permanent rebirth bonuses', cat: 'meal', rebirth: true },
 };
 const FOOD_KEYS = Object.keys(FOODS);

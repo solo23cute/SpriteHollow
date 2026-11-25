@@ -62,6 +62,30 @@ STEAL_A_SPRITE_WAVE.count = () => {
 };
 registerCollectionWave(STEAL_A_SPRITE_WAVE);
 
+/* The marshmallow and classic Club Penguin families each get their own wave,
+   so a new lineup reads as one collection instead of borrowing the Sugar,
+   Crystal or Grove families its members visit. */
+registerCollectionWave({
+  key: 'honey-marshmallow', label: 'Honey Marshmallow', icon: '🍯', group: 'Animation', family: 'honey-marshmallow',
+  note: 'Honey Marshmallow Puffles: warm honey fluff, wax cellars, and a mallow that never cools.',
+  count: () => { const family = collectionWaveFamily({ family: 'honey-marshmallow' }); return family ? family.species.length : 0; },
+});
+registerCollectionWave({
+  key: 'squishy-marshmallow', label: 'Squishy Marshmallow', icon: '🫧', group: 'Animation', family: 'squishy-marshmallow',
+  note: 'Squishy Marshmallow Puffles: clouds told they are puffles, from Squishy to Wobble.',
+  count: () => { const family = collectionWaveFamily({ family: 'squishy-marshmallow' }); return family ? family.species.length : 0; },
+});
+registerCollectionWave({
+  key: 'honey-ice-cube', label: 'Honey Ice Cube', icon: '🧊', group: 'Animation', family: 'honey-ice-cube',
+  note: 'Honey Ice Cube Marshmallow Puffles: frozen nectar, amber glass, and one very old frozen hive.',
+  count: () => { const family = collectionWaveFamily({ family: 'honey-ice-cube' }); return family ? family.species.length : 0; },
+});
+registerCollectionWave({
+  key: 'cp-classics', label: 'Club Penguin Classics', icon: '🐧', group: 'Games', family: 'cp-classics',
+  note: 'The original Club Penguin puffles: red, blue, pink, black, green and purple, each in its own den.',
+  count: () => { const family = collectionWaveFamily({ family: 'cp-classics' }); return family ? family.species.length : 0; },
+});
+
 function collectionWaves() {
   return COLLECTION_WAVES.filter((wave) => wave.count() > 0);
 }

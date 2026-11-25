@@ -54,10 +54,14 @@ async function runFinishLabTest() {
       `${firstRow?.querySelectorAll('.finish-lab-cell svg').length || 0} rendered SVGs`);
 
     const puffleTotal = totalRows();
+    /* The two scopes are one row per breed and one row per species family, so
+       neither is guaranteed to be the bigger list. What matters is that the
+       switch rebuilds the grid through the same lazy path, not which scope has
+       more rows. */
     lab.querySelector('[data-lab-scope="codex"]').click();
-    await waitFor(() => totalRows() > puffleTotal, 'All Codex families scope');
+    await waitFor(() => totalRows() !== puffleTotal, 'All Codex families scope');
     check('switching the family scope rebuilds rows through the same lazy grid',
-      totalRows() > puffleTotal && rows().length < totalRows(),
+      totalRows() !== puffleTotal && totalRows() > 0 && rows().length < totalRows(),
       `${puffleTotal} Puffle rows → ${totalRows()} Codex-family rows`);
 
     const beforeStyle = totalRows();

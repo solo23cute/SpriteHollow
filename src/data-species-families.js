@@ -8795,6 +8795,50 @@ const SPECIES_FAMILY_GROUPS = [
       "sp_token",
     ],
   },
+  {
+    id: "honey-marshmallow",
+    label: "Honey Marshmallow",
+    species: [
+      "sp_honeymallow",
+      "sp_toastmallow",
+      "sp_honeycombfluff",
+      "sp_amberfluff",
+      "sp_cloverhoney",
+    ],
+  },
+  {
+    id: "squishy-marshmallow",
+    label: "Squishy Marshmallow",
+    species: [
+      "sp_squishmallow",
+      "sp_bouncemallow",
+      "sp_pillowmallow",
+      "sp_jellymallow",
+      "sp_wobblemallow",
+    ],
+  },
+  {
+    id: "honey-ice-cube",
+    label: "Honey Ice Cube",
+    species: [
+      "sp_honeyicecube",
+      "sp_frozenhoney",
+      "sp_ambergleam",
+      "sp_glaciercomb",
+    ],
+  },
+  {
+    id: "cp-classics",
+    label: "Club Penguin Classics",
+    species: [
+      "sp_cp_red",
+      "sp_cp_blue",
+      "sp_cp_pink",
+      "sp_cp_black",
+      "sp_cp_green",
+      "sp_cp_purple",
+    ],
+  },
 ];
 
 const SPECIES_FAMILY_BY_SPECIES = new Map();
