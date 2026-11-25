@@ -22,6 +22,7 @@ RUNTIME = [
     'styles-arcade.css',
     'styles-hollow-home.css',
     'manifest.webmanifest',
+    'sw.js',
     'icon.png',
     'src',
     'assets',

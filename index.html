@@ -28,6 +28,17 @@
   <div id="portal" class="portal"></div>
   <noscript>Sprite Hollow needs JavaScript to wake the sprites.</noscript>
   <script src="assets/title-screen/title-screen.js?v=38"></script>
+  <script>
+  /* A hosted copy installs as an app and opens offline; the APK and any
+     file:// run skip this because they already ship their own files. */
+  (function () {
+    var hosted = /^https?:$/.test(location.protocol) && location.hostname.indexOf('appassets') < 0;
+    if (!hosted || !('serviceWorker' in navigator)) return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* offline caching is optional */ });
+    });
+  })();
+  </script>
   <!-- boot-bundle:start -->
 <script>window.SH_ROUTES={"codex":"src/boot/route-codex.min.js?v=405bc3583a","studio":"src/boot/route-studio.min.js?v=c4658db2b3"};</script>
 <script src="src/boot/core.min.js?v=7d0aa59672"></script>
