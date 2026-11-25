@@ -36,6 +36,22 @@ registerCollectionWave({ key: 'catalog', label: 'Cross-media catalog', icon: '�
 registerCollectionWave({ key: 'legends', label: 'Crossover legends', icon: '🌟', group: 'Crossover', note: 'FNAF, Mario, Zelda, horror, and video-game icons.', count: () => (typeof LEGEND_TOTAL === 'number' ? LEGEND_TOTAL : 0) });
 registerCollectionWave({ key: 'vault', label: 'Secret Vault', icon: '🔐', group: 'Secrets', note: 'Not sold in the Nest; opened by milestones and codes.', count: () => (typeof SECRET_SPECIES !== 'undefined' ? SECRET_SPECIES.length : 0) });
 
+/* The Steal a Sprite roster is its own wave and its own species family, so the
+   nine island puffles read as one mode's lineup instead of borrowing the
+   Meadow, Water, Arcade and Aurora families they visit. */
+registerCollectionWave({
+  key: 'steal-a-sprite',
+  label: 'Steal a Sprite',
+  icon: '👾',
+  group: 'Games',
+  note: 'Puggie, Llamito, Jelly, Chicko, Burnie, Bell, Kitsu, Toily and Token: the nine Sprite Puffles from the island, each with its own tier, dish, toy and game.',
+  count: () => {
+    const families = typeof SPECIES_FAMILY_GROUPS !== 'undefined' ? SPECIES_FAMILY_GROUPS : [];
+    const family = families.find((entry) => entry.id === 'steal-a-sprite');
+    return family ? family.species.length : 0;
+  },
+});
+
 function collectionWaves() {
   return COLLECTION_WAVES.filter((wave) => wave.count() > 0);
 }
