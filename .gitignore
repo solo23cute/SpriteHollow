@@ -66,3 +66,8 @@ sites/site-dist/
 # Stray jpeg-named preview drops at the repo root.
 /jpeg*.jpg
 /jpeg*.png
+
+# Sites hosting build output: regenerate with python sites/build-sites.py
+sites/site-publish/
+sites/site-dist/
+sites/site-dist-git-hold/
