@@ -89,6 +89,13 @@ REQUIRED_CHECKS = {
         "the invented-tier breed sheet says the tier is ours",
         "a family never charges less for a higher tier",
     ],
+    "type_egg_family": [
+        "the family browser virtualizes its initial window",
+        "the picker settles from a real entrance animation, not a missing one",
+        "the family search field stays fixed while the options grid scrolls",
+        "the family picker scrolls inside its options grid",
+        "a chosen family survives leaving and returning to the Nest",
+    ],
     "sprite_data_audit": [
         "every species has an ability",
         "every ability belongs to a species",

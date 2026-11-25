@@ -15,4 +15,10 @@ import sys
 from run_page_test import main
 
 if __name__ == '__main__':
-    sys.exit(main('/tests/type-egg-family-test.html', 'type egg filter test'))
+    # Real clock: this suite waits for the family picker's screen-rise animation to
+    # finish before it measures the panel. The virtual-time driver never advances
+    # the animation clock, so that 320ms entrance animation stays frozen at frame 0
+    # and reports itself as running forever — the wait could only pass on the runs
+    # where the animation had not started yet.
+    sys.exit(main('/tests/type-egg-family-test.html', 'type egg filter test',
+                  default_timeout=180, realtime=True))

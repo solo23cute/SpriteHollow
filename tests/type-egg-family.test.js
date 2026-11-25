@@ -346,6 +346,12 @@ async function runTypeEggFamilyTest() {
       return node && !node.hidden ? node : null;
     }, 'family browser');
     await waitFor(() => familyBrowser.querySelectorAll('[data-type-family-option]').length > 0, 'first family window');
+    /* The picker opens with the screen-rise entrance animation still on it. Keep the
+       names it starts with so the settle wait below can be checked against a real
+       animation: if this list is empty the wait passed because nothing ever ran. */
+    const riseAtOpen = familyBrowser.getAnimations()
+      .filter((animation) => !!animation.animationName)
+      .map((animation) => animation.animationName);
     const familyOptions = () => [...familyBrowser.querySelectorAll('[data-type-family-option]')];
     check('the family browser virtualizes its initial window',
       familyOptions().length > 0 && familyOptions().length < TYPE_FAMILY_ROWS.length + 1,
@@ -411,6 +417,12 @@ async function runTypeEggFamilyTest() {
       return (transform === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(transform))
         && !familyBrowser.getAnimations().some((animation) => animation.playState === 'running');
     }, 'family picker settle');
+    const riseAfterSettle = familyBrowser.getAnimations()
+      .filter((animation) => !!animation.animationName && animation.playState === 'running')
+      .map((animation) => animation.animationName);
+    check('the picker settles from a real entrance animation, not a missing one',
+      riseAtOpen.length > 0 && riseAfterSettle.length === 0,
+      `${riseAtOpen.join(' ') || 'no animation'} at open  ·  ${riseAfterSettle.join(' ') || 'none'} running after settle`);
     const searchGapBefore = listRect.top - searchRect.bottom;
     const screenScroller = document.querySelector('#screen');
     const searchTopBefore = familySearchField.getBoundingClientRect().top;
