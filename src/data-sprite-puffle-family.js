@@ -715,7 +715,7 @@ const SPRITE_PUFFLE_FAMILY = [
 },
   {
     key: 'sp_minimiku', element: 'sp_minimiku', name: 'Mini Miku', short: 'Mini Miku', icon: '🎵',
-    tier: 'epic', rarity: 'epic', rarityLabel: 'Epic', stars: 4, color: '#A46BFF',
+    tier: 'mythic', rarity: 'mythic', rarityLabel: 'Mythic', stars: 6, color: '#A46BFF',
     puffleElement: 'Music', habitatLabel: 'Encore Meadow', habitats: ['sugar', 'aurora'],
     likes: 'Star Pop', price: 145, titan: 'Twin-Tail Encore',
     style: { primary: '#5CE1E6', secondary: '#B8FAFF', belly: '#EFFFFF', ear: '#7DEBEF', iris: '#FF5FA2', eyeShadow: '#0E6B72', leaf: '#FF71CE', leafGlow: '#FFB8E6', pads: '#FFD1E8' },
@@ -736,7 +736,7 @@ const SPRITE_PUFFLE_FAMILY = [
   },
   {
     key: 'sp_squiplash', element: 'sp_squiplash', name: 'Squiplash', short: 'Squiplash', icon: '🦑',
-    tier: 'rare', rarity: 'rare', rarityLabel: 'Rare', stars: 3, color: '#4C8DFF',
+    tier: 'epic', rarity: 'epic', rarityLabel: 'Epic', stars: 4, color: '#4C8DFF',
     puffleElement: 'Water', habitatLabel: 'Inkwell Cove', habitats: ['tide', 'crystal'],
     likes: 'Coconut Water', price: 135, titan: 'Inkwell Sovereign',
     style: { primary: '#8B5CF6', secondary: '#C4B5FD', belly: '#F0E9FF', ear: '#A78BFA', iris: '#2DD4BF', eyeShadow: '#3B1D6E', leaf: '#22D3EE', leafGlow: '#A5F3FC', pads: '#FBCFE8' },
@@ -799,7 +799,7 @@ const SPRITE_PUFFLE_FAMILY = [
   },
   {
     key: 'sp_liluzi', element: 'sp_liluzi', name: "Lil' Uzi Vert Jr.", short: "Lil' Uzi", icon: '🎤',
-    tier: 'rare', rarity: 'rare', rarityLabel: 'Rare', stars: 3, color: '#4C8DFF',
+    tier: 'legendary', rarity: 'legendary', rarityLabel: 'Legendary', stars: 5, color: '#4C8DFF',
     puffleElement: 'Music', habitatLabel: 'Neon Verse', habitats: ['sugar', 'neon'],
     likes: 'Star Pop', price: 140, titan: 'Neon Verse Sovereign',
     style: { primary: '#B388FF', secondary: '#FFD1F0', belly: '#FFF0FF', ear: '#D1B3FF', iris: '#FFD166', eyeShadow: '#3A1B6B', leaf: '#FF71CE', leafGlow: '#FFB8E6', pads: '#FFD9E8' },
@@ -816,6 +816,263 @@ const SPRITE_PUFFLE_FAMILY = [
     locked: [
       { name: 'Encore Verse', icon: '📣', level: 30, bond: 0 },
       { name: 'Neon Crown', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  /* ---- Fortnite Chapter 7 Season 5: Treasure Hunters ----
+     The current season's collectible Sprites, each hatched as a Sprite Puffle.
+     The palette is the sprite's own in-game colourway (the base species it
+     inherits from in data-base.js), the rarity is the sprite's Fortnite rarity,
+     and the gene is the power the sprite grants while it is carried. */
+  {
+    key: 'sp_halfpeeld', element: 'sp_halfpeeld', name: "Halfpeel'd", short: "Halfpeel'd", icon: '🍌',
+    tier: 'rare', rarity: 'rare', rarityLabel: 'Rare', stars: 3, color: '#4C8DFF',
+    puffleElement: 'Light', habitatLabel: 'Peelback Grove', habitats: ['grove', 'sugar'],
+    likes: 'Sun Nectar', favoriteToy: 'Twig Boomerang', favoriteGame: 'Leaf Drift', price: 120, titan: 'Whole Bunch Sovereign',
+    style: { primary: '#FFE066', secondary: '#FFF8C2', belly: '#FFFDF0', ear: '#FFEC9E', iris: '#8A5A2B', eyeShadow: '#A86A00', leaf: '#D9A227', leafGlow: '#FFF3BF', pads: '#FFE7B8' },
+    personality: ['🍌 Sunny', '👀 Watchful', '🐒 Dangly', '🍃 Crumpled'],
+    lore: "Halfpeel'd is a banana-yellow puffle forever one layer away from a full peel, with a curl of skin hanging over one eye like a monocle. It watches every scuffle in the Hollow from a sunny branch, sticks a little arrow on the spot, and eats the evidence afterwards.",
+    stats: { fluffiness: 70, cuddliness: 76, magic: 66, joy: 88, luck: 72 },
+    gene: { name: 'Peel Sight', icon: '🍌', desc: 'XP gains +8% and games pay +2 coins.', effect: { xp: 1.08, gameCoins: 2 } },
+    traits: [
+      { name: 'Peel Flip', icon: '🍌', level: 1, bond: 0 },
+      { name: 'Spot Marker', icon: '📍', level: 5, bond: 10 },
+      { name: 'Slip Step', icon: '👟', level: 12, bond: 30 },
+      { name: 'Ripe Radar', icon: '📡', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Peel Party', icon: '🎉', level: 30, bond: 0 },
+      { name: 'Whole Bunch Halo', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_repete', element: 'sp_repete', name: 'Re-Pete', short: 'Re-Pete', icon: '🔁',
+    tier: 'rare', rarity: 'rare', rarityLabel: 'Rare', stars: 3, color: '#4C8DFF',
+    puffleElement: 'Electric', habitatLabel: 'Reload Range', habitats: ['ember', 'savanna'],
+    likes: 'Crunch Crisps', favoriteToy: 'Pebble Puzzle', favoriteGame: 'Pebble Stack', price: 110, titan: 'Echo Chamber Sovereign',
+    style: { primary: '#C9C3B6', secondary: '#F6F2E9', belly: '#FFFDF8', ear: '#DCD6C9', iris: '#8BE9FF', eyeShadow: '#5A544A', leaf: '#A8A093', leafGlow: '#F1EDE3', pads: '#E8DCCB' },
+    personality: ['🔁 Repetitive', '⚙️ Methodical', '😐 Unbothered', '💬 Chatty'],
+    lore: 'Re-Pete says everything twice and considers this a feature. Its plain grey coat hides a clockwork tidiness: it reloads a snack bag, a story, or a whole conversation with the same calm click, and the second run is always a little faster than the first.',
+    stats: { fluffiness: 68, cuddliness: 74, magic: 62, joy: 78, luck: 70 },
+    gene: { name: 'Quick Reload', icon: '🔁', desc: 'Games pay +3 coins and chats pay +1.', effect: { gameCoins: 3, chatCoins: 1 } },
+    traits: [
+      { name: 'Fast Hands', icon: '🤲', level: 1, bond: 0 },
+      { name: 'Ammo Refund', icon: '🔋', level: 5, bond: 10 },
+      { name: 'Second Helping', icon: '🍽️', level: 12, bond: 30 },
+      { name: 'Again Please', icon: '🔁', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Double Time', icon: '⏱️', level: 30, bond: 0 },
+      { name: 'Echo Chamber', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_barryofish', element: 'sp_barryofish', name: "Barry O'Fish", short: 'Barry', icon: '🐟',
+    tier: 'rare', rarity: 'rare', rarityLabel: 'Rare', stars: 3, color: '#4C8DFF',
+    puffleElement: 'Water', habitatLabel: 'Tidepool Tavern', habitats: ['tide', 'crystal'],
+    likes: 'River Fillet', favoriteToy: 'Pond Frisbee', favoriteGame: 'Puddle Hop', price: 115, titan: 'Spring Tide Sovereign',
+    style: { primary: '#4FC3D9', secondary: '#D9FBFF', belly: '#F4FDFF', ear: '#8FDFEC', iris: '#155A6B', eyeShadow: '#0E4453', leaf: '#FFB86B', leafGlow: '#FFE0BF', pads: '#FFD2C2' },
+    personality: ['🐟 Splashy', '🏊 Tireless', '💨 Quick', '😅 Damp'],
+    lore: "Barry O'Fish is a damp little puffle with fin-shaped ears and a puddle that follows it around. It sprints through every shallow pool in the Hollow at full tilt, arrives soaked, and is genuinely surprised each time that this happens.",
+    stats: { fluffiness: 66, cuddliness: 78, magic: 64, joy: 90, luck: 74 },
+    gene: { name: 'Slap Current', icon: '🌊', desc: 'Needs fade 10% slower and games pay +2 coins.', effect: { needSlow: 0.9, gameCoins: 2 } },
+    traits: [
+      { name: 'Wet Sprint', icon: '🏃', level: 1, bond: 0 },
+      { name: 'Fin Flick', icon: '🐟', level: 5, bond: 10 },
+      { name: 'Slap Splash', icon: '💦', level: 12, bond: 30 },
+      { name: 'Deep Breath', icon: '🫧', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Undertow', icon: '🌀', level: 30, bond: 0 },
+      { name: 'Tidepool Crown', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_wayfinder', element: 'sp_wayfinder', name: 'Wayfinder', short: 'Wayfinder', icon: '🧭',
+    tier: 'rare', rarity: 'rare', rarityLabel: 'Rare', stars: 3, color: '#4C8DFF',
+    puffleElement: 'Earth', habitatLabel: 'Compass Crossroads', habitats: ['grove', 'starlit'],
+    likes: 'Moon Berry', favoriteToy: 'Wind Kite', favoriteGame: 'Cloud Gaze', price: 125, titan: 'Northstar Waykeeper',
+    style: { primary: '#C9A26B', secondary: '#F2E0C2', belly: '#FFF8EC', ear: '#DEC49A', iris: '#38BDF8', eyeShadow: '#5C4225', leaf: '#8AAE6B', leafGlow: '#E8F5D5', pads: '#F0D6C2' },
+    personality: ['🧭 Directional', '🗺️ Prepared', '🍀 Lucky', '🧠 Knows a shortcut'],
+    lore: 'Wayfinder always knows which way is north, even indoors, even asleep. It keeps a chipped brass compass under one paw and a hoard of buried chests it fully intends to remember. It hums when it points the right way, which happens constantly and is very endearing.',
+    stats: { fluffiness: 72, cuddliness: 80, magic: 70, joy: 84, luck: 88 },
+    gene: { name: 'True Bearing', icon: '🧭', desc: 'Gifts arrive 15% sooner and XP gains +6%.', effect: { giftSpeed: 1.15, xp: 1.06 } },
+    traits: [
+      { name: 'Compass Paw', icon: '🧭', level: 1, bond: 0 },
+      { name: 'Buried Cache', icon: '🪙', level: 5, bond: 10 },
+      { name: 'Shortcut Sense', icon: '🌿', level: 12, bond: 30 },
+      { name: 'Pole Star', icon: '🌟', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Trailblaze', icon: '🥾', level: 30, bond: 0 },
+      { name: 'Northstar Halo', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_chester', element: 'sp_chester', name: 'Chester', short: 'Chester', icon: '🧰',
+    tier: 'epic', rarity: 'epic', rarityLabel: 'Epic', stars: 4, color: '#B36BFF',
+    puffleElement: 'Earth', habitatLabel: 'Lockbox Lodge', habitats: ['grove', 'dream'],
+    likes: 'Cloud Feast', favoriteToy: 'Balloon Bud', favoriteGame: 'Hide-and-Puff', price: 145, titan: 'Grand Chester Hoard',
+    style: { primary: '#F2D9A3', secondary: '#FFF6E0', belly: '#FFFCF2', ear: '#F7E6BE', iris: '#4FC3D9', eyeShadow: '#8A6A2B', leaf: '#C9A26B', leafGlow: '#FFEFC9', pads: '#F5D9C4' },
+    personality: ['🧰 Stuffed', '🎁 Generous', '🪙 Hoardy', '🧸 Soft'],
+    lore: 'Chester looks exactly like a treasure chest until it sneezes. Its fluffy body hides a hoard of buttons, ribbons and one very good pebble, and it hands out a small gift to anyone who has had a bad day. The lid is a hat. It is very proud of the hat.',
+    stats: { fluffiness: 86, cuddliness: 88, magic: 72, joy: 82, luck: 86 },
+    gene: { name: 'Loot Luck', icon: '🎁', desc: 'Games pay +3 coins and gifts arrive 10% sooner.', effect: { gameCoins: 3, giftSpeed: 1.1 } },
+    traits: [
+      { name: 'Chest Lid', icon: '🧰', level: 1, bond: 0 },
+      { name: 'Button Hoard', icon: '🔘', level: 5, bond: 10 },
+      { name: 'Soft Landing', icon: '🍃', level: 12, bond: 30 },
+      { name: 'Surprise Gift', icon: '🎁', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Hoard Overflow', icon: '🪙', level: 30, bond: 0 },
+      { name: 'Grand Hoard Crown', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_exmarks', element: 'sp_exmarks', name: 'Exmarks', short: 'Exmarks', icon: '🗺️',
+    tier: 'epic', rarity: 'epic', rarityLabel: 'Epic', stars: 4, color: '#B36BFF',
+    puffleElement: 'Light', habitatLabel: "Mapmakers' Rest", habitats: ['savanna', 'starlit'],
+    likes: 'Crunch Crisps', favoriteToy: 'Pebble Puzzle', favoriteGame: 'Star Counting', price: 150, titan: 'Exmarks Atlas Crown',
+    style: { primary: '#FFD166', secondary: '#FFF6CC', belly: '#FFFDF0', ear: '#FFE49B', iris: '#38BDF8', eyeShadow: '#8A5A00', leaf: '#E0A83C', leafGlow: '#FFF0BE', pads: '#FFE0BB' },
+    personality: ['🗺️ Mappy', '✏️ Precise', '🔍 Nosy', '🌟 Lucky'],
+    lore: 'Exmarks is a golden puffle covered in faint ink markings that rearrange themselves into maps of places it has not visited yet. It unfolds a paw-drawn map whenever anyone looks lost, and takes personal offence at an unmarked chest.',
+    stats: { fluffiness: 74, cuddliness: 78, magic: 80, joy: 82, luck: 90 },
+    gene: { name: 'Treasure Mark', icon: '🗺️', desc: 'XP gains +10% and night games pay +2 coins.', effect: { xp: 1.1, nightCoins: 2 } },
+    traits: [
+      { name: 'Ink Mark', icon: '🖋️', level: 1, bond: 0 },
+      { name: 'Map Fold', icon: '🗺️', level: 5, bond: 10 },
+      { name: 'Trail Read', icon: '👣', level: 12, bond: 30 },
+      { name: 'Lucky X', icon: '❌', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Full Atlas', icon: '📜', level: 30, bond: 0 },
+      { name: 'Atlas Crown', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_kelper', element: 'sp_kelper', name: 'Kelper', short: 'Kelper', icon: '🌿',
+    tier: 'epic', rarity: 'epic', rarityLabel: 'Epic', stars: 4, color: '#B36BFF',
+    puffleElement: 'Water', habitatLabel: 'Kelp Hollow', habitats: ['tide', 'mycelium'],
+    likes: 'Coconut Water', favoriteToy: 'Moss Yo-yo', favoriteGame: 'Bubble Bounce', price: 140, titan: 'Kelpdeep Sovereign',
+    style: { primary: '#7FA85A', secondary: '#E0F2C2', belly: '#F7FFEE', ear: '#A8C98A', iris: '#C9A26B', eyeShadow: '#3F5A1E', leaf: '#5C8A3A', leafGlow: '#D6F5AE', pads: '#E3F0C9' },
+    personality: ['🌿 Rooted', '💧 Calm', '🫧 Bubbly', '🌱 Growing'],
+    lore: 'Kelper is a kelp-coloured puffle that treats every still pool as a spa. It sinks in up to the ears, closes its eyes, and comes out a little greener every time. Water heals it faster than anything else in the Hollow, and it will not be rushed out of a good soak.',
+    stats: { fluffiness: 82, cuddliness: 84, magic: 74, joy: 80, luck: 66 },
+    gene: { name: 'Tidal Mend', icon: '🌿', desc: 'Needs fade 12% slower and pets build +10% bond.', effect: { needSlow: 0.88, petBond: 1.1 } },
+    traits: [
+      { name: 'Kelp Wrap', icon: '🌿', level: 1, bond: 0 },
+      { name: 'Still Pool', icon: '💧', level: 5, bond: 10 },
+      { name: 'Green Return', icon: '🌱', level: 12, bond: 30 },
+      { name: 'Deep Soak', icon: '🛁', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Tide Garden', icon: '🪸', level: 30, bond: 0 },
+      { name: 'Kelpdeep Crown', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_lilsquibbly', element: 'sp_lilsquibbly', name: "Lil' Squibbly", short: "Lil' Squibbly", icon: '🦑',
+    tier: 'epic', rarity: 'epic', rarityLabel: 'Epic', stars: 4, color: '#B36BFF',
+    puffleElement: 'Water', habitatLabel: 'Squibble Shallows', habitats: ['tide', 'sugar'],
+    likes: 'Sweet Heart', favoriteToy: 'Squish Ball', favoriteGame: 'Bubble Bounce', price: 155, titan: 'Squibbly Tide Sovereign',
+    style: { primary: '#9AD8A0', secondary: '#E9FBEA', belly: '#F8FFF9', ear: '#B7E8BC', iris: '#7A5CFF', eyeShadow: '#3F5A1E', leaf: '#5C8A3A', leafGlow: '#D6F5AE', pads: '#F6D9E4' },
+    personality: ['🦑 Wriggly', '🪝 Grabby', '💚 Sweet', '🌊 Quick'],
+    lore: "Lil' Squibbly is a small green puffle with too many paws and a squibbly curl on top. It fishes by jumping straight into the water with no plan and a lot of confidence, and it keeps whatever it catches in a damp pile it calls a collection.",
+    stats: { fluffiness: 78, cuddliness: 82, magic: 70, joy: 92, luck: 78 },
+    gene: { name: 'Squibble Splash', icon: '💦', desc: 'Games pay +4 coins and the coat stays clean 8% longer.', effect: { gameCoins: 4, cleanDecay: 0.92 } },
+    traits: [
+      { name: 'Curl Top', icon: '🌀', level: 1, bond: 0 },
+      { name: 'Paw Grab', icon: '🪝', level: 5, bond: 10 },
+      { name: 'Fishing Leap', icon: '🐟', level: 12, bond: 30 },
+      { name: 'Damp Pile', icon: '🪙', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Tangle Catch', icon: '🕸️', level: 30, bond: 0 },
+      { name: 'Shallows Crown', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_transpondersnail', element: 'sp_transpondersnail', name: 'Transponder Snail', short: 'Transponder', icon: '🐌',
+    tier: 'legendary', rarity: 'legendary', rarityLabel: 'Legendary', stars: 5, color: '#FFC94D',
+    puffleElement: 'Earth', habitatLabel: 'Signal Shell Shore', habitats: ['tide', 'crystal'],
+    likes: 'Honeycomb Cake', favoriteToy: 'Shell Rattle', favoriteGame: 'Bell Chase', price: 185, titan: 'Broadcast Shell Monarch',
+    style: { primary: '#B9C48F', secondary: '#F4F0D8', belly: '#FFFCF0', ear: '#D3DBB4', iris: '#C9A26B', eyeShadow: '#4A5432', leaf: '#B08A5A', leafGlow: '#FFF0D8', pads: '#E9D9C2' },
+    personality: ['🐌 Patient', '📡 Connected', '✉️ Reliable', '🌀 Whorled'],
+    lore: 'Transponder Snail carries a spiral shell that picks up every rumour in the Hollow before it happens. Two bright antennae twitch with the news, and it delivers each message in person, at its own pace, which is the only pace it recognises.',
+    stats: { fluffiness: 80, cuddliness: 86, magic: 76, joy: 74, luck: 82 },
+    gene: { name: 'Shell Signal', icon: '📡', desc: 'Gifts arrive 20% sooner and bond grows 12% faster.', effect: { giftSpeed: 1.2, bond: 1.12 } },
+    traits: [
+      { name: 'Antenna Twitch', icon: '📡', level: 1, bond: 0 },
+      { name: 'Shell Post', icon: '✉️', level: 5, bond: 10 },
+      { name: 'Slow Delivery', icon: '🐌', level: 12, bond: 30 },
+      { name: 'Signal Spiral', icon: '🌀', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Broadcast Echo', icon: '📻', level: 30, bond: 0 },
+      { name: 'Shell Monarch Halo', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_lilflacko', element: 'sp_lilflacko', name: "Lil' Flacko", short: "Lil' Flacko", icon: '💥',
+    tier: 'legendary', rarity: 'legendary', rarityLabel: 'Legendary', stars: 5, color: '#FFC94D',
+    puffleElement: 'Fire', habitatLabel: 'Shockwave Terrace', habitats: ['ember', 'aurora'],
+    likes: 'Lava Cookie', favoriteToy: 'Spark Wand', favoriteGame: 'Spin-and-Flop', price: 190, titan: 'Groundbreaker Sovereign',
+    style: { primary: '#7A5CFF', secondary: '#D6CCFF', belly: '#F4F0FF', ear: '#9C86FF', iris: '#7AFFD8', eyeShadow: '#2A1A7A', leaf: '#FF8A5C', leafGlow: '#FFD9C2', pads: '#FFCFE6' },
+    personality: ['💥 Loud', '🕺 Showy', '🔥 Fast', '🎧 Bass-minded'],
+    lore: "Lil' Flacko lands like a dropped speaker. Every hop sends out a small violet shockwave that ruffles fur and knocks over unattended cups, and it celebrates each one with a spin. It has never once apologised for the cups.",
+    stats: { fluffiness: 72, cuddliness: 76, magic: 82, joy: 94, luck: 76 },
+    gene: { name: 'Landing Shock', icon: '💥', desc: 'Games pay +5 coins and XP gains +8%.', effect: { gameCoins: 5, xp: 1.08 } },
+    traits: [
+      { name: 'Shock Hop', icon: '💥', level: 1, bond: 0 },
+      { name: 'Spin Drop', icon: '🕺', level: 5, bond: 10 },
+      { name: 'Bass Thump', icon: '🔊', level: 12, bond: 30 },
+      { name: 'Crater Pose', icon: '🕳️', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Groundbreaker', icon: '🌋', level: 30, bond: 0 },
+      { name: 'Terrace Crown', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_plundarrgh', element: 'sp_plundarrgh', name: 'Plundarrgh', short: 'Plundarrgh', icon: '🏴‍☠️',
+    tier: 'mythic', rarity: 'mythic', rarityLabel: 'Mythic', stars: 6, color: '#FF6FA8',
+    puffleElement: 'Water', habitatLabel: 'Chest Cove', habitats: ['tide', 'crystal'],
+    likes: 'River Fillet', favoriteToy: 'Yarn Tangle', favoriteGame: 'Burrow Dive', price: 230, titan: 'Chestcove Admiral',
+    style: { primary: '#3F5C78', secondary: '#D6ECFF', belly: '#F2FAFF', ear: '#5D7F9E', iris: '#FFD166', eyeShadow: '#182736', leaf: '#C24A3A', leafGlow: '#FFD1C2', pads: '#D9C2A8' },
+    personality: ['🏴‍☠️ Greedy', '🗝️ Boastful', '⚓ Steady', '🪙 Delighted'],
+    lore: 'Plundarrgh is a navy puffle in a tiny tricorn hat with a hook it mostly uses for opening snack tins. Opening a chest makes it faster and bolder for a while, and it narrates every find aloud in the third person, at length, to an audience of no one.',
+    stats: { fluffiness: 78, cuddliness: 74, magic: 88, joy: 90, luck: 94 },
+    gene: { name: 'Plunder Rush', icon: '🏴‍☠️', desc: 'Games pay +5 coins and night games pay +3.', effect: { gameCoins: 5, nightCoins: 3 } },
+    traits: [
+      { name: 'Hook Paw', icon: '🪝', level: 1, bond: 0 },
+      { name: 'Chest Crack', icon: '🗝️', level: 5, bond: 10 },
+      { name: 'Swagger', icon: '⚓', level: 12, bond: 30 },
+      { name: 'Cove Map', icon: '🗺️', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Plunder Storm', icon: '⛈️', level: 30, bond: 0 },
+      { name: 'Admiral Crown', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_sweetdreams', element: 'sp_sweetdreams', name: 'Sweet Dreams', short: 'Sweet Dreams', icon: '💤',
+    tier: 'mythic', rarity: 'mythic', rarityLabel: 'Mythic', stars: 6, color: '#FF6FA8',
+    puffleElement: 'Shadow', habitatLabel: 'Dozewood', habitats: ['dream', 'night'],
+    likes: 'Cloud Cupcake', favoriteToy: 'Plush Star', favoriteGame: 'Cloud Gaze', price: 240, titan: 'Somnolent Sovereign',
+    style: { primary: '#B8A6FF', secondary: '#EEE6FF', belly: '#FBF8FF', ear: '#CFC2FF', iris: '#7AFFD8', eyeShadow: '#3F2A7A', leaf: '#F2A6C9', leafGlow: '#FFD9EC', pads: '#F6D9F0' },
+    personality: ['💤 Drowsy', '🌙 Dreamy', '🎁 Gift-giving', '✨ Mythic'],
+    lore: 'Sweet Dreams is a lavender puffle wrapped in a slow orbit of Zzz. Every level it grows, it yawns out a small wrapped gift, and at the top of its ladder the gifts turn mythic. It has never been fully awake, and it has never missed a delivery.',
+    stats: { fluffiness: 92, cuddliness: 94, magic: 96, joy: 84, luck: 88 },
+    gene: { name: 'Mythic Slumber', icon: '💤', desc: 'XP gains +12% and needs fade 10% slower.', effect: { xp: 1.12, needSlow: 0.9 } },
+    traits: [
+      { name: 'Zzz Halo', icon: '💤', level: 1, bond: 0 },
+      { name: 'Sleep Gift', icon: '🎁', level: 5, bond: 10 },
+      { name: 'Pillow Drift', icon: '☁️', level: 12, bond: 30 },
+      { name: 'Dream Depth', icon: '🌙', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Mythic Waking', icon: '✨', level: 30, bond: 0 },
+      { name: 'Somnolent Crown', icon: '👑', level: 45, bond: 90 },
     ],
   },
   {
@@ -2531,6 +2788,19 @@ const SPRITE_PUFFLE_FAMILY_MOTIFS = {
   sp_kite: 'cloud', sp_marble: 'crystal', sp_musicbox: 'music', sp_lullaby: 'moon',
   sp_thorncrown: 'leaf', sp_gilded: 'crown', sp_obsidian: 'crystal', sp_cometkin: 'star',
   sp_halokin: 'halo', sp_everstar: 'sun', sp_crownforge: 'flame', sp_firstword: 'star',
+  /* Treasure Hunters sprites (Fortnite C7S5). */
+  sp_halfpeeld: 'sun',
+  sp_repete: 'bolt',
+  sp_barryofish: 'drop',
+  sp_wayfinder: 'star',
+  sp_chester: 'crown',
+  sp_exmarks: 'crystal',
+  sp_kelper: 'leaf',
+  sp_lilsquibbly: 'drop',
+  sp_transpondersnail: 'pebble',
+  sp_lilflacko: 'flame',
+  sp_plundarrgh: 'gear',
+  sp_sweetdreams: 'halo',
 };
 
 const SPRITE_PUFFLE_FAMILY_BY_ELEMENT = SPRITE_PUFFLE_FAMILY.reduce((map, row) => {
@@ -2971,6 +3241,18 @@ window.SPRITE_PUFFLE_FACES = {
   sp_everstar: { ear: 'tuft', eye: 'ring' },
   sp_crownforge: { ear: 'horn', eye: 'flame' },
   sp_firstword: { ear: 'deer', eye: 'star' },
+  sp_halfpeeld: { ear: 'leaf', eye: 'wide' },
+  sp_repete: { ear: 'antenna', eye: 'lens' },
+  sp_barryofish: { ear: 'fin', eye: 'gleam' },
+  sp_wayfinder: { ear: 'pointy', eye: 'ring' },
+  sp_chester: { ear: 'floppy', eye: 'dot' },
+  sp_exmarks: { ear: 'tuft', eye: 'star' },
+  sp_kelper: { ear: 'leaf', eye: 'sleepy' },
+  sp_lilsquibbly: { ear: 'curl', eye: 'gleam' },
+  sp_transpondersnail: { ear: 'antenna', eye: 'half' },
+  sp_lilflacko: { ear: 'pointy', eye: 'flame' },
+  sp_plundarrgh: { ear: 'horn', eye: 'lens' },
+  sp_sweetdreams: { ear: 'petal', eye: 'sleepy' },
 };
 
 /* Named hybrids for the Sprite Puffle breeds. Each of the five event and arcade
@@ -3138,6 +3420,9 @@ function puffleComfortsFor(sprite) {
   const namedToy = row && row.favoriteToy
     ? PUFFLE_TOYS.find((toy) => toy.name === row.favoriteToy)
     : null;
+  const namedGame = row && row.favoriteGame
+    ? PUFFLE_GAMES.find((game) => game.name === row.favoriteGame)
+    : null;
   const item = (id) => ({ id, name: FOODS[id].name, icon: FOODS[id].emoji });
   return {
     food: item(foodId),
@@ -3145,7 +3430,8 @@ function puffleComfortsFor(sprite) {
     treat: item(pick(treats, 'treat')),
     /* A family that names a favourite toy always brings that one. */
     toy: namedToy || pick(PUFFLE_TOYS, 'toy'),
-    game: pick(PUFFLE_GAMES, 'game'),
+    /* A family that names a favourite game always plays that one. */
+    game: namedGame || pick(PUFFLE_GAMES, 'game'),
     /* The family names its habitat; a scene can supply one; the table is last. */
     biome: (row && row.habitatLabel) || (sceneKey && SCENES[sceneKey] ? SCENES[sceneKey].habitat : pick(PUFFLE_BIOMES, 'biome')),
     scenes: scenes.map((scene) => SCENES[scene].name),

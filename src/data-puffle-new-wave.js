@@ -15,6 +15,18 @@ const GOLD_SHELL_BASE_KEYS = [
   'sp_siroscar',
   'sp_zee',
   'sp_liluzi',
+  'sp_halfpeeld',
+  'sp_repete',
+  'sp_barryofish',
+  'sp_wayfinder',
+  'sp_chester',
+  'sp_exmarks',
+  'sp_kelper',
+  'sp_lilsquibbly',
+  'sp_transpondersnail',
+  'sp_lilflacko',
+  'sp_plundarrgh',
+  'sp_sweetdreams',
   ...VARIANT_FORTUNE.map((entry) => entry.key),
 ];
 

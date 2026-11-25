@@ -40,6 +40,12 @@ async function runPuffleComfortsTest() {
       namedToyRows.length > 0 && wrongToyRows.length === 0,
       `${namedToyRows.length} named families · ${wrongToyRows.length ? wrongToyRows.map((row) => row.key).slice(0, 3).join(' ') : 'all match'}`);
 
+    const namedGameRows = rows.filter((row) => row.favoriteGame);
+    const wrongGameRows = namedGameRows.filter((row) =>
+      puffleComfortsFor({ element: row.key, breed: 'puff', stage: 'baby', level: 1 }).game.name !== row.favoriteGame);
+    add('a family that names a favourite game always plays it',
+      namedGameRows.length > 0 && wrongGameRows.length === 0,
+      `${namedGameRows.length} named families · ${wrongGameRows.length ? wrongGameRows.map((row) => row.key).slice(0, 3).join(' ') : 'all match'}`);
     add('favourite things are stable for one puffle',
       familyComforts.every((set, index) => {
         const again = puffleComfortsFor(familySprites[index]);

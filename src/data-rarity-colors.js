@@ -784,6 +784,7 @@ const SPRITE_FAMILY_ELEMENT_ALIASES = {
      screen. */
   sp_admin: 'metal', sp_festival: 'light', sp_retro: 'electric',
   sp_meme: 'crystal', sp_showcase: 'crystal', sp_liluzi: 'electric',
+  sp_halfpeeld: 'light', sp_repete: 'electric', sp_barryofish: 'water', sp_wayfinder: 'earth', sp_chester: 'earth', sp_exmarks: 'light', sp_kelper: 'water', sp_lilsquibbly: 'water', sp_transpondersnail: 'earth', sp_lilflacko: 'fire', sp_plundarrgh: 'water', sp_sweetdreams: 'shadow',
   sp_mossmallow: 'nature', sp_honeybell: 'nature', sp_glasswing: 'crystal',
   sp_emberquill: 'fire', sp_sunmane: 'light', sp_starlace: 'shadow',
   sp_echofrost: 'ice', sp_prismscale: 'crystal', sp_cometwisp: 'wind',
