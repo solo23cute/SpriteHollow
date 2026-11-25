@@ -471,6 +471,35 @@ function runContentAudit() {
       familyStyles.length > 0 && faceProblems.length === 0 && Object.keys(faceTable).length === familyStyles.length,
       summarize(faceProblems, 8) || `${familyStyles.length} styles · ${Object.keys(earStyles).length} ear shapes · ${Object.keys(eyeStyles).length} eye styles`);
 
+    /* The family card prints its fluff attributes straight off row.stats. A row
+       without them threw inside Object.keys and that sprite's whole card failed
+       to render in the game, so both the numbers and a rendering card are
+       required here. */
+    const statKeys = ['fluffiness', 'cuddliness', 'magic', 'joy', 'luck'];
+    const statProblems = [];
+    const cardProblems = [];
+    familyStyles.forEach((row) => {
+      const key = row && row.key;
+      const stats = (row && row.stats) || {};
+      statKeys.forEach((stat) => {
+        const value = stats[stat];
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) {
+          statProblems.push(`${key || '?'} ${stat}=${value}`);
+        }
+      });
+      if (key && typeof spritePuffleFamilyPanelHTML === 'function') {
+        try {
+          const html = spritePuffleFamilyPanelHTML({ id: `audit-${key}`, element: key, breed: 'puff', stage: 'adult' });
+          if (!html || !html.includes('family-stat')) cardProblems.push(`${key} (no stat bars)`);
+        } catch (error) {
+          cardProblems.push(`${key} (${(error && error.message) || error})`);
+        }
+      }
+    });
+    add('every family carries fluff stats and renders its card',
+      familyStyles.length > 0 && statProblems.length === 0 && cardProblems.length === 0,
+      summarize(statProblems.concat(cardProblems), 8) || `${familyStyles.length} family cards render`);
+
     /* The sheet prints the dish and the feeding bonus pays for it from the
        same field only when the family names something the pantry sells; a
        stale name silently fell back to a hashed dish and the two disagreed. */

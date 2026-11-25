@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-25T04:26:08.656800+00:00",
+  "generated_at": "2026-11-25T04:30:53.041543+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4597694,
-      "sha256": "56b5e62f602f7796d19b147a9e877db41271853516fe48ceaab30ac9667b484d",
-      "version": "56b5e62f60"
+      "bytes": 4598238,
+      "sha256": "33b74202a78209e5d60e16790bf031e5a29a923659ca58a1c1b829989649fde0",
+      "version": "33b74202a7"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1119,7 +1119,7 @@
     "src/lumi-elements.js?v=3": "1573bf1eaf09742c83f59be03877d66fbc7af5d3505673199d8f847ba63fffc6",
     "src/data-puffles.js?v=1": "2a47270889cbaa002e44fd6d384eeb536c5dfe0afe59303df027362294222d8c",
     "src/data-puffle-collection.js?v=1": "2e19492ec80fee1407944d0dd19954b525f537abc5c5d0a1b4957b3fddcb7495",
-    "src/data-sprite-puffle-family.js?v=14": "57436745ee9e17e1649a5156e879f3fd4c9e5d9b98180d936b698554c05e0e49",
+    "src/data-sprite-puffle-family.js?v=14": "7788e4328661b8218bee8c1031edf59aac80dae2fcb18d3455758a8c147fab49",
     "src/data-puffle-new-wave.js?v=4": "927b33ad67f14bd6fc3d43f4f1967cbdf155678e5749f76944f23cc6bef253b4",
     "src/data-vault-wave.js?v=3": "1fa522d7a292a3ff9a528dbab88624afc31720088f9e1e37e59ffeccdf5a402a",
     "src/puffle-style-art.js?v=4": "f272131a25e8f7f32134ba73715c8bc8dadf3b802ab464a17325824075eb5250",

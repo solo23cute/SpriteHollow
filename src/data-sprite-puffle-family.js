@@ -1089,6 +1089,7 @@ const SPRITE_PUFFLE_FAMILY = [
     style: { primary: '#E8C9A0', secondary: '#FBF0DC', belly: '#FFFBF2', ear: '#F0D9B8', iris: '#4A382C', eyeShadow: '#3B2F2A', leaf: '#B98F62', leafGlow: '#F6E3C6', pads: '#F3C7C2' },
     personality: ['🐶 Snuffly', '🦴 Loyal', '😤 Stubborn', '💤 Lap-hog'],
     lore: 'Puggie is a fawn puffle with a wrinkled little snout and a permanent opinion about dinner. It guards the base with enormous seriousness, snorts at anyone who walks past, and falls asleep mid-snort the moment the coast is clear.',
+    stats: { fluffiness: 68, cuddliness: 90, magic: 42, joy: 74, luck: 58 },
     gene: { name: 'Sniff Out', icon: '👃', desc: 'XP gains +8% and joy fades 10% slower.', effect: { xp: 1.08, joyMod: 0.9 } },
     traits: [
       { name: 'Snuffle', icon: '👃', level: 1, bond: 0 },
@@ -1109,6 +1110,7 @@ const SPRITE_PUFFLE_FAMILY = [
     style: { primary: '#F5E7D0', secondary: '#FFFBF0', belly: '#FFFDF7', ear: '#F8EEDC', iris: '#3E6B5A', eyeShadow: '#5C4225', leaf: '#E2574C', leafGlow: '#FFD9C9', pads: '#FFE3D2' },
     personality: ['🦙 Woolly', '💼 Hauler', '😐 Unflappable', '🎽 Dressed up'],
     lore: "Llamito carries a tiny striped blanket and a satchel of other people's loot. It walks into a raid, takes exactly one thing, and leaves with the calm of an animal that has never once been chased successfully.",
+    stats: { fluffiness: 84, cuddliness: 76, magic: 55, joy: 66, luck: 70 },
     gene: { name: 'Llama Haul', icon: '🎒', desc: 'Games pay +3 coins and gifts arrive 10% sooner.', effect: { gameCoins: 3, giftSpeed: 1.1 } },
     traits: [
       { name: 'Blanket Wrap', icon: '🎽', level: 1, bond: 0 },
@@ -1129,6 +1131,7 @@ const SPRITE_PUFFLE_FAMILY = [
     style: { primary: '#FF7AB8', secondary: '#FFD6EA', belly: '#FFF2F8', ear: '#FFA9D0', iris: '#5B2E48', eyeShadow: '#7A2E52', leaf: '#FFC2E0', leafGlow: '#FFEAF4', pads: '#FFD1E4' },
     personality: ['🍮 Wobbly', '💗 Sweet', '😵 Jiggly', '🫧 Buoyant'],
     lore: 'Jelly is a raspberry puffle with no bones to speak of and a laugh that shakes it apart. It absorbs a hit by wobbling, then reforms with a small pop and looks extremely pleased with the trick.',
+    stats: { fluffiness: 80, cuddliness: 88, magic: 62, joy: 86, luck: 64 },
     gene: { name: 'Wobble Guard', icon: '🍮', desc: 'Needs fade 12% slower and pets build +10% bond.', effect: { needSlow: 0.88, petBond: 1.1 } },
     traits: [
       { name: 'Jiggle Step', icon: '🍮', level: 1, bond: 0 },
@@ -1149,6 +1152,7 @@ const SPRITE_PUFFLE_FAMILY = [
     style: { primary: '#FFD93D', secondary: '#FFF3B0', belly: '#FFFCEB', ear: '#FFE066', iris: '#FF9F1C', eyeShadow: '#8A5A00', leaf: '#FFB347', leafGlow: '#FFE8BE', pads: '#FFD9A8' },
     personality: ['🐤 Chirpy', '🏃 Quick', '🍞 Snack-driven', '🌅 Early'],
     lore: 'Chicko is a round yellow puffle that hatches out of trouble at the last possible second. It pecks at anything shiny, sprints across the whole yard for a crumb, and is awake before the sun has committed to the idea.',
+    stats: { fluffiness: 66, cuddliness: 78, magic: 45, joy: 88, luck: 60 },
     gene: { name: 'Peck Rush', icon: '🐤', desc: 'Day games pay +4 coins and XP gains +6%.', effect: { dayCoins: 4, xp: 1.06 } },
     traits: [
       { name: 'Quick Peck', icon: '🐤', level: 1, bond: 0 },
@@ -1169,6 +1173,7 @@ const SPRITE_PUFFLE_FAMILY = [
     style: { primary: '#FF6B35', secondary: '#FFC98A', belly: '#FFF1DC', ear: '#FF8A4C', iris: '#5B1400', eyeShadow: '#7A2E1A', leaf: '#FFB347', leafGlow: '#FFD9A8', pads: '#FFC2A8' },
     personality: ['🔥 Hot-headed', '🍌 Sneaky', '😂 Giggly', '🌀 Restless'],
     lore: 'Burnie is a warm orange puffle who leaves a faint trail of scorch marks and banana peels. The peels are the point: anyone chasing it goes down hard, and Burnie is already three yards away pretending it had nothing to do with it.',
+    stats: { fluffiness: 74, cuddliness: 66, magic: 78, joy: 80, luck: 72 },
     gene: { name: 'Banana Trap', icon: '🍌', desc: 'Night games pay +4 coins and games pay +2 more.', effect: { nightCoins: 4, gameCoins: 2 } },
     traits: [
       { name: 'Peel Drop', icon: '🍌', level: 1, bond: 0 },
@@ -1189,6 +1194,7 @@ const SPRITE_PUFFLE_FAMILY = [
     style: { primary: '#F4C95D', secondary: '#FFF3C9', belly: '#FFFCF0', ear: '#FFE08A', iris: '#7A4B00', eyeShadow: '#6B4A00', leaf: '#D64545', leafGlow: '#FFD1D1', pads: '#FFE0C2' },
     personality: ['🔔 Bright', '🛡️ Protective', '🎶 Musical', '✨ Ringing'],
     lore: 'Bell is a gold puffle with a red ribbon and a ring that lands like a small shield. One clear note and the nearest friend is steadied; two and it is already humming along, which was not the plan.',
+    stats: { fluffiness: 82, cuddliness: 84, magic: 80, joy: 76, luck: 70 },
     gene: { name: 'Bell Shield', icon: '🛡️', desc: 'Pets build +15% bond and needs fade 8% slower.', effect: { petBond: 1.15, needSlow: 0.92 } },
     traits: [
       { name: 'Clear Note', icon: '🔔', level: 1, bond: 0 },
@@ -1209,6 +1215,7 @@ const SPRITE_PUFFLE_FAMILY = [
     style: { primary: '#FFF3E0', secondary: '#FFD9B8', belly: '#FFFDF6', ear: '#FFE3C6', iris: '#2E9E8F', eyeShadow: '#8A3B1A', leaf: '#FF8A3D', leafGlow: '#FFD9C2', pads: '#FFE0D2' },
     personality: ['🦊 Cunning', '✨ Mystic', '🌙 Nocturnal', '🎭 Playful'],
     lore: 'Kitsu is a pale fox puffle whose tails multiply when it is being clever, which is most of the time. It steals a sprite, disappears into the trees, and returns with it later as though returning a borrowed book.',
+    stats: { fluffiness: 86, cuddliness: 78, magic: 92, joy: 82, luck: 90 },
     gene: { name: 'Nine Tails', icon: '🦊', desc: 'Night games pay +5 coins and XP gains +8%.', effect: { nightCoins: 5, xp: 1.08 } },
     traits: [
       { name: 'Tail Split', icon: '🦊', level: 1, bond: 0 },
@@ -1229,6 +1236,7 @@ const SPRITE_PUFFLE_FAMILY = [
     style: { primary: '#EAF6FF', secondary: '#FFFFFF', belly: '#FFFFFF', ear: '#D6ECFA', iris: '#4FA3D9', eyeShadow: '#2C5F84', leaf: '#9CC9E8', leafGlow: '#F2FAFF', pads: '#D9E9F4' },
     personality: ['🚽 Flush-mouthed', '💦 Helpful', '😳 Embarrassed', '🌀 Spiralling'],
     lore: 'Toily is a porcelain-white puffle shaped like the most awkward possible friend. It flushes out anything hiding in the base with a determined swirl, apologises to it afterwards, and offers a small towel.',
+    stats: { fluffiness: 70, cuddliness: 74, magic: 84, joy: 88, luck: 78 },
     gene: { name: 'Flush Out', icon: '💦', desc: 'The coat stays clean 20% longer and games pay +3 coins.', effect: { cleanDecay: 0.8, gameCoins: 3 } },
     traits: [
       { name: 'Swirl Spin', icon: '🌀', level: 1, bond: 0 },
@@ -1249,6 +1257,7 @@ const SPRITE_PUFFLE_FAMILY = [
     style: { primary: '#FFC94D', secondary: '#FFE9A8', belly: '#FFFCF0', ear: '#FFDD7A', iris: '#2E9E8F', eyeShadow: '#7A4B00', leaf: '#4FC3D9', leafGlow: '#CFF3FA', pads: '#FFE0BB' },
     personality: ['🪙 Collecting', '💲 Greedy', '✨ Shiny', '🎰 Lucky'],
     lore: 'Token is a gold arcade coin with a puffle inside it. It collects the earnings of every sprite in the base from anywhere on the map, counts them twice for luck, and refuses to explain where the extra coins come from.',
+    stats: { fluffiness: 88, cuddliness: 82, magic: 96, joy: 90, luck: 98 },
     gene: { name: 'Token Collector', icon: '🪙', desc: 'Games pay +4 coins and gifts arrive 15% sooner.', effect: { gameCoins: 4, giftSpeed: 1.15 } },
     traits: [
       { name: 'Coin Gleam', icon: '🪙', level: 1, bond: 0 },
@@ -3106,7 +3115,7 @@ function spritePuffleFamilyPanelHTML(sprite) {
     const need = trait.bond ? `Lv ${trait.level} · ${trait.bond} bond` : `Lv ${trait.level}`;
     return `<span class="chip family-trait ${unlocked ? 'on' : 'locked'}" title="${unlocked ? 'Unlocked' : `Unlocks at ${need}`}">${unlocked ? '✅' : '🔒'} ${trait.icon || '✦'} ${esc(trait.name)}${unlocked ? '' : ` <span class="tiny muted">${need}</span>`}</span>`;
   };
-  const statRows = Object.keys(row.stats).map((key, index) => {
+  const statRows = Object.keys(row.stats || {}).map((key, index) => {
     const value = row.stats[key];
     return `<div class="family-stat" style="--i:${index}"><span class="family-stat-label">${key.toUpperCase()}</span><span class="family-stat-bar"><i style="width:${value}%"></i></span><b>${value}</b></div>`;
   }).join('');
