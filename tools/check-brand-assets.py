@@ -52,6 +52,7 @@ SURFACES = (
 
 FACE_LAYERS = ('android/res/drawable/ic_launcher_monochrome.png',
                'android/res/drawable-nodpi/ic_notification.png')
+LEGACY = 'android/res/mipmap-anydpi/ic_launcher.png'
 BRAND_TOOL = ROOT / 'tools' / 'build-brand-assets.py'
 
 
@@ -115,6 +116,32 @@ def icon_eye_contrast():
     return contrast(mean(ink), mean(body))
 
 
+def brand_tool():
+    spec = importlib.util.spec_from_file_location('brand_tool', BRAND_TOOL)
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    return tool
+
+
+def legacy_divergence():
+    """Pixels in which the shipped legacy icon differs from the composer's output.
+
+    The legacy icon has no independent art of its own: it is the master at a
+    1.52x scale over the plate. Comparing bytes is only meaningful once the
+    composer owns the file, which it now does.
+    """
+    shipped_path = ROOT / LEGACY
+    if not shipped_path.is_file():
+        return None
+    derived = brand_tool().legacy_icon(
+        Image.open(ROOT / 'assets' / 'brand' / 'puffle.png').convert('RGBA')).convert('RGBA')
+    shipped = Image.open(shipped_path).convert('RGBA')
+    if shipped.size != derived.size:
+        return -1
+    raw = ImageChops.difference(shipped, derived).tobytes()
+    return sum(1 for i in range(0, len(raw), 4) if raw[i:i + 4] != b'\x00\x00\x00\x00')
+
+
 def title_divergence():
     """How far the shipped title art is from a title built from the icon master.
 
@@ -125,9 +152,7 @@ def title_divergence():
     shipped_path = ROOT / 'assets' / 'title-screen' / 'puffle-mascot.png'
     if not shipped_path.is_file():
         return None
-    spec = importlib.util.spec_from_file_location('brand_tool', BRAND_TOOL)
-    tool = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(tool)
+    tool = brand_tool()
     derived = tool.splash_parts(Image.open(tool.MASTER).convert('RGBA'))[0].convert('RGBA')
     shipped = Image.open(shipped_path).convert('RGBA')
     if shipped.size != derived.size:
@@ -223,6 +248,18 @@ def audit(manifest_path):
     else:
         print('note %-52s %.0f%% of pixels differ; the title still draws its own puffle'
               % ('title art vs the icon master', divergence))
+
+    checks += 1
+    changed = legacy_divergence()
+    if changed is None:
+        failures.append('android/res/mipmap-anydpi/ic_launcher.png is missing')
+    elif changed < 0:
+        failures.append('the legacy icon is not the size the composer builds')
+    elif changed:
+        failures.append('the legacy icon differs from the master in %d pixels; rebuild it with '
+                        'python tools/build-brand-assets.py --write' % changed)
+    else:
+        print('ok   %-52s identical to the composer output' % 'legacy icon')
 
     checks += 1
     ratio = icon_eye_contrast()

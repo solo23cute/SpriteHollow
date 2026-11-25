@@ -26,6 +26,8 @@ Bash is Git Bash on Windows. Work inside this folder; the game is a WebView app
   to re-cut a layer that already has a face.
 - PWA/store art and the palette: `python tools/build-brand-assets.py --write`
   (`--title`, `--store` add those surfaces).
+- The legacy `mipmap-anydpi/ic_launcher.png` is composed from the master as well
+  (art at 1.52x over the plate); the brand audit fails if it drifts from it.
 - After any of the above, re-lock and re-check:
   `python tools/check-brand-assets.py --update`, then `python tools/check-launcher-icon.py`.
 - Icon changes need a `versionCode` bump before shipping: launchers cache icons

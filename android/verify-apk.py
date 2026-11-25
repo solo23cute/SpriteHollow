@@ -85,6 +85,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHECKER = ROOT / 'tools' / 'check-launcher-icon.py'
 MASTER_ART = ROOT / 'assets' / 'brand' / 'puffle.png'
 RELEASE_LEDGER = ROOT / 'assets' / 'brand' / 'release.json'
+# The layers that are actually packaged. mipmap/ic_launcher is the adaptive XML
+# here (minSdk 26), not the legacy PNG beside it, so there is no bitmap to check.
 ICON_RESOURCES = {'drawable/ic_launcher_monochrome', 'drawable/ic_launcher_foreground'}
 
 
@@ -108,10 +110,14 @@ def resource_files(apk, aapt):
         name = stripped.split()[-1]
         if name not in ICON_RESOURCES or name in found:
             continue
-        for following in lines[index + 1:index + 5]:
-            match = re.search(r'\(file\) (\S+)', following)
+        for following in lines[index + 1:index + 12]:
+            # Only the PNG configs matter: the same resource also has adaptive
+            # icon XML variants, which cannot be inspected as pixels.
+            match = re.search(r'\(file\) (\S+\.png)', following)
             if match:
                 found[name] = match.group(1)
+                break
+            if following.strip().startswith('resource '):
                 break
     return found
 
@@ -148,7 +154,8 @@ def packaged_icon_violations(apk, aapt):
                         problems.append('the packaged foreground has dot eyes (%s of its rim)'
                                         % (' and '.join('%.0f%%' % s for s in shares or []) or 'no rims'))
                     else:
-                        summary.append('eyes %s' % ' and '.join('%.0f%%' % s for s in shares))
+                        summary.append('%s eyes %s' % (name.split('/')[-1],
+                                                       ' and '.join('%.0f%%' % s for s in shares)))
     if summary and not problems:
         print('    packaged icon: ' + ', '.join(summary))
     return problems

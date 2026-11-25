@@ -11,6 +11,10 @@ The launcher layers themselves are not composed here: their faces are owned by
 tool reports when the shipped brand files no longer match what the master would
 produce, pixel for pixel.
 
+The legacy `mipmap-anydpi/ic_launcher.png` is composed here: it is the art at
+1.52x over the plate, and `tools/check-brand-assets.py` proves the shipped file
+is exactly this output.
+
     python tools/build-brand-assets.py                  # previews only
     python tools/build-brand-assets.py --write          # brand/PWA icons + palette
     python tools/build-brand-assets.py --title          # + title/splash previews
@@ -45,6 +49,15 @@ SPLASH = 'android/res/drawable-nodpi/splash_puffle.png'
 SPLASH_ICON = 'android/res/drawable-nodpi/splash_icon.png'
 ICONS = ('assets/brand/icon-192.png', 'assets/brand/icon-512.png')
 STORE = ('store/play-icon-512.png', 'store/feature-graphic-1024x500.png')
+LEGACY = 'android/res/mipmap-anydpi/ic_launcher.png'
+
+# The pre-adaptive icon draws the art 1.52x its size in the adaptive foreground,
+# with the plate full-bleed behind it. Both numbers are measured from the two eye
+# rims: 89px apart in the legacy art against 59px in the foreground gives the
+# scale, and the left rim's x/y gives where the scaled art sits. Without them
+# the legacy copy could only be rebuilt by guessing.
+LEGACY_SCALE = 1.5181
+LEGACY_OFFSET = (-131, -136)
 # Surfaces a store or install prompt rasterises itself: no alpha, full bleed.
 OPAQUE = ICONS + STORE
 
@@ -114,6 +127,15 @@ def splash_parts(art):
     return title, icon
 
 
+def legacy_icon(art):
+    """The pre-adaptive icon: the master's art at the legacy scale over its plate."""
+    scaled = art.resize((round(CANVAS * LEGACY_SCALE), round(CANVAS * LEGACY_SCALE)),
+                        Image.LANCZOS)
+    canvas = load(PLATE)
+    canvas.alpha_composite(scaled, LEGACY_OFFSET)
+    return canvas
+
+
 def store_assets(art):
     """Store listing art: the 512 icon and a 1024x500 feature graphic.
 
@@ -166,7 +188,8 @@ def main():
     palette = palette_of(art)
 
     outputs = {ICONS[0]: maskable(art, 192, cy=ICON_CY * 192 / CANVAS),
-               ICONS[1]: maskable(art, 512, cy=ICON_CY)}
+               ICONS[1]: maskable(art, 512, cy=ICON_CY),
+               LEGACY: legacy_icon(art)}
     if args.title:
         title, icon = splash_parts(art)
         outputs.update({TITLE: title, SPLASH: title, SPLASH_ICON: icon})
