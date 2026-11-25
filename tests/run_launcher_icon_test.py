@@ -39,14 +39,23 @@ def load_checker():
     return module
 
 
-def run(res=None):
-    command = [sys.executable, str(TOOL)] + (['--res', str(res)] if res else [])
+def run(section=None, res=None):
+    command = [sys.executable, str(TOOL)]
+    if section:
+        command += ['--only', section]
+    if res:
+        command += ['--res', str(res)]
     return subprocess.run(command, cwd=str(ROOT), capture_output=True, text=True,
                           encoding='utf-8', errors='replace')
 
 
-def blank_mono_res(tmp):
-    """A res folder whose themed layer is the old solid silhouette."""
+def mono_res(tmp, holes=(), square=False):
+    """A res folder whose themed layer is a silhouette with the given holes.
+
+    `square` gives a body that fully contains the holes: an ellipse leaves a
+    rectangle's corners outside the silhouette, where they are just background
+    and never count as holes.
+    """
     target = Path(tmp) / 'res'
     (target / 'drawable').mkdir(parents=True)
     (target / 'mipmap-anydpi').mkdir(parents=True)
@@ -54,9 +63,19 @@ def blank_mono_res(tmp):
                 'mipmap-anydpi/ic_launcher.png'):
         (target / rel).write_bytes((RES / rel).read_bytes())
     mono = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
-    ImageDraw.Draw(mono).ellipse((118, 112, 394, 388), fill=(255, 255, 255, 255))
+    draw = ImageDraw.Draw(mono)
+    if square:
+        draw.rectangle((120, 120, 392, 392), fill=(255, 255, 255, 255))
+    else:
+        draw.ellipse((118, 112, 394, 388), fill=(255, 255, 255, 255))
+    for x0, y0, w, h in holes:
+        draw.rectangle((x0, y0, x0 + w, y0 + h), fill=(0, 0, 0, 0))
     mono.save(target / 'drawable' / 'ic_launcher_monochrome.png')
     return target
+
+
+# Four 90px holes in a 272px square body: about 44% of the silhouette, past a face.
+SWISS = ((140, 140, 90, 90), (270, 140, 90, 90), (140, 270, 90, 90), (270, 270, 90, 90))
 
 
 def dot_eye_res(tmp):
@@ -82,7 +101,7 @@ def dot_eye_res(tmp):
 def main():
     checker = load_checker()
 
-    shipped = run()
+    shipped = run('mask')
     check('the launcher icon layers fit the adaptive icon mask', shipped.returncode == 0,
           (shipped.stdout + shipped.stderr).strip().splitlines()[-1] if shipped.stdout.strip() else '')
 
@@ -106,18 +125,23 @@ def main():
           '%.1f%% of the silhouette cut in %d holes' % (share, blobs))
 
     with tempfile.TemporaryDirectory(prefix='sprite-hollow-icon-') as tmp:
-        refused = run(dot_eye_res(tmp))
+        refused = run('eyes', dot_eye_res(tmp))
     text = refused.stdout + refused.stderr
     check('a dot-in-a-rim icon is refused',
           refused.returncode != 0 and 'dot eyes' in text,
           'the fixture was accepted' if refused.returncode == 0 else '')
 
     with tempfile.TemporaryDirectory(prefix='sprite-hollow-mono-') as tmp:
-        blank = run(blank_mono_res(tmp))
-    blank_text = blank.stdout + blank.stderr
+        blank = run('face', mono_res(tmp))
     check('a blank themed layer is refused',
-          blank.returncode != 0 and 'blob' in blank_text,
+          blank.returncode != 0 and 'blob' in blank.stdout + blank.stderr,
           'the fixture was accepted' if blank.returncode == 0 else '')
+
+    with tempfile.TemporaryDirectory(prefix='sprite-hollow-swiss-') as tmp:
+        swiss = run('face', mono_res(tmp, SWISS, square=True))
+    check('a silhouette that is mostly holes is refused',
+          swiss.returncode != 0 and 'more than a face' in swiss.stdout + swiss.stderr,
+          'the fixture was accepted' if swiss.returncode == 0 else '')
 
     print('OVERALL: %s' % ('FAIL' if FAILURES else 'PASS'))
     return 1 if FAILURES else 0

@@ -18,6 +18,7 @@ once already; repaint it with tools/fix-launcher-eyes.py.
 
     python tools/check-launcher-icon.py
     python tools/check-launcher-icon.py --res path/to/res
+    python tools/check-launcher-icon.py --only eyes      # one section, for tests
 """
 
 import argparse
@@ -33,18 +34,20 @@ VIEW_R = CANVAS / 2 * 72 / 108    # 171dp the layer is actually drawn in
 BLEED = 10                        # ~2dp of decoration may be trimmed; more is a bug
 SOLID = 200                       # alpha that counts as artwork
 
-LAYERS = ('ic_launcher_foreground.png', 'ic_launcher_monochrome.png')
+FOREGROUND = 'drawable/ic_launcher_foreground.png'
+MONOCHROME = 'drawable/ic_launcher_monochrome.png'
+BACKGROUND = 'drawable/ic_launcher_background.png'
+LEGACY = 'mipmap-anydpi/ic_launcher.png'
+MASKABLE = 'icon.png'
+# The layers the launcher masks, so both must keep their art in the safe circle.
+MASK_LAYERS = (FOREGROUND, MONOCHROME)
 # Every packaged copy that draws the puffle's face. The maskable icon sits beside
 # android/ rather than in res, and is the web favicon and apple-touch icon too.
-EYE_LAYERS = ('drawable/ic_launcher_foreground.png', 'mipmap-anydpi/ic_launcher.png')
-MASKABLE = 'icon.png'
-MONO_LAYER = 'drawable/ic_launcher_monochrome.png'
+EYE_LAYERS = (FOREGROUND, LEGACY)
 MIN_EYE_SHARE = 35      # ink as a share of the rim's inner box; the dot eye scored 10,
                         # so an inset eye still passes and only a dot fails
 MIN_FACE_SHARE = 2.0    # face holes as a share of the silhouette; the cut-outs score 7
 MAX_FACE_SHARE = 25.0   # a silhouette with more than this is swiss cheese, not a puffle
-BACKGROUND = 'drawable/ic_launcher_background.png'
-LEGACY = 'mipmap-anydpi/ic_launcher.png'
 
 CHANNELS = {2: 3, 6: 4}
 
@@ -324,61 +327,71 @@ def check_face(path):
 def main():
     parser = argparse.ArgumentParser(description='Check the launcher icon layers.')
     parser.add_argument('--res', default=str(ROOT / 'android' / 'res'))
+    parser.add_argument('--only', action='append', choices=('mask', 'eyes', 'face'),
+                        help='run one section (repeatable); default is all three')
     args = parser.parse_args()
     res = Path(args.res)
+    sections = set(args.only or ('mask', 'eyes', 'face'))
 
     failures = 0
-    for name in LAYERS:
-        path = res / 'drawable' / name
-        if not path.is_file():
-            print('FAIL %-36s missing' % name)
-            failures += 1
-            continue
-        problems, worst = check_layer(path)
-        if problems:
-            failures += 1
-            print('FAIL %-36s %s' % (name, problems[0]))
-            for extra in problems[1:]:
-                print('     %-36s %s' % ('', extra))
-            continue
-        print('ok   %-36s artwork within %.1fpx of the %.1fpx safe circle'
-              % (name, worst, SAFE_R))
-        if worst > SAFE_R:
-            print('     %-36s %.1fpx of decoration bleeds into the padding'
-                  % ('', worst - SAFE_R))
-
-    for label, path in eye_paths(res):
-        problems, shares = check_eyes(path)
-        if problems:
-            failures += 1
-            print('FAIL %-36s %s' % (label, problems[0]))
-        else:
-            print('ok   %-36s eye fills %s of its pink rim'
-                  % (label, ' and '.join('%.0f%%' % share for share in shares)))
-
-    mono_path = res / MONO_LAYER
-    if mono_path.is_file():
-        problems, result = check_face(mono_path)
-        if problems:
-            failures += 1
-            print('FAIL %-36s %s' % (MONO_LAYER, problems[0]))
-        else:
-            print('ok   %-36s face cut-outs cover %.1f%% in %d holes'
-                  % (MONO_LAYER, result[0], result[1]))
-
-    for rel in (BACKGROUND, LEGACY):
-        path = res / rel
-        if not path.is_file():
-            if rel == BACKGROUND:
+    if 'mask' in sections:
+        for rel in MASK_LAYERS:
+            name = rel.split('/')[-1]
+            path = res / rel
+            if not path.is_file():
                 failures += 1
-                print('FAIL %-36s missing' % rel)
-            continue
-        problems = check_background(path)
-        if problems:
-            failures += 1
-            print('FAIL %-36s %s' % (rel, problems[0]))
-        else:
-            print('ok   %-36s solid inside the safe circle' % rel)
+                print('FAIL %-36s missing' % name)
+                continue
+            problems, worst = check_layer(path)
+            if problems:
+                failures += 1
+                print('FAIL %-36s %s' % (name, problems[0]))
+                for extra in problems[1:]:
+                    print('     %-36s %s' % ('', extra))
+                continue
+            print('ok   %-36s artwork within %.1fpx of the %.1fpx safe circle'
+                  % (name, worst, SAFE_R))
+            if worst > SAFE_R:
+                print('     %-36s %.1fpx of decoration bleeds into the padding'
+                      % ('', worst - SAFE_R))
+
+    if 'eyes' in sections:
+        for label, path in eye_paths(res):
+            problems, shares = check_eyes(path)
+            if problems:
+                failures += 1
+                print('FAIL %-36s %s' % (label, problems[0]))
+            else:
+                print('ok   %-36s eye fills %s of its pink rim'
+                      % (label, ' and '.join('%.0f%%' % share for share in shares)))
+
+    if 'face' in sections:
+        mono_path = res / MONOCHROME
+        if mono_path.is_file():
+            problems, result = check_face(mono_path)
+            if problems:
+                failures += 1
+                print('FAIL %-36s %s' % (MONOCHROME, problems[0]))
+            else:
+                print('ok   %-36s face cut-outs cover %.1f%% in %d holes'
+                      % (MONOCHROME, result[0], result[1]))
+
+    if 'mask' in sections:
+        for rel in (BACKGROUND, LEGACY):
+            path = res / rel
+            if not path.is_file():
+                # A missing plate is a broken icon; a missing legacy copy is not
+                # the mask's business, so only the plate fails here.
+                if rel == BACKGROUND:
+                    failures += 1
+                    print('FAIL %-36s missing' % rel)
+                continue
+            problems = check_background(path)
+            if problems:
+                failures += 1
+                print('FAIL %-36s %s' % (rel, problems[0]))
+            else:
+                print('ok   %-36s solid inside the safe circle' % rel)
 
     if failures:
         print('\n%d launcher icon problem(s): fix the layers named above.' % failures,

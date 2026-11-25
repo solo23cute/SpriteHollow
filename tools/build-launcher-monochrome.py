@@ -51,9 +51,21 @@ def ink(im):
 
 
 def widest(alpha, lo=190, hi=330):
-    """Widest solid row in the face band, which is the head's own equator."""
+    """Widest run of solid pixels in the face band, the head's own equator.
+
+    A run rather than the row's full extent: the colour art carries sparkles
+    out at the sides of this band, and rim-to-rim would measure those instead
+    of the head. Meaningful only on a solid silhouette, which is what a
+    rebuild produces; main() refuses to cut an already-cut layer.
+    """
     px = alpha.load()
-    return max(sum(1 for x in range(CANVAS) if px[x, y] >= SOLID) for y in range(lo, hi))
+    best = run = 0
+    for y in range(lo, hi):
+        run = 0
+        for x in range(CANVAS):
+            run = run + 1 if px[x, y] >= SOLID else 0
+            best = max(best, run)
+    return best
 
 
 def scale_of(fg, mono):
@@ -176,24 +188,29 @@ def sheet(before, after, scale):
 def main():
     parser = argparse.ArgumentParser(description='Carve the face into the monochrome layer.')
     parser.add_argument('--write', action='store_true', help='replace the packaged monochrome layer')
-    parser.add_argument('--grow', type=int, default=1, help='pixels to grow each hole by')
     args = parser.parse_args()
 
     fg = Image.open(FOREGROUND).convert('RGBA')
     mono = Image.open(MONOCHROME).convert('RGBA')
     factor = scale_of(fg, mono)
-    cut = holes(mono, factor, args.grow)
-    cut_px = sum(cut.histogram()[1:])
+    cut = holes(mono, factor)
     after = layer(mono, cut)
     solid_before = sum(mono.split()[3].histogram()[SOLID:])
     solid_after = sum(after.split()[3].histogram()[SOLID:])
-    print('silhouette is %.3f of the colour art; holes cover %d px (%.1f%% of the solid area)'
+    cut_px = solid_before - solid_after
+    # A solid silhouette loses a few thousand pixels to the face. A layer that
+    # already has one loses only the eyes' antialiased fringe, and cutting it
+    # again would erode the face rather than build it.
+    already = cut_px < 200
+    print('silhouette is %.3f of the colour art; cut removes %d px (%.1f%% of the solid area)'
           % (factor, cut_px, 100 * cut_px / solid_before))
     print('solid pixels %d -> %d' % (solid_before, solid_after))
 
     path = sheet(mono, after, factor)
     print('tinted preview:', path.relative_to(ROOT))
-    if args.write:
+    if args.write and already:
+        print('this layer already has its face; nothing written')
+    elif args.write:
         after.save(MONOCHROME)
         print('wrote', MONOCHROME.relative_to(ROOT))
     else:

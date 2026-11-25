@@ -37,12 +37,11 @@ ICONS = (
 SS = 4                  # supersample factor while painting
 DARK = (29, 23, 52)     # the game's #1d1734 eye ink
 
-# Eye size as a share of the rim's inner box. `settled` is what ships: it keeps
-# the game's tall dark eye while leaving a sliver of body colour inside the pink
-# rim, so the rim reads as a ring around the eye instead of a fringe behind a
-# black pill. 1.0 fills the box edge to edge; 1.08 crops the rim.
-VARIANTS = {'settled': 0.90, 'rim': 1.0, 'bold': 1.08}
-DEFAULT_VARIANT = 'settled'
+# Eye size as a share of the rim's inner box. 0.90 is what ships: it keeps the
+# game's tall dark eye while leaving a sliver of body colour inside the pink rim,
+# so the rim reads as a ring around the eye instead of a fringe behind a black
+# pill. Past 1.0 the eye covers the rim itself, which the icon check refuses.
+EYE_FILL = 0.90
 
 
 def pink_pixels(im):
@@ -188,7 +187,7 @@ def paint_eye(im, rim, fill, ink):
     return out
 
 
-def face(img, variant):
+def face(img, fill=EYE_FILL):
     found = rims(img)
     if len(found) != 2:
         raise SystemExit('found %d eye rims in the icon, expected 2' % len(found))
@@ -196,8 +195,7 @@ def face(img, variant):
     out = img
     for rim in (left, right):
         ink = eye_ink(img, rim)
-        out = paint_eye(clear_interior(out, rim, stroke_of(out, rim)), rim,
-                        VARIANTS[variant], ink)
+        out = paint_eye(clear_interior(out, rim, stroke_of(out, rim)), rim, fill, ink)
     return out, found
 
 
@@ -289,14 +287,15 @@ def sheet(before, afters, legacy_before, legacy_after):
 def main():
     parser = argparse.ArgumentParser(description='Repaint the launcher icon eyes at game size.')
     parser.add_argument('--write', action='store_true', help='repaint the packaged PNGs')
-    parser.add_argument('--variant', choices=sorted(VARIANTS), default=DEFAULT_VARIANT)
+    parser.add_argument('--fill', type=float, default=EYE_FILL,
+                        help='eye size as a share of the rim opening (default %(default)s)')
     args = parser.parse_args()
 
     results = []
     for rel in ICONS:
         img = Image.open(ROOT / rel)
         before = img.convert('RGBA')
-        after, found = face(before, args.variant)
+        after, found = face(before, args.fill)
         rim = found[0]['box']
         print('%-46s rim %s  eye ink %5.1f%% -> %5.1f%% of the inner rim  rim/body %4.1f%%'
               % (rel, rim, ink_share(before, found[0]), ink_share(after, found[0]),
@@ -304,9 +303,9 @@ def main():
         results.append((rel, img, after))
 
     fg_b = Image.open(ROOT / ICONS[0]).convert('RGBA')
-    afters = [(name, face(fg_b, name)[0]) for name in sorted(VARIANTS)]
+    afters = [('repainted', face(fg_b, args.fill)[0])]
     legacy_b = Image.open(ROOT / ICONS[1]).convert('RGBA')
-    legacy_a = face(legacy_b, args.variant)[0]
+    legacy_a = face(legacy_b, args.fill)[0]
     sheet(fg_b, afters, legacy_b, legacy_a)
 
     if args.write:

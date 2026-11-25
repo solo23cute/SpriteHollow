@@ -162,6 +162,7 @@ REQUIRED_CHECKS = {
         "the themed layer keeps the puffle face",
         "a dot-in-a-rim icon is refused",
         "a blank themed layer is refused",
+        "a silhouette that is mostly holes is refused",
     ],
     "brand_assets": [
         "every brand surface is the size the launcher draws",
