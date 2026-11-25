@@ -15,6 +15,7 @@ produce, pixel for pixel.
     python tools/build-brand-assets.py --write          # brand/PWA icons + palette
     python tools/build-brand-assets.py --title          # + title/splash previews
     python tools/build-brand-assets.py --write --title  # + write those too
+    python tools/build-brand-assets.py --store          # + store listing art
 """
 
 import argparse
@@ -22,7 +23,7 @@ import hashlib
 import json
 import pathlib
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BRAND = ROOT / 'assets' / 'brand'
@@ -43,6 +44,13 @@ TITLE = 'assets/title-screen/puffle-mascot.png'
 SPLASH = 'android/res/drawable-nodpi/splash_puffle.png'
 SPLASH_ICON = 'android/res/drawable-nodpi/splash_icon.png'
 ICONS = ('assets/brand/icon-192.png', 'assets/brand/icon-512.png')
+STORE = ('store/play-icon-512.png', 'store/feature-graphic-1024x500.png')
+# Surfaces a store or install prompt rasterises itself: no alpha, full bleed.
+OPAQUE = ICONS + STORE
+
+
+def mode_of(rel):
+    return 'RGB' if rel in OPAQUE else 'RGBA'
 
 
 def load(path):
@@ -106,11 +114,31 @@ def splash_parts(art):
     return title, icon
 
 
+def store_assets(art):
+    """Store listing art: the 512 icon and a 1024x500 feature graphic.
+
+    Play wants both without transparency, so these are flattened over the icon
+    plate. The banner is the plate's own gradient with the puffle centred, not a
+    stretched screenshot: a listing image that changes with the UI ages badly.
+    """
+    plate = load(PLATE)
+    top = plate.getpixel((CANVAS // 2, 12))[:3]
+    bottom = plate.getpixel((CANVAS // 2, CANVAS - 12))[:3]
+    banner = Image.new('RGB', (1024, 500))
+    draw = ImageDraw.Draw(banner)
+    for y in range(500):
+        t = y / 499
+        draw.line([(0, y), (1024, y)],
+                  fill=tuple(round(top[i] + (bottom[i] - top[i]) * t) for i in range(3)))
+    sprite = fit(art, 1024, 0.41, cy=250)
+    banner.paste(sprite, (0, 0), sprite)
+    return {STORE[0]: maskable(art, 512, cy=ICON_CY), STORE[1]: banner}
+
+
 def report(rel, image):
     """Preview one surface and say how it compares with the file on disk."""
-    mode = 'RGB' if rel in ICONS else 'RGBA'
     OUT.mkdir(parents=True, exist_ok=True)
-    preview = image.convert(mode)
+    preview = image.convert(mode_of(rel))
     preview.save(OUT / rel.replace('/', '_'))
     digest = hashlib.sha256((OUT / rel.replace('/', '_')).read_bytes()).hexdigest()[:12]
     path = ROOT / rel
@@ -129,6 +157,7 @@ def main():
     parser = argparse.ArgumentParser(description='Compose the brand surfaces from the master.')
     parser.add_argument('--write', action='store_true', help='write the brand and PWA icons')
     parser.add_argument('--title', action='store_true', help='include the title and splash')
+    parser.add_argument('--store', action='store_true', help='include the store listing art')
     args = parser.parse_args()
 
     if not MASTER.exists():
@@ -141,6 +170,8 @@ def main():
     if args.title:
         title, icon = splash_parts(art)
         outputs.update({TITLE: title, SPLASH: title, SPLASH_ICON: icon})
+    if args.store:
+        outputs.update(store_assets(art))
 
     for rel, image in outputs.items():
         report(rel, image)
@@ -151,8 +182,9 @@ def main():
         return
 
     for rel, image in outputs.items():
-        mode = 'RGB' if rel in ICONS else 'RGBA'
-        image.convert(mode).save(ROOT / rel)
+        target = ROOT / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        image.convert(mode_of(rel)).save(target)
     PALETTE.write_text(json.dumps(palette, indent=2) + '\n', encoding='utf-8')
     print('wrote %d surfaces and %s' % (len(outputs), PALETTE.relative_to(ROOT)))
 

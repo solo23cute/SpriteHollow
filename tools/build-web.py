@@ -27,6 +27,13 @@ RUNTIME = [
     'assets',
     'freebuff',
 ]
+# Build metadata for the brand audit: hashes, the derived palette, and the icon
+# release ledger. A browser never asks for them, so they are not published.
+SKIP = {
+    'assets/brand/manifest.json',
+    'assets/brand/palette.json',
+    'assets/brand/release.json',
+}
 ASSET_LIMIT = 1000
 BYTE_LIMIT = 10 * 1024 * 1024
 
@@ -38,7 +45,7 @@ def tracked_runtime_files():
         check=True,
         capture_output=True,
     ).stdout
-    return [name for name in listing.decode('utf-8').split('\0') if name]
+    return [name for name in listing.decode('utf-8').split('\0') if name and name not in SKIP]
 
 
 def main():

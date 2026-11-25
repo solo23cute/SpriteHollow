@@ -8,6 +8,12 @@ and a scan for untrimmed Lumi entries stop the old 241 MB Gradle output, or a
 partially trimmed one, from reaching the commit and the published release tag.
 The brand audit's metadata (asset hashes, palette) is refused too: the app never
 loads it, so it belongs in the repository, not in the shipped bundle.
+
+The icon bitmaps that actually shipped are re-checked through the resource
+table, so an obfuscated, re-encoded stale copy cannot slip past the source
+checks; and the icon release ledger refuses icon art that changed without a
+versionCode bump, which is what leaves a launcher drawing its cached icon.
+`--record` writes that ledger for the release being shipped.
 The scan also requires the packaged 128 px kit art to be the 84 lossless WebP
 sheets and 84 thumbs produced by shrink-lumi-assets.py.
 
@@ -20,11 +26,19 @@ aapt2 or an APK whose badging cannot be read is a failure, not a pass: the
 guard exists to stop unverifiable builds from being committed.
 """
 
+import hashlib
+import importlib.util
+import io
+import json
 import os
+import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import zipfile
+
+from PIL import Image
 
 from apk_size_report import build_report
 
@@ -65,6 +79,114 @@ def metadata_violations(apk):
     with zipfile.ZipFile(apk) as archive:
         names = set(archive.namelist())
     return sorted(name for name in BUNDLE_METADATA if name in names)
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+CHECKER = ROOT / 'tools' / 'check-launcher-icon.py'
+MASTER_ART = ROOT / 'assets' / 'brand' / 'puffle.png'
+RELEASE_LEDGER = ROOT / 'assets' / 'brand' / 'release.json'
+ICON_RESOURCES = {'drawable/ic_launcher_monochrome', 'drawable/ic_launcher_foreground'}
+
+
+def load_checker():
+    """The source-side icon rules, so the shipped bitmaps are held to the same ones."""
+    spec = importlib.util.spec_from_file_location('launcher_icon_check', CHECKER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def resource_files(apk, aapt):
+    """Map the icon's drawable resource names to their files inside the APK."""
+    out = subprocess.run([aapt, 'dump', 'resources', apk], capture_output=True)
+    lines = out.stdout.decode('utf-8', 'replace').splitlines()
+    found = {}
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped.startswith('resource '):
+            continue
+        name = stripped.split()[-1]
+        if name not in ICON_RESOURCES or name in found:
+            continue
+        for following in lines[index + 1:index + 5]:
+            match = re.search(r'\(file\) (\S+)', following)
+            if match:
+                found[name] = match.group(1)
+                break
+    return found
+
+
+def packaged_icon_violations(apk, aapt):
+    """Hold the icon bitmaps that shipped to the rules their sources passed.
+
+    Resource names are obfuscated and AGP re-encodes the PNGs, so the source
+    check says nothing about the file in the APK: a stale bundle can ship a
+    blob the moment nobody looks. This finds the layers through the resource
+    table, decodes them, and re-runs the launcher icon rules on those pixels.
+    """
+    checker = load_checker()
+    found = resource_files(apk, aapt)
+    missing = ICON_RESOURCES - set(found)
+    if missing:
+        return ['no packaged %s' % ', '.join(sorted(missing))]
+    problems, summary = [], []
+    with tempfile.TemporaryDirectory(prefix='sprite-hollow-apk-') as tmp:
+        with zipfile.ZipFile(apk) as archive:
+            for name, entry in sorted(found.items()):
+                target = pathlib.Path(tmp) / (name.split('/')[-1] + '.png')
+                Image.open(io.BytesIO(archive.read(entry))).convert('RGBA').save(target)
+                if name.endswith('monochrome'):
+                    result = checker.face_holes(target)
+                    if not result or result[1] < 2 or result[0] < checker.MIN_FACE_SHARE:
+                        problems.append('the packaged themed layer has no face cut-outs: the '
+                                        'source check passed, so the bundle is stale')
+                    else:
+                        summary.append('themed face %.1f%% in %d holes' % result)
+                else:
+                    shares, count = checker.eye_shares(target)
+                    if count != 2 or min(shares or [0]) < checker.MIN_EYE_SHARE:
+                        problems.append('the packaged foreground has dot eyes (%s of its rim)'
+                                        % (' and '.join('%.0f%%' % s for s in shares or []) or 'no rims'))
+                    else:
+                        summary.append('eyes %s' % ' and '.join('%.0f%%' % s for s in shares))
+    if summary and not problems:
+        print('    packaged icon: ' + ', '.join(summary))
+    return problems
+
+
+def art_sha():
+    return hashlib.sha256(MASTER_ART.read_bytes()).hexdigest() if MASTER_ART.is_file() else None
+
+
+def release_violations(version_code):
+    """An icon change with no version bump leaves launchers drawing the old icon.
+
+    Launchers cache icons per package, so an update that only replaces the art
+    can keep showing the cached bitmap. The ledger records the art hash and the
+    versionCode of the last shipped release; changing the art needs a bump, and
+    `--record` writes the ledger for the release that ships it.
+    """
+    if not RELEASE_LEDGER.is_file():
+        return []
+    try:
+        record = json.loads(RELEASE_LEDGER.read_text(encoding='utf-8'))
+    except ValueError:
+        return ['%s is not valid JSON' % RELEASE_LEDGER.relative_to(ROOT)]
+    current = art_sha()
+    if (current and record.get('master_sha') != current
+            and str(record.get('version_code')) == str(version_code)):
+        return ['the icon art changed but versionCode is still %s: launchers cache icons per '
+                'version, so bump it (android/release.sh does)' % version_code]
+    return []
+
+
+def record_release(apk, version_code):
+    RELEASE_LEDGER.write_text(json.dumps({
+        'version_code': int(version_code),
+        'master_sha': art_sha(),
+        'apk_sha256': hashlib.sha256(pathlib.Path(apk).read_bytes()).hexdigest(),
+        'apk': os.path.basename(apk),
+    }, indent=2) + '\n', encoding='utf-8')
 
 
 def trim_violations(apk):
@@ -110,9 +232,15 @@ def trim_violations(apk):
 
 
 def main(argv):
+    flags = [arg for arg in argv if arg.startswith('--')]
+    unknown = [flag for flag in flags if flag != '--record']
+    if unknown:
+        print('Unknown flag %s; only --record is understood.' % unknown[0], file=sys.stderr)
+        return 2
+    argv = [arg for arg in argv if not arg.startswith('--')]
     if len(argv) not in (3, 4):
-        print('Usage: python android/verify-apk.py <apk> <versionName> <versionCode> [maxBytes]',
-              file=sys.stderr)
+        print('Usage: python android/verify-apk.py <apk> <versionName> <versionCode> [maxBytes] '
+              '[--record]', file=sys.stderr)
         return 2
     apk, wanted_name, wanted_code = argv[:3]
     max_bytes = None
@@ -199,6 +327,15 @@ def main(argv):
               file=sys.stderr)
         return 1
 
+    icon_problems = packaged_icon_violations(apk, aapt)
+    ledger_problems = release_violations(code.group(1))
+    if icon_problems or ledger_problems:
+        print('Refusing to publish: %s ships an icon that would not pass the source checks.'
+              % os.path.basename(apk), file=sys.stderr)
+        for problem in icon_problems + ledger_problems:
+            print('    %s' % problem, file=sys.stderr)
+        return 1
+
     print('    trimmed lossless WebP Lumi assets OK')
     print('    no brand build metadata in the bundle')
     if max_bytes is not None:
@@ -208,6 +345,9 @@ def main(argv):
     else:
         print('    %s reports %s (versionCode %s)'
               % (os.path.basename(apk), name.group(1), code.group(1)))
+    if '--record' in flags:
+        record_release(apk, code.group(1))
+        print('    recorded %s for the icon release ledger' % RELEASE_LEDGER.relative_to(ROOT))
     return 0
 
 

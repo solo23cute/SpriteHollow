@@ -67,6 +67,18 @@
       "size": "512x512",
       "mode": "RGB"
     },
+    "store/play-icon-512.png": {
+      "sha256": "0fa41f4eb1e53e484c905c230f6aa0a5cf045e614000c5665fbbd4f42fc86ea7",
+      "bytes": 67544,
+      "size": "512x512",
+      "mode": "RGB"
+    },
+    "store/feature-graphic-1024x500.png": {
+      "sha256": "4500157921946bed37779f46ac4bbd4c0097048aeafb361bbbf9e900df01023e",
+      "bytes": 70845,
+      "size": "1024x500",
+      "mode": "RGB"
+    },
     "assets/brand/puffle.png": {
       "sha256": "4a19f2d630ca9d18d4648baff7eb0fa8c22cd94c99e1c95bc14db6aac52087cb",
       "bytes": 107133,

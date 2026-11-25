@@ -16,6 +16,7 @@ Exit 0 means the whole set is in step; a FAIL names the file and the reason.
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import pathlib
 import sys
@@ -44,11 +45,14 @@ SURFACES = (
     ('icon.png', 512, 512, ('RGB', 'RGBA'), 'favicon / apple-touch'),
     ('assets/brand/icon-192.png', 192, 192, ('RGB', 'RGBA'), 'PWA 192'),
     ('assets/brand/icon-512.png', 512, 512, ('RGB', 'RGBA'), 'PWA 512'),
+    ('store/play-icon-512.png', 512, 512, ('RGB',), 'store icon'),
+    ('store/feature-graphic-1024x500.png', 1024, 500, ('RGB',), 'feature graphic'),
     ('assets/brand/puffle.png', 512, 512, ('RGBA',), 'master art'),
 )
 
 FACE_LAYERS = ('android/res/drawable/ic_launcher_monochrome.png',
                'android/res/drawable-nodpi/ic_notification.png')
+BRAND_TOOL = ROOT / 'tools' / 'build-brand-assets.py'
 
 
 def sha(path):
@@ -109,6 +113,28 @@ def icon_eye_contrast():
         return 0.0
     mean = lambda rows: tuple(sum(c[i] for c in rows) / len(rows) for i in range(3))
     return contrast(mean(ink), mean(body))
+
+
+def title_divergence():
+    """How far the shipped title art is from a title built from the icon master.
+
+    Reported, not failed: the title screen still draws its own puffle, and a
+    future turn may prefer that. The number keeps the gap visible instead of
+    letting two faces drift apart unnoticed.
+    """
+    shipped_path = ROOT / 'assets' / 'title-screen' / 'puffle-mascot.png'
+    if not shipped_path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location('brand_tool', BRAND_TOOL)
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    derived = tool.splash_parts(Image.open(tool.MASTER).convert('RGBA'))[0].convert('RGBA')
+    shipped = Image.open(shipped_path).convert('RGBA')
+    if shipped.size != derived.size:
+        return 100.0
+    raw = ImageChops.difference(shipped, derived).tobytes()
+    changed = sum(1 for i in range(0, len(raw), 4) if raw[i:i + 4] != b'\x00\x00\x00\x00')
+    return 100.0 * changed / (shipped.width * shipped.height)
 
 
 def check_web_manifest():
@@ -182,6 +208,21 @@ def audit(manifest_path):
         failures.append('the themed face disappears at 32px (%.2f%% of the silhouette)' % at32)
     else:
         print('ok   %-52s face survives 32px (%.1f%%)' % ('themed layer at 48dp', at32))
+
+    checks += 1
+    at24 = face_at_size(ROOT / 'android/res/drawable-nodpi/ic_notification.png', 24)
+    if at24 < 0.8:
+        failures.append('the notification silhouette loses its face at 24px (%.2f%%)' % at24)
+    else:
+        print('ok   %-52s face survives 24px (%.1f%%)' % ('notification icon', at24))
+
+    checks += 1
+    divergence = title_divergence()
+    if divergence is None:
+        failures.append('cannot compare the title art with the icon master')
+    else:
+        print('note %-52s %.0f%% of pixels differ; the title still draws its own puffle'
+              % ('title art vs the icon master', divergence))
 
     checks += 1
     ratio = icon_eye_contrast()

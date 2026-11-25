@@ -1,0 +1,52 @@
+# Sprite Hollow — working notes for agents
+
+Bash is Git Bash on Windows. Work inside this folder; the game is a WebView app
+(`index.html` + `src/`), wrapped by the Android project in `android/`.
+
+## Before you commit
+
+- `python tools/boot-bundle.py` after any `src/` change, then
+  `python tools/boot-bundle.py --check` — it fails if the bundle is stale.
+- `python tools/gate.py` must pass. `python tools/gate.py --only <suite>` runs one
+  suite while iterating; `check_registry` proves every required check name is
+  still printed by its suite, so a renamed check fails loudly.
+- Commits stay local: never `git push`, tag or publish without being asked.
+- Commit messages end with:
+  `🤖 Generated with Codebuff` / `Co-Authored-By: Codebuff <noreply@codebuff.com>`
+  unless the work is explicitly unattributed.
+
+## Icon and brand pipeline
+
+- `assets/brand/puffle.png` is the master the launcher icon was approved from.
+  Never hand-edit a packaged icon PNG: regenerate from the master.
+- Eye size: `python tools/fix-launcher-eyes.py --write` (0.90 fill by default).
+  A dot-in-a-rim eye is refused by the icon check; that is the regression the
+  tool exists for.
+- Themed layer: `python tools/build-launcher-monochrome.py --write`. It refuses
+  to re-cut a layer that already has a face.
+- PWA/store art and the palette: `python tools/build-brand-assets.py --write`
+  (`--title`, `--store` add those surfaces).
+- After any of the above, re-lock and re-check:
+  `python tools/check-brand-assets.py --update`, then `python tools/check-launcher-icon.py`.
+- Icon changes need a `versionCode` bump before shipping: launchers cache icons
+  per version, and `android/verify-apk.py` refuses changed art at an unchanged
+  code (see `assets/brand/release.json`).
+
+## Release path
+
+- `bash android/gradle-build.sh` builds the release APK and runs
+  `android/verify-apk.py`, which checks the packaged icon bitmaps, that brand
+  build metadata stayed out of the bundle, the Lumi trim, size cap and version.
+- `android/release.sh` is the full release: version bump, emulator smoke, tag.
+- `python tools/device-icon-check.py <apk> --themed` installs on a device and
+  screenshots the launcher tile. The current AVD is `Medium_Phone_API_37.0`:
+  boot with `--avd`. It has no themed-icons toggle, so themed rendering reports
+  as unchecked there rather than passing.
+
+## Environment
+
+- `adb` and `emulator` live under `~/AppData/Local/Android/Sdk`; nothing is on
+  `PATH`. Wrap adb shell paths with `MSYS_NO_PATHCONV=1` or Windows rewrites
+  `/sdcard/...`.
+- `SpriteHollow-release.apk`, `qa/` and `.artifacts/` are gitignored; previews go
+  under `.artifacts/`.
