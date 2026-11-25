@@ -142,6 +142,32 @@ def legacy_divergence():
     return sum(1 for i in range(0, len(raw), 4) if raw[i:i + 4] != b'\x00\x00\x00\x00')
 
 
+def store_divergence():
+    """Whether the shipped store art is still what the master composes.
+
+    The manifest lock only proves the files did not change; it cannot tell that
+    they were ever the master's output. This rebuilds both from the master and
+    compares pixels, so a listing image edited in place is caught even if the
+    manifest was re-locked with it.
+    """
+    tool = brand_tool()
+    art = Image.open(tool.MASTER).convert('RGBA')
+    for rel, image in tool.store_assets(art).items():
+        path = ROOT / rel
+        if not path.is_file():
+            return ['%s is missing' % rel]
+        shipped = Image.open(path).convert('RGB')
+        derived = image.convert('RGB')
+        if shipped.size != derived.size:
+            return ['%s is %dx%d, the composer builds %dx%d'
+                    % (rel, shipped.width, shipped.height, derived.width, derived.height)]
+        raw = ImageChops.difference(shipped, derived).tobytes()
+        if any(raw[i:i + 3] != b'\x00\x00\x00' for i in range(0, len(raw), 3)):
+            return ['%s no longer matches the master; rebuild it with '
+                    'python tools/build-brand-assets.py --write --store' % rel]
+    return []
+
+
 def title_divergence():
     """How far the shipped title art is from a title built from the icon master.
 
@@ -260,6 +286,13 @@ def audit(manifest_path):
                         'python tools/build-brand-assets.py --write' % changed)
     else:
         print('ok   %-52s identical to the composer output' % 'legacy icon')
+
+    checks += 1
+    store_problems = store_divergence()
+    if store_problems:
+        failures.extend(store_problems)
+    else:
+        print('ok   %-52s both match the master' % 'store art')
 
     checks += 1
     ratio = icon_eye_contrast()
