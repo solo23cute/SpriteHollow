@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Sprite data reference audit</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'sprite data reference audit',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof ELEMENTS !== "undefined" && typeof GENE_POWERS !== "undefined" && typeof SPECIES_FAMILY_GROUPS !== "undefined"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 200,
+        sprites: [
+          {
+            id: 'audit-sprite', name: 'Petal', element: 'sp_blossom', breed: 'puff',
+            stage: 'baby', level: 1, xp: 0, bond: 10,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+          },
+        ],
+        activeId: 'audit-sprite',
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'sprite-data-audit.test.js',
+      run: 'runSpriteDataAuditTest',
+    });
+  </script>
+</body>
+</html>

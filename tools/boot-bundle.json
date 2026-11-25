@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-25T13:31:49.774618+00:00",
+  "generated_at": "2026-11-25T14:19:57.580721+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4604012,
-      "sha256": "e77ffa04f8bb5090ba5cbdc2a5d9d8c5bf6b87ffa0a65715c315f5ab1b22013d",
-      "version": "e77ffa04f8"
+      "bytes": 4604196,
+      "sha256": "c9eae5bbc02d364bc5ed4a17ce2eece1b7f46399787fe7f95e98079d1a6564c0",
+      "version": "c9eae5bbc0"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1045,7 +1045,7 @@
     "src/util.js?v=4.9.91": "7699a6cb8d940392611681b8a40c57e2518768c46f8f24c788908bf65142fb0b",
     "src/diagnostics.js?v=1": "1ea8d863ea1c68a990a5e09854cdf77eb7715a9c539b538a7aec44d2fb35c509",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
-    "src/data-rarity-colors.js?v=7": "3908cb48365cd756008e375889e164a0713e46e2dbe8079448e81cad55b0e0ff",
+    "src/data-rarity-colors.js?v=7": "17b1446d8e290c2f661e74e28bf40e507b764b724d40d979d8f3a3561a9c57b0",
     "src/data.js?v=4.9.94": "b816c1bc8b12bf0dc366745d35b57e9688553b5b8efc328d372d7106f1355676",
     "src/data-space-food.js": "776f4338b18b2ff6b4f317509881c67781cc2b83833ff6dd90f48c68febc59db",
     "src/data-anime-food.js": "5204025a486cc7b0a1211c70f48221ed775f21f636f820f401b62d0db9006c25",

@@ -805,8 +805,18 @@ const ELEMENT_FRAME_ALIASES = Object.entries(ELEMENT_FRAME_ANIMATIONS).reduce((m
 }, {});
 Object.assign(ELEMENT_FRAME_ALIASES, SPRITE_FAMILY_ELEMENT_ALIASES);
 
+/* A species with no alias of its own can still be elemental. The twelve element
+   families (Fire, Water, Nature, …) are the taxonomy's own statement that
+   everything inside them belongs to that element, so they answer the question
+   when the hand-written alias table does not. Without this fallback those
+   species resolved no frame animation and no ability path even though their
+   family was literally named the element. */
 function elementFrameKey(elementKey) {
-  return ELEMENT_FRAME_ALIASES[elementKey] || null;
+  const direct = ELEMENT_FRAME_ALIASES[elementKey];
+  if (direct) return direct;
+  if (typeof speciesFamilyFor !== 'function') return null;
+  const family = speciesFamilyFor(elementKey);
+  return family && ELEMENT_FRAME_ANIMATIONS[family.id] ? family.id : null;
 }
 
 function elementFrameAnimation(elementKey) {
