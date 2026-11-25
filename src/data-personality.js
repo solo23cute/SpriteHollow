@@ -112,7 +112,7 @@ window.PUFFLE_FAMILY_SKILL_POOLS = {
   spirit: ['Star Song', 'Moonbeam Mend', 'Soft Step', 'Songbird'],
   mushroom: ['Spore Bloom', 'Songbird', 'Quick Nose', 'Lucky Tuft'],
   poison: ['Spore Bloom', 'Shade Step', 'Soft Step', 'Keen Eye'],
-  metal: ['Gear Tinker', 'Sturdy Puff', 'Frost Focus', 'Deep Nap'],
+  metal: ['Gear Tinker', 'Sturdy Puff', 'Frost Focus', 'Deep Nap', 'Ability Patch', 'Rarity Mend', 'Name Bind', 'Glitch Hop', 'Schema Guard', 'Version Bump'],
   music: ['Encore', 'Songbird', 'Prism Flash', 'Lucky Tuft'],
   time: ['Star Song', 'Deep Nap', 'Frost Focus', 'Keen Eye'],
   rainbow: ['Prism Flash', 'Lucky Tuft', 'Songbird', 'Gale Glide'],

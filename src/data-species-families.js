@@ -4374,12 +4374,16 @@ const SPECIES_FAMILY_GROUPS = [
     id: "metal",
     label: "Metal",
     species: [
+      "goldsp_brokendefinition",
+      "goldsp_brokensprite",
       "pa_metal_celestial_forge_puffle",
       "pa_metal_iron_puffle",
       "pa_metal_mecha_puffle",
       "pa_metal_steel_puffle",
       "pa_metal_titanium_puffle",
       "puffle_alloy",
+      "sp_brokendefinition",
+      "sp_brokensprite",
     ],
   },
   {

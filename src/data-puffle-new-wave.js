@@ -15,6 +15,8 @@ const GOLD_SHELL_BASE_KEYS = [
   'sp_siroscar',
   'sp_zee',
   'sp_liluzi',
+  'sp_brokensprite',
+  'sp_brokendefinition',
   'sp_puggie',
   'sp_llamito',
   'sp_jelly',

@@ -5083,6 +5083,12 @@ const TRAIT_SKILLS = [
   { name: 'Gear Tinker', icon: '\u{2699}', desc: 'Fixes tiny things while nobody is looking.' },
   { name: 'Encore', icon: '\u{1F3B5}', desc: 'Always has one more song ready.' },
   { name: 'Dragon Guard', icon: '\u{1F409}', desc: 'Braces like a tiny fortress.' },
+  { name: 'Ability Patch', icon: '🧩', desc: 'Replaces a broken trick with one that actually works.' },
+  { name: 'Rarity Mend', icon: '💎', desc: 'Turns a refused label into something worth finding.' },
+  { name: 'Name Bind', icon: '🏷️', desc: 'Makes a thing answer to the name it was meant to have.' },
+  { name: 'Glitch Hop', icon: '👾', desc: 'Skips a frame sideways; the hit lands where it is not.' },
+  { name: 'Schema Guard', icon: '📐', desc: 'Refuses malformed damage and only counts clean hits.' },
+  { name: 'Version Bump', icon: '⬆️', desc: 'Grows a little every time somebody looks at it.' },
 ];
 
 function spriteTraitSeed(sprite) {
@@ -5193,4 +5199,10 @@ window.PUFFLE_SKILL_EFFECTS = {
   'Gear Tinker': { xp: 1.05, def: 1.02 },
   'Encore': { joyDecay: 0.9 },
   'Dragon Guard': { def: 1.06, atk: 1.03 },
+  'Ability Patch': { xp: 1.06, winChance: 0.02 },
+  'Rarity Mend': { giftSpeed: 1.08, petBond: 1.05 },
+  'Name Bind': { bond: 1.06, petBond: 1.05 },
+  'Glitch Hop': { dodge: 0.06, spd: 1.05 },
+  'Schema Guard': { def: 1.07, energyDecay: 0.95 },
+  'Version Bump': { xp: 1.08, joyDecay: 0.94 },
 };

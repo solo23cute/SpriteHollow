@@ -1270,6 +1270,54 @@ const SPRITE_PUFFLE_FAMILY = [
       { name: 'Vault Crown', icon: '👑', level: 45, bond: 90 },
     ],
   },
+  /* ---- BROKEN SPRITE & BROKEN DEFINITION (sprite-loader fixtures) ----
+     broken_sprite is the Ultra glitch species the loader accepts and
+     broken_definition is the fixture it rejects, so these two are the same
+     creatures the loader tests talk about, made playable. Their skills are the
+     three repairs the loader performs - rarity, ability, name - plus the
+     glitch itself. */
+  {
+    key: 'sp_brokensprite', element: 'sp_brokensprite', name: 'Broken Sprite', short: 'Broken', icon: '👾',
+    tier: 'ultra', rarity: 'ultra', rarityLabel: 'Ultra', stars: 7, color: '#4C8DFF',
+    puffleElement: 'Metal', habitatLabel: 'Patchwork Forge', habitats: ['ember', 'crystal'],
+    likes: 'Lava Cookie', favoriteToy: 'Spark Wand', favoriteGame: 'Spin-and-Flop', price: 320, titan: 'Patchwork Sovereign',
+    style: { primary: '#8B5CF6', secondary: '#C4B5FD', belly: '#F5F0FF', ear: '#A78BFA', iris: '#5CF2FF', eyeShadow: '#1B1440', leaf: '#FF4FD8', leafGlow: '#FFC2F0', pads: '#D9C7FF' },
+    personality: ['👾 Glitchy', '🪡 Self-patching', '😵 Half-loaded', '💡 Sparking'],
+    lore: 'Broken Sprite loads at a diagonal and stays that way. Its left side is finished, its right side is three frames behind, and the seam between them is stitched with bright thread. It patches itself as it walks, and every stitch it adds makes it slightly more real.',
+    stats: { fluffiness: 62, cuddliness: 74, magic: 90, joy: 68, luck: 84 },
+    gene: { name: 'Patch Stitch', icon: '🪡', desc: 'Sews its own seams shut: needs fade 12% slower and its coat stays clean 15% longer.', effect: { needSlow: 0.88, cleanDecay: 0.85 } },
+    traits: [
+      { name: 'Ability Patch', icon: '🧩', level: 1, bond: 0 },
+      { name: 'Glitch Hop', icon: '👾', level: 5, bond: 10 },
+      { name: 'Schema Guard', icon: '📐', level: 12, bond: 30 },
+      { name: 'Version Bump', icon: '⬆️', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Full Render', icon: '🖼️', level: 30, bond: 0 },
+      { name: 'Patch Crown', icon: '👑', level: 45, bond: 90 },
+    ],
+  },
+  {
+    key: 'sp_brokendefinition', element: 'sp_brokendefinition', name: 'Broken Definition', short: 'Broken', icon: '📜',
+    tier: 'ultra_secret', rarity: 'ultra_secret', rarityLabel: 'Ultra Secret', stars: 8, color: '#4C8DFF',
+    puffleElement: 'Metal', habitatLabel: 'Unobtainium Vault', habitats: ['crystal', 'night'],
+    likes: 'Star Pop', favoriteToy: 'Pebble Puzzle', favoriteGame: 'Star Counting', price: 420, titan: 'Unobtainium Sovereign',
+    style: { primary: '#C9C2B8', secondary: '#F2EAD9', belly: '#FFFCF2', ear: '#D9CFC0', iris: '#46C46E', eyeShadow: '#3B3432', leaf: '#FFC94D', leafGlow: '#FFF0BF', pads: '#E8D9B8' },
+    personality: ['📜 Malformed', '💎 Unobtainable', '🧩 Self-correcting', '🔒 Sealed'],
+    lore: 'Broken Definition is written on a page that should never have loaded. Its rarity says unobtainium, its ability does not exist, and its name does not match its file. It has spent so long being refused that it learned to correct itself, and now it hands out the repairs it wrote on the way in.',
+    stats: { fluffiness: 70, cuddliness: 66, magic: 98, joy: 72, luck: 100 },
+    gene: { name: 'Unobtainium Mend', icon: '💎', desc: 'Turns a rejected label into a payday: games pay +6 coins and gifts arrive 20% sooner.', effect: { gameCoins: 6, giftSpeed: 1.2 } },
+    traits: [
+      { name: 'Rarity Mend', icon: '💎', level: 1, bond: 0 },
+      { name: 'Name Bind', icon: '🏷️', level: 5, bond: 10 },
+      { name: 'Ability Patch', icon: '🧩', level: 12, bond: 30 },
+      { name: 'Schema Guard', icon: '📐', level: 20, bond: 60 },
+    ],
+    locked: [
+      { name: 'Unobtainium Plate', icon: '🛡️', level: 30, bond: 0 },
+      { name: 'True Name', icon: '🔖', level: 45, bond: 90 },
+    ],
+  },
   {
     key: 'sp_aries', element: 'sp_aries', name: 'Aries Puffle', short: 'Aries', icon: '♈️',
     tier: 'rare', rarity: 'rare', rarityLabel: 'Rare', stars: 3, color: '#3E89FF',
@@ -3005,6 +3053,8 @@ const SPRITE_PUFFLE_FAMILY_MOTIFS = {
   sp_kitsu: 'wisp',
   sp_toily: 'drop',
   sp_token: 'crystal',
+  sp_brokensprite: 'pixel',
+  sp_brokendefinition: 'gear',
 };
 
 const SPRITE_PUFFLE_FAMILY_BY_ELEMENT = SPRITE_PUFFLE_FAMILY.reduce((map, row) => {
@@ -3445,6 +3495,8 @@ window.SPRITE_PUFFLE_FACES = {
   sp_everstar: { ear: 'tuft', eye: 'ring' },
   sp_crownforge: { ear: 'horn', eye: 'flame' },
   sp_firstword: { ear: 'deer', eye: 'star' },
+  sp_brokensprite: { ear: 'spike', eye: 'pixel' },
+  sp_brokendefinition: { ear: 'curl', eye: 'void' },
   sp_puggie: { ear: 'floppy', eye: 'wide' },
   sp_llamito: { ear: 'tall', eye: 'gleam' },
   sp_jelly: { ear: 'round', eye: 'gleam' },
