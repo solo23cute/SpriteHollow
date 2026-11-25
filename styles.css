@@ -6259,6 +6259,10 @@ svg.sprite-motion[data-anim="drink"] .care-prop-drink { opacity: 1; }
 .family-eyebrow { font-size: 8.5px; font-weight: 900; letter-spacing: .14em; color: var(--accent); }
 .family-name { margin: 4px 0 3px; font-size: 19px; line-height: 1.2; }
 .family-meta { font-size: 10.5px; color: var(--muted); line-height: 1.45; }
+/* Where a family cannot be sourced from its own franchise, the sheet says
+   which parts of the data are ours rather than the source work. */
+.family-source { margin-top: 5px; font-size: 9.5px; line-height: 1.45; color: var(--muted); }
+
 .family-cloud-seal { font-size: 29px; line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .3)); }
 .family-showcase {
   position: relative; margin-top: 10px; padding: 16px 10px 10px; min-height: 96px;

@@ -36,14 +36,31 @@ registerCollectionWave({ key: 'catalog', label: 'Cross-media catalog', icon: '�
 registerCollectionWave({ key: 'legends', label: 'Crossover legends', icon: '🌟', group: 'Crossover', note: 'FNAF, Mario, Zelda, horror, and video-game icons.', count: () => (typeof LEGEND_TOTAL === 'number' ? LEGEND_TOTAL : 0) });
 registerCollectionWave({ key: 'vault', label: 'Secret Vault', icon: '🔐', group: 'Secrets', note: 'Not sold in the Nest; opened by milestones and codes.', count: () => (typeof SECRET_SPECIES !== 'undefined' ? SECRET_SPECIES.length : 0) });
 
+/* A wave that ships one species family names it, so the count and any source
+   note come from the family record instead of a second hand-kept copy. */
+function collectionWaveFamily(wave) {
+  if (!wave || !wave.family || typeof SPECIES_FAMILY_GROUPS === 'undefined') return null;
+  return SPECIES_FAMILY_GROUPS.find((family) => family.id === wave.family) || null;
+}
+
+function collectionWaveSource(wave) {
+  const family = collectionWaveFamily(wave);
+  return family && family.source ? String(family.source) : '';
+}
+
 /* The Steal a Sprite roster is its own wave and its own species family, so the
    nine island puffles read as one mode's lineup instead of borrowing the
-   Meadow, Water, Arcade and Aurora families they visit. */
-registerCollectionWave({
-  key: 'steal-a-sprite', label: 'Steal a Sprite', icon: '👾', group: 'Games',
+   Meadow, Water, Arcade and Aurora families they visit. The mode publishes no
+   rarities or abilities, so the family record says which parts are ours. */
+const STEAL_A_SPRITE_WAVE = {
+  key: 'steal-a-sprite', label: 'Steal a Sprite', icon: '👾', group: 'Games', family: 'steal-a-sprite',
   note: 'Puggie, Llamito, Jelly, Chicko, Burnie, Bell, Kitsu, Toily and Token: the nine Sprite Puffles from the island, each with its own tier, dish, toy and game.',
-  count: () => (typeof SPECIES_FAMILY_GROUPS !== 'undefined' ? (SPECIES_FAMILY_GROUPS.find((family) => family.id === 'steal-a-sprite') || { species: [] }).species.length : 0),
-});
+};
+STEAL_A_SPRITE_WAVE.count = () => {
+  const family = collectionWaveFamily(STEAL_A_SPRITE_WAVE);
+  return family ? family.species.length : 0;
+};
+registerCollectionWave(STEAL_A_SPRITE_WAVE);
 
 function collectionWaves() {
   return COLLECTION_WAVES.filter((wave) => wave.count() > 0);
@@ -54,12 +71,19 @@ function collectionWaveTotal(label) {
 }
 
 function collectionWaveRowsHTML() {
-  return collectionWaves().map((wave) => `<div class="wiki-habitat-row">
+  return collectionWaves().map((wave) => {
+    const source = collectionWaveSource(wave);
+    return `<div class="wiki-habitat-row">
       <span class="wh-emoji">${wave.icon}</span>
-      <span class="wh-copy"><b>${esc(wave.label)} · ${wave.count()}</b><span>${esc(wave.note)}</span></span>
-    </div>`).join('');
+      <span class="wh-copy"><b>${esc(wave.label)} · ${wave.count()}</b><span>${esc(wave.note)}</span>${source ? `<span data-wave-source>⚑ ${esc(source)}</span>` : ''}</span>
+    </div>`;
+  }).join('');
 }
 
 function collectionWaveChipsHTML() {
-  return collectionWaves().map((wave) => `<span class="chip">${wave.icon} ${esc(wave.label)} · ${wave.count()}</span>`).join('');
+  return collectionWaves().map((wave) => {
+    const source = collectionWaveSource(wave);
+    const badge = source ? ' · ⚑ our tiers' : '';
+    return `<span class="chip"${source ? ` title="${esc(source)}"` : ''}>${wave.icon} ${esc(wave.label)} · ${wave.count()}${badge}</span>`;
+  }).join('');
 }

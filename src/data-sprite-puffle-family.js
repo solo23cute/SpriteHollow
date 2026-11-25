@@ -3143,6 +3143,10 @@ function spritePuffleFamilyPanelHTML(sprite) {
   const row = spritePuffleFamilyFor(sprite);
   if (!row) return '';
   const rarity = spritePuffleFamilyRarity(row);
+  /* A species family can say where its data comes from, so a mode that
+     publishes no rarities says so on the sheet that shows a tier. */
+  const familyRecord = typeof speciesFamilyFor === 'function' ? speciesFamilyFor(row.key) : null;
+  const sourceNote = familyRecord && familyRecord.source ? String(familyRecord.source) : '';
   const level = Math.max(1, Number(sprite.level) || 1);
   const bond = Math.max(0, Math.min(100, Number(sprite.bond) || 0));
   const bondLevel = Math.floor(bond / 10) + 1;
@@ -3234,6 +3238,7 @@ function spritePuffleFamilyPanelHTML(sprite) {
         <div class="family-eyebrow">SPRITE PUFFLE FAMILY</div>
         <h3 class="family-name">${row.icon} ${esc(row.name)}</h3>
         <div class="family-meta">${rarity.icon} ${esc(rarity.name)} ${'★'.repeat(Math.min(8, rarity.stars))} · Lv ${level} · ${esc(row.habitatLabel)}${weight ? ` · ⚖️ ${weight.lb.toFixed(1)} lb` : ''}</div>
+        ${sourceNote ? `<div class="family-source" data-family-source>⚑ ${esc(sourceNote)}</div>` : ''}
       </div>
       <div class="family-cloud-seal" aria-hidden="true">☁️</div>
     </div>

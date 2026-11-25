@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-25T12:59:58.086012+00:00",
+  "generated_at": "2026-11-25T13:31:49.774618+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4602986,
-      "sha256": "0ff02f855e4e6254245b4e0eb142521e90fadadbc9f6f133ee212c83388da2c0",
-      "version": "0ff02f855e"
+      "bytes": 4604012,
+      "sha256": "e77ffa04f8bb5090ba5cbdc2a5d9d8c5bf6b87ffa0a65715c315f5ab1b22013d",
+      "version": "e77ffa04f8"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1102,7 +1102,7 @@
     "src/data-events.js?v=3": "4a00879eb03055672dc3f0c819a5e718b9fee9277513c4a4980568eceda83334",
     "src/data-events-extra.js?v=3": "15ff2594df90d1b04a97877e54c9b45738f8e056fd830b5f8b97ef7a1236a0ed",
     "src/data-floofs.js?v=2": "39dd0b223ec2cda70f2923bc38b52f328795ae91ebfe1dad783ffaead95d43da",
-    "src/collection-waves.js?v=70": "c460e3556e1a817600c0f9dd5f55214491a91449e2e3a2d71765d4e78d43bc5c",
+    "src/collection-waves.js?v=70": "59e7cd830a359ae25dd1fcc8a63a9aaa57d1939e657a8630d887888113c772d5",
     "src/data-medical-tv.js?v=1": "c1c90714ef027c113ba468fffe801f892d2a2a9b70ad95075e2624726ba3271d",
     "src/data-holidays-extra.js?v=69": "98898096986cfd6e70eec9618f926a78a924413bb01073dada00cb9872b9d098",
     "src/data-trick-or-treat.js?v=2": "aa2388a4623f5318dc5d09d2e944c8b2406fb14cf693b186eb84f9d6cd88f3a7",
@@ -1119,7 +1119,7 @@
     "src/lumi-elements.js?v=3": "1573bf1eaf09742c83f59be03877d66fbc7af5d3505673199d8f847ba63fffc6",
     "src/data-puffles.js?v=1": "2a47270889cbaa002e44fd6d384eeb536c5dfe0afe59303df027362294222d8c",
     "src/data-puffle-collection.js?v=1": "2e19492ec80fee1407944d0dd19954b525f537abc5c5d0a1b4957b3fddcb7495",
-    "src/data-sprite-puffle-family.js?v=14": "53aef578869fc1bcdc009c52301f32bb1fabfd5b3fa079fa012f8e4566db9d8f",
+    "src/data-sprite-puffle-family.js?v=14": "00aa56d96152c27211afaf87ded033f339480b47050a04b3d5aa0eaa9946b214",
     "src/data-puffle-new-wave.js?v=4": "c29eca7461c479f6e7374dd178714cc79feb14d2ac04b994aefd231a410a7635",
     "src/data-vault-wave.js?v=3": "1fa522d7a292a3ff9a528dbab88624afc31720088f9e1e37e59ffeccdf5a402a",
     "src/puffle-style-art.js?v=4": "f272131a25e8f7f32134ba73715c8bc8dadf3b802ab464a17325824075eb5250",
@@ -1285,7 +1285,7 @@
     "src/screens/breeding.js?v=84": "992d5efc4db0deff18f0625561d36e621fe2a89f97fca669d3e626304edbd8ab",
     "src/screens/tour.js?v=2026.11.16": "04047bdc0897da2a1840671b4da324976ff097dc6c9ef4caf3a09f2434d786d8",
     "src/data-rarity-economy.js?v=8": "01361cf0d2940a7d2e134317762a3825fdf262253abf31a55b990df11d2dbabb",
-    "src/data-species-families.js?v=9": "a194f52a211a99c64aef7f7fb664be30fa483e38338d5bd1173f0e403fcd1832",
+    "src/data-species-families.js?v=9": "e12ee2bcc3df2fddb3a9e523b86e08a2e22f7523b06e1ab6bf58542160d9a8a8",
     "src/hollow-compass.js?v=2": "f5be070469b7d95a4d6aedc841fcd206cdad683a94b14b65cf9572f3d85fb032",
     "src/hollow-compass-ui.js?v=2": "0b8378f0d89aa6eed084698122942460a7c5f631dc1a71568bdb46138d1fabd4",
     "src/sprite-detail.js?v=3": "a0e4633649db849b148d1d4c1b5fcbac86007d00e917fd887dd54bb09be13641",

@@ -8782,6 +8782,7 @@ const SPECIES_FAMILY_GROUPS = [
   {
     id: "steal-a-sprite",
     label: "Steal a Sprite",
+    source: "Steal a Sprite publishes no rarities or abilities; these tiers, genes, Titan names and stats are Sprite Hollow's own.",
     species: [
       "sp_puggie",
       "sp_llamito",

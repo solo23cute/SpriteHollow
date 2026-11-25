@@ -168,6 +168,38 @@ async function runPuffleRosterTest() {
       malformedWaves.length === 0 && waveKeys.size === waves.length && waves.length >= 20,
       short(malformedWaves.map((wave) => wave.key)) || `${waves.length} waves`);
 
+    /* Steal a Sprite publishes no rarities or abilities, so the nine breeds that
+       borrow its names carry tiers this project invented. That has to be visible
+       in the game, not only in a file comment: the family record owns the note
+       and the collection entry and the breed sheet both show it. */
+    const modeFamily = families.find((family) => family.id === 'steal-a-sprite');
+    add('the invented-tier family says so in its record',
+      !!modeFamily && typeof modeFamily.source === 'string'
+        && /publishes no rarities or abilities/.test(modeFamily.source),
+      modeFamily ? modeFamily.source : 'no steal-a-sprite family');
+
+    const modeWave = waves.find((wave) => wave.key === 'steal-a-sprite');
+    const chipHTML = typeof collectionWaveChipsHTML === 'function' ? collectionWaveChipsHTML() : '';
+    const rowHTML = typeof collectionWaveRowsHTML === 'function' ? collectionWaveRowsHTML() : '';
+    add('the invented-tier wave shows the note on the collection entry',
+      !!modeWave && modeWave.family === 'steal-a-sprite'
+        && chipHTML.includes('⚑ our tiers')
+        && rowHTML.includes('publishes no rarities or abilities'),
+      modeWave ? `${modeWave.label} · badge ${chipHTML.includes('⚑ our tiers') ? 'shown' : 'missing'}` : 'no wave');
+
+    let modeSheet = '';
+    try {
+      const modeSprite = (typeof state !== 'undefined' && Array.isArray(state.sprites))
+        ? state.sprites.find((sprite) => sprite.element === 'sp_puggie') : null;
+      modeSheet = modeSprite && typeof spritePuffleFamilyPanelHTML === 'function'
+        ? spritePuffleFamilyPanelHTML(modeSprite) : '';
+    } catch (err) {
+      modeSheet = `threw: ${err && err.message ? err.message : err}`;
+    }
+    add('the invented-tier breed sheet says the tier is ours',
+      modeSheet.includes('data-family-source') && modeSheet.includes('publishes no rarities or abilities'),
+      modeSheet.startsWith('threw:') ? modeSheet : (modeSheet ? 'sheet carries the note' : 'no sheet'));
+
     /* A family's ladder should read upward: the rarer the breed, the more the
        egg costs. A new row priced by feel breaks the ladder for its family. */
     const inversions = [];

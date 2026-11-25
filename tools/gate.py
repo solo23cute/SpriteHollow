@@ -84,6 +84,9 @@ REQUIRED_CHECKS = {
         "every breed rarity names a tier the game knows",
         "every habitat names a real scene or biome",
         "no two breeds share a name, Titan, gene or look",
+        "the invented-tier family says so in its record",
+        "the invented-tier wave shows the note on the collection entry",
+        "the invented-tier breed sheet says the tier is ours",
         "a family never charges less for a higher tier",
     ],
     "tier_egg_band": [
