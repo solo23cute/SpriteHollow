@@ -2,8 +2,10 @@
 
 The same `index.html` build runs in a browser, as an installable PWA, and in the Android APK. The public web copy is https://solo23cute.github.io/SpriteHollow-web/, published from the separate `SpriteHollow-web` artifact repository so the private source history stays private.
 
-The game is also hosted on Freebuff Sites. Production is the stable copy to open
-when you just want to play:
+The game's website is **www.spritehollow.com**; `index.html` names it as the
+canonical copy and build share cards around it. The domain is served by the
+production deployment on Freebuff Sites, and until its DNS points there the
+deployment URL below is the copy that answers:
 https://site-b27f08f2cd0f4ae483a884cc28a79d74.freebuff.page/
 The preview environment keeps the same build at
 https://site-1e7fbfddc3fe4a85b8c0cdfc33949d55.freebuff.page/ for checking a
