@@ -14,7 +14,10 @@ the game fetches, including the painted puffle atlas; the development frame-shee
 pack stays out and its skins fall back to the painted family sheet) and
 `sites/deploy.json` deploys it. `sites/worker.js` serves the assets and falls back
 to `index.html`; `sw.js` caches that shell, so a hosted copy also installs to the
-home screen and opens from its cache when the network is gone.
+home screen and opens from its cache when the network is gone. The worker serves
+the 4.4 MiB boot bundle from a gzipped copy the build writes, which keeps the
+upload at about 6.4 MiB, and it answers `/api/health` (live, with the stored
+client-error count) and `/api/beacon` (the page's own error reports).
 
 To refresh it, run `python tools/build-web.py`; it copies only tracked runtime files into `sites/site-dist` (the ignored 512px sprite pack, APKs, QA captures and docs stay out) and pins the hosted runtime to the committed 128px sheets. Commit and push that directory's git checkout:
 

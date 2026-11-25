@@ -49,6 +49,7 @@ SPLASH = 'android/res/drawable-nodpi/splash_puffle.png'
 SPLASH_ICON = 'android/res/drawable-nodpi/splash_icon.png'
 ICONS = ('assets/brand/icon-192.png', 'assets/brand/icon-512.png')
 STORE = ('store/play-icon-512.png', 'store/feature-graphic-1024x500.png')
+SOCIAL = 'assets/brand/social-card-1200x630.png'
 LEGACY = 'android/res/mipmap-anydpi/ic_launcher.png'
 
 # The pre-adaptive icon draws the art 1.52x its size in the adaptive foreground,
@@ -58,8 +59,9 @@ LEGACY = 'android/res/mipmap-anydpi/ic_launcher.png'
 # the legacy copy could only be rebuilt by guessing.
 LEGACY_SCALE = 1.5181
 LEGACY_OFFSET = (-131, -136)
-# Surfaces a store or install prompt rasterises itself: no alpha, full bleed.
-OPAQUE = ICONS + STORE
+# Surfaces a store, a share card or an install prompt rasterises itself: no
+# alpha, full bleed.
+OPAQUE = ICONS + STORE + (SOCIAL,)
 
 
 def mode_of(rel):
@@ -157,6 +159,27 @@ def store_assets(art):
     return {STORE[0]: maskable(art, 512, cy=ICON_CY), STORE[1]: banner}
 
 
+def social_card(art):
+    """The 1200x630 link preview a chat client or social site rasterises itself.
+
+    Same plate gradient and centred puffle as the store banner: a share card made
+    of a screenshot would age with the UI, and the text in the preview comes from
+    the page's own metadata.
+    """
+    plate = load(PLATE)
+    top = plate.getpixel((CANVAS // 2, 12))[:3]
+    bottom = plate.getpixel((CANVAS // 2, CANVAS - 12))[:3]
+    card = Image.new('RGB', (1200, 630))
+    draw = ImageDraw.Draw(card)
+    for y in range(630):
+        t = y / 629
+        draw.line([(0, y), (1200, y)],
+                  fill=tuple(round(top[i] + (bottom[i] - top[i]) * t) for i in range(3)))
+    sprite = fit(art, 1200, 0.62, cy=315)
+    card.paste(sprite, (0, 0), sprite)
+    return card
+
+
 def report(rel, image):
     """Preview one surface and say how it compares with the file on disk."""
     OUT.mkdir(parents=True, exist_ok=True)
@@ -180,6 +203,7 @@ def main():
     parser.add_argument('--write', action='store_true', help='write the brand and PWA icons')
     parser.add_argument('--title', action='store_true', help='include the title and splash')
     parser.add_argument('--store', action='store_true', help='include the store listing art')
+    parser.add_argument('--social', action='store_true', help='include the 1200x630 share card')
     args = parser.parse_args()
 
     if not MASTER.exists():
@@ -195,6 +219,8 @@ def main():
         outputs.update({TITLE: title, SPLASH: title, SPLASH_ICON: icon})
     if args.store:
         outputs.update(store_assets(art))
+    if args.social:
+        outputs[SOCIAL] = social_card(art)
 
     for rel, image in outputs.items():
         report(rel, image)

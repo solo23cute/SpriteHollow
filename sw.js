@@ -82,12 +82,42 @@ async function refreshShell(stamp) {
   return cache;
 }
 
+/* Everything the boot reads through the species index, so a freshly installed
+   copy can hatch offline instead of only opening to the title screen. */
+async function precacheData(cache) {
+  try {
+    const response = await fetch('assets/sprite_hollow_index.json', { cache: 'reload' });
+    const index = await response.json();
+    const paths = [];
+    for (const key of ['species', 'lists']) {
+      if (Array.isArray(index[key])) paths.push(...index[key]);
+    }
+    for (const key of ['effects', 'animations', 'sheet']) {
+      if (typeof index[key] === 'string') paths.push(index[key]);
+    }
+    await Promise.allSettled(paths.slice(0, 80).map(async (path) => {
+      const asset = await fetch(new Request(path, { cache: 'reload' }));
+      if (asset && asset.status === 200) await cache.put(path, asset);
+    }));
+  } catch (error) {
+    /* The index is optional: the shell still opens without it. */
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const stamp = await shellStamp();
-    if (stamp) await refreshShell(stamp);
-    await self.skipWaiting();
+    if (stamp) {
+      const cache = await refreshShell(stamp);
+      if (cache) await precacheData(cache);
+    }
   })());
+});
+
+/* A new build waits instead of taking over mid-play; the page shows a reload
+   chip and messages this worker when the player is ready. */
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

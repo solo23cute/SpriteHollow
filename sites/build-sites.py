@@ -23,6 +23,7 @@ than linked: the deployer refuses anything that is not a plain regular file.
     # then deploy sites/deploy.json with the Sites deploy tool
 """
 
+import gzip
 import json
 import os
 import shutil
@@ -39,7 +40,10 @@ LUMI_RUNTIME_ART = {'assets/lumi/art/puffle-elemental-atlas.png'}
 # Art-tool output a browser never opens.
 LUMI_ART_SKIP = {'assets/lumi/sheet-contact.png'}
 KIT_PACK_FLAG = '<script>window.LUMI_KIT_PACK=false;</script>\n'
+# The deployer refuses anything above 10 MiB, and a build that only fails at the
+# upload wastes a round trip. Stop at a budget that leaves room for a retry.
 LIMIT = 10 * 1024 * 1024
+BUDGET = int(9.6 * 1024 * 1024)
 
 
 def included(rel):
@@ -60,6 +64,25 @@ def included(rel):
     if rel.startswith('assets/'):
         return True
     return False
+
+
+def pack_boot():
+    """Replace the boot bundle with a gzipped copy for the worker to hand out.
+
+    Uploading 4.4 MiB of JavaScript is what keeps this tree against the cap; the
+    worker serves the packed bytes with the gzip header, so the browser gets the
+    same script and the upload (and offline cache) only carry 1.2 MiB. Only the
+    packed file ships: keeping both would spend the savings twice.
+    """
+    source = os.path.join(DST, 'src', 'boot', 'core.min.js')
+    if not os.path.isfile(source):
+        sys.exit('Hosting build has no src/boot/core.min.js to pack.')
+    target = source + '.gz'
+    with open(source, 'rb') as src, gzip.open(target, 'wb', compresslevel=9) as out:
+        shutil.copyfileobj(src, out)
+    before = os.path.getsize(source)
+    os.remove(source)
+    return os.path.getsize(target) - before
 
 
 def inject_host_flags():
@@ -101,10 +124,12 @@ def main():
             count += 1
             total += os.path.getsize(os.path.join(dp, name))
 
+    total += pack_boot()
     inject_host_flags()
 
-    if total > LIMIT:
-        sys.exit('Hosting build is %.2f MiB; the upload limit is 10 MiB.' % (total / 1048576))
+    if total > BUDGET:
+        sys.exit('Hosting build is %.2f MiB; the budget is %.1f MiB (the upload cap is %.0f MiB).'
+                 % (total / 1048576, BUDGET / 1048576, LIMIT / 1048576))
 
     manifest = {
         'entrypoint': 'worker.js',
@@ -116,7 +141,8 @@ def main():
         json.dump(manifest, fh, indent=2)
         fh.write('\n')
 
-    print('Hosting build: %d files, %.2f MiB at %s' % (count, total / 1048576, DST))
+    print('Hosting build: %d files, %.2f MiB at %s (%.2f MiB left of the %.1f MiB budget)'
+          % (count, total / 1048576, DST, (BUDGET - total) / 1048576, BUDGET / 1048576))
     return 0
 
 

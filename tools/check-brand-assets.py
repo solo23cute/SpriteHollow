@@ -47,6 +47,7 @@ SURFACES = (
     ('assets/brand/icon-512.png', 512, 512, ('RGB', 'RGBA'), 'PWA 512'),
     ('store/play-icon-512.png', 512, 512, ('RGB',), 'store icon'),
     ('store/feature-graphic-1024x500.png', 1024, 500, ('RGB',), 'feature graphic'),
+    ('assets/brand/social-card-1200x630.png', 1200, 630, ('RGB',), 'share card'),
     ('assets/brand/puffle.png', 512, 512, ('RGBA',), 'master art'),
 )
 

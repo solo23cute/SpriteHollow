@@ -8,6 +8,17 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="description" content="Sprite Hollow — raise, merge and befriend wild little sprites.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sprite Hollow">
+<meta property="og:title" content="Sprite Hollow — a tiny creature sanctuary">
+<meta property="og:description" content="Raise, merge and befriend wild little sprites in your browser, on your home screen, or offline.">
+<meta property="og:image" content="https://site-b27f08f2cd0f4ae483a884cc28a79d74.freebuff.page/assets/brand/social-card-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sprite Hollow">
+<meta name="twitter:description" content="Raise, merge and befriend wild little sprites — in the browser, on your home screen, or offline.">
+<meta name="twitter:image" content="https://site-b27f08f2cd0f4ae483a884cc28a79d74.freebuff.page/assets/brand/social-card-1200x630.png">
 <title>Sprite Hollow</title>
 <script>document.documentElement.classList.add('sh-boot-budget');</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,6 +28,14 @@
 <link rel="stylesheet" href="styles-hollow-home.css?v=118">
 <link rel="stylesheet" href="src/boot-detail.css?v=13">
 <link rel="stylesheet" href="assets/title-screen/title-screen.css?v=39">
+<style>
+  /* Install and update nudges; the script below only fills this on the hosted copy. */
+  #sh-chips{position:fixed;left:12px;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;z-index:60;pointer-events:none}
+  .sh-chip{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(18,16,38,.94);border:1px solid rgba(255,255,255,.16);color:#fff;font:500 14px/1.3 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .sh-chip p{margin:0;flex:1}
+  .sh-chip button{font:inherit;border:0;border-radius:10px;padding:7px 12px;background:var(--gold);color:#241a05;font-weight:700}
+  .sh-chip .sh-x{margin-left:auto;background:transparent;color:#cfcbdd;padding:6px 8px;font-weight:600}
+</style>
 </head>
 <body>
   <div class="ambient" aria-hidden="true">
@@ -29,13 +48,115 @@
   <noscript>Sprite Hollow needs JavaScript to wake the sprites.</noscript>
   <script src="assets/title-screen/title-screen.js?v=38"></script>
   <script>
-  /* A hosted copy installs as an app and opens offline; the APK and any
-     file:// run skip this because they already ship their own files. */
+  /* Hosted-copy extras: install and update nudges plus the client error beacon.
+     The APK and any file:// run skip all of it; they ship their own files and
+     have neither a waiting worker nor an https origin. */
   (function () {
     var hosted = /^https?:$/.test(location.protocol) && location.hostname.indexOf('appassets') < 0;
-    if (!hosted || !('serviceWorker' in navigator)) return;
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () { /* offline caching is optional */ });
+    if (!hosted) return;
+    var standalone = false;
+    try { standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (error) { /* old WebView */ }
+    var dismissed = standalone;
+    try { dismissed = dismissed || localStorage.getItem('sh-install-dismissed') === '1'; } catch (error) { /* private mode */ }
+
+    var shelf = null;
+    function place() {
+      if (!shelf) {
+        shelf = document.createElement('div');
+        shelf.id = 'sh-chips';
+        document.body.appendChild(shelf);
+      }
+      return shelf;
+    }
+    function remember() {
+      dismissed = true;
+      try { localStorage.setItem('sh-install-dismissed', '1'); } catch (error) { /* private mode */ }
+    }
+    function chip(message, action, onAction, onDismiss) {
+      var el = document.createElement('div');
+      el.className = 'sh-chip';
+      var text = document.createElement('p');
+      text.textContent = message;
+      el.appendChild(text);
+      if (action) {
+        var go = document.createElement('button');
+        go.textContent = action;
+        go.addEventListener('click', function () { el.remove(); onAction(); });
+        el.appendChild(go);
+      }
+      if (onDismiss) {
+        var close = document.createElement('button');
+        close.className = 'sh-x';
+        close.setAttribute('aria-label', 'Dismiss');
+        close.textContent = '✕';
+        close.addEventListener('click', function () { el.remove(); onDismiss(); });
+        el.appendChild(close);
+      }
+      place().appendChild(el);
+      return el;
+    }
+
+    /* Chrome and Android hand us a real prompt; iOS only has the Share sheet, so
+       it gets the instruction instead. */
+    var deferred = null;
+    window.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      deferred = event;
+      if (dismissed) return;
+      var note = chip('Keep Sprite Hollow on your home screen.', 'Install', function () {
+        remember();
+        deferred.prompt();
+        deferred = null;
+      }, remember);
+      window.addEventListener('appinstalled', function () {
+        remember();
+        note.remove();
+      });
+    });
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    if (ios && !dismissed) {
+      window.addEventListener('load', function () {
+        if (!dismissed) chip('Add it to your home screen: Share, then “Add to Home Screen”.', null, null, remember);
+      });
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').then(function (registration) {
+        function offer(worker) {
+          if (!worker) return;
+          chip('A new version of Sprite Hollow is ready.', 'Reload', function () {
+            worker.postMessage({ type: 'SKIP_WAITING' });
+            location.reload();
+          });
+        }
+        if (registration.waiting) offer(registration.waiting);
+        registration.addEventListener('updatefound', function () {
+          var incoming = registration.installing;
+          if (!incoming) return;
+          incoming.addEventListener('statechange', function () {
+            if (incoming.state === 'installed' && navigator.serviceWorker.controller) {
+              offer(registration.waiting || incoming);
+            }
+          });
+        });
+      }).catch(function () { /* offline caching is optional */ });
+    }
+
+    /* One message per kind per page load, and no identifiers: enough to see a
+       real failure in the live build without turning the game into telemetry. */
+    var sent = {};
+    function report(kind, message, detail) {
+      if (sent[kind]) return;
+      sent[kind] = true;
+      var body = JSON.stringify({ kind: kind, message: message, detail: detail, path: location.pathname });
+      try { navigator.sendBeacon('/api/beacon', new Blob([body], { type: 'application/json' })); } catch (error) { /* no beacon support */ }
+    }
+    window.addEventListener('error', function (event) {
+      if (event && event.message) report('client-error', event.message, (event.error && event.error.stack) || event.filename || '');
+    });
+    window.addEventListener('unhandledrejection', function (event) {
+      var reason = event && event.reason;
+      report('client-rejection', (reason && reason.message) || String(reason), (reason && reason.stack) || '');
     });
   })();
   </script>
