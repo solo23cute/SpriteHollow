@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-25T11:21:41.816662+00:00",
+  "generated_at": "2026-11-25T11:55:01.297795+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1023,9 +1023,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 4603030,
-      "sha256": "de0caa191132892e919a3271faef4552b5138af10aca35079080bdc5c457958c",
-      "version": "de0caa1911"
+      "bytes": 4602986,
+      "sha256": "2951090293c55038c12b461ff4ea9f894e29c4e9585a13ba6de85b9d5a4c8ebc",
+      "version": "2951090293"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1102,7 +1102,7 @@
     "src/data-events.js?v=3": "4a00879eb03055672dc3f0c819a5e718b9fee9277513c4a4980568eceda83334",
     "src/data-events-extra.js?v=3": "15ff2594df90d1b04a97877e54c9b45738f8e056fd830b5f8b97ef7a1236a0ed",
     "src/data-floofs.js?v=2": "39dd0b223ec2cda70f2923bc38b52f328795ae91ebfe1dad783ffaead95d43da",
-    "src/collection-waves.js?v=70": "3912f1227d1b05a19e789ade045f6f6b14314059986f99e7350207d39a1e0549",
+    "src/collection-waves.js?v=70": "c460e3556e1a817600c0f9dd5f55214491a91449e2e3a2d71765d4e78d43bc5c",
     "src/data-medical-tv.js?v=1": "c1c90714ef027c113ba468fffe801f892d2a2a9b70ad95075e2624726ba3271d",
     "src/data-holidays-extra.js?v=69": "98898096986cfd6e70eec9618f926a78a924413bb01073dada00cb9872b9d098",
     "src/data-trick-or-treat.js?v=2": "aa2388a4623f5318dc5d09d2e944c8b2406fb14cf693b186eb84f9d6cd88f3a7",
@@ -1119,7 +1119,7 @@
     "src/lumi-elements.js?v=3": "1573bf1eaf09742c83f59be03877d66fbc7af5d3505673199d8f847ba63fffc6",
     "src/data-puffles.js?v=1": "2a47270889cbaa002e44fd6d384eeb536c5dfe0afe59303df027362294222d8c",
     "src/data-puffle-collection.js?v=1": "2e19492ec80fee1407944d0dd19954b525f537abc5c5d0a1b4957b3fddcb7495",
-    "src/data-sprite-puffle-family.js?v=14": "3b2d8b24311006f1a77acb8056034e4e08341d76f056f1a5da7aec067739e4de",
+    "src/data-sprite-puffle-family.js?v=14": "1919aa3c9b59cb044391a5e724d3a42ce4b17c86fc9c244fb41db11e23037f18",
     "src/data-puffle-new-wave.js?v=4": "c29eca7461c479f6e7374dd178714cc79feb14d2ac04b994aefd231a410a7635",
     "src/data-vault-wave.js?v=3": "1fa522d7a292a3ff9a528dbab88624afc31720088f9e1e37e59ffeccdf5a402a",
     "src/puffle-style-art.js?v=4": "f272131a25e8f7f32134ba73715c8bc8dadf3b802ab464a17325824075eb5250",

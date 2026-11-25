@@ -1083,7 +1083,7 @@ const SPRITE_PUFFLE_FAMILY = [
      assigned here, because the mode does not publish per-sprite rarities. */
   {
     key: 'sp_puggie', element: 'sp_puggie', name: 'Puggie', short: 'Puggie', icon: '🐶',
-    tier: 'uncommon', rarity: 'uncommon', rarityLabel: 'Uncommon', stars: 2, color: '#4C8DFF',
+    tier: 'uncommon', rarity: 'uncommon', rarityLabel: 'Uncommon', stars: 2, color: '#46C46E',
     puffleElement: 'Earth', habitatLabel: 'Snuffle Yard', habitats: ['grove', 'savanna'],
     likes: 'Crunch Crisps', favoriteToy: 'Acorn Drum', favoriteGame: 'Pebble Stack', price: 95, titan: 'Snortguard Sovereign',
     style: { primary: '#E8C9A0', secondary: '#FBF0DC', belly: '#FFFBF2', ear: '#F0D9B8', iris: '#4A382C', eyeShadow: '#3B2F2A', leaf: '#B98F62', leafGlow: '#F6E3C6', pads: '#F3C7C2' },
@@ -1146,7 +1146,7 @@ const SPRITE_PUFFLE_FAMILY = [
   },
   {
     key: 'sp_chicko', element: 'sp_chicko', name: 'Chicko', short: 'Chicko', icon: '🐤',
-    tier: 'uncommon', rarity: 'uncommon', rarityLabel: 'Uncommon', stars: 2, color: '#4C8DFF',
+    tier: 'uncommon', rarity: 'uncommon', rarityLabel: 'Uncommon', stars: 2, color: '#46C46E',
     puffleElement: 'Light', habitatLabel: 'Hatch Yard', habitats: ['grove', 'sugar'],
     likes: 'Sun Nectar', favoriteToy: 'Balloon Bud', favoriteGame: 'Bell Chase', price: 100, titan: 'Hatch Yard Sovereign',
     style: { primary: '#FFD93D', secondary: '#FFF3B0', belly: '#FFFCEB', ear: '#FFE066', iris: '#FF9F1C', eyeShadow: '#8A5A00', leaf: '#FFB347', leafGlow: '#FFE8BE', pads: '#FFD9A8' },
@@ -1167,7 +1167,7 @@ const SPRITE_PUFFLE_FAMILY = [
   },
   {
     key: 'sp_burnie', element: 'sp_burnie', name: 'Burnie', short: 'Burnie', icon: '🔥',
-    tier: 'epic', rarity: 'epic', rarityLabel: 'Epic', stars: 4, color: '#4C8DFF',
+    tier: 'epic', rarity: 'epic', rarityLabel: 'Epic', stars: 4, color: '#A46BFF',
     puffleElement: 'Fire', habitatLabel: 'Ember Depot', habitats: ['ember', 'aurora'],
     likes: 'Lava Cookie', favoriteToy: 'Spark Wand', favoriteGame: 'Spin-and-Flop', price: 150, titan: 'Ember Depot Sovereign',
     style: { primary: '#FF6B35', secondary: '#FFC98A', belly: '#FFF1DC', ear: '#FF8A4C', iris: '#5B1400', eyeShadow: '#7A2E1A', leaf: '#FFB347', leafGlow: '#FFD9A8', pads: '#FFC2A8' },
@@ -1188,7 +1188,7 @@ const SPRITE_PUFFLE_FAMILY = [
   },
   {
     key: 'sp_bell', element: 'sp_bell', name: 'Bell', short: 'Bell', icon: '🔔',
-    tier: 'epic', rarity: 'epic', rarityLabel: 'Epic', stars: 4, color: '#4C8DFF',
+    tier: 'epic', rarity: 'epic', rarityLabel: 'Epic', stars: 4, color: '#A46BFF',
     puffleElement: 'Light', habitatLabel: 'Chime Court', habitats: ['aurora', 'sugar'],
     likes: 'Honeycomb Cake', favoriteToy: 'Shell Rattle', favoriteGame: 'Hum-Along', price: 155, titan: 'Chime Court Sovereign',
     style: { primary: '#F4C95D', secondary: '#FFF3C9', belly: '#FFFCF0', ear: '#FFE08A', iris: '#7A4B00', eyeShadow: '#6B4A00', leaf: '#D64545', leafGlow: '#FFD1D1', pads: '#FFE0C2' },
@@ -1209,7 +1209,7 @@ const SPRITE_PUFFLE_FAMILY = [
   },
   {
     key: 'sp_kitsu', element: 'sp_kitsu', name: 'Kitsu', short: 'Kitsu', icon: '🦊',
-    tier: 'legendary', rarity: 'legendary', rarityLabel: 'Legendary', stars: 5, color: '#4C8DFF',
+    tier: 'legendary', rarity: 'legendary', rarityLabel: 'Legendary', stars: 5, color: '#FFC94D',
     puffleElement: 'Shadow', habitatLabel: 'Nine-Tail Glade', habitats: ['grove', 'night'],
     likes: 'Star Pop', favoriteToy: 'Wind Kite', favoriteGame: 'Hide-and-Puff', price: 190, titan: 'Nine-Tail Glade Sovereign',
     style: { primary: '#FFF3E0', secondary: '#FFD9B8', belly: '#FFFDF6', ear: '#FFE3C6', iris: '#2E9E8F', eyeShadow: '#8A3B1A', leaf: '#FF8A3D', leafGlow: '#FFD9C2', pads: '#FFE0D2' },
@@ -1230,7 +1230,7 @@ const SPRITE_PUFFLE_FAMILY = [
   },
   {
     key: 'sp_toily', element: 'sp_toily', name: 'Toily', short: 'Toily', icon: '🚽',
-    tier: 'legendary', rarity: 'legendary', rarityLabel: 'Legendary', stars: 5, color: '#4C8DFF',
+    tier: 'legendary', rarity: 'legendary', rarityLabel: 'Legendary', stars: 5, color: '#FFC94D',
     puffleElement: 'Water', habitatLabel: 'Porcelain Nook', habitats: ['tide', 'crystal'],
     likes: 'Coconut Water', favoriteToy: 'Pond Frisbee', favoriteGame: 'Puddle Hop', price: 195, titan: 'Porcelain Nook Sovereign',
     style: { primary: '#EAF6FF', secondary: '#FFFFFF', belly: '#FFFFFF', ear: '#D6ECFA', iris: '#4FA3D9', eyeShadow: '#2C5F84', leaf: '#9CC9E8', leafGlow: '#F2FAFF', pads: '#D9E9F4' },
@@ -1251,7 +1251,7 @@ const SPRITE_PUFFLE_FAMILY = [
   },
   {
     key: 'sp_token', element: 'sp_token', name: 'Token', short: 'Token', icon: '🪙',
-    tier: 'mythic', rarity: 'mythic', rarityLabel: 'Mythic', stars: 6, color: '#4C8DFF',
+    tier: 'mythic', rarity: 'mythic', rarityLabel: 'Mythic', stars: 6, color: '#FF6FA8',
     puffleElement: 'Crystal', habitatLabel: 'Arcade Vault', habitats: ['night', 'starlit'],
     likes: 'Cloud Cupcake', favoriteToy: 'Plush Star', favoriteGame: 'Star Counting', price: 235, titan: 'Arcade Vault Sovereign',
     style: { primary: '#FFC94D', secondary: '#FFE9A8', belly: '#FFFCF0', ear: '#FFDD7A', iris: '#2E9E8F', eyeShadow: '#7A4B00', leaf: '#4FC3D9', leafGlow: '#CFF3FA', pads: '#FFE0BB' },
@@ -3044,15 +3044,9 @@ const SPRITE_PUFFLE_FAMILY_MOTIFS = {
   sp_lilflacko: 'flame',
   sp_plundarrgh: 'gear',
   sp_sweetdreams: 'halo',
-  sp_puggie: 'pebble',
-  sp_llamito: 'leaf',
-  sp_jelly: 'drop',
-  sp_chicko: 'sun',
-  sp_burnie: 'flame',
-  sp_bell: 'crown',
-  sp_kitsu: 'wisp',
-  sp_toily: 'drop',
-  sp_token: 'crystal',
+  sp_puggie: 'pebble', sp_llamito: 'leaf', sp_jelly: 'drop',
+  sp_chicko: 'sun', sp_burnie: 'flame', sp_bell: 'crown',
+  sp_kitsu: 'wisp', sp_toily: 'drop', sp_token: 'crystal',
   sp_brokensprite: 'pixel',
   sp_brokendefinition: 'gear',
 };

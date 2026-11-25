@@ -40,16 +40,9 @@ registerCollectionWave({ key: 'vault', label: 'Secret Vault', icon: '🔐', grou
    nine island puffles read as one mode's lineup instead of borrowing the
    Meadow, Water, Arcade and Aurora families they visit. */
 registerCollectionWave({
-  key: 'steal-a-sprite',
-  label: 'Steal a Sprite',
-  icon: '👾',
-  group: 'Games',
+  key: 'steal-a-sprite', label: 'Steal a Sprite', icon: '👾', group: 'Games',
   note: 'Puggie, Llamito, Jelly, Chicko, Burnie, Bell, Kitsu, Toily and Token: the nine Sprite Puffles from the island, each with its own tier, dish, toy and game.',
-  count: () => {
-    const families = typeof SPECIES_FAMILY_GROUPS !== 'undefined' ? SPECIES_FAMILY_GROUPS : [];
-    const family = families.find((entry) => entry.id === 'steal-a-sprite');
-    return family ? family.species.length : 0;
-  },
+  count: () => (typeof SPECIES_FAMILY_GROUPS !== 'undefined' ? (SPECIES_FAMILY_GROUPS.find((family) => family.id === 'steal-a-sprite') || { species: [] }).species.length : 0),
 });
 
 function collectionWaves() {
