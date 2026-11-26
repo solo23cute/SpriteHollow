@@ -5,6 +5,7 @@
 # pipeline as a fallback for machines without a Gradle distribution.
 #
 #   bash android/gradle-build.sh [out.apk]
+#   bash android/gradle-build.sh --bundle [out.aab]    # Play upload artefact
 #
 # Version numbers come from android/app/build.gradle.kts, which release.sh
 # bumps alongside src/util.js and the manifest.
@@ -12,10 +13,31 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-OUT="${1:-$ROOT/SpriteHollow-release.apk}"
+# --bundle builds the Play upload artefact through the same staging, trimming,
+# checks and temp-file retry as the APK. The APK is what sideloading and the
+# smoke gate install; the bundle is what Play accepts, and it is signed with the
+# same signingConfig (KEYSTORE / KEYPASS / KS_ALIAS).
+BUNDLE=0
+if [ "${1:-}" = "--bundle" ]; then
+  BUNDLE=1
+  shift
+fi
+if [ "$BUNDLE" = 1 ]; then
+  OUT="${1:-$ROOT/SpriteHollow-release.aab}"
+  TASK=":app:bundleRelease"
+  BUILT_REL="bundle/release/app-release.aab"
+else
+  OUT="${1:-$ROOT/SpriteHollow-release.apk}"
+  TASK=":app:assembleRelease"
+  BUILT_REL="apk/release/app-release.apk"
+fi
 # Keep this in step with releaseApkMaxBytes in app/build.gradle.kts and
 # MAX_RELEASE_APK_BYTES in release.sh.
 MAX_RELEASE_APK_BYTES=167772160
+# Play rejects an install whose download passes 200 MB, and the bundle is what
+# that figure is measured from. The trimmed tree lands near 105 MiB; a bundle
+# that reports anywhere near this cap means the asset merge picked up dev art.
+MAX_RELEASE_BUNDLE_BYTES=209715200
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}}"
 JAVA_HOME="${JAVA_HOME:-/c/Program Files/Android/Android Studio/jbr}"
 export JAVA_HOME
@@ -61,7 +83,7 @@ BUILD_LOG="$HERE/build/gradle-build.log"
 build_once() {
   clear_staged_temps
   set +e
-  "$GRADLE" -p "$HERE" --no-daemon --console=plain :app:assembleRelease 2>&1 | tee "$BUILD_LOG"
+  "$GRADLE" -p "$HERE" --no-daemon --console=plain "$TASK" 2>&1 | tee "$BUILD_LOG"
   local status=${PIPESTATUS[0]}
   set -e
   return $status
@@ -76,7 +98,7 @@ if ! build_once; then
   fi
 fi
 
-BUILT="$HERE/app/build/outputs/apk/release/app-release.apk"
+BUILT="$HERE/app/build/outputs/$BUILT_REL"
 [ -f "$BUILT" ] || { echo "Gradle did not produce $BUILT" >&2; exit 1; }
 
 VERSION_NAME="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' "$HERE/app/build.gradle.kts" | head -1)"
@@ -88,9 +110,59 @@ echo "==> Verifying Gradle output"
 # tracked shipping APK, so a failed trim or size check must leave the previous
 # release in place. Re-check here too because :app:verifyReleaseArtifact can be
 # excluded with -x.
-python "$HERE/verify-apk.py" "$BUILT" "$VERSION_NAME" "$VERSION_CODE" "$MAX_RELEASE_APK_BYTES"
+if [ "$BUNDLE" = 1 ]; then
+  # An .aab keeps its manifest as protobuf, so verify-apk.py cannot read it. What
+  # a bundle can be graded on is that it carries a signed base module, names the
+  # version being released, and packages exactly the staged web tree: the asset
+  # merge caches its own copy, and a stale one silently ships the untrimmed dev
+  # art (223 MiB instead of 105) that the APK never carries.
+  python - "$BUILT" "$VERSION_NAME" "$VERSION_CODE" "$MAX_RELEASE_BUNDLE_BYTES" "$HERE/assets/www" <<'PY'
+import os
+import pathlib
+import re
+import sys
+import zipfile
+
+path, version_name, version_code, limit, staged = sys.argv[1:6]
+limit = int(limit)
+prefix = 'base/assets/www/'
+staged_root = pathlib.Path(staged)
+staged_files = {f.relative_to(staged_root).as_posix()
+                for f in staged_root.rglob('*') if f.is_file()}
+
+with zipfile.ZipFile(path) as bundle:
+    names = bundle.namelist()
+    if 'base/manifest/AndroidManifest.xml' not in names:
+        raise SystemExit('bundle has no base/manifest/AndroidManifest.xml')
+    if version_name.encode('utf-8') not in bundle.read('base/manifest/AndroidManifest.xml'):
+        raise SystemExit('bundle manifest does not name version %s' % version_name)
+    signed = [name for name in names if re.match(r'META-INF/[^/]+\.(RSA|EC|DSA)$', name)]
+    if not signed:
+        raise SystemExit('bundle is not signed')
+    if prefix + 'index.html' not in names:
+        raise SystemExit('bundle has no web shell (%sindex.html)' % prefix)
+    packed = {name[len(prefix):] for name in names if name.startswith(prefix)}
+    extra = sorted(packed - staged_files)
+    missing = sorted(staged_files - packed)
+    if extra:
+        raise SystemExit('bundle packages %d file(s) the staged tree does not hold, so the asset merge is stale: %s'
+                         % (len(extra), ', '.join(extra[:3])))
+    if missing:
+        raise SystemExit('bundle is missing %d staged file(s): %s'
+                         % (len(missing), ', '.join(missing[:3])))
+
+size = os.path.getsize(path)
+if size > limit:
+    raise SystemExit('bundle is %.1f MiB; Play measures the download against %.0f MiB'
+                     % (size / 1048576, limit / 1048576))
+print('Bundle OK: versionName %s / versionCode %s, signed by %s, %d staged files, %.1f MiB'
+      % (version_name, version_code, ', '.join(signed), len(staged_files), size / 1048576))
+PY
+else
+  python "$HERE/verify-apk.py" "$BUILT" "$VERSION_NAME" "$VERSION_CODE" "$MAX_RELEASE_APK_BYTES"
+fi
 
 cp -f "$BUILT" "$OUT"
 
 echo ""
-echo "APK ready: $OUT"
+if [ "$BUNDLE" = 1 ]; then echo "Bundle ready: $OUT"; else echo "APK ready: $OUT"; fi

@@ -104,7 +104,95 @@ const ABILITY_TABLE = {
   tide_belly: { name: 'Tide Belly', icon: '🐚', blurb: 'A shell belly that holds food longer.', aura: 'wingGlow', mods: { hungerMod: 0.89 } },
   wind_fluff: { name: 'Wind Fluff', icon: '🌬️', blurb: 'Fluff that cushions every nap.', aura: 'trailEffect', mods: { energyMod: 0.89 } },
   warm_paw: { name: 'Warm Paw', icon: '🐾', blurb: 'Warm paws that bond 7% faster.', aura: 'fireAura', mods: { bondMod: 1.07 } },
+
+  /* The honey, smoked honey and marshmallow order: a helper set that pays the
+     keeper, and a shadow set with its own shadowAura that nothing else carries. */
+  honey_drizzle: { name: 'Honey Drizzle', icon: '🍯', blurb: 'Check-ins pay 5 extra coins and joy fades 12% slower.', aura: 'sparkles', mods: { joyMod: 0.88 }, effect: { checkinCoins: 5 } },
+  helper_hive: { name: 'Hive Ledger', icon: '📒', blurb: 'Completed tasks pay 6 extra coins and gifts arrive 18% sooner.', aura: 'sparkles', effect: { taskCoins: 6, giftSpeed: 1.18 } },
+  helper_mallow: { name: 'Mallow Hand', icon: '🧺', blurb: 'Every pet pays 3 coins and builds 15% more bond.', aura: 'sparkles', effect: { petCoins: 3, petBond: 1.15 } },
+  helper_pantry: { name: 'Wax Pantry', icon: '🫙', blurb: 'Food holds longer and completed tasks pay 4 extra coins.', aura: 'fireAura', mods: { hungerMod: 0.9 }, effect: { taskCoins: 4 } },
+  smoke_veil: { name: 'Smoke Veil', icon: '🌫️', blurb: 'Smoked-honey haze: night games pay 5 coins and dust settles slower.', aura: 'shadowAura', mods: { cleanMod: 0.88 }, effect: { nightCoins: 5 } },
+  shadow_melt: { name: 'Shadow Melt', icon: '🫠', blurb: 'Melts into the dark: night games pay 4 and energy fades 15% slower.', aura: 'shadowAura', mods: { energyMod: 0.85 }, effect: { nightCoins: 4 } },
+  umbra_drizzle: { name: 'Umbra Drizzle', icon: '🌑', blurb: 'A dark drizzle that keeps worry away and pays 3 coins per pet.', aura: 'shadowAura', mods: { joyMod: 0.88 }, effect: { petCoins: 3 } },
+  shade_nap: { name: 'Shade Nap', icon: '💤', blurb: 'Sleeps where the light does not reach: hunger and joy fade 10% slower.', aura: 'shadowAura', mods: { hungerMod: 0.9, joyMod: 0.9 } },
+  dusk_drizzle: { name: 'Dusk Drizzle', icon: '🌆', blurb: 'Gifts arrive 20% sooner and night games pay 3 coins.', aura: 'shadowAura', effect: { giftSpeed: 1.2, nightCoins: 3 } },
+  honey_shade: { name: 'Honey Shade', icon: '🍯', blurb: 'Dark honey: night games pay 6 coins and XP gains 10%.', aura: 'shadowAura', mods: { xpMod: 1.1 }, effect: { nightCoins: 6 } },
+  ember_shade: { name: 'Ember Shade', icon: '🔥', blurb: 'A shadow that still smoulders: completed tasks pay 5 coins.', aura: 'shadowAura', effect: { taskCoins: 5 } },
+  mallow_shade: { name: 'Mallow Shade', icon: '🫧', blurb: 'A soft shadow that bonds 12% faster and pays 2 coins per game.', aura: 'shadowAura', mods: { bondMod: 1.12 }, effect: { gameCoins: 2 } },
+  night_syrup: { name: 'Night Syrup', icon: '🖤', blurb: 'Thick dark syrup: XP gains 12% and joy fades 10% slower.', aura: 'shadowAura', mods: { xpMod: 1.12, joyMod: 0.9 } },
+  smoke_puff: { name: 'Smoke Puff', icon: '💨', blurb: 'A puff of smoke keeps the coat clean and tasks paying 3 coins.', aura: 'shadowAura', mods: { cleanMod: 0.9 }, effect: { taskCoins: 3 } },
+  /* Ruffles: forty-one family signatures, one per family, reserved for their
+     own breed rows. `clan` keeps them out of the breed hash plans so shipping a
+     kingdom cannot re-roll an existing species' perks. */
+  ruffle_tiny_heal: { clan: true, name: 'Tiny Heal', icon: '🩹', blurb: 'Mends a scrape with a petal and a hum: bond builds 6% faster.', aura: 'sparkles', mods: { bondMod: 1.06 } },
+  ruffle_pebble_hop: { clan: true, name: 'Speed Hop', icon: '🐇', blurb: 'Crosses a scree slope in three bounds and spends less energy.', aura: 'trailEffect', mods: { energyMod: 0.93 } },
+  ruffle_dew_step: { clan: true, name: 'Dew Step', icon: '💧', blurb: 'Walks on dew without breaking it, so the coat stays clean.', aura: 'sparkles', mods: { cleanMod: 0.92 } },
+  ruffle_sun_warmth: { clan: true, name: 'Sun Warmth', icon: '☀️', blurb: 'Banks daylight: joy fades 7% slower.', aura: 'rainbowAura', mods: { joyMod: 0.93 } },
+  ruffle_seed_toss: { clan: true, name: 'Seed Toss', icon: '🌱', blurb: 'Plants a seed where it lands, and snacks while it works.', aura: 'sparkles', mods: { hungerMod: 0.93 } },
+  ruffle_friendly_aura: { clan: true, name: 'Friendly Aura', icon: '💛', blurb: 'Nobody feels alone within a hop: bond 8% faster.', aura: 'sparkles', mods: { bondMod: 1.08 } },
+  ruffle_crystal_ward: { clan: true, name: 'Crystal Ward', icon: '🛡️', blurb: 'Facets a blow into harmless light and keeps grime off.', aura: 'wingGlow', mods: { cleanMod: 0.9 } },
+  ruffle_lightning_sprint: { clan: true, name: 'Lightning Sprint', icon: '⚡', blurb: 'Outruns its own echo on almost no energy.', aura: 'lightningAura', mods: { energyMod: 0.88 } },
+  ruffle_flame_puff: { clan: true, name: 'Flame Puff', icon: '🔥', blurb: 'A warm breath that keeps the belly full longer.', aura: 'fireAura', mods: { hungerMod: 0.9 } },
+  ruffle_ice_wall: { clan: true, name: 'Ice Wall', icon: '🧱', blurb: 'Raises clear ice that nothing dirty gets past.', aura: 'snowAura', mods: { cleanMod: 0.88 } },
+  ruffle_wave_crash: { clan: true, name: 'Wave Crash', icon: '🌊', blurb: 'Rides a wave into a tackle: 4 extra game coins.', aura: 'trailEffect', mods: { energyMod: 0.9 }, effect: { gameCoins: 4 } },
+  ruffle_thorn_trap: { clan: true, name: 'Thorn Trap', icon: '🌵', blurb: 'Grows a thorn ring and feels very pleased about it.', aura: 'sparkles', mods: { joyMod: 0.9 } },
+  ruffle_teleport_hop: { clan: true, name: 'Teleport Hop', icon: '✨', blurb: 'Skips the space between heartbeats: night games pay 4.', aura: 'trailEffect', mods: { energyMod: 0.87 }, effect: { nightCoins: 4 } },
+  ruffle_lunar_blessing: { clan: true, name: 'Lunar Blessing', icon: '🌙', blurb: 'A moonlit ward: joy fades slower and night pays 5.', aura: 'wingGlow', mods: { joyMod: 0.88 }, effect: { nightCoins: 5 } },
+  ruffle_star_barrage: { clan: true, name: 'Star Barrage', icon: '🌠', blurb: 'A fistful of small stars that makes every lesson stick.', aura: 'trailEffect', mods: { xpMod: 1.1 } },
+  ruffle_dream_shield: { clan: true, name: 'Dream Shield', icon: '💤', blurb: 'Wraps a sleeper in a soft wall and rests properly.', aura: 'wingGlow', mods: { energyMod: 0.88 } },
+  ruffle_invisibility: { clan: true, name: 'Invisibility', icon: '👻', blurb: 'Steps out of sight: calm, and 5 coins at night.', aura: 'shadowAura', mods: { joyMod: 0.9 }, effect: { nightCoins: 5 } },
+  ruffle_aurora_beam: { clan: true, name: 'Aurora Beam', icon: '🌈', blurb: 'A ribbon of light that follows its gaze and teaches fast.', aura: 'rainbowAura', mods: { xpMod: 1.1 } },
+  ruffle_portal_creation: { clan: true, name: 'Portal Creation', icon: '🌀', blurb: 'Opens a door that was not there: 6 game coins.', aura: 'shadowAura', mods: { energyMod: 0.84 }, effect: { gameCoins: 6 } },
+  ruffle_weather_control: { clan: true, name: 'Weather Control', icon: '⛈️', blurb: 'Borrows a storm for a minute and learns from it.', aura: 'lightningAura', mods: { xpMod: 1.12 } },
+  ruffle_void_pulse: { clan: true, name: 'Void Pulse', icon: '🌌', blurb: 'A quiet pulse that clears a room and pays 6 at night.', aura: 'shadowAura', mods: { joyMod: 0.88 }, effect: { nightCoins: 6 } },
+  ruffle_ancient_magic: { clan: true, name: 'Ancient Magic', icon: '📜', blurb: 'Reads a rune older than the Hollow: XP 12%, tasks +4.', aura: 'wingGlow', mods: { xpMod: 1.12 }, effect: { taskCoins: 4 } },
+  ruffle_spirit_summon: { clan: true, name: 'Spirit Summon', icon: '🍃', blurb: 'A leaf-spirit keeps it company, so bond grows 12% faster.', aura: 'sparkles', mods: { bondMod: 1.12 } },
+  ruffle_freeze_time: { clan: true, name: 'Freeze Time', icon: '⏳', blurb: 'Holds a heartbeat still and saves the effort for later.', aura: 'snowAura', mods: { energyMod: 0.86 } },
+  ruffle_supernova_burst: { clan: true, name: 'Supernova Burst', icon: '💥', blurb: 'A small, careful star goes off: XP 14% and 8 game coins.', aura: 'rainbowAura', mods: { xpMod: 1.14 }, effect: { gameCoins: 8 } },
+  ruffle_earthquake_roar: { clan: true, name: 'Earthquake Roar', icon: '🏔️', blurb: 'A shout the mountain repeats: tasks pay 6.', aura: 'trailEffect', mods: { hungerMod: 0.88 }, effect: { taskCoins: 6 } },
+  ruffle_tsunami_call: { clan: true, name: 'Tsunami Call', icon: '🌊', blurb: 'Asks the sea for one wave: spotless coat, 7 night coins.', aura: 'wingGlow', mods: { cleanMod: 0.84 }, effect: { nightCoins: 7 } },
+  ruffle_meteor_shower: { clan: true, name: 'Meteor Shower', icon: '☄️', blurb: 'Calls down warm stones: XP 12% and 9 game coins.', aura: 'fireAura', mods: { xpMod: 1.12 }, effect: { gameCoins: 9 } },
+  ruffle_solar_eclipse: { clan: true, name: 'Solar Eclipse', icon: '🌗', blurb: 'Turns the day down for a moment: day games pay 10.', aura: 'rainbowAura', mods: { joyMod: 0.82, xpMod: 1.14 }, effect: { dayCoins: 10 } },
+  ruffle_moonfall: { clan: true, name: 'Moonfall', icon: '🌙', blurb: 'Brings a little moon down: restful, and 9 night coins.', aura: 'wingGlow', mods: { energyMod: 0.82, bondMod: 1.12 }, effect: { nightCoins: 9 } },
+  ruffle_gravity_shift: { clan: true, name: 'Gravity Shift', icon: '🪐', blurb: 'Decides which way is down: XP 14% and 10 game coins.', aura: 'shadowAura', mods: { xpMod: 1.14 }, effect: { gameCoins: 10 } },
+  ruffle_create_species: { clan: true, name: 'Create New Species', icon: '🧬', blurb: 'Draws a creature and lets it stay: XP 16%, bond 14%, 12 coins.', aura: 'rainbowAura', mods: { xpMod: 1.16, bondMod: 1.14 }, effect: { gameCoins: 12 } },
+  ruffle_shadow_realm: { clan: true, name: 'Shadow Realm Travel', icon: '🚪', blurb: 'Walks the realm behind the walls: 12 night coins.', aura: 'shadowAura', mods: { energyMod: 0.8 }, effect: { nightCoins: 12 } },
+  ruffle_instant_forest: { clan: true, name: 'Instant Forest Growth', icon: '🌳', blurb: 'A forest in a blink: fed, cheerful, and tasks pay 8.', aura: 'sparkles', mods: { hungerMod: 0.84, joyMod: 0.86 }, effect: { taskCoins: 8 } },
+  ruffle_data_corruption: { clan: true, name: 'Data Corruption', icon: '🟥', blurb: 'Makes a rule stutter: XP 10% and 5 game coins.', aura: 'lightningAura', mods: { xpMod: 1.1 }, effect: { gameCoins: 5 } },
+  ruffle_dimensional_tear: { clan: true, name: 'Dimensional Tear', icon: '🕳️', blurb: 'Opens a seam that should not open: 7 night coins.', aura: 'shadowAura', mods: { energyMod: 0.87 }, effect: { nightCoins: 7 } },
+  ruffle_spirit_possession: { clan: true, name: 'Spirit Possession', icon: '👻', blurb: 'Borrows a body for a polite minute: 4 coins per pet.', aura: 'shadowAura', mods: { joyMod: 0.88 }, effect: { petCoins: 4 } },
+  ruffle_craft_boost: { clan: true, name: 'Craft Boost', icon: '🛠️', blurb: 'Makes the next thing better: 5 game coins and tasks +4.', aura: 'sparkles', effect: { gameCoins: 5, taskCoins: 4 } },
+  ruffle_hidden_treasure: { clan: true, name: 'Hidden Treasure', icon: '💰', blurb: 'Knows when a wall is hiding something: 7 game coins.', aura: 'trailEffect', effect: { gameCoins: 7 } },
+  ruffle_shield_dome: { clan: true, name: 'Shield Dome', icon: '🛡️', blurb: 'A dome over everyone behind it, and nothing gets through.', aura: 'wingGlow', mods: { cleanMod: 0.88 } },
+  ruffle_faster_learning: { clan: true, name: 'Faster Learning', icon: '📚', blurb: 'Reads a page in the time it takes to turn it.', aura: 'sparkles', mods: { xpMod: 1.12 } },
+
+  /* Sprite Muffles: nine clan signatures and the first rung of each clan's
+     skill ladder. Every one uses a care key or a coin effect the game already
+     reads, so a Muffle perks exactly like any other species. */
+  star_dash: { clan: true, name: 'Star Dash', icon: '🌠', blurb: 'Dashes along a constellation line: energy fades 12% slower and night games pay 4 coins.', aura: 'trailEffect', mods: { energyMod: 0.88 }, effect: { nightCoins: 4 } },
+  flame_burst: { clan: true, name: 'Flame Burst', icon: '🔥', blurb: 'A burst of clan-fire: completed tasks pay 5 coins and hunger fades 10% slower.', aura: 'fireAura', mods: { hungerMod: 0.9 }, effect: { taskCoins: 5 } },
+  healing_bloom: { clan: true, name: 'Healing Bloom', icon: '🌸', blurb: 'A petal bloom that mends a mood: bond builds 14% faster.', aura: 'sparkles', mods: { bondMod: 1.14 } },
+  prism_shield: { clan: true, name: 'Prism Shield', icon: '💎', blurb: 'A faceted shell keeps grime off and turns light into 4 game coins.', aura: 'wingGlow', mods: { cleanMod: 0.88 }, effect: { gameCoins: 4 } },
+  shadow_slip: { clan: true, name: 'Shadow Slip', icon: '🌑', blurb: 'Slips through a shadow and comes back calm: joy fades 12% slower.', aura: 'shadowAura', mods: { joyMod: 0.88 }, effect: { nightCoins: 5 } },
+  splash_bounce: { clan: true, name: 'Splash Bounce', icon: '💧', blurb: 'Bounces off springwater: energy fades 12% slower and pets pay 3 coins.', aura: 'trailEffect', mods: { energyMod: 0.88 }, effect: { petCoins: 3 } },
+  bolt_rush: { clan: true, name: 'Bolt Rush', icon: '⚡', blurb: 'Runs the front edge of the storm: 6 game coins and XP gains 8%.', aura: 'lightningAura', mods: { xpMod: 1.08 }, effect: { gameCoins: 6 } },
+  aurora_blessing: { clan: true, name: 'Aurora Blessing', icon: '🌈', blurb: 'A ribbon of vale-light: joy fades 12% slower and night games pay 5.', aura: 'rainbowAura', mods: { joyMod: 0.88 }, effect: { nightCoins: 5 } },
+  constellation_map: { clan: true, name: 'Constellation Map', icon: '🗺️', blurb: 'Reads the sky for the way home: XP gains 8%.', aura: 'trailEffect', mods: { xpMod: 1.08 } },
+  ember_lantern: { clan: true, name: 'Ember Lantern', icon: '🏮', blurb: 'Carries a coal light: night games pay 5 coins.', aura: 'fireAura', effect: { nightCoins: 5 } },
+  petal_ward: { clan: true, name: 'Petal Ward', icon: '🌷', blurb: 'Petals soften every landing, so joy fades 8% slower.', aura: 'sparkles', mods: { joyMod: 0.92 } },
+  gem_ledger: { clan: true, name: 'Gem Ledger', icon: '📒', blurb: 'Keeps the hoard’s books: every game pays 4 extra coins.', aura: 'wingGlow', effect: { gameCoins: 4 } },
+  wisp_whisper: { clan: true, name: 'Wisp Whisper', icon: '🫧', blurb: 'The orbiting wisps carry worries away: joy fades 10% slower.', aura: 'shadowAura', mods: { joyMod: 0.9 } },
+  spring_tide: { clan: true, name: 'Spring Tide', icon: '🌊', blurb: 'Rides the spring current: hunger fades 8% slower.', aura: 'trailEffect', mods: { hungerMod: 0.92 } },
+  storm_chase: { clan: true, name: 'Storm Chase', icon: '🌪️', blurb: 'Chases the storm front and learns from it: XP gains 9%.', aura: 'lightningAura', mods: { xpMod: 1.09 } },
+  prism_veil: { clan: true, name: 'Prism Veil', icon: '🌈', blurb: 'A veil of shifting colour: check-ins pay 4 coins and the mood lifts.', aura: 'rainbowAura', mods: { joyMod: 0.92 }, effect: { checkinCoins: 4 } },
+  /* One Kingdom: the Lanternmere puffle house, muffle clan and ruffle kingdom
+     keep one hearth, so each of the three new close families carries a lantern
+     signature of its own rather than borrowing a clan's. */
+  lantern_gleam: { clan: true, name: 'Lantern Gleam', icon: '🏮', blurb: 'Holds the hearth light steady: night games pay 5 coins and joy fades 10% slower.', aura: 'fireAura', effect: { nightCoins: 5, joyMod: 0.9 } },
+  hearthlight: { clan: true, name: 'Hearthlight', icon: '🔥', blurb: 'Banks the hearth for the whole clan: hunger fades 10% slower and tasks pay 4 coins.', aura: 'sparkles', effect: { hungerMod: 0.9, taskCoins: 4 } },
+  lantern_court: { clan: true, name: 'Lantern Court', icon: '🕯️', blurb: 'Opens the court doors at dusk: XP gains 9% and every game pays 3 coins.', aura: 'wingGlow', effect: { xpMod: 1.09, gameCoins: 3 } },
 };
+
 
 const ABILITY_KEYS = Object.keys(ABILITY_TABLE);
 const SPRITE_EFFECT_KEYS = ['sparkles', 'wingGlow', 'trailEffect', 'shadowAura', 'lightningAura', 'snowAura', 'fireAura', 'rainbowAura'];

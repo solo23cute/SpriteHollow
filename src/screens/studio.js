@@ -89,6 +89,8 @@ function frameHighContrastColor(hex, backgrounds) {
 
 let studioSpriteQuery = '';
 let studioTypeFilter = '';
+/* The category the Studio reopens on; Customize until the player picks one. */
+let studioCategory = 'customize';
 
 function openStudioSheet(opts = {}) {
   let targetId = opts.spriteId || state.activeId || grownSprites()[0]?.id || null;
@@ -103,6 +105,14 @@ function openStudioSheet(opts = {}) {
 
   const body = `
     <div data-preview-wrap></div>
+    <div class="studio-cats" role="tablist" aria-label="Settings category">
+      <button type="button" class="studio-cat on" role="tab" aria-selected="true" data-studio-cat="customize">🎨 Customize</button>
+      <button type="button" class="studio-cat" role="tab" aria-selected="false" data-studio-cat="sound">🔊 Sound</button>
+      <button type="button" class="studio-cat" role="tab" aria-selected="false" data-studio-cat="interface">🖥️ Interface</button>
+      <button type="button" class="studio-cat" role="tab" aria-selected="false" data-studio-cat="world">🌍 World</button>
+      <button type="button" class="studio-cat" role="tab" aria-selected="false" data-studio-cat="data">💾 Data</button>
+    </div>
+    <div class="studio-pane" data-studio-pane="customize">
     <div class="card gene-lab-entry">
       <div>
         <b>👗 Seasonal Wardrobe</b>
@@ -260,13 +270,31 @@ function openStudioSheet(opts = {}) {
 
     <button class="btn btn-soft btn-block" data-randomize style="margin-top:10px">${icon('dice')} Surprise me</button>
 
-    <div class="divider" style="margin:20px 0 14px"></div>
-    <div class="section-title" style="margin-top:0"><h2>Your Hollow</h2></div>
-    <div class="row" style="gap:8px">
-      <input id="hollow-name" maxlength="22" value="${esc(state.hollowName)}" placeholder="Name your hollow" style="flex:1;min-width:0;padding:12px 14px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);outline:none;font-size:13px;font-weight:800">
-      <button class="btn btn-sm btn-primary" data-save-name>Save</button>
     </div>
 
+    <div class="studio-pane" data-studio-pane="sound" hidden>
+      <div class="section-title" style="margin-top:0"><h2>Sound</h2><span>effects, voices, music &amp; cues</span></div>
+      <div>
+      <div class="toggle-row"><div><h4>Sound effects</h4><p>Little synths for pets, coins and games.</p></div><button class="switch" data-toggle="sound" aria-label="Toggle sound"></button></div>
+      <div class="toggle-row"><div><h4>Duel status sounds</h4><p>Burn, poison, freeze, shields and cleanses call out during fights. <b data-duel-sound-note>On</b></p></div><span style="display:flex;gap:5px;align-items:center"><button class="btn btn-ghost btn-sm" type="button" data-duel-sound-test>Test</button><button class="switch" data-toggle="duelSounds" aria-label="Toggle duel status sounds"></button></span></div>
+      <div class="toggle-row"><div><h4>Sprite voices</h4><p>Give each sprite its own small voice in chats, pitched by type and personality.</p></div><button class="switch" data-toggle="spriteVoice" aria-label="Toggle sprite voices"></button></div>
+      <div class="toggle-row"><div><h4>Puffle voices</h4><p>The chirps and babbles puffles make when petted, hatched, fed or carried. Off silences the cries and keeps every other sound.</p></div><button class="switch" data-toggle="puffleCries" aria-label="Toggle puffle voices"></button></div>
+      <div class="toggle-row"><div><h4>Music volume</h4><p>The Hollow's slow chord loop. <b data-vol-val="musicVolume">${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}" data-vol="musicVolume" aria-label="Music volume"></div>
+      <div class="toggle-row"><div><h4>Weather volume</h4><p>Rain, wind and snow beds. <b data-vol-val="weatherVolume">${Number.isFinite(state.theme.weatherVolume) ? state.theme.weatherVolume : 45}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.weatherVolume) ? state.theme.weatherVolume : 45}" data-vol="weatherVolume" aria-label="Weather volume"></div>
+      <div class="toggle-row"><div><h4>Summon cue volume</h4><p>Rarity fanfares when a summon lands. <b data-vol-val="summonVolume">${Number.isFinite(state.theme.summonVolume) ? state.theme.summonVolume : 100}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.summonVolume) ? state.theme.summonVolume : 100}" data-vol="summonVolume" aria-label="Summon cue volume"></div>
+      </div>
+
+    <div class="section-title"><h2>Rarity sound cues</h2><span>audition, free</span></div>
+    <p class="tiny muted" style="margin:-2px 2px 8px;line-height:1.5">Every summon tier has its own layered sting. Tap a row for just its opening hit, or ▶ Full to hear the whole arrangement. Nothing is pulled and no coins are spent.</p>
+    <div class="cue-lab" data-cue-lab></div>
+
+    <div class="section-title"><h2>Voice</h2><span>spoken lines</span></div>
+    <div class="style-picker" data-voice-picker></div>
+    <p class="tiny muted" data-voice-note style="margin-top:6px"></p>
+    </div>
+
+    <div class="studio-pane" data-studio-pane="interface" hidden>
+      <div class="section-title" style="margin-top:0"><h2>Interface</h2><span>themes, colours, motion &amp; language</span></div>
     <div class="section-title"><h2>UI theme</h2><span>colours & glow</span></div>
     <div class="theme-grid" data-themes></div>
 
@@ -354,6 +382,31 @@ function openStudioSheet(opts = {}) {
       <button class="btn btn-ghost btn-sm btn-block" type="button" data-ui-compact title="Also turns on automatically on short screens" aria-pressed="false" style="margin-top:7px">Compact layout: off</button>
     </div>
 
+    <div class="section-title"><h2>Motion &amp; effects</h2><span>how much the screen moves</span></div>
+    <div>
+      <div class="toggle-row"><div><h4>Motion</h4><p>Idle bouncing, particles and pops.</p></div><button class="switch" data-toggle="motion" aria-label="Toggle motion"></button></div>
+      <div class="toggle-row"><div><h4>Haptics</h4><p>Gentle vibration on touch, where supported.</p></div><button class="switch" data-toggle="haptics" aria-label="Toggle haptics"></button></div>
+      <div class="toggle-row"><div><h4>Fur rim</h4><p>The soft, rounded fur edge on every sprite. Off is flattest and cheapest to paint.</p></div><span style="display:flex;gap:4px;flex:0 0 auto"><button class="chip" data-fluff="off">Off</button><button class="chip" data-fluff="soft">Soft</button><button class="chip" data-fluff="strong">Strong</button></span></div>
+      <div class="toggle-row"><div><h4>Element effects</h4><p>The fire, vine, bubble and spark particles that float around elemental sprites.</p></div><span style="display:flex;gap:4px;flex:0 0 auto"><button class="chip" data-fx-level="off">Off</button><button class="chip" data-fx-level="soft">Soft</button><button class="chip" data-fx-level="full">Full</button></span></div>
+      <div class="toggle-row"><div><h4>Idle motion</h4><p>Calm stops the sprite bob, the floating motes and the drifting particles. Everything else keeps working.</p></div><span style="display:flex;gap:4px;flex:0 0 auto"><button class="chip" data-motion="full">Full</button><button class="chip" data-motion="calm">Calm</button></span></div>
+    </div>
+
+    <div class="section-title"><h2>Accessibility</h2><span>hearing support</span></div>
+    <div class="toggle-row"><div><h4>${t('settings.captions')}</h4><p>${t('settings.captionsNote')}</p></div><button class="switch" data-toggle="captions" aria-label="Toggle closed captions"></button></div>
+
+    <div class="section-title"><h2>${t('settings.language')}</h2><span>app, captions &amp; tour</span></div>
+    <div class="style-picker" data-language-picker></div>
+    <p class="tiny muted" data-language-note style="margin-top:6px"></p>
+    </div>
+
+    <div class="studio-pane" data-studio-pane="world" hidden>
+      <div class="section-title" style="margin-top:0"><h2>World</h2><span>habitats, seasons &amp; gameplay</span></div>
+    <div class="section-title" style="margin-top:0"><h2>Your Hollow</h2></div>
+    <div class="row" style="gap:8px">
+      <input id="hollow-name" maxlength="22" value="${esc(state.hollowName)}" placeholder="Name your hollow" style="flex:1;min-width:0;padding:12px 14px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);outline:none;font-size:13px;font-weight:800">
+      <button class="btn btn-sm btn-primary" data-save-name>Save</button>
+    </div>
+
     <div class="section-title"><h2>Core habitats</h2><span>starter &amp; gift scenes</span></div>
     <div class="scene-grid" data-scenes></div>
     <div class="section-title"><h2>Biomes &amp; habitats</h2><span>18 type biomes + 8 biome habitats · +50% XP for matches</span></div>
@@ -387,46 +440,23 @@ function openStudioSheet(opts = {}) {
     <div class="style-picker" data-climates></div>
     <p class="tiny muted" data-world-note style="margin-top:8px"></p>
 
-    <div class="section-title"><h2>Game feel</h2></div>
+    <div class="section-title"><h2>Gameplay</h2><span>hatching, reminders &amp; pulls</span></div>
     <div>
-      <div class="toggle-row"><div><h4>Sound effects</h4><p>Little synths for pets, coins and games.</p></div><button class="switch" data-toggle="sound" aria-label="Toggle sound"></button></div>
       <div class="toggle-row"><div><h4>Cold hatching</h4><p>Frozen and lava-frozen eggs need a cooling mode (❄️ Chill Stone or 🧊 Frost Chill). Turn this off to let any incubator warm them.</p></div><button class="switch" data-toggle="coldHatch" aria-label="Toggle cold hatching"></button></div>
-      <div class="toggle-row"><div><h4>Duel status sounds</h4><p>Burn, poison, freeze, shields and cleanses call out during fights. <b data-duel-sound-note>On</b></p></div><span style="display:flex;gap:5px;align-items:center"><button class="btn btn-ghost btn-sm" type="button" data-duel-sound-test>Test</button><button class="switch" data-toggle="duelSounds" aria-label="Toggle duel status sounds"></button></span></div>
-      <div class="toggle-row"><div><h4>Sprite voices</h4><p>Give each sprite its own small voice in chats, pitched by type and personality.</p></div><button class="switch" data-toggle="spriteVoice" aria-label="Toggle sprite voices"></button></div>
-      <div class="toggle-row"><div><h4>Music volume</h4><p>The Hollow's slow chord loop. <b data-vol-val="musicVolume">${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.musicVolume) ? state.theme.musicVolume : 65}" data-vol="musicVolume" aria-label="Music volume"></div>
-      <div class="toggle-row"><div><h4>Weather volume</h4><p>Rain, wind and snow beds. <b data-vol-val="weatherVolume">${Number.isFinite(state.theme.weatherVolume) ? state.theme.weatherVolume : 45}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.weatherVolume) ? state.theme.weatherVolume : 45}" data-vol="weatherVolume" aria-label="Weather volume"></div>
-      <div class="toggle-row"><div><h4>Summon cue volume</h4><p>Rarity fanfares when a summon lands. <b data-vol-val="summonVolume">${Number.isFinite(state.theme.summonVolume) ? state.theme.summonVolume : 100}%</b></p></div><input class="vol-slider" type="range" min="0" max="100" step="5" value="${Number.isFinite(state.theme.summonVolume) ? state.theme.summonVolume : 100}" data-vol="summonVolume" aria-label="Summon cue volume"></div>
       <div class="toggle-row"><div><h4>System reminders</h4><p>Care and check-in nudges while the app is closed.</p></div><button class="switch" data-toggle="reminders" aria-label="Toggle system reminders"></button></div>
       <div class="style-picker" data-reminder-delay style="margin-top:8px"></div>
       <p class="tiny muted" data-reminder-note style="margin-top:6px"></p>
       <div class="reminder-preview" data-reminder-preview></div>
       <button class="btn btn-soft btn-block" data-reminder-preview-btn style="margin-top:8px">🔔 Preview reminder</button>
       <button class="btn btn-ghost btn-block" data-reminder-test style="margin-top:6px">⏱️ Test in 1 minute</button>
-      <div class="toggle-row"><div><h4>Motion</h4><p>Idle bouncing, particles and pops.</p></div><button class="switch" data-toggle="motion" aria-label="Toggle motion"></button></div>
-      <div class="toggle-row"><div><h4>Haptics</h4><p>Gentle vibration on touch, where supported.</p></div><button class="switch" data-toggle="haptics" aria-label="Toggle haptics"></button></div>
-      <div class="toggle-row"><div><h4>Fur rim</h4><p>The soft, rounded fur edge on every sprite. Off is flattest and cheapest to paint.</p></div><span style="display:flex;gap:4px;flex:0 0 auto"><button class="chip" data-fluff="off">Off</button><button class="chip" data-fluff="soft">Soft</button><button class="chip" data-fluff="strong">Strong</button></span></div>
-      <div class="toggle-row"><div><h4>Element effects</h4><p>The fire, vine, bubble and spark particles that float around elemental sprites.</p></div><span style="display:flex;gap:4px;flex:0 0 auto"><button class="chip" data-fx-level="off">Off</button><button class="chip" data-fx-level="soft">Soft</button><button class="chip" data-fx-level="full">Full</button></span></div>
-      <div class="toggle-row"><div><h4>Idle motion</h4><p>Calm stops the sprite bob, the floating motes and the drifting particles. Everything else keeps working.</p></div><span style="display:flex;gap:4px;flex:0 0 auto"><button class="chip" data-motion="full">Full</button><button class="chip" data-motion="calm">Calm</button></span></div>
     </div>
 
     <div class="section-title"><h2>Summon results</h2><span>how a big pull lands</span></div>
     <div class="toggle-row"><div><h4>Tap-to-reveal big pulls</h4><p>25×, 50× and 100× pulls on phones start face down, so each card is turned over with a tap or the Reveal all button.</p></div><button class="switch" data-toggle="summonCovers" aria-label="Toggle tap-to-reveal covers"></button></div>
-    <div class="section-title"><h2>Rarity sound cues</h2><span>audition, free</span></div>
-    <p class="tiny muted" style="margin:-2px 2px 8px;line-height:1.5">Every summon tier has its own layered sting. Tap a row for just its opening hit, or ▶ Full to hear the whole arrangement. Nothing is pulled and no coins are spent.</p>
-    <div class="cue-lab" data-cue-lab></div>
+    </div>
 
-    <div class="section-title"><h2>Voice</h2><span>spoken lines</span></div>
-    <div class="style-picker" data-voice-picker></div>
-    <p class="tiny muted" data-voice-note style="margin-top:6px"></p>
-
-    <div class="section-title"><h2>${t('settings.language')}</h2><span>app, captions &amp; tour</span></div>
-    <div class="style-picker" data-language-picker></div>
-    <p class="tiny muted" data-language-note style="margin-top:6px"></p>
-
-    <div class="section-title"><h2>Accessibility</h2><span>hearing support</span></div>
-    <div class="toggle-row"><div><h4>${t('settings.captions')}</h4><p>${t('settings.captionsNote')}</p></div><button class="switch" data-toggle="captions" aria-label="Toggle closed captions"></button></div>
-
-    <div class="divider" style="margin:18px 0"></div>
+    <div class="studio-pane" data-studio-pane="data" hidden>
+      <div class="section-title" style="margin-top:0"><h2>Data</h2><span>saves, tour &amp; this device</span></div>
     <button class="btn btn-soft btn-block" data-tour-replay style="margin-bottom:10px">🧭 ${tourResume.resume ? `${t('tour.resume')} · ${tourResume.step + 1}/${tourResume.total}` : t('tour.replay')}</button>
     <button class="btn btn-ghost btn-block" data-tour-handbook style="margin-bottom:10px">📖 ${t('tour.handbook')}</button>
     ${tourResume.resume ? `<button class="btn btn-ghost btn-block" data-tour-restart style="margin-bottom:10px">↺ ${t('tour.restart')}</button>` : ''}
@@ -440,15 +470,34 @@ function openStudioSheet(opts = {}) {
     <p class="tiny muted" style="text-align:center;margin-top:8px">This sends every sprite, egg and streak back to the start. Your coins stay with you.</p>
     <p class="tiny muted" style="text-align:center;margin-top:6px">Want to keep this Hollow and begin a fresh one beside it? Use 🗂️ Hollow slots above to start a new Hollow in its own slot.</p>
     <p class="tiny muted" style="text-align:center;margin-top:16px">Sprite Hollow v${APP_VERSION} · offline save on this device</p>
+    </div>
   `;
 
   const { overlay, close } = openSheet({
     key: 'studio',
     title: 'Studio',
-    sub: 'Paint a sprite, change the mood of the whole game, name your little world.',
+    sub: 'Sprite, sound, interface, world and saves — one category at a time.',
     onClose: () => { if (typeof Sfx !== 'undefined' && typeof Sfx.stopSummonCue === 'function') Sfx.stopSummonCue(); },
     body,
     onMount: (root, close) => {
+      /* Category strip: every pane keeps its own controls and handlers, the
+         strip only decides which of them is on screen. */
+      const catButtons = [...root.querySelectorAll('[data-studio-cat]')];
+      const panes = [...root.querySelectorAll('[data-studio-pane]')];
+      const showCategory = (cat) => {
+        studioCategory = panes.some((pane) => pane.dataset.studioPane === cat) ? cat : 'customize';
+        catButtons.forEach((btn) => {
+          const on = btn.dataset.studioCat === studioCategory;
+          btn.classList.toggle('on', on);
+          btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        panes.forEach((pane) => { pane.hidden = pane.dataset.studioPane !== studioCategory; });
+        const scroller = root.querySelector('.sheet-body');
+        if (scroller) scroller.scrollTop = 0;
+      };
+      catButtons.forEach((btn) => btn.addEventListener('click', () => showCategory(btn.dataset.studioCat)));
+      showCategory(studioCategory);
+
       const getTarget = () => (targetId ? findSprite(targetId) : activeSprite());
       /* Cue lab: audition every rarity sting without pulling. The buttons own
          the same engine the results screen uses, including the clean release. */

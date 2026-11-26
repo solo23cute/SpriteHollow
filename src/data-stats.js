@@ -149,10 +149,20 @@ window.puffleBattleProfile = function puffleBattleProfile(target) {
 
 window.puffleTypeMultiplier = function puffleTypeMultiplier(attackerFamily, defenderFamily) {
   const table = window.PUFFLE_MATCHUPS;
-  if (!table || !attackerFamily || !defenderFamily || attackerFamily === defenderFamily) return 1;
-  if (table[attackerFamily] && table[attackerFamily].strong.includes(defenderFamily)) return 1.5;
-  if (table[defenderFamily] && table[defenderFamily].strong.includes(attackerFamily)) return 0.7;
-  return 1;
+  if (!table) return 1;
+  const list = (value) => (Array.isArray(value) ? value.filter(Boolean) : (value ? [value] : []));
+  const attackers = list(attackerFamily);
+  const defenders = list(defenderFamily);
+  if (!attackers.length || !defenders.length) return 1;
+  let resisted = false;
+  for (const attack of attackers) {
+    for (const defend of defenders) {
+      if (attack === defend) continue;
+      if (table[attack] && table[attack].strong.includes(defend)) return 1.5;
+      if (table[defend] && table[defend].strong.includes(attack)) resisted = true;
+    }
+  }
+  return resisted ? 0.7 : 1;
 };
 
 /* A rough pre-fight win chance: how hard you hit them versus how hard they hit

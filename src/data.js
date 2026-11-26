@@ -1427,6 +1427,14 @@ const PALETTES = {
   midnight: { name: 'Midnight', body: '#6d6aa8', light: '#c9c6ff', deep: '#2a2750', accent: '#ff8ad8', belly: '#e6e4ff' },
   sunset: { name: 'Sunset', body: '#ff8fa3', light: '#ffd6c9', deep: '#8f3b4e', accent: '#ffd166', belly: '#ffe9e2' },
   mono: { name: 'Bonewhite', body: '#e8e6f0', light: '#ffffff', deep: '#5a5668', accent: '#b8b4c8', belly: '#faf9ff' },
+  golden: { name: 'Golden', body: '#ffd166', light: '#fff3c4', deep: '#8a5a00', accent: '#ffb86b', belly: '#fff7dc' },
+  silver: { name: 'Silver', body: '#d8dbe4', light: '#ffffff', deep: '#6a7080', accent: '#bde8ff', belly: '#f7f8fb' },
+  twintails: { name: 'Twin Tails', body: '#f2b8d8', light: '#fff0f8', deep: '#8a4a6a', accent: '#8be9ff', belly: '#fff7fb' },
+  rainbowaura: { name: 'Rainbow Aura', body: '#ffb3d1', light: '#c8ffe6', deep: '#5b3b8a', accent: '#8be9ff', belly: '#fff0ff' },
+  crystalwings: { name: 'Crystal Wings', body: '#c9f0ff', light: '#ffffff', deep: '#4a7a9a', accent: '#b69cff', belly: '#f0fbff' },
+  shadowborn: { name: 'Shadowborn', body: '#3a3350', light: '#8a7fb8', deep: '#14101f', accent: '#7affd8', belly: '#4a4266' },
+  prismatic: { name: 'Prismatic', body: '#8bffd8', light: '#ffd6f2', deep: '#4a3b8a', accent: '#ffe066', belly: '#e8fff8' },
+  hollowborn: { name: 'Hollowborn', body: '#2a1a3e', light: '#9a7fff', deep: '#0d0616', accent: '#7a4dff', belly: '#3a2a52' },
   prism: { name: 'Prism', body: '#c9a6ff', light: '#e9ddff', deep: '#5b3b8a', accent: '#7affd8', belly: '#f6efff' },
   peach: { name: 'Peach Fizz', body: '#ffb38a', light: '#ffe3d1', deep: '#8a4a32', accent: '#ffd166', belly: '#fff0e8' },
   ocean: { name: 'Ocean', body: '#4fa8c9', light: '#c9f0ff', deep: '#1c4e63', accent: '#7affd8', belly: '#e6faff' },
@@ -1883,6 +1891,16 @@ const MUTATIONS = [
   { id: 'midnight', name: 'Midnight', palette: 'midnight', desc: 'Born during the quiet hours.' },
   { id: 'sunset', name: 'Sunset', palette: 'sunset', desc: 'Warm as the last light of day.' },
   { id: 'mono', name: 'Frostbone', palette: 'mono', desc: 'A pale, storybook mutation.' },
+  /* Egg-roll mutations. Their odds live in data-hatch-system.js; these rows
+     give them a palette, so a rare roll paints the sprite as well as naming it. */
+  { id: 'golden', name: 'Golden', palette: 'golden', desc: 'Rare: gilded fur and +10% stats.' },
+  { id: 'silver', name: 'Silver', palette: 'silver', desc: 'Rare: silvered coat and +5% growth speed.' },
+  { id: 'twintails', name: 'Twin Tails', palette: 'twintails', desc: 'Rare: two tails, cosmetic only.' },
+  { id: 'rainbowaura', name: 'Rainbow Aura', palette: 'rainbowaura', desc: 'Very rare: a rainbow aura that shifts as it walks.' },
+  { id: 'crystalwings', name: 'Crystal Wings', palette: 'crystalwings', desc: 'Very rare: wings cut from clear crystal.' },
+  { id: 'shadowborn', name: 'Shadowborn', palette: 'shadowborn', desc: 'Very rare: a shadow coat that drinks the light.' },
+  { id: 'prismatic', name: 'Prismatic', palette: 'prismatic', desc: 'Extremely rare: every colour at once.' },
+  { id: 'hollowborn', name: 'Hollowborn', palette: 'hollowborn', desc: 'Secret: black-violet aura, hidden dialogue, secret evolution.' },
 ];
 
 /* Rare finishes applied on top of any type. Each tints the whole sprite and adds a bonus. */

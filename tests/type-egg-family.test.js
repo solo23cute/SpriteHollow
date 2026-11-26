@@ -340,18 +340,29 @@ async function runTypeEggFamilyTest() {
     await waitFor(() => totalFiltered() === TYPE_EGG_SPECIES.length, 'family-label search cleanup');
 
     const familyToggle = await waitFor(() => document.querySelector('[data-type-family-toggle]'), 'family toggle');
+    /* Capture the rising animations at the click and keep the Animation objects.
+       The picker's rise is declared `both`, so a finished animation stays in
+       getAnimations() as 'finished' with the name still set: a list of names
+       captured after the picker appears cannot tell a wait that watched it from
+       one that found it already over. Holding the objects lets the check below
+       require them to be running at the click and at their end once settled. */
+    const risingAt = () => {
+      const node = document.querySelector('[data-type-family-browser]');
+      return node
+        ? node.getAnimations().filter((animation) => !!animation.animationName)
+        : [];
+    };
     familyToggle.click();
+    let riseAtOpen = risingAt();
     const familyBrowser = await waitFor(() => {
       const node = document.querySelector('[data-type-family-browser]');
       return node && !node.hidden ? node : null;
     }, 'family browser');
     await waitFor(() => familyBrowser.querySelectorAll('[data-type-family-option]').length > 0, 'first family window');
-    /* The picker opens with the screen-rise entrance animation still on it. Keep the
-       names it starts with so the settle wait below can be checked against a real
-       animation: if this list is empty the wait passed because nothing ever ran. */
-    const riseAtOpen = familyBrowser.getAnimations()
-      .filter((animation) => !!animation.animationName)
-      .map((animation) => animation.animationName);
+    /* Only if the picker is built lazily and was not in the document at the
+       click: capture now, and let the running check below fail loudly rather
+       than accept a list that was already finished. */
+    if (!riseAtOpen.length) riseAtOpen = risingAt();
     const familyOptions = () => [...familyBrowser.querySelectorAll('[data-type-family-option]')];
     check('the family browser virtualizes its initial window',
       familyOptions().length > 0 && familyOptions().length < TYPE_FAMILY_ROWS.length + 1,
@@ -420,9 +431,32 @@ async function runTypeEggFamilyTest() {
     const riseAfterSettle = familyBrowser.getAnimations()
       .filter((animation) => !!animation.animationName && animation.playState === 'running')
       .map((animation) => animation.animationName);
+    /* A rise caught mid-flight must also have reached its own end, or it was
+       cancelled (a re-render) rather than settled. */
+    const finite = riseAtOpen.filter((animation) => {
+      const timing = animation.effect && animation.effect.getComputedTiming
+        ? animation.effect.getComputedTiming()
+        : null;
+      return !!timing && isFinite(Number(timing.endTime));
+    });
+    const ranToEnd = finite.length > 0 && finite.every((animation) => {
+      const timing = animation.effect.getComputedTiming();
+      return Number(animation.currentTime) >= Number(timing.endTime) - 1;
+    });
+    /* What this can prove: the picker carries a finite, named entrance
+       animation, it reached its own end, and nothing is still running when the
+       panel is measured. Watching it start cannot be proven - a click that
+       triggers a 137-row render can run longer than the 320ms rise, and the
+       capture then finds it already finished (fill: both keeps it listed).
+       Reaching the end is the property that separates that from a missing
+       animation or a frozen clock: under virtual time, or with the rule absent,
+       currentTime never leaves 0 and this fails. */
     check('the picker settles from a real entrance animation, not a missing one',
-      riseAtOpen.length > 0 && riseAfterSettle.length === 0,
-      `${riseAtOpen.join(' ') || 'no animation'} at open  ·  ${riseAfterSettle.join(' ') || 'none'} running after settle`);
+      finite.length > 0 && riseAfterSettle.length === 0 && ranToEnd,
+      `${finite.map((animation) => animation.animationName + ' '
+        + Math.round(Number(animation.currentTime || 0)) + '/'
+        + Math.round(Number(animation.effect.getComputedTiming().endTime))).join(' ')
+        || 'no animation'} after settle  ·  ${riseAfterSettle.join(' ') || 'none'} running`);
     const searchGapBefore = listRect.top - searchRect.bottom;
     const screenScroller = document.querySelector('#screen');
     const searchTopBefore = familySearchField.getBoundingClientRect().top;

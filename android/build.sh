@@ -72,7 +72,11 @@ echo "==> Copying web game into assets"
 rm -rf "$HERE/assets/www"
 mkdir -p "$HERE/assets/www"
 cp "$ROOT/index.html" "$ROOT/styles.css" "$ROOT/styles-arcade.css" "$ROOT/styles-hollow-home.css" "$ROOT/manifest.webmanifest" "$ROOT/icon.png" "$HERE/assets/www/"
+# The boot bundles already contain every module minified; staging the raw
+# sources as well put ~1.7 MiB of duplicates in the APK. Keep boot/ and the
+# lumi-hi stub the packaging step rewrites, mirroring syncWebAssets.
 cp -R "$ROOT/src" "$HERE/assets/www/src"
+find "$HERE/assets/www/src" -name '*.js' ! -path '*/src/boot/*' ! -name 'lumi-hi.js' -delete
 # Shipped art and atlas data live in assets/; the WebView can only load files
 # inside www/, so the same folder is copied under it.
 if [ -d "$ROOT/assets" ]; then

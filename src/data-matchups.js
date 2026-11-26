@@ -82,26 +82,68 @@ const PUFFLE_FAMILY_LABELS = {
   classic: 'Classic',
 };
 
+/* Some species declare their own battle typing instead of inheriting it from
+   the element tag, and a species may carry two of them. Every family named
+   here is a chart family, so these puffles get a real battle profile.
+   The honey, smoked honey and marshmallow lines between them cover the
+   whole chart. */
+const PUFFLE_TYPINGS = {
+  sp_honeymallow: ['nature', 'light'],
+  sp_toastmallow: ['fire', 'shadow'],
+  sp_honeycombfluff: ['metal', 'crystal'],
+  sp_amberfluff: ['light', 'cosmic'],
+  sp_cloverhoney: ['nature', 'music'],
+  sp_squishmallow: ['wind', 'spirit'],
+  sp_bouncemallow: ['electric', 'wind'],
+  sp_pillowmallow: ['moon', 'time'],
+  sp_jellymallow: ['water', 'poison'],
+  sp_wobblemallow: ['rainbow', 'mushroom'],
+  sp_honeyicecube: ['ice', 'water'],
+  sp_frozenhoney: ['ice', 'dragon'],
+  sp_ambergleam: ['crystal', 'cosmic'],
+  sp_glaciercomb: ['dragon', 'earth'],
+};
+
 window.PUFFLE_MATCHUPS = PUFFLE_MATCHUPS;
 window.PUFFLE_FAMILY_CLASS = PUFFLE_FAMILY_CLASS;
 
 /* A species can be a chart species rather than a chain root, so fall back to the
    element it was registered with before giving up. */
-window.puffleFamilyOf = function puffleFamilyOf(elementKey) {
+window.puffleFamiliesOf = function puffleFamiliesOf(elementKey) {
+  const declared = PUFFLE_TYPINGS[elementKey];
+  if (declared) return declared.slice();
   const chain = typeof window.PUFFLE_EVOLUTION_CHAINS === 'object' && window.PUFFLE_EVOLUTION_CHAINS
     ? window.PUFFLE_EVOLUTION_CHAINS[elementKey]
     : null;
-  if (chain && chain.family) return chain.family;
+  if (chain && chain.family) return [chain.family];
   const element = typeof ELEMENTS !== 'undefined' ? ELEMENTS[elementKey] : null;
   const tag = element && element.puffleElement ? String(element.puffleElement).toLowerCase() : null;
-  if (!tag) return null;
+  if (!tag) return [];
   const family = tag === 'creator' ? 'secret' : tag;
-  return PUFFLE_ELEMENT_FAMILIES.includes(family) ? family : null;
+  return PUFFLE_ELEMENT_FAMILIES.includes(family) ? [family] : [];
 };
 
+window.puffleFamilyOf = function puffleFamilyOf(elementKey) {
+  const families = window.puffleFamiliesOf(elementKey);
+  return families.length ? families[0] : null;
+};
+
+/* Both types count: a dual-typed puffle beats whatever either half beats, and
+   fears whatever either half fears, without repeating its own families. */
 window.puffleMatchupFor = function puffleMatchupFor(elementKey) {
-  const family = window.puffleFamilyOf(elementKey);
-  return family ? { family, ...(PUFFLE_MATCHUPS[family] || { strong: [], weak: [] }) } : null;
+  const families = window.puffleFamiliesOf(elementKey);
+  if (!families.length) return null;
+  const gather = (half) => {
+    const out = [];
+    families.forEach((family) => {
+      const row = PUFFLE_MATCHUPS[family];
+      (row ? row[half] : []).forEach((other) => {
+        if (!families.includes(other) && !out.includes(other)) out.push(other);
+      });
+    });
+    return out;
+  };
+  return { family: families[0], families, strong: gather('strong'), weak: gather('weak') };
 };
 
 window.puffleClassFor = function puffleClassFor(elementKey) {
@@ -110,6 +152,8 @@ window.puffleClassFor = function puffleClassFor(elementKey) {
 };
 
 const puffleFamilyName = (key) => PUFFLE_FAMILY_LABELS[key] || key;
+window.puffleFamilyName = puffleFamilyName;
+
 
 /* Chips for the Codex: class, what the family beats, and what it fears. */
 window.puffleMatchupHTML = function puffleMatchupHTML(elementKey) {
@@ -121,6 +165,7 @@ window.puffleMatchupHTML = function puffleMatchupHTML(elementKey) {
   return `<div class="card" style="padding:12px;margin-top:10px;text-align:left" data-matchup="${matchup.family}">
     <div class="between" style="margin-bottom:8px"><div class="tiny muted" style="font-weight:800;letter-spacing:.08em">BATTLE PROFILE</div>${cls ? `<span class="chip" title="${esc(cls.note)}">${cls.icon} ${esc(cls.name)}</span>` : ''}</div>
     <div class="row" style="flex-wrap:wrap;gap:5px;justify-content:flex-start">
+      ${(matchup.families || [matchup.family]).map((family) => `<span class="chip" style="border-color:var(--accent);font-weight:800" title="Battle typing">${esc(puffleFamilyName(family))}</span>`).join('')}
       ${strong.length ? `<span class="chip" style="border-color:#46C46E" title="Bonus damage against these families">⚔️ Beats ${esc(strong.join(' · '))}</span>` : '<span class="chip" style="border-color:#46C46E">⚔️ Beats every family</span>'}
       ${weak.length ? `<span class="chip" style="border-color:#FF6B6B" title="Takes bonus damage from these families">🛡️ Fears ${esc(weak.join(' · '))}</span>` : '<span class="chip" style="border-color:#FFD166">🛡️ No weaknesses</span>'}
     </div>

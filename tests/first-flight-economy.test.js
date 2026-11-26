@@ -91,6 +91,22 @@ async function runFirstFlightEconomyTest() {
       third.ok && !third.cooled && state.stats.baths === start.baths + 2,
       `${state.stats.baths} baths`);
 
+    /* A bath is a care action, not only a meter refill: it has to reach the
+       codex's care loop, which is what the detail card reads. */
+    check('a bath lands in the care loop',
+      Array.isArray(sprite.careLog) && sprite.careLog.some((row) => row.key === 'wash')
+        && Number(sprite.careStreak) >= 1
+        && Number.isFinite(sprite.careScore) && Number.isFinite(sprite.careAura)
+        && typeof careStateFor === 'function' && sprite.careState === careStateFor(sprite).key,
+      `${sprite.careLog ? sprite.careLog.length : 0} logged · streak ${sprite.careStreak} · ${sprite.careState}`);
+
+    sprite.lastHairBrush = 0;
+    Actions.brushHair(sprite.id);
+    check('brushing lands in the same care log',
+      Array.isArray(sprite.careLog) && sprite.careLog[0] && sprite.careLog[0].key === 'brush'
+        && sprite.careCounts && sprite.careCounts.brush >= 1,
+      `${sprite.careLog && sprite.careLog[0] ? sprite.careLog[0].key : 'none'} on top · ${sprite.careCounts ? sprite.careCounts.brush : 0} brushes`);
+
     let taps = 2;
     while (sprite.level < 3 && taps < 40) {
       sprite.lastBath = 0;
@@ -106,6 +122,13 @@ async function runFirstFlightEconomyTest() {
     check('the bath cooldown survives save normalization',
       normalized.lastBath === 123456789,
       String(normalized.lastBath));
+    check('the care loop survives save normalization',
+      Array.isArray(normalized.careLog) && normalized.careLog.length === sprite.careLog.length
+        && normalized.careStreak === sprite.careStreak
+        && normalized.careState === sprite.careState
+        && normalized.careAura === sprite.careAura
+        && Object.keys(normalized.careCounts).length >= 2,
+      `${normalized.careLog.length} logged · streak ${normalized.careStreak} · ${normalized.careState} · aura ${normalized.careAura}`);
   } catch (err) {
     check('first flight economy regression completed', false, err && err.message ? err.message : String(err));
   }

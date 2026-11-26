@@ -4707,9 +4707,11 @@ function spriteSVG(sprite, opts = {}) {
   const ultraFluff = sprite.fur === 'ultra' || sprite.fur === 'dream';
   const giantTail = ultraFluff ? ultraTailMarkup(c, sprite.fur === 'dream', id) : '';
   const dreamTrail = sprite.fur === 'dream' ? dreamTrailMarkup(c) : '';
-  const crest = typeof starlitCrestMarkup === 'function' ? starlitCrestMarkup(c) : '';
+  const crest = typeof starlitCrestMarkup === 'function'
+    ? starlitCrestMarkup(c, typeof starlitCrestForSprite === 'function' ? starlitCrestForSprite(sprite) : 'curl')
+    : '';
   const pads = typeof starlitPadsMarkup === 'function' ? starlitPadsMarkup(c) : '';
-  const starlitEyes = typeof starlitEyesMarkup === 'function' ? starlitEyesMarkup(expr, baby, delay, c, eyeStyle) : null;
+  const starlitEyes = typeof starlitEyesMarkup === 'function' ? starlitEyesMarkup(expr, baby, delay, c, eyeStyle, traits.iris) : null;
   const eyesFinal = starlitEyes || eyes;
   /* Iris rings carry the rolled eye colour without redrawing the pupils. */
   const irisRing = `<g fill="none" stroke="${traits.iris}" stroke-width="1.7" opacity=".92"><ellipse cx="47" cy="60" rx="${baby ? 9.4 : 8.4}" ry="${baby ? 11.2 : 10}"/><ellipse cx="73" cy="60" rx="${baby ? 9.4 : 8.4}" ry="${baby ? 11.2 : 10}"/></g>`;
@@ -5129,6 +5131,15 @@ function spriteTraits(sprite) {
     : null;
   const familyEar = familyFace && EAR_STYLES[familyFace.ear] ? familyFace.ear : null;
   const familyEye = familyFace && EYE_STYLES[familyFace.eye] ? familyFace.eye : null;
+  /* A sample with no style of its own still carries its species' iris, so the
+     codex card and the detail sheet show the same eye colour. */
+  const familyVariant = familyFace && !puffleVariant
+    ? ((typeof ELEMENTS !== 'undefined' && ELEMENTS[sprite.element] && ELEMENTS[sprite.element].puffleStyle
+      && typeof window !== 'undefined' && window.LUMI_PUFFLE_VARIANTS)
+      ? window.LUMI_PUFFLE_VARIANTS[ELEMENTS[sprite.element].puffleStyle] : null)
+    : puffleVariant;
+  const familyIris = familyFace && familyVariant && /^#[0-9a-f]{6}$/i.test(String(familyVariant.iris || ''))
+    ? familyVariant.iris : null;
   /* The family eye is a bias, not a lock: two in three keep the signature and
      the rest roll their own, so a family reads as one face without its puffles
      becoming clones. Ears stay the family signature. */
@@ -5149,6 +5160,9 @@ function spriteTraits(sprite) {
   return {
     seed,
     iris: chosenIris
+      /* A family face declares the eye colour its species is drawn with, so the
+         card, the sheet and the iris ring all carry it instead of a fresh roll. */
+      || familyIris
       || (puffleVariant && (puffleVariant.classic || (sprite && (String(sprite.breed || '').startsWith('cp_penguin_') || sprite.breed === 'cp_puffle'))) && puffleVariant.iris)
       || TRAIT_IRISES[seed % TRAIT_IRISES.length],
     eyeStyle: chosenEyes || (keepsFamilyEye ? familyEye : null) || eyes[(seed >>> 3) % eyes.length],

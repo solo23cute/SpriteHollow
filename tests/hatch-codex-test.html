@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Hatch Codex sheet</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      const sprite = {
+        id: 'hatch-codex-1',
+        name: 'Codex Anchor',
+        element: 'normal',
+        breed: 'puff',
+        stage: 'child',
+        level: 30,
+        xp: 0,
+        bond: 40,
+        mutation: 'golden',
+        needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+        hatch: 100,
+        born: now - 500000,
+        personality: 'sunny',
+      };
+
+      runGamePage({
+        label: 'hatch codex sheet',
+        ready: 'typeof App !== "undefined" && typeof openHatchCodex === "function" && !!document.body',
+        requireEmptySave: true,
+        viewport: { width: 900, height: 900 },
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          hollowName: 'Hatch Codex Hollow',
+          coins: 50,
+          sprites: [sprite],
+          activeId: sprite.id,
+          seen: { intro: true, tour: true },
+          lastTick: now,
+        },
+        script: 'hatch-codex.test.js',
+        run: 'runHatchCodexTest',
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,15 +1,23 @@
 /* Offline shell for the hosted Sprite Hollow copy.
    The game is a single-page app that fetches its data as JSON, so the worker
-   keeps the boot shell and whatever the player has already loaded. There is one
-   cache with a fixed name; a marker entry inside it holds the deployed shell's
-   ETag, so a new build replaces the cache and an offline start still finds it.
-   (A cache named after network headers cannot work offline: the worker would
-   compute a new, empty cache name exactly when it has no network.)
+   keeps the boot shell and whatever the player has already loaded.
+
+   The cache is named after the deployed build: sites/build-sites.py writes a
+   hash of the shell it ships into CACHE_VERSION, so a new build fills a cache
+   of its own while the previous one keeps serving, and only an activate removes
+   the old one. The name is baked into this script, which is why an offline start
+   can still open it - a name computed from a network header would be empty
+   exactly when there is no network.
 
    The APK and any file:// run never register this file. */
 
-const CACHE = 'sprite-hollow-shell';
-const MARKER = '/__shell-build__';
+const CACHE_VERSION = 'dev';
+const CACHE_PREFIX = 'sprite-hollow-shell-';
+const CACHE = CACHE_PREFIX + CACHE_VERSION;
+/* Install fetches carry the build, so a freshly deployed shell never arrives
+   from an edge copy of the bare URL, which can trail a deploy by its own
+   max-age. The entries are stored under the plain path they will be asked for. */
+const SHELL_QUERY = '?sh=' + CACHE_VERSION;
 
 const SHELL = [
   'index.html',
@@ -34,59 +42,23 @@ const SHELL = [
   'freebuff/assets/sprite-hollow/sprite_hollow_config.json',
 ];
 
-/* The hosting edge does not always send an ETag or Last-Modified, so the build
-   stamp is a hash of index.html itself: the boot script's hash lives in that
-   file, which makes it a faithful fingerprint of the deployed shell. */
-function textStamp(text) {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619) >>> 0;
-  }
-  return 'v' + hash.toString(36);
-}
-
-async function shellStamp() {
-  try {
-    const response = await fetch('index.html', { cache: 'no-store' });
-    if (!response || !response.ok) return '';
-    return textStamp(await response.text());
-  } catch (error) {
-    return '';
-  }
-}
-
-async function cachedStamp(cache) {
-  const marker = await cache.match(MARKER);
-  return marker ? marker.text() : '';
-}
-
-/* Rebuild the shell cache when the deployed index.html changed. Every fetch is
-   individual, so one missing optional file cannot fail the whole install. */
-async function refreshShell(stamp) {
-  let cache = await caches.open(CACHE);
-  if ((await cachedStamp(cache)) === stamp) return cache;
-  await caches.delete(CACHE);
-  cache = await caches.open(CACHE);
-  await Promise.allSettled(SHELL.map(async (path) => {
-    const response = await fetch(new Request(path, { cache: 'reload' }));
-    if (response && response.status === 200) await cache.put(path, response);
-  }));
-  /* Without the document there is no offline start, so leave the marker unset
-     and let the next navigation try again instead of caching a broken shell. */
-  if (!(await cache.match('index.html'))) {
-    await caches.delete(CACHE);
-    return null;
-  }
-  await cache.put(MARKER, new Response(stamp || 'unversioned'));
-  return cache;
+/* The network layer has already decoded any compression, but the response still
+   carries the `content-encoding` header. A cached copy is handed back without
+   that second decode, so storing the header would leave the cache holding plain
+   bytes labelled gzip and the boot script would fail to parse. Store a body and
+   the headers that describe it. */
+function storable(response) {
+  const headers = new Headers(response.headers);
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 /* Everything the boot reads through the species index, so a freshly installed
    copy can hatch offline instead of only opening to the title screen. */
 async function precacheData(cache) {
   try {
-    const response = await fetch('assets/sprite_hollow_index.json', { cache: 'reload' });
+    const response = await fetch('assets/sprite_hollow_index.json' + SHELL_QUERY, { cache: 'reload' });
     const index = await response.json();
     const paths = [];
     for (const key of ['species', 'lists']) {
@@ -96,8 +68,8 @@ async function precacheData(cache) {
       if (typeof index[key] === 'string') paths.push(index[key]);
     }
     await Promise.allSettled(paths.slice(0, 80).map(async (path) => {
-      const asset = await fetch(new Request(path, { cache: 'reload' }));
-      if (asset && asset.status === 200) await cache.put(path, asset);
+      const asset = await fetch(new Request(path + SHELL_QUERY, { cache: 'reload' }));
+      if (asset && asset.status === 200) await cache.put(path, storable(asset));
     }));
   } catch (error) {
     /* The index is optional: the shell still opens without it. */
@@ -106,10 +78,23 @@ async function precacheData(cache) {
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
-    const stamp = await shellStamp();
-    if (stamp) {
-      const cache = await refreshShell(stamp);
-      if (cache) await precacheData(cache);
+    try {
+      const cache = await caches.open(CACHE);
+      /* Every install refills from the network. Reusing a cache that merely
+         looks complete once left a bad copy (a stale edge response) pinned to
+         its build, where no later install would correct it. */
+      /* Every shell file is required: a shell missing its CSS or boot script is
+         not an offline start. A failed install drops the half-filled cache so
+         it cannot hold quota, and the previous worker keeps serving its own. */
+      await Promise.all(SHELL.map(async (path) => {
+        const response = await fetch(new Request(path + SHELL_QUERY, { cache: 'reload' }));
+        if (!response || response.status !== 200) throw new Error('shell file unavailable: ' + path);
+        await cache.put(path, storable(response));
+      }));
+      await precacheData(cache);
+    } catch (error) {
+      await caches.delete(CACHE);
+      throw error;
     }
   })());
 });
@@ -122,31 +107,35 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const names = await caches.keys();
-    await Promise.all(names.map((name) => (name === CACHE || !name.startsWith('sprite-hollow-') ? null : caches.delete(name))));
+    /* Only this build's cache stays; an older one is removed after its worker
+       has stopped serving, never while it is still being filled. The bare
+       `sprite-hollow-shell` name is what releases before this one shared, and
+       it holds a full copy of the art, so it goes too. */
+    const stale = (await caches.keys()).filter((name) => name.startsWith('sprite-hollow-') && name !== CACHE);
+    await Promise.all(stale.map((name) => caches.delete(name)));
     await self.clients.claim();
   })());
 });
 
 /* A navigation wakes the app from the cache when the network is gone, so an
-   installed copy still opens to the title screen. */
+   installed copy still opens to the title screen. The request URL is not the
+   stored one - `/`, a deep link or `?utm=` all have to land on index.html.
+   A connection that hangs is treated as gone after eight seconds: a shell from
+   the cache beats a spinner that never resolves. */
+const NAV_TIMEOUT = 8000;
+
 async function navigation(request) {
-  const cache = await caches.open(CACHE);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), NAV_TIMEOUT);
   try {
-    const fresh = await fetch(request);
-    if (fresh && fresh.ok) {
-      const copy = fresh.clone();
-      await cache.put('index.html', copy);
-      const stamp = textStamp(await copy.text());
-      if (stamp && stamp !== (await cachedStamp(cache))) {
-        refreshShell(stamp).catch(() => {});
-      }
-    }
-    return fresh;
+    return await fetch(request, { signal: controller.signal });
   } catch (error) {
-    const cached = (await cache.match('index.html', { ignoreSearch: true })) || (await cache.match(request, { ignoreSearch: true }));
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(request, { ignoreSearch: true }) || await cache.match('index.html');
     if (cached) return cached;
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -158,20 +147,28 @@ async function asset(request) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(request);
   if (cached) {
-    fetch(request).then(async (response) => {
-      if (response && response.status === 200) await cache.put(request, response.clone());
-    }).catch(() => {});
+    /* A `?v=` URL is content-hashed, so a cached copy cannot go stale and a
+       background fetch would only spend the player's data to re-download the
+       same bytes. Everything unhashed still revalidates behind the cache. */
+    if (!new URL(request.url).searchParams.has('v')) {
+      fetch(new Request(request, { cache: 'no-cache' })).then((response) => {
+        if (response && response.status === 200) return cache.put(request, storable(response));
+      }).catch(() => {});
+    }
     return cached;
   }
+  let response;
   try {
-    const response = await fetch(request);
-    if (response && response.status === 200) await cache.put(request, response.clone());
-    return response;
+    response = await fetch(request);
   } catch (error) {
     const loose = await cache.match(request, { ignoreSearch: true });
     if (loose) return loose;
     throw error;
   }
+  /* A cache write is housekeeping: quota or a competing update must never turn
+     a good response into a failed request. */
+  if (response && response.status === 200) cache.put(request, storable(response.clone())).catch(() => {});
+  return response;
 }
 
 self.addEventListener('fetch', (event) => {

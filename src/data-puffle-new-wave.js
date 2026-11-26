@@ -48,3 +48,37 @@ const GOLD_SHELL_BASE_KEYS = [
     if (base) registerVariantSpecies('gold', baseKey, base.name);
   });
 })();
+
+/* The Treasure Hunters season sells the Fortune and Cursed finishes on its base
+   sprites, so its Sprite Puffle versions sell them too. Registered exactly like
+   the gold shells: the variant key is the family then the base key, one word, so
+   fortunesp_halfpeeld and cursedsp_halfpeeld sit beside goldsp_halfpeeld. */
+const SEASON_SHELL_BASE_KEYS = [
+  'sp_halfpeeld',
+  'sp_repete',
+  'sp_barryofish',
+  'sp_chester',
+  'sp_exmarks',
+  'sp_wayfinder',
+  'sp_kelper',
+  'sp_sweetdreams',
+  'sp_lilsquibbly',
+  'sp_lilflacko',
+  'sp_plundarrgh',
+  'sp_transpondersnail',
+  'sp_puggie',
+  'sp_llamito',
+  'sp_jelly',
+  'sp_chicko',
+  'sp_burnie',
+];
+
+(function registerSeasonShells() {
+  if (typeof ELEMENTS === 'undefined' || typeof registerVariantSpecies !== 'function') return;
+  SEASON_SHELL_BASE_KEYS.forEach((baseKey) => {
+    const base = ELEMENTS[baseKey];
+    if (!base) return;
+    registerVariantSpecies('fortune', baseKey, base.name);
+    registerVariantSpecies('cursed', baseKey, base.name);
+  });
+})();

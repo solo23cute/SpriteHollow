@@ -95,6 +95,42 @@ async function runRarityLadderViewsTest() {
       (sheet.querySelector('.rarity-ladder-head')?.textContent || '').includes(`${order.indexOf(expectedTier) + 1} of ${order.length}`),
       sheet.querySelector('.rarity-ladder-head')?.textContent?.trim());
 
+    /* --- The wiki view: the whole ladder in two chapters ----------------- */
+    closeAllOverlays();
+    App.go('codex');
+    const ladderButton = await waitFor(() => document.querySelector('[data-open-rarity-ladder]'), 'codex rarity ladder feature');
+    ladderButton.click();
+    const ladderSheet = await waitFor(() => [...document.querySelectorAll('.overlay')]
+      .reverse().find((box) => box.querySelector('[data-ladder-chapter="beyond"]')), 'rarity ladder wiki view');
+    const ladderRows = [...ladderSheet.querySelectorAll('[data-ladder-rung]')];
+    add('the wiki view prints every rung of the ladder',
+      ladderRows.length === order.length && ladderRows.length === 125,
+      `${ladderRows.length} rungs vs ${order.length}`);
+    add('the wiki rungs follow RARITY_TIER_ORDER and are numbered from one',
+      ladderRows.map((row) => row.dataset.ladderRung).join(' ') === order.join(' ')
+        && ladderRows.every((row, i) => Number(row.dataset.rungNumber) === i + 1),
+      ladderRows.length ? `${ladderRows[0].dataset.rungNumber} → ${ladderRows[ladderRows.length - 1].dataset.rungNumber}` : 'none');
+    const bodyChapter = ladderSheet.querySelector('[data-ladder-chapter="body"]');
+    const tailChapter = ladderSheet.querySelector('[data-ladder-chapter="beyond"]');
+    const bodyRows = [...(bodyChapter?.querySelectorAll('[data-ladder-rung]') || [])];
+    const tailRows = [...(tailChapter?.querySelectorAll('[data-ladder-rung]') || [])];
+    add('the beyond-the-end chapter holds the twenty tail rungs and the origin',
+      tailRows.length === 21 && bodyRows.length === order.length - 21
+        && tailRows[0].dataset.ladderRung === order[order.length - 21]
+        && tailRows[tailRows.length - 1].dataset.ladderRung === 'hollowborn_origin'
+        && /beyond the end/i.test(tailChapter?.textContent || ''),
+      `${bodyRows.length} body · ${tailRows.length} beyond · last ${tailRows[tailRows.length - 1]?.dataset.ladderRung || 'none'}`);
+    add('every wiki rung prints the tables\' own coin bonus and rank',
+      ladderRows.every((row) => Number(row.dataset.rungCoins) === (RARITY_COIN_BONUS[row.dataset.ladderRung] || 0)
+        && Number(row.dataset.rungRank) === Number(RARITY_SPEC[row.dataset.ladderRung].rank)),
+      ladderRows.slice(-2).map((row) => `${row.dataset.ladderRung}:${row.dataset.rungCoins}`).join(' '));
+    add('the origin callout closes the ladder at rung 125',
+      (() => {
+        const callout = ladderSheet.querySelector('[data-ladder-origin="hollowborn_origin"]');
+        return !!callout && callout.textContent.includes('125') && callout.textContent.includes('Hollowborn Origin');
+      })(),
+      ladderSheet.querySelector('[data-ladder-origin]')?.textContent?.trim().replace(/\s+/g, ' ').slice(0, 80));
+
     /* --- One implementation, not three ---------------------------------- */
     const parse = (markup) => new DOMParser().parseFromString(markup, 'text/html').body.firstElementChild;
     add('the roster renders the shared ladder markup',

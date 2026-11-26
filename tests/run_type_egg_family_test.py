@@ -20,5 +20,9 @@ if __name__ == '__main__':
     # the animation clock, so that 320ms entrance animation stays frozen at frame 0
     # and reports itself as running forever — the wait could only pass on the runs
     # where the animation had not started yet.
+    #
+    # 240s, not 180: on the real clock the suite has measured 63–126s depending on
+    # load, and the gate adds enough load to land near the top of that range. The
+    # budget is still well inside the gate's own 600s per-suite cap.
     sys.exit(main('/tests/type-egg-family-test.html', 'type egg filter test',
-                  default_timeout=180, realtime=True))
+                  default_timeout=240, realtime=True))

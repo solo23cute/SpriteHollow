@@ -268,6 +268,22 @@ async function runPuffleComfortsTest() {
       && sheet.includes(comforts.food.name) && sheet.includes(comforts.toy.name), sheet.slice(0, 120));
     add('the detail sheet names the home biome and nook',
       sheet.includes(comforts.biome) && sheet.includes(comforts.nook));
+    /* The care sheet is no longer codex-only: the detail card carries the live
+       state, its aura and the care score the dock moves. */
+    add('the detail sheet shows the live care state and aura',
+      (() => {
+        const card = document.querySelector('.care-now-card');
+        const live = typeof careStateFor === 'function' ? careStateFor(breedSprite) : null;
+        const aura = live && typeof careAuraFor === 'function' ? careAuraFor(live.score) : null;
+        return !!card && !!live && card.dataset.careState === live.key
+          && card.textContent.includes(live.name)
+          && (!aura || card.textContent.includes(aura.name))
+          && /Care score [0-9]+\/100/.test(card.textContent);
+      })(),
+      (() => {
+        const card = document.querySelector('.care-now-card');
+        return card ? `${card.dataset.careState} · ${card.textContent.slice(0, 70).replace(/\s+/g, ' ')}` : 'no care card';
+      })());
     /* The temperament card owns the favourite dish and its feeding line; the
        comforts card must not say the same thing a second time. */
     add('the feeding line appears once on the sheet',

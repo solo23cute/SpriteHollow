@@ -52,6 +52,11 @@ function codexScreen(root) {
         <span class="tf-copy"><b>Finish Lab</b><span>${finishKeys.length + 1} finishes × ${finishLabStyleKeys().length} styles · lazy family matrix</span></span>
         <span class="tf-arrow">›</span>
       </button>
+      <button class="type-feature" data-open-rarity-ladder>
+        <span class="tf-icon">🪜</span>
+        <span class="tf-copy"><b>The rarity ladder</b><span>${typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER.length : 125} rungs · every rank, wild odds and coin bonus, plus Beyond the end</span></span>
+        <span class="tf-arrow">›</span>
+      </button>
       <button class="type-feature secret-feature" data-open-secrets>
         <span class="tf-icon">🔐</span>
         <span class="tf-copy"><b>Secret Vault</b><span>${(state.secretUnlocks || []).length} / ${SECRET_SPECIES.length} found · not sold in the Nest</span></span>
@@ -75,6 +80,16 @@ function codexScreen(root) {
       <button class="type-feature" data-open-constellations>
         <span class="tf-icon">🌌</span>
         <span class="tf-copy"><b>Collection Constellations</b><span>${typeof constellationAtlasSummary === 'function' ? constellationAtlasSummary() : 'Charts, exact routes, and collection progress'}</span></span>
+        <span class="tf-arrow">›</span>
+      </button>
+      <button class="type-feature" data-open-ruffles>
+        <span class="tf-icon">🐾</span>
+        <span class="tf-copy"><b>Ruffle kingdoms</b><span>${typeof RUFFLE_FAMILIES !== 'undefined' ? `${RUFFLE_FAMILIES.length} families · ${SPRITE_RUFFLE_FAMILY.length} breeds · ${RUFFLE_TIERS.length} ranks · likes, dislikes, toys &amp; games` : 'Nine ranks of spirit-clans'}</span></span>
+        <span class="tf-arrow">›</span>
+      </button>
+      <button class="type-feature" data-open-muffles>
+        <span class="tf-icon">🐾</span>
+        <span class="tf-copy"><b>Sprite Muffle clans</b><span>${typeof MUFFLE_CLANS !== 'undefined' ? `${MUFFLE_CLANS.length} clans · ${SPRITE_MUFFLE_FAMILY.length} breeds · 8 signature abilities` : 'Spirit-clans of the Hollow'}</span></span>
         <span class="tf-arrow">›</span>
       </button>
       <button class="type-feature" data-open-studio>
@@ -137,6 +152,7 @@ function codexScreen(root) {
   root.querySelector('[data-open-wiki]').addEventListener('click', () => App.go('wiki'));
   root.querySelector('[data-open-biomes]').addEventListener('click', openBiomeAtlas);
   root.querySelector('[data-open-finish-lab]')?.addEventListener('click', openFinishLab);
+  root.querySelector('[data-open-rarity-ladder]')?.addEventListener('click', () => openWikiGuide('rarityladder'));
   root.querySelector('[data-open-secrets]').addEventListener('click', openSecretVault);
   root.querySelector('[data-open-genders]').addEventListener('click', () => openGenderCodex());
   root.querySelector('[data-open-bonds]').addEventListener('click', () => openBondCodex());
@@ -145,6 +161,19 @@ function codexScreen(root) {
     if (typeof openConstellationAtlas === 'function') openConstellationAtlas();
   });
   root.querySelector('[data-open-studio]').addEventListener('click', () => openStudioSheet());
+  root.querySelector('[data-open-muffles]')?.addEventListener('click', () => {
+    if (typeof openMuffleClans === 'function') openMuffleClans();
+  });
+  root.querySelector('[data-open-ruffles]')?.addEventListener('click', () => {
+    if (typeof openRuffleKingdom === 'function') openRuffleKingdom();
+  });
+  /* Any wave chip opens that wave's roster, so a mode's lineup is one tap from
+     the Codex instead of a trip through the family screen. */
+  root.querySelectorAll('[data-wave-key]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (typeof openCollectionWaveRoster === 'function') openCollectionWaveRoster(chip.dataset.waveKey);
+    });
+  });
 
   function matches(key) {
     const q = query.trim().toLowerCase();

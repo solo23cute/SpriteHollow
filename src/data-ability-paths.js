@@ -247,6 +247,28 @@ function abilityPathTier(sprite) {
   return (Number(sprite && sprite.level) || 1) >= ABILITY_PATH_EVOLVE_LEVEL ? 2 : 1;
 }
 
+/* The rung of the ability ladder a creature's rarity clocks it to. One number
+   feeds the named tier, the gear hint and the effect bonus, so they cannot
+   disagree about where a creature stands. */
+function abilityTierClock(sprite) {
+  const rank = abilityRarityIndex(sprite);
+  if (typeof PROGRESSION_TIER_COUNT !== 'number' || typeof abilityTierAt !== 'function') return 1;
+  return 1 + Math.round((rank / Math.max(1, ABILITY_RARITY_ORDER.length - 1)) * (PROGRESSION_TIER_COUNT - 1));
+}
+
+/* The rung's own power runs 1.045 (Basic) to 6.625 (the last). Straight into a
+   fight that is a sixfold attack, so the ladder is weighted into a bounded
+   bonus: +0.4% per power point, about +22% at the top rung and +2% around
+   Expert. That is the number the ability tier actually contributes. */
+const ABILITY_TIER_POWER_WEIGHT = 0.04;
+
+function abilityTierFactor(sprite) {
+  if (!sprite || !abilityPathChoice(sprite)) return 1;
+  const row = typeof abilityTierAt === 'function' ? abilityTierAt(abilityTierClock(sprite)) : null;
+  const power = Number(row && row.power) || 1;
+  return 1 + Math.max(0, power - 1) * ABILITY_TIER_POWER_WEIGHT;
+}
+
 function abilityPathAbility(sprite) {
   const branch = abilityPathChoice(sprite);
   if (!branch) return null;
@@ -255,7 +277,18 @@ function abilityPathAbility(sprite) {
   const rank = abilityRarityIndex(sprite);
   const element = abilityPathElement(sprite);
   const mutation = rank >= ABILITY_SECRET_RANK && SECRET_MUTATIONS[element] ? SECRET_MUTATIONS[element] : null;
-  return { branch, tier, form, mutation, name: mutation ? mutation.name : form.name, icon: mutation ? mutation.icon : form.icon };
+  const clock = abilityTierClock(sprite);
+  const abilityTier = typeof abilityTierAt === 'function' ? abilityTierAt(clock) : null;
+  const gearTier = typeof gearTierAt === 'function' ? gearTierAt(clock) : null;
+  return {
+    branch, tier, form, mutation,
+    name: mutation ? mutation.name : form.name,
+    icon: mutation ? mutation.icon : form.icon,
+    tierRank: abilityTier ? abilityTier.rank : null,
+    tierName: abilityTier ? abilityTier.name : null,
+    gearTierRank: gearTier ? gearTier.rank : null,
+    gearTierName: gearTier ? gearTier.name : null,
+  };
 }
 
 /* Everything the choice adds to a fight or a care tick, in trait-mod shape. */
@@ -282,6 +315,10 @@ function abilityPathMods(sprite) {
     if (chosen) merge(chosen.mods);
     if ((Number(sprite.level) || 1) >= CREATOR_FINAL.level) merge(CREATOR_FINAL.mods);
   }
+  /* The tier's own weight: the same branch hits harder the higher the creature
+     climbed, which is what makes the rung a number players can feel. */
+  const factor = abilityTierFactor(sprite);
+  if (factor !== 1) ['atk', 'mag', 'def', 'spd'].forEach((key) => { mods[key] *= factor; });
   return mods;
 }
 
@@ -306,5 +343,8 @@ window.abilityPathChoice = abilityPathChoice;
 window.abilityPathTier = abilityPathTier;
 window.abilityPathAbility = abilityPathAbility;
 window.abilityPathMods = abilityPathMods;
+window.abilityTierClock = abilityTierClock;
+window.abilityTierFactor = abilityTierFactor;
+window.ABILITY_TIER_POWER_WEIGHT = ABILITY_TIER_POWER_WEIGHT;
 window.abilityCoreTier = abilityCoreTier;
 window.abilityRarityIndex = abilityRarityIndex;

@@ -209,7 +209,7 @@ async function runFridayCrateQuizTest() {
           .filter((button) => button.dataset.secretPick && !button.hidden);
         check('the Friday filter narrows the picker',
           visible.length === 1 && visible[0].dataset.secretPick === chosen, visible.length + ' visible');
-        check('the Friday filter count updates', /1 of 58/.test(document.querySelector('[data-secret-count]')?.textContent || ''),
+        check('the Friday filter count updates', /1 of 60/.test(document.querySelector('[data-secret-count]')?.textContent || ''),
           document.querySelector('[data-secret-count]')?.textContent || '');
         filter.value = '';
         filter.dispatchEvent(new Event('input', { bubbles: true }));
@@ -334,7 +334,7 @@ async function runFridayCrateQuizTest() {
       check('the stale Friday picker opens', false);
     }
 
-    /* Both languages: quiz chrome, type labels, every one of the 58 secret
+    /* Both languages: quiz chrome, type labels, every one of the 60 secret
        labels, and the Friday picker. */
     for (const language of ['es', 'fr']) {
       setLanguage(language);
@@ -359,8 +359,8 @@ async function runFridayCrateQuizTest() {
           && typeLabel('tide') === (language === 'es' ? 'Marea' : 'Marée')
           && localizedOptions.includes(localizedAnswer), localizedOptions.join(' / '));
         const untranslated = SECRET_SPECIES.filter((key) => secretName(key) === SECRET_SPECIES_META[key].name);
-        check('all 58 Vault secret names have ' + language + ' labels',
-          SECRET_SPECIES.length === 58 && untranslated.length === 0, untranslated.slice(0, 4).join(', '));
+        check('all 60 Vault secret names have ' + language + ' labels',
+          SECRET_SPECIES.length === 60 && untranslated.length === 0, untranslated.slice(0, 4).join(', '));
         const localizedWrong = localizedOptions.find((name) => name !== localizedAnswer);
         document.querySelector('[data-quiz-answer="' + CSS.escape(localizedWrong) + '"]').click();
         await sleep(200);

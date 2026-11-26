@@ -24,8 +24,10 @@ than linked: the deployer refuses anything that is not a plain regular file.
 """
 
 import gzip
+import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 
@@ -78,8 +80,12 @@ def pack_boot():
     if not os.path.isfile(source):
         sys.exit('Hosting build has no src/boot/core.min.js to pack.')
     target = source + '.gz'
-    with open(source, 'rb') as src, gzip.open(target, 'wb', compresslevel=9) as out:
-        shutil.copyfileobj(src, out)
+    # A fixed mtime and no embedded name: the packed bytes are part of the shell
+    # stamp, so a rebuild of unchanged source must not look like a new build and
+    # make every player refetch the shell.
+    with open(source, 'rb') as src, open(target, 'wb') as raw:
+        with gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0, compresslevel=9) as out:
+            shutil.copyfileobj(src, out)
     before = os.path.getsize(source)
     os.remove(source)
     return os.path.getsize(target) - before
@@ -98,6 +104,46 @@ def inject_host_flags():
     html = html.replace(marker, KIT_PACK_FLAG + marker, 1)
     with open(path, 'w', encoding='utf-8', newline='') as fh:
         fh.write(html)
+
+
+def version_shell_cache():
+    """Bake a hash of the shell into sw.js and prove the shell exists.
+
+    The worker names its cache after this stamp, so a new build never shares a
+    cache with the previous one and nothing has to be deleted before the new one
+    is complete. Hashing what the shell actually holds - not just index.html -
+    means any change to a precached file, including the boot bundle, moves the
+    cache with it.
+    """
+    path = os.path.join(DST, 'sw.js')
+    with open(path, encoding='utf-8', newline='') as fh:
+        text = fh.read()
+    placeholder = "const CACHE_VERSION = 'dev';"
+    if placeholder not in text:
+        sys.exit('sw.js has no CACHE_VERSION placeholder to stamp.')
+    start = text.index('const SHELL = [')
+    shell = text[start:text.index('];', start)]
+    files = shell.split("'")[1::2]
+    missing = [item for item in files
+               if not (os.path.isfile(os.path.join(DST, item))
+                       or os.path.isfile(os.path.join(DST, item + '.gz')))]
+    if missing:
+        # An install that cannot fetch a shell file fails forever, so catch the
+        # gap here rather than in every player's browser.
+        sys.exit('sw.js precaches files this build does not ship: %s' % ', '.join(missing))
+    digest = hashlib.sha256()
+    for item in files:
+        source = os.path.join(DST, item)
+        if not os.path.isfile(source):
+            # The boot bundle is published packed; the worker inflates it.
+            source += '.gz'
+        digest.update(item.encode('utf-8') + b'|')
+        with open(source, 'rb') as fh:
+            digest.update(hashlib.sha256(fh.read()).digest())
+    stamp = digest.hexdigest()[:12]
+    with open(path, 'w', encoding='utf-8', newline='') as fh:
+        fh.write(text.replace(placeholder, "const CACHE_VERSION = '%s';" % stamp, 1))
+    return stamp
 
 
 def main():
@@ -126,6 +172,44 @@ def main():
 
     total += pack_boot()
     inject_host_flags()
+    stamp = version_shell_cache()
+
+    # What this build is, served by the worker at /api/version: the stamp the
+    # service worker caches under, the boot bundle the document names, and the
+    # app version inside the bundle. A deploy can then be asked what it is,
+    # instead of inferring it from whichever file was cached last.
+    with open(os.path.join(DST, 'index.html'), encoding='utf-8') as fh:
+        boot = re.search(r'src/boot/core\.min\.js\?v=([0-9a-f]+)', fh.read())
+    with open(os.path.join(ROOT, 'src', 'util.js'), encoding='utf-8') as fh:
+        version = re.search(r"APP_VERSION\s*=\s*'([^']+)'", fh.read())
+    # A hash over every shipped path and byte, build.json excluded. The stamp
+    # names the shell the service worker caches; this names the whole upload, so
+    # a partial deploy (some files new, some old) reports a hash no local build
+    # has, and check-deploy can tell a complete publish from a half one.
+    digest = hashlib.sha256()
+    for walked, _, names in os.walk(DST):
+        for name in names:
+            if name == 'build.json':
+                continue
+            path = os.path.join(walked, name)
+            rel = os.path.relpath(path, DST).replace(os.sep, '/')
+            digest.update(rel.encode('utf-8') + b'\0')
+            with open(path, 'rb') as fh:
+                digest.update(hashlib.sha256(fh.read()).digest())
+    info = {
+        'ok': True,
+        'version': version.group(1) if version else None,
+        'stamp': stamp,
+        'boot': boot.group(1) if boot else None,
+        'manifest': digest.hexdigest()[:16],
+        'files': count,
+        'bytes': total,
+    }
+    with open(os.path.join(DST, 'build.json'), 'w', encoding='utf-8', newline='\n') as fh:
+        json.dump(info, fh, indent=2)
+        fh.write('\n')
+    count += 1
+    total += os.path.getsize(os.path.join(DST, 'build.json'))
 
     if total > BUDGET:
         sys.exit('Hosting build is %.2f MiB; the budget is %.1f MiB (the upload cap is %.0f MiB).'

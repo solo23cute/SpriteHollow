@@ -72,6 +72,30 @@ REPORT_ONLY = {"large_save_perf"}
 # has to print, so a deleted or renamed guard shows up in the release
 # summary instead of disappearing with it.
 REQUIRED_CHECKS = {
+    "lumi_atlas_coverage": [
+        "the painted puffle atlas ships in the repo",
+        "the atlas has eight frames per row",
+        "the roster still has one entry per painted row",
+        "every painted row has art in its idle cell",
+        "every elemental variant resolves to a painted row",
+        "no variant paints an empty cell",
+        "no two painted rows share the same idle art",
+    ],
+    "shipped_art_reference": [
+        "the shipped bundle can be read",
+        "every runtime asset the bundle names is in the hosted tree",
+        "the dev-only art stays out of the hosted tree",
+        "the painted puffle atlas is still wired and shipped",
+        "the hosted tree still carries every asset family the bundle loads",
+    ],
+    "hosting_budget": [
+        "the hosting build is staged",
+        "the hosted tree fits the deploy budget",
+        "the hosted tree stays inside the file count",
+        "no single file is near the 10 MiB upload cap",
+        "the boot bundle stays inside its weight budget",
+        "the build ships the stamp the origin reports",
+    ],
     "content_audit": [
         "every family names a real pantry dish and feeds it",
         "every breed has an acquisition path",
@@ -80,14 +104,104 @@ REQUIRED_CHECKS = {
     ],
     "puffle_roster": [
         "every breed carries the full family shape",
-        "every breed has a complete rarity badge",
-        "every breed rarity names a tier the game knows",
+        "every breed rarity resolves on the ladder its tier names",
+        "every hatch band resolves on the wide ladder",
+        "every star count sits on the ladder",
         "every habitat names a real scene or biome",
-        "no two breeds share a name, Titan, gene or look",
-        "the invented-tier family says so in its record",
-        "the invented-tier wave shows the note on the collection entry",
-        "the invented-tier breed sheet says the tier is ours",
+        "every breed draws a chart motif",
+        "no breed stores a colour the ladder will overwrite",
+        "every family element alias is derived from its puffleElement",
+        "no two breeds share a name, Titan, gene, look or lore",
+        "every family wave takes its label and count from the family",
+        "Steal a Sprite reads its label and count straight off the family",
+        "the family card and its wave point at each other",
+        "the roster and the family card name each other",
+        "a wave chip opens the roster its family counts",
+        "the invented-tier note reaches its record, collection entry and breed sheet",
         "a family never charges less for a higher tier",
+    ],
+    "treasure_hunters": [
+        "the season family records exactly the seventeen sprites",
+        "the family names the collection flag its sprites carry",
+        "every season sprite is a Sprite Puffle row",
+        "the collection flag marks the seventeen and nothing else",
+        "the collection wave counts the family",
+        "every season sprite links its own wave from its breed sheet",
+        "two secret keepers gate on the flag at 8 and 17",
+        "the seventeenth reward is the exotic one",
+        "each keeper clue names its count and the family",
+        "both keepers are registered Vault species",
+        "every season sprite has an acquisition path",
+        "every season sprite sells a Fortune and a Cursed shell",
+        "the finish keys keep the gold shell naming",
+        "every season puffle names the sprite power its gene follows",
+        "each puffle power is a tuned sibling, never a copy of its sprite",
+    ],
+    "sprite_muffle_family": [
+        "nine clans, three breeds each",
+        "every breed carries the full family shape",
+        "every clan ability exists in the ability table",
+        "every muffle ability paints a known aura",
+        "every breed carries its clan’s ability pair",
+        "every breed colour and star count is its tier’s",
+        "every muffle habitat hosts its breed",
+        "every breed reached the species, egg, gene and family tables",
+        "no muffle reuses a puffle name and no two muffles share one",
+        "every clan climbs a three-rung skill ladder",
+        "clan abilities stay with their clans",
+        "the clan sheet lists every clan and every breed",
+        "a muffle reaches the family card under its own label",
+    ],
+    "sprite_ruffle_family": [
+        "nine ranks, forty-two families, every rank populated",
+        "every family owns its breeds and no breed is an orphan",
+        "every Ruffle carries its full row shape and all four tastes",
+        "every family has one reserved signature and every breed wears it",
+        "every Ruffle ability paints a known aura",
+        "every Ruffle colour and star count is its tier’s",
+        "every Ruffle habitat hosts its breed",
+        "every Ruffle reached the species, egg, gene and family tables",
+        "no Ruffle reuses a Puffle or Muffle name and none repeat",
+        "every family climbs a three-rung skill ladder",
+        "the legendary, mythic, primordial, corrupted and occupation ranks are complete",
+        "both evolution roads are declared",
+        "the kingdom sheet lists every family, breed, taste and toy",
+        "a Ruffle reaches the family card under its own label",
+    ],
+    "install_chips": [
+        "the game is mounted before the nudges are measured",
+        "two nudges show one chip at a time",
+        "the chip sits clear of the tab bar",
+        "the chip sits clear of the care dock when one is shown",
+        "the screen reserves room under the chip",
+        "dismissing one releases the next",
+        "the shelf leaves the screen once the queue is empty",
+        "no care or navigation control is under the chip",
+    ],
+    "packed_boot_route": [
+        "the boot route inflates the packed bundle into JavaScript",
+        "the route sends no content-encoding for the edge to drop",
+        "the route probes the magic bytes on a tee instead of buffering",
+        "a build-hashed boot request is cached for a year, immutably",
+        "a bare boot request stays correctable",
+        "the hosting build still ships only the packed copy",
+        "the published boot URL matches the bundle it ships",
+        "the published worker names the build it caches",
+        "the shipped packed bundle decodes to the boot script",
+    ],
+    "species_tastes": [
+        "every Ruffle family loves a dish the kitchen actually sells",
+        "the taste printed on the sheet is the dish the game feeds",
+        "feeding the loved dish reports a favourite",
+        "an ordinary dish is not a favourite",
+        "feeding the refused dish is felt: reported and costed",
+        "a Puffle never catches the new refusal",
+        "the family’s favourite minigame pays more than another game",
+        "a Ruffle and a Muffle both accept care",
+        "every Ruffle has a band egg to hatch from",
+        "every species has a spawn weight in its own tier",
+        "a wild encounter always lands on a live species",
+        "the Collection counts all three native species",
     ],
     "type_egg_family": [
         "the family browser virtualizes its initial window",
@@ -109,15 +223,24 @@ REQUIRED_CHECKS = {
         "every hybrid couple has a name",
         "every family member is a real species",
         "no species family is empty",
-        "no species belongs to two families",
+        "no family lists the same species twice",
+        "a species in more than one family reads as a member of each",
         "every species belongs to a family",
         "every species record has a name and a palette",
         "every species has a Titan name",
+        "every gear rung builds a wearable item",
+        "the ability tier scales the chosen ability",
+        "the ability tier bonus stays bounded",
+        "gear drops never outrank the creature",
+        "worn gear lifts the battle profile",
+        "gear survives a save and unknown rungs are dropped",
     ],
     "tier_egg_band": [
         "buying an Ultra Tier Egg hatches a species from the Ultra band",
         "a band egg fills the band before repeating",
         "every sold band hatches a species that owns its rank",
+        "one egg from every band costs exactly the shelf price list",
+        "an empty wallet is refused without minting an egg",
         "a deep band sells a rotating window of species",
         "a pinned species is in the window without widening it",
         "a pinned window still keeps the named-species ceiling",
@@ -190,6 +313,7 @@ REQUIRED_CHECKS = {
     ],
     "check_registry": [
         "every required check is still printed by its suite",
+        "no suite reads the animation clock while the virtual clock is frozen",
     ],
 
     "launcher_icon": [
@@ -222,9 +346,15 @@ REQUIRED_CHECKS = {
     "rarity_tier_coverage": [
         "every boosted rank still matches the saved ladder snapshot",
         "inserting a tier leaves every boosted rank on the same tier",
+        "no inserted rung sits on a saved step below the old top",
+        "a saved boost replays to the tier it hatched as",
         "every spec rank is unique, step-aligned and increasing",
         "no band costs more than 120,000 coins for a named species",
         "every band still charges its shipped price",
+        "every dusk twin keeps its base band, price, dish, habitats and Titan",
+        "every dusk sigil is named after its base once",
+        "every dusk twin sits behind its base in the roster",
+        "no dusk sigil repeats the word Dusk Puffle",
     ],
 }
 
@@ -394,6 +524,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--only", default="", help="comma-separated substrings matched against suite names")
     parser.add_argument("--jobs", type=int, default=1, help="suites to run at once (default 1; parallel runs can make timing-sensitive suites flake)")
     parser.add_argument("--timeout", type=float, default=600.0, help="seconds allowed per suite")
+    parser.add_argument("--retries", type=int, default=1,
+                        help="reruns a suite that crashed without a verdict (default 1; 0 disables)")
     parser.add_argument("--no-preflight", action="store_true", help="skip the boot bundle check")
     parser.add_argument("--report", default=".artifacts/gate/report.json", help="write a JSON report here")
     args = parser.parse_args(argv)
@@ -429,11 +561,27 @@ def main(argv: list[str]) -> int:
     def record(path: Path) -> None:
         name = suite_name(path)
         report_only = name in REPORT_ONLY
-        ok, output, seconds = run_suite(path, env, args.timeout, owes_verdict(path), report_only)
+        strict = owes_verdict(path)
+        ok, output, seconds = run_suite(path, env, args.timeout, strict, report_only)
+        # A suite that died without a verdict or a FAIL line usually hit transient
+        # IO - a file another step was rewriting, a browser that never attached -
+        # and a 45-minute run should not end red on one. Retry it once, and say so
+        # in the log, so a real failure still stops the gate while a crash does not.
+        retries = 0
+        while (not ok and strict and retries < args.retries
+               and verdict(output) is None
+               and not any(line.strip().startswith("FAIL ") for line in output.splitlines())):
+            retries += 1
+            retry_ok, retry_output, retry_seconds = run_suite(path, env, args.timeout, strict, report_only)
+            output = output.rstrip() + "\n(retried after a crash with no verdict)\n" + retry_output
+            seconds += retry_seconds
+            ok = retry_ok
         results[name] = (ok, output, seconds)
         runner_of[name] = path
-        print("%s  %-*s  %6.1fs%s" % (
-            "PASS" if ok else "FAIL", width, name, seconds, "  (report only)" if report_only else "",
+        print("%s  %-*s  %6.1fs%s%s" % (
+            "PASS" if ok else "FAIL", width, name, seconds,
+            "  (retried after a crash)" if retries else "",
+            "  (report only)" if report_only else "",
         ), flush=True)
 
     if jobs == 1:

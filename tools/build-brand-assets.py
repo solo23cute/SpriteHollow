@@ -60,8 +60,12 @@ LEGACY = 'android/res/mipmap-anydpi/ic_launcher.png'
 LEGACY_SCALE = 1.5181
 LEGACY_OFFSET = (-131, -136)
 # Surfaces a store, a share card or an install prompt rasterises itself: no
-# alpha, full bleed.
-OPAQUE = ICONS + STORE + (SOCIAL,)
+# alpha, full bleed. The 512 store icon is the exception to half of that: Play
+# wants an opaque picture carried in a 32-bit PNG, so its pixels stay full bleed
+# but the file keeps an (all-255) alpha channel. A 24-bit upload is refused with
+# "Your app icon must be a 32-bit PNG"; the 1024x500 feature graphic must stay
+# 24-bit, which is why only the icon is taken out of OPAQUE.
+OPAQUE = ICONS + (STORE[1],) + (SOCIAL,)
 
 
 def mode_of(rel):
@@ -141,9 +145,12 @@ def legacy_icon(art):
 def store_assets(art):
     """Store listing art: the 512 icon and a 1024x500 feature graphic.
 
-    Play wants both without transparency, so these are flattened over the icon
-    plate. The banner is the plate's own gradient with the puffle centred, not a
-    stretched screenshot: a listing image that changes with the UI ages badly.
+    Both are flattened over the icon plate, so no pixel is transparent. The
+    banner is written as 24-bit (Play asks for no alpha there); the icon is
+    written as 32-bit with an all-opaque alpha channel, because Play's 512 slot
+    rejects 24-bit PNGs. The banner is the plate's own gradient with the puffle
+    centred, not a stretched screenshot: a listing image that changes with the
+    UI ages badly.
     """
     plate = load(PLATE)
     top = plate.getpixel((CANVAS // 2, 12))[:3]

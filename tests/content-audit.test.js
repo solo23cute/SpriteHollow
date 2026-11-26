@@ -67,20 +67,34 @@ function runContentAudit() {
         badFamilies.push(`${id} (no species)`);
         return;
       }
+      const seenSpecies = new Set();
       family.species.forEach((species) => {
         if (!normalize(species)) badFamilies.push(`${id} (blank species)`);
+        if (seenSpecies.has(species)) badFamilies.push(`${id} (repeats ${species})`);
+        seenSpecies.add(species);
         familySpeciesCounts.set(species, (familySpeciesCounts.get(species) || 0) + 1);
       });
       if (speciesFamilyLabel(id) !== family.label) badFamilies.push(`${id} (label lookup)`);
     });
     add('species family definitions are unique and complete', familyGroups.length > 0 && badFamilies.length === 0, `${familyGroups.length} families · ${familySpeciesCounts.size} species · ${summarize(badFamilies, 8)}`);
 
-    const duplicateFamilySpecies = [...familySpeciesCounts]
-      .filter(([, count]) => count !== 1)
-      .map(([species, count]) => `${species} ×${count}`);
     const unassignedSpecies = elementKeys.filter((key) => !speciesFamilyFor(key));
     const unknownFamilySpecies = [...familySpeciesCounts.keys()].filter((key) => !elementSet.has(key));
-    add('every species belongs to exactly one family', unassignedSpecies.length === 0 && duplicateFamilySpecies.length === 0 && unknownFamilySpecies.length === 0, summarize([...unassignedSpecies, ...duplicateFamilySpecies, ...unknownFamilySpecies], 8));
+    add('every species belongs to a family', unassignedSpecies.length === 0 && unknownFamilySpecies.length === 0, summarize([...unassignedSpecies, ...unknownFamilySpecies], 8) || `${elementKeys.length} species · ${familyGroups.length} families`);
+
+    /* A sprite may sit on its habitat family and on a season roster at once - the
+       five Treasure Hunters that were island Sprite Puffles read as both - so a
+       species can be claimed more than once. What must hold is that each family
+       lists it once (the loop above reports repeats) and that a multiply claimed
+       sprite really resolves through every family that names it. */
+    const multiClaimed = [...familySpeciesCounts].filter(([, count]) => count > 1);
+    const brokenClaims = multiClaimed
+      .filter(([species]) => {
+        const claims = typeof speciesFamiliesFor === 'function' ? speciesFamiliesFor(species) : [];
+        return claims.filter((family) => family.species.includes(species)).length !== familySpeciesCounts.get(species);
+      })
+      .map(([species]) => species);
+    add('a species in more than one family reads as a member of each', brokenClaims.length === 0, summarize(brokenClaims, 6) || `${multiClaimed.length} multiply claimed`);
 
     const unassignedEggs = eggRoster.filter((key) => !speciesFamilyFor(key));
     add('every type egg has a family', unassignedEggs.length === 0, summarize(unassignedEggs, 8));

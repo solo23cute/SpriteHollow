@@ -354,6 +354,7 @@ function collectionScreen(root) {
       </div>
     </div>
     <div data-collection-goals></div>
+    <div data-species-strip></div>
     <div data-wishlist-panel></div>
     <div data-constellation-strip style="margin-bottom:6px"></div>
     <div class="type-tools" style="margin-bottom:10px">
@@ -402,6 +403,38 @@ function collectionScreen(root) {
   };
   root.querySelector('[data-goto-nest]').onclick = () => App.go('nest');
   root.querySelector('[data-goto-foods]').onclick = () => App.go('foods');
+  /* Three native species share this one Collection, and each keeps its own
+     clan table. This strip is the only place that says, at a glance, how much
+     of a kingdom you have met and which sheet to open next. */
+  (function mountSpeciesStrip() {
+    const box = root.querySelector('[data-species-strip]');
+    if (!box) return;
+    const groups = [
+      { id: 'puffles', label: 'Puffles', icon: '🫧', rows: typeof SPRITE_PUFFLE_FAMILY !== 'undefined' ? SPRITE_PUFFLE_FAMILY : [], sheet: '' },
+      { id: 'muffles', label: 'Muffles', icon: '🌙', rows: typeof SPRITE_MUFFLE_FAMILY !== 'undefined' ? SPRITE_MUFFLE_FAMILY : [], sheet: 'openMuffleClans' },
+      { id: 'ruffles', label: 'Ruffles', icon: '🐾', rows: typeof SPRITE_RUFFLE_FAMILY !== 'undefined' ? SPRITE_RUFFLE_FAMILY : [], sheet: 'openRuffleKingdom' },
+    ].filter((group) => group.rows.length);
+    if (!groups.length) return;
+    const owned = new Set(state.sprites.map((s) => s.element));
+    box.innerHTML = `<div class="type-feature-grid" style="margin-bottom:10px">${groups.map((group) => {
+      const total = group.rows.length;
+      const have = group.rows.filter((row) => owned.has(row.key)).length;
+      /* Puffle rows predate the clan field; their family name is `short`. */
+      const families = new Set(group.rows.map((row) => row.clan || row.short || row.key)).size;
+      return `<button class="type-feature" data-species-sheet="${group.sheet}">
+        <span class="tf-icon">${group.icon}</span>
+        <span class="tf-copy"><b>${group.label} · ${have}/${total}</b><span>${families} families · kingdoms, tastes &amp; ladders</span></span>
+        <span class="tf-arrow">${have === total ? '✓' : '›'}</span>
+      </button>`;
+    }).join('')}</div>`;
+    box.querySelectorAll('[data-species-sheet]').forEach((button) => {
+      button.onclick = () => {
+        const name = button.getAttribute('data-species-sheet');
+        if (name && typeof window[name] === 'function') window[name]();
+        else App.go('codex');
+      };
+    });
+  })();
   const goalsBox = root.querySelector('[data-collection-goals]');
   goalsBox?.addEventListener('click', (event) => {
     const card = event.target instanceof Element ? event.target.closest('[data-goal-kind]') : null;
@@ -872,6 +905,62 @@ function cpCreatureDexHTML() {
   </div>`;
 }
 
+/* The care sheet on the detail card: the live care state, the aura that state
+   carries and the last few care actions, read from the same derived stats the
+   Care Codex prints. A card, not a second codex: one state, one bar, four
+   chips. */
+function careNowCardHTML(s) {
+  if (!s || s.stage === 'egg' || typeof careStateFor !== 'function') return '';
+  const state = careStateFor(s);
+  if (!state || !state.key) return '';
+  const score = Math.round((Number(state.score) || 0) * 100);
+  const aura = typeof careAuraFor === 'function' ? careAuraFor(state.score) : null;
+  const streak = typeof careStreakFor === 'function' ? careStreakFor(Number(s.careStreak) || 0) : null;
+  const log = Array.isArray(s.careLog) ? s.careLog.slice(0, 4) : [];
+  const icons = { pet: '🤲', rub: '🤲', feed: '🍽️', brush: '🪮', wash: '🛁', groom: '✨', play: '🎾', sleep: '😴', clean: '🧼' };
+  return `<div class="card care-now-card" data-care-state="${esc(state.key)}" data-care-aura="${aura ? aura.level : 0}" style="padding:12px;margin-top:12px">
+    <div class="between"><span class="tiny muted" style="font-weight:800;letter-spacing:.08em">CARE STATE</span>
+      <span class="chip">${streak && streak.days ? `🔥 ${streak.days} day streak` : 'No streak yet'}</span></div>
+    <div class="care-now-main">
+      <span class="care-now-icon" aria-hidden="true">${state.icon}</span>
+      <div style="flex:1;min-width:0"><b>${esc(state.name)}</b>
+        <p class="tiny muted" style="margin:2px 0 0">${esc(state.blurb)}</p></div>
+      ${aura ? `<span class="chip care-aura-chip" title="${esc(aura.name)} aura">✨ ${esc(aura.name)}</span>` : ''}
+    </div>
+    <div class="bar bond" style="margin-top:9px"><i style="width:${score}%"></i></div>
+    <div class="between tiny muted" style="margin-top:5px"><span>Care score ${score}/100</span><span>${esc((state.perks || [])[0] || '')}</span></div>
+    ${log.length ? `<div class="row" style="gap:5px;flex-wrap:wrap;margin-top:8px">${log.map((row) => `<span class="chip">${icons[row.key] || '💛'} ${esc(row.label || row.key)}</span>`).join('')}</div>` : ''}
+    <button class="btn btn-ghost btn-block" type="button" data-care-codex style="margin-top:9px">🫶 Open care codex</button>
+  </div>`;
+}
+
+/* The gear sheet: the rung this sprite wears and the pieces this Hollow has
+   found. A chip equips the piece it names and the worn chip puts it away,
+   which is the whole loop — gear drops from care, wearing it changes the
+   fight. */
+function gearCardHTML(s) {
+  if (!s || s.stage === 'egg' || typeof GEAR_ITEMS === 'undefined') return '';
+  const owned = Object.keys(state.gear || {})
+    .map((key) => GEAR_ITEMS[key])
+    .filter(Boolean)
+    .sort((a, b) => b.rank - a.rank);
+  const worn = s.gear && GEAR_ITEMS[s.gear] ? GEAR_ITEMS[s.gear] : null;
+  const pct = (value) => `+${Math.round((Number(value) - 1) * 100)}%`;
+  const shown = owned.slice(0, 6);
+  return `<div class="card" data-gear-card="${s.id}" style="padding:12px;margin-top:12px">
+    <div class="between"><span class="tiny muted" style="font-weight:800;letter-spacing:.08em">GEAR</span>
+      <span class="chip">${owned.length} found</span></div>
+    ${worn
+      ? `<p style="margin:7px 0 0;font-size:12px;line-height:1.55"><b>${worn.icon} ${esc(worn.title)}</b> · rung #${worn.rung}
+          <br><span class="tiny muted">${pct(worn.stats.atk)} ATK · ${pct(worn.stats.def)} DEF · ${pct(worn.stats.spd)} SPD while worn</span></p>`
+      : '<p class="tiny muted" style="margin:7px 0 0">Nothing worn. Care for this sprite to find a piece.</p>'}
+    <div class="row" style="gap:5px;flex-wrap:wrap;margin-top:8px">
+      ${shown.map((item) => `<button class="chip${worn && worn.key === item.key ? ' on' : ''}" type="button" data-equip-gear="${item.key}" title="${esc(item.title)} · rung #${item.rung}">${item.icon} ${esc(item.name)}${Number(state.gear[item.key]) > 1 ? ` ×${state.gear[item.key]}` : ''}</button>`).join('')}
+      ${owned.length > shown.length ? `<span class="chip">+${owned.length - shown.length} more</span>` : ''}
+    </div>
+  </div>`;
+}
+
 function openSpriteDetail(id) {
   const s = findSprite(id);
   if (!s) return;
@@ -883,6 +972,8 @@ function openSpriteDetail(id) {
   const weight = typeof PuffleWeight !== 'undefined' ? PuffleWeight.forSprite(s) : null;
   const persona = PERSONALITIES[s.personality];
   const isActive = state.activeId === s.id && !s.retired;
+  const careNow = s.stage === 'egg' || typeof careStateFor !== 'function' ? null : careStateFor(s);
+  const careAura = careNow && typeof careAuraFor === 'function' ? careAuraFor(careNow.score) : null;
   const xp = s.stage === 'egg' ? 0 : s.level >= MAX_LEVEL ? 100 : Math.min(100, (s.xp / xpNeeded(s.level)) * 100);
   const powers = spritePowers(s);
   const combo = specialCombo(s);
@@ -899,7 +990,7 @@ function openSpriteDetail(id) {
   const formsForCuisine = (key) => cuisineEvolutionForms(key);
   const evolutionLabel = (f) => f.id === 'titan' ? (TITAN_NAMES[s.element] || 'Titan') : `${el.name} ${f.label}`;
   const body = `
-    <div class="detail-hero${ascendedFrame ? ' is-ascended' : ''}" data-rarity="${spriteRarityKey(s)}" data-frame-element="${typeof elementFrameKey === 'function' ? (elementFrameKey(s.element) || '') : ''}" style="--rarity:${tier.color};--rarity-gradient:${tier.gradient || tier.color};--rarity-glow:${tier.frameGlow || tier.color}"><div class="glow" style="background:radial-gradient(circle, ${el.primary}66, transparent 65%)"></div>
+    <div class="detail-hero${ascendedFrame ? ' is-ascended' : ''}" data-rarity="${spriteRarityKey(s)}" data-care-aura="${careAura ? careAura.level : 0}" data-frame-element="${typeof elementFrameKey === 'function' ? (elementFrameKey(s.element) || '') : ''}" style="--rarity:${tier.color};--rarity-gradient:${tier.gradient || tier.color};--rarity-glow:${tier.frameGlow || tier.color}"><div class="glow" style="background:radial-gradient(circle, ${el.primary}66, transparent 65%)"></div>
       ${s.stage === 'egg' ? eggSVG(s, { progress: s.hatch }) : spriteSVG(s, { expr: expressionFor(s) })}
     </div>
     <div style="text-align:center">
@@ -934,6 +1025,8 @@ function openSpriteDetail(id) {
         ${tier.idleBackgroundPrompt ? `<p><b>Background layer:</b> ${esc(tier.idleBackgroundPrompt)}</p>` : ''}
       </details>
     </div>
+    ${s.stage === 'egg' ? '' : careNowCardHTML(s)}
+    ${s.stage === 'egg' ? '' : gearCardHTML(s)}
     ${(() => {
       const traits = breed && typeof BREED_TRAITS !== 'undefined' ? BREED_TRAITS[s.breed] : null;
       if (!traits) return '';
@@ -1150,6 +1243,23 @@ function openSpriteDetail(id) {
         const chip = rolled ? root.querySelector(`[data-creature-coat="${rolled}"]`) : null;
         if (chip) chip.click();
       });
+      root.querySelector('[data-care-codex]')?.addEventListener('click', () => {
+        close();
+        setTimeout(() => { if (typeof openCareCodex === 'function') openCareCodex({ spriteId: s.id }); }, 160);
+      });
+      root.querySelectorAll('[data-equip-gear]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const res = Actions.equipGear(s.id, btn.dataset.equipGear);
+          if (!res || res.ok === false) { Sfx.error(); return; }
+          toast(res.equipped
+            ? `${displayName(s)} wears ${res.item.title} · rung #${res.item.rung}.`
+            : `${displayName(s)} puts ${res.item.title} away.`, res.item.icon);
+          Sfx.pop();
+          close();
+          setTimeout(() => openSpriteDetail(s.id), 140);
+          App.refresh();
+        });
+      });
       root.querySelector('[data-evo-open]')?.addEventListener('click', () => { close(); setTimeout(() => openEvolutionForecast(s.id), 160); });
       root.querySelector('[data-breed-open]')?.addEventListener('click', () => { close(); setTimeout(() => openBreedingCodex(s.element), 40); });
       root.querySelector('[data-retire]')?.addEventListener('click', () => {
@@ -1285,6 +1395,13 @@ function openSpriteDetail(id) {
             paintFamilyPreview(puffleVariant);
             root.querySelectorAll('[data-family-finish]').forEach((other) => other.classList.toggle('on', other === btn));
             Sfx.pop();
+          });
+        });
+        /* The wave chip opens that mode's roster, so the family sheet can show
+           the whole lineup without leaving the card. */
+        root.querySelectorAll('[data-family-wave]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (typeof openCollectionWaveRoster === 'function') openCollectionWaveRoster(btn.dataset.familyWave);
           });
         });
         root.querySelectorAll('[data-family-cosmetic]').forEach((btn) => {

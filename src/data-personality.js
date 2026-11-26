@@ -305,6 +305,9 @@ window.spriteTraitMods = function spriteTraitMods(sprite) {
   /* The chosen ability branch (and any mastery layered on it) fights here too,
      so two Puffles of one species can be genuinely different builds. */
   if (typeof window.abilityPathMods === 'function') merge(window.abilityPathMods(sprite));
+  /* A worn gear piece adds its rung's stats here, so the gear ladder and the
+     ability tier reach the same fight numbers instead of living in a table. */
+  if (typeof window.gearEquipMods === 'function') merge(window.gearEquipMods(sprite));
   return mods;
 };
 

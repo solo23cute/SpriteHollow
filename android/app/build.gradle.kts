@@ -94,7 +94,16 @@ val syncWebAssets by tasks.registering(Sync::class) {
             "icon.png"
         )
     }
-    from(repoRoot.resolve("src")) { into("src") }
+    /* The WebView boots the src/boot bundles, and those already carry every
+       module minified. Staging the raw sources too spent ~1.7 MiB of the 3 MiB
+       JavaScript budget on a duplicate aapt cannot dedupe, so only boot/ and
+       lumi-hi.js (rewritten below for the 128px kit) are mirrored. */
+    from(repoRoot.resolve("src")) {
+        into("src")
+        exclude("**/*.js")
+    }
+    from(repoRoot.resolve("src/boot")) { into("src/boot") }
+    from(repoRoot.resolve("src/lumi-hi.js")) { into("src") }
     /* Shipped art and atlas data live in assets/; the WebView only loads files
        under www/, so the folder is mirrored there like android/build.sh does. */
     if (repoRoot.resolve("assets").isDirectory) {

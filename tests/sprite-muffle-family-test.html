@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Sprite Muffle family integrity</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'sprite muffle family integrity',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof SPRITE_MUFFLE_FAMILY !== "undefined" && typeof MUFFLE_CLANS !== "undefined"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        sprites: [
+          {
+            id: 'muffle-breed', name: 'Loom', element: 'sm_aurora_skyloom', breed: 'puff',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+          },
+        ],
+        activeId: 'muffle-breed',
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'sprite-muffle-family.test.js',
+      run: 'runSpriteMuffleFamilyTest',
+    });
+  </script>
+</body>
+</html>

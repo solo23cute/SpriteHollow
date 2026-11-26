@@ -2,14 +2,19 @@
 
 The same `index.html` build runs in a browser, as an installable PWA, and in the Android APK. The public web copy is https://solo23cute.github.io/SpriteHollow-web/, published from the separate `SpriteHollow-web` artifact repository so the private source history stays private.
 
-The game's website is **www.spritehollow.com**; `index.html` names it as the
-canonical copy and build share cards around it. The domain is served by the
-production deployment on Freebuff Sites, and until its DNS points there the
+The game's website is **www.spritehollowsgame.com**, served by the production
+deployment on Freebuff Sites; until that domain's DNS serves this build, the
 deployment URL below is the copy that answers:
 https://site-b27f08f2cd0f4ae483a884cc28a79d74.freebuff.page/
-The preview environment keeps the same build at
+`site.json` is the only place that origin is written down. `index.html`'s
+canonical link, share cards and JSON-LD, `robots.txt`, `sitemap.xml` and the
+worker's host policy all take
+it from there (`python tools/site-origin.py --write`; `--check` reports a file
+that disagrees). The preview environment keeps the same build at
 https://site-1e7fbfddc3fe4a85b8c0cdfc33949d55.freebuff.page/ for checking a
-deploy before it goes to production.
+deploy before it goes to production, and is the host the worker tells crawlers
+to ignore. Point `site.json` at a different domain only once its DNS serves this
+build.
 That host caps an upload at 10 MiB, so `python sites/build-sites.py` stages a
 smaller tree in `sites/site-publish` (boot bundle, runtime data and the assets
 the game fetches, including the painted puffle atlas; the development frame-sheet

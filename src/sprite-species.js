@@ -114,7 +114,10 @@ function spriteSpeciesBreed(id, data) {
    care maths already reads (bond, xp, joy, hunger, clean, energy). */
 function assignBreedAbilities() {
   if (typeof BREEDS === 'undefined' || typeof ABILITY_TABLE === 'undefined') return 0;
-  const pool = Object.keys(ABILITY_TABLE).sort();
+  /* Clan abilities belong to a named clan's breeds, never to the hash that
+     hands arbitrary species a perk pair. Filtering them keeps a new clan from
+     silently re-rolling every existing breed's ability. */
+  const pool = Object.keys(ABILITY_TABLE).filter((id) => !ABILITY_TABLE[id].clan).sort();
   let assigned = 0;
   Object.keys(BREEDS).forEach((key) => {
     const breed = BREEDS[key];
@@ -160,6 +163,21 @@ function abilityEffectsFor(sprite) {
   ids.forEach((id) => {
     const info = typeof abilityInfo === 'function' ? abilityInfo(id) : null;
     addEffect(info && info.effect);
+  });
+  /* The honey and marshmallow order carries its ability pair on the species row
+     rather than on a body type, so it folds into the same effects table. */
+  const orderRow = typeof spritePuffleFamilyFor === 'function' ? spritePuffleFamilyFor(sprite) : null;
+  const orderIds = orderRow && Array.isArray(orderRow.abilities) ? orderRow.abilities : [];
+  const orderModKeys = { bondMod: 'petBond', xpMod: 'xp', joyMod: 'joyDecay', hungerMod: 'hungerDecay', energyMod: 'energyDecay', cleanMod: 'cleanDecay' };
+  orderIds.forEach((id) => {
+    const info = abilityInfo(id);
+    if (!info) return;
+    addEffect(info.effect);
+    Object.keys(info.mods || {}).forEach((modKey) => {
+      const key = orderModKeys[modKey];
+      const value = Number(info.mods[modKey]);
+      if (key && isFinite(value)) merged[key] = (merged[key] || 1) * value;
+    });
   });
   /* The Lumi body kit carries a real ability of its own, so its mods feed the
      same care maths instead of being a label on the sprite. */
@@ -229,7 +247,13 @@ function spriteAurasFor(sprite) {
   const listed = breed && Array.isArray(breed.auras) && breed.auras.length
     ? breed.auras
     : abilities.map((name) => abilityAura(name));
-  return [...new Set(listed)].filter(spriteAuraEnabled);
+  /* Species-level abilities paint their auras too, or a shadow ability would be
+     a line of text with no shadow on the sprite. */
+  const orderRow = typeof spritePuffleFamilyFor === 'function' ? spritePuffleFamilyFor(sprite) : null;
+  const orderAuras = orderRow && Array.isArray(orderRow.abilities)
+    ? orderRow.abilities.map((name) => abilityAura(name))
+    : [];
+  return [...new Set([...listed, ...orderAuras])].filter(spriteAuraEnabled);
 }
 
 function spriteAuraFor(sprite) {

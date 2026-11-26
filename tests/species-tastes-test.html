@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Species tastes and play parity</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'species tastes and play parity',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof SPRITE_RUFFLE_FAMILY !== "undefined" && typeof Actions !== "undefined" && typeof App !== "undefined"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 50000,
+        sprites: [
+          {
+            id: 'anchor', name: 'Anchor', element: 'berry', breed: 'puff',
+            stage: 'baby', level: 2, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+          },
+        ],
+        activeId: 'anchor',
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'species-tastes.test.js',
+      run: 'runSpeciesTastesTest',
+    });
+  </script>
+</body>
+</html>

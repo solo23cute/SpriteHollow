@@ -3,8 +3,45 @@
 
 const COLLECTION_WAVES = [];
 
+/* A wave may name one species family instead of copying its label and roster
+   size. The label and count are then read from the family record on every
+   access, so the two can never hold different numbers: rename a family or add
+   a species and its wave follows. A wave that omits `family` is unchanged and
+   keeps its own label and count. */
+function collectionWaveBindFamily(entry) {
+  if (!entry || !entry.family) return entry;
+  if (!('label' in entry)) {
+    Object.defineProperty(entry, 'label', {
+      enumerable: true,
+      get() {
+        const family = collectionWaveFamily(entry);
+        return family ? family.label : entry.key;
+      },
+    });
+  }
+  if (typeof entry.count !== 'function') {
+    Object.defineProperty(entry, 'count', {
+      enumerable: true,
+      value() {
+        return collectionWaveSpeciesCount(collectionWaveFamily(entry));
+      },
+    });
+  }
+  return entry;
+}
+
+/* A wave counts species, not finishes: a gold, Fortune or Cursed shell copies a
+   sprite and never stands in for it, so a family that lists the shells of its
+   members still counts only the members. */
+function collectionWaveSpeciesCount(family) {
+  if (!family || !Array.isArray(family.species)) return 0;
+  const elements = typeof ELEMENTS === 'object' && ELEMENTS ? ELEMENTS : {};
+  return family.species.filter((key) => !(elements[key] && elements[key].variantOf)).length;
+}
+
 function registerCollectionWave(entry) {
   if (!entry || !entry.key) return;
+  collectionWaveBindFamily(entry);
   const existing = COLLECTION_WAVES.findIndex((wave) => wave.key === entry.key);
   if (existing >= 0) COLLECTION_WAVES[existing] = entry;
   else COLLECTION_WAVES.push(entry);
@@ -39,7 +76,11 @@ registerCollectionWave({ key: 'vault', label: 'Secret Vault', icon: '🔐', grou
 /* A wave that ships one species family names it, so the count and any source
    note come from the family record instead of a second hand-kept copy. */
 function collectionWaveFamily(wave) {
-  if (!wave || !wave.family || typeof SPECIES_FAMILY_GROUPS === 'undefined') return null;
+  if (!wave || !wave.family) return null;
+  if (typeof SPECIES_FAMILY_BY_ID !== 'undefined' && SPECIES_FAMILY_BY_ID.get) {
+    return SPECIES_FAMILY_BY_ID.get(wave.family) || null;
+  }
+  if (typeof SPECIES_FAMILY_GROUPS === 'undefined') return null;
   return SPECIES_FAMILY_GROUPS.find((family) => family.id === wave.family) || null;
 }
 
@@ -48,19 +89,114 @@ function collectionWaveSource(wave) {
   return family && family.source ? String(family.source) : '';
 }
 
+/* The link runs both ways. A family card asks which waves name its record, and
+   a wave row names the family it reads its label and roster from, so a roster
+   like Steal a Sprite reads as one mode on either screen. */
+function collectionWavesForFamily(familyId) {
+  if (!familyId) return [];
+  return COLLECTION_WAVES.filter((wave) => wave.family === familyId);
+}
+
+/* The breed card states its membership first, then the link: "Part of the
+   Steal a Sprite wave · 9" opens that wave's roster, which opens the family
+   card back, so the two never read as unrelated lists. */
+function collectionWaveFamilyChipsHTML(familyId) {
+  return collectionWavesForFamily(familyId).map((wave) =>
+    `<button type="button" class="chip" data-family-wave="${esc(wave.key)}" title="${esc(wave.note)}" aria-label="Part of the ${esc(wave.label)} wave, ${wave.count()} species. Open the roster">${wave.icon} Part of the ${esc(wave.label)} wave · ${wave.count()}</button>`).join(' ');
+}
+
+/* The roster behind a wave, resolved from the family it names: the nine Steal a
+   Sprite breeds read as one mode's lineup on their own sheet. */
+function collectionWaveRoster(waveKey) {
+  const wave = COLLECTION_WAVES.find((entry) => entry.key === waveKey) || null;
+  const family = wave ? collectionWaveFamily(wave) : null;
+  const rows = family && typeof SPRITE_PUFFLE_FAMILY !== 'undefined'
+    ? family.species.map((key) => SPRITE_PUFFLE_FAMILY.find((row) => row.key === key)).filter(Boolean)
+    : [];
+  return { wave, family, rows };
+}
+
+/* Every row is a species, so a row opens that species' sheet: the roster, the
+   family card and the breed sheet are one lineup reached three ways. */
+function collectionWaveRosterHTML(waveKey) {
+  const { wave, rows } = collectionWaveRoster(waveKey);
+  if (!wave) return '';
+  if (!rows.length) return `<p class="tiny muted">${esc(wave.note)}</p>`;
+  return `<div>${rows.map((row) => `<button type="button" class="wiki-habitat-row wave-roster-row" data-wave-species="${esc(row.key)}" aria-label="Open ${esc(row.name)}">
+      <span class="wh-emoji">${row.icon}</span>
+      <span class="wh-copy"><b>${esc(row.name)}</b><span>${'★'.repeat(Math.min(8, row.stars))} · ${esc(row.rarityLabel || row.rarity)} · 🪙 ${Number(row.price).toLocaleString()} · ${esc(row.likes)}</span></span>
+    </button>`).join('')}</div>`;
+}
+
+function collectionWaveRosterSheetHTML(waveKey) {
+  const { wave, family, rows } = collectionWaveRoster(waveKey);
+  if (!wave) return '';
+  const sameFamily = family
+    ? `<p class="tiny muted" data-wave-family-note style="line-height:1.5;margin:6px 0 7px">This roster is the ${esc(family.label)} family card: the same ${rows.length} species a breed's card names.</p>
+      <button type="button" class="chip" data-wave-family-open aria-label="Open the ${esc(family.label)} family card">Open the ${esc(family.label)} family ›</button>`
+    : '';
+  return `<p class="tiny muted" style="line-height:1.5">${esc(wave.note)}</p>${sameFamily}${collectionWaveRosterHTML(waveKey)}`;
+}
+
+/* The link back. An owned sprite of the family opens the real family card; with
+   none owned, the family's first breed sheet carries the same card and note. */
+function openCollectionWaveFamily(waveKey) {
+  const { family } = collectionWaveRoster(waveKey);
+  if (!family) return false;
+  if (typeof state !== 'undefined' && Array.isArray(state.sprites) && typeof openSpriteDetail === 'function') {
+    const owned = state.sprites.find((sprite) => sprite && family.species.includes(sprite.element));
+    if (owned) { openSpriteDetail(owned.id); return true; }
+  }
+  if (typeof openTypeDetail === 'function' && family.species.length) {
+    openTypeDetail(family.species[0]);
+    return true;
+  }
+  if (typeof toast === 'function') toast(`The ${family.label} family card opens from any breed of it.`, '🧬');
+  return false;
+}
+
+function openCollectionWaveRoster(waveKey) {
+  const { wave, family, rows } = collectionWaveRoster(waveKey);
+  if (!wave || typeof openSheet !== 'function') return;
+  /* Close what is open before opening the target: opening a sheet over a stale
+     copy of the same sprite leaves an unreachable one underneath. */
+  const closeRoster = (fn) => { typeof closeAllOverlays === 'function' && closeAllOverlays(); fn(); };
+  openSheet({
+    title: `${wave.icon} ${esc(wave.label)}`,
+    sub: `${rows.length} species${family ? ' · one family' : ''}`,
+    body: collectionWaveRosterSheetHTML(waveKey),
+    onMount: (overlay) => {
+      overlay.querySelectorAll('[data-wave-species]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (typeof openTypeDetail !== 'function') return;
+          closeRoster(() => openTypeDetail(btn.dataset.waveSpecies));
+        });
+      });
+      overlay.querySelectorAll('[data-wave-family-open]').forEach((btn) => {
+        btn.addEventListener('click', () => closeRoster(() => openCollectionWaveFamily(waveKey)));
+      });
+    },
+  });
+}
+
 /* The Steal a Sprite roster is its own wave and its own species family, so the
    nine island puffles read as one mode's lineup instead of borrowing the
    Meadow, Water, Arcade and Aurora families they visit. The mode publishes no
    rarities or abilities, so the family record says which parts are ours. */
 const STEAL_A_SPRITE_WAVE = {
-  key: 'steal-a-sprite', label: 'Steal a Sprite', icon: '👾', group: 'Games', family: 'steal-a-sprite',
+  key: 'steal-a-sprite', icon: '👾', group: 'Games', family: 'steal-a-sprite',
   note: 'Puggie, Llamito, Jelly, Chicko, Burnie, Bell, Kitsu, Toily and Token: the nine Sprite Puffles from the island, each with its own tier, dish, toy and game.',
 };
-STEAL_A_SPRITE_WAVE.count = () => {
-  const family = collectionWaveFamily(STEAL_A_SPRITE_WAVE);
-  return family ? family.species.length : 0;
-};
 registerCollectionWave(STEAL_A_SPRITE_WAVE);
+
+/* The Treasure Hunters season is its own wave bound to its own family, so the
+   label and the count are read from the family record and cannot disagree with
+   the roster the two secret keepers count. */
+const TREASURE_HUNTERS_WAVE = {
+  key: 'treasure-hunters', icon: '🗺️', group: 'Games', family: 'treasure-hunters',
+  note: "The seventeen Sprite Puffles of the Treasure Hunters season, from Halfpeel'd to Burnie, each with its own tier, dish, toy and game.",
+};
+registerCollectionWave(TREASURE_HUNTERS_WAVE);
 
 /* The marshmallow and classic Club Penguin families each get their own wave,
    so a new lineup reads as one collection instead of borrowing the Sugar,
@@ -97,9 +233,10 @@ function collectionWaveTotal(label) {
 function collectionWaveRowsHTML() {
   return collectionWaves().map((wave) => {
     const source = collectionWaveSource(wave);
+    const family = collectionWaveFamily(wave);
     return `<div class="wiki-habitat-row">
       <span class="wh-emoji">${wave.icon}</span>
-      <span class="wh-copy"><b>${esc(wave.label)} · ${wave.count()}</b><span>${esc(wave.note)}</span>${source ? `<span data-wave-source>⚑ ${esc(source)}</span>` : ''}</span>
+      <span class="wh-copy"><b>${esc(wave.label)} · ${wave.count()}</b><span>${esc(wave.note)}</span>${family ? `<span data-wave-family="${esc(family.id)}">= the ${esc(family.label)} family · ${family.species.length} species</span><button type="button" class="wh-link" data-wave-family-open data-wave-family-wave="${esc(wave.key)}" aria-label="Open the ${esc(family.label)} family card">Open the family ›</button>` : ''}${source ? `<span data-wave-source>⚑ ${esc(source)}</span>` : ''}</span>
     </div>`;
   }).join('');
 }
@@ -107,7 +244,9 @@ function collectionWaveRowsHTML() {
 function collectionWaveChipsHTML() {
   return collectionWaves().map((wave) => {
     const source = collectionWaveSource(wave);
+    const family = collectionWaveFamily(wave);
     const badge = source ? ' · ⚑ our tiers' : '';
-    return `<span class="chip"${source ? ` title="${esc(source)}"` : ''}>${wave.icon} ${esc(wave.label)} · ${wave.count()}${badge}</span>`;
+    const familyName = family ? ` · ${esc(family.label)} family` : '';
+    return `<button type="button" class="chip" data-wave-key="${esc(wave.key)}"${source ? ` title="${esc(source)}"` : ''}${family ? ` data-wave-family="${esc(family.id)}"` : ''} aria-label="Open the ${esc(wave.label)} roster">${wave.icon} ${esc(wave.label)} · ${wave.count()}${familyName}${badge}</button>`;
   }).join('');
 }

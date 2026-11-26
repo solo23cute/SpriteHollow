@@ -1,12 +1,20 @@
 {
+  "id": "/",
   "name": "Sprite Hollow",
-  "short_name": "Hollow",
+  "short_name": "SpriteHollow",
   "description": "Raise, merge and befriend wild little sprites.",
+  "lang": "en",
   "start_url": "./",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0b0a16",
   "theme_color": "#0b0a16",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "assets/brand/icon-192.png",

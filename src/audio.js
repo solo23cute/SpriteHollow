@@ -95,6 +95,881 @@ function cryName(sprite) {
    Each layer is [generator, startAt, options]; the length is the arrangement's
    full tail, read by the results screen and by tests. */
 const SUMMON_CUE_SPECS = {
+  eternal_flame: {
+    length: 3.2, theme: 'Eternal Flame · Undying Flame', layers: [
+      ['bell', 0, { freq: 1667, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2213, dur: 2.56, vol: 0.016 }],
+      ['sparkle', 1.12, { count: 9, base: 3301, vol: 0.011, step: 0.13 }],
+      ['glide', 0.64, { from: 1667, to: 2213, dur: 1.92, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  celestial_king: {
+    length: 3.25, theme: 'Celestial King · Kinglight', layers: [
+      ['bell', 0, { freq: 1676, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2220, dur: 2.6, vol: 0.016 }],
+      ['sparkle', 1.14, { count: 9, base: 3314, vol: 0.011, step: 0.13 }],
+      ['glide', 0.65, { from: 1676, to: 2220, dur: 1.95, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  void_king: {
+    length: 3.3000000000000003, theme: 'Void King · Kingless Dark', layers: [
+      ['bell', 0, { freq: 1685, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2227, dur: 2.64, vol: 0.016 }],
+      ['sparkle', 1.16, { count: 9, base: 3327, vol: 0.011, step: 0.13 }],
+      ['glide', 0.66, { from: 1685, to: 2227, dur: 1.98, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  star_king: {
+    length: 3.35, theme: 'Star King · Starlit Crown', layers: [
+      ['bell', 0, { freq: 1694, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2234, dur: 2.68, vol: 0.016 }],
+      ['sparkle', 1.17, { count: 9, base: 3340, vol: 0.011, step: 0.13 }],
+      ['glide', 0.67, { from: 1694, to: 2234, dur: 2.01, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  cosmic_emperor: {
+    length: 3.4000000000000004, theme: 'Cosmic Emperor · Imperial Cosmos', layers: [
+      ['bell', 0, { freq: 1703, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2241, dur: 2.72, vol: 0.016 }],
+      ['sparkle', 1.19, { count: 9, base: 3353, vol: 0.011, step: 0.13 }],
+      ['glide', 0.68, { from: 1703, to: 2241, dur: 2.04, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  reality_emperor: {
+    length: 3.45, theme: 'Reality Emperor · Reality Decree', layers: [
+      ['bell', 0, { freq: 1712, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2248, dur: 2.76, vol: 0.016 }],
+      ['sparkle', 1.21, { count: 9, base: 3366, vol: 0.011, step: 0.13 }],
+      ['glide', 0.69, { from: 1712, to: 2248, dur: 2.07, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  supreme: {
+    length: 3.5, theme: 'Supreme · Supreme Aura', layers: [
+      ['bell', 0, { freq: 1721, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2255, dur: 2.8, vol: 0.016 }],
+      ['sparkle', 1.22, { count: 9, base: 3379, vol: 0.011, step: 0.13 }],
+      ['glide', 0.7, { from: 1721, to: 2255, dur: 2.1, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  absolute: {
+    length: 3.5500000000000003, theme: 'Absolute · Absolute Field', layers: [
+      ['bell', 0, { freq: 1730, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2262, dur: 2.84, vol: 0.016 }],
+      ['sparkle', 1.24, { count: 9, base: 3392, vol: 0.011, step: 0.13 }],
+      ['glide', 0.71, { from: 1730, to: 2262, dur: 2.13, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  ultimate: {
+    length: 3.6, theme: 'Ultimate · Ultimate Radiance', layers: [
+      ['bell', 0, { freq: 1739, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2269, dur: 2.88, vol: 0.016 }],
+      ['sparkle', 1.26, { count: 9, base: 3405, vol: 0.011, step: 0.13 }],
+      ['glide', 0.72, { from: 1739, to: 2269, dur: 2.16, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  beyond_ultimate: {
+    length: 3.6500000000000004, theme: 'Beyond Ultimate · Beyond Aura', layers: [
+      ['bell', 0, { freq: 1748, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2276, dur: 2.92, vol: 0.016 }],
+      ['sparkle', 1.28, { count: 9, base: 3418, vol: 0.011, step: 0.13 }],
+      ['glide', 0.73, { from: 1748, to: 2276, dur: 2.19, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  transcendent_supreme: {
+    length: 3.7, theme: 'Transcendent Supreme · Supreme Transcendence', layers: [
+      ['bell', 0, { freq: 1757, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2283, dur: 2.96, vol: 0.016 }],
+      ['sparkle', 1.29, { count: 9, base: 3431, vol: 0.011, step: 0.13 }],
+      ['glide', 0.74, { from: 1757, to: 2283, dur: 2.22, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  infinite_supreme: {
+    length: 3.75, theme: 'Infinite Supreme · Infinite Supremacy', layers: [
+      ['bell', 0, { freq: 1766, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2290, dur: 3.0, vol: 0.016 }],
+      ['sparkle', 1.31, { count: 9, base: 3444, vol: 0.011, step: 0.13 }],
+      ['glide', 0.75, { from: 1766, to: 2290, dur: 2.25, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  omniversal: {
+    length: 3.8000000000000003, theme: 'Omniversal · Omniversal Presence', layers: [
+      ['bell', 0, { freq: 1775, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2297, dur: 3.04, vol: 0.016 }],
+      ['sparkle', 1.33, { count: 9, base: 3457, vol: 0.011, step: 0.13 }],
+      ['glide', 0.76, { from: 1775, to: 2297, dur: 2.28, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  origin: {
+    length: 3.85, theme: 'Origin · Origin Aura', layers: [
+      ['bell', 0, { freq: 1784, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2304, dur: 3.08, vol: 0.016 }],
+      ['sparkle', 1.35, { count: 9, base: 3470, vol: 0.011, step: 0.13 }],
+      ['glide', 0.77, { from: 1784, to: 2304, dur: 2.31, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  beginning: {
+    length: 3.9000000000000004, theme: 'Beginning · Dawnlight', layers: [
+      ['bell', 0, { freq: 1793, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2311, dur: 3.12, vol: 0.016 }],
+      ['sparkle', 1.36, { count: 9, base: 3483, vol: 0.011, step: 0.13 }],
+      ['glide', 0.78, { from: 1793, to: 2311, dur: 2.34, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  end: {
+    length: 3.95, theme: 'End · Endlight', layers: [
+      ['bell', 0, { freq: 1802, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2318, dur: 3.16, vol: 0.016 }],
+      ['sparkle', 1.38, { count: 9, base: 3496, vol: 0.011, step: 0.13 }],
+      ['glide', 0.79, { from: 1802, to: 2318, dur: 2.37, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  beyond_end: {
+    length: 4.0, theme: 'Beyond End · Beyond Glow', layers: [
+      ['bell', 0, { freq: 1811, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2325, dur: 3.2, vol: 0.016 }],
+      ['sparkle', 1.4, { count: 9, base: 3509, vol: 0.011, step: 0.13 }],
+      ['glide', 0.8, { from: 1811, to: 2325, dur: 2.4, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  beyond_infinity: {
+    length: 4.050000000000001, theme: 'Beyond Infinity · Beyond Infinity', layers: [
+      ['bell', 0, { freq: 1820, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2332, dur: 3.24, vol: 0.016 }],
+      ['sparkle', 1.42, { count: 9, base: 3522, vol: 0.011, step: 0.13 }],
+      ['glide', 0.81, { from: 1820, to: 2332, dur: 2.43, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  beyond_reality: {
+    length: 4.1000000000000005, theme: 'Beyond Reality · Beyond Field', layers: [
+      ['bell', 0, { freq: 1829, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2339, dur: 3.28, vol: 0.016 }],
+      ['sparkle', 1.44, { count: 9, base: 3535, vol: 0.011, step: 0.13 }],
+      ['glide', 0.82, { from: 1829, to: 2339, dur: 2.46, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  beyond_existence: {
+    length: 4.15, theme: 'Beyond Existence · Beyond Presence', layers: [
+      ['bell', 0, { freq: 1838, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2346, dur: 3.32, vol: 0.016 }],
+      ['sparkle', 1.45, { count: 9, base: 3548, vol: 0.011, step: 0.13 }],
+      ['glide', 0.83, { from: 1838, to: 2346, dur: 2.49, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+
+  familiar: {
+    length: 1.0, theme: 'Familiar · Gentle Spring Glow', layers: [
+      ['bell', 0, { freq: 1247, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 1979, dur: 0.8, vol: 0.016 }],
+      ['sparkle', 0.35, { count: 3, base: 2591, vol: 0.011, step: 0.13 }],
+      ['glide', 0.2, { from: 1247, to: 1979, dur: 0.6, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  rustic: {
+    length: 1.11, theme: 'Rustic · Earth Glow', layers: [
+      ['bell', 0, { freq: 1260, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 1990, dur: 0.89, vol: 0.016 }],
+      ['sparkle', 0.39, { count: 3, base: 2608, vol: 0.011, step: 0.13 }],
+      ['glide', 0.22, { from: 1260, to: 1990, dur: 0.67, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  verdant: {
+    length: 1.22, theme: 'Verdant · Emerald Aura', layers: [
+      ['bell', 0, { freq: 1273, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2001, dur: 0.98, vol: 0.016 }],
+      ['sparkle', 0.43, { count: 3, base: 2625, vol: 0.011, step: 0.13 }],
+      ['glide', 0.24, { from: 1273, to: 2001, dur: 0.73, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  refined: {
+    length: 1.33, theme: 'Refined · Diamond Blue', layers: [
+      ['bell', 0, { freq: 1286, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2012, dur: 1.06, vol: 0.016 }],
+      ['sparkle', 0.47, { count: 4, base: 2642, vol: 0.011, step: 0.13 }],
+      ['glide', 0.27, { from: 1286, to: 2012, dur: 0.8, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  distinguished: {
+    length: 1.44, theme: 'Distinguished · Lilac Aura', layers: [
+      ['bell', 0, { freq: 1299, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2023, dur: 1.15, vol: 0.016 }],
+      ['sparkle', 0.5, { count: 4, base: 2659, vol: 0.011, step: 0.13 }],
+      ['glide', 0.29, { from: 1299, to: 2023, dur: 0.86, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  enchanted: {
+    length: 1.55, theme: 'Enchanted · Enchanted Violet', layers: [
+      ['bell', 0, { freq: 1312, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2034, dur: 1.24, vol: 0.016 }],
+      ['sparkle', 0.54, { count: 4, base: 2676, vol: 0.011, step: 0.13 }],
+      ['glide', 0.31, { from: 1312, to: 2034, dur: 0.93, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  champion: {
+    length: 1.66, theme: 'Champion · Hero Energy', layers: [
+      ['bell', 0, { freq: 1325, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2045, dur: 1.33, vol: 0.016 }],
+      ['sparkle', 0.58, { count: 5, base: 2693, vol: 0.011, step: 0.13 }],
+      ['glide', 0.33, { from: 1325, to: 2045, dur: 1.0, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  exalted: {
+    length: 1.77, theme: 'Exalted · Magical Crown Aura', layers: [
+      ['bell', 0, { freq: 1338, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2056, dur: 1.42, vol: 0.016 }],
+      ['sparkle', 0.62, { count: 5, base: 2710, vol: 0.011, step: 0.13 }],
+      ['glide', 0.35, { from: 1338, to: 2056, dur: 1.06, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  draconic: {
+    length: 1.88, theme: 'Draconic · Dragonfire', layers: [
+      ['bell', 0, { freq: 1351, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2067, dur: 1.5, vol: 0.016 }],
+      ['sparkle', 0.66, { count: 5, base: 2727, vol: 0.011, step: 0.13 }],
+      ['glide', 0.38, { from: 1351, to: 2067, dur: 1.13, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  forgotten: {
+    length: 1.99, theme: 'Forgotten · Lost Spirit Aura', layers: [
+      ['bell', 0, { freq: 1364, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2078, dur: 1.59, vol: 0.016 }],
+      ['sparkle', 0.7, { count: 6, base: 2744, vol: 0.011, step: 0.13 }],
+      ['glide', 0.4, { from: 1364, to: 2078, dur: 1.19, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  primeval: {
+    length: 2.1, theme: 'Primeval · Origin Energy', layers: [
+      ['bell', 0, { freq: 1377, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2089, dur: 1.68, vol: 0.016 }],
+      ['sparkle', 0.73, { count: 6, base: 2761, vol: 0.011, step: 0.13 }],
+      ['glide', 0.42, { from: 1377, to: 2089, dur: 1.26, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  volcanic: {
+    length: 2.21, theme: 'Volcanic · Molten Core', layers: [
+      ['bell', 0, { freq: 1390, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2100, dur: 1.77, vol: 0.016 }],
+      ['sparkle', 0.77, { count: 6, base: 2778, vol: 0.011, step: 0.13 }],
+      ['glide', 0.44, { from: 1390, to: 2100, dur: 1.33, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  glacial: {
+    length: 2.32, theme: 'Glacial · Frozen Crystal', layers: [
+      ['bell', 0, { freq: 1403, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2111, dur: 1.86, vol: 0.016 }],
+      ['sparkle', 0.81, { count: 7, base: 2795, vol: 0.011, step: 0.13 }],
+      ['glide', 0.46, { from: 1403, to: 2111, dur: 1.39, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  tidal: {
+    length: 2.43, theme: 'Tidal · Seafoam Aura', layers: [
+      ['bell', 0, { freq: 1416, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2122, dur: 1.94, vol: 0.016 }],
+      ['sparkle', 0.85, { count: 7, base: 2812, vol: 0.011, step: 0.13 }],
+      ['glide', 0.49, { from: 1416, to: 2122, dur: 1.46, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  stormborn: {
+    length: 2.54, theme: 'Stormborn · Lightning Aura', layers: [
+      ['bell', 0, { freq: 1429, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2133, dur: 2.03, vol: 0.016 }],
+      ['sparkle', 0.89, { count: 7, base: 2829, vol: 0.011, step: 0.13 }],
+      ['glide', 0.51, { from: 1429, to: 2133, dur: 1.52, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  autumnal: {
+    length: 2.65, theme: 'Autumnal · Harvest Flame', layers: [
+      ['bell', 0, { freq: 1442, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2144, dur: 2.12, vol: 0.016 }],
+      ['sparkle', 0.93, { count: 8, base: 2846, vol: 0.011, step: 0.13 }],
+      ['glide', 0.53, { from: 1442, to: 2144, dur: 1.59, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  bloomheart: {
+    length: 2.76, theme: 'Bloomheart · Floral Magic', layers: [
+      ['bell', 0, { freq: 1455, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2155, dur: 2.21, vol: 0.016 }],
+      ['sparkle', 0.97, { count: 8, base: 2863, vol: 0.011, step: 0.13 }],
+      ['glide', 0.55, { from: 1455, to: 2155, dur: 1.66, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  elderwood: {
+    length: 2.87, theme: 'Elderwood · Ancient Tree Spirit', layers: [
+      ['bell', 0, { freq: 1468, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2166, dur: 2.3, vol: 0.016 }],
+      ['sparkle', 1.0, { count: 8, base: 2880, vol: 0.011, step: 0.13 }],
+      ['glide', 0.57, { from: 1468, to: 2166, dur: 1.72, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  skybound: {
+    length: 2.98, theme: 'Skybound · Sky Energy', layers: [
+      ['bell', 0, { freq: 1481, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2177, dur: 2.38, vol: 0.016 }],
+      ['sparkle', 1.04, { count: 9, base: 2897, vol: 0.011, step: 0.13 }],
+      ['glide', 0.6, { from: 1481, to: 2177, dur: 1.79, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  windwalker: {
+    length: 3.09, theme: 'Windwalker · Gale Aura', layers: [
+      ['bell', 0, { freq: 1494, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2188, dur: 2.47, vol: 0.016 }],
+      ['sparkle', 1.08, { count: 9, base: 2914, vol: 0.011, step: 0.13 }],
+      ['glide', 0.62, { from: 1494, to: 2188, dur: 1.85, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  runic: {
+    length: 3.2, theme: 'Runic · Floating Rune Light', layers: [
+      ['bell', 0, { freq: 1507, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2199, dur: 2.56, vol: 0.016 }],
+      ['sparkle', 1.12, { count: 9, base: 2931, vol: 0.011, step: 0.13 }],
+      ['glide', 0.64, { from: 1507, to: 2199, dur: 1.92, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  spiritbound: {
+    length: 3.31, theme: 'Spiritbound · Haunted Glow', layers: [
+      ['bell', 0, { freq: 1520, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2210, dur: 2.65, vol: 0.016 }],
+      ['sparkle', 1.16, { count: 10, base: 2948, vol: 0.011, step: 0.13 }],
+      ['glide', 0.66, { from: 1520, to: 2210, dur: 1.99, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  relic: {
+    length: 3.42, theme: 'Relic · Sacred Artifact', layers: [
+      ['bell', 0, { freq: 1533, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2221, dur: 2.74, vol: 0.016 }],
+      ['sparkle', 1.2, { count: 10, base: 2965, vol: 0.011, step: 0.13 }],
+      ['glide', 0.68, { from: 1533, to: 2221, dur: 2.05, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  sacred: {
+    length: 3.53, theme: 'Sacred · Angelic Light', layers: [
+      ['bell', 0, { freq: 1546, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2232, dur: 2.82, vol: 0.016 }],
+      ['sparkle', 1.24, { count: 10, base: 2982, vol: 0.011, step: 0.13 }],
+      ['glide', 0.71, { from: 1546, to: 2232, dur: 2.12, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  noble: {
+    length: 3.64, theme: 'Noble · Noble Crest', layers: [
+      ['bell', 0, { freq: 1559, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2243, dur: 2.91, vol: 0.016 }],
+      ['sparkle', 1.27, { count: 11, base: 2999, vol: 0.011, step: 0.13 }],
+      ['glide', 0.73, { from: 1559, to: 2243, dur: 2.18, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  royal: {
+    length: 3.75, theme: 'Royal · Monarch Aura', layers: [
+      ['bell', 0, { freq: 1572, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2254, dur: 3.0, vol: 0.016 }],
+      ['sparkle', 1.31, { count: 11, base: 3016, vol: 0.011, step: 0.13 }],
+      ['glide', 0.75, { from: 1572, to: 2254, dur: 2.25, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  imperial: {
+    length: 3.86, theme: 'Imperial · Imperial Flame', layers: [
+      ['bell', 0, { freq: 1585, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2265, dur: 3.09, vol: 0.016 }],
+      ['sparkle', 1.35, { count: 11, base: 3033, vol: 0.011, step: 0.13 }],
+      ['glide', 0.77, { from: 1585, to: 2265, dur: 2.32, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  sovereign: {
+    length: 3.97, theme: 'Sovereign · Sovereign Aura', layers: [
+      ['bell', 0, { freq: 1598, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2276, dur: 3.18, vol: 0.016 }],
+      ['sparkle', 1.39, { count: 12, base: 3050, vol: 0.011, step: 0.13 }],
+      ['glide', 0.79, { from: 1598, to: 2276, dur: 2.38, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  infinite: {
+    length: 4.08, theme: 'Infinite · Infinity Blue', layers: [
+      ['bell', 0, { freq: 1611, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2287, dur: 3.26, vol: 0.016 }],
+      ['sparkle', 1.43, { count: 12, base: 3067, vol: 0.011, step: 0.13 }],
+      ['glide', 0.82, { from: 1611, to: 2287, dur: 2.45, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  astral: {
+    length: 4.19, theme: 'Astral · Astral Halo', layers: [
+      ['bell', 0, { freq: 1624, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2298, dur: 3.35, vol: 0.016 }],
+      ['sparkle', 1.47, { count: 12, base: 3084, vol: 0.011, step: 0.13 }],
+      ['glide', 0.84, { from: 1624, to: 2298, dur: 2.51, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  nebular: {
+    length: 4.3, theme: 'Nebular · Nebula Bloom', layers: [
+      ['bell', 0, { freq: 1637, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2309, dur: 3.44, vol: 0.016 }],
+      ['sparkle', 1.5, { count: 13, base: 3101, vol: 0.011, step: 0.13 }],
+      ['glide', 0.86, { from: 1637, to: 2309, dur: 2.58, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  galactic: {
+    length: 4.41, theme: 'Galactic · Galaxy Core', layers: [
+      ['bell', 0, { freq: 1650, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2320, dur: 3.53, vol: 0.016 }],
+      ['sparkle', 1.54, { count: 13, base: 3118, vol: 0.011, step: 0.13 }],
+      ['glide', 0.88, { from: 1650, to: 2320, dur: 2.65, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  universal: {
+    length: 4.52, theme: 'Universal · Universal Pulse', layers: [
+      ['bell', 0, { freq: 1663, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2331, dur: 3.62, vol: 0.016 }],
+      ['sparkle', 1.58, { count: 13, base: 3135, vol: 0.011, step: 0.13 }],
+      ['glide', 0.9, { from: 1663, to: 2331, dur: 2.71, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  multiversal: {
+    length: 4.63, theme: 'Multiversal · Rainbow Plasma', layers: [
+      ['bell', 0, { freq: 1676, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2342, dur: 3.7, vol: 0.016 }],
+      ['sparkle', 1.62, { count: 14, base: 3152, vol: 0.011, step: 0.13 }],
+      ['glide', 0.93, { from: 1676, to: 2342, dur: 2.78, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  dimensional: {
+    length: 4.74, theme: 'Dimensional · Dimensional Fracture', layers: [
+      ['bell', 0, { freq: 1689, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2353, dur: 3.79, vol: 0.016 }],
+      ['sparkle', 1.66, { count: 14, base: 3169, vol: 0.011, step: 0.13 }],
+      ['glide', 0.95, { from: 1689, to: 2353, dur: 2.84, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  paradox: {
+    length: 4.85, theme: 'Paradox · Paradox Glow', layers: [
+      ['bell', 0, { freq: 1702, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2364, dur: 3.88, vol: 0.016 }],
+      ['sparkle', 1.7, { count: 14, base: 3186, vol: 0.011, step: 0.13 }],
+      ['glide', 0.97, { from: 1702, to: 2364, dur: 2.91, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  singularity: {
+    length: 4.96, theme: 'Singularity · Singularity Pull', layers: [
+      ['bell', 0, { freq: 1715, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2375, dur: 3.97, vol: 0.016 }],
+      ['sparkle', 1.74, { count: 15, base: 3203, vol: 0.011, step: 0.13 }],
+      ['glide', 0.99, { from: 1715, to: 2375, dur: 2.98, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  chrono: {
+    length: 5.07, theme: 'Chrono · Chrono Halo', layers: [
+      ['bell', 0, { freq: 1728, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2386, dur: 4.06, vol: 0.016 }],
+      ['sparkle', 1.77, { count: 15, base: 3220, vol: 0.011, step: 0.13 }],
+      ['glide', 1.01, { from: 1728, to: 2386, dur: 3.04, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  temporal: {
+    length: 5.18, theme: 'Temporal · Temporal Drift', layers: [
+      ['bell', 0, { freq: 1741, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2397, dur: 4.14, vol: 0.016 }],
+      ['sparkle', 1.81, { count: 15, base: 3237, vol: 0.011, step: 0.13 }],
+      ['glide', 1.04, { from: 1741, to: 2397, dur: 3.11, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  fatebound: {
+    length: 5.29, theme: 'Fatebound · Fatebound Glow', layers: [
+      ['bell', 0, { freq: 1754, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2408, dur: 4.23, vol: 0.016 }],
+      ['sparkle', 1.85, { count: 16, base: 3254, vol: 0.011, step: 0.13 }],
+      ['glide', 1.06, { from: 1754, to: 2408, dur: 3.17, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  destinyforged: {
+    length: 5.4, theme: 'Destinyforged · Destiny Light', layers: [
+      ['bell', 0, { freq: 1767, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2419, dur: 4.32, vol: 0.016 }],
+      ['sparkle', 1.89, { count: 16, base: 3271, vol: 0.011, step: 0.13 }],
+      ['glide', 1.08, { from: 1767, to: 2419, dur: 3.24, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  omniscient: {
+    length: 5.51, theme: 'Omniscient · Omniscient Glow', layers: [
+      ['bell', 0, { freq: 1780, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2430, dur: 4.41, vol: 0.016 }],
+      ['sparkle', 1.93, { count: 16, base: 3288, vol: 0.011, step: 0.13 }],
+      ['glide', 1.1, { from: 1780, to: 2430, dur: 3.31, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  omnipotent: {
+    length: 5.62, theme: 'Omnipotent · Godfire Aura', layers: [
+      ['bell', 0, { freq: 1793, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2441, dur: 4.5, vol: 0.016 }],
+      ['sparkle', 1.97, { count: 17, base: 3305, vol: 0.011, step: 0.13 }],
+      ['glide', 1.12, { from: 1793, to: 2441, dur: 3.37, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  omnipresent: {
+    length: 5.73, theme: 'Omnipresent · Omnipresent Field', layers: [
+      ['bell', 0, { freq: 1806, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2452, dur: 4.58, vol: 0.016 }],
+      ['sparkle', 2.01, { count: 17, base: 3322, vol: 0.011, step: 0.13 }],
+      ['glide', 1.15, { from: 1806, to: 2452, dur: 3.44, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  zenith: {
+    length: 5.84, theme: 'Zenith · Zenith Prism', layers: [
+      ['bell', 0, { freq: 1819, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2463, dur: 4.67, vol: 0.016 }],
+      ['sparkle', 2.04, { count: 17, base: 3339, vol: 0.011, step: 0.13 }],
+      ['glide', 1.17, { from: 1819, to: 2463, dur: 3.5, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  apexborn: {
+    length: 5.95, theme: 'Apex · Apex Radiance', layers: [
+      ['bell', 0, { freq: 1832, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2474, dur: 4.76, vol: 0.016 }],
+      ['sparkle', 2.08, { count: 18, base: 3356, vol: 0.011, step: 0.13 }],
+      ['glide', 1.19, { from: 1832, to: 2474, dur: 3.57, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  voidborn: {
+    length: 6.06, theme: 'Voidborn · Void Glow', layers: [
+      ['bell', 0, { freq: 1845, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2485, dur: 4.85, vol: 0.016 }],
+      ['sparkle', 2.12, { count: 18, base: 3373, vol: 0.011, step: 0.13 }],
+      ['glide', 1.21, { from: 1845, to: 2485, dur: 3.64, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  starforged: {
+    length: 6.17, theme: 'Starforged · Starforge Glow', layers: [
+      ['bell', 0, { freq: 1858, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2496, dur: 4.94, vol: 0.016 }],
+      ['sparkle', 2.16, { count: 18, base: 3390, vol: 0.011, step: 0.13 }],
+      ['glide', 1.23, { from: 1858, to: 2496, dur: 3.7, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  dreamweaver: {
+    length: 6.28, theme: 'Dreamweaver · Dream Aura', layers: [
+      ['bell', 0, { freq: 1871, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2507, dur: 5.02, vol: 0.016 }],
+      ['sparkle', 2.2, { count: 19, base: 3407, vol: 0.011, step: 0.13 }],
+      ['glide', 1.26, { from: 1871, to: 2507, dur: 3.77, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  lightbringer: {
+    length: 6.39, theme: 'Lightbringer · Radiance', layers: [
+      ['bell', 0, { freq: 1884, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2518, dur: 5.11, vol: 0.016 }],
+      ['sparkle', 2.24, { count: 19, base: 3424, vol: 0.011, step: 0.13 }],
+      ['glide', 1.28, { from: 1884, to: 2518, dur: 3.83, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  shadowborn: {
+    length: 6.5, theme: 'Shadowborn · Abyss Glow', layers: [
+      ['bell', 0, { freq: 1897, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2529, dur: 5.2, vol: 0.016 }],
+      ['sparkle', 2.27, { count: 19, base: 3441, vol: 0.011, step: 0.13 }],
+      ['glide', 1.3, { from: 1897, to: 2529, dur: 3.9, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  riftwalker: {
+    length: 6.61, theme: 'Riftwalker · Riftlight', layers: [
+      ['bell', 0, { freq: 1910, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2540, dur: 5.29, vol: 0.016 }],
+      ['sparkle', 2.31, { count: 20, base: 3458, vol: 0.011, step: 0.13 }],
+      ['glide', 1.32, { from: 1910, to: 2540, dur: 3.97, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  soulbound: {
+    length: 6.72, theme: 'Soulbound · Soul Glow', layers: [
+      ['bell', 0, { freq: 1923, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2551, dur: 5.38, vol: 0.016 }],
+      ['sparkle', 2.35, { count: 20, base: 3475, vol: 0.011, step: 0.13 }],
+      ['glide', 1.34, { from: 1923, to: 2551, dur: 4.03, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  spiritlord: {
+    length: 6.83, theme: 'Spiritlord · Spiritlord Aura', layers: [
+      ['bell', 0, { freq: 1936, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2562, dur: 5.46, vol: 0.016 }],
+      ['sparkle', 2.39, { count: 20, base: 3492, vol: 0.011, step: 0.13 }],
+      ['glide', 1.37, { from: 1936, to: 2562, dur: 4.1, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  runeweaver: {
+    length: 6.94, theme: 'Runeweaver · Runewoven Light', layers: [
+      ['bell', 0, { freq: 1949, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2573, dur: 5.55, vol: 0.016 }],
+      ['sparkle', 2.43, { count: 21, base: 3509, vol: 0.011, step: 0.13 }],
+      ['glide', 1.39, { from: 1949, to: 2573, dur: 4.16, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  manaheart: {
+    length: 7.05, theme: 'Manaheart · Mana Storm', layers: [
+      ['bell', 0, { freq: 1962, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2584, dur: 5.64, vol: 0.016 }],
+      ['sparkle', 2.47, { count: 21, base: 3526, vol: 0.011, step: 0.13 }],
+      ['glide', 1.41, { from: 1962, to: 2584, dur: 4.23, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  worldshaper: {
+    length: 7.16, theme: 'Worldshaper · Planetary Rings', layers: [
+      ['bell', 0, { freq: 1975, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2595, dur: 5.73, vol: 0.016 }],
+      ['sparkle', 2.51, { count: 21, base: 3543, vol: 0.011, step: 0.13 }],
+      ['glide', 1.43, { from: 1975, to: 2595, dur: 4.3, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  realmkeeper: {
+    length: 7.27, theme: 'Realmkeeper · Floating Realms', layers: [
+      ['bell', 0, { freq: 1988, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2606, dur: 5.82, vol: 0.016 }],
+      ['sparkle', 2.54, { count: 22, base: 3560, vol: 0.011, step: 0.13 }],
+      ['glide', 1.45, { from: 1988, to: 2606, dur: 4.36, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  realityforged: {
+    length: 7.38, theme: 'Realityforged · Fractured Reality', layers: [
+      ['bell', 0, { freq: 2001, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2617, dur: 5.9, vol: 0.016 }],
+      ['sparkle', 2.58, { count: 22, base: 3577, vol: 0.011, step: 0.13 }],
+      ['glide', 1.48, { from: 2001, to: 2617, dur: 4.43, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  infinityborn: {
+    length: 7.49, theme: 'Infinityborn · Infinite Spiral', layers: [
+      ['bell', 0, { freq: 2014, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2628, dur: 5.99, vol: 0.016 }],
+      ['sparkle', 2.62, { count: 22, base: 3594, vol: 0.011, step: 0.13 }],
+      ['glide', 1.5, { from: 2014, to: 2628, dur: 4.49, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  everlasting: {
+    length: 7.6, theme: 'Everlasting · Eternal Light', layers: [
+      ['bell', 0, { freq: 2027, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2639, dur: 6.08, vol: 0.016 }],
+      ['sparkle', 2.66, { count: 23, base: 3611, vol: 0.011, step: 0.13 }],
+      ['glide', 1.52, { from: 2027, to: 2639, dur: 4.56, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  judgment: {
+    length: 7.71, theme: 'Judgment · Divine Fire', layers: [
+      ['bell', 0, { freq: 2040, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2650, dur: 6.17, vol: 0.016 }],
+      ['sparkle', 2.7, { count: 23, base: 3628, vol: 0.011, step: 0.13 }],
+      ['glide', 1.54, { from: 2040, to: 2650, dur: 4.63, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  salvation: {
+    length: 7.82, theme: 'Salvation · Heavenly Wings', layers: [
+      ['bell', 0, { freq: 2053, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2661, dur: 6.26, vol: 0.016 }],
+      ['sparkle', 2.74, { count: 23, base: 3645, vol: 0.011, step: 0.13 }],
+      ['glide', 1.56, { from: 2053, to: 2661, dur: 4.69, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  genesis: {
+    length: 7.93, theme: 'Genesis · Creation Burst', layers: [
+      ['bell', 0, { freq: 2066, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2672, dur: 6.34, vol: 0.016 }],
+      ['sparkle', 2.78, { count: 24, base: 3662, vol: 0.011, step: 0.13 }],
+      ['glide', 1.59, { from: 2066, to: 2672, dur: 4.76, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  revelation: {
+    length: 8.04, theme: 'Revelation · Sacred Prism', layers: [
+      ['bell', 0, { freq: 2079, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2683, dur: 6.43, vol: 0.016 }],
+      ['sparkle', 2.81, { count: 24, base: 3679, vol: 0.011, step: 0.13 }],
+      ['glide', 1.61, { from: 2079, to: 2683, dur: 4.82, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  dominion: {
+    length: 8.15, theme: 'Dominion · Crown Flame', layers: [
+      ['bell', 0, { freq: 2092, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2694, dur: 6.52, vol: 0.016 }],
+      ['sparkle', 2.85, { count: 24, base: 3696, vol: 0.011, step: 0.13 }],
+      ['glide', 1.63, { from: 2092, to: 2694, dur: 4.89, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  apotheosis: {
+    length: 8.26, theme: 'Apotheosis · Godlight', layers: [
+      ['bell', 0, { freq: 2105, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2705, dur: 6.61, vol: 0.016 }],
+      ['sparkle', 2.89, { count: 25, base: 3713, vol: 0.011, step: 0.13 }],
+      ['glide', 1.65, { from: 2105, to: 2705, dur: 4.96, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  godforged: {
+    length: 8.37, theme: 'Godforged · Divine Forge', layers: [
+      ['bell', 0, { freq: 2118, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2716, dur: 6.7, vol: 0.016 }],
+      ['sparkle', 2.93, { count: 25, base: 3730, vol: 0.011, step: 0.13 }],
+      ['glide', 1.67, { from: 2118, to: 2716, dur: 5.02, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  titanborn: {
+    length: 8.48, theme: 'Titanborn · Titan Energy', layers: [
+      ['bell', 0, { freq: 2131, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2727, dur: 6.78, vol: 0.016 }],
+      ['sparkle', 2.97, { count: 25, base: 3747, vol: 0.011, step: 0.13 }],
+      ['glide', 1.7, { from: 2131, to: 2727, dur: 5.09, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  elder_god: {
+    length: 8.59, theme: 'Elder God · Elder Presence', layers: [
+      ['bell', 0, { freq: 2144, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2738, dur: 6.87, vol: 0.016 }],
+      ['sparkle', 3.01, { count: 26, base: 3764, vol: 0.011, step: 0.13 }],
+      ['glide', 1.72, { from: 2144, to: 2738, dur: 5.15, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  first_one: {
+    length: 8.7, theme: 'First One · Creation Aura', layers: [
+      ['bell', 0, { freq: 2157, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2749, dur: 6.96, vol: 0.016 }],
+      ['sparkle', 3.04, { count: 26, base: 3781, vol: 0.011, step: 0.13 }],
+      ['glide', 1.74, { from: 2157, to: 2749, dur: 5.22, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  primordial: {
+    length: 8.81, theme: 'Primordial · Primordial Energy', layers: [
+      ['bell', 0, { freq: 2170, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2760, dur: 7.05, vol: 0.016 }],
+      ['sparkle', 3.08, { count: 26, base: 3798, vol: 0.011, step: 0.13 }],
+      ['glide', 1.76, { from: 2170, to: 2760, dur: 5.29, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  alpha: {
+    length: 8.92, theme: 'Alpha · Universal Dawn', layers: [
+      ['bell', 0, { freq: 2183, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2771, dur: 7.14, vol: 0.016 }],
+      ['sparkle', 3.12, { count: 27, base: 3815, vol: 0.011, step: 0.13 }],
+      ['glide', 1.78, { from: 2183, to: 2771, dur: 5.35, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  omega: {
+    length: 9.03, theme: 'Omega · Entropy Flame', layers: [
+      ['bell', 0, { freq: 2196, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2782, dur: 7.22, vol: 0.016 }],
+      ['sparkle', 3.16, { count: 27, base: 3832, vol: 0.011, step: 0.13 }],
+      ['glide', 1.81, { from: 2196, to: 2782, dur: 5.42, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  hollowborn_origin: {
+    length: 9.14, theme: 'Hollowborn Origin · Infinite Living Rainbow Aurora', layers: [
+      ['bell', 0, { freq: 2209, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 2793, dur: 7.31, vol: 0.016 }],
+      ['sparkle', 3.2, { count: 27, base: 3849, vol: 0.011, step: 0.13 }],
+      ['glide', 1.83, { from: 2209, to: 2793, dur: 5.48, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+
+  unusual: {
+    length: 1.0, theme: 'Unusual · Curious forest magic', layers: [
+      ['bell', 0, { freq: 523, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 764, dur: 0.8, vol: 0.016 }],
+      ['sparkle', 0.35, { count: 3, base: 1046, vol: 0.011, step: 0.13 }],
+      ['glide', 0.2, { from: 523, to: 784, dur: 0.6, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  veryrare: {
+    length: 1.55, theme: 'Very Rare · Hidden wilderness treasure', layers: [
+      ['bell', 0, { freq: 584, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 811, dur: 1.24, vol: 0.016 }],
+      ['sparkle', 0.54, { count: 4, base: 1129, vol: 0.011, step: 0.13 }],
+      ['glide', 0.31, { from: 584, to: 831, dur: 0.93, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  elite: {
+    length: 2.1, theme: 'Elite · Refined prestige', layers: [
+      ['bell', 0, { freq: 645, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 858, dur: 1.68, vol: 0.016 }],
+      ['sparkle', 0.73, { count: 5, base: 1212, vol: 0.011, step: 0.13 }],
+      ['glide', 0.42, { from: 645, to: 878, dur: 1.26, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  arcane: {
+    length: 2.65, theme: 'Arcane · Ancient spellcraft', layers: [
+      ['bell', 0, { freq: 706, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 905, dur: 2.12, vol: 0.016 }],
+      ['sparkle', 0.93, { count: 6, base: 1295, vol: 0.011, step: 0.13 }],
+      ['glide', 0.53, { from: 706, to: 925, dur: 1.59, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  heroic: {
+    length: 3.2, theme: 'Heroic · Courageous protector', layers: [
+      ['bell', 0, { freq: 767, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 952, dur: 2.56, vol: 0.016 }],
+      ['sparkle', 1.12, { count: 7, base: 1378, vol: 0.011, step: 0.13 }],
+      ['glide', 0.64, { from: 767, to: 972, dur: 1.92, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  mystic: {
+    length: 3.75, theme: 'Mystic · Secret spiritual power', layers: [
+      ['bell', 0, { freq: 828, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 999, dur: 3.0, vol: 0.016 }],
+      ['sparkle', 1.31, { count: 8, base: 1461, vol: 0.011, step: 0.13 }],
+      ['glide', 0.75, { from: 828, to: 1019, dur: 2.25, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  primal: {
+    length: 4.3, theme: 'Primal · Untamed origins', layers: [
+      ['bell', 0, { freq: 889, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 1046, dur: 3.44, vol: 0.016 }],
+      ['sparkle', 1.5, { count: 9, base: 1544, vol: 0.011, step: 0.13 }],
+      ['glide', 0.86, { from: 889, to: 1066, dur: 2.58, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  solar: {
+    length: 4.85, theme: 'Solar · Pure celestial sunlight', layers: [
+      ['bell', 0, { freq: 950, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 1093, dur: 3.88, vol: 0.016 }],
+      ['sparkle', 1.7, { count: 10, base: 1627, vol: 0.011, step: 0.13 }],
+      ['glide', 0.97, { from: 950, to: 1113, dur: 2.91, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  lunar: {
+    length: 5.4, theme: 'Lunar · Moonlit mystery', layers: [
+      ['bell', 0, { freq: 1011, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 1140, dur: 4.32, vol: 0.016 }],
+      ['sparkle', 1.89, { count: 11, base: 1710, vol: 0.011, step: 0.13 }],
+      ['glide', 1.08, { from: 1011, to: 1160, dur: 3.24, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  ethereal: {
+    length: 5.95, theme: 'Ethereal · Between worlds', layers: [
+      ['bell', 0, { freq: 1072, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 1187, dur: 4.76, vol: 0.016 }],
+      ['sparkle', 2.08, { count: 12, base: 1793, vol: 0.011, step: 0.13 }],
+      ['glide', 1.19, { from: 1072, to: 1207, dur: 3.57, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  ascended: {
+    length: 6.5, theme: 'Ascended · Beyond mortal existence', layers: [
+      ['bell', 0, { freq: 1133, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 1234, dur: 5.2, vol: 0.016 }],
+      ['sparkle', 2.27, { count: 13, base: 1876, vol: 0.011, step: 0.13 }],
+      ['glide', 1.3, { from: 1133, to: 1254, dur: 3.9, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  cosmic: {
+    length: 7.05, theme: 'Cosmic · Infinite cosmic energy', layers: [
+      ['bell', 0, { freq: 1194, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 1281, dur: 5.64, vol: 0.016 }],
+      ['sparkle', 2.47, { count: 14, base: 1959, vol: 0.011, step: 0.13 }],
+      ['glide', 1.41, { from: 1194, to: 1301, dur: 4.23, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  transcendent: {
+    length: 7.6, theme: 'Transcendent · Bending reality', layers: [
+      ['bell', 0, { freq: 1255, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 1328, dur: 6.08, vol: 0.016 }],
+      ['sparkle', 2.66, { count: 15, base: 2042, vol: 0.011, step: 0.13 }],
+      ['glide', 1.52, { from: 1255, to: 1348, dur: 4.56, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+  hollowborn: {
+    length: 8.15, theme: 'Hollowborn · Older than time itself', layers: [
+      ['bell', 0, { freq: 1316, dur: 0.6, vol: 0.024 }],
+      ['pad', 0.1, { freq: 1375, dur: 6.52, vol: 0.016 }],
+      ['sparkle', 2.85, { count: 16, base: 2125, vol: 0.011, step: 0.13 }],
+      ['glide', 1.63, { from: 1316, to: 1395, dur: 4.89, type: 'triangle', vol: 0.015 }],
+    ],
+  },
+
   common: {
     length: 0.8, theme: 'Cute · Friendly · Soft', layers: [
       ['bell', 0, { freq: 1046, dur: 0.42, vol: 0.028 }],
@@ -445,6 +1320,9 @@ const Sfx = {
   },
   cry(sprite, opts = {}) {
     if (!sprite || sprite.stage === 'egg' || !this.enabled()) return;
+    /* The Studio's Puffle voices switch silences the creature cries only;
+       coins, menus, games and fanfares keep playing. */
+    if (typeof state !== 'undefined' && state && state.theme && state.theme.puffleCries === false) return;
     const now = Date.now();
     if (!opts.force && now - (this._lastCry || 0) < 140) return;
     this.init();

@@ -113,17 +113,23 @@ async function runMarketFavouritesTest() {
     Actions.setActive(openGuest.id);
     let fav = await openFavourites();
     const coinsBeforeTap = Math.round(state.coins);
+    const foodSpentBeforeTap = state.stats.foodSpent || 0;
     fav?.querySelector(`[data-feed-favourite="${hungryKey}"]`)?.click();
-    /* The click charges synchronously; the sleep is only for the sheet. Read the
-       coins now, before a care tick can pay passive income into the window. */
+    /* The click charges synchronously; the sleep is only for the sheet. The
+       charge is read off the food ledger, not the wallet: the same tick can pay
+       care rewards (12 a level-up), so a wallet delta is the dish minus what the
+       puffle earned. The wallet is still bounded below - a purchase can never
+       take more than the dish's price out of it. */
     const coinsAfterTap = Math.round(state.coins);
+    const chargedTap = (state.stats.foodSpent || 0) - foodSpentBeforeTap;
     await sleep(350);
     add('one tap on a favourite buys the dish and feeds that puffle',
-      coinsAfterTap === coinsBeforeTap - hungryPrice
+      chargedTap === hungryPrice
+        && coinsAfterTap >= coinsBeforeTap - hungryPrice
         && hungry.needs.hunger > 20 && foodCount(hungryKey) === 0
         && openGuest.needs.hunger <= openGuestBefore
         && !!document.querySelector('[data-favourites]'),
-      `${FOODS[hungryKey].name} · coins ${coinsBeforeTap} -> ${coinsAfterTap} · pantry ${foodCount(hungryKey)} · ${displayName(hungry)} food 20 -> ${Math.round(hungry.needs.hunger)} · ${displayName(openGuest)} ${openGuestBefore.toFixed(2)} -> ${openGuest.needs.hunger.toFixed(2)} · sheet ${document.querySelector('[data-favourites]') ? 'open' : 'closed'}`);
+      `${FOODS[hungryKey].name} · charged ${chargedTap} of ${hungryPrice} · coins ${coinsBeforeTap} -> ${coinsAfterTap} · pantry ${foodCount(hungryKey)} · ${displayName(hungry)} food 20 -> ${Math.round(hungry.needs.hunger)} · ${displayName(openGuest)} ${openGuestBefore.toFixed(2)} -> ${openGuest.needs.hunger.toFixed(2)} · sheet ${document.querySelector('[data-favourites]') ? 'open' : 'closed'}`);
 
     /* A dish already in the pantry is carried over without a second charge. */
     addFoodRaw(hungryKey, 1);
@@ -153,19 +159,21 @@ async function runMarketFavouritesTest() {
     Actions.setActive(hungry.id);
     fav = await openFavourites();
     const coinsGuest = Math.round(state.coins);
+    const foodSpentBeforeGuest = state.stats.foodSpent || 0;
     fav?.querySelector(`[data-feed-favourite="${hungryKey}"]`)?.click();
     const coinsGuestAfter = Math.round(state.coins);
+    const chargedGuest = (state.stats.foodSpent || 0) - foodSpentBeforeGuest;
     await sleep(450);
-    /* Feeding the resident you are with is a care action: it pays its own coin
-       rewards (pet and quest bonuses) at the same moment as the purchase, so the
-       wallet never falls by more than the dish cost but can fall by less. Adding
-       those rewards into an exact "price charged" sum is what made this check
-       red; the charge itself is covered by the guest tap above. */
-    const spent = coinsGuest - coinsGuestAfter;
+    /* Feeding the resident you are with is a care action: the purchase and the
+       care rewards land in the same tick, so the wallet can even rise (a level-up
+       pays 12). The charge is asserted against the food ledger - exactly the
+       shelf price - and the wallet only against the most a purchase can take. */
     add('one tap from its own sheet feeds and closes the sheet',
-      !document.querySelector('.sheet') && spent >= 0 && spent <= hungryPrice
+      !document.querySelector('.sheet') && chargedGuest === hungryPrice
+        && coinsGuestAfter >= coinsGuest - hungryPrice
         && hungry.needs.hunger > 20,
-      `sheet ${document.querySelector('.sheet') ? 'open' : 'closed'} · ${FOODS[hungryKey].name} costs ${hungryPrice}, spent ${spent} · coins ${coinsGuest} -> ${coinsGuestAfter} · food 20 -> ${Math.round(hungry.needs.hunger)}`);
+      `sheet ${document.querySelector('.sheet') ? 'open' : 'closed'} · ${FOODS[hungryKey].name} costs ${hungryPrice}, charged ${chargedGuest}`
+        + ` · coins ${coinsGuest} -> ${coinsGuestAfter} · food 20 -> ${Math.round(hungry.needs.hunger)}`);
     /* Stocking the whole Hollow buys each missing favourite once — secret
        species excluded — and charges nothing when everything is stocked. */
     const openGuestKey = puffleComfortsFor(openGuest).food.id;

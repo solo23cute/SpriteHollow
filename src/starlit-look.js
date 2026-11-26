@@ -125,26 +125,100 @@ function starlitFluffMarkup(body, c) {
     </g>`;
 }
 
-/* The curled crest at the crown, sweeping to one side like the reference. */
-function starlitCrestMarkup(c) {
-  /* The crest is nudged 12 units down so its tip clears the top edge at the
-     Sensei stage scale. */
-  /* The sway animates CSS `transform` on this group, which overrides a
-     transform attribute, so the 12-unit drop is baked into the coordinates and
-     the crest tip still clears the top edge at the Sensei stage scale. */
-  return `<g class="starlit-crest">
-      <path d="M62 40c-6-11-1-19 9-22-2 5-1 8 3 10-2 6-5 8-5 13 0 3-5 2-7-1Z" fill="${STARLIT.mid}" stroke="${STARLIT.deep}" stroke-width="1.1" stroke-linejoin="round"/>
-      <path d="M65 34c-3-6 1-11 6-13-1 4 0 6 2 7-3 1-6 3-8 6Z" fill="${STARLIT.light}" opacity=".9"/>
-    </g>`;
+/* The crest at the crown. The atlas shape is the curled sweep, but a Sprite
+   Puffle family draws its own: the crest is the first thing read at card size,
+   so twelve puffles sharing one crescent read as one sprite twelve times. Each
+   shape is painted in the sprite's own accent, stroke and highlight colours. */
+const STARLIT_CRESTS = {
+  /* The atlas sweep, nudged 12 units down so its tip clears the top edge at the
+     Sensei stage scale (the sway animates CSS transform, which would override a
+     transform attribute, so the drop is baked into the coordinates). */
+  curl: (c) => `<path d="M62 40c-6-11-1-19 9-22-2 5-1 8 3 10-2 6-5 8-5 13 0 3-5 2-7-1Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M65 34c-3-6 1-11 6-13-1 4 0 6 2 7-3 1-6 3-8 6Z" fill="${c.light}" opacity=".9"/>`,
+  /* Two leaves on a short stem. */
+  sprout: (c) => `<path d="M60 40c0-8 0-13-1-17" stroke="${c.deep}" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M59 26c-9-4-13-10-12-16 7 0 12 5 14 12Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1"/>
+      <path d="M61 24c7-4 10-10 9-15-6 0-10 4-12 10Z" fill="${c.light}" stroke="${c.deep}" stroke-width="1"/>
+      <path d="M56 31c3-2 6-2 9 0" stroke="${c.light}" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".8"/>`,
+  /* A single stalk with a glowing bulb. */
+  antenna: (c) => `<path d="M60 40c2-9 3-14 3-18" stroke="${c.deep}" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+      <circle cx="63" cy="18" r="5.2" fill="${c.accent}" stroke="${c.deep}" stroke-width="1"/>
+      <circle cx="61.6" cy="16.4" r="1.7" fill="${c.light}"/>
+      <circle cx="49" cy="27" r="1.5" fill="${c.light}" opacity=".8"/><circle cx="73" cy="24" r="1.2" fill="${c.light}" opacity=".7"/>`,
+  /* One swept side fin. */
+  fin: (c) => `<path d="M60 39c2-9 8-16 17-19-1 9-6 17-13 21Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M64 37c4-5 8-9 12-11" stroke="${c.light}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".9"/>`,
+  /* A tall pointed pair. */
+  pointed: (c) => `<path d="M52 40c-5-11-5-19 1-21 5-1 7 9 5 20Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M68 40c5-11 5-19-1-21-5-1-7 9-5 20Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M53 33c-2-4-2-7 0-8 2 0 3 4 3 9Z" fill="${c.light}" opacity=".8"/>`,
+  /* A pair that droops to the sides. */
+  floppy: (c) => `<path d="M50 34c-9 1-15 6-17 12 7 2 13-1 17-6Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M70 34c9 1 15 6 17 12-7 2-13-1-17-6Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M38 43c3 0 6 1 8 3M82 43c-3 0-6 1-8 3" stroke="${c.light}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".85"/>`,
+  /* Three puff tufts. */
+  tuft: (c) => `<g fill="${c.accent}" stroke="${c.deep}" stroke-width="1">
+      <circle cx="60" cy="21" r="7"/><circle cx="48" cy="27" r="5.4"/><circle cx="72" cy="27" r="5.4"/>
+    </g><circle cx="63" cy="18" r="2.2" fill="${c.light}" opacity=".9"/>`,
+  /* A petal crown. */
+  petal: (c) => `<g stroke="${c.deep}" stroke-width="1">
+      <ellipse cx="60" cy="19" rx="4.6" ry="7" fill="${c.accent}"/>
+      <ellipse cx="49" cy="24" rx="4" ry="6" fill="${c.accent}" transform="rotate(-24 49 24)"/>
+      <ellipse cx="71" cy="24" rx="4" ry="6" fill="${c.accent}" transform="rotate(24 71 24)"/>
+    </g><circle cx="60" cy="25" r="3.4" fill="${c.light}" stroke="${c.deep}" stroke-width=".9"/>`,
+  /* A floating ring above the crown. */
+  ring: (c) => `<ellipse cx="60" cy="16" rx="13" ry="4.6" fill="none" stroke="${c.accent}" stroke-width="3"/>
+      <ellipse cx="60" cy="16" rx="13" ry="4.6" fill="none" stroke="${c.light}" stroke-width=".9" opacity=".9"/>
+      <circle cx="60" cy="29" r="2" fill="${c.accent}" opacity=".55"/>`,
+  /* A small five-point star. */
+  star: (c) => `<path d="M60 8l3.4 8.4 9 .8-6.9 5.8 2.1 8.8-7.6-4.9-7.6 4.9 2.1-8.8-6.9-5.8 9-.8Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1" stroke-linejoin="round"/>
+      <path d="M60 14l1.6 4 4.2.4-3.2 2.7 1 4.1-3.6-2.3-3.6 2.3 1-4.1-3.2-2.7 4.2-.4Z" fill="${c.light}" opacity=".55"/>`,
+  /* A small lightning bolt. */
+  bolt: (c) => `<path d="M63 7L51 24h7l-3 11 13-18h-8Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1" stroke-linejoin="round"/>
+      <path d="M61 12l-6 8h4l-1 5 6-8h-4Z" fill="${c.light}" opacity=".7"/>`,
+  /* A snail's spiral, tucked to one side. */
+  swirl: (c) => `<path d="M66 33c-7 2-11-2-10-8 1-7 8-10 13-6 4 3 3 9-2 10-4 1-6-3-4-5" fill="none" stroke="${c.accent}" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="51" cy="20" r="2" fill="${c.light}" opacity=".85"/><circle cx="72" cy="17" r="1.4" fill="${c.light}" opacity=".7"/>`,
+  /* A small pair of horns. */
+  horn: (c) => `<path d="M52 37c-3-9-2-15 2-16 4 0 5 8 4 16Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M68 37c3-9 2-15-2-16-4 0-5 8-4 16Z" fill="${c.accent}" stroke="${c.deep}" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M50 27c1-3 2-4 3-4M70 27c-1-3-2-4-3-4" stroke="${c.light}" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
+};
+
+/* Which crest a family face wears: the ear a species declares is already the
+   shape players recognise, so the crown mirrors it. */
+const STARLIT_CREST_FOR_EAR = {
+  leaf: 'sprout', antenna: 'antenna', fin: 'fin', pointy: 'pointed', floppy: 'floppy',
+  tuft: 'tuft', petal: 'petal', horn: 'horn', curl: 'curl', bunny: 'pointed', deer: 'pointed',
+  spike: 'pointed', round: 'tuft', tall: 'pointed', gill: 'fin', coral: 'antenna', wing: 'fin',
+};
+
+function starlitCrestMarkup(c, crest) {
+  const draw = STARLIT_CRESTS[crest] || STARLIT_CRESTS.curl;
+  return `<g class="starlit-crest starlit-crest-${STARLIT_CRESTS[crest] ? crest : 'curl'}">${draw(c || { accent: STARLIT.mid, deep: STARLIT.deep, light: STARLIT.light })}</g>`;
+}
+
+function starlitCrestForSprite(sprite) {
+  const faces = typeof window !== 'undefined' ? window.SPRITE_PUFFLE_FACES : null;
+  const face = faces && sprite ? faces[sprite.element] : null;
+  if (!face) return 'curl';
+  /* A family that names its own crest keeps it even when two species share an
+     ear shape, so no two season puffles wear the same crown. */
+  if (face.crest && STARLIT_CRESTS[face.crest]) return face.crest;
+  if (!face.ear) return 'curl';
+  return STARLIT_CREST_FOR_EAR[face.ear] || 'curl';
 }
 
 /* Tall glossy eyes: white sclera, violet iris, star catchlight. */
-function starlitEyesMarkup(expr, baby, delay, c, style) {
+function starlitEyesMarkup(expr, baby, delay, c, style, iris) {
   const st = style || 'classic';
   const rx = baby ? 9 : 8.4;
   const ry = baby ? 11.4 : 10.8;
   const ink = '#241540';
-  const mid = STARLIT.mid;
+  /* The iris is the sprite's own colour. The atlas violet is the fallback for a
+     sprite that declares none, so a family's eye colour reaches this face and
+     the rolled iris ring no longer sits around a different-coloured eye. */
+  const mid = /^#[0-9a-f]{6}$/i.test(String(iris || '')) ? iris : STARLIT.mid;
   const light = STARLIT.light;
   const sclera = (x, w = rx, h = ry) => `<ellipse cx="${x}" cy="59.5" rx="${w}" ry="${h}" fill="#fdfbff"/>`;
   const rim = (x, w = rx, h = ry) => `<ellipse cx="${x}" cy="59.5" rx="${w}" ry="${h}" fill="none" stroke="${ink}" stroke-width="1.7"/>`;

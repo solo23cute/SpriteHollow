@@ -47,6 +47,10 @@ async function runTierEggBandTest() {
 
     const ultraPool = tierEggBandPool('ultra');
     const price = Number(TIER_EGG_META.ultra.price);
+    /* Twelve eggs, twelve eggs' worth of coins: the fixture is the purchase it
+       makes, so a mispriced Ultra egg shows up as a wallet that cannot finish
+       or one that has money left over. */
+    state.coins = price * 12;
     const coinsBefore = coins();
     const eggs = [];
     for (let i = 0; i < 12; i += 1) {
@@ -62,7 +66,8 @@ async function runTierEggBandTest() {
     check('buying an Ultra Tier Egg hatches a species from the Ultra band',
       eggs.length === 12
         && offBand.length === 0
-        && spent === price * eggs.length,
+        && spent === price * eggs.length
+        && coins() === 0,
       offBand.length
         ? offBand.map((egg) => `${egg.element} (${typeEggRarity(egg.element)})`).join(', ')
         : `${eggs.length} eggs at ${price} · ${spent} coins · ${[...new Set(eggs.map((egg) => egg.element))].join(', ')}`);
@@ -73,11 +78,17 @@ async function runTierEggBandTest() {
       `${firstFill.length} eggs · ${firstFill.join(', ')}`);
 
     /* One purchase per band, so a band that silently draws from the ranks below
-       it cannot hide behind Ultra being right. */
+       it cannot hide behind Ultra being right. The wallet is the shelf's own
+       price list — one egg from every stocked band — rather than a deep purse:
+       the fixture must end at exactly zero. A free egg, a silent discount, or
+       an inflated price fails here instead of vanishing into a wallet nothing
+       could ever spend. */
+    const stocked = bands.filter((band) => !isEmptyBand(band));
+    const sweepCost = stocked.reduce((sum, band) => sum + Number(TIER_EGG_META[band].price), 0);
+    state.coins = sweepCost;
     const sweep = [];
-    let sweepOk = true;
-    for (const band of bands) {
-      if (isEmptyBand(band)) continue;
+    let sweepOk = sweepCost > 0;
+    for (const band of stocked) {
       const tierPrice = Number(TIER_EGG_META[band].price);
       const before = coins();
       const result = Actions.buyTierEgg(band);
@@ -89,7 +100,20 @@ async function runTierEggBandTest() {
     }
     check('every sold band hatches a species that owns its rank',
       sweepOk && sweep.length === bands.length,
-      sweep.join(' · '));
+      `${sweepCost.toLocaleString()} coins for ${stocked.length} bands · ${sweep.join(' · ')}`);
+    check('one egg from every band costs exactly the shelf price list',
+      sweepCost > 0 && stocked.length === bands.length && coins() === 0,
+      `spent ${sweepCost.toLocaleString()} · ${coins()} left of ${sweepCost.toLocaleString()} · ${stocked.length} bands`);
+
+    /* Spending to the coin is the only moment the insufficient-funds guard can
+       be seen: the purchase has to be refused and mint nothing, rather than
+       lean on addCoinsRaw's clamp at zero and hand over a free egg. */
+    const brokeSprites = state.sprites.length;
+    const broke = Actions.buyTierEgg(stocked[0]);
+    check('an empty wallet is refused without minting an egg',
+      broke.ok === false && broke.reason === 'coins'
+        && coins() === 0 && state.sprites.length === brokeSprites,
+      `${broke.reason || 'bought'} · coins ${coins()} · sprites ${state.sprites.length - brokeSprites}`);
 
     /* Every shipped band owns a species, which is why the tier card no longer
        offers a sold-out redirect. If a band empties, this fails and the card
@@ -196,6 +220,10 @@ async function runTierEggBandTest() {
        bought outright for what rolling it still averages: (left + 1) / 2 eggs,
        where `left` is what the window still owes this player. Both numbers are
        computed here from the window, never read back from the purchase. */
+    /* The sweep spent the wallet to zero on purpose. The named buy below is
+       priced at most at the documented ceiling, so the fixture for it is that
+       ceiling rather than a purse that could absorb a wrong price. */
+    state.coins = budget;
     const unpinnedBuy = Actions.buyBandNamed('epic');
     const ownedNow = new Set(state.sprites.map((sprite) => sprite.element).filter(Boolean));
     const plainSecret = tierEggFeaturedPool('secret', new Date(), null);

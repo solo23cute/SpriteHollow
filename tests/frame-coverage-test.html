@@ -163,6 +163,32 @@
             FrameCoverage.openDisclosures(overlay);
             await sleep(60);
 
+            /* The Studio is five settings pages now (customize, sound,
+               interface, world, data). Walk each page on screen and merge the
+               scans, so a hidden page is never read as a missing frame. */
+            var studioCats = Array.prototype.slice.call(overlay.querySelectorAll('[data-studio-cat]'));
+            var openStudioCat = function (cat) {
+              var btn = overlay.querySelector('[data-studio-cat="' + cat + '"]');
+              if (btn) btn.click();
+            };
+            var scanStudioPages = async function () {
+              var merged = { total: 0, framed: 0, missing: [], moving: [] };
+              for (var ci = 0; ci < studioCats.length; ci += 1) {
+                studioCats[ci].click();
+                await sleep(90);
+                FrameCoverage.openDisclosures(overlay);
+                var part = FrameCoverage.scan(overlay, win, { allowStill: reduced });
+                merged.total += part.total;
+                merged.framed += part.framed;
+                merged.missing = merged.missing.concat(part.missing);
+                merged.moving = merged.moving.concat(part.moving);
+              }
+              return merged;
+            };
+            /* The Frame Studio controls live on the interface page. */
+            openStudioCat('interface');
+            await sleep(90);
+
             var mode = overlay.querySelector('[data-frame-mode="custom"]');
             if (mode && mode.getAttribute('aria-pressed') !== 'true') mode.click();
             await sleep(80);
@@ -179,8 +205,15 @@
             FrameCoverage.openDisclosures(overlay);
             await sleep(80);
 
-            surfaces.studio = FrameCoverage.scan(overlay, win, { allowStill: reduced });
+            surfaces.studio = studioCats.length
+              ? await scanStudioPages()
+              : FrameCoverage.scan(overlay, win, { allowStill: reduced });
             checkSurface('Studio', surfaces.studio, reduced);
+
+            /* Back to the page that owns the frame controls for the focus
+               checks and the guard probe. */
+            openStudioCat('interface');
+            await sleep(90);
 
             var focusSelectors = [
               '[data-frame-mode="daily"]',

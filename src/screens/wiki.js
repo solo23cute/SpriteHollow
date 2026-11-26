@@ -1449,6 +1449,7 @@ function wikiScreen(root) {
       <button class="chip" data-wiki-guide="rebirth">🌱 Rebirth</button>
       <button class="chip" data-wiki-guide="raritycues">🎵 Rarity cues</button>
       <button class="chip" data-wiki-guide="rarityframes">💠 Rarity frames</button>
+      <button class="chip" data-wiki-guide="rarityladder">🪜 125-rung ladder</button>
       <button class="chip" data-wiki-guide="animalpuffles">🐾 Animal Puffles</button>
       <button class="chip" data-wiki-guide="mythpuffles">🌟 Mythical Puffles</button>
       <button class="chip" data-wiki-guide="fashion">👗 Matching fashion</button>
@@ -1509,6 +1510,12 @@ function wikiScreen(root) {
     });
     node.querySelectorAll('[data-wiki-type]').forEach((btn) => {
       btn.addEventListener('click', () => openWikiArticle(btn.dataset.wikiType));
+    });
+    /* A wave row names the family it is, so it can open that family's card. */
+    node.querySelectorAll('[data-wave-family-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (typeof openCollectionWaveFamily === 'function') openCollectionWaveFamily(btn.dataset.waveFamilyWave);
+      });
     });
   };
 

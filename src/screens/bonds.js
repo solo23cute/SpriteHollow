@@ -121,12 +121,22 @@ function openBondCodex(opts = {}) {
       <p class="tiny muted">Every type, all ${EVOLUTION_FORM_KEYS.length} forms, every biome, and every Vault path. The atlas stays free even when the sprite does not.</p>
       ${worldEvolutionFormSummaryHTML()}
       <button class="btn btn-primary btn-block" data-bond-world-evo style="margin-top:10px">🧬 Open the free World Evolution Atlas</button>
+      <button class="btn btn-soft btn-block" data-bond-care style="margin-top:8px">🫶 Open the Care Codex</button>
+      <button class="btn btn-soft btn-block" data-bond-hatch style="margin-top:8px">🥚 Open the Hatch Codex</button>
       ${sprite ? `<button class="btn btn-soft btn-block" data-bond-evo style="margin-top:8px">View ${esc(displayName(sprite))}'s full evolution screen</button>` : ''}
       <p class="tiny muted" style="text-align:center;margin-top:10px">Bond rises from care, games, trails, chats, and sleep. The Heart Keeper secret unlocks at 100 bond.</p>`,
     onMount: (sheet, close) => {
       sheet.querySelector('[data-bond-world-evo]')?.addEventListener('click', () => {
         close();
         setTimeout(() => openWorldEvolutionAtlas({ speciesKey: sprite?.element || 'all', form: sprite?.form || 'all' }), 160);
+      });
+      sheet.querySelector('[data-bond-care]')?.addEventListener('click', () => {
+        close();
+        setTimeout(() => openCareCodex({ spriteId: sprite?.id }), 160);
+      });
+      sheet.querySelector('[data-bond-hatch]')?.addEventListener('click', () => {
+        close();
+        setTimeout(() => openHatchCodex({ spriteId: sprite?.id }), 160);
       });
       sheet.querySelector('[data-bond-evo]')?.addEventListener('click', () => {
         close();

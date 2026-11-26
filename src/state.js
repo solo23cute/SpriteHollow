@@ -270,6 +270,9 @@ function freshState() {
     collection: { tier: 'all', sort: 'level' },
     world: { climate: 'temperate', weather: null, eventPreset: null, badges: [] },
     wardrobe: [],
+    /* Gear the Hollow has found, keyed by rung (`gear_7`). A sprite wears one
+       piece at a time in `sprite.gear`; owning a piece is permanent. */
+    gear: {},
     customClothes: [],
     looks: [],
     customScenes: [],
@@ -393,6 +396,27 @@ function applySpriteName(sprite, name) {
   sprite.name = clean || sprite.name || makeName(sprite.element);
 }
 
+/* Gear keys are rungs, so a saved key is valid only if it names a real rung.
+   An unknown or out-of-range piece is dropped rather than carried forever. */
+function normalizeGearKey(raw) {
+  const match = /^gear_(\d{1,3})$/.exec(String(raw || ''));
+  if (!match) return null;
+  const rank = Number(match[1]);
+  const max = typeof PROGRESSION_TIER_COUNT === 'number' ? PROGRESSION_TIER_COUNT : 125;
+  return rank >= 1 && rank <= max ? `gear_${rank}` : null;
+}
+
+function normalizeGearInventory(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  Object.keys(raw).forEach((key) => {
+    const clean = normalizeGearKey(key);
+    const count = Math.floor(Number(raw[key]) || 0);
+    if (clean && count > 0) out[clean] = Math.min(99, count);
+  });
+  return out;
+}
+
 function normalizeSprite(raw) {
   const s = raw || {};
   // The Master Cheat is unlisted and ignores the normal rules: it always loads
@@ -475,6 +499,8 @@ function normalizeSprite(raw) {
       ? { element: typeof s.abilityPath.element === 'string' ? s.abilityPath.element : null, branch: s.abilityPath.branch, at: Number(s.abilityPath.at) || 0 }
       : null,
     creatorPath: typeof s.creatorPath === 'string' && CREATOR_PATHS.some((path) => path.key === s.creatorPath) ? s.creatorPath : null,
+    /* One worn piece, validated against the gear ladder on every load. */
+    gear: normalizeGearKey(s.gear),
     special: COMBOS.some((c) => c.id === s.special) ? s.special : null,
     evolvedAt: Number(s.evolvedAt) || 0,
     stage: s.stage === 'egg' ? 'egg' : stageForLevel(level),
@@ -512,6 +538,28 @@ function normalizeSprite(raw) {
       topicAt: Number(s.voice && s.voice.topicAt) || 0,
     },
     lastBath: Number(s.lastBath) || 0,
+    /* The care loop survives a reload: the day streak, the log the detail card
+       prints and the last state snapshot. A malformed log row is dropped rather
+       than trusted. */
+    careStreak: Math.max(0, Number(s.careStreak) || 0),
+    lastCareAt: Number(s.lastCareAt) || 0,
+    careCounts: Object.keys(s.careCounts || {}).reduce((out, key) => {
+      const n = Number(s.careCounts[key]);
+      if (n > 0) out[key] = n;
+      return out;
+    }, {}),
+    careLog: (Array.isArray(s.careLog) ? s.careLog : [])
+      .filter((row) => row && typeof row.key === 'string')
+      .slice(0, 24)
+      .map((row) => ({
+        key: row.key,
+        label: typeof row.label === 'string' ? row.label : '',
+        at: Number(row.at) || 0,
+        note: typeof row.note === 'string' ? row.note : '',
+      })),
+    careState: typeof s.careState === 'string' ? s.careState : null,
+    careScore: Number.isFinite(Number(s.careScore)) ? Math.round(clamp(Number(s.careScore), 0, 100)) : null,
+    careAura: Math.max(0, Math.min(10, Math.round(Number(s.careAura) || 0))),
     hygiene: {
       hair: clamp(Number(s.hygiene?.hair ?? 72)),
       teeth: clamp(Number(s.hygiene?.teeth ?? 70)),
@@ -923,6 +971,7 @@ function hydrateSave(parsed) {
       });
     });
     merged.wardrobe = Array.from(new Set((Array.isArray(parsed.wardrobe) ? parsed.wardrobe : []).filter((k) => ACCESSORIES[k]?.price)));
+    merged.gear = normalizeGearInventory(parsed.gear);
     merged.looks = (Array.isArray(parsed.looks) ? parsed.looks : []).map(normalizeLook).slice(0, 40);
     merged.biomeQuests = {};
     Object.entries(parsed.biomeQuests && typeof parsed.biomeQuests === 'object' ? parsed.biomeQuests : {}).forEach(([sceneKey, raw]) => {
@@ -1783,6 +1832,7 @@ function finishSleep(s) {
   s.needs.joy = clamp(s.needs.joy + 3 * cycles);
   addBondRaw(s, 1.5 * cycles);
   addXpRaw(s, 4 * cycles);
+  if (typeof recordCare === 'function') recordCare(s, 'sleep');
   const dream = recordDream(s, cycles);
   return { cycles, dream };
 }
@@ -1950,9 +2000,25 @@ function catchFoodSickness(s, food) {
 
 /* One source of truth: the dish the sheet names is the dish that pays, and the
    resolver already prefers the form, then the breed, then the family's likes. */
+/* ---- species tastes -----------------------------------------------------
+   Sprite Ruffles carry their tastes on the family row: a dish they love, one
+   they refuse, a favourite toy and a favourite minigame. Puffles keep the
+   comfort table, which is a separate system, so these helpers only ever answer
+   for a row that declares a liked dish — no existing species changes. */
+function speciesTasteRow(s) {
+  if (!s) return null;
+  const row = typeof spriteRuffleFamilyFor === 'function' ? spriteRuffleFamilyFor(s) : null;
+  return row && row.likedFood ? row : null;
+}
+function isDislikedFood(s, foodId) {
+  const row = speciesTasteRow(s);
+  return !!(row && foodId && row.dislikedFood === foodId);
+}
 function isFavoriteFood(s, foodId) {
   const comforts = typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s) : null;
-  return !!(comforts && comforts.food.id === foodId);
+  if (comforts && comforts.food.id === foodId) return true;
+  const row = speciesTasteRow(s);
+  return !!(row && foodId && row.likedFood === foodId);
 }
 function dietGainRaw(s, foodId, bonus = 0) {
   const diet = FOOD_DIET[foodId];
@@ -2845,7 +2911,11 @@ function recordBiomeVisit(sceneKey) {
 function rollEgg(tierId, opts = {}) {
   const tier = EGG_TIERS[tierId] || EGG_TIERS.common;
   const mutationChance = typeof opts.mutation === 'number' ? opts.mutation : tier.mutation;
-  const mutation = chance(mutationChance) ? pick(MUTATIONS) : null;
+  /* The hatch roll prefers the named odds (Golden 1/100 … Hollowborn 1/10,000)
+     and falls back to the palette mutations when none of them hit. */
+  const mutation = chance(mutationChance)
+    ? (typeof pickHatchMutation === 'function' ? pickHatchMutation() : pick(MUTATIONS))
+    : null;
   const palette = mutation
     ? mutation.palette
     : chance(0.32)
@@ -2982,6 +3052,38 @@ function hatchEggRaw(s) {
 /* The last Send all home, kept out of the save: it is a one-tap undo, not a
    setting, and a reload should not be able to replay it. */
 let lastSendHome = null;
+
+/* One writer for the care sheet: by the time an action commits it has already
+   moved the needs, so the recorder only stamps the streak, the log and the
+   state snapshot the detail card reads. */
+/* A hands-on care action can turn up a gear piece from the sprite's own rung.
+   The chance is low enough that a bath is still mainly a bath, and the tier is
+   decided by the pure gearDropFor() helper, so the rule is testable without the
+   randomness. */
+const GEAR_DROP_CHANCE = 0.14;
+const GEAR_DROP_CARE = new Set(['pet', 'rub', 'feed', 'brush', 'wash', 'groom', 'clean', 'play']);
+
+function maybeDropGear(s, key) {
+  if (!s || s.stage === 'egg' || !GEAR_DROP_CARE.has(key)) return null;
+  if (typeof gearDropFor !== 'function' || typeof state === 'undefined') return null;
+  if (Math.random() >= GEAR_DROP_CHANCE) return null;
+  const item = gearDropFor(s);
+  if (!item) return null;
+  if (!state.gear || typeof state.gear !== 'object') state.gear = {};
+  state.gear[item.key] = Math.min(99, (Number(state.gear[item.key]) || 0) + 1);
+  if (typeof toast === 'function') {
+    const who = typeof displayName === 'function' ? displayName(s) : 'Your sprite';
+    toast(`${who} found gear: ${item.title} · rung #${item.rung}.`, item.icon);
+  }
+  if (typeof Sfx !== 'undefined' && Sfx && typeof Sfx.pop === 'function') Sfx.pop();
+  return item;
+}
+
+function recordCare(s, key, extra = {}) {
+  const result = typeof careRecordAction === 'function' ? careRecordAction(s, key, extra) : null;
+  maybeDropGear(s, key);
+  return result;
+}
 
 const Actions = {
   startGame(element, breed) {
@@ -3131,6 +3233,7 @@ const Actions = {
     addCoinsRaw(coins);
     addXpRaw(s, 1);
     Sfx.purr();
+    recordCare(s, 'pet');
     commit('pet', { spriteId: id, coins });
     return { ok: true, coins, cooled: false };
   },
@@ -3153,14 +3256,17 @@ const Actions = {
       return { ok: false, reason: 'full' };
     }
     addCoinsRaw(-food.price);
+    /* The taste is read before the meal is applied: a refused dish is eaten but
+       brings no joy, so the refusal is felt in the same tick that reports it. */
+    const loved = isFavoriteFood(s, foodId);
+    const disliked = isDislikedFood(s, foodId);
     s.needs.hunger = clamp(s.needs.hunger + (food.hunger || 0));
     s.needs.energy = clamp(s.needs.energy + (food.energy || 0));
-    s.needs.joy = clamp(s.needs.joy + (food.joy || 0));
+    s.needs.joy = clamp(s.needs.joy + (disliked ? -4 : (food.joy || 0)));
     s.needs.clean = clamp(s.needs.clean + (food.clean || 0));
     if (food.bond) addBondRaw(s, food.bond);
     addBondRaw(s, 1.2);
     addXpRaw(s, food.xp || 4);
-    const loved = isFavoriteFood(s, foodId);
     const diet = dietGainRaw(s, foodId, loved ? 1 : 0);
     const cuisine = cuisineGainRaw(s, foodId, loved ? 1 : 0);
     const candy = candyMorphRaw(s, foodId);
@@ -3173,11 +3279,16 @@ const Actions = {
       addBondRaw(s, 3);
       addXpRaw(s, 6);
       toast(`${displayName(s)} loves ${food.name}!`, '💛');
+    } else if (disliked) {
+      /* A refusal has to cost something a keeper can feel, or the taste list is
+         decoration. It is a small hit, never a lock-out: the meal still feeds. */
+      toast(`${displayName(s)} turns its nose up at ${food.name}.`, '🙅');
     }
     announceEvolutionReady(s, diet, cuisine);
     const illness = catchFoodSickness(s, food);
+    recordCare(s, 'feed');
     commit('feed', { spriteId: id, foodId });
-    return { ok: true, food, diet, cuisine, candy, loved, illness };
+    return { ok: true, food, diet, cuisine, candy, loved, disliked, illness };
   },
 
   buyFoodStock(foodId) {
@@ -3193,6 +3304,10 @@ const Actions = {
       return { ok: false, reason: 'coins' };
     }
     addCoinsRaw(-food.price);
+    /* The purchase is booked where it happens. A feed also pays care rewards in
+       the same tick (12 a level-up, task payouts), so a wallet delta is the
+       price minus whatever the puffle earned, not the price. */
+    state.stats.foodSpent = (state.stats.foodSpent || 0) + food.price;
     addFoodRaw(foodId, 1);
     commit('stockFood', { foodId });
     return { ok: true, food };
@@ -3241,6 +3356,7 @@ const Actions = {
     }
     announceEvolutionReady(s, diet, cuisine);
     const illness = catchFoodSickness(s, food);
+    recordCare(s, 'feed');
     commit('feedStock', { spriteId: id, foodId });
     return { ok: true, food, diet, cuisine, candy, stageBoost, loved, illness };
   },
@@ -3335,6 +3451,7 @@ const Actions = {
     }
     announceEvolutionReady(s, diet, cuisine);
     const illness = catchFoodSickness(s, snack);
+    recordCare(s, 'feed');
     commit('feedSnack', { spriteId: id, snackId });
     return { ok: true, snack, diet, cuisine, candy, loved, illness };
   },
@@ -3358,6 +3475,7 @@ const Actions = {
     bump('baths');
     state.stats.baths += 1;
     Sfx.bath();
+    recordCare(s, 'wash');
     commit('bath', { spriteId: id });
     return { ok: true, cooled: false, coins: BATH_COINS, xp: BATH_XP };
   },
@@ -3381,6 +3499,7 @@ const Actions = {
     bump('grooms');
     const careGift = grantHotelCareBonusRaw(s);
     Sfx.pop();
+    recordCare(s, 'brush');
     commit('brushHair', { spriteId: id, careGift: !!careGift });
     return { ok: true, coins: 4, xp: 6, bond: 2, hygiene: { ...hyg }, careGift };
   },
@@ -3405,6 +3524,7 @@ const Actions = {
     bump('grooms');
     const careGift = grantHotelCareBonusRaw(s);
     Sfx.pop();
+    recordCare(s, 'brush');
     commit('brushTeeth', { spriteId: id, careGift: !!careGift });
     return { ok: true, coins: 4, xp: 6, bond: 2, hygiene: { ...hyg }, careGift };
   },
@@ -3429,6 +3549,7 @@ const Actions = {
     bump('grooms');
     const careGift = grantHotelCareBonusRaw(s);
     Sfx.pop();
+    recordCare(s, 'brush');
     commit('floss', { spriteId: id, careGift: !!careGift });
     return { ok: true, coins: 3, xp: 5, bond: 1.5, hygiene: { ...hyg }, careGift };
   },
@@ -3455,6 +3576,7 @@ const Actions = {
     bump('grooms');
     const careGift = grantHotelCareBonusRaw(s);
     Sfx.bath();
+    recordCare(s, 'clean');
     commit('mouthwash', { spriteId: id, flavor: flavorKey, careGift: !!careGift });
     return { ok: true, coins: 3, xp: 5, flavor, hygiene: { ...hyg }, careGift };
   },
@@ -3480,6 +3602,7 @@ const Actions = {
     bump('grooms');
     const careGift = grantHotelCareBonusRaw(s);
     Sfx.win();
+    recordCare(s, 'groom');
     commit('hotelCare', { spriteId: id, service: serviceKey, careGift: !!careGift });
     return { ok: true, service, coins: service.price, hygiene: { ...hyg }, careGift };
   },
@@ -3607,6 +3730,7 @@ const Actions = {
     const foodKey = grantHotelCareItemRaw('any');
     const careGift = grantHotelCareBonusRaw(s);
     Sfx.win();
+    recordCare(s, 'groom');
     commit('groomGame', { spriteId: s.id, score: points, foodKey, careGift: !!careGift });
     return { ok: true, coins, xp, bond, foodKey, careGift, hygiene: { ...hyg } };
   },
@@ -3626,6 +3750,7 @@ const Actions = {
     state.stats.naps += 1;
     Sfx.sleep();
     toast('Shhh… nap time for 30 seconds.', '😴');
+    recordCare(s, 'sleep');
     commit('nap', { spriteId: id });
     grantFurUnlocks();
     return { ok: true };
@@ -3650,6 +3775,7 @@ const Actions = {
     bump('rubs');
     state.stats.rubs = (state.stats.rubs || 0) + 1;
     Sfx.purr();
+    recordCare(s, 'rub');
     commit('rub', { spriteId: id, coins });
     grantFurUnlocks();
     return { ok: true, coins };
@@ -3684,6 +3810,7 @@ const Actions = {
     else state.stats.throws = (Number(state.stats.throws) || 0) + 1;
     const careGift = grantCarePackageRaw(s);
     Sfx.win();
+    recordCare(s, 'play');
     commit('fetch', { spriteId: id, mode, catches: n, coins, joy, toy: toy.name, favouriteToy, careGift: !!careGift });
     return { ok: true, coins, xp, joy, catches: n, toy: { name: toy.name, icon: toy.icon }, favouriteToy, careGift };
   },
@@ -3722,6 +3849,7 @@ const Actions = {
     }
     addXpRaw(s, xp);
     Sfx.pop();
+    recordCare(s, 'play');
     commit('favourite-play', { spriteId: id, kind, item: item.name, joy, coins });
     return { ok: true, kind, item, joy, bond: Math.round(bond), coins, xp };
   },
@@ -3746,6 +3874,7 @@ const Actions = {
       Sfx.sleep();
       toast(`${displayName(s)} is tucked in${bedtime ? ' for the night' : ''}. ${SLEEP_CYCLES} sleep cycles.`, '🛏️');
     }
+    recordCare(s, 'sleep');
     commit('tuck', { spriteId: id });
     return { ok: true, bedtime };
   },
@@ -3800,7 +3929,11 @@ const Actions = {
        minigame it shows up in. Finishing that one is worth a little extra Joy
        and bond for that puffle; the sheet action stays the bigger use. */
     const favourites = s && typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s) : null;
-    const favouriteGame = !!(favourites && favourites.game && favourites.game.game === game);
+    /* Ruffles name their favourite minigame on the family row, so the same
+       finishing bonus reaches them without a comfort table. */
+    const taste = speciesTasteRow(s);
+    const favouriteGame = !!((favourites && favourites.game && favourites.game.game === game)
+      || (taste && taste.favoriteGame && taste.favoriteGame === game));
     if (s) {
       s.needs.joy = clamp(s.needs.joy + joy + 8 + (favouriteGame ? 4 : 0));
       s.needs.energy = clamp(s.needs.energy - 2);
@@ -4275,15 +4408,18 @@ const Actions = {
     const meta = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[tierKey] : null;
     const target = typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER.indexOf(tierKey) : -1;
     if (!meta || target < 0) return { ok: false, reason: 'missing' };
-    if (state.coins < meta.price) {
-      toast('Not enough coins for that egg.', '🪙');
-      Sfx.error();
-      return { ok: false, reason: 'coins' };
-    }
+    /* The shelf is asked first: a rank no species owns is empty whatever the
+       wallet holds, and reporting 'coins' for it told a broke player to save up
+       for an egg that does not exist. */
     const band = typeof tierEggBandPool === 'function' ? tierEggBandPool(tierKey) : [];
     if (!band.length) {
       toast('No species owns that rank yet.', '🥚');
       return { ok: false, reason: 'empty' };
+    }
+    if (state.coins < meta.price) {
+      toast('Not enough coins for that egg.', '🪙');
+      Sfx.error();
+      return { ok: false, reason: 'coins' };
     }
     /* The band is a collection, so the egg fills it: a species the player
        does not own yet is drawn first and duplicates only start once the
@@ -6128,6 +6264,20 @@ const Actions = {
     toast(`${item.name} added to the wardrobe!`, item.icon);
     commit('wardrobe', { key });
     return { ok: true };
+  },
+
+  /* One worn piece: the worn chip toggles it off, so the same control equips
+     and unequips and the loop needs no second screen. Ownership is permanent;
+     equipping only changes which creature wears the rung. */
+  equipGear(spriteId, key) {
+    const s = findSprite(spriteId);
+    const clean = normalizeGearKey(key);
+    const item = clean && typeof GEAR_ITEMS !== 'undefined' ? GEAR_ITEMS[clean] : null;
+    if (!s || !item) return { ok: false, reason: 'item' };
+    if (!(Number(state.gear[clean]) > 0)) return { ok: false, reason: 'unowned' };
+    s.gear = s.gear === clean ? null : clean;
+    commit('gear', { spriteId: s.id, key: s.gear || null });
+    return { ok: true, item, equipped: !!s.gear };
   },
 
   setHollowName(name) {

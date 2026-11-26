@@ -8,6 +8,7 @@ is intentionally disposable: regenerate it after any web-source change.
     python tools/build-web.py
 """
 
+import hashlib
 import re
 import shutil
 import subprocess
@@ -83,6 +84,17 @@ def main():
         sys.exit('Expected one LUMI_HI_SLOTS assignment in the boot bundle.')
     bundle = re.sub(r'window\.LUMI_HI_SLOTS=\[[^\]]*\];', 'window.LUMI_HI_SLOTS=[];', bundle, count=1)
     core.write_text(bundle, encoding='utf-8', newline='\n')
+    # boot-bundle stamped the URL before this rewrite. Re-stamp it: a boot URL
+    # is immutable for a year and is what the service worker caches, so the hash
+    # in index.html has to name the bytes that actually ship, not the ones that
+    # existed a rewrite ago.
+    boot_hash = hashlib.sha256(core.read_bytes()).hexdigest()[:10]
+    index = DIST / 'index.html'
+    html, stamped = re.subn(r'(src/boot/core\.min\.js\?v=)[0-9a-f]+', r'\g<1>' + boot_hash,
+                            index.read_text(encoding='utf-8'), count=1)
+    if stamped != 1:
+        sys.exit('Expected one hashed boot URL in index.html.')
+    index.write_text(html, encoding='utf-8', newline='\n')
     (DIST / 'src' / 'lumi-hi.js').write_text(
         'window.LUMI_HI_SLOTS = [];\n', encoding='utf-8', newline='\n')
 

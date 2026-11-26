@@ -16,4 +16,7 @@ import sys
 from run_page_test import main
 
 if __name__ == '__main__':
-    sys.exit(main('/tests/starter-egg-buy-test.html', 'starter egg purchase and hatch test'))
+    # The ladder is 125 bands, so this page warms and hatches through a much
+    # larger catalogue than the 30-band version the 90s default was set for.
+    sys.exit(main('/tests/starter-egg-buy-test.html', 'starter egg purchase and hatch test',
+                  default_timeout=240))

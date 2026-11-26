@@ -25,6 +25,7 @@ apk-check*.png
 # repository or breaching GitHub's per-file push limit.
 SpriteHollow-v*-release.apk
 /SpriteHollow-release.apk
+/SpriteHollow-release.aab
 # Non-shipping build outputs: the fallback shell and the old untrimmed name.
 /SpriteHollow.apk
 /SpriteHollow-fallback.apk

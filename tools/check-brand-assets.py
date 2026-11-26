@@ -45,7 +45,9 @@ SURFACES = (
     ('icon.png', 512, 512, ('RGB', 'RGBA'), 'favicon / apple-touch'),
     ('assets/brand/icon-192.png', 192, 192, ('RGB', 'RGBA'), 'PWA 192'),
     ('assets/brand/icon-512.png', 512, 512, ('RGB', 'RGBA'), 'PWA 512'),
-    ('store/play-icon-512.png', 512, 512, ('RGB',), 'store icon'),
+    # Play's 512 slot refuses a 24-bit PNG, so this surface is an opaque picture
+    # carried in a 32-bit file; the feature graphic below stays 24-bit.
+    ('store/play-icon-512.png', 512, 512, ('RGBA',), 'store icon'),
     ('store/feature-graphic-1024x500.png', 1024, 500, ('RGB',), 'feature graphic'),
     ('assets/brand/social-card-1200x630.png', 1200, 630, ('RGB',), 'share card'),
     ('assets/brand/puffle.png', 512, 512, ('RGBA',), 'master art'),

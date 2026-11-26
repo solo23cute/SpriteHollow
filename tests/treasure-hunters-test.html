@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Treasure Hunters season wiring</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'treasure hunters season wiring',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof SPRITE_PUFFLE_FAMILY !== "undefined" && typeof SPECIES_FAMILY_GROUPS !== "undefined" && typeof SECRET_SPECIES_META !== "undefined"',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        sprites: [
+          {
+            id: 'season-starter', name: 'Petal', element: 'sp_blossom', breed: 'floof',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+          },
+        ],
+        activeId: 'season-starter',
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'treasure-hunters.test.js',
+      run: 'runTreasureHuntersTest',
+    });
+  </script>
+</body>
+</html>

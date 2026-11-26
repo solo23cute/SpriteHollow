@@ -5,6 +5,146 @@
 
 const SPECIES_FAMILY_GROUPS = [
   {
+    id: "ultimate-covenant",
+    label: "Ultimate Covenant",
+    species: [
+      "sp_familiar",
+      "sp_familiar_dusk",
+      "sp_rustic",
+      "sp_rustic_dusk",
+      "sp_verdant",
+      "sp_verdant_dusk",
+      "sp_refined",
+      "sp_refined_dusk",
+      "sp_distinguished",
+      "sp_distinguished_dusk",
+      "sp_enchanted",
+      "sp_enchanted_dusk",
+      "sp_champion",
+      "sp_champion_dusk",
+      "sp_exalted",
+      "sp_exalted_dusk",
+      "sp_draconic",
+      "sp_draconic_dusk",
+      "sp_forgotten",
+      "sp_forgotten_dusk",
+      "sp_primeval",
+      "sp_primeval_dusk",
+      "sp_volcanic",
+      "sp_volcanic_dusk",
+      "sp_glacial",
+      "sp_glacial_dusk",
+      "sp_tidal",
+      "sp_tidal_dusk",
+      "sp_stormborn",
+      "sp_stormborn_dusk",
+      "sp_autumnal",
+      "sp_autumnal_dusk",
+      "sp_bloomheart",
+      "sp_bloomheart_dusk",
+      "sp_elderwood",
+      "sp_elderwood_dusk",
+      "sp_skybound",
+      "sp_skybound_dusk",
+      "sp_windwalker",
+      "sp_windwalker_dusk",
+      "sp_runic",
+      "sp_runic_dusk",
+      "sp_spiritbound",
+      "sp_spiritbound_dusk",
+      "sp_relic",
+      "sp_relic_dusk",
+      "sp_sacred",
+      "sp_sacred_dusk",
+      "sp_noble",
+      "sp_noble_dusk",
+      "sp_royal",
+      "sp_royal_dusk",
+      "sp_imperial",
+      "sp_imperial_dusk",
+      "sp_sovereign",
+      "sp_sovereign_dusk",
+      "sp_infinite",
+      "sp_infinite_dusk",
+      "sp_astral",
+      "sp_astral_dusk",
+      "sp_nebular",
+      "sp_nebular_dusk",
+      "sp_galactic",
+      "sp_galactic_dusk",
+      "sp_universal",
+      "sp_universal_dusk",
+      "sp_multiversal",
+      "sp_multiversal_dusk",
+      "sp_dimensional",
+      "sp_dimensional_dusk",
+      "sp_paradox",
+      "sp_paradox_dusk",
+      "sp_singularity",
+      "sp_singularity_dusk",
+      "sp_chrono",
+      "sp_temporal",
+      "sp_fatebound",
+      "sp_destinyforged",
+      "sp_omniscient",
+      "sp_omnipotent",
+      "sp_omnipresent",
+      "sp_zenith",
+      "sp_apexborn",
+      "sp_voidborn",
+      "sp_starforged",
+      "sp_dreamweaver",
+      "sp_lightbringer",
+      "sp_shadowborn",
+      "sp_riftwalker",
+      "sp_soulbound",
+      "sp_spiritlord",
+      "sp_runeweaver",
+      "sp_manaheart",
+      "sp_worldshaper",
+      "sp_realmkeeper",
+      "sp_realityforged",
+      "sp_infinityborn",
+      "sp_everlasting",
+      "sp_judgment",
+      "sp_salvation",
+      "sp_genesis",
+      "sp_revelation",
+      "sp_dominion",
+      "sp_apotheosis",
+      "sp_godforged",
+      "sp_titanborn",
+      "sp_elder_god",
+      "sp_first_one",
+      "sp_primordial",
+      "sp_alpha",
+      "sp_omega",
+      "sp_hollowborn_origin",
+      "sp_eternal_flame",
+      "sp_celestial_king",
+      "sp_void_king",
+      "sp_star_king",
+      "sp_cosmic_emperor",
+      "sp_reality_emperor",
+      "sp_supreme",
+      "sp_absolute",
+      "sp_ultimate",
+      "sp_beyond_ultimate",
+      "sp_transcendent_supreme",
+      "sp_infinite_supreme",
+      "sp_omniversal",
+      "sp_origin",
+      "sp_beginning",
+      "sp_end",
+      "sp_beyond_end",
+      "sp_beyond_infinity",
+      "sp_beyond_reality",
+      "sp_beyond_existence",
+
+    ],
+  },
+
+  {
     id: "90s-cartoons",
     label: "90s cartoons",
     species: [
@@ -756,7 +896,7 @@ const SPECIES_FAMILY_GROUPS = [
       "wick",
       "wrixel",
       "yeallingzebra81",
-    ],
+],
   },
   {
     id: "classic-aurora",
@@ -959,7 +1099,7 @@ const SPECIES_FAMILY_GROUPS = [
       "secretohiocat",
       "secretrubberhose",
       "sp_sweetdreams",
-    ],
+],
   },
   {
     id: "classic-ember",
@@ -1032,7 +1172,7 @@ const SPECIES_FAMILY_GROUPS = [
       "taptiles",
       "templerun",
       "thisisfine",
-    ],
+],
   },
   {
     id: "classic-fungal",
@@ -1723,7 +1863,7 @@ const SPECIES_FAMILY_GROUPS = [
       "yoga",
       "yoomi",
       "ziggy",
-    ],
+],
   },
   {
     id: "classic-meteor",
@@ -4376,6 +4516,7 @@ const SPECIES_FAMILY_GROUPS = [
       "pa_metal_titanium_puffle",
       "puffle_alloy",
       "sp_brokendefinition",
+      "sp_brokendefinition_dusk",
       "sp_brokensprite",
     ],
   },
@@ -7322,6 +7463,7 @@ const SPECIES_FAMILY_GROUPS = [
     label: "Secret Vault",
     species: [
       "atlaskeeper",
+      "cachekeeper",
       "cheatmaster",
       "dailykeeper",
       "elderkeeper",
@@ -7329,6 +7471,7 @@ const SPECIES_FAMILY_GROUPS = [
       "giftkeeper",
       "grandslam",
       "heartkeeper",
+      "hoardcrown",
       "hollowguide",
       "rebirthkeeper",
       "riftchampion",
@@ -8466,7 +8609,7 @@ const SPECIES_FAMILY_GROUPS = [
       "sp_turtle_water",
       "sp_water",
       "splash",
-    ],
+],
   },
   {
     id: "water-type",
@@ -8763,6 +8906,9 @@ const SPECIES_FAMILY_GROUPS = [
       "sp_marble",
       "sp_musicbox",
       "sp_lullaby",
+      "sp_rainbow_sovereign",
+      "sp_cosmic_fairy_queen",
+      "sp_ancient_hollow_spirit",
     ],
   },
   {
@@ -8784,15 +8930,44 @@ const SPECIES_FAMILY_GROUPS = [
     label: "Steal a Sprite",
     source: "Steal a Sprite publishes no rarities or abilities; these tiers, genes, Titan names and stats are Sprite Hollow's own.",
     species: [
+      "sp_bell",
+      "sp_burnie",
+      "sp_chicko",
+      "sp_jelly",
+      "sp_kitsu",
+      "sp_llamito",
+      "sp_puggie",
+      "sp_toily",
+      "sp_token",
+],
+  },
+  {
+    /* The season's own lineup: the twelve named Treasure Hunters plus the five
+       Sprite Puffles that shipped with the same season. It carries the
+       collection flag the two secret keepers count, so the roster, the wave and
+       both gates read one record. */
+    id: "treasure-hunters",
+    label: "Treasure Hunters",
+    source: "Fortnite Chapter 7 Season 5 publishes no tiers, genes or Titan names; these are Sprite Hollow's own, one per collectible sprite.",
+    flag: "treasureHunter",
+    species: [
+      "sp_halfpeeld",
+      "sp_repete",
+      "sp_barryofish",
+      "sp_chester",
+      "sp_exmarks",
+      "sp_wayfinder",
+      "sp_kelper",
+      "sp_sweetdreams",
+      "sp_lilsquibbly",
+      "sp_lilflacko",
+      "sp_plundarrgh",
+      "sp_transpondersnail",
       "sp_puggie",
       "sp_llamito",
       "sp_jelly",
       "sp_chicko",
       "sp_burnie",
-      "sp_bell",
-      "sp_kitsu",
-      "sp_toily",
-      "sp_token",
     ],
   },
   {
@@ -8828,6 +9003,40 @@ const SPECIES_FAMILY_GROUPS = [
     ],
   },
   {
+    id: "rarity-covenant",
+    label: "Rarity Covenant",
+    species: [
+      "sp_foxglove",
+      "sp_foxglove_dusk",
+      "sp_tideglass",
+      "sp_tideglass_dusk",
+      "sp_ivoryplume",
+      "sp_ivoryplume_dusk",
+      "sp_runeglow",
+      "sp_runeglow_dusk",
+      "sp_roseguard",
+      "sp_roseguard_dusk",
+      "sp_mistveil",
+      "sp_mistveil_dusk",
+      "sp_thornwild",
+      "sp_thornwild_dusk",
+      "sp_solarcrest",
+      "sp_solarcrest_dusk",
+      "sp_moonlace",
+      "sp_moonlace_dusk",
+      "sp_nebulashade",
+      "sp_nebulashade_dusk",
+      "sp_aurorawing",
+      "sp_aurorawing_dusk",
+      "sp_novadrift",
+      "sp_novadrift_dusk",
+      "sp_quantumbend",
+      "sp_quantumbend_dusk",
+      "sp_hollowborn",
+      "sp_hollowborn_dusk",
+    ],
+  },
+  {
     id: "cp-classics",
     label: "Club Penguin Classics",
     species: [
@@ -8839,18 +9048,196 @@ const SPECIES_FAMILY_GROUPS = [
       "sp_cp_purple",
     ],
   },
+  {
+    id: "sprite-muffles",
+    label: "Sprite Muffles",
+    source: 'Sprite Muffles are Sprite Hollow originals: eight spirit-clans, each with its own palette, homes, culture and ability ladder.',
+    species: [
+      "sm_starfall",
+      "sm_starfall_comet",
+      "sm_starfall_crown",
+      "sm_emberheart",
+      "sm_emberheart_cinder",
+      "sm_emberheart_pyre",
+      "sm_bloomtail",
+      "sm_bloomtail_petalwisp",
+      "sm_bloomtail_gardenheart",
+      "sm_crystalcrest",
+      "sm_crystalcrest_facet",
+      "sm_crystalcrest_prism",
+      "sm_hollowshade",
+      "sm_hollowshade_wisp",
+      "sm_hollowshade_umbra",
+      "sm_slimesplash",
+      "sm_slimesplash_bubble",
+      "sm_slimesplash_marshglow",
+      "sm_thunderpaw",
+      "sm_thunderpaw_crackle",
+      "sm_thunderpaw_stormclaw",
+      "sm_aurora",
+      "sm_aurora_skyloom",
+      "sm_aurora_veilweaver",
+    ],
+  },
+  {
+    id: "sprite-ruffles",
+    label: "Sprite Ruffles",
+    source: 'Ruffles are Sprite Hollow originals: nine ranks of kingdom-building spirit-clans, from six common families to the three Primordials.',
+    species: [
+      "rf_bloomtail",
+      "rf_bloomtail_elder",
+      "rf_pebblepaw",
+      "rf_pebblepaw_elder",
+      "rf_dewdrop",
+      "rf_dewdrop_elder",
+      "rf_sunfur",
+      "rf_sunfur_elder",
+      "rf_mosswhisk",
+      "rf_mosswhisk_elder",
+      "rf_cottoncloud",
+      "rf_cottoncloud_elder",
+      "rf_crystalcrest",
+      "rf_crystalcrest_elder",
+      "rf_thunderpaw",
+      "rf_thunderpaw_elder",
+      "rf_emberheart",
+      "rf_emberheart_elder",
+      "rf_frostsnout",
+      "rf_frostsnout_elder",
+      "rf_tidalfin",
+      "rf_tidalfin_elder",
+      "rf_thornhide",
+      "rf_thornhide_elder",
+      "rf_starfall",
+      "rf_starfall_elder",
+      "rf_moonveil",
+      "rf_moonveil_elder",
+      "rf_skywing",
+      "rf_skywing_elder",
+      "rf_dreamdust",
+      "rf_dreamdust_elder",
+      "rf_shadowstep",
+      "rf_shadowstep_elder",
+      "rf_aurorafur",
+      "rf_aurorafur_elder",
+      "rf_hollowshade",
+      "rf_hollowshade_elder",
+      "rf_stormfang",
+      "rf_stormfang_elder",
+      "rf_voidtail",
+      "rf_voidtail_elder",
+      "rf_runekeeper",
+      "rf_runekeeper_elder",
+      "rf_spiritleaf",
+      "rf_spiritleaf_elder",
+      "rf_frostcrown",
+      "rf_frostcrown_elder",
+      "rf_celestian",
+      "rf_celestian_elder",
+      "rf_titanclaw",
+      "rf_titanclaw_elder",
+      "rf_oceanheart",
+      "rf_oceanheart_elder",
+      "rf_infernofluff",
+      "rf_infernofluff_elder",
+      "rf_solara",
+      "rf_lunaris",
+      "rf_nebulon",
+      "rf_aetherion",
+      "rf_umbryx",
+      "rf_gaiafluff",
+      "rf_glitch",
+      "rf_glitch_elder",
+      "rf_voidborn",
+      "rf_voidborn_elder",
+      "rf_wraith",
+      "rf_wraith_elder",
+      "rf_artisan",
+      "rf_artisan_elder",
+      "rf_explorer",
+      "rf_explorer_elder",
+      "rf_guardian",
+      "rf_guardian_elder",
+      "rf_scholar",
+      "rf_scholar_elder",
+    ],
+  },
+  {
+    id: "one-kingdom",
+    label: "One Kingdom",
+    source: 'One Kingdom is the family where the three native lineages meet: a Lanternmere puffle house, the Lanternmere muffle clan and the Lanternmere ruffle kingdom keep one hearth, one light and one door between them.',
+    species: [
+      "sp_lanternmoth",
+      "sp_wicktuft",
+      "sp_emberwick",
+      "sm_lanternmere",
+      "sm_lanternmere_wick",
+      "sm_lanternmere_beacon",
+      "rf_lanternmere",
+      "rf_lanternmere_elder",
+    ],
+  },
 ];
 
 const SPECIES_FAMILY_BY_SPECIES = new Map();
 const SPECIES_FAMILY_BY_ID = new Map();
 SPECIES_FAMILY_GROUPS.forEach((family) => {
   SPECIES_FAMILY_BY_ID.set(family.id, family);
-  family.species.forEach((species) => SPECIES_FAMILY_BY_SPECIES.set(species, family));
+  /* The first family to claim a species keeps it: a season roster may list a
+     sprite that already belongs to the island family it was found on, and the
+     shared five must keep reading their own card, not the season's. */
+  family.species.forEach((species) => {
+    if (!SPECIES_FAMILY_BY_SPECIES.has(species)) SPECIES_FAMILY_BY_SPECIES.set(species, family);
+  });
+});
+
+/* The season's Fortune and Cursed shells copy a Sprite Puffle, so each joins the
+   family the sprite it copies belongs to - the way the gold shells are listed
+   beside their base - while the season roster keeps listing only base sprites,
+   so a finish can never stand in for the species it copies. */
+if (typeof ELEMENTS === 'object' && ELEMENTS) {
+  Object.keys(ELEMENTS).forEach((key) => {
+    const el = ELEMENTS[key];
+    if (!el || !el.variantOf) return;
+    if (el.variantFamily !== 'fortune' && el.variantFamily !== 'cursed') return;
+    if (!/^sp_/.test(el.variantOf)) return;
+    const family = SPECIES_FAMILY_BY_SPECIES.get(el.variantOf);
+    if (!family || family.flag || family.species.includes(key)) return;
+    family.species.push(key);
+    family.species.sort();
+    SPECIES_FAMILY_BY_SPECIES.set(key, family);
+  });
+}
+
+/* A family may name the collection flag its species carry; the secret keepers
+   count that flag. The flag comes from the family record rather than a second
+   list, so adding a sprite to the roster counts it automatically. Elements that
+   load after this point (gold shells and other variant species) stay unflagged,
+   so a variant cannot stand in for the species it copies. */
+SPECIES_FAMILY_GROUPS.forEach((family) => {
+  if (!family.flag || typeof ELEMENTS === 'undefined' || !ELEMENTS) return;
+  family.species.forEach((species) => {
+    if (ELEMENTS[species]) ELEMENTS[species][family.flag] = true;
+  });
+});
+
+const SPECIES_FAMILIES_BY_SPECIES = new Map();
+SPECIES_FAMILY_GROUPS.forEach((family) => {
+  family.species.forEach((species) => {
+    const list = SPECIES_FAMILIES_BY_SPECIES.get(species) || [];
+    if (!list.includes(family)) list.push(family);
+    SPECIES_FAMILIES_BY_SPECIES.set(species, list);
+  });
 });
 
 /** Return the explicit family record for a species, or null if it is unknown. */
 function speciesFamilyFor(species) {
   return SPECIES_FAMILY_BY_SPECIES.get(species) || null;
+}
+
+/** Every explicit family that claims a species, primary (first claim) first. */
+function speciesFamiliesFor(species) {
+  return SPECIES_FAMILIES_BY_SPECIES.get(species) || [];
 }
 
 /** Return the display label for a family id. */

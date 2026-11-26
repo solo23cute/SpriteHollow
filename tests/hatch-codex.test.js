@@ -1,0 +1,51 @@
+/* Hatch Codex sheet. The sheet is built from data-hatch-system.js, so this
+   suite opens it on a level-30 sprite and checks that the seven bands, the
+   growth ladder, the mutation table and the live NOW markers all render. */
+
+function runHatchCodexTest() {
+  const checks = [];
+  const check = (name, ok, detail = '') => checks.push({ name, ok: !!ok, detail: String(detail || '') });
+
+  try {
+    const sprite = typeof activeSprite === 'function' ? activeSprite() : null;
+    openHatchCodex({ spriteId: sprite ? sprite.id : undefined });
+
+    const sheet = document.querySelector('.sheet');
+    const text = sheet ? sheet.textContent : '';
+    const rows = sheet ? sheet.querySelectorAll('.bond-rank-row') : [];
+    const has = (needle) => text.includes(needle);
+
+    check('the Hatch Codex sheet opens', !!sheet && has('Hatch Codex'),
+      sheet ? `${rows.length} rows` : 'no .sheet');
+    check('all seven egg bands are listed with their drops',
+      ['Common Egg', 'Uncommon Egg', 'Rare Egg', 'Epic Egg', 'Legendary Egg', 'Mythic Egg', 'Secret Egg']
+        .every((name) => has(name)) && has('60%') && has('0.01%'),
+      'Common … Secret');
+    check('pity, stages, ranks, mutations, biomes, ascension and fusion all render',
+      has('Pity protection') && has('Growth stages') && has('Evolution paths') && has('Ranks')
+        && has('Mutations') && has('Biome eggs') && has('Ascension') && has('Egg fusion') && has('Endgame chases'),
+      'nine sections');
+    check('the live sprite marks its own stage, rank and mutation',
+      has('Lv 26–50') && has('Mature Sprite') && has('D · Woodland Sprite') && has('Golden'),
+      `level ${sprite ? sprite.level : 0}`);
+    check('every band shows breeds that actually hatch from it',
+      has('hatches ') && !has('🌱 undefined'),
+      'band breed lists');
+
+    const atlas = sheet ? sheet.querySelector('[data-hatch-tier-atlas]') : null;
+    const atlasRows = atlas ? atlas.querySelectorAll('.bond-rank-row') : [];
+    const ladder = typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER : [];
+    check('every rung of the rarity ladder is listed', ladder.length > 100
+      && atlasRows.length === ladder.length
+      && !!atlas && atlas.textContent.includes(`1. ${RARITY_SPEC[ladder[0]].name}`)
+      && atlas.textContent.includes(`${ladder.length}. ${RARITY_SPEC[ladder[ladder.length - 1]].name}`),
+      `${atlasRows.length} rows · ${ladder.length} rungs`);
+
+    const close = sheet ? sheet.querySelector('[data-close]') : null;
+    if (close) close.click();
+  } catch (err) {
+    check('the Hatch Codex sheet ran without throwing', false, err && err.message ? err.message : String(err));
+  }
+
+  return { pass: checks.length > 0 && checks.every((entry) => entry.ok), checks };
+}

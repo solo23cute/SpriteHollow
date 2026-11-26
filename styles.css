@@ -330,7 +330,7 @@ html .app-dayframe {
   .gender-owned, .fur-thumb, .gene-chip, .type-card,
   .finish-card, .goal-card, .reminder-row, .sh-tint-dot,
   .wheel-slot, .studio-search-clear, .custom-wear-none, .uip-warn,
-  .wd-tab, .wd-nav-btn, .wd-effect, .wd-item,
+  .wd-tab, .wd-nav-btn, .wd-effect, .wd-item, .studio-cat,
   .guardian-row, .egg-picker-row, .hotel-flavor, .dream-filter,
   .groom-brush, .portal-pair-card, .rune-tile, .ember-egg,
   .shine-spark, .falling-candy, .falling, .zombie,
@@ -470,7 +470,7 @@ html .app-dayframe {
   .gender-owned, .fur-thumb, .gene-chip, .type-card,
   .finish-card, .goal-card, .reminder-row, .sh-tint-dot,
   .wheel-slot, .studio-search-clear, .custom-wear-none, .uip-warn,
-  .wd-tab, .wd-nav-btn, .wd-effect, .wd-item,
+  .wd-tab, .wd-nav-btn, .wd-effect, .wd-item, .studio-cat,
   .guardian-row, .egg-picker-row, .hotel-flavor, .dream-filter,
   .groom-brush, .portal-pair-card, .rune-tile, .ember-egg,
   .shine-spark, .falling-candy, .falling, .zombie,
@@ -1668,6 +1668,12 @@ html[data-frame-motion="still"] .dock-group::after { animation: none; opacity: c
 .wiki-link { padding: 5px 7px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); color: var(--text); text-align: left; }
 .wiki-link b { display: block; font-size: 9px; }
 .wiki-link span { display: block; margin-top: 1px; font-size: 7.5px; color: var(--muted); }
+/* A roster row is a button now: it opens that species' sheet, and the row inside
+   a sheet must read the same as every other habitat row. */
+.wave-roster-row { width: 100%; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wave-roster-row:hover, .wave-roster-row:focus-visible { background: rgba(255, 255, 255, .085); }
+.wh-link { display: inline-block; margin: 3px 0 0; padding: 0; border: 0; background: none; color: var(--accent); font-size: 8.5px; font-weight: 700; cursor: pointer; }
+.wh-link:hover, .wh-link:focus-visible { text-decoration: underline; }
 .wiki-rarity-list { display: grid; gap: 4px; margin: 6px 0 10px; }
 .wiki-rarity-list > div { display: flex; align-items: center; gap: 6px; font-size: 9.5px; }
 .wiki-rarity-list b { min-width: 60px; }
@@ -4163,6 +4169,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .bond-effect { color: var(--accent-2); line-height: 1.4; }
 .bond-current { align-self: center; font-size: 8px; font-weight: 900; letter-spacing: .08em; color: var(--accent); }
 .bond-now-card { border-color: rgba(255, 158, 199, .35); }
+
+/* ---------- care codex ---------- */
+.care-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 9px 0; }
+.care-stat-grid .card { min-width: 0; }
+.care-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .bond-now-main { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .bond-now-main p { margin: 2px 0 3px; font-size: 11px; line-height: 1.45; color: var(--muted); }
 .bond-now-icon { font-size: 30px; flex: 0 0 auto; }
@@ -5147,6 +5158,20 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .studio-type-chips { display: flex; flex-wrap: nowrap; gap: 5px; padding: 8px 0 2px; overflow-x: auto;
   scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .studio-type-chips::-webkit-scrollbar { display: none; }
+/* Studio categories: customize, sound, interface, world, data. Each one is its
+   own settings page; the strip only swaps which page is showing. */
+.studio-cats { display: flex; flex-wrap: nowrap; gap: 5px; padding: 4px 0 10px; overflow-x: auto;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.studio-cats::-webkit-scrollbar { display: none; }
+.studio-cat {
+  flex: 0 0 auto; padding: 6px 10px; border-radius: 99px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05); color: var(--muted); font-size: 9.5px; font-weight: 800;
+  letter-spacing: 0.01em; white-space: nowrap; cursor: pointer; transition: color .15s, border-color .15s, background .15s;
+}
+.studio-cat.on { color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.studio-cat:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.studio-pane[hidden] { display: none; }
 .studio-type {
   flex: 0 0 auto; padding: 5px 9px; border-radius: 99px; border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.05); color: var(--muted); font-size: 9.5px; font-weight: 800;
@@ -6474,6 +6499,26 @@ svg.sprite-motion[data-anim="drink"] .care-prop-drink { opacity: 1; }
 .rarity-frame-prompt summary::-webkit-details-marker { display: none; }
 .rarity-frame-prompt p { margin: 4px 0 0; font-size: 9px; line-height: 1.45; color: var(--muted); }
 .detail-hero.is-ascended { box-shadow: inset 0 0 0 2px color-mix(in srgb, #FFF4C4 55%, transparent), 0 0 30px color-mix(in srgb, #FFF4C4 20%, transparent); }
+
+/* The care aura is the care score made visible: the more of the eighteen stats
+   a sprite keeps up, the wider and warmer the ring behind its portrait. The
+   levels come from CARE_AURA_LADDER, so the card and the codex agree. */
+.detail-hero[data-care-aura="0"] { --care-aura: transparent; }
+.detail-hero[data-care-aura="1"], .detail-hero[data-care-aura="2"] { --care-aura: rgba(255, 236, 179, 0.16); }
+.detail-hero[data-care-aura="3"], .detail-hero[data-care-aura="4"] { --care-aura: rgba(255, 214, 140, 0.24); }
+.detail-hero[data-care-aura="5"], .detail-hero[data-care-aura="6"] { --care-aura: rgba(255, 196, 120, 0.32); }
+.detail-hero[data-care-aura="7"], .detail-hero[data-care-aura="8"] { --care-aura: rgba(255, 176, 120, 0.4); }
+.detail-hero[data-care-aura="9"], .detail-hero[data-care-aura="10"] { --care-aura: rgba(255, 150, 190, 0.48); }
+.detail-hero[data-care-aura]:not([data-care-aura="0"])::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 24px; pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--care-aura), 0 0 26px var(--care-aura);
+}
+
+/* The care state card on the detail sheet. */
+.care-now-card { border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); }
+.care-now-main { display: flex; align-items: center; gap: 9px; margin-top: 8px; }
+.care-now-icon { font-size: 22px; line-height: 1; }
+.care-aura-chip { border-color: color-mix(in srgb, #FFD68C 45%, var(--line)); }
 .ascended-frame { position: relative; overflow: hidden; border-color: #FFF4C4; box-shadow: 0 0 0 1px #FFF4C4cc, 0 0 0 4px color-mix(in srgb, #FFF4C4 16%, transparent), 0 16px 34px rgba(0, 0, 0, .32); }
 .ascended-frame::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; background: conic-gradient(from 0deg, #FFF4C4, var(--gold), #FF8FD6, var(--accent), #6FD6FF, #FFF4C4); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; pointer-events: none; }
 .ascended-frame::after { content: "✦"; position: absolute; top: 6px; right: 9px; color: #FFF4C4; font-size: 13px; text-shadow: 0 0 10px #FFF4C4; pointer-events: none; }
@@ -8019,6 +8064,27 @@ html.sh-boot-budget .ambient .orb {
 .rl-step.on { opacity: 1; }
 .rl-step.on i { box-shadow: 0 0 0 2px color-mix(in srgb, var(--tier) 42%, transparent), 0 0 12px var(--tier); }
 .rl-step.on span, .rl-step.on .rl-num { color: var(--text); font-weight: 800; }
+
+/* ---------- the whole ladder (wiki view) ---------- */
+/* 125 rungs is a list, not a strip: each row carries its own number, name and
+   the numbers the spec stores, and the tail rows are tinted so the Beyond the
+   end chapter reads as a different place rather than more of the same list. */
+.rl-chapter { margin-top: 16px; }
+.rl-rungs { display: grid; gap: 6px; margin-top: 8px; }
+.rl-rung { display: grid; grid-template-columns: 26px 20px minmax(0, 1fr); align-items: start; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-left: 3px solid var(--tier); border-radius: 11px; background: rgba(255,255,255,.03); }
+.rl-rung.is-tail { background: color-mix(in srgb, var(--tier) 8%, transparent); }
+.rl-rung.is-origin { border-color: color-mix(in srgb, var(--tier) 55%, var(--line)); box-shadow: 0 0 18px color-mix(in srgb, var(--tier) 22%, transparent); }
+.rl-rung-num { font-size: 9.5px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 2px; text-align: right; }
+.rl-rung-icon { font-size: 14px; line-height: 1.2; text-align: center; }
+.rl-rung-copy { display: grid; gap: 1px; min-width: 0; }
+.rl-rung-copy b { font-size: 12px; }
+.rl-rung-copy small { font-size: 9.5px; color: var(--muted); line-height: 1.4; }
+.rl-rung-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rl-origin-callout { margin-top: 14px; padding: 12px; border: 1px solid color-mix(in srgb, var(--tier) 45%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--tier) 8%, transparent); }
+.rl-origin-callout b { font-size: 12.5px; }
+.rl-origin-callout p { margin: 5px 0 0; font-size: 11px; line-height: 1.55; color: var(--muted); }
+.rl-origin-facts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.rl-origin-facts span { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 7px; }
 /* A 320px phone leaves a 50px column at five across; four across keeps the
    name whole there. */
 @container (max-width: 280px) { .rarity-ladder-track { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

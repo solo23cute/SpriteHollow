@@ -718,7 +718,12 @@ function lumiAbilityPlan() {
   /* Species register themselves as the data files load, so the plan is rebuilt
      whenever the breed list grows instead of keeping a stale assignment. */
   if (lumiAbilityPlanCache && lumiAbilityPlanBreeds === breeds.length) return lumiAbilityPlanCache;
-  const keys = typeof ABILITY_KEYS !== 'undefined' ? ABILITY_KEYS.slice().sort() : [];
+  /* Clan abilities belong to their clan's own breeds. Leaving them in the pool
+     would re-plan every existing breed's kit perk the moment a clan ships, so
+     the plan walks the same filtered table the auto-assignment uses. */
+  const clanIds = typeof ABILITY_TABLE === 'object' && ABILITY_TABLE
+    ? new Set(Object.keys(ABILITY_TABLE).filter((id) => ABILITY_TABLE[id] && ABILITY_TABLE[id].clan)) : new Set();
+  const keys = typeof ABILITY_KEYS !== 'undefined' ? ABILITY_KEYS.filter((id) => !clanIds.has(id)).sort() : [];
   const plan = new Map();
   const used = new Set();
   let cursor = 0;
@@ -1200,9 +1205,18 @@ function lumiSkinMarkup(sprite, opts = {}) {
      explicitly set to a Lumi sheet. Every other sprite draws the round puffle
      vector body, so the whole roster shares one furry silhouette. */
   if (String(sprite.skin || '').indexOf('lumi:') !== 0) return null;
-  /* A hosted build that does not carry the kit sheets draws the painted family
-     sheet instead of asking for frames that would 404. */
-  if (typeof window !== 'undefined' && window.LUMI_KIT_PACK === false) return null;
+  /* A hosted build that does not carry the kit sheets asks for no kit frames.
+     It does ship the master family sheet, so a Lumi skin there paints the
+     family pose: without this the skin silently fell back to the vector body
+     for every pet whose element has no row in the elemental atlas. */
+  if (typeof window !== 'undefined' && window.LUMI_KIT_PACK === false) {
+    if (typeof familyAtlasFrame === 'function'
+        && typeof familyAtlasAvailable === 'function' && familyAtlasAvailable()) {
+      const pose = typeof familyAtlasPoseFor === 'function' ? familyAtlasPoseFor(sprite) : null;
+      return familyAtlasFrame(sprite, pose);
+    }
+    return null;
+  }
   SPRITE_SHEET.startBlink();
   return SPRITE_SHEET.markup(sprite, opts);
 }
