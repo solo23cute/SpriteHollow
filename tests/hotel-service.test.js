@@ -10,6 +10,12 @@ async function runHotelServiceTest() {
   const add = (name, ok, detail = '') => checks.push({ name, ok: !!ok, detail: String(detail || '') });
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const coinCount = () => Math.round(Number(state.coins) || 0);
+  /* A story that finishes inside a care action pays its coin reward (22-36) in
+     the same call stack as the action that finished it, so a wallet delta meant
+     to be a price can include a story payout instead. The suite is not testing
+     stories, so each measured tap drops the running one first: a bump may still
+     start a fresh story, but one bump cannot finish the story it just started. */
+  const parkStory = () => { state.story = { key: null, step: 0, lastKey: null, finishedAt: Date.now() }; };
   /* Boot renders the shell behind its loading bar, so wait for it rather than
      racing the sprite load: the hotel route check below needs the real shell. */
   const waitFor = async (probe, label, timeout = 15000) => {
@@ -82,6 +88,7 @@ async function runHotelServiceTest() {
       && hotelMenuEntry(key) && FOODS[key].hunger > 0 && foodCount(key) === 0);
     const cafe = FOODS[cafeKey];
     first.needs.hunger = 40;
+    parkStory();
     const cafeBefore = coinCount();
     const cafeOrder = Actions.orderHotelFood(first.id, cafeKey);
     add('a cafe meal can be ordered into a room',
@@ -94,6 +101,7 @@ async function runHotelServiceTest() {
     /* A dish already in the pantry is only carried up. */
     addFoodRaw(cafeKey, 1);
     first.needs.hunger = 30;
+    parkStory();
     const stockedBefore = coinCount();
     const stockedOrder = Actions.orderHotelFood(first.id, cafeKey);
     add('a stocked dish only pays the tray fee',
@@ -104,6 +112,7 @@ async function runHotelServiceTest() {
     /* Snacks come up from the snack shelf as well. */
     const snackKey = SNACK_KEYS.find((key) => !FOODS[key] && SNACKS[key].hunger > 0 && hotelMenuEntry(key));
     first.needs.hunger = 20;
+    parkStory();
     const snackBefore = coinCount();
     const snackOrder = Actions.orderHotelFood(first.id, snackKey);
     const snackGift = snackOrder.careGift ? snackOrder.careGift.coins : 0;
@@ -137,6 +146,7 @@ async function runHotelServiceTest() {
     hyg.hair = 30;
     hyg.teeth = 25;
     hyg.breath = 20;
+    parkStory();
     const stayBefore = coinCount();
     const checkIn = Actions.checkInHotel(first.id);
     add('a guest checks in with every need met',
@@ -214,6 +224,7 @@ async function runHotelServiceTest() {
     const dishButton = document.querySelector('#screen [data-hotel-order]');
     const dishKey = dishButton?.dataset.hotelOrder;
     const orderPrice = dishKey ? hotelServePrice(dishKey) : 0;
+    parkStory();
     const beforeTap = coinCount();
     dishButton?.click();
     await sleep(350);

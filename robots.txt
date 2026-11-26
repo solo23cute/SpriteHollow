@@ -1,0 +1,8 @@
+# Sprite Hollow — https://www.spritehollow.com/
+User-agent: *
+Allow: /
+
+# JSON endpoints for the game client, not pages for crawlers.
+Disallow: /api/
+
+Sitemap: https://www.spritehollow.com/sitemap.xml

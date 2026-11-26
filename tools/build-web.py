@@ -24,6 +24,8 @@ RUNTIME = [
     'manifest.webmanifest',
     'sw.js',
     'icon.png',
+    'robots.txt',
+    'sitemap.xml',
     'src',
     'assets',
     'freebuff',

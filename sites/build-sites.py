@@ -32,7 +32,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'sites', 'site-dist')
 DST = os.path.join(ROOT, 'sites', 'site-publish')
-ROOT_FILES = {'index.html', 'manifest.webmanifest', 'sw.js', 'icon.png'}
+ROOT_FILES = {'index.html', 'manifest.webmanifest', 'sw.js', 'icon.png', 'robots.txt', 'sitemap.xml'}
 CSS = {'styles.css', 'styles-arcade.css', 'styles-hollow-home.css'}
 SRC_KEEP_FILES = {'src/boot-detail.css', 'src/lumi-hi.js'}
 # Runtime art below assets/lumi that the hosted game loads.
