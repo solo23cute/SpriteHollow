@@ -129,9 +129,12 @@ async function guardedPurchase(label, price, run, undo, {
     ? res.eggs.filter((egg) => egg && egg.shiny)
     : (res.egg && res.egg.shiny ? [res.egg] : []);
   if (shinyEggs.length) Sfx.shinyEgg(); else Sfx.coin();
-  const doneText = shinyEggs.length
+  /* A guarantee that actually fired is worth saying: the player spent eggs
+     toward it, and the band card is the only other place it is visible. */
+  const pityNote = res.pityPaid ? ` · 🎯 pity paid: ${res.pityPaid} guaranteed` : '';
+  const doneText = `${shinyEggs.length
     ? `${done} · ✨ ${shinyEggs.length === 1 ? 'Shiny egg' : `${shinyEggs.length} shiny eggs`}!`
-    : done;
+    : done}${pityNote}`;
   if (!guarded) {
     toast(doneText, shinyEggs.length ? '✨' : emoji);
     return res;
@@ -892,9 +895,17 @@ function nestScreen(root) {
       const hint = soldOut
         ? `No species owns ${tier.name} rank yet`
         : `${tier.eggName || `${tier.name} egg`} — ${meta.desc} · any of ${pool.length} ${tier.name} species`;
+      /* The four pity bands carry a countdown, and it is the saved streak: the
+         card prints what the next band egg would guarantee, so the number on
+         the shelf and the egg a purchase opens are the same counter. */
+      const pity = !soldOut && typeof hatchPityProgress === 'function' && state.eggPity
+        ? hatchPityProgress(key, state.eggPity[key]) : null;
+      const pityLine = pity
+        ? `<span class="tegg-pity${pity.ready ? ' is-ready' : ''}">🎯 ${pity.ready ? 'guaranteed next egg' : `guaranteed in ${pity.remaining}`}</span>`
+        : '';
       return `<button class="tier-egg-card${tier.animated ? ' animated-rarity' : ''}" data-buy-tier="${key}" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color};--sh-rim-a:${tier.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2))" ${disabled} title="${hint}">
         <span class="tegg-art">${tierEggArt(key, tier)}</span>
-        <span class="tegg-copy"><b>${tier.name}</b><span>${label}</span></span>
+        <span class="tegg-copy"><b>${tier.name}</b><span>${label}</span>${pityLine}</span>
       </button>`;
     }).join('');
     box.querySelectorAll('[data-buy-tier]').forEach((btn) => {

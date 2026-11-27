@@ -17,4 +17,4 @@ from run_page_test import main
 if __name__ == '__main__':
     # The sweep walks every band and the bands now hold two breeds each, so the
     # shop pass takes longer than the 90s default it was written under.
-    sys.exit(main('/tests/tier-egg-band-test.html', 'tier egg band test', default_timeout=300))
+    sys.exit(main('/tests/tier-egg-band-test.html', 'tier egg band test', default_timeout=300, clock='today'))

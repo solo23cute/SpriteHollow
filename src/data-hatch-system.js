@@ -168,6 +168,53 @@ function hatchPityProgress(key, eggs = 0) {
   };
 }
 
+/* The saved counter for each rule: band eggs opened since that band or better.
+   An older save has no counters, so every band starts from zero; a hand-edited
+   value is clamped to its own threshold, because the counter resets on the egg
+   the rule guarantees and can never legitimately pass it. */
+function hatchPityClean(raw) {
+  const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const out = {};
+  HATCH_PITY_RULES.forEach((rule) => {
+    out[rule.key] = Math.min(rule.eggs, Math.max(0, Math.floor(Number(source[rule.key]) || 0)));
+  });
+  return out;
+}
+
+/* A band's rung on the shipped ladder. A band the ladder does not name is no
+   hit at all, so it can never clear a counter it only stands beside. */
+function hatchPityRank(key) {
+  const order = typeof RARITY_TIER_ORDER !== 'undefined' && Array.isArray(RARITY_TIER_ORDER) ? RARITY_TIER_ORDER : [];
+  return order.indexOf(String(key || ''));
+}
+
+/* The highest band whose guarantee is due, or null. One guarantee is paid at a
+   time: the highest due band is the one the next band egg is lifted to, and
+   that egg clears every band at or below it on the way. */
+function hatchPityDue(pity) {
+  const counters = hatchPityClean(pity);
+  let due = null;
+  HATCH_PITY_RULES.forEach((rule) => {
+    if (counters[rule.key] >= rule.eggs) due = rule.key;
+  });
+  return due;
+}
+
+/* The counters after one band egg. `bandKey` is the band the shell actually
+   hatched at, so a hit clears that band and every band below it, while each
+   band above it moves one egg closer to its own guarantee. */
+function hatchPityAfter(pity, bandKey) {
+  const counters = hatchPityClean(pity);
+  const hit = hatchPityRank(bandKey);
+  const next = {};
+  HATCH_PITY_RULES.forEach((rule) => {
+    const ruleRank = hatchPityRank(rule.key);
+    const cleared = hit >= 0 && ruleRank >= 0 && hit >= ruleRank;
+    next[rule.key] = cleared ? 0 : Math.min(rule.eggs, counters[rule.key] + 1);
+  });
+  return next;
+}
+
 /* The ranks a level-up crossed, each with the coins it pays. The range is
    half-open on the left so a sprite already at a rank is never paid twice for
    standing still, and the rank row itself is the payout. */
@@ -303,6 +350,10 @@ window.hatchBandFor = hatchBandFor;
 window.hatchBandChance = hatchBandChance;
 window.hatchPityFor = hatchPityFor;
 window.hatchPityProgress = hatchPityProgress;
+window.hatchPityClean = hatchPityClean;
+window.hatchPityRank = hatchPityRank;
+window.hatchPityDue = hatchPityDue;
+window.hatchPityAfter = hatchPityAfter;
 window.hatchRankPayout = hatchRankPayout;
 window.hatchGrowthStageFor = hatchGrowthStageFor;
 window.hatchGrowthStageForStage = hatchGrowthStageForStage;

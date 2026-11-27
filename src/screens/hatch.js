@@ -6,6 +6,30 @@ function firstFlightFusionHatch(s) {
   return !!progress && progress.eligible && progress.done;
 }
 
+/* Pity is a band-egg guarantee, not a property of one shell, so the hatch card
+   prints all four countdowns from the same saved counters the nest shelf and the
+   codex read. A player warming an egg can see what the next tier purchase is
+   already owed without leaving the nest. */
+function hatchPityStripHTML() {
+  if (typeof HATCH_PITY_RULES === 'undefined' || typeof hatchPityProgress !== 'function') return '';
+  const pity = typeof state !== 'undefined' && state.eggPity ? state.eggPity : null;
+  const rows = HATCH_PITY_RULES
+    .map((rule) => hatchPityProgress(rule.key, pity ? pity[rule.key] : 0))
+    .filter(Boolean);
+  if (!rows.length) return '';
+  const ready = rows.filter((row) => row.ready);
+  const next = ready.length ? ready[ready.length - 1] : rows[0];
+  const headline = ready.length
+    ? `${esc(ready[ready.length - 1].name)} egg guaranteed on the next band egg`
+    : `${esc(next.name)} guaranteed in ${next.remaining} band egg${next.remaining === 1 ? '' : 's'}`;
+  const chips = rows.map((row) => `<span class="hatch-pity-chip${row.ready ? ' is-ready' : ''}">${esc(row.name)} <b>${row.ready ? 'next' : row.remaining}</b></span>`).join('');
+  return `<div class="hatch-pity" role="note" aria-label="Band egg pity counters">
+    <div class="hatch-pity-head">🎯 ${headline}</div>
+    <div class="hatch-pity-chips">${chips}</div>
+    <p class="hatch-pity-note">Counts tier-shelf band eggs, not this egg.</p>
+  </div>`;
+}
+
 function openHatchFlow(spriteId, opts = {}) {
   let sprite = findSprite(spriteId);
   if (!sprite || sprite.stage !== 'egg') {
@@ -71,6 +95,7 @@ function openHatchFlow(spriteId, opts = {}) {
           <button class="btn btn-soft btn-block" data-chill style="margin-top:8px">${chillTarget === 'frostchill' ? '🧊 Switch the Nest to Frost Chill' : '❄️ Switch the Nest to the Chill Stone'}</button>
         </div>
       </div>` : ''}
+      ${hatchPityStripHTML()}
       <button class="btn ${ready ? 'btn-gold' : 'btn-soft'} btn-block" data-hatch ${ready ? '' : 'disabled'} style="margin-top:12px">
         ${ready ? 'Hatch the egg' : coldBlocked ? '❄️ Needs a cooling mode' : `Warm · ${Math.round(sprite.hatch)}%`}
       </button>

@@ -8,6 +8,9 @@ function runHatchCodexTest() {
 
   try {
     const sprite = typeof activeSprite === 'function' ? activeSprite() : null;
+    /* The pity table reads the saved streak, so it prints how far the next
+       guarantee is instead of only the ceiling. */
+    state.eggPity = { rare: 3, epic: 50, legendary: 0, mythic: 0 };
     openHatchCodex({ spriteId: sprite ? sprite.id : undefined });
 
     const sheet = document.querySelector('.sheet');
@@ -25,6 +28,9 @@ function runHatchCodexTest() {
       has('Pity protection') && has('Growth stages') && has('Evolution paths') && has('Ranks')
         && has('Mutations') && has('Biome eggs') && has('Ascension') && has('Egg fusion') && has('Endgame chases'),
       'nine sections');
+    check('the pity table prints the live streak from the save',
+      has('12 to go') && has('due now'),
+      'rare 12 to go · epic due now');
     check('the live sprite marks its own stage, rank and mutation',
       has('Lv 25–35') && has('Mature Sprite') && has('D · Woodland Sprite') && has('Golden'),
       `level ${sprite ? sprite.level : 0}`);

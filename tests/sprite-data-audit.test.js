@@ -656,6 +656,52 @@ async function runSpriteDataAuditTest() {
         && pityUnknown === null,
       `14 eggs ${pityBefore && pityBefore.remaining} left · 15 eggs ready ${pityAt && pityAt.ready} · unknown ${pityUnknown === null ? 'none' : 'resolved'}`);
 
+    /* The counters are the save's, so they are clamped on read and stepped by
+       the band a shell actually hatched at: a hit clears its band and every
+       band below it, each band above it moves one egg closer, and a counter
+       stops at its own threshold instead of running past it. */
+    const pityClean = typeof hatchPityClean === 'function'
+      ? hatchPityClean({ rare: 99, epic: -4, legendary: 'x', mythic: 3.7, bogus: 12 }) : null;
+    const pityStep = typeof hatchPityAfter === 'function'
+      ? hatchPityAfter({ rare: 4, epic: 4, legendary: 4, mythic: 4 }, 'common') : null;
+    const pityHit = typeof hatchPityAfter === 'function'
+      ? hatchPityAfter({ rare: 9, epic: 20, legendary: 30, mythic: 40 }, 'epic') : null;
+    const pityCap = typeof hatchPityAfter === 'function'
+      ? hatchPityAfter({ rare: 15, epic: 0, legendary: 0, mythic: 0 }, 'common') : null;
+    const pityDueHigh = typeof hatchPityDue === 'function'
+      ? hatchPityDue({ rare: 15, epic: 50, legendary: 9, mythic: 0 }) : null;
+    const pityDueNone = typeof hatchPityDue === 'function' ? hatchPityDue(null) : 'missing';
+    add('egg pity counters clamp, step, cap and clear at their band',
+      !!pityClean && pityClean.rare === 15 && pityClean.epic === 0 && pityClean.legendary === 0
+        && pityClean.mythic === 3 && pityClean.bogus === undefined
+        && !!pityStep && pityStep.rare === 5 && pityStep.epic === 5 && pityStep.mythic === 5
+        && !!pityHit && pityHit.rare === 0 && pityHit.epic === 0
+        && pityHit.legendary === 31 && pityHit.mythic === 41
+        && !!pityCap && pityCap.rare === 15
+        && pityDueHigh === 'epic' && pityDueNone === null,
+      `clean ${JSON.stringify(pityClean)} · common ${JSON.stringify(pityStep)} · epic hit ${JSON.stringify(pityHit)} · capped ${pityCap && pityCap.rare} · due ${pityDueHigh}`);
+
+    /* Worst-case luck must not inflate the ladder: a thousand dry band eggs
+       leave every counter at its ceiling, so a guarantee stays a fixed price
+       instead of a streak that runs past its rule and pays repeatedly. */
+    let pityWalk = { rare: 0, epic: 0, legendary: 0, mythic: 0 };
+    for (let i = 0; i < 1000; i += 1) pityWalk = hatchPityAfter(pityWalk, 'common');
+    add('a thousand dry eggs cap every pity counter at its own rule',
+      HATCH_PITY_RULES.every((rule) => pityWalk[rule.key] === rule.eggs)
+        && hatchPityDue(pityWalk) === 'mythic',
+      `${JSON.stringify(pityWalk)} · due ${hatchPityDue(pityWalk)}`);
+
+    /* The care card's next rung is the first skill the bond has not reached, so
+       the line cannot name a skill the ladder places somewhere else. */
+    const nextSkillStart = typeof careNextSkillFor === 'function' ? careNextSkillFor({ bond: 0 }) : null;
+    const nextSkillMid = typeof careNextSkillFor === 'function' ? careNextSkillFor({ bond: 25 }) : null;
+    const nextSkillEnd = typeof careNextSkillFor === 'function' ? careNextSkillFor({ bond: 100 }) : null;
+    add('the next companion rung is the next unearned skill',
+      !!nextSkillStart && nextSkillStart.key === CARE_COMPANION_SKILLS[0].key && nextSkillStart.toGo === 10
+        && !!nextSkillMid && nextSkillMid.bond === 40 && nextSkillMid.toGo === 15
+        && nextSkillEnd === null,
+      `${nextSkillStart && nextSkillStart.key} +${nextSkillStart && nextSkillStart.toGo} · ${nextSkillMid && nextSkillMid.key} · ${nextSkillEnd}`);
+
     /* A rank that is only a label is dead progression data: crossing one has to
        pay, and standing still on one must not pay again. */
     const rankCross = typeof hatchRankPayout === 'function' ? hatchRankPayout(9, 25) : null;
@@ -747,6 +793,121 @@ async function runSpriteDataAuditTest() {
     const liveRank = typeof hatchRankFor === 'function' ? hatchRankFor(target ? target.level : 0) : null;
     add('a live sprite resolves its growth stage and rank', !!liveStage && !!liveRank && !!liveStage.name && !!liveRank.rank,
       `${liveStage ? `tier ${liveStage.tier} ${liveStage.name}` : 'no stage'} · ${liveRank ? liveRank.rank : 'no rank'}`);
+
+    /* Pity is the one hatch promise that is a guarantee rather than an odds
+       table, so it is proved by simulation instead of inspected. A band egg is
+       drawn, any due guarantee is paid exactly as Actions.buyTierEgg pays it, and
+       the gap since the last hit at or above each band is asserted never to pass
+       that band's stated threshold. The hopeless run is the worst case: every
+       roll is the lowest band, so nothing but the counters can lift it. */
+    const pityRules = Array.isArray(typeof HATCH_PITY_RULES !== 'undefined' ? HATCH_PITY_RULES : null)
+      ? HATCH_PITY_RULES : [];
+    const pityReady = typeof hatchPityDue === 'function' && typeof hatchPityAfter === 'function'
+      && typeof hatchPityClean === 'function' && typeof hatchPityRank === 'function';
+    add('the pity ladder counts four guarantees', pityReady && pityRules.length === 4
+      && pityRules.every((rule, i) => i === 0 || rule.eggs > pityRules[i - 1].eggs)
+      && pityRules.every((rule) => rule.name && hatchPityRank(rule.key) >= 0),
+      pityRules.map((rule) => `${rule.name} ${rule.eggs}`).join(' · '));
+
+    const pityBands = (typeof HATCH_EGG_BANDS !== 'undefined' ? HATCH_EGG_BANDS : []).map((band) => band.key);
+    const pitySeed = (seed) => {
+      let value = seed >>> 0;
+      return () => {
+        value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+        return value / 4294967296;
+      };
+    };
+    const simulatePity = (rolls, nextBand) => {
+      let pity = hatchPityClean(null);
+      const gap = {};
+      const paid = {};
+      const worst = {};
+      pityRules.forEach((rule) => { gap[rule.key] = 0; paid[rule.key] = 0; worst[rule.key] = 0; });
+      const over = [];
+      for (let i = 0; i < rolls; i += 1) {
+        const due = hatchPityDue(pity);
+        const band = due || nextBand(i);
+        if (due) paid[due] = (paid[due] || 0) + 1;
+        pityRules.forEach((rule) => {
+          if (hatchPityRank(band) >= hatchPityRank(rule.key)) {
+            gap[rule.key] = 0;
+          } else {
+            gap[rule.key] += 1;
+            worst[rule.key] = Math.max(worst[rule.key], gap[rule.key]);
+            if (gap[rule.key] > rule.eggs) over.push(`${rule.key} at egg ${i + 1}`);
+          }
+        });
+        pity = hatchPityAfter(pity, band);
+      }
+      return { over, paid, worst };
+    };
+
+    const hopeless = simulatePity(1200, () => pityBands[0]);
+    add('a hopeless streak pays every pity guarantee on time', pityReady
+      && pityBands.length > 0 && hopeless.over.length === 0
+      && pityRules.every((rule) => hopeless.paid[rule.key] > 0),
+      `${hopeless.over.length} over threshold · paid ${pityRules.map((rule) => `${rule.name} ${hopeless.paid[rule.key]}`).join(' · ')}`);
+
+    const random = pitySeed(20261127);
+    const weights = (typeof HATCH_EGG_BANDS !== 'undefined' ? HATCH_EGG_BANDS : []).map((band) => Number(band.chance) || 0);
+    const weightTotal = weights.reduce((sum, weight) => sum + weight, 0) || 1;
+    const seeded = simulatePity(4000, () => {
+      let point = random() * weightTotal;
+      for (let i = 0; i < weights.length; i += 1) {
+        point -= weights[i];
+        if (point <= 0) return pityBands[i];
+      }
+      return pityBands[pityBands.length - 1];
+    });
+    add('a seeded streak never passes a pity threshold', pityReady && seeded.over.length === 0
+      && pityRules.every((rule) => seeded.worst[rule.key] <= rule.eggs),
+      seeded.over.length
+        ? list(seeded.over)
+        : pityRules.map((rule) => `${rule.name} longest ${seeded.worst[rule.key]}/${rule.eggs}`).join(' · '));
+
+    const topped = hatchPityClean(null);
+    pityRules.forEach((rule) => { topped[rule.key] = rule.eggs - 1; });
+    const afterMythic = pityReady ? hatchPityAfter(topped, 'mythic') : {};
+    const afterRare = pityReady ? hatchPityAfter(topped, 'rare') : {};
+    add('a band hit resets exactly the counters it clears', pityReady
+      && pityRules.every((rule) => afterMythic[rule.key] === 0)
+      && afterRare.rare === 0 && afterRare.epic === topped.epic + 1,
+      pityRules.map((rule) => `${rule.key} ${afterRare[rule.key]}`).join(' · '));
+
+    const pityStrip = typeof hatchPityStripHTML === 'function' ? hatchPityStripHTML() : '';
+    add('the hatch card prints every pity countdown', pityRules.length > 0
+      && pityRules.every((rule) => pityStrip.includes(rule.name))
+      && pityStrip.includes('guaranteed'),
+      pityStrip ? pityStrip.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : 'no strip');
+
+    /* The care sheet's next-rung line has never been rendered by a test: the
+       helper was checked, the markup was not. Open the real sheet on a sprite
+       parked one point below a rung and read the line the player sees. */
+    const careSkills = Array.isArray(typeof CARE_COMPANION_SKILLS !== 'undefined' ? CARE_COMPANION_SKILLS : null)
+      ? CARE_COMPANION_SKILLS : [];
+    let careLineOk = false;
+    let careLineDetail = 'no sprite or no rungs';
+    if (typeof openCareCodex === 'function' && target && careSkills.length > 1) {
+      const anchor = careSkills[1];
+      const parkedBond = Math.max(0, anchor.bond - 1);
+      const firstUnearned = careSkills.find((skill) => parkedBond < skill.bond) || null;
+      const originalBond = target.bond;
+      target.bond = parkedBond;
+      try {
+        openCareCodex({ spriteId: target.id });
+        const line = document.querySelector('[data-care-next-rung]');
+        const text = line ? line.textContent.trim() : '';
+        const expected = firstUnearned
+          ? `Next rung: ${firstUnearned.icon} ${firstUnearned.name} at bond ${firstUnearned.bond} · ${firstUnearned.bond - parkedBond} to go`
+          : 'Next rung: every companion skill is learned';
+        careLineOk = !!line && text === expected;
+        careLineDetail = text || 'no next-rung line in the sheet';
+      } finally {
+        if (typeof closeTopOverlay === 'function') closeTopOverlay();
+        target.bond = originalBond;
+      }
+    }
+    add('the care sheet names the first unearned rung with its countdown', careLineOk, careLineDetail);
 
   } catch (err) {
     add('sprite data audit completed', false, err && err.stack ? err.stack : String(err));

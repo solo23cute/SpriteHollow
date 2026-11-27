@@ -291,6 +291,40 @@ async function runTierEggBandTest() {
         && coins() === emptyBefore && state.sprites.length === emptySprites,
       `${godRoster.length} god species emptied · ${emptyRes.reason || 'bought'} · coins ${emptyBefore} -> ${coins()}`);
 
+    /* Pity is the saved streak, not a label on the shelf: a band egg steps every
+       band above it, and the egg that lands a band clears that band and the ones
+       below it. A due guarantee has to be paid by the next band egg. */
+    const commonPrice = Number(TIER_EGG_META.common.price);
+    state.eggPity = { rare: 0, epic: 0, legendary: 0, mythic: 0 };
+    state.coins = commonPrice * 2;
+    const pitySteps = [Actions.buyTierEgg('common'), Actions.buyTierEgg('common')];
+    check('a band egg steps every band above it',
+      pitySteps.every((res) => res.ok && spriteRarityKey(res.egg) === 'common')
+        && state.eggPity.rare === 2 && state.eggPity.epic === 2
+        && state.eggPity.legendary === 2 && state.eggPity.mythic === 2,
+      JSON.stringify(state.eggPity));
+
+    state.eggPity = { rare: 14, epic: 0, legendary: 0, mythic: 0 };
+    state.coins = commonPrice * 2;
+    const pityDry = Actions.buyTierEgg('common');
+    const afterDry = { ...state.eggPity };
+    const pityForced = Actions.buyTierEgg('common');
+    const forcedBand = pityForced.ok ? spriteRarityKey(pityForced.egg) : '';
+    const rareRank = RARITY_TIER_ORDER.indexOf('rare');
+    check('a due guarantee lifts the next band egg to its band and resets it',
+      pityDry.ok && pityForced.ok && afterDry.rare === 15
+        && RARITY_TIER_ORDER.indexOf(forcedBand) >= rareRank
+        && state.eggPity.rare === 0 && state.eggPity.epic === 2,
+      `${forcedBand || 'none'} at boost ${pityForced.ok ? pityForced.boost : '?'} · ${JSON.stringify(state.eggPity)}`);
+    check('the purchase reports when a guarantee paid it',
+      pitySteps[0].pityPaid === null && pityDry.pityPaid === null && pityForced.pityPaid === 'rare',
+      `plain ${pityDry.pityPaid} · guaranteed ${pityForced.pityPaid}`);
+
+    /* The shop prints the same counter the purchase steps, so these two numbers
+       are read from one place: 12 opened puts Rare three eggs away, and 50
+       opened makes Epic due now. */
+    state.eggPity = { rare: 12, epic: 50, legendary: 0, mythic: 0 };
+
     const nestTab = await waitFor(() => document.querySelector('[data-tab="nest"]'), 'nest tab');
     nestTab.click();
     await waitFor(() => document.querySelector('#nest-tier-shop [data-buy-tier="ultra"]'), 'tier shop');
@@ -303,6 +337,14 @@ async function runTierEggBandTest() {
         && /featured today/i.test(textOf(secretCard))
         && !/featured/i.test(textOf(ultraCard)),
       `ultra "${textOf(ultraCard)}" · secret "${textOf(secretCard)}"`);
+
+    const rareCard = document.querySelector('#nest-tier-shop [data-buy-tier="rare"]');
+    const epicCard = document.querySelector('#nest-tier-shop [data-buy-tier="epic"]');
+    check('the band shop prints the guarantee countdown and a ready band',
+      !!rareCard && !!epicCard
+        && /guaranteed in 3/.test(textOf(rareCard))
+        && /guaranteed next egg/.test(textOf(epicCard)),
+      `rare "${textOf(rareCard)}" · epic "${textOf(epicCard)}"`);
 
     /* The pin has to be reachable from the shop itself, not only from a save.
        Open the picker, take the first offer, and the Secret card must name it. */
@@ -339,6 +381,64 @@ async function runTierEggBandTest() {
       !!buyChip && chipLeft > 0 && textOf(buyChip).includes(chipCost.toLocaleString()) && chipCost <= budget,
       `${chipTarget || 'none'} · "${textOf(buyChip)}" · expected ${chipCost.toLocaleString()} with ${chipLeft} left`);
     Actions.unpinBandSpecies('secret');
+
+    /* The streak is save state, so it has to survive the envelope: the current
+       save round-trips, a save written before this field existed starts every
+       band at zero, and a hand-edited counter is clamped to its threshold. */
+    const roundTripRaw = JSON.parse(saveStorageString(state));
+    const roundTrip = hydrateSave(roundTripRaw);
+    const legacyRaw = JSON.parse(saveStorageString(state));
+    delete legacyRaw.eggPity;
+    const legacyPity = hydrateSave(legacyRaw);
+    const junkPity = hydrateSave(Object.assign(JSON.parse(saveStorageString(state)), {
+      eggPity: { rare: 999, epic: -3, legendary: 'x', mythic: 2.6, bogus: 7 },
+    }));
+    check('egg pity survives the save round-trip and an old save starts clean',
+      !!roundTripRaw.eggPity && roundTrip.eggPity.rare === state.eggPity.rare
+        && roundTrip.eggPity.epic === state.eggPity.epic
+        && legacyPity.eggPity.rare === 0 && legacyPity.eggPity.mythic === 0
+        && junkPity.eggPity.rare === 15 && junkPity.eggPity.epic === 0
+        && junkPity.eggPity.mythic === 2 && junkPity.eggPity.bogus === undefined,
+      `saved ${JSON.stringify(roundTripRaw.eggPity)} · old ${JSON.stringify(legacyPity.eggPity)} · junk ${JSON.stringify(junkPity.eggPity)}`);
+
+    /* The receipt. guardedPurchase is the one place a paid purchase writes its
+       toast, so both cases are read from the toast the player actually sees: a
+       guarantee that fired must name its band, and an ordinary purchase must
+       stay quiet about pity entirely. */
+    const receiptToast = async (pityPaid) => {
+      const read = () => {
+        const nodes = document.querySelectorAll('.toast');
+        return nodes.length ? nodes[nodes.length - 1].textContent : '';
+      };
+      /* Earlier checks spend the wallet down, and the guard refuses a purchase
+         it cannot pay for, so the receipt test borrows a coin purse. */
+      const wallet = state.coins;
+      state.coins = Math.max(Number(wallet) || 0, 10);
+      try {
+        await guardedPurchase('Rare Egg', 1, () => ({
+          ok: true,
+          egg: { id: `receipt-${pityPaid || 'plain'}`, shiny: false },
+          price: 1,
+          pityPaid,
+        }), () => ({ ok: true }));
+      } finally {
+        state.coins = wallet;
+      }
+      const text = read();
+      document.querySelectorAll('.toast').forEach((node) => node.remove());
+      return text;
+    };
+
+    const pityToast = await receiptToast('rare');
+    check('a fired pity names its band in the purchase toast',
+      pityToast.includes('🎯 pity paid: rare guaranteed'),
+      pityToast || 'no toast');
+
+    const plainToast = await receiptToast(null);
+    check('an ordinary purchase toast says nothing about pity',
+      !!plainToast && plainToast.includes('Rare Egg joined the Nest')
+        && !/pity/i.test(plainToast) && !plainToast.includes('🎯'),
+      plainToast || 'no toast');
 
   } catch (err) {
     const detail = err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : (err && err.message ? err.message : String(err));

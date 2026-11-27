@@ -40,9 +40,16 @@ function hatchBandTableHTML() {
   }).join('');
 }
 
+/* The rule and the saved streak read as one line: the codex documents pity, so
+   it prints how far the next guarantee is rather than only the ceiling. */
 function hatchPityTableHTML() {
-  return HATCH_PITY_RULES.map((rule) => hatchRowHTML('🎯', rule.name,
-    `Guaranteed within ${rule.eggs} eggs`, `${rule.eggs} eggs`)).join('');
+  const pity = typeof state !== 'undefined' && state.eggPity ? state.eggPity : null;
+  return HATCH_PITY_RULES.map((rule) => {
+    const progress = pity && typeof hatchPityProgress === 'function'
+      ? hatchPityProgress(rule.key, pity[rule.key]) : null;
+    const live = progress ? (progress.ready ? ' · ⚡ due now' : ` · ${progress.remaining} to go`) : '';
+    return hatchRowHTML('🎯', rule.name, `Guaranteed within ${rule.eggs} eggs${live}`, `${rule.eggs} eggs`);
+  }).join('');
 }
 
 /* The level range and the stage span are read off the stage ladder the tier
