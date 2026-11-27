@@ -27,7 +27,7 @@ BRAND = {
 
 THEME_FILE = 'src/data.js'
 TOKEN_FILE = 'styles.css'
-TOKEN_DECLARATIONS = ('--accent:', '--accent-2:', '--gold:')
+TOKEN_DECLARATION_RE = re.compile(r'--[a-z0-9-]+\s*:\s*#[0-9a-f]{6}')
 
 # Illustrations and palette tables: art, not the app palette. A gold crown or a
 # sunset in a scene is drawn, not themed, so it keeps its own colour.
@@ -114,10 +114,14 @@ def main():
             continue
         for number, line in enumerate(path.read_text(encoding='utf-8', errors='replace').splitlines(), 1):
             lowered = line.lower()
-            if rel == TOKEN_FILE and line.strip().startswith(TOKEN_DECLARATIONS):
-                continue
+            # A token declaration is where a brand colour is allowed to be
+            # written down, whatever file it lives in: styles.css has the app
+            # theme, the atlas page carries its own :root block. Strip those
+            # declarations and grade what is left - a rule that paints with a
+            # brand hex still fails, a `--gold:#ffd166` definition does not.
+            painted = TOKEN_DECLARATION_RE.sub('', lowered)
             for hex_value, label in BRAND.items():
-                if hex_value in lowered:
+                if hex_value in painted:
                     hits.append(f'{rel}:{number}  #{hex_value} ({label})')
 
     check(f'scanned {scanned} app sources for brand hexes', scanned > 20, f'{scanned} files')

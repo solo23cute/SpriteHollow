@@ -50,6 +50,7 @@ SPLASH_ICON = 'android/res/drawable-nodpi/splash_icon.png'
 ICONS = ('assets/brand/icon-192.png', 'assets/brand/icon-512.png')
 STORE = ('store/play-icon-512.png', 'store/feature-graphic-1024x500.png')
 SOCIAL = 'assets/brand/social-card-1200x630.png'
+ATLAS = 'assets/brand/atlas-card-1200x630.png'
 LEGACY = 'android/res/mipmap-anydpi/ic_launcher.png'
 
 # The pre-adaptive icon draws the art 1.52x its size in the adaptive foreground,
@@ -65,7 +66,7 @@ LEGACY_OFFSET = (-131, -136)
 # but the file keeps an (all-255) alpha channel. A 24-bit upload is refused with
 # "Your app icon must be a 32-bit PNG"; the 1024x500 feature graphic must stay
 # 24-bit, which is why only the icon is taken out of OPAQUE.
-OPAQUE = ICONS + (STORE[1],) + (SOCIAL,)
+OPAQUE = ICONS + (STORE[1],) + (SOCIAL, ATLAS)
 
 
 def mode_of(rel):
@@ -187,6 +188,47 @@ def social_card(art):
     return card
 
 
+def atlas_card(art):
+    """The 1200x630 preview for `/atlas`, built from the master like every icon.
+
+    The atlas is the one page whose body text a crawler actually reads, so its
+    card shows what the page is about: the rarity ladder, as rungs rising from
+    the master's rim colour to its light, with the puffle beside them. Text
+    stays off the art, as on the site card: the preview carries the page's own
+    title and description, and baked-in words would age with the copy.
+    """
+    palette = palette_of(art)
+
+    def rgb(key):
+        return tuple(int(palette[key][i:i + 2], 16) for i in (1, 3, 5))
+
+    plate = load(PLATE)
+    top = plate.getpixel((CANVAS // 2, 12))[:3]
+    bottom = plate.getpixel((CANVAS // 2, CANVAS - 12))[:3]
+    card = Image.new('RGB', (1200, 630))
+    draw = ImageDraw.Draw(card)
+    for y in range(630):
+        t = y / 629
+        draw.line([(0, y), (1200, y)],
+                  fill=tuple(round(top[i] + (bottom[i] - top[i]) * t) for i in range(3)))
+
+    low, high = rgb('rim'), rgb('light')
+    rung_top, rung_gap, rungs = 150, 52, 7
+    for index in range(rungs):
+        t = index / (rungs - 1)
+        colour = tuple(round(low[i] + (high[i] - low[i]) * t) for i in range(3))
+        y = rung_top + index * rung_gap
+        draw.rounded_rectangle((700, y, 1120, y + 18), radius=9, fill=colour)
+    draw.rounded_rectangle((700, rung_top, 712, rung_top + (rungs - 1) * rung_gap + 18),
+                           radius=6, fill=rgb('body'))
+    draw.rounded_rectangle((1108, rung_top, 1120, rung_top + (rungs - 1) * rung_gap + 18),
+                           radius=6, fill=rgb('body'))
+
+    sprite = fit(art, 630, 0.74, cy=315)
+    card.paste(sprite, (-40, 0), sprite)
+    return card
+
+
 def report(rel, image):
     """Preview one surface and say how it compares with the file on disk."""
     OUT.mkdir(parents=True, exist_ok=True)
@@ -211,6 +253,7 @@ def main():
     parser.add_argument('--title', action='store_true', help='include the title and splash')
     parser.add_argument('--store', action='store_true', help='include the store listing art')
     parser.add_argument('--social', action='store_true', help='include the 1200x630 share card')
+    parser.add_argument('--atlas', action='store_true', help='include the atlas 1200x630 card')
     args = parser.parse_args()
 
     if not MASTER.exists():
@@ -228,6 +271,8 @@ def main():
         outputs.update(store_assets(art))
     if args.social:
         outputs[SOCIAL] = social_card(art)
+    if args.atlas:
+        outputs[ATLAS] = atlas_card(art)
 
     for rel, image in outputs.items():
         report(rel, image)

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Rarity Atlas page</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      const sprite = {
+        id: 'atlas-anchor',
+        name: 'Atlas Anchor',
+        element: 'normal',
+        breed: 'puff',
+        stage: 'child',
+        level: 12,
+        xp: 0,
+        bond: 30,
+        needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+        hatch: 100,
+        born: now - 500000,
+        personality: 'sunny',
+      };
+
+      runGamePage({
+        label: 'rarity atlas page',
+        ready: 'typeof App !== "undefined" && !!document.body',
+        requireEmptySave: true,
+        viewport: { width: 900, height: 900 },
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          hollowName: 'Atlas Hollow',
+          coins: 50,
+          sprites: [sprite],
+          activeId: sprite.id,
+          seen: { intro: true, tour: true },
+          lastTick: now,
+        },
+        script: 'atlas-page.test.js',
+        run: 'runAtlasPageTest',
+      });
+    })();
+  </script>
+</body>
+</html>
