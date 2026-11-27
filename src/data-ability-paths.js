@@ -247,13 +247,12 @@ function abilityPathTier(sprite) {
   return (Number(sprite && sprite.level) || 1) >= ABILITY_PATH_EVOLVE_LEVEL ? 2 : 1;
 }
 
-/* The rung of the ability ladder a creature's rarity clocks it to. One number
-   feeds the named tier, the gear hint and the effect bonus, so they cannot
-   disagree about where a creature stands. */
+/* The rung of the ability ladder a creature's rarity clocks it to. The rarity
+   ladder is the one clock: this rung names the tier, feeds the gear hint and the
+   effect bonus, and is the rung gear drops from, so none of them can disagree. */
 function abilityTierClock(sprite) {
-  const rank = abilityRarityIndex(sprite);
-  if (typeof PROGRESSION_TIER_COUNT !== 'number' || typeof abilityTierAt !== 'function') return 1;
-  return 1 + Math.round((rank / Math.max(1, ABILITY_RARITY_ORDER.length - 1)) * (PROGRESSION_TIER_COUNT - 1));
+  const key = typeof spriteRarityKey === 'function' && sprite ? spriteRarityKey(sprite) : 'common';
+  return typeof progressionIndexForRarity === 'function' ? progressionIndexForRarity(key) : 1;
 }
 
 /* The rung's own power runs 1.045 (Basic) to 6.625 (the last). Straight into a

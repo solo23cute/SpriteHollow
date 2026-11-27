@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-26T20:31:44.539726+00:00",
+  "generated_at": "2026-11-27T04:22:56.266939+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1054,9 +1054,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 5296440,
-      "sha256": "9287340f6761618b5e24f6eb2282db57e02e410bcbdb4a498bd1d4a311117b1f",
-      "version": "9287340f67"
+      "bytes": 5289109,
+      "sha256": "7ec0bce173e5b4e8e3ad95031f3a7a5c75a6f351da0691e8ce44a938362ab9a0",
+      "version": "7ec0bce173"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1078,7 +1078,7 @@
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "60f3cc812cfff3d5dd01da0644de6600cecfef785bd981134b4e9b0ca14d4c44",
     "src/data.js?v=4.9.94": "dc9fbf6589d4a8db3fe30506fbe4ce9505244e8bc474de00278577b0454acb20",
-    "src/data-progression.js?v=1": "4172061944038942c27840c7a44e97136307ba47810ddb6e4e857b26b0f0cafc",
+    "src/data-progression.js?v=1": "cda905bf548cc911490af14b95d217caaaf02fe1d1b8a0c1f19c3e4b9d660417",
     "src/data-care-system.js?v=1": "b0bc94a20f6e352074ba7214dfcf715c72778428445db596d84d809a7ce57377",
     "src/data-hatch-system.js?v=1": "34c8e4051d8cac40f2b39adc20851697de598af7b793dc77121a56276b43b88a",
     "src/data-space-food.js": "776f4338b18b2ff6b4f317509881c67781cc2b83833ff6dd90f48c68febc59db",
@@ -1276,7 +1276,7 @@
     "src/screens/hatch-codex.js?v=1": "5bac472aaeb77a402d4a386c70b5494deded3980f4e157728869024d8bc5cfc3",
     "src/screens/hollow.js?v=4.9.60": "18b475acf3d3e440edfcf03113c8265d53215a142ace2551638990067c33e7e6",
     "src/screens/sickbay.js?v=1": "4a77fc1bab57fa6104ca5664852b4e4267bda7cdc00c69ff012c2da34c36590f",
-    "src/data-ability-paths.js?v=2": "fdc0aa6c0f86fc862f21188162071bb9dc9dfdcd43a0df9b28f3899a28709c29",
+    "src/data-ability-paths.js?v=2": "f30b9fc6553471a80c19c2452ee1ee30509826907e0b64854a51f3125c891565",
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
     "src/data-personality.js?v=5": "83797190ffb72ba0e0907c44494410b88f3ed596fe4d7cbb3f648c82fb33489c",
     "src/collection-goals.js?v=1": "21b81e90e684396229c3577d0e030acffe050593cd28b76df8b00abccabf7fea",

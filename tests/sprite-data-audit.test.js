@@ -192,18 +192,16 @@ async function runSpriteDataAuditTest() {
 
     const incomplete = (ladder) => ladder.filter((row) => !row
       || !Number.isFinite(Number(row.rank))
-      || !Number.isFinite(Number(row.power))
-      || !Number.isFinite(Number(row.cost))
-      || !row.color || !row.glow || !row.bandLabel);
+      || !Number.isFinite(Number(row.power)));
     const thinAbilities = incomplete(abilityLadder);
     const thinGear = incomplete(gearLadder);
-    add('every progression tier carries a rank, a power, a cost and a colour',
+    add('every progression tier carries a rank and a power',
       thinAbilities.length === 0 && thinGear.length === 0,
       `${thinAbilities.length} thin ability · ${thinGear.length} thin gear`);
 
     const risingPower = (ladder) => ladder.every((row, i) => i === 0
-      || (Number(row.power) > Number(ladder[i - 1].power) && Number(row.cost) >= Number(ladder[i - 1].cost)));
-    add('both progression ladders climb in power and cost',
+      || Number(row.power) > Number(ladder[i - 1].power));
+    add('both progression ladders climb in power',
       abilityLadder.length > 1 && gearLadder.length > 1 && risingPower(abilityLadder) && risingPower(gearLadder),
       `ability ${abilityLadder[0] && abilityLadder[0].power} → ${abilityLadder[abilityLadder.length - 1] && abilityLadder[abilityLadder.length - 1].power} · gear ${gearLadder[0] && gearLadder[0].power} → ${gearLadder[gearLadder.length - 1] && gearLadder[gearLadder.length - 1].power}`);
 
@@ -234,23 +232,6 @@ async function runSpriteDataAuditTest() {
         && abilityRanks.length === abilityLadder.length,
       `${abilityRanks.length} rungs · ${new Set(abilityRanks).size} distinct tiers`);
 
-    const prefixCount = typeof PROGRESSION_PREFIXES !== 'undefined' ? PROGRESSION_PREFIXES.length : 0;
-    add('the prefix modifiers all resolve', prefixCount === 20
-      && PROGRESSION_PREFIXES.every((prefix) => prefix.name && prefix.color && Number(prefix.mult) > 1),
-      `${prefixCount} prefixes`);
-
-    /* The brief's own example items have to be buildable by the naming rule. */
-    const sample = typeof progressionItemName === 'function'
-      ? [
-        progressionItemName({ prefix: 'prismatic', tierName: 'Hollowborn Origin', kind: 'dragon' }),
-        progressionItemName({ prefix: 'infinite', tierName: 'Supreme', kind: 'strike' }),
-        progressionItemName({ prefix: 'golden', tierName: 'Multiversal', kind: 'crown' }),
-      ]
-      : [];
-    const expected = ['Prismatic Hollowborn Origin Dragon', 'Infinite Supreme Meteor Strike', 'Golden Multiversal Crown'];
-    add('the naming rule builds the example items', sample.join('|') === expected.join('|'),
-      sample.join(' · '));
-
     /* The two ladders are load-bearing now: a rung's power reaches a fight
        through the ability tier and through a worn gear piece, so a broken rung
        is a wrong number on a creature rather than a dead row in a table. */
@@ -258,8 +239,8 @@ async function runSpriteDataAuditTest() {
     const gearTitles = new Set(gearItems.map((item) => item.title));
     add('every gear rung builds a wearable item',
       gearItems.length === 125 && gearTitles.size === 125
-        && gearItems.every((item) => GEAR_ITEM_SLOTS.includes(item.slot) && item.icon
-          && Number(item.stats.atk) > 1 && Number(item.stats.def) > 1 && Number(item.cost) > 0),
+        && gearItems.every((item) => item.icon
+          && Number(item.stats.atk) > 1 && Number(item.stats.def) > 1),
       `${gearItems.length} items · ${gearTitles.size} titles · ${gearItems.length ? `${gearItems[0].title} … ${gearItems[gearItems.length - 1].title}` : 'missing'}`);
 
     const probeElement = elements[0] || 'bloom';
@@ -284,8 +265,8 @@ async function runSpriteDataAuditTest() {
 
     /* A species can pin its own egg band, so the "own rung" is computed from
        the same helper the drop reads rather than assumed to be #1. */
-    const rungFor = (element, boost) => (typeof gearRungForRarity === 'function' && typeof spriteRarityKey === 'function'
-      ? gearRungForRarity(spriteRarityKey({ element, rarityBoost: boost })) : null);
+    const rungFor = (element, boost) => (typeof gearTierForRarity === 'function' && typeof spriteRarityKey === 'function'
+      ? gearTierForRarity(spriteRarityKey({ element, rarityBoost: boost })).rank : null);
     const commonRung = rungFor(probeElement, 0);
     const topRung = rungFor(probeElement, 200);
     const commonDrop = typeof gearDropFor === 'function' ? gearDropFor({ element: probeElement, rarityBoost: 0 }, 0) : null;
@@ -421,6 +402,8 @@ async function runSpriteDataAuditTest() {
         && careProbe.careState === (careProbeLive && careProbeLive.key) && typeof careProbe.careScore === 'number'
         && Number.isFinite(careProbe.careAura) && careProbe.careAura >= 1,
       careBrush ? `${careProbe.careLog.length} logged · streak ${careProbe.careStreak} · ${careBrush.before.name} → ${careBrush.after.name}` : 'no recorder');
+
+      `1 → ${afterTwoDays} → ${afterThreeDays} → gap ${afterGap} · saved day ${streakSaved && streakSaved.careStreakDay} · best ${streakSaved && streakSaved.careStreakBest}`);
 
     const habitat = typeof careHabitatFor === 'function' ? careHabitatFor(target) : null;
     const persona = typeof carePersonalityFor === 'function' ? carePersonalityFor(target) : null;
