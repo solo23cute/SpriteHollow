@@ -235,24 +235,27 @@ def host_name(url):
 def host_should_noindex(policy, canonical_origin, graded_origin, prelive_origin, domain_live):
     """Whether the graded host's pages should carry noindex.
 
-    The deploy's own answer wins. The fallback below covers only a host that
-    cannot report its policy, and it judges just that: a pre-live platform host
-    is the home a crawler is meant to reach, so it stays indexable; any other
-    non-canonical host is a duplicate and is noindexed. It does not second-guess
-    a stale worker that still reports `index` after the domain goes live - the
-    `indexable duplicate waits` check below grades that case instead.
-    Hosts are compared by name, so an http probe or a differently-cased host of
-    the pre-live origin is still recognised as that host rather than as a
-    duplicate.
+    Precedence: the deploy's own answer, then site.json, then the duplicate-host
+    rule. The policy wins because it is what the host actually serves, and the
+    rest applies only when that route cannot answer. Without a canonical origin
+    there is nothing to be a duplicate of, so the host stays indexable; with
+    one, the canonical host is indexable, the pre-live platform host is too
+    while the domain is dead (it is the home a crawler is meant to reach), and
+    every other host is a duplicate. A stale worker that still reports `index`
+    after the domain answers is graded by the `indexable duplicate waits` check
+    in main, not second-guessed here. Hosts are compared by name, so an http
+    probe or a differently-cased host is still recognised.
     """
     reported = (policy or {}).get('robots')
     if reported in ('index', 'noindex'):
         return reported == 'noindex'
-    prelive_host = host_name(prelive_origin)
-    if prelive_host and host_name(graded_origin) == prelive_host and domain_live is not True:
+    graded = host_name(graded_origin)
+    if graded and graded == host_name(prelive_origin) and domain_live is not True:
         return False
-    canonical_host = host_name(canonical_origin)
-    return bool(canonical_host and host_name(graded_origin) != canonical_host)
+    canonical = host_name(canonical_origin)
+    if not canonical:
+        return False
+    return graded != canonical
 
 
 def main(argv=None):
@@ -405,6 +408,42 @@ def main(argv=None):
                        ' · 200 with no noindex' if soft else
                        ' · ' + (destination or unknown)))
 
+    # The atlas is the second landing page and carries its own card. Grade it
+    # from its own response rather than only through the sitemap walk: a sitemap
+    # that drops /atlas used to leave its card ungraded, and a card URL that
+    # 404s is a blank preview in every chat client.
+    atlas_path = '/atlas'
+    atlas_url = urllib.parse.urljoin(target, atlas_path)
+    atlas_code, atlas_headers, atlas_body, atlas_final = get(atlas_url, args.timeout)
+    atlas_kind = content_type(atlas_headers)
+    atlas_head = read_head(atlas_body.decode('utf-8', 'replace')) if (
+        atlas_code == 200 and atlas_kind in HTML_TYPES and isinstance(atlas_body, bytes)) else None
+    check('/atlas answers as a page', atlas_head is not None,
+          '%s %s%s' % (atlas_code, atlas_kind or 'no content-type',
+                       '' if atlas_final == atlas_url else ' · went to ' + (atlas_final or '?')))
+    atlas_card = atlas_head.meta.get('og:image', '') if atlas_head else ''
+    check('/atlas declares an og:image', bool(atlas_card), atlas_card or 'no og:image')
+    if atlas_card:
+        card_url = urllib.parse.urljoin(target, atlas_card)
+        card_code, card_headers, card_body, _ = get(card_url, args.timeout)
+        card_kind = content_type(card_headers)
+        card_size = image_size(card_body)
+        want = (atlas_head.meta.get('og:image:width', ''), atlas_head.meta.get('og:image:height', ''))
+        check('/atlas share card returns a PNG',
+              card_code == 200 and card_kind == 'image/png',
+              '%s %s %s' % (card_code, card_kind or 'no content-type',
+                            '%dx%d' % card_size if card_size else 'size unknown'))
+        # One published size, graded literally instead of against the page's own
+        # tags: a build that declared 800x800 and shipped 800x800 would otherwise
+        # agree with itself.
+        check('/atlas share card is 1200 by 630',
+              card_code == 200 and card_kind == 'image/png'
+              and card_size == (1200, 630) and want == ('1200', '630'),
+              '%s %s %s · declared %sx%s' % (
+                  card_code, card_kind or 'no content-type',
+                  '%dx%d' % card_size if card_size else 'size unknown',
+                  want[0] or '?', want[1] or '?'))
+
     # A sitemap is a promise about every URL in it, and only the home page was
     # ever fetched: a page the sitemap advertises but the build dropped (the
     # atlas, twice) passed this audit. Grade the rest of them in place, at the
@@ -419,8 +458,24 @@ def main(argv=None):
     # loop below is the only place a sitemap URL is inspected: no branch marks
     # the home page out for a second, slightly different canonical comparison.
     already = {graded_path: (status.get('/'), headers.get('/'), served)} if healthy else {}
+    # The atlas response is already in hand, so the loop reuses it instead of
+    # fetching the page a second time.
+    if atlas_head is not None:
+        already[atlas_path] = (atlas_code, atlas_headers, atlas_head)
     fetched = 0
-    for loc in locs:
+    # The home page and the atlas carry the landing cards, so grade them first:
+    # the sitemap sorts `atlas.html` last (after every `atlas-<tier>.html`) and
+    # MAX_URLS below would otherwise skip the one page whose share card the
+    # audit exists to prove.
+    priority = {'/': 0, '/atlas': 1}
+    queue = sorted(locs, key=lambda loc: priority.get(
+        urllib.parse.urlsplit(loc).path.rstrip('/') or '/', 2))
+    # A sitemap that omits /atlas must not hide its page-level checks: it is
+    # graded here either way, and the sitemap check above already reports the
+    # omission.
+    if not any(urllib.parse.urlsplit(loc).path.rstrip('/') == atlas_path for loc in queue):
+        queue.insert(0, atlas_url)
+    for loc in queue:
         split = urllib.parse.urlsplit(loc)
         path = split.path or '/'
         label = path.rstrip('/') or '/'
@@ -456,23 +511,24 @@ def main(argv=None):
               '%s · sitemap %s' % (page_head.canonical or 'no rel=canonical', loc))
         title = page_head.title.strip()
         check('%s declares a title' % label, bool(title), title or 'no title')
-        # A card the page advertises but the host cannot serve is a blank
-        # preview in every chat client. Only the home page's card was ever
-        # fetched, which is how the atlas shipped pointing at a 404.
-        card = page_head.meta.get('og:image', '')
-        check('%s declares an og:image' % label, bool(card), card or 'no og:image')
-        if card:
-            card_url = urllib.parse.urljoin(target, card)
-            card_code, card_headers, card_body, _ = get(card_url, args.timeout)
-            kind = content_type(card_headers)
-            size = image_size(card_body)
-            want = (page_head.meta.get('og:image:width', ''), page_head.meta.get('og:image:height', ''))
-            agrees = not (want[0] and want[1]) or (
-                bool(size) and str(size[0]) == want[0] and str(size[1]) == want[1])
-            check('%s share card returns an image' % label,
-                  card_code == 200 and kind.startswith('image/') and agrees,
-                  '%s %s %s' % (card_code, kind or 'no content-type',
-                                '%dx%d' % size if size else 'size unknown'))
+        # The atlas card is graded directly above, from the page's own
+        # response; every other page the sitemap lists is graded here.
+        if path != atlas_path:
+            card = page_head.meta.get('og:image', '')
+            check('%s declares an og:image' % label, bool(card), card or 'no og:image')
+            if card:
+                card_url = urllib.parse.urljoin(target, card)
+                card_code, card_headers, card_body, _ = get(card_url, args.timeout)
+                kind = content_type(card_headers)
+                size = image_size(card_body)
+                want = (page_head.meta.get('og:image:width', ''),
+                        page_head.meta.get('og:image:height', ''))
+                agrees = not (want[0] and want[1]) or (
+                    bool(size) and str(size[0]) == want[0] and str(size[1]) == want[1])
+                check('%s share card returns an image' % label,
+                      card_code == 200 and kind.startswith('image/') and agrees,
+                      '%s %s %s' % (card_code, kind or 'no content-type',
+                                    '%dx%d' % size if size else 'size unknown'))
         check('%s matches the host policy' % label,
               noindexed(page_headers, page_head) == expect_noindex,
               ('noindex' if noindexed(page_headers, page_head) else 'indexable')

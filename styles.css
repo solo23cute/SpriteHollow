@@ -9060,6 +9060,112 @@ html.reduce-motion .med-marker { animation-duration: 2.8s; }
 .hotel-course-tabs::-webkit-scrollbar { display: none; }
 .hotel-course-tab { flex: none; padding: 7px 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); color: var(--muted); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
 .hotel-course-tab.on { color: #111; background: linear-gradient(135deg, var(--gold), color-mix(in srgb, var(--gold) 68%, var(--accent))); border-color: transparent; }
+
+/* "While you were away": one card over the Hollow after an offline gap, with
+   the care each sprite lost, the streak that broke, coins tucked away and eggs
+   now ready. It is dismissed by closing, by repairing the worst sprite, or by
+   tapping the backdrop. */
+.away-digest {
+  position: fixed;
+  inset: 0;
+  z-index: 9400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(9, 7, 20, 0.62);
+  animation: awayFade 180ms ease-out;
+}
+.away-card {
+  width: min(460px, 100%);
+  max-height: min(78vh, 640px);
+  overflow-y: auto;
+  padding: 20px 20px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  background: var(--panel, #171331);
+  color: var(--ink, #f3eeff);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.away-kicker {
+  margin: 0 0 2px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted, #a89dc9);
+}
+.away-title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.25;
+}
+.away-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.away-row {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid transparent;
+}
+.away-row.is-worst {
+  border-color: rgba(255, 190, 120, 0.45);
+  background: rgba(255, 190, 120, 0.1);
+}
+.away-row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.away-tag {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 190, 120, 0.22);
+  color: #ffd9a8;
+}
+.away-drops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--muted, #c3b9e2);
+}
+.away-drop b { color: #ffb4b4; }
+.away-drop.is-steady { opacity: 0.8; }
+.away-streak {
+  margin-top: 5px;
+  font-size: 12.5px;
+  color: #ffcf9a;
+}
+.away-line {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.away-more {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--muted, #a89dc9);
+}
+.away-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.away-actions .btn { flex: 1 1 auto; }
+@keyframes awayFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .away-digest { animation: none; }
+}
+
 /* Band egg pity on the hatch card: the four countdowns from the same saved
    counters the nest shelf prints, so warming an egg shows what the next tier
    purchase already guarantees. */

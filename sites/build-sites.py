@@ -128,6 +128,99 @@ def retarget_pages(served):
                 fh.write(updated)
 
 
+TIER_ALT = ('A blue Sprite Hollow puffle beside the rarity arc: '
+            'a seven-rung ladder climbing from common to legendary.')
+TIER_ROW = re.compile(r'<tr id="tier-([^"]+)" data-tier="[^"]+">(.*?)</tr>', re.S)
+TIER_PAGE = (
+    '<!doctype html>\n<html lang="en">\n<head>\n'
+    '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+    '<title>@@NAME@@ rarity tier - Sprite Hollow atlas</title>\n'
+    '<meta name="description" content="@@DESC@@">\n'
+    '<link rel="canonical" href="@@ORIGIN@@/atlas-@@KEY@@">\n'
+    '<meta property="og:image" content="@@ORIGIN@@/assets/brand/atlas-card-1200x630.png">\n'
+    '<meta property="og:image:width" content="1200">\n'
+    '<meta property="og:image:height" content="630">\n'
+    '<meta property="og:image:alt" content="@@ALT@@">\n'
+    '<meta name="twitter:card" content="summary_large_image">\n'
+    '<meta name="twitter:image" content="@@ORIGIN@@/assets/brand/atlas-card-1200x630.png">\n'
+    '<meta name="twitter:image:alt" content="@@ALT@@">\n'
+    '<style>body{margin:0 auto;padding:24px;max-width:46rem;font:16px/1.55 system-ui,sans-serif;'
+    'color-scheme:light dark}a{color:inherit;font-weight:600}code{opacity:.7}'
+    'dt{font-weight:600;margin-top:.8rem}dd{margin:.2rem 0 0}.rung,.code{opacity:.6}</style>\n'
+    '</head>\n<body>\n'
+    '<header><a href="/">Sprite Hollow</a> · <a href="/atlas">Rarity atlas</a></header>\n'
+    '<main>\n<p class="rung">Rung @@N@@ of @@TOTAL@@</p>\n'
+    '<h1>@@ICON@@ @@NAME@@ @@STARS@@</h1>\n<p class="code"><code>@@KEY@@</code></p>\n'
+    '<dl><dt>Tier egg</dt><dd>@@PRICE@@</dd><dt>Egg band</dt><dd>@@BAND@@</dd></dl>\n'
+    '<h2>Breeds that hatch on this rung</h2>\n@@BREEDS@@\n</main>\n'
+    '<footer><p><a href="/atlas">Back to the full rarity ladder</a></p></footer>\n'
+    '</body>\n</html>\n'
+)
+
+
+def plain(markup):
+    """Text of a small HTML fragment, for titles and descriptions."""
+    return ' '.join(re.sub(r'<[^>]+>', ' ', markup).split())
+
+
+def tier_pages(atlas_path, origin):
+    """One crawlable page per rarity rung, plus a link to it from the atlas.
+
+    The atlas table carries every rung, so a crawler that only finds `/atlas`
+    has one long page for the whole breed list. Each row becomes a page of its
+    own (atlas-<key>.html -> /atlas-<key>) with that rung's breeds, price and
+    egg band, and the tier name in the atlas links to it. The pages are written
+    before site_crawl.write(), so the sitemap lists them from the same walk.
+    """
+    with open(atlas_path, encoding='utf-8', newline='') as fh:
+        atlas = fh.read()
+    rows = TIER_ROW.findall(atlas)
+    for position, (key, row) in enumerate(rows, 1):
+        tier_cell = re.search(r'<td><span class="icon">(.*?)</td>', row, re.S)
+        cell = tier_cell.group(1) if tier_cell else ''
+        name_match = re.search(r'<b>(.*?)</b>', cell)
+        icon_match = re.search(r'<span class="icon">(.*?)</span>', cell)
+        name = plain(name_match.group(1)) if name_match else key.replace('-', ' ').title()
+        stars = re.search(r'<span class="stars"[^>]*>.*?</span>', cell, re.S)
+        price = re.search(r'<td class="price"[^>]*>(.*?)</td>', row, re.S)
+        band = re.search(r'<td><a href="#band-[^"]+">(.*?)</a>(.*?)</td>', row, re.S)
+        breeds = re.search(r'<td class="breeds">(.*?)</td>', row, re.S)
+        breed_names = [plain(item) for item in re.findall(r'<span>(.*?)</span>', breeds.group(1), re.S)] \
+            if breeds else []
+        price_text = plain(price.group(1)) if price else 'No tier egg on this rung yet'
+        band_text = (' '.join(filter(None, (plain(band.group(1)), plain(band.group(2)))))
+                     if band else 'No egg band on this rung')
+        breed_html = ('<ul>\n' + '\n'.join('  <li>%s</li>' % item for item in breed_names) + '\n</ul>') \
+            if breed_names else '<p>No breed sits on this rung yet.</p>'
+        description = 'Every %s puffle breed, the %s tier egg and its %s egg band in Sprite Hollow.' \
+            % (name, price_text, band_text)
+        page = (TIER_PAGE
+                .replace('@@DESC@@', description.replace('"', '&quot;'))
+                .replace('@@NAME@@', name)
+                .replace('@@KEY@@', key)
+                .replace('@@ORIGIN@@', origin)
+                .replace('@@ALT@@', TIER_ALT)
+                .replace('@@ICON@@', plain(icon_match.group(1)) if icon_match else '')
+                .replace('@@STARS@@', stars.group(0) if stars else '')
+                .replace('@@N@@', str(position))
+                .replace('@@TOTAL@@', str(len(rows)))
+                .replace('@@PRICE@@', price_text)
+                .replace('@@BAND@@', band_text)
+                .replace('@@BREEDS@@', breed_html))
+        with open(os.path.join(DST, 'atlas-%s.html' % key), 'w', encoding='utf-8', newline='') as fh:
+            fh.write(page)
+
+    # The tier name itself becomes the link, so the atlas still reads as one
+    # table while every rung has a crawlable address.
+    for key, _ in rows:
+        atlas = re.sub(r'(<tr id="tier-%s"[^>]*>.*?)(<b>[^<]+</b>)' % re.escape(key),
+                       r'\1<a class="tier-page" href="/atlas-%s">\2</a>' % key,
+                       atlas, count=1, flags=re.S)
+    with open(atlas_path, 'w', encoding='utf-8', newline='') as fh:
+        fh.write(atlas)
+    return len(rows)
+
+
 def stamp_build_meta(stamp):
     """Name the build inside each page: a fetch then says which publish answered,
     so a stale or half-finished deploy is visible without a header dump."""
@@ -218,6 +311,11 @@ def main():
     # `/atlas` is served by the hosting layer from atlas.html with a text/html
     # type. A file literally named `atlas` in the tree would win that mapping
     # and be typed as an octet stream, so the tree keeps only the .html copy.
+    tier_pages(os.path.join(DST, 'atlas.html'), served)
+    for name in os.listdir(DST):
+        if name.startswith('atlas-') and name.endswith('.html'):
+            count += 1
+            total += os.path.getsize(os.path.join(DST, name))
     written = site_crawl.write(DST, served)
     count += len(written)
     total += sum(size for _, size in written)

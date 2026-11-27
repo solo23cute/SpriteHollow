@@ -122,6 +122,26 @@ def main():
     check('the atlas page is published at its extensionless address',
           atlas_canonical == origin + '/atlas', atlas_canonical or 'no rel=canonical')
 
+    # One long page is how the breed list stays a single URL. Each rung gets its
+    # own page, linked from the atlas and listed by the sitemap (the page walk
+    # below enforces the listing); these checks name the links and addresses.
+    atlas_html = read('atlas.html')
+    tier_pages = sorted(item for item in os.listdir(PUBLISH)
+                        if re.fullmatch(r'atlas-[a-z0-9_-]+\.html', item))
+    tier_rows = re.findall(r'<tr id="tier-([^"]+)"', atlas_html)
+    check('every rarity tier has its own page',
+          bool(tier_rows) and len(set(tier_rows)) == len(tier_rows)
+          and len(tier_pages) == len(tier_rows),
+          '%d tiers · %d pages' % (len(tier_rows), len(tier_pages)))
+    unlinked = [key for key in tier_rows if 'href="/atlas-%s"' % key not in atlas_html]
+    check('the atlas links every rarity tier page', bool(tier_rows) and not unlinked,
+          ', '.join(unlinked[:4]) or '%d tier links' % len(tier_rows))
+    wrong_address = [name for name in tier_pages
+                     if canonical(read(name)) != origin + '/' + name[:-5]]
+    check('every rarity tier page names its own extensionless address',
+          bool(tier_pages) and not wrong_address,
+          ', '.join(wrong_address[:4]) or '%d pages' % len(tier_pages))
+
     # The card tags state a size, and the file has to be that size: a replacement
     # image would otherwise be described wrongly to every client that uses them.
     card_path = os.path.join(PUBLISH, 'assets', 'brand', 'atlas-card-1200x630.png')
@@ -131,7 +151,6 @@ def main():
             header = handle.read(24)
         if header.startswith(b'\x89PNG\r\n\x1a\n'):
             dims = (int.from_bytes(header[16:20], 'big'), int.from_bytes(header[20:24], 'big'))
-    atlas_html = read('atlas.html')
     declared_w = re.search(r'property="og:image:width" content="(\d+)"', atlas_html)
     declared_h = re.search(r'property="og:image:height" content="(\d+)"', atlas_html)
     check('the atlas share card is 1200 by 630 and its tags agree',
@@ -142,6 +161,20 @@ def main():
           ('%dx%d' % dims if dims else 'no card')
           + ' · tags %sx%s' % (declared_w.group(1) if declared_w else '?',
                                declared_h.group(1) if declared_h else '?'))
+
+    # Link previews are the card's only audience, and a card with no alt is a
+    # blank tile for a screen reader or a text-only scraper. Twitter falls back
+    # to the og tags, so the atlas must state the card once and leave the
+    # duplicated twitter:title/description/image out of the page.
+    share_alt = meta(atlas_html, 'og:image:alt')
+    twitter_alt = meta(atlas_html, 'twitter:image:alt')
+    check('the atlas share card describes itself for link previews',
+          bool(share_alt) and share_alt == twitter_alt
+          and '/assets/brand/atlas-card-1200x630.png' in meta(atlas_html, 'og:image')
+          and not meta(atlas_html, 'twitter:title')
+          and not meta(atlas_html, 'twitter:description')
+          and not meta(atlas_html, 'twitter:image'),
+          share_alt or 'no og:image:alt')
 
     # A release bumps APP_VERSION in src and rebuilds the APK; the hosting build
     # reads the same constant, so a tree staged before the bump would publish the

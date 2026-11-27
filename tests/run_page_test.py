@@ -30,15 +30,58 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+CLOCK_FILE = ROOT / 'tests' / 'test-clock.js'
+# Epoch milliseconds every served document is pinned to, or None, plus the real
+# instant it was pinned at. main(clock=...) sets both before the server starts;
+# the handler injects them into every page so the shift is identical everywhere.
+CLOCK_MS = None
+CLOCK_REAL = None
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def do_GET(self):
+        """Serve index.html with the pinned clock injected, when a suite asks.
+
+        Every HTML page, not just the game: the harness page seeds a save with
+        Date.now() and the iframe reads it, so pinning only index.html would put
+        the two documents on different clocks. The clock has to be in a document
+        before any script runs, and rewriting the file on the way out is the only
+        hook that works for both drivers (the dump-dom one has no DevTools
+        channel to inject through).
+        """
+        path = urllib.parse.urlsplit(self.path).path
+        if CLOCK_MS is None or not (path == '/' or path.endswith('.html')):
+            return super().do_GET()
+        target = ROOT / (path.lstrip('/') or 'index.html')
+        if target.is_dir():
+            target = target / 'index.html'
+        try:
+            source = target.read_text(encoding='utf-8')
+            prelude = CLOCK_FILE.read_text(encoding='utf-8')
+        except OSError:
+            return super().do_GET()
+        if '<head>' not in source:
+            return super().do_GET()
+        body = source.replace(
+            '<head>',
+            '<head>\n<script>window.__SH_TEST_CLOCK__=%d;window.__SH_TEST_CLOCK_REAL__=%d;</script>\n<script>%s</script>'
+            % (CLOCK_MS, CLOCK_REAL, prelude),
+            1,
+        ).encode('utf-8')
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def log_message(self, *args):
         pass
@@ -336,7 +379,25 @@ def run_realtime(url, label, timeout, emulate_media=None, viewport=None):
                 pass
 
 
-def main(page, label, default_timeout=90, virtual_time_budget=45000, realtime=False, emulate_media=None, viewport=None):
+def clock_for(value):
+    """Epoch ms for a suite clock: 'today', an ISO date, or a number.
+
+    Noon, not midnight: the calendar day decides seasons, weekly events and the
+    egg band, and a midnight instant would put a run on the wrong side of that
+    boundary in whatever timezone the machine happens to be in.
+    """
+    if value in (None, ''):
+        return None
+    if isinstance(value, (int, float)):
+        return int(value)
+    if str(value).strip().lower() == 'today':
+        day = datetime.now().date()
+    else:
+        day = datetime.fromisoformat(str(value).strip()).date()
+    return int(time.mktime(datetime(day.year, day.month, day.day, 12, 0, 0).timetuple()) * 1000)
+
+
+def main(page, label, default_timeout=90, virtual_time_budget=45000, realtime=False, emulate_media=None, viewport=None, clock=None):
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     if hasattr(sys.stderr, 'reconfigure'):
@@ -344,6 +405,10 @@ def main(page, label, default_timeout=90, virtual_time_budget=45000, realtime=Fa
     parser = argparse.ArgumentParser(description=f'Run the {label}.')
     parser.add_argument('--timeout', type=float, default=default_timeout)
     args = parser.parse_args()
+
+    global CLOCK_MS, CLOCK_REAL
+    CLOCK_MS = clock_for(clock)
+    CLOCK_REAL = int(time.time() * 1000) if CLOCK_MS else None
 
     browser = find_browser()
     if not browser:

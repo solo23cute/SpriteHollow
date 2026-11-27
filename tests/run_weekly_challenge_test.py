@@ -19,4 +19,7 @@ if __name__ == '__main__':
         'weekly challenge test',
         default_timeout=150,
         realtime=True,
+        # "now + 1 hour is the same week" only holds if the run is not within an
+        # hour of midnight, so the suite's own boundary is pinned to noon.
+        clock='today',
     ))

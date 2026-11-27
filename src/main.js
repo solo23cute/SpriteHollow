@@ -575,6 +575,8 @@ async function boot() {
     } else {
       renderShell();
       App.mount();
+      /* The offline tick ran before this mount and left its digest waiting. */
+      if (typeof showAwayDigest === 'function') showAwayDigest();
     }
     ShBootBudget.commit();
     if (state.started) {

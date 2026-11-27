@@ -332,6 +332,10 @@ function freshState() {
     /* The Daily Wheel: today's free spin and paid allowance, plus lifetime
        winnings. Reset hands over a new wheel; the coins stay banked. */
     wheel: { day: null, free: false, paid: 0, won: 0, lifetime: 0 },
+    /* Egg-band pity: band eggs opened since each band or better. It lives in
+       the save so a dry streak survives a reload, and it resets on the egg
+       that lands the band rather than starting over every session. */
+    eggPity: { rare: 0, epic: 0, legendary: 0, mythic: 0 },
     journal: [],
     stats: {
       pets: 0, feeds: 0, baths: 0, naps: 0, chats: 0, games: 0,
@@ -764,6 +768,11 @@ function hydrateSave(parsed) {
       won: Math.max(0, Math.floor(Number(savedWheel.won) || 0)),
       lifetime: Math.max(0, Math.floor(Number(savedWheel.lifetime) || 0)),
     };
+    /* Egg-band pity arrived inside v2. An older save has no counters, so each
+       band starts from zero rather than inheriting a streak it never earned. */
+    merged.eggPity = typeof hatchPityClean === 'function'
+      ? hatchPityClean(parsed.eggPity)
+      : Object.assign({}, base.eggPity);
     merged.checkin = { ...base.checkin, ...(parsed.checkin || {}) };
     merged.checkin.slots = Array.isArray(parsed.checkin?.slots) ? parsed.checkin.slots : [];
     merged.checkin.weekClaims = Array.isArray(parsed.checkin?.weekClaims) ? parsed.checkin.weekClaims : [];
@@ -4352,16 +4361,22 @@ const Actions = {
     }
     addCoinsRaw(-tier.price);
     let rollOptions = null;
-    if (tier.id === 'mythic') {
-      rollOptions = { element: rollMythicEggElement(), eggLabel: 'Mythic Egg' };
-    } else if (tier.id === 'puffle') {
-      rollOptions = { element: rollPuffleEggElement(), eggLabel: 'Puffle Egg' };
-    } else if (tier.id === 'monthly') {
+    /* The shell names the pool it draws from; a new shell on the same rung
+       inherits it instead of needing its own branch here. */
+    const pool = tier.pool || tier.id;
+    if (pool === 'mythic') {
+      rollOptions = { element: rollMythicEggElement(), eggLabel: tier.name };
+    } else if (pool === 'puffle') {
+      rollOptions = { element: rollPuffleEggElement(), eggLabel: tier.name };
+    } else if (tier.element) {
+      /* An element shell names the family it carries instead of rolling wild. */
+      rollOptions = { element: tier.element, eggLabel: tier.name };
+    } else if (pool === 'monthly') {
       const element = rollMonthlyEggElement();
       const rank = RARITY_TIER_ORDER.indexOf(typeEggRarity(element));
       rollOptions = {
         element,
-        eggLabel: 'Monthly Challenge Egg',
+        eggLabel: tier.name,
         rarityBoost: Math.max(0, RARITY_TIER_ORDER.indexOf('rare') - rank),
       };
     }
@@ -4463,19 +4478,38 @@ const Actions = {
     const pool = typeof tierEggFeaturedPool === 'function' ? tierEggFeaturedPool(tierKey) : band;
     const owned = new Set(state.sprites.map((sprite) => sprite.element).filter(Boolean));
     const fresh = pool.filter((key) => !owned.has(key));
-    const element = pick(fresh.length ? fresh : pool);
-    const boost = Math.max(0, target - RARITY_TIER_ORDER.indexOf(typeEggRarity(element)));
+    let chosen = pick(fresh.length ? fresh : pool);
+    /* A due guarantee is paid here, not promised: the shell is drawn from the
+       due band's own shelf, windowed the same way as a normal purchase, so it
+       hatches that band instead of promising a rank the roll could miss. The
+       band you paid for still lifts it when its own target is higher. */
+    const due = typeof hatchPityDue === 'function' ? hatchPityDue(state.eggPity) : null;
+    const duePool = due
+      ? (typeof tierEggFeaturedPool === 'function' ? tierEggFeaturedPool(due)
+        : (typeof tierEggBandPool === 'function' ? tierEggBandPool(due) : []))
+      : [];
+    if (duePool.length) {
+      const freshDue = duePool.filter((key) => !owned.has(key));
+      chosen = pick(freshDue.length ? freshDue : duePool);
+    }
+    const baseRank = Math.max(0, RARITY_TIER_ORDER.indexOf(typeEggRarity(chosen)));
+    const boost = Math.max(0, target - baseRank);
     addCoinsRaw(-meta.price);
     const egg = rollEgg('wild', {
-      element,
+      element: chosen,
       eggLabel: meta.name,
       rarityBoost: boost,
       mutation: meta.mutation,
       gen: meta.gen,
     });
+    /* The counter follows the band the shell actually hatched at, so the egg
+       that clears a guarantee is the same egg that resets it. */
+    const hatchedBand = typeof rarityTierWithBoost === 'function'
+      ? rarityTierWithBoost(chosen, egg.rarityBoost) : typeEggRarity(chosen);
+    if (typeof hatchPityAfter === 'function') state.eggPity = hatchPityAfter(state.eggPity, hatchedBand);
     state.sprites.push(egg);
     commit('buyEgg', { spriteId: egg.id, tier: tierKey });
-    return { ok: true, egg, tier: tierKey, boost, price: meta.price };
+    return { ok: true, egg, tier: tierKey, boost, pity: state.eggPity, pityPaid: duePool.length ? due : null, price: meta.price };
   },
 
   buyTypeEgg(elementKey, rankKey) {
@@ -6513,6 +6547,11 @@ function tick(force = false) {
   let sec = (t - (state.lastTick || t)) / 1000;
   if (sec < 0.9 && !force) return;
   sec = Math.min(sec, 4 * 3600);
+  /* A returning session is the one tick worth remembering: capture the bars,
+     streaks and tucked-away coins before the gap is paid out, so the away
+     digest can report the real change instead of running a second decay pass. */
+  const awayFrom = sec >= 900 && typeof captureAwaySnapshot === 'function'
+    ? captureAwaySnapshot() : null;
   state.lastTick = t;
   ensureDaily();
   ensureQuests();
@@ -6657,6 +6696,7 @@ function tick(force = false) {
     lastAutosave = t;
     saveState();
   }
+  if (awayFrom && typeof finishAwayDigest === 'function') finishAwayDigest(awayFrom, sec);
 }
 
 function applyTheme() {

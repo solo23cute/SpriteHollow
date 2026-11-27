@@ -50,7 +50,9 @@ SURFACES = (
     ('store/play-icon-512.png', 512, 512, ('RGBA',), 'store icon'),
     ('store/feature-graphic-1024x500.png', 1024, 500, ('RGB',), 'feature graphic'),
     ('assets/brand/social-card-1200x630.png', 1200, 630, ('RGB',), 'share card'),
-    ('assets/brand/atlas-card-1200x630.png', 1200, 630, ('RGB',), 'atlas share card'),
+    # Palette-encoded on purpose: flat art on a gradient plate compresses to a
+    # quarter of the bytes with no visible difference, and P carries no alpha.
+    ('assets/brand/atlas-card-1200x630.png', 1200, 630, ('RGB', 'P'), 'atlas share card'),
     ('assets/brand/puffle.png', 512, 512, ('RGBA',), 'master art'),
 )
 

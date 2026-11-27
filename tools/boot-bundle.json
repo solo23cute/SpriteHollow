@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-27T18:42:05.468698+00:00",
+  "generated_at": "2026-11-27T20:27:57.341338+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1062,9 +1062,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 5343806,
-      "sha256": "03ad529a8fc5ce6feb3fb67f2a063714d5fe27b8669e92457e0c9a8269747c73",
-      "version": "03ad529a8f"
+      "bytes": 5343980,
+      "sha256": "dc68206b40a688b53b5e02139b78f21460e2a308814d225ac100eb7bcc9966c0",
+      "version": "dc68206b40"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1338,7 +1338,7 @@
     "src/hollow-compass-ui.js?v=2": "0b8378f0d89aa6eed084698122942460a7c5f631dc1a71568bdb46138d1fabd4",
     "src/sprite-detail.js?v=3": "a0e4633649db849b148d1d4c1b5fcbac86007d00e917fd887dd54bb09be13641",
     "src/wishlist.js?v=1": "4b8023326fd60ba1525cec7661d1b9507ccaf5928133c460cbaa50ec8ef9c174",
-    "src/atlas-page.js?v=1": "acbae56e213d6a6e2f42106f5e2484adf69772650bb5e06c5762862ba85f7eaa",
+    "src/atlas-page.js?v=1": "cc0b68ed2ea728952f28cacc51bb2971e5112bf413627d0416b29b46621bcf87",
     "src/main.js?v=4.10.7": "e2a78ad664f6b9b2ac7555a0c3cf22c1450fd79d4a80f3fb43586ae505476487"
   }
 }

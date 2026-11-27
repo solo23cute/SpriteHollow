@@ -10,6 +10,15 @@ Bash is Git Bash on Windows. Work inside this folder; the game is a WebView app
 - `python tools/gate.py` must pass. `python tools/gate.py --only <suite>` runs one
   suite while iterating; `check_registry` proves every required check name is
   still printed by its suite, so a renamed check fails loudly.
+- `python tools/gate.py --changed` runs only the suites the working tree can have
+  moved (test/suite files, `sites/`, and the `src/` files a suite names). A change
+  on the shared boot path, or a code change no suite claims, still runs
+  everything. It is for the inner loop; the full gate is still the gate.
+- Suites whose behaviour depends on the calendar pass `clock='today'` to `main()`
+  in `tests/run_page_test.py`. That serves every page with a date shift shared by
+  the harness and the game frame, so a run cannot flake across midnight, a
+  timezone, or a season boundary. `check_registry` names any suite that reads the
+  calendar without it.
 - Commits stay local: never `git push`, tag or publish without being asked.
 - Commit messages end with:
   `🤖 Generated with Codebuff` / `Co-Authored-By: Codebuff <noreply@codebuff.com>`
@@ -39,6 +48,9 @@ Bash is Git Bash on Windows. Work inside this folder; the game is a WebView app
 - `bash android/gradle-build.sh` builds the release APK and runs
   `android/verify-apk.py`, which checks the packaged icon bitmaps, that brand
   build metadata stayed out of the bundle, the Lumi trim, size cap and version.
+- `docs/release-runbook.md` lists the known failure modes (OneDrive asset locks,
+  stale web-asset stamps, icon/versionCode, size cap, D8/JDK, preflight and smoke
+  attachment) with the recovery command for each.
 - `android/release.sh` is the full release: version bump, emulator smoke, tag.
 - `python tools/device-icon-check.py <apk> --themed` installs on a device and
   screenshots the launcher tile. The current AVD is `Medium_Phone_API_37.0`:

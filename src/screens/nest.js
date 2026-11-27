@@ -697,47 +697,52 @@ function nestScreen(root) {
     const shop = root.querySelector('#nest-shop');
     shop.innerHTML = `<p class="tiny muted nest-shiny-note">✨ Any egg can arrive as a <b>Shiny Egg</b>. Every species and puffle can be inside; a shiny shell is guaranteed to hatch shiny.</p>` + EGG_KEYS.map((key, i) => {
       const t = EGG_TIERS[key];
-      const pool = key === 'mythic' ? MYTHIC_EGG_POOL
-        : key === 'puffle' ? puffleEggPool()
-          : key === 'monthly' ? monthlyEggPool()
+      /* The shell names its pool, so a second egg on the same rung draws from
+         the same shelf as the first instead of falling through to the wild one. */
+      const poolKey = t.pool || key;
+      const pool = poolKey === 'mythic' ? MYTHIC_EGG_POOL
+        : poolKey === 'puffle' ? puffleEggPool()
+          : poolKey === 'monthly' ? monthlyEggPool()
             : null;
-      const theme = key === 'monthly' ? currentMonthlyEggTheme() : null;
+      const theme = poolKey === 'monthly' ? currentMonthlyEggTheme() : null;
       const special = !!pool;
-      const sample = key === 'mythic'
+      const sample = poolKey === 'mythic'
         ? { id: `shop-${key}`, element: 'motherearth', stage: 'egg', palette: 'prism', pattern: 'spots' }
-        : key === 'puffle'
+        : poolKey === 'puffle'
           ? { id: `shop-${key}`, element: pool[i % pool.length] || 'bloom', stage: 'egg', palette: 'native', pattern: 'spots' }
-          : key === 'monthly'
+          : poolKey === 'monthly'
             ? { id: `shop-${key}`, element: pool[i % pool.length] || 'radiant', stage: 'egg', palette: 'prism', pattern: 'spots' }
-            : { id: `shop-${key}`, element: ['tide', 'bloom', 'dusk'][i % 3], stage: 'egg', palette: i === 2 ? 'prism' : 'native', pattern: 'spots' };
+            : { id: `shop-${key}`, element: t.element || ['tide', 'bloom', 'dusk'][i % 3], stage: 'egg', palette: i === 2 ? 'prism' : 'native', pattern: 'spots' };
       const poolNames = pool ? pool.slice(0, 3).map((k) => ELEMENTS[k]?.name || k).join(' · ') : '';
       const poolRest = pool ? Math.max(0, pool.length - 3) : 0;
-      const badge = key === 'mythic'
+      const badge = poolKey === 'mythic'
         ? '✦ MYTHIC POOL'
-        : key === 'puffle'
+        : poolKey === 'puffle'
           ? '🐾 PUFFLE POOL'
-          : key === 'monthly'
+          : poolKey === 'monthly'
             ? `${theme.icon} ${theme.name.toUpperCase()}`
             : '';
       return `<div class="rowcard${special ? ' mythic-row' : ''}">
         <span class="rc-art">${eggSVG(sample, { progress: 20 })}</span>
-        <span style="flex:1;min-width:0"><b style="font-size:12.5px">${t.name}${badge ? ` <span class="mythic-badge">${badge}</span>` : ''}</b><br><span class="tiny muted">${t.desc}</span>${special ? `<span class="mythic-pool">${key === 'monthly' ? `${theme.icon} ${theme.name} · ` : ''}${poolNames}${poolRest ? ` + ${poolRest} more` : ''}</span>` : ''}</span>
+        <span style="flex:1;min-width:0"><b style="font-size:12.5px">${t.name}${badge ? ` <span class="mythic-badge">${badge}</span>` : ''}</b><br><span class="tiny muted">${t.desc}</span>${special ? `<span class="mythic-pool">${poolKey === 'monthly' ? `${theme.icon} ${theme.name} · ` : ''}${poolNames}${poolRest ? ` + ${poolRest} more` : ''}</span>` : ''}</span>
         <button class="btn btn-sm btn-gold" data-buy="${key}" ${state.coins < t.price ? 'disabled style="opacity:.5"' : ''}>${t.price} 🪙</button>
       </div>`;
     }).join('');
     shop.querySelectorAll('[data-buy]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const key = btn.dataset.buy;
+        const shell = EGG_TIERS[key];
+        const shellPool = shell.pool || key;
         await buyEggAndOpen(
-          EGG_TIERS[key].name,
-          EGG_TIERS[key].price,
+          shell.name,
+          shell.price,
           () => Actions.buyEgg(key),
-          key === 'mythic'
-            ? 'A Mythic Egg joined the Nest — a legend is inside.'
-            : key === 'puffle'
-              ? 'A Puffle Egg joined the Nest — a puffle is inside.'
-              : key === 'monthly'
-                ? `A ${currentMonthlyEggTheme().name} Monthly Challenge Egg joined the Nest!`
+          shellPool === 'mythic'
+            ? `A ${shell.name} joined the Nest — a legend is inside.`
+            : shellPool === 'puffle'
+              ? `A ${shell.name} joined the Nest — a puffle is inside.`
+              : shellPool === 'monthly'
+                ? `A ${currentMonthlyEggTheme().name} ${shell.name} joined the Nest!`
                 : 'A new egg joined the Nest!',
         );
       });

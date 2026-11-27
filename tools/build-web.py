@@ -56,12 +56,6 @@ def main():
     files = tracked_runtime_files()
     if not files:
         sys.exit('No tracked web files found; run this from the repository.')
-    # tools/build-atlas.py writes atlas.html from the runtime data and it is not
-    # committed with the other runtime files. The sitemap lists it, so a build
-    # that skipped it would advertise a page the origin does not ship.
-    atlas = ROOT / 'atlas.html'
-    if atlas.is_file() and 'atlas.html' not in files:
-        files.append('atlas.html')
 
     DIST.mkdir(parents=True, exist_ok=True)
     # Keep the disposable checkout's .git so a rebuild can be pushed as an
@@ -81,10 +75,13 @@ def main():
         shutil.copy2(source, target)
         total += source.stat().st_size
 
-    # robots.txt and sitemap.xml are staged by sites/build-sites.py, not here.
-    # This tree is the manual GitHub Pages fallback, and that host does not do
-    # the .html -> extensionless mapping the sitemap URLs rely on; the deployable
-    # origin is the one where the worker enforces it.
+    # robots.txt and sitemap.xml belong only to the worker-hosted tree
+    # (sites/build-sites.py). This tree is the manual GitHub Pages fallback and
+    # its public origin and subpath are not known here, so a generated sitemap
+    # would publish absolute URLs naming a different host than the one serving
+    # the files. GitHub Pages does map /atlas to atlas.html, so extensionless
+    # support is not the reason to leave the crawl files out - the unknown
+    # origin is.
 
     # The optional 512px pack is a local, gitignored build product. Pin the
     # hosted runtime to the committed kit sheets exactly as the APK does, so a

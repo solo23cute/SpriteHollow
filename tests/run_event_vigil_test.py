@@ -24,4 +24,5 @@ if __name__ == '__main__':
         'event vigil test',
         default_timeout=120,
         realtime=True,
+        clock='today',
     ))

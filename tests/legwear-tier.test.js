@@ -616,7 +616,11 @@ async function runLegwearTierTest(win) {
        synchronously between awaits, so combinations can be batched without
        sharing the fixture mid-read. Batches keep a dozen or more SVG decodes
        in flight: one alone costs ~14ms, eight together ~4ms each. */
-    const COMBINATION_BATCH = 8;
+    /* 6 styles × 54 palettes × 4 turns is ~1,300 combinations, each rasterising
+       two SVGs per size at three sizes. At 8 in flight that is a ten-minute
+       suite on a warm machine and a timeout on a loaded one; more concurrency
+       is the only lever that keeps the exhaustive matrix and the wall time. */
+    const COMBINATION_BATCH = 16;
 
     async function runCombination(styleIndex, paletteIndex, frameIndex) {
       const style = legStyles[styleIndex];
@@ -671,7 +675,7 @@ async function runLegwearTierTest(win) {
 
     /* Back boots have no pet-visible hardware in the back view. Exercise the
        profile boot, where the pet tier does hide the buckle and fold. */
-    const PROFILE_BATCH = 6;
+    const PROFILE_BATCH = 12;
     const profileKeys = [];
     for (const palette of palettes) {
       for (const frame of profileFrames) profileKeys.push([palette, frame]);

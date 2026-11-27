@@ -216,8 +216,36 @@ fi
 echo "==> Rebuilding the boot bundle for $VERSION"
 python "$ROOT/tools/boot-bundle.py"
 
+# OneDrive can keep a handle on a freshly written WebP for a moment, and a
+# Gradle daemon from an earlier invocation can hold the same handle even though
+# every build here runs --no-daemon. Sync then cannot delete the file it is
+# replacing and reports "Unable to delete file". That is a file-system race,
+# not a build failure: stop the daemons, clear the scratch files, try once more.
+clear_gradle_asset_locks() {
+  local launcher="$ROOT/android/gradlew"
+  if [ ! -x "$launcher" ]; then
+    launcher="$(command -v gradle || true)"
+  fi
+  if [ -n "$launcher" ]; then
+    "$launcher" --stop >/dev/null 2>&1 || true
+  fi
+  find "$ROOT/android/assets" -name '*.tmp.*' -delete 2>/dev/null || true
+  sleep "${LOCK_SETTLE_SECONDS:-2}"
+}
+
 echo "==> Building SpriteHollow-release.apk"
-SKIP_SMOKE=1 bash android/gradle-build.sh "$ROOT/SpriteHollow-release.apk"
+if ! SKIP_SMOKE=1 bash android/gradle-build.sh "$ROOT/SpriteHollow-release.apk"; then
+  BUILD_LOG="$ROOT/android/build/gradle-build.log"
+  if grep -qE 'Unable to delete (file|directory)|Failed to delete|being used by another process' \
+      "$BUILD_LOG" 2>/dev/null; then
+    echo "==> A staged asset was locked; stopping Gradle, clearing it, retrying once" >&2
+    clear_gradle_asset_locks
+    SKIP_SMOKE=1 bash android/gradle-build.sh "$ROOT/SpriteHollow-release.apk"
+  else
+    echo "Build failed for a reason other than an asset lock; nothing was committed." >&2
+    exit 1
+  fi
+fi
 
 # The committed APK is what ships, so ask the binary what it is before anything
 # else runs. A build that silently kept the previous version must not reach the

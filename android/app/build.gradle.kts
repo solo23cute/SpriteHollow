@@ -25,6 +25,7 @@ val brandMetadata = setOf(
 )
 val webAssetRootFiles = listOf(
     "index.html",
+    "atlas.html",
     "styles.css",
     "styles-arcade.css",
     "styles-hollow-home.css",
@@ -87,6 +88,7 @@ val syncWebAssets by tasks.registering(Sync::class) {
     from(repoRoot) {
         include(
             "index.html",
+            "atlas.html",
             "styles.css",
             "styles-arcade.css",
             "styles-hollow-home.css",
@@ -109,6 +111,11 @@ val syncWebAssets by tasks.registering(Sync::class) {
     if (repoRoot.resolve("assets").isDirectory) {
         from(repoRoot.resolve("assets")) {
             into("assets")
+            /* shrink-lumi-assets.py writes .<name>.tmp.webp beside its target.
+               OneDrive can keep such a scratch file alive after the tool exits,
+               and staging it makes the next Sync fail to delete a file it owns
+               in a folder it watches. They are never loaded, so never ship one. */
+            exclude("**/*.tmp.*")
             /* The generated 512px pack is a local build output (gitignored); it
                alone is ~750 MB, which turned the release APK into a 1 GB
                download. The game falls back to the kit sheets without it. */
@@ -240,8 +247,8 @@ android {
         applicationId = "com.spritehollow.game"
         minSdk = 26
         targetSdk = 34
-        versionCode = 205
-        versionName = "4.9.77"
+        versionCode = 206
+        versionName = "4.9.78"
     }
 
     compileOptions {

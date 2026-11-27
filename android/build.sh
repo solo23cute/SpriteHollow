@@ -68,10 +68,27 @@ EOF
   exit 1
 fi
 
-echo "==> Copying web game into assets"
+# atlas.html is generated from src/atlas-page.js and the runtime data, so a
+# checkout that has never run the atlas build has no copy to package. Generate
+# it here and fail with the command to run, rather than letting `cp` report a
+# missing file after the build has already started.
+if [ ! -f "$ROOT/atlas.html" ]; then
+  echo "==> atlas.html is missing; generating it with tools/build-atlas.py"
+  if [ ! -f "$ROOT/src/atlas-page.js" ]; then
+    echo "ERROR: src/atlas-page.js is missing too; check out the repository before building." >&2
+    exit 1
+  fi
+  if ! ( cd "$ROOT" && python tools/build-atlas.py ); then
+    echo "ERROR: could not generate atlas.html. Run this, fix what it reports, then rebuild:" >&2
+    echo "       python tools/build-atlas.py" >&2
+    exit 1
+  fi
+fi
+
+ echo "==> Copying web game into assets"
 rm -rf "$HERE/assets/www"
 mkdir -p "$HERE/assets/www"
-cp "$ROOT/index.html" "$ROOT/styles.css" "$ROOT/styles-arcade.css" "$ROOT/styles-hollow-home.css" "$ROOT/manifest.webmanifest" "$ROOT/icon.png" "$HERE/assets/www/"
+cp "$ROOT/index.html" "$ROOT/atlas.html" "$ROOT/styles.css" "$ROOT/styles-arcade.css" "$ROOT/styles-hollow-home.css" "$ROOT/manifest.webmanifest" "$ROOT/icon.png" "$HERE/assets/www/"
 # The boot bundles already contain every module minified; staging the raw
 # sources as well put ~1.7 MiB of duplicates in the APK. Keep boot/ and the
 # lumi-hi stub the packaging step rewrites, mirroring syncWebAssets.
@@ -86,6 +103,11 @@ if [ -d "$ROOT/assets" ]; then
   # metadata, not something the WebView loads. syncWebAssets excludes it too.
   rm -f "$HERE/assets/www/assets/brand/manifest.json" \
         "$HERE/assets/www/assets/brand/palette.json"
+  # shrink-lumi-assets.py leaves .<name>.tmp.webp scratch files beside its
+  # targets, and OneDrive can hold a handle on one after the tool exits. They
+  # were being copied into the APK, and the next Gradle Sync then failed to
+  # delete the locked copy. syncWebAssets excludes the same pattern.
+  find "$HERE/assets/www" -name '*.tmp.*' -delete 2>/dev/null || true
 fi
 # The master atlas and its config live under freebuff/assets/sprite-hollow; the
 # WebView reaches them through www/, so that folder is mirrored too.
@@ -118,8 +140,8 @@ echo "==> Linking APK shell"
   --java "$HERE/build/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 205 \
-  --version-name 4.9.77 \
+  --version-code 206 \
+  --version-name 4.9.78 \
   "$HERE/build/res.zip"
 
 echo "==> Compiling Java (fallback shell: native Google sign-in disabled)"

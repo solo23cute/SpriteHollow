@@ -21,4 +21,5 @@ if __name__ == '__main__':
         default_timeout=120,
         realtime=True,
         viewport=(390, 844),
+        clock='today',
     ))

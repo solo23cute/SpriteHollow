@@ -70,7 +70,13 @@ async function runSplashReadinessTest() {
          headless browser can deliver the first frames hundreds of ms late.
          The budget is generous on purpose: the assertion above already proves
          the minimum was not skipped, this one only proves it releases. */
-      await waitFor(() => root && ready(root), 2500, 'minimum display');
+      /* The splash advances its minimum on requestAnimationFrame, and this suite
+         shares a machine with other Chrome instances on a parallel gate run: a
+         starved renderer can go seconds without a frame, which used to fail this
+         wait at 2.5s even though the minimum had not been skipped. The
+         assertion above is the contract; this one only proves release, so the
+         budget is deliberately generous. */
+      await waitFor(() => root && ready(root), 12000, 'minimum display');
       add('fast readiness releases at the minimum display',
         root && ready(root) && !play(root).disabled,
         root ? 'Play disabled=' + play(root).disabled : 'missing');

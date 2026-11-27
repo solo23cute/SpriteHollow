@@ -7,10 +7,10 @@ deployment on Freebuff Sites; until that domain's DNS serves this build, the
 deployment URL below is the copy that answers:
 https://site-b27f08f2cd0f4ae483a884cc28a79d74.freebuff.page/
 `site.json` is the only place that origin is written down. `index.html`'s
-canonical link, share cards and JSON-LD, `robots.txt`, `sitemap.xml` and the
-worker's host policy all take
-it from there (`python tools/site-origin.py --write`; `--check` reports a file
-that disagrees). The preview environment keeps the same build at
+canonical link, share cards and JSON-LD and the worker's host policy take it
+from there (`python tools/site-origin.py --write`; `--check` reports a file that
+disagrees), and each build generates `robots.txt` and `sitemap.xml` from it and
+the pages that build ships - no hand-kept copy of either. The preview environment keeps the same build at
 https://site-1e7fbfddc3fe4a85b8c0cdfc33949d55.freebuff.page/ for checking a
 deploy before it goes to production, and is the host the worker tells crawlers
 to ignore. Point `site.json` at a different domain only once its DNS serves this
@@ -84,6 +84,8 @@ Written art direction lives in `assets/lumi/art/`, one brief per subject, beside
 `android/evolution-frames.py` covers what stills cannot: a full-screen `Page.captureScreenshot` takes about as long as the 2.4s evolution runs, so every still lands after the sequence has finished. The tool starts a devtools screencast instead, dilates the page clock (`EVO_SLOW`, default 3) so the run stretches to roughly 7s while CSS keeps its normal look, plays the evolution, acknowledges every frame, and keeps the frames nearest each stage under `qa/releases/<version>/device/evolution-frames/` (git-ignored) with an `index.json`. The clock and sound setting are restored afterwards; WebView screencast manages only a few frames per second, which is why the dilation exists. It builds on the frame buffer and `Page.screencastFrame` acknowledgement added to `android/smoke-test.py`.
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
+
+## 4.9.78 Care payouts and companion skills, gear rung upgrades and hatch pity
 
 ## 4.9.77 Steal a Sprite and loader-fixture puffles, plus a hosted web build
 

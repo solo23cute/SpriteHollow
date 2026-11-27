@@ -868,6 +868,31 @@ function creatureCoatCardHTML(s) {
    named the dish, toy or game the care loop actually rewards. Every value here
    comes from the same puffleComfortsFor table the feed, fetch and play actions
    read, so the copy cannot drift from the bonus. */
+/* A puffle's favourite minigame was printed on its card and rewarded when you
+   happened to play it, but nothing on the card let you start it. This is that
+   control: it makes the puffle the active partner - so it is the sprite in the
+   game's corner and on the result card - and opens the minigame it names. */
+function pufflePlayCardHTML(s) {
+  if (!s || s.stage === 'egg' || typeof puffleComfortsFor !== 'function') return '';
+  const comforts = puffleComfortsFor(s);
+  const game = comforts && comforts.game;
+  /* A family row names its game by id; the comforts table names its pick by
+     name. The family's own choice wins, so a Ruffle plays the game its sheet
+     prints instead of a hash pick from the puffle table. */
+  const taste = typeof speciesTasteRow === 'function' ? speciesTasteRow(s) : null;
+  const kind = (taste && taste.favoriteGame) || (game && game.game) || '';
+  if (!kind) return '';
+  const name = (game && game.game === kind && game.name)
+    || (typeof GAME_INFO !== 'undefined' && GAME_INFO[kind] && GAME_INFO[kind].title)
+    || kind;
+  const icon = (game && game.icon) || '🎮';
+  return `<div class="card" data-puffle-play="${esc(s.id)}" style="padding:12px;margin-top:10px">
+    <div class="between"><div class="tiny muted" style="font-weight:800;letter-spacing:.08em">PLAY TOGETHER</div><span class="chip">${icon} ${esc(name)}</span></div>
+    <p class="tiny muted" style="margin:7px 0 9px;line-height:1.55">${esc(displayName(s))} would pick ${esc(name)} over any other game. Playing it together puts ${esc(displayName(s))} in the corner with you and pays extra joy and bond.</p>
+    <button class="btn btn-gold btn-block" data-play-favourite="${esc(s.id)}" data-play-game="${esc(kind)}" data-play-name="${esc(name)}"${s.retired ? ' disabled' : ''}>▶ Play ${esc(name)}${s.retired ? ' · retired' : ''}</button>
+  </div>`;
+}
+
 function cpCreatureFavouritesHTML(s) {
   const comforts = typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s) : null;
   const form = s && s.form && typeof EVOLUTION_FORMS !== 'undefined' ? EVOLUTION_FORMS[s.form] : null;
@@ -1180,6 +1205,7 @@ function openSpriteDetail(id) {
       ${abilityPathCardHTML(s)}
       ${puffleEvolutionCardHTML(s)}
       ${creatureCoatCardHTML(s)}
+      ${pufflePlayCardHTML(s)}
       ${typeof cpCreatureFavouritesHTML === 'function' ? cpCreatureFavouritesHTML(s) : ''}
       ${typeof spritePuffleFamilyPanelHTML === 'function' ? spritePuffleFamilyPanelHTML(s) : ''}
       <div class="detail-actions">
@@ -1213,6 +1239,17 @@ function openSpriteDetail(id) {
       });
       root.querySelector('[data-talk]')?.addEventListener('click', () => { close(); App.openChat(s.id); });
       root.querySelector('[data-style]')?.addEventListener('click', () => { close(); App.openStudio({ spriteId: s.id }); });
+
+      /* The puffle becomes the active partner first, so the game's corner, its
+         result card and the favourite-game bonus all read the same sprite. */
+      const play = root.querySelector('[data-play-favourite]');
+      play?.addEventListener('click', () => {
+        const kind = play.dataset.playGame;
+        if (!kind) return;
+        Actions.setActive(s.id);
+        close();
+        setTimeout(() => { if (typeof openGame === 'function') openGame(kind, { fromPuffle: true }); }, 160);
+      });
 
       /* A family card's wave chip is a control, not a caption: tapping it hands
          the card back and opens that mode's roster. Delegated in the capture

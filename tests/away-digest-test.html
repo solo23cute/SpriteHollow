@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>While you were away regression</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>While you were away regression</h1>
+  <p>Boots the game on a save last ticked three hours ago and reads the digest card: care lost, the streak that broke, hotel coins, ready eggs, and the one-tap repair.</p>
+  <pre id="out">running…</pre>
+
+  <script src="tests/away-digest.test.js"></script>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var finish = function (result) {
+        var lines = (result.checks || []).map(function (check) {
+          return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' - ' + check.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = result.pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+        document.title = (result.pass ? 'PASS' : 'FAIL') + ' away digest';
+      };
+      try {
+        finish(await runAwayDigestTest());
+      } catch (err) {
+        finish({
+          pass: false,
+          checks: [{ name: 'away digest harness ran', ok: false, detail: err && err.message ? err.message : String(err) }],
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

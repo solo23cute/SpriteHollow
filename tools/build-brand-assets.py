@@ -73,6 +73,21 @@ def mode_of(rel):
     return 'RGB' if rel in OPAQUE else 'RGBA'
 
 
+def finalize(rel, image):
+    """The image as it is written: the atlas card is palette-encoded.
+
+    It is flat art on a gradient plate, so 256 colours with dithering are
+    visually indistinguishable from the 13k-colour original (mean error about
+    one level in 255) at a quarter of the bytes. A share card is fetched by
+    crawlers and social scrapers, never drawn into the page, so the RGB palette
+    buys nothing.
+    """
+    if rel == ATLAS:
+        return image.convert('RGB').quantize(
+            colors=256, method=Image.MEDIANCUT, dither=Image.FLOYDSTEINBERG)
+    return image.convert(mode_of(rel))
+
+
 def load(path):
     return Image.open(path).convert('RGBA')
 
@@ -232,8 +247,8 @@ def atlas_card(art):
 def report(rel, image):
     """Preview one surface and say how it compares with the file on disk."""
     OUT.mkdir(parents=True, exist_ok=True)
-    preview = image.convert(mode_of(rel))
-    preview.save(OUT / rel.replace('/', '_'))
+    preview = finalize(rel, image)
+    preview.save(OUT / rel.replace('/', '_'), optimize=True)
     digest = hashlib.sha256((OUT / rel.replace('/', '_')).read_bytes()).hexdigest()[:12]
     path = ROOT / rel
     if not path.exists():
@@ -285,7 +300,8 @@ def main():
     for rel, image in outputs.items():
         target = ROOT / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        image.convert(mode_of(rel)).save(target)
+        image = finalize(rel, image)
+        image.save(target, optimize=True) if rel == ATLAS else image.save(target)
     PALETTE.write_text(json.dumps(palette, indent=2) + '\n', encoding='utf-8')
     print('wrote %d surfaces and %s' % (len(outputs), PALETTE.relative_to(ROOT)))
 

@@ -1476,7 +1476,8 @@ function wikiScreen(root) {
     ${wikiBreedAbilitiesMarkup()}
     <div class="card" style="padding:12px;margin-top:14px;font-size:11px;line-height:1.6;color:var(--muted)">
       <b style="color:var(--text)">About the wiki</b><br>
-      Species files are generated from the same live data as the field guide and type eggs. Habitat bonuses, gene powers, and hybrids here are the values used by the game.
+      Species files are generated from the same live data as the field guide and type eggs. Habitat bonuses, gene powers, and hybrids here are the values used by the game.<br>
+      Want the whole ladder in one place? <a href="atlas.html">Open the rarity atlas →</a>
     </div>
     ${wikiDataHealthMarkup()}`;
 

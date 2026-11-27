@@ -7219,6 +7219,7 @@ const SPRITE_PUFFLE_FAMILY_MOTIFS = {
 
 };
 
+
 const SPRITE_PUFFLE_FAMILY_BY_ELEMENT = SPRITE_PUFFLE_FAMILY.reduce((map, row) => {
   map[row.element] = row;
   return map;

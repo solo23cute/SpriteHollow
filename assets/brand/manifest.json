@@ -86,10 +86,10 @@
       "mode": "RGB"
     },
     "assets/brand/atlas-card-1200x630.png": {
-      "sha256": "985f6b1c37a1a10a349b1ac8db08a4f3f32677ff1d0dc5e275f616178f8a2f2a",
-      "bytes": 86057,
+      "sha256": "de3952a2198a569b73c4473e8be2a54589a582ab1334ac7c9d13ae492d7a09d9",
+      "bytes": 24992,
       "size": "1200x630",
-      "mode": "RGB"
+      "mode": "P"
     },
     "assets/brand/puffle.png": {
       "sha256": "4a19f2d630ca9d18d4648baff7eb0fa8c22cd94c99e1c95bc14db6aac52087cb",

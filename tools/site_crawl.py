@@ -7,9 +7,11 @@ host - which is exactly what shipped once. Here the origin has one home and the
 URL list is the tree being staged: a page the build does not ship cannot be
 advertised, and a page it does ship cannot be left out.
 
-Both build scripts call `write()` on the directory they just filled, so
-`sites/site-dist` and `sites/site-publish` carry the same files derived from the
-same source.
+Only `sites/build-sites.py` calls `write()`, on the tree it stages for the
+worker. `sites/site-dist` is the manual GitHub Pages fallback, whose public
+origin and subpath are not known at build time, so it deliberately carries no
+crawl files: absolute URLs generated there would name a host that is not serving
+them.
 
     import site_crawl
     site_crawl.write('sites/site-publish', site_crawl.served_origin('.'))

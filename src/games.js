@@ -1310,7 +1310,7 @@ function openCardDuelGame() {
   resetArena();
 }
 
-function openGame(kind) {
+function openGame(kind, options = {}) {
   Sfx.init();
   if (typeof SPORT_GAME_KEYS !== 'undefined' && SPORT_GAME_KEYS.includes(kind)) {
     openSportGame(kind);
@@ -1325,7 +1325,10 @@ function openGame(kind) {
     return;
   }
   const info = GAME_INFO[kind];
-  if (info?.unlock && (state.stats.checkins || 0) < info.unlock) {
+  /* A puffle bringing its own favourite game is the unlock: the card that
+     sends you here says so, and the check-in gate exists to pace discovery,
+     not to refuse a pet that already knows the rules. */
+  if (info?.unlock && (state.stats.checkins || 0) < info.unlock && !options.fromPuffle) {
     toast(`Check in ${info.unlock - (state.stats.checkins || 0)} more time${info.unlock - (state.stats.checkins || 0) === 1 ? '' : 's'} to unlock ${info.title}.`, '🔒');
     Sfx.error();
     return;
