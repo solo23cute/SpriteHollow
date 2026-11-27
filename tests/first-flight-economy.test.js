@@ -99,6 +99,12 @@ async function runFirstFlightEconomyTest() {
         && Number.isFinite(sprite.careScore) && Number.isFinite(sprite.careAura)
         && typeof careStateFor === 'function' && sprite.careState === careStateFor(sprite).key,
       `${sprite.careLog ? sprite.careLog.length : 0} logged · streak ${sprite.careStreak} · ${sprite.careState}`);
+    /* The ladder is a payout: the first rung lands in the pantry, and the bath's
+       own coins are untouched by it. */
+    check('the first streak rung pays its snacks',
+      Array.isArray(sprite.careStreakPaid) && sprite.careStreakPaid.includes(1)
+        && typeof snackCount === 'function' && snackCount('honey') >= 3,
+      `${typeof snackCount === 'function' ? snackCount('honey') : 0} honey · paid ${(sprite.careStreakPaid || []).join(',')}`);
 
     sprite.lastHairBrush = 0;
     Actions.brushHair(sprite.id);

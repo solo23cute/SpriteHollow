@@ -161,7 +161,9 @@ async function runPuffleRosterTest() {
     const familyWaves = waves.filter((wave) => !!wave.family);
     const driftedWaves = familyWaves.filter((wave) => {
       const family = familyFor(wave.family);
-      return !family || wave.label !== family.label || wave.count() !== collectionWaveSpeciesCount(family);
+      const label = Object.getOwnPropertyDescriptor(wave, 'label');
+      return !family || wave.label !== family.label || wave.count() !== collectionWaveSpeciesCount(family)
+        || !label || typeof label.get !== 'function';
     });
     add('every family wave takes its label and count from the family',
       familyWaves.length >= 5 && driftedWaves.length === 0,

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-27T04:22:56.266939+00:00",
+  "generated_at": "2026-11-27T04:38:40.117738+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1054,9 +1054,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 5289109,
-      "sha256": "7ec0bce173e5b4e8e3ad95031f3a7a5c75a6f351da0691e8ce44a938362ab9a0",
-      "version": "7ec0bce173"
+      "bytes": 5291238,
+      "sha256": "9b3e12fe96d07b9bec755d650b90245afe8702fe54b7d8e34470df58a96ef0d7",
+      "version": "9b3e12fe96"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1079,7 +1079,7 @@
     "src/data-rarity-colors.js?v=7": "60f3cc812cfff3d5dd01da0644de6600cecfef785bd981134b4e9b0ca14d4c44",
     "src/data.js?v=4.9.94": "dc9fbf6589d4a8db3fe30506fbe4ce9505244e8bc474de00278577b0454acb20",
     "src/data-progression.js?v=1": "cda905bf548cc911490af14b95d217caaaf02fe1d1b8a0c1f19c3e4b9d660417",
-    "src/data-care-system.js?v=1": "b0bc94a20f6e352074ba7214dfcf715c72778428445db596d84d809a7ce57377",
+    "src/data-care-system.js?v=1": "94ae2de461ec868c13a5b7e4d8b5af6b29b944df60800a8dc46e2799be432f17",
     "src/data-hatch-system.js?v=1": "34c8e4051d8cac40f2b39adc20851697de598af7b793dc77121a56276b43b88a",
     "src/data-space-food.js": "776f4338b18b2ff6b4f317509881c67781cc2b83833ff6dd90f48c68febc59db",
     "src/data-anime-food.js": "5204025a486cc7b0a1211c70f48221ed775f21f636f820f401b62d0db9006c25",
@@ -1136,7 +1136,7 @@
     "src/data-events.js?v=3": "4a00879eb03055672dc3f0c819a5e718b9fee9277513c4a4980568eceda83334",
     "src/data-events-extra.js?v=3": "15ff2594df90d1b04a97877e54c9b45738f8e056fd830b5f8b97ef7a1236a0ed",
     "src/data-floofs.js?v=2": "39dd0b223ec2cda70f2923bc38b52f328795ae91ebfe1dad783ffaead95d43da",
-    "src/collection-waves.js?v=70": "613ea7c780b1a043e76118ba0f8140e8321073eb53b80a3a70762cee5fab11e2",
+    "src/collection-waves.js?v=70": "3b5f161e1569fc7ba6b977b94a9b13570550edf89195eca7d6e3485bce1ad8fc",
     "src/data-medical-tv.js?v=1": "c1c90714ef027c113ba468fffe801f892d2a2a9b70ad95075e2624726ba3271d",
     "src/data-holidays-extra.js?v=69": "98898096986cfd6e70eec9618f926a78a924413bb01073dada00cb9872b9d098",
     "src/data-trick-or-treat.js?v=2": "aa2388a4623f5318dc5d09d2e944c8b2406fb14cf693b186eb84f9d6cd88f3a7",
@@ -1227,7 +1227,7 @@
     "src/family-completion.js?v=1": "50a71d9ab6626925ac874e711eb9e951d118c0a180232bf62447792a101c045a",
     "src/sickness-data.js?v=1": "f9270a5d4d02faa220216fc569589d9824493a609bfcdd274b08c8c63a44c319",
     "src/game-scores.js?v=1": "e65c669189f79636fb223ea15ac82a2882fb0ce751e2f50e353dda0cbab589d6",
-    "src/state.js?v=4.11.39": "fa9f86f5c3987a03f0e3114738a89ad7d31e2c488430e22bd93b46c7e7ca218b",
+    "src/state.js?v=4.11.39": "5451d80bfa541d59735962811bd6616edc8dece65d05d16d367cda776d293e54",
     "src/sickness.js?v=1": "ef2c0a1c51c6d2474495a33dfb82f18ba7e017f0cb204c7ae1cfaf0aa79ba726",
     "src/save-code.js?v=4.9.16": "b8b2d9a8e89eea39dd2cba6049e4eda0670cc667542b532f7e993b3ea5e2ef67",
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
@@ -1272,7 +1272,7 @@
     "src/games-sim-music.js?v=81": "8175e9571c06900d981f63c307c785a0b00fcc5b4a81a680c3f2995786e51895",
     "src/screens/world-evolution.js?v=84": "b48ba64ae5f377e4eb95605b89cbb788b4a236b03ea492d49758c996a3ebe1f1",
     "src/screens/bonds.js?v=75": "d97053dd41456c4c4be8baab6b8724b81437c0e637a67f333e583ec67da8e0ab",
-    "src/screens/care.js?v=1": "f2812c4e84c1da693aa204b33e5cdf67b4ecd28bda62f6684ff7f35e7c0debf1",
+    "src/screens/care.js?v=1": "b9a177591794e3257de057019eb0ef541ab3a535ae46cfd76a5335913747be6c",
     "src/screens/hatch-codex.js?v=1": "5bac472aaeb77a402d4a386c70b5494deded3980f4e157728869024d8bc5cfc3",
     "src/screens/hollow.js?v=4.9.60": "18b475acf3d3e440edfcf03113c8265d53215a142ace2551638990067c33e7e6",
     "src/screens/sickbay.js?v=1": "4a77fc1bab57fa6104ca5664852b4e4267bda7cdc00c69ff012c2da34c36590f",

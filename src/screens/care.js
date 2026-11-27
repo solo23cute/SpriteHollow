@@ -91,9 +91,12 @@ function careHabitatTableHTML(currentKey = '') {
     habitat.key === currentKey ? 'HOME' : '')).join('');
 }
 
-function careStreakTableHTML(days = 0) {
+function careStreakTableHTML(days = 0, paid = []) {
+  const paidDays = new Set((Array.isArray(paid) ? paid : []).map(Number));
   return CARE_STREAK_STEPS.map((step) => careRowHTML(days >= step.days ? '✅' : '⬜',
-    `${step.days} day${step.days === 1 ? '' : 's'}`, esc(step.reward), days >= step.days ? 'earned' : '')).join('');
+    `${step.days} day${step.days === 1 ? '' : 's'}`,
+    esc(typeof careStreakRewardLabel === 'function' ? careStreakRewardLabel(step) : ''),
+    days >= step.days ? (paidDays.has(step.days) ? 'paid' : 'due') : '')).join('');
 }
 
 function careBreedingTableHTML() {
@@ -188,7 +191,7 @@ function openCareCodex(opts = {}) {
     <p class="tiny muted">${sprite ? `${esc(displayName(sprite))} matches ${esc(habitat.name)} for ${esc(habitat.bonus)}.` : 'Pick an active sprite to see its matching habitat.'}</p>
     <div>${careHabitatTableHTML(habitat.key)}</div>
     <h3>Care streaks</h3>
-    <div>${careStreakTableHTML(streak.days)}</div>
+    <div>${careStreakTableHTML(streak.days, sprite?.careStreakPaid)}</div>
     ${careBreedingTableHTML()}
     ${careEvolutionTableHTML()}
     <h3>Companion abilities</h3>

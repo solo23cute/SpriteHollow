@@ -206,17 +206,23 @@ const CARE_HABITATS = [
   { key: 'hollowbornnexus', name: 'Hollowborn Nexus', icon: '👻', matches: ['hollow', 'creator', 'secret', 'origin', 'rainbow'], bonus: 'Hollowbond progress' },
 ];
 
+/* Every rung pays something the game actually owns: pantry snacks from the
+   SNACKS table and coins into the wallet. The first two rungs are snacks only,
+   so a brand-new keeper's first care action still pays exactly its own coins
+   and a care streak never rewrites the small early-game economy. What a rung
+   pays is written here once; the sheet prints it through
+   careStreakRewardLabel so the label can never promise more than the claim. */
 const CARE_STREAK_STEPS = [
-  { days: 1, reward: 'Starter treat pack' },
-  { days: 3, reward: 'Care cosmetic: paw ribbon' },
-  { days: 7, reward: 'Rare food crate' },
-  { days: 14, reward: 'Rare egg token' },
-  { days: 30, reward: 'Companion title: Steady Hand' },
-  { days: 60, reward: 'Event currency bundle' },
-  { days: 100, reward: 'Unique aura: Hundred Days' },
-  { days: 180, reward: 'Rare egg: Hollow shell' },
-  { days: 365, reward: 'Title: Yearkeeper' },
-  { days: 1000, reward: 'Hollowbond sigil and Origin aura' },
+  { days: 1, snack: 'honey', snacks: 3 },
+  { days: 3, snack: 'cookie', snacks: 2 },
+  { days: 7, snack: 'mooncake', snacks: 3, coins: 250 },
+  { days: 14, snack: 'fizz', snacks: 3, coins: 600 },
+  { days: 30, coins: 1500 },
+  { days: 60, coins: 3000 },
+  { days: 100, coins: 5000 },
+  { days: 180, coins: 8000 },
+  { days: 365, coins: 12000 },
+  { days: 1000, coins: 25000 },
 ];
 
 const CARE_BREED_REQUIREMENTS = [
@@ -404,6 +410,49 @@ function careCompanionSkillsFor(bond = 0) {
   return CARE_COMPANION_SKILLS.filter((skill) => value >= skill.bond);
 }
 
+/* One line of words for what a rung pays, read from the same fields the claim
+   spends: the care sheet never prints a reward it cannot hand over. */
+function careStreakRewardLabel(step = null) {
+  if (!step) return '';
+  const parts = [];
+  const coins = Number(step.coins) || 0;
+  if (coins > 0) parts.push(`+${coins.toLocaleString()} coins`);
+  const snack = step.snack && typeof SNACKS !== 'undefined' ? SNACKS[step.snack] : null;
+  const count = Number(step.snacks) || 0;
+  if (snack && count > 0) parts.push(`${count}× ${snack.name}`);
+  return parts.join(' · ');
+}
+
+/* The milestone days this sprite has already been paid for. A streak can break
+   and climb the same rung again, so the ledger is what stops the second climb
+   from paying twice. */
+function careStreakPaidDays(s = null) {
+  const paid = s && Array.isArray(s.careStreakPaid) ? s.careStreakPaid : [];
+  return paid.map(Number).filter((day) => Number.isInteger(day) && day > 0);
+}
+
+/* The rungs the streak has reached and not been paid for yet. An older save
+   carries a streak with no ledger, so every rung already passed is still owed
+   and pays on the next care action. */
+function careStreakDue(s = null) {
+  const streak = Math.max(0, Math.floor(Number(s && s.careStreak) || 0));
+  const paid = new Set(careStreakPaidDays(s));
+  return CARE_STREAK_STEPS.filter((step) => streak >= step.days && !paid.has(step.days));
+}
+
+/* Claim the owed rungs: records the days and hands the steps back for the state
+   layer to pay. Marking before paying keeps one claim per rung even if a payout
+   call site runs twice. */
+function careStreakClaim(s = null) {
+  if (!s) return [];
+  const due = careStreakDue(s);
+  if (!due.length) return [];
+  s.careStreakPaid = [...careStreakPaidDays(s), ...due.map((step) => step.days)]
+    .filter((day, index, all) => all.indexOf(day) === index)
+    .sort((a, b) => a - b);
+  return due;
+}
+
 function careStreakFor(days = 0) {
   const value = Math.max(0, Math.floor(Number(days) || 0));
   const reached = CARE_STREAK_STEPS.filter((step) => value >= step.days);
@@ -474,7 +523,6 @@ function careHollowbondReadyFor(s = null) {
  * care state the sheet, the card and the training ladder can read.
  * ------------------------------------------------------------------ */
 const CARE_LOG_LIMIT = 24;
-const CARE_STREAK_GAP_MS = 36 * 60 * 60 * 1000;
 const CARE_ACTION_LABELS = {
   pet: 'Petted', rub: 'Belly rub', feed: 'Fed', brush: 'Brushed', wash: 'Washed',
   groom: 'Groomed', play: 'Played', sleep: 'Slept', clean: 'Cleaned',
@@ -485,6 +533,33 @@ function careDayKey(at = Date.now()) {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
+/* A streak counts calendar days, not hours: the same day leaves it alone, the
+   day after the last one adds one, and any longer gap starts again at one. The
+   last day is stored beside the count, so caring late one night and early the
+   next still reads as two days instead of one 36-hour window. */
+function careStreakTick(s, at = Date.now()) {
+  if (!s) return 0;
+  const when = new Date(at);
+  const today = careDayKey(when.getTime());
+  const lastAt = Number(s.lastCareAt) || 0;
+  /* Older saves carry the count and the timestamp but not the day, so the day
+     is recovered from the timestamp on the first care after the upgrade. */
+  const previous = typeof s.careStreakDay === 'string' && s.careStreakDay
+    ? s.careStreakDay : careDayKey(lastAt);
+  const yesterday = new Date(when.getTime());
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (previous === today) {
+    if (!Number(s.careStreak)) s.careStreak = 1;
+  } else if (previous === careDayKey(yesterday.getTime())) {
+    s.careStreak = (Number(s.careStreak) || 0) + 1;
+  } else {
+    s.careStreak = 1;
+  }
+  s.careStreakDay = today;
+  s.careStreakBest = Math.max(Number(s.careStreakBest) || 0, Number(s.careStreak) || 0);
+  return s.careStreak;
+}
+
 function careActionLabel(key) {
   return CARE_ACTION_LABELS[key] || String(key || 'Care');
 }
@@ -492,17 +567,10 @@ function careActionLabel(key) {
 function careRecordAction(s, key, extra = {}) {
   if (!s || s.stage === 'egg' || !key) return null;
   const before = careStateFor(s);
-  const at = Date.now();
-
-  /* A streak counts days in a row: same day, nothing; a new day inside the
-     gap, one more; a longer break, a fresh streak of one. */
-  const today = careDayKey(at);
-  const last = Number(s.lastCareAt) || 0;
-  if (careDayKey(last) !== today) {
-    s.careStreak = last && at - last <= CARE_STREAK_GAP_MS ? (Number(s.careStreak) || 0) + 1 : 1;
-  } else if (!Number(s.careStreak)) {
-    s.careStreak = 1;
-  }
+  /* `at` is injectable so the day ladder can be walked in a test; the game
+     never passes it and always stamps the real clock. */
+  const at = Number(extra.at) || Date.now();
+  careStreakTick(s, at);
   s.lastCareAt = at;
 
   s.careCounts = { ...(s.careCounts || {}) };
@@ -564,6 +632,10 @@ window.careTrainingPointsFor = careTrainingPointsFor;
 window.careTrainingRankFor = careTrainingRankFor;
 window.careCompanionSkillsFor = careCompanionSkillsFor;
 window.careStreakFor = careStreakFor;
+window.careStreakTick = careStreakTick;
+window.careStreakRewardLabel = careStreakRewardLabel;
+window.careStreakDue = careStreakDue;
+window.careStreakClaim = careStreakClaim;
 window.careHabitatFor = careHabitatFor;
 window.carePersonalityFor = carePersonalityFor;
 window.careHollowbondProgressFor = careHollowbondProgressFor;

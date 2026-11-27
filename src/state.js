@@ -542,6 +542,14 @@ function normalizeSprite(raw) {
        prints and the last state snapshot. A malformed log row is dropped rather
        than trusted. */
     careStreak: Math.max(0, Number(s.careStreak) || 0),
+    careStreakDay: /^\d{4}-\d{1,2}-\d{1,2}$/.test(String(s.careStreakDay || '')) ? String(s.careStreakDay) : null,
+    careStreakBest: Math.max(0, Number(s.careStreakBest) || 0),
+    /* Milestone days already paid, so re-climbing a rung after a broken streak
+       never pays it a second time. */
+    careStreakPaid: (Array.isArray(s.careStreakPaid) ? s.careStreakPaid : [])
+      .map(Number).filter((day) => Number.isInteger(day) && day > 0)
+      .filter((day, index, all) => all.indexOf(day) === index)
+      .sort((a, b) => a - b),
     lastCareAt: Number(s.lastCareAt) || 0,
     careCounts: Object.keys(s.careCounts || {}).reduce((out, key) => {
       const n = Number(s.careCounts[key]);
@@ -3079,8 +3087,32 @@ function maybeDropGear(s, key) {
   return item;
 }
 
+/* A care streak rung is a payout, not a label: the claim marks the day and
+   hands back the rung, and this pays what the rung says — pantry snacks and
+   coins. Snack rungs only, so the first care action of a new save still pays
+   exactly its own coins. */
+function careStreakPay(s) {
+  if (!s || typeof careStreakClaim !== 'function') return [];
+  const due = careStreakClaim(s);
+  if (!due.length) return [];
+  due.forEach((step) => {
+    const coins = Number(step.coins) || 0;
+    if (coins > 0) state.coins = Math.max(0, (Number(state.coins) || 0) + coins);
+    const count = Number(step.snacks) || 0;
+    if (step.snack && count > 0 && typeof addSnackRaw === 'function') addSnackRaw(step.snack, count);
+  });
+  if (typeof toast === 'function') {
+    const top = due[due.length - 1];
+    const label = typeof careStreakRewardLabel === 'function' ? careStreakRewardLabel(top) : '';
+    const who = typeof displayName === 'function' ? displayName(s) : 'Your sprite';
+    toast(`${who} hit a ${top.days}-day care streak · ${label}.`, '🔥');
+  }
+  return due;
+}
+
 function recordCare(s, key, extra = {}) {
   const result = typeof careRecordAction === 'function' ? careRecordAction(s, key, extra) : null;
+  careStreakPay(s);
   maybeDropGear(s, key);
   return result;
 }

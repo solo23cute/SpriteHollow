@@ -362,6 +362,13 @@ async function runSpriteDataAuditTest() {
       && streaks[streaks.length - 1].days === 1000,
       `${streaks.length} milestones · last ${streaks.length ? streaks[streaks.length - 1].days : 0}`);
 
+    /* A milestone has to be a payout, not a label: each rung names coins or a
+       snack the pantry actually stocks, so the claim has something to hand over. */
+    const unpaidRungs = streaks.filter((step) => !(Number(step.coins) > 0)
+      && !(step.snack && typeof SNACKS !== 'undefined' && SNACKS[step.snack] && Number(step.snacks) > 0));
+    add('every streak milestone grants coins or pantry snacks', unpaidRungs.length === 0,
+      `${streaks.filter((step) => Number(step.coins) > 0).length} coin rungs · ${streaks.filter((step) => step.snack).length} snack rungs`);
+
     const skills = careTable('CARE_COMPANION_SKILLS');
     const aura = careTable('CARE_AURA_LADDER');
     add('companion skills and aura levels rise with bond and care', skills.length === 9 && aura.length === 10
@@ -403,7 +410,49 @@ async function runSpriteDataAuditTest() {
         && Number.isFinite(careProbe.careAura) && careProbe.careAura >= 1,
       careBrush ? `${careProbe.careLog.length} logged · streak ${careProbe.careStreak} · ${careBrush.before.name} → ${careBrush.after.name}` : 'no recorder');
 
+    /* The streak is daily, not hourly: a late-night care and an early-morning
+       one are two days, a repeated day changes nothing, a skipped day starts
+       again at one, and the day it last counted survives normalization. */
+    const dayProbe = {
+      id: 'streak-probe', name: 'Streak Probe', element: 'sp_sprite', stage: 'adult', level: 5, bond: 40,
+      needs: { hunger: 60, energy: 60, joy: 60, clean: 60 },
+    };
+    const at = (day, hour) => new Date(2026, 2, day, hour, 0, 0).getTime();
+    const tick = (day, hour) => (typeof careRecordAction === 'function'
+      ? careRecordAction(dayProbe, 'pet', { at: at(day, hour) }) : null);
+    tick(10, 23);
+    tick(11, 0);
+    const afterTwoDays = Number(dayProbe.careStreak);
+    tick(11, 22);
+    const afterSameDay = Number(dayProbe.careStreak);
+    tick(12, 23);
+    const afterThreeDays = Number(dayProbe.careStreak);
+    tick(15, 12);
+    const afterGap = Number(dayProbe.careStreak);
+    const streakSaved = typeof normalizeSprite === 'function' ? normalizeSprite(dayProbe) : null;
+    add('the care streak counts calendar days and survives the save',
+      afterTwoDays === 2 && afterSameDay === 2 && afterThreeDays === 3 && afterGap === 1
+        && !!streakSaved && streakSaved.careStreak === 1
+        && streakSaved.careStreakDay === '2026-3-15' && streakSaved.careStreakBest === 3,
       `1 → ${afterTwoDays} → ${afterThreeDays} → gap ${afterGap} · saved day ${streakSaved && streakSaved.careStreakDay} · best ${streakSaved && streakSaved.careStreakBest}`);
+
+    /* A rung pays once: the claim hands back what the streak has reached, never
+       the same rung twice, and the ledger survives normalization so a streak
+       that breaks and climbs again is not paid a second time. */
+    const payProbe = { careStreak: 3 };
+    const firstPay = typeof careStreakClaim === 'function' ? careStreakClaim(payProbe) : [];
+    const repeatPay = typeof careStreakClaim === 'function' ? careStreakClaim(payProbe) : [];
+    payProbe.careStreak = 7;
+    const nextPay = typeof careStreakClaim === 'function' ? careStreakClaim(payProbe) : [];
+    payProbe.careStreak = 1;
+    const rebuiltPay = typeof careStreakClaim === 'function' ? careStreakClaim(payProbe) : [];
+    const paidSaved = typeof normalizeSprite === 'function'
+      ? normalizeSprite(Object.assign({}, dayProbe, { careStreakPaid: [1, 3, 3, -2, 'x', 7] })) : null;
+    add('the streak ladder pays each rung once and keeps the ledger',
+      firstPay.map((step) => step.days).join(',') === '1,3' && repeatPay.length === 0
+        && nextPay.map((step) => step.days).join(',') === '7' && rebuiltPay.length === 0
+        && !!paidSaved && paidSaved.careStreakPaid.join(',') === '1,3,7',
+      `${firstPay.length} due · ${repeatPay.length} repeat · +${nextPay.length} at 7 · rebuilt ${rebuiltPay.length} · saved ${paidSaved && paidSaved.careStreakPaid.join(',')}`);
 
     const habitat = typeof careHabitatFor === 'function' ? careHabitatFor(target) : null;
     const persona = typeof carePersonalityFor === 'function' ? carePersonalityFor(target) : null;
