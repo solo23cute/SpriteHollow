@@ -559,6 +559,9 @@ function openTypeDetail(key) {
     id: `type-detail-${key}`, element: key, breed: 'puff', stage: 'sprite', variant: el.forcedVariant || null,
     pattern: 'plain', palette: 'native', accessory: 'none', name: el.name, level: 3, size: 'standard',
   };
+  /* The archive sheet carries the same wave chip as the family card, so a
+     species found here is one tap from the lineup it belongs to. */
+  const waveChips = typeof collectionWaveSpeciesChipsHTML === 'function' ? collectionWaveSpeciesChipsHTML(key) : '';
   openSheet({
     title: el.name,
     sub: `${tier.name} tier · ${el.trait}`,
@@ -575,6 +578,7 @@ function openTypeDetail(key) {
           ${biome ? `<span class="chip">${biome.emoji} ${esc(biome.name)}</span>` : ''}
         </div>
       </div>
+      ${waveChips ? `<div class="row" style="flex-wrap:wrap;justify-content:center;gap:5px;margin-top:8px">${waveChips}</div>` : ''}
       ${typeof rarityLadderHTML === 'function' ? rarityLadderHTML(typeEggRarity(key)) : ''}
       <div class="card" style="padding:12px;margin-top:10px;text-align:left;font-size:12px;line-height:1.6">${el.blurb}</div>
       ${typeof puffleEvolutionCardHTML === 'function' ? puffleEvolutionCardHTML({ element: key, stage: 'baby' }) : ''}
@@ -603,6 +607,15 @@ function openTypeDetail(key) {
         <button class="btn btn-soft btn-block" data-codex-wiki>📖 Read the wiki article</button>
       </div>`,
     onMount: (sheet, close) => {
+      /* One control, one behaviour: the wave chip closes this sheet and opens
+         the roster, in the capture phase because the sheet swallows bubbling
+         clicks before they reach the overlay. */
+      sheet.addEventListener('click', (event) => {
+        const chip = event.target instanceof Element ? event.target.closest('[data-family-wave]') : null;
+        if (!chip || typeof openCollectionWaveRoster !== 'function') return;
+        close();
+        setTimeout(() => openCollectionWaveRoster(chip.dataset.familyWave), 140);
+      }, true);
       sheet.querySelector('[data-codex-nest]')?.addEventListener('click', () => {
         close();
         App.go('nest');

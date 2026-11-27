@@ -1213,6 +1213,18 @@ function openSpriteDetail(id) {
       root.querySelector('[data-talk]')?.addEventListener('click', () => { close(); App.openChat(s.id); });
       root.querySelector('[data-style]')?.addEventListener('click', () => { close(); App.openStudio({ spriteId: s.id }); });
 
+      /* A family card's wave chip is a control, not a caption: tapping it hands
+         the card back and opens that mode's roster. Delegated in the capture
+         phase, because the sheet swallows bubbling clicks before they reach the
+         overlay, and closed first so the roster is never stacked under the card
+         that sent you there. */
+      root.addEventListener('click', (event) => {
+        const chip = event.target instanceof Element ? event.target.closest('[data-family-wave]') : null;
+        if (!chip || typeof openCollectionWaveRoster !== 'function') return;
+        close();
+        setTimeout(() => openCollectionWaveRoster(chip.dataset.familyWave), 140);
+      }, true);
+
       /* A canon coat saves at once and repaints the portrait, because the sheet
          stays open so coats can be compared in place. */
       root.querySelectorAll('[data-creature-coat]').forEach((btn) => {
@@ -1428,13 +1440,6 @@ function openSpriteDetail(id) {
             paintFamilyPreview(puffleVariant);
             root.querySelectorAll('[data-family-finish]').forEach((other) => other.classList.toggle('on', other === btn));
             Sfx.pop();
-          });
-        });
-        /* The wave chip opens that mode's roster, so the family sheet can show
-           the whole lineup without leaving the card. */
-        root.querySelectorAll('[data-family-wave]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            if (typeof openCollectionWaveRoster === 'function') openCollectionWaveRoster(btn.dataset.familyWave);
           });
         });
         root.querySelectorAll('[data-family-cosmetic]').forEach((btn) => {

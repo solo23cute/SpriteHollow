@@ -7,7 +7,12 @@ const COLLECTION_WAVES = [];
    size. The label and count are then read from the family record on every
    access, so the two can never hold different numbers: rename a family or add
    a species and its wave follows. A wave that omits `family` is unchanged and
-   keeps its own label and count. */
+   keeps its own label and count.
+
+   A wave that names a family must not also declare either value, so the binds
+   below leave a hand-written `label` or `count` alone instead of overwriting
+   it: the roster guard can then see the copy and fail, rather than a second
+   source of truth being silently replaced. */
 function collectionWaveBindFamily(entry) {
   if (!entry || !entry.family) return entry;
   if (!('label' in entry)) {
@@ -97,12 +102,54 @@ function collectionWavesForFamily(familyId) {
   return COLLECTION_WAVES.filter((wave) => wave.family === familyId);
 }
 
+/* What a wave looks like from the save rather than from the registry: which of
+   its species are in the Hollow, which are still missing, and whether the
+   lineup is finished. Ownership is deduped to species, so a gold or Fortune
+   shell of a breed never fakes progress toward it. Pass an iterable to read a
+   save other than the live one (a preview, a test), omit it to read state. */
+function collectionWaveOwned(waveKey, elements = null) {
+  const { family } = collectionWaveRoster(waveKey);
+  const members = family && Array.isArray(family.species) ? family.species : [];
+  const species = members.filter((key) => !(typeof ELEMENTS === 'object' && ELEMENTS && ELEMENTS[key] && ELEMENTS[key].variantOf));
+  let owned = elements;
+  if (!(owned instanceof Set)) {
+    owned = new Set(Array.isArray(owned)
+      ? owned.filter(Boolean)
+      : (typeof state !== 'undefined' && Array.isArray(state.sprites)
+        ? state.sprites.filter(Boolean).map((sprite) => sprite.element).filter(Boolean) : []));
+  }
+  const ownedKeys = species.filter((key) => owned.has(key));
+  const missing = species.filter((key) => !owned.has(key));
+  return {
+    total: species.length,
+    owned: ownedKeys.length,
+    ownedKeys,
+    missing,
+    complete: species.length > 0 && missing.length === 0,
+  };
+}
+
+/* A species sheet in the Codex shows the same wave chip the family card does,
+   so a species found in the archive is one tap from its lineup instead of only
+   naming the mode it belongs to. */
+function collectionWaveSpeciesChipsHTML(speciesKey) {
+  if (!speciesKey || typeof speciesFamiliesFor !== 'function') return '';
+  return [...new Set((speciesFamiliesFor(speciesKey) || []).map((family) => family.id))]
+    .map((id) => collectionWaveFamilyChipsHTML(id)).filter(Boolean).join(' ');
+}
+
 /* The breed card states its membership first, then the link: "Part of the
    Steal a Sprite wave · 9" opens that wave's roster, which opens the family
    card back, so the two never read as unrelated lists. */
 function collectionWaveFamilyChipsHTML(familyId) {
-  return collectionWavesForFamily(familyId).map((wave) =>
-    `<button type="button" class="chip" data-family-wave="${esc(wave.key)}" title="${esc(wave.note)}" aria-label="Part of the ${esc(wave.label)} wave, ${wave.count()} species. Open the roster">${wave.icon} Part of the ${esc(wave.label)} wave · ${wave.count()}</button>`).join(' ');
+  return collectionWavesForFamily(familyId).map((wave) => {
+    /* The chip states the roster size and the save's progress: "4/9 collected"
+       is what makes a wave a target, and ✓ closes it without opening a sheet. */
+    const progress = typeof collectionWaveOwned === 'function' ? collectionWaveOwned(wave.key) : null;
+    const collected = progress ? ` · ${progress.owned}/${progress.total} collected` : '';
+    const done = progress && progress.complete ? ' ✓' : '';
+    return `<button type="button" class="chip" data-family-wave="${esc(wave.key)}" title="${esc(wave.note)}${esc(collected)}" aria-label="Part of the ${esc(wave.label)} wave, ${wave.count()} species${progress ? `, ${progress.owned} collected` : ''}. Open the roster">${wave.icon} Part of the ${esc(wave.label)} wave · ${wave.count()}${done}</button>`;
+  }).join(' ');
 }
 
 /* The roster behind a wave, resolved from the family it names: the nine Steal a
@@ -113,7 +160,14 @@ function collectionWaveRoster(waveKey) {
   const rows = family && typeof SPRITE_PUFFLE_FAMILY !== 'undefined'
     ? family.species.map((key) => SPRITE_PUFFLE_FAMILY.find((row) => row.key === key)).filter(Boolean)
     : [];
-  return { wave, family, rows };
+  /* A species the family counts but the breed table does not hold would be
+     announced and then never rendered. The roster reports the gap instead of
+     silently shipping a shorter lineup than its own count. */
+  const counted = family && Array.isArray(family.species)
+    ? family.species.filter((key) => !(typeof ELEMENTS === 'object' && ELEMENTS && ELEMENTS[key] && ELEMENTS[key].variantOf))
+    : [];
+  const missingRows = counted.filter((key) => !rows.some((row) => row.key === key));
+  return { wave, family, rows, missingRows };
 }
 
 /* Every row is a species, so a row opens that species' sheet: the roster, the
@@ -122,20 +176,32 @@ function collectionWaveRosterHTML(waveKey) {
   const { wave, rows } = collectionWaveRoster(waveKey);
   if (!wave) return '';
   if (!rows.length) return `<p class="tiny muted">${esc(wave.note)}</p>`;
-  return `<div>${rows.map((row) => `<button type="button" class="wiki-habitat-row wave-roster-row" data-wave-species="${esc(row.key)}" aria-label="Open ${esc(row.name)}">
+  const progress = typeof collectionWaveOwned === 'function' ? collectionWaveOwned(waveKey) : null;
+  const ownedKeys = new Set(progress ? progress.ownedKeys : []);
+  return `<div>${rows.map((row) => {
+    const held = ownedKeys.has(row.key);
+    return `<button type="button" class="wiki-habitat-row wave-roster-row" data-wave-species="${esc(row.key)}"${held ? ' data-wave-owned' : ''} aria-label="${held ? 'Collected' : 'Not yet hatched'}: open ${esc(row.name)}">
       <span class="wh-emoji">${row.icon}</span>
-      <span class="wh-copy"><b>${esc(row.name)}</b><span>${'★'.repeat(Math.min(8, row.stars))} · ${esc(row.rarityLabel || row.rarity)} · 🪙 ${Number(row.price).toLocaleString()} · ${esc(row.likes)}</span></span>
-    </button>`).join('')}</div>`;
+      <span class="wh-copy"><b>${esc(row.name)}</b><span>${'★'.repeat(Math.min(8, row.stars))} · ${esc(row.rarityLabel || row.rarity)} · 🪙 ${Number(row.price).toLocaleString()} · ${esc(row.likes)} · ${held ? '✅ collected' : 'not yet hatched'}</span></span>
+    </button>`;
+  }).join('')}</div>`;
 }
 
 function collectionWaveRosterSheetHTML(waveKey) {
-  const { wave, family, rows } = collectionWaveRoster(waveKey);
+  const { wave, family, rows, missingRows } = collectionWaveRoster(waveKey);
   if (!wave) return '';
+  const progress = typeof collectionWaveOwned === 'function' ? collectionWaveOwned(waveKey) : null;
+  const progressLine = progress
+    ? `<p class="tiny" data-wave-progress style="line-height:1.5;margin:6px 0"><b>${progress.owned} of ${progress.total} collected</b>${progress.complete ? ' · ✓ complete' : ` · ${progress.missing.length} to find`}</p>`
+    : '';
+  const gapLine = missingRows && missingRows.length
+    ? `<p class="tiny" data-wave-gap style="line-height:1.5;margin:6px 0">⚠️ ${missingRows.length} counted species have no breed row yet: ${missingRows.map((key) => esc(key)).join(' · ')}</p>`
+    : '';
   const sameFamily = family
     ? `<p class="tiny muted" data-wave-family-note style="line-height:1.5;margin:6px 0 7px">This roster is the ${esc(family.label)} family card: the same ${rows.length} species a breed's card names.</p>
       <button type="button" class="chip" data-wave-family-open aria-label="Open the ${esc(family.label)} family card">Open the ${esc(family.label)} family ›</button>`
     : '';
-  return `<p class="tiny muted" style="line-height:1.5">${esc(wave.note)}</p>${sameFamily}${collectionWaveRosterHTML(waveKey)}`;
+  return `<p class="tiny muted" style="line-height:1.5">${esc(wave.note)}</p>${progressLine}${gapLine}${sameFamily}${collectionWaveRosterHTML(waveKey)}`;
 }
 
 /* The link back. An owned sprite of the family opens the real family card; with
@@ -163,7 +229,7 @@ function openCollectionWaveRoster(waveKey) {
   const closeRoster = (fn) => { typeof closeAllOverlays === 'function' && closeAllOverlays(); fn(); };
   openSheet({
     title: `${wave.icon} ${esc(wave.label)}`,
-    sub: `${rows.length} species${family ? ' · one family' : ''}`,
+    sub: `${rows.length} species${family ? ' · one family' : ''}${typeof collectionWaveOwned === 'function' ? ` · ${collectionWaveOwned(waveKey).owned} collected` : ''}`,
     body: collectionWaveRosterSheetHTML(waveKey),
     onMount: (overlay) => {
       overlay.querySelectorAll('[data-wave-species]').forEach((btn) => {
@@ -232,7 +298,7 @@ function collectionWaveRowsHTML() {
     const family = collectionWaveFamily(wave);
     return `<div class="wiki-habitat-row">
       <span class="wh-emoji">${wave.icon}</span>
-      <span class="wh-copy"><b>${esc(wave.label)} · ${wave.count()}</b><span>${esc(wave.note)}</span>${family ? `<span data-wave-family="${esc(family.id)}">= the ${esc(family.label)} family · ${family.species.length} species</span><button type="button" class="wh-link" data-wave-family-open data-wave-family-wave="${esc(wave.key)}" aria-label="Open the ${esc(family.label)} family card">Open the family ›</button>` : ''}${source ? `<span data-wave-source>⚑ ${esc(source)}</span>` : ''}</span>
+      <span class="wh-copy"><b>${esc(wave.label)} · ${wave.count()}</b><span>${esc(wave.note)}</span>${family ? `<span data-wave-family="${esc(family.id)}">= the ${esc(family.label)} family · ${wave.count()} species</span><button type="button" class="wh-link" data-wave-family-open data-wave-family-wave="${esc(wave.key)}" aria-label="Open the ${esc(family.label)} family card">Open the family ›</button>` : ''}${source ? `<span data-wave-source>⚑ ${esc(source)}</span>` : ''}</span>
     </div>`;
   }).join('');
 }

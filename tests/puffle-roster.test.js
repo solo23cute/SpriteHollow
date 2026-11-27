@@ -165,9 +165,14 @@ async function runPuffleRosterTest() {
       return !family || wave.label !== family.label || wave.count() !== collectionWaveSpeciesCount(family)
         || !label || typeof label.get !== 'function';
     });
+    /* The waves that read from a family are named, so one that drops its
+       `family` reference cannot pass by shrinking the set this check reads. */
+    const familyWaveKeys = ['steal-a-sprite', 'treasure-hunters', 'honey-marshmallow',
+      'squishy-marshmallow', 'honey-ice-cube', 'cp-classics'];
+    const lostFamilyWaves = familyWaveKeys.filter((key) => !familyWaves.some((wave) => wave.key === key));
     add('every family wave takes its label and count from the family',
-      familyWaves.length >= 5 && driftedWaves.length === 0,
-      short(driftedWaves.map((wave) => wave.key)) || `${familyWaves.length} family waves`);
+      lostFamilyWaves.length === 0 && driftedWaves.length === 0,
+      short([...lostFamilyWaves, ...driftedWaves.map((wave) => wave.key)]) || `${familyWaves.length} family waves`);
 
     const modeWaveRef = waves.find((wave) => wave.key === 'steal-a-sprite');
     const labelDescriptor = modeWaveRef ? Object.getOwnPropertyDescriptor(modeWaveRef, 'label') : null;
@@ -198,6 +203,46 @@ async function runPuffleRosterTest() {
         && waveRowText.includes('Steal a Sprite family')
         && waveChipText.includes('data-wave-family="steal-a-sprite"'),
       familyCard.startsWith('threw:') ? familyCard : `${familyCard.includes('data-family-waves') ? 'card links to the wave' : 'card has no wave'}`);
+
+    /* Progress is read from the save, so a wave can say what is left without a
+       second ownership rule. Shells never count: a gold copy of a breed must
+       not fake progress toward the species it copies. */
+    const progressFamily = familyFor('honey-marshmallow');
+    const progressSpecies = progressFamily && Array.isArray(progressFamily.species)
+      ? progressFamily.species.filter((key) => !(ELEMENTS[key] && ELEMENTS[key].variantOf))
+      : [];
+    const ownedNone = typeof collectionWaveOwned === 'function' ? collectionWaveOwned('honey-marshmallow', []) : null;
+    const ownedPart = typeof collectionWaveOwned === 'function' ? collectionWaveOwned('honey-marshmallow', progressSpecies.slice(0, 2)) : null;
+    const ownedAll = typeof collectionWaveOwned === 'function'
+      ? collectionWaveOwned('honey-marshmallow', [...progressSpecies, 'pc_honey_shell']) : null;
+    add('a wave counts what the save owns and reads a full lineup as complete',
+      !!ownedNone && ownedNone.owned === 0 && ownedNone.total === progressSpecies.length && !ownedNone.complete
+        && !!ownedPart && ownedPart.owned === 2 && ownedPart.missing.length === progressSpecies.length - 2
+        && !!ownedAll && ownedAll.complete && ownedAll.owned === progressSpecies.length,
+      `${ownedPart ? `${ownedPart.owned}/${ownedPart.total}` : 'no helper'} · complete ${ownedAll && ownedAll.complete}`);
+
+    /* A roster that announces N species has to render N rows: a family member
+       with no breed row would be counted in the sub line and then vanish from
+       the lineup, so the sheet and the guard both report the gap. */
+    const rosterGaps = familyWaves.map((wave) => ({
+      key: wave.key,
+      announced: wave.count(),
+      rendered: (typeof collectionWaveRoster === 'function' ? collectionWaveRoster(wave.key).rows : []).length,
+      missing: (typeof collectionWaveRoster === 'function' ? collectionWaveRoster(wave.key).missingRows : []) || [],
+    })).filter((entry) => entry.missing.length || entry.announced !== entry.rendered);
+    add('every family wave renders a row for every species it counts',
+      rosterGaps.length === 0,
+      short(rosterGaps.map((entry) => `${entry.key} ${entry.announced}/${entry.rendered}`)) || `${familyWaves.length} rosters`);
+
+    /* The Codex species sheet shows the same chip, so the archive is a door
+       into a lineup and not only a place that names it. */
+    const speciesChips = typeof collectionWaveSpeciesChipsHTML === 'function'
+      ? collectionWaveSpeciesChipsHTML('sp_puggie') : '';
+    add('a species sheet carries the same wave chip as its family card',
+      speciesChips.includes('data-family-wave="steal-a-sprite"') && /collected/.test(speciesChips)
+        && (typeof collectionWaveRosterSheetHTML === 'function'
+          ? collectionWaveRosterSheetHTML('steal-a-sprite').includes('data-wave-progress') : false),
+      speciesChips ? speciesChips.replace(/\s+/g, ' ').slice(0, 90) : 'no chips');
 
     /* The grouping has to be readable, not merely present: the breed card says
        which wave it belongs to, and the wave's own sheet says it is the family
