@@ -289,8 +289,12 @@
                   /* ---------------- biweekly events ---------------- */
                   add('a biweekly challenge event is live', !!json("WeeklyChallenge.eventFor().name"),
                     json("WeeklyChallenge.eventFor().name"));
+                  /* Anchored to the fortnight's own start: "now + 6 days" leaves
+                     the window whenever the fortnight has less than six days
+                     left, which turned this check red on the calendar alone. */
                   add('the event holds for a fortnight',
-                    json("WeeklyChallenge.eventFor(Date.now()).key === WeeklyChallenge.eventFor(Date.now() + 6 * 86400000).key"));
+                    json("WeeklyChallenge.eventFor(Date.parse(WeeklyChallenge.eventFor(Date.now()).startsAt) + 86400000).key === WeeklyChallenge.eventFor(Date.now()).key"),
+                    json("WeeklyChallenge.eventFor(Date.parse(WeeklyChallenge.eventFor(Date.now()).startsAt) + 86400000).key"));
                   add('the next fortnight changes it',
                     json("WeeklyChallenge.eventFor(Date.now()).key !== WeeklyChallenge.eventFor(Date.now() + 14 * 86400000).key"));
                   add('the challenge progress carries the event',

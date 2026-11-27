@@ -101,9 +101,13 @@ async function runWeeklyChallengeTest() {
     check('the event lasts a fortnight',
       new Date(event.endsAt) - new Date(event.startsAt) === 14 * 86400000,
       `${event.startsAt} -> ${event.endsAt}`);
+    /* Six days is not inside every fortnight: once fewer than six days are
+       left, "now + 6d" is the next event and a passing suite turns red on
+       nothing but the calendar. Walk one day past the fortnight's own start. */
+    const midFortnight = Date.parse(event.startsAt) + 86400000;
     check('the same fortnight keeps its event',
-      WeeklyChallenge.eventFor(now + 6 * 86400000).key === event.key,
-      `${event.key} -> ${WeeklyChallenge.eventFor(now + 6 * 86400000).key}`);
+      WeeklyChallenge.eventFor(midFortnight).key === event.key,
+      `${event.key} -> ${WeeklyChallenge.eventFor(midFortnight).key} · ${new Date(midFortnight).toISOString()}`);
     check('the next fortnight changes the event',
       WeeklyChallenge.eventFor(now + 14 * 86400000).key !== event.key,
       `${event.key} -> ${WeeklyChallenge.eventFor(now + 14 * 86400000).key}`);

@@ -111,18 +111,26 @@ async function runHotelServiceTest() {
 
     /* Snacks come up from the snack shelf as well. */
     const snackKey = SNACK_KEYS.find((key) => !FOODS[key] && SNACKS[key].hunger > 0 && hotelMenuEntry(key));
+    /* A stocked snack is only carried up for its tray fee, and the shelf can
+       already hold this one from an earlier gift or reward. Empty it so the
+       order is graded on the menu price the check below names. */
+    while (snackCount(snackKey) > 0) addSnackRaw(snackKey, -1);
     first.needs.hunger = 20;
     parkStory();
     const snackBefore = coinCount();
+    const snackLevel = first.level;
     const snackOrder = Actions.orderHotelFood(first.id, snackKey);
     const snackGift = snackOrder.careGift ? snackOrder.careGift.coins : 0;
+    /* Room service pays XP, and every level it crosses pays its 12-coin
+       reward, so the delta is the fee, the care gift and those level coins. */
+    const snackUps = first.level - snackLevel;
     add('a snack can be sent up as well',
       snackOrder.ok === true && snackOrder.entry.kind === 'snack'
         && first.needs.hunger > 20
         && snackOrder.price === hotelMenuEntry(snackKey).price + 4
-        && coinCount() === snackBefore - snackOrder.price + snackGift,
+        && coinCount() === snackBefore - snackOrder.price + snackGift + 12 * snackUps,
       snackOrder.ok
-        ? `${SNACKS[snackKey].name} · ${snackOrder.price} coins · ${snackBefore} -> ${coinCount()}`
+        ? `${SNACKS[snackKey].name} · ${snackOrder.price} coins · ${snackBefore} -> ${coinCount()} · gift ${snackGift} · ${snackUps} level`
         : snackOrder.reason);
 
     /* A full guest refuses the plate without being charged. */
