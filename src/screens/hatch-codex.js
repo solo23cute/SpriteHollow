@@ -45,11 +45,17 @@ function hatchPityTableHTML() {
     `Guaranteed within ${rule.eggs} eggs`, `${rule.eggs} eggs`)).join('');
 }
 
+/* The level range and the stage span are read off the stage ladder the tier
+   names, so this table and a sprite's card cannot disagree. */
 function hatchStageTableHTML(currentTier = 0) {
-  return HATCH_GROWTH_STAGES.map((stage) => hatchRowHTML(stage.icon,
-    `Tier ${stage.tier} · ${stage.name}`,
-    `${stage.max ? `Lv ${stage.min}–${stage.max}` : 'Hatch'} · ${esc(stage.unlocks.join(', '))} · ${esc(stage.notes)}`,
-    stage.tier === currentTier ? 'NOW' : '')).join('');
+  return HATCH_GROWTH_STAGES.map((stage) => {
+    const levels = typeof hatchGrowthStageLevels === 'function' ? hatchGrowthStageLevels(stage) : { min: 0, max: 0 };
+    const range = levels.max ? `Lv ${levels.min}–${levels.max}` : 'Hatch';
+    const span = typeof hatchGrowthStageSpan === 'function' ? hatchGrowthStageSpan(stage) : '';
+    return hatchRowHTML(stage.icon, `Tier ${stage.tier} · ${stage.name}`,
+      `${range} · ${esc(span)} · ${esc(stage.unlocks.join(', '))} · ${esc(stage.notes)}`,
+      stage.tier === currentTier ? 'NOW' : '');
+  }).join('');
 }
 
 function hatchEvolutionTableHTML() {
@@ -95,7 +101,7 @@ function hatchEndgameTableHTML() {
 function openHatchCodex(opts = {}) {
   const sprite = findSprite(opts.spriteId) || activeSprite();
   const level = Math.max(0, Number(sprite?.level) || 0);
-  const stage = hatchGrowthStageFor(level);
+  const stage = hatchGrowthStageFor(level, sprite?.stage);
   const rank = hatchRankFor(level);
   const mutation = hatchMutationFor(sprite?.mutation);
   const crystals = Math.max(0, Number(sprite?.ascensionCrystals) || 0);

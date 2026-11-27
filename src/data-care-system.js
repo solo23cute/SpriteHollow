@@ -247,17 +247,41 @@ const CARE_EVOLUTION_EXAMPLE = {
   needs: ['Affection 100', 'Lunar Habitat', 'Moon Fruit', 'Full Moon Event'],
 };
 
+/* Every skill pays something the effect merge already understands, so a
+   companion that has learned Auto Gather actually finds coins instead of
+   listing a skill that does nothing. The bond thresholds are the ladder. */
 const CARE_COMPANION_SKILLS = [
-  { bond: 10, name: 'Follow Commands', icon: '🐾' },
-  { bond: 25, name: 'Auto Gather', icon: '🌿' },
-  { bond: 40, name: 'Auto Harvest', icon: '🧺' },
-  { bond: 55, name: 'Auto Fishing', icon: '🎣' },
-  { bond: 65, name: 'Exploration Bonus', icon: '🧭' },
-  { bond: 75, name: 'Combat Assist', icon: '⚔️' },
-  { bond: 85, name: 'Healing Support', icon: '💗' },
-  { bond: 92, name: 'Buff Skill', icon: '✨' },
-  { bond: 100, name: 'Ultimate Companion Attack', icon: '🔥' },
+  { key: 'follow', bond: 10, name: 'Follow Commands', icon: '🐾', effect: { petCoins: 1 } },
+  { key: 'gather', bond: 25, name: 'Auto Gather', icon: '🌿', effect: { gameCoins: 1 } },
+  { key: 'harvest', bond: 40, name: 'Auto Harvest', icon: '🧺', effect: { gameCoins: 1 } },
+  { key: 'fishing', bond: 55, name: 'Auto Fishing', icon: '🎣', effect: { petCoins: 1 } },
+  { key: 'explore', bond: 65, name: 'Exploration Bonus', icon: '🧭', effect: { xp: 0.02 } },
+  { key: 'combat', bond: 75, name: 'Combat Assist', icon: '⚔️', effect: { xp: 0.03 } },
+  { key: 'heal', bond: 85, name: 'Healing Support', icon: '💗', effect: { petBond: 1.05 } },
+  { key: 'buff', bond: 92, name: 'Buff Skill', icon: '✨', effect: { xp: 0.05 } },
+  { key: 'ultimate', bond: 100, name: 'Ultimate Companion Attack', icon: '🔥', effect: { gameCoins: 2 } },
 ];
+
+/* The XP numbers mirror the perks printed on each rung, and the audit parses
+   that text and fails if the two ever disagree — a rung cannot promise +13%
+   while its effect bag pays 8%. Uncomfortable is the only rung with teeth:
+   the neglect penalty speeds decay instead of paying a bonus. */
+const CARE_STATE_EFFECTS = {
+  neglected: {},
+  uncomfortable: { decay: 1.2 },
+  caredfor: { xp: 0.02 },
+  comfortable: { xp: 0.05 },
+  happy: { xp: 0.08, petCoins: 1 },
+  cheerful: { xp: 0.1 },
+  delighted: { xp: 0.13 },
+  bonded: { xp: 0.16 },
+  trusted: { xp: 0.19 },
+  devoted: { xp: 0.22 },
+  soulbound: { xp: 0.26 },
+  legendarycompanion: { xp: 0.3 },
+  eternalcompanion: { xp: 0.35 },
+  hollowbonded: { xp: 0.4 },
+};
 
 const CARE_MEMORY_KINDS = [
   'Favourite food', 'Favourite habitat', 'Favourite activity', 'Time spent together',
@@ -410,6 +434,26 @@ function careCompanionSkillsFor(bond = 0) {
   return CARE_COMPANION_SKILLS.filter((skill) => value >= skill.bond);
 }
 
+/* The rung and the skills, as numbers the game already multiplies: XP, coins
+   per care action, coins per game and the global need-decay rate. The sheet
+   prints this bag and spriteEffects() merges it, so a printed perk is the
+   bonus a fight and a game actually get. */
+function careEffectsFor(s = null) {
+  const bag = { xp: 1, petCoins: 0, gameCoins: 0, decay: 1 };
+  if (!s) return bag;
+  const merge = (effect) => {
+    if (!effect || typeof effect !== 'object') return;
+    if (Number(effect.xp)) bag.xp *= 1 + Number(effect.xp);
+    if (Number(effect.decay)) bag.decay *= Number(effect.decay);
+    ['petCoins', 'gameCoins'].forEach((key) => { bag[key] += Number(effect[key]) || 0; });
+    if (Number(effect.petBond)) bag.petBond = (bag.petBond || 1) * Number(effect.petBond);
+  };
+  merge(CARE_STATE_EFFECTS[careStateFor(s).key]);
+  const bond = careMeter(s.bond, 0);
+  CARE_COMPANION_SKILLS.forEach((skill) => { if (bond >= skill.bond) merge(skill.effect); });
+  return bag;
+}
+
 /* One line of words for what a rung pays, read from the same fields the claim
    spends: the care sheet never prints a reward it cannot hand over. */
 function careStreakRewardLabel(step = null) {
@@ -468,6 +512,23 @@ function careHabitatFor(s = null) {
   const haystack = `${element} ${type} ${familyId}`;
   const found = CARE_HABITATS.find((habitat) => habitat.matches.some((word) => haystack.includes(word)));
   return found || CARE_HABITATS[0];
+}
+
+/* Two habitats answer to the same word: the flavour row above and the scene
+   habitatFor() actually pays XP for. This reports the live one next to the
+   row so the sheet prints the multiplier the sprite is really earning. */
+function careHabitatLiveFor(s = null) {
+  const row = careHabitatFor(s);
+  if (!s || typeof habitatFor !== 'function') return { row, sceneName: '', match: false, bonus: 0, percent: 0 };
+  const live = habitatFor(s) || {};
+  const scene = live.scene || null;
+  return {
+    row,
+    sceneName: (scene && (scene.name || scene.label || scene.key)) || '',
+    match: !!live.match,
+    bonus: Number(live.bonus) || 0,
+    percent: Number(live.percent) || 0,
+  };
 }
 
 function carePersonalityFor(s = null) {
@@ -616,6 +677,8 @@ window.CARE_BREED_OUTCOMES = CARE_BREED_OUTCOMES;
 window.CARE_EVOLUTION_RULES = CARE_EVOLUTION_RULES;
 window.CARE_EVOLUTION_EXAMPLE = CARE_EVOLUTION_EXAMPLE;
 window.CARE_COMPANION_SKILLS = CARE_COMPANION_SKILLS;
+window.CARE_STATE_EFFECTS = CARE_STATE_EFFECTS;
+window.careEffectsFor = careEffectsFor;
 window.CARE_MEMORY_KINDS = CARE_MEMORY_KINDS;
 window.CARE_AURA_LADDER = CARE_AURA_LADDER;
 window.CARE_HOLLOWBOND_REQUIREMENTS = CARE_HOLLOWBOND_REQUIREMENTS;
@@ -637,6 +700,7 @@ window.careStreakRewardLabel = careStreakRewardLabel;
 window.careStreakDue = careStreakDue;
 window.careStreakClaim = careStreakClaim;
 window.careHabitatFor = careHabitatFor;
+window.careHabitatLiveFor = careHabitatLiveFor;
 window.carePersonalityFor = carePersonalityFor;
 window.careHollowbondProgressFor = careHollowbondProgressFor;
 window.careHollowbondReadyFor = careHollowbondReadyFor;

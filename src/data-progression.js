@@ -57,20 +57,19 @@ function buildProgressionLadder(names, step) {
 const ABILITY_TIER_LADDER = buildProgressionLadder(ABILITY_TIER_NAMES, 0.045);
 const GEAR_TIER_LADDER = buildProgressionLadder(GEAR_TIER_NAMES, 0.06);
 
-const ABILITY_TIER_BY_RANK = Object.fromEntries(ABILITY_TIER_LADDER.map((row) => [row.rank, row]));
-const GEAR_TIER_BY_RANK = Object.fromEntries(GEAR_TIER_LADDER.map((row) => [row.rank, row]));
-
+/* Ranks are 1-based and the ladders are dense, so the clamp is all an accessor
+   needs: one array index, no rank-to-row table beside the ladder. */
 function clampTierRank(rank) {
   const value = Math.round(Number(rank) || 1);
   return Math.max(1, Math.min(PROGRESSION_TIER_COUNT, value));
 }
 
 function abilityTierAt(rank) {
-  return ABILITY_TIER_BY_RANK[clampTierRank(rank)] || ABILITY_TIER_LADDER[0];
+  return ABILITY_TIER_LADDER[clampTierRank(rank) - 1];
 }
 
 function gearTierAt(rank) {
-  return GEAR_TIER_BY_RANK[clampTierRank(rank)] || GEAR_TIER_LADDER[0];
+  return GEAR_TIER_LADDER[clampTierRank(rank) - 1];
 }
 
 /* ---------------- gear items ----------------
@@ -125,11 +124,9 @@ function progressionIndexForRarity(rarityKey) {
   const ladder = typeof RARITY_TIER_ORDER !== 'undefined' && Array.isArray(RARITY_TIER_ORDER) ? RARITY_TIER_ORDER : [];
   const index = ladder.indexOf(rarityKey);
   if (index < 0 || ladder.length <= 1) return 1;
-  return clampTierRank(1 + Math.round((index / (ladder.length - 1)) * (PROGRESSION_TIER_COUNT - 1)));
-}
-
-function abilityTierForRarity(rarityKey) {
-  return abilityTierAt(progressionIndexForRarity(rarityKey));
+  /* index/length is a closed 0..1 ratio, so the result already sits inside the
+     ladder; only an unknown rarity needed the guard above. */
+  return 1 + Math.round((index / (ladder.length - 1)) * (PROGRESSION_TIER_COUNT - 1));
 }
 
 function gearTierForRarity(rarityKey) {
@@ -150,14 +147,64 @@ function gearEquipMods(sprite) {
   return item ? { ...item.stats } : null;
 }
 
+/* ---------------- climbing the gear ladder ----------------
+   A drop lands on the creature's own rung, so without a way up the ladder a
+   common pet would collect rung #1 forever (state.gear caps a stack at 99).
+   Three copies of a rung combine into one of the next, one rung at a time: the
+   sink is the ladder itself, and no roll can jump a creature past its rarity,
+   only its spare pieces can. */
+const GEAR_UPGRADE_COPIES = 3;
+
+function gearUpgradeFor(key, owned = 0) {
+  const item = GEAR_ITEMS[key];
+  if (!item) return null;
+  const have = Math.max(0, Math.floor(Number(owned) || 0));
+  const copies = Math.min(have, GEAR_UPGRADE_COPIES);
+  const top = item.rank >= PROGRESSION_TIER_COUNT;
+  return {
+    ok: !top && copies >= GEAR_UPGRADE_COPIES,
+    reason: top ? 'top' : (copies >= GEAR_UPGRADE_COPIES ? null : 'copies'),
+    from: item,
+    to: top ? item : gearItemForRank(item.rank + 1),
+    copies,
+    need: GEAR_UPGRADE_COPIES,
+  };
+}
+
+/* Where a creature sits on the one ladder, and what the rung above it would
+   name. The card prints this, so a rung is a position a player can read rather
+   than two tier names buried in the ability panel. */
+function progressionRungFor(sprite) {
+  const rarity = typeof spriteRarityKey === 'function' && sprite ? spriteRarityKey(sprite) : 'common';
+  const rank = progressionIndexForRarity(rarity);
+  const ability = abilityTierAt(rank);
+  const gear = gearTierAt(rank);
+  const top = rank >= PROGRESSION_TIER_COUNT;
+  return {
+    rarity,
+    rank,
+    ability: ability.name,
+    gear: gear.name,
+    power: gear.power,
+    top,
+    next: top ? null : {
+      rank: rank + 1,
+      ability: abilityTierAt(rank + 1).name,
+      gear: gearTierAt(rank + 1).name,
+    },
+  };
+}
+
 window.PROGRESSION_TIER_COUNT = PROGRESSION_TIER_COUNT;
 window.ABILITY_TIER_LADDER = ABILITY_TIER_LADDER;
 window.GEAR_TIER_LADDER = GEAR_TIER_LADDER;
 window.abilityTierAt = abilityTierAt;
 window.gearTierAt = gearTierAt;
-window.abilityTierForRarity = abilityTierForRarity;
 window.gearTierForRarity = gearTierForRarity;
 window.progressionIndexForRarity = progressionIndexForRarity;
 window.GEAR_ITEMS = GEAR_ITEMS;
 window.gearDropFor = gearDropFor;
 window.gearEquipMods = gearEquipMods;
+window.GEAR_UPGRADE_COPIES = GEAR_UPGRADE_COPIES;
+window.gearUpgradeFor = gearUpgradeFor;
+window.progressionRungFor = progressionRungFor;

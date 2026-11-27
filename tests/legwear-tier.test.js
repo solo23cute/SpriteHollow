@@ -268,15 +268,30 @@ async function runLegwearTierTest(win) {
     }
   }
 
+  /* One canvas per size, reused for every image. Allocating a fresh canvas per
+     raster costs ~20ms at 120px (backing-store setup plus the first readback)
+     against ~3ms warm, and this suite draws tens of thousands of images. The
+     draw and readback below run synchronously inside onload, so concurrent
+     decodes cannot interleave mid-frame; getImageData hands back a copy. */
+  const rasterCanvases = new Map();
+  function rasterSurface(size) {
+    let surface = rasterCanvases.get(size);
+    if (!surface) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      surface = { canvas, ctx: canvas.getContext('2d', { willReadFrequently: true }) };
+      rasterCanvases.set(size, surface);
+    }
+    return surface;
+  }
+
   function rasterize(svg, size) {
     return new Promise((resolve, reject) => {
       const image = new Image();
       const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       image.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const { ctx } = rasterSurface(size);
         ctx.clearRect(0, 0, size, size);
         ctx.drawImage(image, 0, 0, size, size);
         const data = ctx.getImageData(0, 0, size, size).data;
@@ -597,67 +612,88 @@ async function runLegwearTierTest(win) {
 
     await auditObserver();
 
-    for (let styleIndex = 0; styleIndex < legStyles.length; styleIndex += 1) {
+    /* Every DOM mount, audit, computed signature and region read below runs
+       synchronously between awaits, so combinations can be batched without
+       sharing the fixture mid-read. Batches keep a dozen or more SVG decodes
+       in flight: one alone costs ~14ms, eight together ~4ms each. */
+    const COMBINATION_BATCH = 8;
+
+    async function runCombination(styleIndex, paletteIndex, frameIndex) {
       const style = legStyles[styleIndex];
+      const palette = palettes[paletteIndex];
+      const frame = frames[frameIndex];
+      const label = `${style}/${palette}/${frame.label}`;
+      let base;
+      try {
+        base = renderSprite(style, palette, frame, `${styleIndex}-${paletteIndex}-${frameIndex}`);
+      } catch (err) {
+        fail('raster', `${label}: render ${err && err.message || err}`);
+        rasterFailures += 1;
+        return;
+      }
+
+      if (frame.view !== 'back') {
+        const legwear = legwearSelectors(frame.view);
+        for (const size of SIZES) {
+          host.style.width = `${size}px`;
+          host.style.height = `${size}px`;
+          host.innerHTML = base;
+          auditNoBackLegwear(label);
+          auditFrontSideLegwear(label, legwear);
+          frontSideChecks += 1;
+        }
+        await auditFrontSideRaster(base, label, legwear, frame.view);
+        frontSideCombinations += 1;
+        return;
+      }
+      backCombinations += 1;
+
+      const plainSvg = addClasses(base, '');
+      const pairs = await Promise.all(SIZES.map((size) => buildPair(base, plainSvg, size, label, auditTier)));
+      for (const pair of pairs) {
+        if (reportPair(pair, label)) renders += 1;
+      }
+    }
+
+    const combinationKeys = [];
+    for (let styleIndex = 0; styleIndex < legStyles.length; styleIndex += 1) {
       for (let paletteIndex = 0; paletteIndex < palettes.length; paletteIndex += 1) {
-        const palette = palettes[paletteIndex];
         for (let frameIndex = 0; frameIndex < frames.length; frameIndex += 1) {
-          const frame = frames[frameIndex];
-          const label = `${style}/${palette}/${frame.label}`;
-          let base;
-          try {
-            base = renderSprite(style, palette, frame, `${styleIndex}-${paletteIndex}-${frameIndex}`);
-          } catch (err) {
-            fail('raster', `${label}: render ${err && err.message || err}`);
-            rasterFailures += 1;
-            continue;
-          }
-
-          if (frame.view !== 'back') {
-            const legwear = legwearSelectors(frame.view);
-            for (const size of SIZES) {
-              host.style.width = `${size}px`;
-              host.style.height = `${size}px`;
-              host.innerHTML = base;
-              auditNoBackLegwear(label);
-              auditFrontSideLegwear(label, legwear);
-              frontSideChecks += 1;
-            }
-            await auditFrontSideRaster(base, label, legwear, frame.view);
-            frontSideCombinations += 1;
-            continue;
-          }
-          backCombinations += 1;
-
-          const plainSvg = addClasses(base, '');
-          const pairs = await Promise.all(SIZES.map((size) => buildPair(base, plainSvg, size, label, auditTier)));
-          for (const pair of pairs) {
-            if (reportPair(pair, label)) renders += 1;
-          }
+          combinationKeys.push([styleIndex, paletteIndex, frameIndex]);
         }
       }
+    }
+    for (let start = 0; start < combinationKeys.length; start += COMBINATION_BATCH) {
+      await Promise.all(combinationKeys
+        .slice(start, start + COMBINATION_BATCH)
+        .map(([styleIndex, paletteIndex, frameIndex]) => runCombination(styleIndex, paletteIndex, frameIndex)));
     }
 
     /* Back boots have no pet-visible hardware in the back view. Exercise the
        profile boot, where the pet tier does hide the buckle and fold. */
+    const PROFILE_BATCH = 6;
+    const profileKeys = [];
     for (const palette of palettes) {
-      for (const frame of profileFrames) {
-        for (const size of SIZES) {
+      for (const frame of profileFrames) profileKeys.push([palette, frame]);
+    }
+    for (let start = 0; start < profileKeys.length; start += PROFILE_BATCH) {
+      await Promise.all(profileKeys.slice(start, start + PROFILE_BATCH).map(async ([palette, frame]) => {
+        await Promise.all(SIZES.map(async (size) => {
           const label = `boot/${palette}/${frame.label}@${size}`;
           let base;
           try {
-            base = renderSprite('boot', palette, frame, `profile-${palette}-${frame.turn}`);
+            base = renderSprite('boot', palette, frame, `profile-${palette}/${frame.turn}`);
           } catch (err) {
             fail('raster', `${label}: render ${err && err.message || err}`);
             rasterFailures += 1;
-            continue;
+            return;
           }
           const plainSvg = addClasses(base, '');
           const pair = await buildPair(base, plainSvg, size, label, () => auditProfileTier(size, label));
           profileCombinations += 1;
           if (reportPair(pair, label)) profileRenders += 1;
-        }
-      }
+        }));
+      }));
     }
 
     /* A tiered-vs-untiered back pair has no positive 120px delta because the

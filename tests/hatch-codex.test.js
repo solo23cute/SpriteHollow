@@ -26,7 +26,7 @@ function runHatchCodexTest() {
         && has('Mutations') && has('Biome eggs') && has('Ascension') && has('Egg fusion') && has('Endgame chases'),
       'nine sections');
     check('the live sprite marks its own stage, rank and mutation',
-      has('Lv 26–50') && has('Mature Sprite') && has('D · Woodland Sprite') && has('Golden'),
+      has('Lv 25–35') && has('Mature Sprite') && has('D · Woodland Sprite') && has('Golden'),
       `level ${sprite ? sprite.level : 0}`);
     check('every band shows breeds that actually hatch from it',
       has('hatches ') && !has('🌱 undefined'),

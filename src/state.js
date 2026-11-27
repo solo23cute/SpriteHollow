@@ -1946,6 +1946,9 @@ function spriteEffects(s) {
   add(bondRankFor(s?.bond || 0).effect);
   /* Personality + rolled skill: real multipliers on XP, bond and need decay. */
   add(typeof window.spriteTraitMods === 'function' ? window.spriteTraitMods(s) : null);
+  /* The care rung and the companion skills the sheet prints pay here. Same
+     bag the care card reads, so a rung's printed +13% XP is this multiplier. */
+  add(typeof careEffectsFor === 'function' ? careEffectsFor(s) : null);
   if (['common', 'uncommon'].includes(spriteRarityKey(s))) {
     merged.giftSpeed = (merged.giftSpeed || 1) * 1.25;
   }
@@ -6310,6 +6313,24 @@ const Actions = {
     s.gear = s.gear === clean ? null : clean;
     commit('gear', { spriteId: s.id, key: s.gear || null });
     return { ok: true, item, equipped: !!s.gear };
+  },
+
+  /* Three copies of a rung combine into the next rung up. Drops are capped at
+     the creature's own rarity rung, so without this the ladder above a common
+     pet's rung is unreachable and spare pieces are just a counter. */
+  upgradeGear(key) {
+    const clean = normalizeGearKey(key);
+    if (!clean || typeof gearUpgradeFor !== 'function') return { ok: false, reason: 'item' };
+    const have = Math.max(0, Math.floor(Number(state.gear[clean]) || 0));
+    const plan = gearUpgradeFor(clean, have);
+    if (!plan) return { ok: false, reason: 'item' };
+    if (plan.reason === 'top') return { ok: false, reason: 'top' };
+    if (!plan.ok) return { ok: false, reason: 'copies', need: plan.need, have };
+    state.gear[clean] = have - plan.need;
+    if (!state.gear[clean]) delete state.gear[clean];
+    state.gear[plan.to.key] = Math.min(99, (Number(state.gear[plan.to.key]) || 0) + 1);
+    commit('gearUpgrade', { key: clean, to: plan.to.key });
+    return { ok: true, from: plan.from, item: plan.to, spent: plan.need };
   },
 
   setHollowName(name) {

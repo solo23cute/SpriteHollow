@@ -153,15 +153,26 @@ function openCareCodex(opts = {}) {
   const points = careTrainingPointsFor(sprite);
   const rank = careTrainingRankFor(points);
   const habitat = careHabitatFor(sprite);
+  const liveHabitat = typeof careHabitatLiveFor === 'function' ? careHabitatLiveFor(sprite) : null;
   const personality = carePersonalityFor(sprite);
   const streak = careStreakFor(sprite?.careStreak || 0);
   const skills = careCompanionSkillsFor(bond);
+  /* What the rung and the unlocked skills pay right now, read from the same
+     bag spriteEffects() merges, so the sheet cannot print a paper bonus. */
+  const effects = typeof careEffectsFor === 'function' ? careEffectsFor(sprite) : null;
+  const effectLine = effects ? [
+    effects.xp > 1.001 ? `+${Math.round((effects.xp - 1) * 100)}% XP` : '',
+    effects.petCoins ? `+${effects.petCoins} coin${effects.petCoins === 1 ? '' : 's'} per care action` : '',
+    effects.gameCoins ? `+${effects.gameCoins} coin${effects.gameCoins === 1 ? '' : 's'} per game` : '',
+    effects.decay > 1.001 ? `needs decay ×${effects.decay.toFixed(2)}` : '',
+  ].filter(Boolean).join(' · ') : '';
   const body = `<div class="card bond-now-card">
       <div class="between"><span class="tiny muted" style="font-weight:800;letter-spacing:.08em">CARE STATE</span>
         <span class="chip">${sprite ? `${esc(displayName(sprite))} · bond ${bond}/100` : 'No active sprite'}</span></div>
       <div class="bond-now-main"><span class="bond-now-icon">${state.icon}</span>
         <div><b>${esc(state.name)}</b><p>${esc(state.blurb)}</p>
-          <span class="tiny bond-effect">${esc(state.perks.join(' · '))}</span></div></div>
+          <span class="tiny bond-effect">${esc(state.perks.join(' · '))}</span>
+          <span class="tiny muted">Paying now: ${esc(effectLine || 'no care bonus yet')}</span></div></div>
       ${careBar(score * 100, 'bond')}
       <div class="between tiny muted"><span>Care score ${Math.round(score * 100)}/100</span><span>${esc(aura.name)}</span></div>
     </div>
@@ -170,7 +181,7 @@ function openCareCodex(opts = {}) {
       <span class="chip">🎓 ${esc(rank.name)}</span>
       <span class="chip">${habitat.icon} ${esc(habitat.name)}</span>
       <span class="chip">${personality.icon} ${esc(personality.name)}</span>
-      <span class="chip">🔥 ${streak.days} day streak</span>
+      <span class="chip">🔥 ${streak.days} day streak${Math.max(Number(sprite?.careStreakBest) || 0, streak.days) > streak.days ? ` · best ${Math.max(Number(sprite?.careStreakBest) || 0, streak.days)}` : ''}</span>
     </div>
     <h3>The eighteen care stats</h3>
     <p class="tiny muted">Every stat is read from meters the sprite already has, so an old save lands on the same ladder with no migration.</p>
@@ -188,7 +199,7 @@ function openCareCodex(opts = {}) {
       row.key === personality.key ? 'NOW' : '')).join('')}</div>
     ${careTrainingTableHTML(rank, points)}
     <h3>Habitats</h3>
-    <p class="tiny muted">${sprite ? `${esc(displayName(sprite))} matches ${esc(habitat.name)} for ${esc(habitat.bonus)}.` : 'Pick an active sprite to see its matching habitat.'}</p>
+    <p class="tiny muted">${sprite ? `${esc(displayName(sprite))} matches ${esc(habitat.name)} for ${esc(habitat.bonus)}.${liveHabitat && liveHabitat.sceneName ? ` In ${esc(liveHabitat.sceneName)} right now: ${liveHabitat.match ? 'a matching scene' : 'not the home scene'}, +${liveHabitat.percent}% XP.` : ''}` : 'Pick an active sprite to see its matching habitat.'}</p>
     <div>${careHabitatTableHTML(habitat.key)}</div>
     <h3>Care streaks</h3>
     <div>${careStreakTableHTML(streak.days, sprite?.careStreakPaid)}</div>

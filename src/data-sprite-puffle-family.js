@@ -7242,9 +7242,9 @@ const SPRITE_PUFFLE_FAMILY_BY_ELEMENT = SPRITE_PUFFLE_FAMILY.reduce((map, row) =
         puffleStyle: row.key,
         puffleElement: row.puffleElement,
         collectionTier: row.tier,
-        collectionTierName: row.rarityLabel,
         spritePuffleFamily: row.key,
-        rarity: row.rarity,
+        /* The element carries the hatch band, not the look rung: pricing and the
+           egg pools read this, while stars and colour come from the row. */
         eggRarity: row.eggRarity || row.rarity,
       };
     }

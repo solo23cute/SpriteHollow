@@ -15,12 +15,11 @@ const ABILITY_PATH_EVOLVE_LEVEL = 40;
    without being a trap. The first pick is always free. */
 const AP_PATH_CHANGE_COST = 60;
 const ABILITY_PATH_MASTERY_RANK = 4; /* legendary and above */
-/* Every rarity tier has to appear here or it indexes as 0 and the creature is
-   treated as Common: no mastery, no secret mutation, no star core. Ultra Secret
-   and Ancient were both missing, so two whole tiers fought with nothing. */
 /* Generated from the spec's abilityRank, so a new tier is one number there.
-   Tiers with no abilityRank (exotic, eternal today) stay unranked exactly as
-   they were; giving them one is a balance decision, not a table edit. */
+   Tiers with no abilityRank (exotic, eternal today) read as rank 0 — no
+   mastery, no secret mutation, no star core — exactly as they did before the
+   list was generated; giving them a rank is a balance decision, not a table
+   edit. */
 const ABILITY_RARITY_ORDER = RARITY_SPEC_KEYS
   .filter((key) => Number.isFinite(RARITY_SPEC[key].abilityRank))
   .sort((left, right) => RARITY_SPEC[left].abilityRank - RARITY_SPEC[right].abilityRank);

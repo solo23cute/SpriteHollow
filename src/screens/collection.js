@@ -677,6 +677,9 @@ function spriteCardHTML(s) {
   // midnight species) vanish on the dark card, so flag them for a lift.
   const dark = typeof paletteIsDark === 'function' && paletteIsDark(s);
   const rarity = spriteRarity(s);
+  /* The card and the Hatch Codex read one ladder: the sprite's stage picks the
+     growth tier, so the badge can never name a different tier than the codex. */
+  const growth = typeof hatchGrowthStageFor === 'function' ? hatchGrowthStageFor(s.level, s.stage) : null;
   const ascended = s.stage !== 'egg' && (s.stage === 'sensei' || s.level >= MAX_LEVEL);
   const frameElement = typeof elementFrameKey === 'function' ? (elementFrameKey(s.element) || '') : '';
   const elementIdle = typeof elementIdleAnimation === 'function' ? elementIdleAnimation(s.element) : null;
@@ -691,6 +694,7 @@ function spriteCardHTML(s) {
       <span class="lv">Lv ${s.level}${s.level >= MAX_LEVEL ? ' · MAX' : ''}</span>
       <div class="sc-badges">
         <span class="chip chip-tier" style="--tier:${rarity.color};--tier-gradient:${rarity.gradient || rarity.color}">${rarity.name}</span>
+        ${growth ? `<span class="chip" data-growth-tier="${growth.tier}" title="Growth tier ${growth.tier} · ${esc(growth.name)} — ${esc(growth.notes)}">${growth.icon} ${esc(growth.name)}</span>` : ''}
         ${puffleVariantBadge(s)}
       ${isExoticSpecies(s.element) ? '<span class="chip" title="Exotic signature">✦ Exotic</span>' : ''}
       ${isSecretSpecies(s.element) ? '<span class="chip" title="Secret Vault">🔐 Secret</span>' : ''}
@@ -945,6 +949,10 @@ function gearCardHTML(s) {
     .filter(Boolean)
     .sort((a, b) => b.rank - a.rank);
   const worn = s.gear && GEAR_ITEMS[s.gear] ? GEAR_ITEMS[s.gear] : null;
+  const rung = typeof progressionRungFor === 'function' ? progressionRungFor(s) : null;
+  const upgradeFor = (key) => (typeof gearUpgradeFor === 'function'
+    ? gearUpgradeFor(key, Number(state.gear[key]) || 0)
+    : null);
   const pct = (value) => `+${Math.round((Number(value) - 1) * 100)}%`;
   const shown = owned.slice(0, 6);
   return `<div class="card" data-gear-card="${s.id}" style="padding:12px;margin-top:12px">
@@ -954,8 +962,16 @@ function gearCardHTML(s) {
       ? `<p style="margin:7px 0 0;font-size:12px;line-height:1.55"><b>${worn.icon} ${esc(worn.title)}</b> · rung #${worn.rung}
           <br><span class="tiny muted">${pct(worn.stats.atk)} ATK · ${pct(worn.stats.def)} DEF · ${pct(worn.stats.spd)} SPD while worn</span></p>`
       : '<p class="tiny muted" style="margin:7px 0 0">Nothing worn. Care for this sprite to find a piece.</p>'}
+    ${rung ? `<p class="tiny muted" style="margin:6px 0 0">Progression rung <b style="color:var(--text)">#${rung.rank}</b> · ${esc(rung.gear)} gear · ${esc(rung.ability)} ability${rung.next ? ` · next #${rung.next.rank} ${esc(rung.next.gear)}` : ' · top rung'}</p>` : ''}
     <div class="row" style="gap:5px;flex-wrap:wrap;margin-top:8px">
-      ${shown.map((item) => `<button class="chip${worn && worn.key === item.key ? ' on' : ''}" type="button" data-equip-gear="${item.key}" title="${esc(item.title)} · rung #${item.rung}">${item.icon} ${esc(item.name)}${Number(state.gear[item.key]) > 1 ? ` ×${state.gear[item.key]}` : ''}</button>`).join('')}
+      ${shown.map((item) => {
+        const plan = upgradeFor(item.key);
+        const equip = `<button class="chip${worn && worn.key === item.key ? ' on' : ''}" type="button" data-equip-gear="${item.key}" title="${esc(item.title)} · rung #${item.rung}">${item.icon} ${esc(item.name)}${Number(state.gear[item.key]) > 1 ? ` ×${state.gear[item.key]}` : ''}</button>`;
+        const climb = plan && plan.ok
+          ? `<button class="chip" type="button" data-gear-up="${item.key}" title="Combine ${plan.need} × ${esc(item.name)} into ${esc(plan.to.title)} · rung #${plan.to.rung}">⬆ ${esc(plan.to.name)}</button>`
+          : '';
+        return equip + climb;
+      }).join('')}
       ${owned.length > shown.length ? `<span class="chip">+${owned.length - shown.length} more</span>` : ''}
     </div>
   </div>`;
@@ -984,6 +1000,7 @@ function openSpriteDetail(id) {
   const cuisine = cuisineInfo(s);
   const readyCuisine = cuisine.filter((d) => d.points >= d.need);
   const evo = stageEvolutionInfo(s);
+  const growth = typeof hatchGrowthStageFor === 'function' ? hatchGrowthStageFor(s.level, s.stage) : null;
   const ascendedFrame = !evo.egg && (evo.final || s.level >= MAX_LEVEL);
   const bondRank = bondRankFor(s.bond || 0);
   const formsForDiet = (key) => Object.values(EVOLUTION_FORMS).filter((f) => f.diet === key);
@@ -998,6 +1015,7 @@ function openSpriteDetail(id) {
       <p class="sub" style="margin-top:2px">${typeName(s)} · ${breed?.name || 'Puff'} · ${stageLabel(s)}</p>
       <div class="row" style="justify-content:center;flex-wrap:wrap;gap:5px;margin-top:8px">
         <span class="chip">Lv ${s.level}${s.level >= MAX_LEVEL ? ' · MAX' : ''}</span>
+        ${growth ? `<span class="chip" data-growth-tier="${growth.tier}" title="Growth tier ${growth.tier} · ${esc(growth.name)} — ${esc(growth.notes)}">${growth.icon} Tier ${growth.tier} · ${esc(growth.name)}</span>` : ''}
         <span class="chip gender-chip" style="color:${genderOf(s).color}" title="${esc(genderOf(s).blurb)}">${genderOf(s).symbol} ${esc(genderOf(s).name)}</span>
         <span class="chip"${hybridInfo ? ` style="border-color:${hybridInfo.tier.color}" title="${esc(hybridInfo.species.look)}"` : ''}>${hybridInfo ? `${hybridInfo.tier.icon} ${esc(hybridInfo.tier.name)}` : s.hybrid ? 'Hybrid' : ELEMENTS[s.element].name}</span>
         <span class="chip">${SIZES[s.size]?.name || 'Standard'}</span>
@@ -1254,6 +1272,21 @@ function openSpriteDetail(id) {
           toast(res.equipped
             ? `${displayName(s)} wears ${res.item.title} · rung #${res.item.rung}.`
             : `${displayName(s)} puts ${res.item.title} away.`, res.item.icon);
+          Sfx.pop();
+          close();
+          setTimeout(() => openSpriteDetail(s.id), 140);
+          App.refresh();
+        });
+      });
+      root.querySelectorAll('[data-gear-up]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const res = Actions.upgradeGear(btn.dataset.gearUp);
+          if (!res || res.ok === false) {
+            toast(res && res.reason === 'top' ? 'That is the top gear rung.' : 'Three copies climb one rung.', '⚙️');
+            Sfx.error();
+            return;
+          }
+          toast(`${displayName(s)} combined ${res.spent} × ${res.from.name} into ${res.item.title} · rung #${res.item.rung}.`, res.item.icon);
           Sfx.pop();
           close();
           setTimeout(() => openSpriteDetail(s.id), 140);

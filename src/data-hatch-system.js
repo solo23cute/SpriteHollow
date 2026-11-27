@@ -37,21 +37,26 @@ const HATCH_PITY_RULES = [
   { key: 'mythic', name: 'Mythic', eggs: 500 },
 ];
 
+/* The six growth tiers are a reading of the one stage ladder, not a second
+   ladder: each tier names the STAGE_ORDER stages it covers, and the levels it
+   prints are those stages' own levels. A sprite's tier is decided by its stage,
+   so the codex, the card and the level-up rule can never name different growth
+   for the same sprite. */
 const HATCH_GROWTH_STAGES = [
-  { tier: 1, name: 'Egg', icon: '🥚', min: 0, max: 0,
+  { tier: 1, name: 'Egg', icon: '🥚', stages: [],
     unlocks: ['Warmth', 'Happiness', 'Essence feeding'],
     notes: 'Feed nature essence, finish care minigames, keep the shell healthy.' },
-  { tier: 2, name: 'Hatchling', icon: '🐣', min: 1, max: 10,
+  { tier: 2, name: 'Hatchling', icon: '🐣', stages: ['baby', 'toddler', 'child'],
     unlocks: ['First ability', 'Follows the player'], notes: 'Tiny wings and a small glow. Needs hunger, energy and happiness.' },
-  { tier: 3, name: 'Young Sprite', icon: '🌿', min: 11, max: 25,
+  { tier: 3, name: 'Young Sprite', icon: '🌿', stages: ['juvenile', 'sprite', 'youngadult'],
     unlocks: ['Second ability', 'Gathering bonus', 'Accessories', 'Element path'],
     notes: 'Floral, Ember, Frost, Lunar, Storm or Earth — the path is chosen here.' },
-  { tier: 4, name: 'Mature Sprite', icon: '🌳', min: 26, max: 50,
+  { tier: 4, name: 'Mature Sprite', icon: '🌳', stages: ['midadult', 'highadult'],
     unlocks: ['Evolution choice', 'Signature trait'], notes: 'Pick one evolution: Nature, Ember, Lunar, Frost or Storm.' },
-  { tier: 5, name: 'Elder Sprite', icon: '✨', min: 51, max: 80,
+  { tier: 5, name: 'Elder Sprite', icon: '✨', stages: ['elder', 'ancient', 'sensei'],
     unlocks: ['Passive skill tree', 'Aura effects', 'Wing upgrades', 'Companion emotes'],
     notes: 'Bigger wings, advanced particles and new animations.' },
-  { tier: 6, name: 'Ascendant Sprite', icon: '👑', min: 81, max: 100,
+  { tier: 6, name: 'Ascendant Sprite', icon: '👑', stages: ['apex', 'omni', 'celestial'],
     unlocks: ['Ultimate ability', 'Legendary appearance', 'Mount animation'], notes: 'The final evolution forms live here.' },
 ];
 
@@ -64,16 +69,19 @@ const HATCH_EVOLUTION_PATHS = [
   { key: 'celestial', name: 'Celestial Sprite', icon: '🌌', traits: ['Starfall', 'Reality step'], form: 'Celestial Weaver' },
 ];
 
+/* A rank is a milestone, not a label: each one pays once, the first time a
+   creature's level crosses its threshold. hatchRankPayout() reports the rungs a
+   level-up crossed so the award can be paid from the level-up that earned it. */
 const HATCH_RANKS = [
-  { key: 'f', rank: 'F', name: 'Newborn Sprite', min: 1 },
-  { key: 'e', rank: 'E', name: 'Budding Sprite', min: 10 },
-  { key: 'd', rank: 'D', name: 'Woodland Sprite', min: 25 },
-  { key: 'c', rank: 'C', name: 'Mystic Sprite', min: 50 },
-  { key: 'b', rank: 'B', name: 'Ancient Sprite', min: 80 },
-  { key: 'a', rank: 'A', name: 'Celestial Sprite', min: 100 },
-  { key: 's', rank: 'S', name: 'Spirit Lord', min: 250 },
-  { key: 'ss', rank: 'SS', name: 'Sprite Sovereign', min: 1000 },
-  { key: 'sss', rank: 'SSS', name: 'Hollow Guardian', min: 5000 },
+  { key: 'f', rank: 'F', name: 'Newborn Sprite', min: 1, coins: 0 },
+  { key: 'e', rank: 'E', name: 'Budding Sprite', min: 10, coins: 40 },
+  { key: 'd', rank: 'D', name: 'Woodland Sprite', min: 25, coins: 120 },
+  { key: 'c', rank: 'C', name: 'Mystic Sprite', min: 50, coins: 300 },
+  { key: 'b', rank: 'B', name: 'Ancient Sprite', min: 80, coins: 800 },
+  { key: 'a', rank: 'A', name: 'Celestial Sprite', min: 100, coins: 2000 },
+  { key: 's', rank: 'S', name: 'Spirit Lord', min: 250, coins: 5000 },
+  { key: 'ss', rank: 'SS', name: 'Sprite Sovereign', min: 1000, coins: 12000 },
+  { key: 'sss', rank: 'SSS', name: 'Hollow Guardian', min: 5000, coins: 30000 },
 ];
 
 const HATCH_MUTATIONS = [
@@ -142,11 +150,70 @@ function hatchPityFor(key) {
   return HATCH_PITY_RULES.find((rule) => rule.key === key) || null;
 }
 
-function hatchGrowthStageFor(level) {
+/* The pity rules the codex prints, as a counted guarantee. `eggs` is how many
+   eggs have been opened without that band or better since the last one; the
+   roll is guaranteed on the threshold egg and the count can never go negative. */
+function hatchPityProgress(key, eggs = 0) {
+  const rule = hatchPityFor(key);
+  if (!rule) return null;
+  const spent = Math.max(0, Math.floor(Number(eggs) || 0));
+  const remaining = Math.max(0, rule.eggs - spent);
+  return {
+    key: rule.key,
+    name: rule.name,
+    eggs: rule.eggs,
+    spent,
+    remaining,
+    ready: remaining === 0,
+  };
+}
+
+/* The ranks a level-up crossed, each with the coins it pays. The range is
+   half-open on the left so a sprite already at a rank is never paid twice for
+   standing still, and the rank row itself is the payout. */
+function hatchRankPayout(prevLevel, nextLevel) {
+  const from = Math.max(0, Number(prevLevel) || 0);
+  const to = Math.max(from, Number(nextLevel) || 0);
+  return HATCH_RANKS
+    .filter((rank) => Number(rank.min) > from && Number(rank.min) <= to)
+    .map((rank) => ({ rank, coins: Math.max(0, Number(rank.coins) || 0) }));
+}
+
+/* The tier a stage belongs to. The egg is its own tier; every other stage is
+   named by exactly one row above, so this is a lookup, not a level comparison. */
+function hatchGrowthStageForStage(stage) {
+  const key = String(stage || '');
+  if (!key || key === 'egg') return HATCH_GROWTH_STAGES[0];
+  return HATCH_GROWTH_STAGES.find((row) => row.stages.includes(key)) || HATCH_GROWTH_STAGES[0];
+}
+
+/* A level reads the one ladder too: the level picks the stage, the stage picks
+   the tier. Pass the sprite's own stage when there is one, so an egg that has
+   not levelled yet still reads as the Egg tier. */
+function hatchGrowthStageFor(level, stage = null) {
   const value = Math.max(0, Number(level) || 0);
-  let found = HATCH_GROWTH_STAGES[0];
-  HATCH_GROWTH_STAGES.forEach((stage) => { if (value >= stage.min) found = stage; });
-  return found;
+  if (stage) return hatchGrowthStageForStage(stage);
+  if (value <= 0) return HATCH_GROWTH_STAGES[0];
+  return hatchGrowthStageForStage(typeof stageForLevel === 'function' ? stageForLevel(value) : 'baby');
+}
+
+/* The levels a tier prints are the levels of the stages it names. */
+function hatchGrowthStageLevels(step) {
+  const keys = step && Array.isArray(step.stages) ? step.stages : [];
+  const levels = keys
+    .map((key) => Number(typeof STAGE_LEVEL !== 'undefined' ? STAGE_LEVEL[key] : 0) || 0)
+    .filter((value) => value > 0);
+  return levels.length
+    ? { min: Math.min(...levels), max: Math.max(...levels) }
+    : { min: 0, max: 0 };
+}
+
+/* "Baby → Child" for the stages a tier covers. */
+function hatchGrowthStageSpan(step) {
+  const keys = step && Array.isArray(step.stages) ? step.stages : [];
+  if (!keys.length) return 'Hatch';
+  const label = (key) => (typeof STAGE_LABELS !== 'undefined' && STAGE_LABELS[key]) || key;
+  return keys.length === 1 ? label(keys[0]) : `${label(keys[0])} → ${label(keys[keys.length - 1])}`;
 }
 
 function hatchRankFor(level) {
@@ -235,7 +302,12 @@ window.HATCH_ENDGAME_CHASES = HATCH_ENDGAME_CHASES;
 window.hatchBandFor = hatchBandFor;
 window.hatchBandChance = hatchBandChance;
 window.hatchPityFor = hatchPityFor;
+window.hatchPityProgress = hatchPityProgress;
+window.hatchRankPayout = hatchRankPayout;
 window.hatchGrowthStageFor = hatchGrowthStageFor;
+window.hatchGrowthStageForStage = hatchGrowthStageForStage;
+window.hatchGrowthStageLevels = hatchGrowthStageLevels;
+window.hatchGrowthStageSpan = hatchGrowthStageSpan;
 window.hatchRankFor = hatchRankFor;
 window.hatchMutationFor = hatchMutationFor;
 window.hatchMutationChance = hatchMutationChance;

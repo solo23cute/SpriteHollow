@@ -8,6 +8,18 @@
    ghost. This suite walks the live registries and reports every dangling
    reference in one pass, so a fix pass has a list instead of a hunch. */
 
+/* Lives outside the audit body: the body declares its own `state` for a care
+   read later on, which would shadow the save for anything above it. */
+function probeGearUpgrade() {
+  const before = state.gear;
+  state.gear = { gear_1: 3 };
+  const hasAction = typeof Actions !== 'undefined' && typeof Actions.upgradeGear === 'function';
+  const result = hasAction ? Actions.upgradeGear('gear_1') : null;
+  const after = Object.assign({}, state.gear);
+  state.gear = before;
+  return { hasAction, result, after };
+}
+
 async function runSpriteDataAuditTest() {
   const checks = [];
   const add = (name, ok, detail = '') => checks.push({ name, ok: !!ok, detail: String(detail || '') });
@@ -205,13 +217,15 @@ async function runSpriteDataAuditTest() {
       abilityLadder.length > 1 && gearLadder.length > 1 && risingPower(abilityLadder) && risingPower(gearLadder),
       `ability ${abilityLadder[0] && abilityLadder[0].power} → ${abilityLadder[abilityLadder.length - 1] && abilityLadder[abilityLadder.length - 1].power} · gear ${gearLadder[0] && gearLadder[0].power} → ${gearLadder[gearLadder.length - 1] && gearLadder[gearLadder.length - 1].power}`);
 
-    /* One clock: a rarity resolves one ability tier and one gear tier, and the
-       top rarity has to reach the top of both ladders or the endgame is short. */
+    /* One clock: a rarity resolves one ability tier and one gear tier through
+       the same two calls abilityTierClock makes, so the audit fails if the clock
+       and the card ever take different routes to a rung. */
     const rarityOrder = typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER : [];
-    const unresolved = rarityOrder.filter((key) => !(typeof abilityTierForRarity === 'function' ? abilityTierForRarity(key) : null)
+    const tierFor = (key) => (typeof abilityTierAt === 'function' && typeof progressionIndexForRarity === 'function'
+      ? abilityTierAt(progressionIndexForRarity(key)) : null);
+    const unresolved = rarityOrder.filter((key) => !tierFor(key)
       || !(typeof gearTierForRarity === 'function' ? gearTierForRarity(key) : null));
-    const topAbility = typeof abilityTierForRarity === 'function' && rarityOrder.length
-      ? abilityTierForRarity(rarityOrder[rarityOrder.length - 1]) : null;
+    const topAbility = rarityOrder.length ? tierFor(rarityOrder[rarityOrder.length - 1]) : null;
     const topGear = typeof gearTierForRarity === 'function' && rarityOrder.length
       ? gearTierForRarity(rarityOrder[rarityOrder.length - 1]) : null;
     add('every rarity resolves an ability tier and a gear tier', unresolved.length === 0,
@@ -224,13 +238,44 @@ async function runSpriteDataAuditTest() {
     /* One rung, one ability tier: the two ladders are the same length now, so
        every rarity must land on its own rung instead of sharing one with the
        next. A short ladder silently folds two tiers together here. */
-    const abilityRanks = rarityOrder.map((key) => (typeof abilityTierForRarity === 'function' ? abilityTierForRarity(key) : null))
-      .filter(Boolean).map((tier) => tier.rank);
+    const abilityRanks = rarityOrder.map(tierFor).filter(Boolean).map((tier) => tier.rank);
     add('every rarity rung owns its own ability tier',
       rarityOrder.length > 0 && abilityRanks.length === rarityOrder.length
         && new Set(abilityRanks).size === abilityRanks.length
         && abilityRanks.length === abilityLadder.length,
       `${abilityRanks.length} rungs · ${new Set(abilityRanks).size} distinct tiers`);
+
+    /* One clock, read from both ends. abilityTierClock was a second, shorter
+       ladder once, and a creature could clock to one rung for its ability and a
+       different one for gear. For every rarity the clock must report the gear
+       rung itself, and a lucky care drop must land on it. */
+    const speciesByRarity = {};
+    (typeof ELEMENT_KEYS !== 'undefined' ? ELEMENT_KEYS : []).forEach((key) => {
+      const band = typeof typeEggRarity === 'function' ? typeEggRarity(key) : null;
+      if (band && !speciesByRarity[band]) speciesByRarity[band] = key;
+    });
+    const clockDrift = [];
+    rarityOrder.forEach((key) => {
+      const gearTier = typeof gearTierForRarity === 'function' ? gearTierForRarity(key) : null;
+      const abilityTier = tierFor(key);
+      if (!gearTier || !abilityTier || abilityTier.rank !== gearTier.rank) {
+        clockDrift.push(`${key} (tiers ${abilityTier && abilityTier.rank}/${gearTier && gearTier.rank})`);
+        return;
+      }
+      const species = speciesByRarity[key];
+      if (!species) return;
+      const probeSprite = { element: species, rarityBoost: 0 };
+      const clock = typeof abilityTierClock === 'function' ? abilityTierClock(probeSprite) : null;
+      const drop = typeof gearDropFor === 'function' ? gearDropFor(probeSprite, 0) : null;
+      if (clock !== gearTier.rank || !drop || drop.rung !== gearTier.rank) {
+        clockDrift.push(`${key} (clock ${clock} · gear ${gearTier.rank} · drop ${drop && drop.rung})`);
+      }
+    });
+    const uncovered = rarityOrder.filter((key) => !speciesByRarity[key]);
+    add('the ability clock and the gear rung are the same rung for every rarity',
+      rarityOrder.length > 0 && clockDrift.length === 0 && uncovered.length === 0,
+      `${rarityOrder.length} rarities · ${rarityOrder.length - uncovered.length} with a breed · drift ${list(clockDrift) || 'none'}`
+        + (uncovered.length ? ` · no breed for ${list(uncovered)}` : ''));
 
     /* The two ladders are load-bearing now: a rung's power reaches a fight
        through the ability tier and through a worn gear piece, so a broken rung
@@ -277,6 +322,41 @@ async function runSpriteDataAuditTest() {
         && commonDrop.rung === commonRung && topDrop.rung === topRung
         && topRung > commonRung && topRung > 100 && dullDrop.rung === topRung - 1,
       `common #${commonDrop && commonDrop.rung}/${commonRung} · top #${topDrop && topDrop.rung}/${topRung} · dull #${dullDrop && dullDrop.rung}`);
+
+    /* A drop is capped at the creature's own rarity rung, so spare copies are
+       the only way up the ladder. The combine must climb exactly one rung and
+       never spend a partial stack. */
+    const climbPlan = typeof gearUpgradeFor === 'function' ? gearUpgradeFor('gear_1', 3) : null;
+    const shortPlan = typeof gearUpgradeFor === 'function' ? gearUpgradeFor('gear_1', 2) : null;
+    const cappedPlan = typeof gearUpgradeFor === 'function' ? gearUpgradeFor('gear_125', 9) : null;
+    const missingPlan = typeof gearUpgradeFor === 'function' ? gearUpgradeFor('gear_999', 9) : null;
+    add('three spare copies climb exactly one gear rung',
+      !!climbPlan && climbPlan.ok && climbPlan.need === 3 && climbPlan.copies === 3
+        && climbPlan.from.key === 'gear_1' && climbPlan.to.key === 'gear_2' && climbPlan.to.rung === 2
+        && !!shortPlan && shortPlan.ok === false && shortPlan.reason === 'copies'
+        && !!cappedPlan && cappedPlan.ok === false && cappedPlan.reason === 'top'
+        && missingPlan === null,
+      `#${climbPlan && climbPlan.from && climbPlan.from.rung} → #${climbPlan && climbPlan.to && climbPlan.to.rung} for ${climbPlan && climbPlan.need} · short ${shortPlan && shortPlan.reason} · top ${cappedPlan && cappedPlan.reason}`);
+
+    /* The helper is only half the loop: Actions.upgradeGear has to spend the
+       stack and bank the next rung, or the chip on the card does nothing. */
+    const gearClimb = probeGearUpgrade();
+    add('combining spare gear spends three copies and banks the next rung',
+      gearClimb.hasAction && !!gearClimb.result && gearClimb.result.ok === true
+        && !gearClimb.after.gear_1 && gearClimb.after.gear_2 === 1,
+      gearClimb.hasAction
+        ? `gear_1 ×3 → ${Object.keys(gearClimb.after).join(', ') || 'nothing'}`
+        : 'Actions.upgradeGear is missing');
+
+    /* The card prints a position, not a name: a rung and the one above it, and
+       the top rung has to say so instead of promising a next that is not there. */
+    const rungHere = typeof progressionRungFor === 'function' ? progressionRungFor({ element: probeElement, rarityBoost: 0 }) : null;
+    const rungTop = typeof progressionRungFor === 'function' ? progressionRungFor({ element: probeElement, rarityBoost: 200 }) : null;
+    add('a sprite reads its gear rung and the rung above it',
+      !!rungHere && rungHere.rank >= 1 && !!rungHere.gear && !!rungHere.ability
+        && !!rungHere.next && rungHere.next.rank === rungHere.rank + 1 && !!rungHere.next.gear
+        && !!rungTop && rungTop.rank === abilityLadder.length && rungTop.top === true && rungTop.next === null,
+      `rung #${rungHere && rungHere.rank} ${rungHere && rungHere.gear} → #${rungHere && rungHere.next && rungHere.next.rank} · top #${rungTop && rungTop.rank}`);
 
     const bareProbe = typeof makeSprite === 'function'
       ? makeSprite({ element: probeElement, stage: 'adult', level: 40, personality: 'sunny' }) : null;
@@ -461,6 +541,84 @@ async function runSpriteDataAuditTest() {
       !!habitat && !!habitat.name && !!persona && !!persona.name && bondSkills.length >= 1,
       `${habitat ? habitat.name : 'no habitat'} · ${persona ? persona.name : 'no personality'} · ${bondSkills.length} skills at 10 bond`);
 
+    /* The care sheet used to name its own habitat while the scene paid XP on
+       a different one. The live reading has to be the same number the merge
+       and the sheet both use, so a sprite in the wrong scene reads 10%. */
+    const liveHab = typeof careHabitatLiveFor === 'function' ? careHabitatLiveFor(target) : null;
+    const sceneHab = typeof habitatFor === 'function' ? habitatFor(target) : null;
+    add('the care sheet reads the habitat the game pays for',
+      !!liveHab && !!sceneHab && liveHab.percent === sceneHab.percent
+        && liveHab.match === sceneHab.match && !!liveHab.sceneName
+        && liveHab.percent >= 10 && liveHab.percent <= 100,
+      `${liveHab ? `${liveHab.sceneName} ${liveHab.percent}% ${liveHab.match ? 'match' : 'mismatch'}` : 'no reading'} · merge ${sceneHab ? `${sceneHab.percent}%` : '?'}`);
+
+    /* The care ladder printed perks for fourteen rungs while nothing read
+       them. Every rung now pays an effect bag, and the printed "+N% XP" is
+       parsed back out of the perk text so the number and the promise cannot
+       drift into two different ladders. */
+    const rungs = Array.isArray(window.CARE_STATE_LADDER) ? window.CARE_STATE_LADDER : [];
+    const rungEffects = typeof CARE_STATE_EFFECTS !== 'undefined' && CARE_STATE_EFFECTS ? CARE_STATE_EFFECTS : {};
+    const rungDrift = rungs.filter((row) => {
+      const text = (row.perks || []).join(' ');
+      const printed = /\+(\d+)% XP/.exec(text);
+      const want = printed ? Number(printed[1]) / 100 : 0;
+      const have = Number((rungEffects[row.key] || {}).xp) || 0;
+      return Math.abs(want - have) > 0.0001;
+    });
+    add('every care rung pays the XP its perk prints', rungs.length === 14 && rungDrift.length === 0,
+      `${rungDrift.length} drifted · ${list(rungDrift.map((row) => row.key))}`);
+
+    const decayRungs = rungs.filter((row) => Number((rungEffects[row.key] || {}).decay) > 1);
+    add('neglect is the only rung that speeds need decay',
+      decayRungs.length === 1 && decayRungs[0].key === 'uncomfortable',
+      `${decayRungs.length} fast-decay rungs · ${list(decayRungs.map((row) => row.key))}`);
+
+    const cleanSprite = (pct) => ({
+      level: 1, bond: pct, needs: { hunger: pct, energy: pct, joy: pct, clean: pct },
+      hygiene: { hair: pct, teeth: pct, breath: pct },
+    });
+    const careBag = (sprite) => (typeof careEffectsFor === 'function' ? careEffectsFor(sprite) : null);
+    const sweep = [0, 25, 50, 75, 100].map((pct) => careBag(cleanSprite(pct)));
+    const sweepOk = sweep.every(Boolean)
+      && sweep.every((bag, i) => i === 0 || bag.xp >= sweep[i - 1].xp - 1e-9)
+      && sweep[0].xp === 1 && sweep[4].xp > 1.3;
+    add('care effects climb from a cold nest to a hollowbond', sweepOk,
+      sweep.map((bag) => (bag ? `${Math.round((bag.xp - 1) * 100)}%` : '—')).join(' → '));
+
+    const bare = careBag(cleanSprite(0));
+    const richCare = careBag(cleanSprite(100));
+    const allowedKeys = new Set([
+      ...(typeof EFFECT_COIN_KEYS !== 'undefined' ? EFFECT_COIN_KEYS : []),
+      ...(typeof EFFECT_MULTIPLIER_KEYS !== 'undefined' ? EFFECT_MULTIPLIER_KEYS : []),
+    ]);
+    const strayKeys = Object.keys(richCare || {}).filter((key) => !allowedKeys.has(key));
+    add('the care bag only pays keys the effect merge understands',
+      allowedKeys.size > 0 && strayKeys.length === 0 && bare.petCoins === 0 && bare.gameCoins === 0
+        && richCare.petCoins >= 2 && richCare.gameCoins >= 4,
+      `${strayKeys.length} stray · bare ${bare.petCoins}/${bare.gameCoins} · full ${richCare.petCoins}/${richCare.gameCoins}`);
+
+    /* Merged for real: two sprites on the same bond line but different care
+       scores must earn different XP, and the bond rank is held equal so only
+       the care bag can be the difference. */
+    const careXp = (needs) => {
+      const sprite = Object.assign({}, target, { bond: 100, needs: Object.assign({}, target.needs, { hunger: needs, energy: needs, joy: needs, clean: needs }) });
+      return typeof spriteEffects === 'function' ? spriteEffects(sprite).xp || 1 : 1;
+    };
+    const lowCareXp = careXp(5);
+    const highCareXp = careXp(100);
+    add('a cared-for sprite out-earns the same sprite left cold', highCareXp > lowCareXp + 0.05,
+      `${lowCareXp.toFixed(2)}× → ${highCareXp.toFixed(2)}× XP at equal bond`);
+
+    const gainAt = (bond) => (typeof careEffectsFor === 'function' ? careEffectsFor({ level: 1, bond, needs: { hunger: 100, energy: 100, joy: 100, clean: 100 } }) : null);
+    const novice = gainAt(0);
+    const veteran = gainAt(100);
+    const skillCounts = [0, 25, 50, 75, 100].map((bond) => (typeof careCompanionSkillsFor === 'function' ? careCompanionSkillsFor(bond).length : -1));
+    add('companion skills pay coins only once they are unlocked',
+      !!novice && !!veteran && novice.gameCoins === 0 && novice.petCoins === 0
+        && veteran.gameCoins >= 4 && veteran.petCoins >= 2
+        && skillCounts.every((count, i) => i === 0 || count >= skillCounts[i - 1]) && skillCounts[4] === 9,
+      `${skillCounts.join('/')} skills · coins ${novice ? novice.gameCoins : '?'} → ${veteran ? veteran.gameCoins : '?'}`);
+
     /* Hatch system. The bands are the shipped ladder read sideways, so every
        band must name a rarity that exists and every band must actually roll a
        family row; a band with no breed is an egg that hatches nothing. */
@@ -484,13 +642,58 @@ async function runSpriteDataAuditTest() {
         && pity.every((rule) => bands.some((band) => band.key === rule.key)),
       `${pity.map((rule) => `${rule.name} ${rule.eggs}`).join(' · ')}`);
 
+    /* The codex prints "guaranteed within N eggs", so the rule has to count:
+       one short is not ready, the threshold egg is, and the count cannot go
+       negative after it. */
+    const pityBefore = typeof hatchPityProgress === 'function' ? hatchPityProgress('rare', 14) : null;
+    const pityAt = typeof hatchPityProgress === 'function' ? hatchPityProgress('rare', 15) : null;
+    const pityFresh = typeof hatchPityProgress === 'function' ? hatchPityProgress('rare', 0) : null;
+    const pityUnknown = typeof hatchPityProgress === 'function' ? hatchPityProgress('nope', 99) : null;
+    add('egg pity counts down and guarantees exactly at its threshold',
+      !!pityBefore && pityBefore.ready === false && pityBefore.remaining === 1
+        && !!pityAt && pityAt.ready === true && pityAt.remaining === 0 && pityAt.eggs === 15
+        && !!pityFresh && pityFresh.remaining === 15
+        && pityUnknown === null,
+      `14 eggs ${pityBefore && pityBefore.remaining} left · 15 eggs ready ${pityAt && pityAt.ready} · unknown ${pityUnknown === null ? 'none' : 'resolved'}`);
+
+    /* A rank that is only a label is dead progression data: crossing one has to
+       pay, and standing still on one must not pay again. */
+    const rankCross = typeof hatchRankPayout === 'function' ? hatchRankPayout(9, 25) : null;
+    const rankStay = typeof hatchRankPayout === 'function' ? hatchRankPayout(26, 26) : null;
+    const rankStart = typeof hatchRankPayout === 'function' ? hatchRankPayout(0, 1) : null;
+    add('each rank a level-up crosses pays once',
+      Array.isArray(rankCross) && rankCross.map((row) => row.rank.rank).join(',') === 'E,D'
+        && rankCross.every((row) => Number(row.coins) > 0)
+        && Array.isArray(rankStay) && rankStay.length === 0
+        && Array.isArray(rankStart) && rankStart.length === 1 && rankStart[0].rank.key === 'f'
+        && rankStart[0].coins === 0,
+      `${rankCross && rankCross.map((row) => `${row.rank.rank}+${row.coins}`).join(' · ')} · still ${rankStay && rankStay.length} · start ${rankStart && rankStart.length ? rankStart[0].rank.rank : '?'}`);
+
+    /* One ladder, not two: the six growth tiers name the stages they cover, in
+       stage order and without a repeat, so the codex is a reading of
+       STAGE_ORDER rather than a second set of level bands beside it. */
     const stages = table('HATCH_GROWTH_STAGES');
+    const covered = stages.flatMap((stage) => stage.stages || []);
     const stagesOk = stages.length === 6
       && stages.every((stage, i) => stage.tier === i + 1 && stage.icon && stage.unlocks.length
-        && (i === 0 ? stage.max === 0 : Number(stage.min) === Number(stages[i - 1].max) + 1))
-      && stages[stages.length - 1].max === 100;
-    add('six growth stages tile levels 0 to 100 without a gap', stagesOk,
-      `${stages.length} stages · ${stages.length ? `${stages[0].name} → ${stages[stages.length - 1].name}` : 'missing'}`);
+        && Array.isArray(stage.stages))
+      && stages[0].stages.length === 0
+      && covered.join(',') === STAGE_ORDER.join(',');
+    add('the six growth tiers cover the one stage ladder in order', stagesOk,
+      `${stages.length} tiers · ${covered.length}/${STAGE_ORDER.length} stages`);
+
+    /* A tier and a level agree: the level picks the stage, the stage picks the
+       tier, so no sprite reads as one stage on its card and another in the
+       codex. */
+    const stageTierDrift = STAGE_ORDER.filter((key) => {
+      const byStage = typeof hatchGrowthStageFor === 'function' ? hatchGrowthStageFor(STAGE_LEVEL[key], key) : null;
+      const byLevel = typeof hatchGrowthStageFor === 'function' ? hatchGrowthStageFor(STAGE_LEVEL[key]) : null;
+      return !byStage || !byStage.stages.includes(key) || !byLevel || byLevel.tier !== byStage.tier;
+    });
+    const eggTier = typeof hatchGrowthStageFor === 'function' ? hatchGrowthStageFor(0, 'egg') : null;
+    add('a stage and its level resolve the same growth tier', stageTierDrift.length === 0
+      && !!eggTier && eggTier.tier === 1,
+      `${STAGE_ORDER.length - stageTierDrift.length}/${STAGE_ORDER.length} stages · egg tier ${eggTier ? eggTier.tier : '?'}`);
 
     const paths = table('HATCH_EVOLUTION_PATHS');
     add('six evolution paths each carry traits and a final form', paths.length === 6
