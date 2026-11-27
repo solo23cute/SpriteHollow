@@ -1,11 +1,13 @@
 /* Serves the Sprite Hollow web build.
    Static files come straight from the asset binding; a navigation that misses
    falls back to index.html so a deep link wakes the app instead of 404ing, and
-   that fallback is noindex (or a 404 once SPA_FALLBACK says so) because an
+   that fallback is noindex (or a 404 once SPA_FALLBACK_404 says so) because an
    unknown path is not a page anyone should find in a search result.
 
-   The host policy below keeps the four origins from competing: one canonical
-   host, and every other host either redirects to it or tells crawlers noindex.
+   The host policy below keeps the origins from competing: one canonical host,
+   and every other host either redirects to it or tells crawlers noindex - except
+   the platform production host while the custom domain does not answer, which is
+   the only public origin a crawler can reach until the DNS swap.
 
    /api/health and /api/beacon are the only dynamic routes: a live check and a
    small client-error sink. Both are no-ops on an environment without the D1
@@ -104,25 +106,47 @@ const BOOT_CACHE_HASHED = 'public, max-age=31536000, immutable';
 const BOOT_CACHE_BARE = 'public, max-age=300, must-revalidate';
 
 /* Host policy. One origin is canonical - the production deployment named in
-   site.json - and the preview host serves the same build as a duplicate. A
-   preview page 301s to the canonical host once REDIRECT_TO_CANONICAL is on;
-   until then it answers in place with X-Robots-Tag: noindex, so the duplicate
-   never enters an index. SPA_FALLBACK chooses what an unknown HTML path gets:
-   'noindex' keeps deep links working without being indexed, '404' says the
-   truth once nothing links in. Localhost is never touched: it is not a public
-   origin, and a developer's deep link should not redirect off-machine. */
+   site.json - and every other public host is a duplicate of it: preview, the
+   apex and anything else. Each of those is answered with X-Robots-Tag: noindex,
+   because a crawler that finds them indexes the same game twice and splits its
+   ranking. Localhost is exempt - it is not a public origin.
+
+   The platform production host is the exception while the custom domain does
+   not answer: it is the only public origin serving the game, so it stays
+   indexable instead of being noindexed with nowhere else to point. CANONICAL_LIVE
+   records the moment the custom domain answers; from then on that host is a
+   duplicate like the rest, and it is the host the redirect rule waits for, so
+   nobody is redirected to a domain that does not serve the game yet. The
+   redirect rides that same switch: there is no separate "redirect now" state,
+   because redirecting duplicates to a domain that does not resolve is a
+   misconfiguration, not a setting.
+   SPA_FALLBACK_404 is the later decision for an unknown HTML path: until nothing
+   links in, the shell keeps deep links alive unindexed. */
 const CANONICAL_HOST = 'www.spritehollowsgame.com';
-const REDIRECT_TO_CANONICAL = false;
-const NOINDEX_OFF_CANONICAL = true;
-const SPA_FALLBACK = 'noindex';
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1', '0.0.0.0']);
+/* Sites' production host for this site until the custom domain is live; a
+   re-created site gets a new one (sites_list shows it). */
+const PLATFORM_PRODUCTION_HOST = 'site-b27f08f2cd0f4ae483a884cc28a79d74.freebuff.page';
+const CANONICAL_LIVE = false;
+const SPA_FALLBACK_404 = false;
+
+/* The whole 127.0.0.0/8 block, the IPv6 loopback (bracketed in a URL, bare in a
+   Host header), anything under .localhost, and the wildcard address a local dev
+   server prints as its URL. */
+const LOOPBACK_HOSTS = new Set(['localhost', '0.0.0.0', '[::1]', '::1']);
 
 function isLoopback(host) {
-  return LOOPBACK_HOSTS.has(host) || host.endsWith('.localhost');
+  return LOOPBACK_HOSTS.has(host) || host.endsWith('.localhost') || host.startsWith('127.');
 }
 
-function offCanonical(host) {
-  return !isLoopback(host) && host !== CANONICAL_HOST;
+/* 'canonical', a developer's own machine, and - while the custom domain is dead -
+   'production' are indexable. 'production' is the platform host that serves the
+   game before the domain answers: indexable so the game is findable at all, but
+   it waits for CANONICAL_LIVE before it counts as a duplicate and redirects. */
+function hostRole(host) {
+  if (isLoopback(host)) return 'local';
+  if (host === CANONICAL_HOST) return 'canonical';
+  if (host === PLATFORM_PRODUCTION_HOST) return CANONICAL_LIVE ? 'duplicate' : 'production';
+  return 'duplicate';
 }
 
 function canonicalRedirect(url) {
@@ -189,6 +213,9 @@ function finished(response, url, robots = '', status = 0) {
      reads, and it would bury the answer for the page that matters. */
   if (robots && (headers.get('content-type') || '').includes('text/html')) {
     headers.set('x-robots-tag', robots);
+    /* A header canonical survives a build whose own <link rel=canonical> names
+       the wrong host, which is exactly how a duplicate gets indexed. */
+    headers.set('link', `<https://${CANONICAL_HOST}/>; rel="canonical"`);
   }
   return new Response(response.body, {
     status: status || response.status,
@@ -201,21 +228,56 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const host = url.hostname.toLowerCase();
-    const robots = NOINDEX_OFF_CANONICAL && offCanonical(host) ? 'noindex' : '';
+    /* Only a duplicate is noindexed: the canonical host, a developer's machine
+       and the platform production host (while the custom domain is dead) are
+       indexable. This does not depend on the redirect switch. */
+    const role = hostRole(host);
+    const duplicate = role === 'duplicate';
+    const robots = duplicate ? 'noindex' : '';
     /* Pages only, and reads only: a deep link from another origin lands on the
-       canonical one, while /api/ and an asset keep answering where they are
-       asked so a health probe or a cached script is not handed a 301. */
+       canonical one, while /api and an asset keep answering where they are
+       asked so a health probe or a cached script is not handed a 301. The
+       Accept gate is what tells a page from those: script and image requests
+       ask for a wildcard or their own type, never text/html. */
     const wantsHtml = (request.headers.get('accept') || '').includes('text/html');
-    if (REDIRECT_TO_CANONICAL && offCanonical(host) && wantsHtml
-        && !url.pathname.startsWith('/api/')
+    if (CANONICAL_LIVE && duplicate && wantsHtml
+        && !/^\/api(?:\/|$)/.test(url.pathname)
         && (request.method === 'GET' || request.method === 'HEAD')) {
       return canonicalRedirect(url);
+    }
+    /* One permanent address per page: the hosting layer serves the extensionless
+       path and answers the `.html` form with a temporary redirect, which leaves
+       a crawler re-checking the file name. `atlas` is the URL the sitemap,
+       canonical and share tags name, so the old form gets a permanent redirect
+       instead. index.html is left alone: it is the shell the service worker
+       fetches, and it is already canonical at `/`. */
+    const filePage = url.pathname.match(/^\/([^/]+)\.html$/);
+    if (filePage && filePage[1] !== 'index' && (request.method === 'GET' || request.method === 'HEAD')) {
+      const permanent = new URL('/' + filePage[1], url);
+      permanent.search = url.search;
+      return new Response(null, {
+        status: 308,
+        headers: { location: permanent.toString(), 'cache-control': 'public, max-age=3600' },
+      });
     }
     if (url.pathname === '/api/health') return health(env);
     if (url.pathname === '/api/version') {
       const build = await env.ASSETS.fetch(new URL('/build.json', url));
       if (!build.ok) return json({ ok: false, error: 'no-build-info' }, 503);
-      return json(await build.json());
+      /* What this deployment enforces, not only which bytes it serves: after the
+         swap this one request says whether the host that answered is indexable
+         and which switches are on, without reading a page or its headers. */
+      return json({
+        ...(await build.json()),
+        policy: {
+          host,
+          role,
+          robots: robots || 'index',
+          canonicalHost: CANONICAL_HOST,
+          canonicalLive: CANONICAL_LIVE,
+          spaFallback404: SPA_FALLBACK_404,
+        },
+      });
     }
     if (url.pathname === PACKED_BOOT) {
       const packed = await packedBoot(request, env, url);
@@ -227,14 +289,17 @@ export default {
     }
 
     const response = await env.ASSETS.fetch(request);
-    if (response.status !== 404) return finished(response, url, robots);
-    if (request.method !== 'GET' && request.method !== 'HEAD') return finished(response, url, robots);
-    if (!wantsHtml) return finished(response, url, robots);
+    /* Only a document read that missed falls back: a 404 for a script, an image
+       or a POST is the truth and is passed through untouched. */
+    const mayFallBack = response.status === 404
+      && (request.method === 'GET' || request.method === 'HEAD')
+      && wantsHtml;
+    if (!mayFallBack) return finished(response, url, robots);
     const index = new URL('/index.html', url);
     const shell = await env.ASSETS.fetch(new Request(index, request));
     /* The shell keeps a deep link alive, but the status and the header say
-       plainly that this path is not a page: a 404 once SPA_FALLBACK asks for
-       one, and noindex either way. */
-    return finished(shell, index, 'noindex', SPA_FALLBACK === '404' ? 404 : 0);
+       plainly that this path is not a page: a 404 once SPA_FALLBACK_404 asks
+       for one, and noindex either way. */
+    return finished(shell, index, 'noindex', SPA_FALLBACK_404 ? 404 : 0);
   },
 };

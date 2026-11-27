@@ -81,6 +81,10 @@ def main():
         'max-age=300' in worker and 'must-revalidate' in worker,
         'BOOT_CACHE_BARE')
 
+    # The shell / route-chunk cache contract is graded from responses by
+    # tests/worker-host-policy.test.js ('the document shell revalidates', 'a
+    # build-hashed route chunk is immutable'), not by matching this text.
+
     add('the hosting build still ships only the packed copy',
         'GzipFile' in build and 'os.remove(source)' in build and "'core.min.js'" in build,
         'pack_boot()')
