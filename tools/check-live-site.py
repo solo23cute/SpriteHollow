@@ -13,11 +13,23 @@ build, so a deploy is graded by what it actually serves.
 A host that is not the canonical host has to say so: search engines must not
 index a preview or a platform hostname that duplicates the canonical page, so
 the run expects `X-Robots-Tag: noindex` (or a robots meta tag) there and expects
-it to be absent from the canonical host. A host that redirects is not graded;
-the run reports the destination and asks for that host instead.
+it to be absent from the canonical host. A sitemap URL is held to the same rule
+as a root route: one that redirects is not the address the sitemap advertises
+and fails, with the destination named. The exception is the pre-live state in
+`site.json`: while `live` is false the platform production host in
+`preLiveOrigin` is the only reachable home, so indexing it is the intended
+policy, not drift, and the audit expects it to be indexable. A route that redirects is not graded -
+following it would report a moved host as healthy - so the run names the
+destination and asks for that host instead.
 
-Exit code is the number of failed checks (0 means the host matches the build),
-so a CI step fails on any drift without hiding how many things drifted.
+A sitemap URL is graded as a promise: the page it names has to declare that
+exact URL as its canonical. Comparing only the origin let an atlas page whose
+canonical pointed at the home page pass, which is the drift this exists for.
+
+Exit code is 1 when anything drifted and 0 when the host matches the build; the
+summary prints how many checks failed. Kept to 0/1 because 2 is what argparse
+already returns for a bad command line, and a "2 failures" exit would read as a
+usage error to any wrapper.
 """
 
 import argparse
@@ -31,10 +43,16 @@ import urllib.request
 from html.parser import HTMLParser
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import site_crawl  # noqa: E402 - the one reader of site.json's origin switch
 DEFAULT_BUILD = ROOT / 'sites' / 'site-publish'
-USER_AGENT = 'SpriteHollow-live-check/1 (+https://www.spritehollowsgame.com/)'
+USER_AGENT = 'SpriteHollow-live-check/1'
 HTML_TYPES = {'text/html', 'application/xhtml+xml'}
-TEXT_TYPES = {'text/plain'}
+
+
+# Sitemap pages graded beyond the home page; two today, and a cap keeps a
+# growing sitemap from turning this audit into a crawl.
+MAX_URLS = 6
 
 
 class DocumentHead(HTMLParser):
@@ -43,9 +61,11 @@ class DocumentHead(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.canonical = ''
+        self.title = ''
         self.meta = {}
         self.json_ld = []
         self._script = None
+        self._title = False
         self._chunks = []
 
     def handle_starttag(self, tag, attrs):
@@ -56,6 +76,8 @@ class DocumentHead(HTMLParser):
             key = (values.get('property') or values.get('name') or '').strip().lower()
             if key:
                 self.meta[key] = values.get('content', '').strip()
+        elif tag == 'title':
+            self._title = True
         elif tag == 'script' and values.get('type', '').strip().lower() == 'application/ld+json':
             self._script = values.get('type', '').strip().lower()
             self._chunks = []
@@ -63,8 +85,12 @@ class DocumentHead(HTMLParser):
     def handle_data(self, data):
         if self._script:
             self._chunks.append(data)
+        elif self._title:
+            self.title += data
 
     def handle_endtag(self, tag):
+        if tag == 'title':
+            self._title = False
         if tag == 'script' and self._script:
             self.json_ld.append(''.join(self._chunks).strip())
             self._script = None
@@ -125,7 +151,7 @@ def location_of(headers):
 
 def noindexed(headers, head):
     tag = (headers.get('x-robots-tag') or '').lower() if headers else ''
-    meta = (head.meta.get('robots') or '').lower()
+    meta = (head.meta.get('robots') or '').lower() if head else ''
     return 'noindex' in tag or 'noindex' in meta
 
 
@@ -134,8 +160,99 @@ def origin_of(url):
     return f'{parts.scheme}://{parts.netloc}'
 
 
+def same_url(left, right):
+    """Whole-URL equality, tolerating only host case and a trailing slash."""
+    def parts(url):
+        split = urllib.parse.urlsplit((url or '').strip())
+        path = split.path or '/'
+        if path != '/':
+            path = path.rstrip('/')
+        return split.scheme.lower(), split.netloc.lower(), path, split.query, split.fragment
+
+    return bool(left) and bool(right) and parts(left) == parts(right)
+
+
+def image_size(body):
+    """(width, height) of a PNG or JPEG, or None when the bytes say nothing."""
+    if not isinstance(body, bytes) or len(body) < 24:
+        return None
+    if body[:8] == b'\x89PNG\r\n\x1a\n':
+        return int.from_bytes(body[16:20], 'big'), int.from_bytes(body[20:24], 'big')
+    if body[:2] == b'\xff\xd8':
+        index = 2
+        while index + 9 < len(body):
+            if body[index] != 0xFF:
+                index += 1
+                continue
+            marker = body[index + 1]
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                height = int.from_bytes(body[index + 5:index + 7], 'big')
+                width = int.from_bytes(body[index + 7:index + 9], 'big')
+                return width, height
+            index += 2 + max(int.from_bytes(body[index + 2:index + 4], 'big'), 2)
+    return None
+
+
 def sitemap_locs(body):
     return [match.strip() for match in re.findall(r'<loc>\s*(.*?)\s*</loc>', body, re.S)]
+
+
+def served_policy(target, timeout):
+    """What the deploy says about its own host, or {} when it cannot answer.
+
+    /api/version reports the role and robots decision the worker actually
+    applied, so the audit grades the host against the policy it enforces rather
+    than against a second copy of the host rules kept here. That is what lets
+    the platform production host be indexable while the canonical domain does
+    not answer, without this tool needing a special case for it.
+    """
+    code, _, body, _ = get(urllib.parse.urljoin(target, '/api/version'), timeout)
+    if code != 200 or not isinstance(body, bytes):
+        return {}
+    try:
+        return (json.loads(body.decode('utf-8', 'replace')).get('policy') or {})
+    except ValueError:
+        return {}
+
+
+def build_state():
+    """The build's pre-live origin and whether the canonical domain answers.
+
+    Read through `site_crawl`, the same reader the build uses: a second parser
+    here could disagree with the tree it is grading.
+    """
+    try:
+        return site_crawl.live_state(str(ROOT))
+    except (OSError, ValueError):
+        return '', False
+
+
+def host_name(url):
+    """The host a URL names, lowercased, without scheme, port or path."""
+    return (urllib.parse.urlsplit(url or '').hostname or '').lower()
+
+
+def host_should_noindex(policy, canonical_origin, graded_origin, prelive_origin, domain_live):
+    """Whether the graded host's pages should carry noindex.
+
+    The deploy's own answer wins. The fallback below covers only a host that
+    cannot report its policy, and it judges just that: a pre-live platform host
+    is the home a crawler is meant to reach, so it stays indexable; any other
+    non-canonical host is a duplicate and is noindexed. It does not second-guess
+    a stale worker that still reports `index` after the domain goes live - the
+    `indexable duplicate waits` check below grades that case instead.
+    Hosts are compared by name, so an http probe or a differently-cased host of
+    the pre-live origin is still recognised as that host rather than as a
+    duplicate.
+    """
+    reported = (policy or {}).get('robots')
+    if reported in ('index', 'noindex'):
+        return reported == 'noindex'
+    prelive_host = host_name(prelive_origin)
+    if prelive_host and host_name(graded_origin) == prelive_host and domain_live is not True:
+        return False
+    canonical_host = host_name(canonical_origin)
+    return bool(canonical_host and host_name(graded_origin) != canonical_host)
 
 
 def main(argv=None):
@@ -188,49 +305,58 @@ def main(argv=None):
         if isinstance(body[route], bytes):
             body[route] = body[route].decode('utf-8', 'replace')
 
-    for route, want, kinds, label in (
-        ('/', 200, HTML_TYPES, 'html'),
-        ('/robots.txt', 200, TEXT_TYPES, 'text/plain'),
-        ('/sitemap.xml', 200, {'application/xml', 'text/xml'}, 'xml'),
+    # Status and MIME are two different failures (a 404 page, or an HTML file
+    # served as octet-stream), so each route is graded on both.
+    redirects = []
+    for route, kinds, label in (
+        ('/', HTML_TYPES, 'html'),
+        ('/robots.txt', {'text/plain'}, 'text/plain'),
+        ('/sitemap.xml', {'application/xml', 'text/xml'}, 'xml'),
     ):
         code = status[route]
         kind = content_type(headers[route])
         if code is None:
             check(f'{route} answers', False, f'request failed: {body[route]}')
             continue
-        if code in (301, 302, 307, 308):
-            check(f'{route} is served directly', False,
-                  f'{code} to {location_of(headers[route]) or "?"} - grade that host instead')
+        # The URL that answered is the one graded. urllib follows redirects, so a
+        # moved host would otherwise be graded at its destination and pass.
+        requested = urllib.parse.urljoin(target, route)
+        if final[route] != requested:
+            destination = final[route] or location_of(headers[route]) or '?'
+            check(f'{route} is served directly', False, f'{code} redirected to {destination}')
+            redirects.append(f'{route} -> {destination}')
             continue
-        check(f'{route} returns 200 {label}', code == 200,
-              f'{code} {kind or "no content-type"}')
+        check(f'{route} returns 200', code == 200, f'{code} {kind or "no content-type"}')
         check(f'{route} is served as {label}', kind in kinds, kind or 'no content-type')
 
-    page = body.get('/') if isinstance(body.get('/'), str) else ''
+    # Once a route has redirected, the page under the graded origin has not been
+    # seen at all: grading the destination's content here would report a moved
+    # host as healthy. Stop and name the host to grade instead.
+    if redirects:
+        print('\nnot graded: ' + '; '.join(redirects) + ' - grade the destination host instead')
+        return 1
+
+    # Only a 200 that is really HTML is parsed: an error page's text would turn
+    # every served-page check into a confusing "no rel=canonical".
+    healthy = status.get('/') == 200 and content_type(headers.get('/')) in HTML_TYPES
+    page = body.get('/') if healthy else ''
     served = read_head(page)
-    check('the served page carries the build canonical', bool(canonical) and served.canonical == canonical,
-          served.canonical or 'no rel=canonical')
+
+    # The build names itself inside the page, so a stale origin is visible from
+    # the response alone - no /api/version, no header dump.
+    staged_stamp = ''
+    try:
+        staged = json.loads((pathlib.Path(args.build) / 'build.json').read_text(encoding='utf-8'))
+        staged_stamp = str(staged.get('stamp') or '')
+    except (OSError, ValueError):
+        staged_stamp = ''
+    served_stamp = served.meta.get('build', '')
+    check('the served page names the build this tree stages',
+          bool(served_stamp) and (not staged_stamp or served_stamp == staged_stamp),
+          '%s - staged %s' % (served_stamp or 'no build meta', staged_stamp or 'unknown'))
     served_ld, served_types = json_ld_type(served.json_ld, 'VideoGame') if served.json_ld else (False, [])
     check('the served page carries a VideoGame JSON-LD block', served_ld,
           ', '.join(served_types) or 'no @type found')
-
-    # The crawler fetches the declared URL exactly, so grade that URL, not a
-    # remade one. A deploy that forgot the asset under its own origin is a
-    # separate failure, so grade both when the hosts differ.
-    declared = urllib.parse.urljoin(target, og_image) if og_image else ''
-    if declared:
-        code, og_headers, og_body, _ = get(declared, args.timeout)
-        check('the declared og:image returns 200',
-              code == 200 and content_type(og_headers).startswith('image/'),
-              f'{code} {content_type(og_headers) or "no content-type"} {declared}')
-        own = origin_of(target) + urllib.parse.urlsplit(declared).path
-        if origin_of(declared) != origin_of(target):
-            code, own_headers, _, _ = get(own, args.timeout)
-            check('the graded host serves the og:image itself',
-                  code == 200 and content_type(own_headers).startswith('image/'),
-                  f'{code} {content_type(own_headers) or "no content-type"} {own}')
-    else:
-        check('the declared og:image returns 200', False, 'the served page has no og:image')
 
     served_robots = body.get('/robots.txt') if isinstance(body.get('/robots.txt'), str) else ''
     served_sitemap = body.get('/sitemap.xml') if isinstance(body.get('/sitemap.xml'), str) else ''
@@ -248,19 +374,115 @@ def main(argv=None):
 
     canonical_origin = origin_of(canonical) if canonical else ''
     graded_origin = origin_of(target)
-    if canonical_origin and graded_origin != canonical_origin:
-        check('this non-canonical host tells crawlers noindex',
-              noindexed(headers.get('/'), served),
-          'no X-Robots-Tag: noindex and no robots meta tag')
-    elif canonical_origin:
-        check('the canonical host is indexable', not noindexed(headers.get('/'), served),
-              'the canonical page is marked noindex')
+    policy = served_policy(target, args.timeout)
+    reported = policy.get('robots')
+    prelive_origin, domain_live = build_state()
+    expect_noindex = host_should_noindex(policy, canonical_origin, graded_origin, prelive_origin, domain_live)
+    verdict = 'policy says %s' % reported if reported else 'no policy; graded from site.json'
+    check('the graded host is %s, as its own policy reports' % ('noindexed' if expect_noindex else 'indexable'),
+          noindexed(headers.get('/'), served) == expect_noindex,
+          (headers.get('/').get('x-robots-tag') or served.meta.get('robots') or 'no robots header')
+          + ' · ' + verdict)
+    # An indexable duplicate is only acceptable while the canonical host does
+    # not answer; once it does, two homes compete and the policy must say noindex.
+    if reported == 'index' and graded_origin != canonical_origin:
+        check('an indexable duplicate waits for the canonical domain',
+              policy.get('canonicalLive') is False,
+              'indexable with canonicalLive=%s' % policy.get('canonicalLive'))
+
+    # A single-page shell answers every unknown path with 200, which turns one
+    # typo into an indexable duplicate of the game. Nothing in this audit ever
+    # asked for a path that does not exist, so a soft 404 would have shipped
+    # unseen. Accept only a real 404, or a 200 the host has told crawlers to
+    # ignore - the shell serving deep links unindexed is the deliberate state.
+    unknown = urllib.parse.urljoin(target, '/sprite-hollow-no-such-page-%d' % 404)
+    code, unknown_headers, unknown_body, destination = get(unknown, args.timeout)
+    unknown_head = read_head(unknown_body.decode('utf-8', 'replace')) if (
+        code == 200 and isinstance(unknown_body, bytes)) else None
+    soft = code == 200 and not noindexed(unknown_headers, unknown_head)
+    check('an unknown path is not an indexable page', not soft,
+          '%s %s%s' % (code, content_type(unknown_headers) or 'no content-type',
+                       ' · 200 with no noindex' if soft else
+                       ' · ' + (destination or unknown)))
+
+    # A sitemap is a promise about every URL in it, and only the home page was
+    # ever fetched: a page the sitemap advertises but the build dropped (the
+    # atlas, twice) passed this audit. Grade the rest of them in place, at the
+    # host being graded - the sitemap names the canonical origin, which is a
+    # different and possibly dead host before the domain swap.
+    # One loop grades the graded page and its siblings, so the canonical
+    # comparison is the same check on both paths instead of a second, subtly
+    # different one. The graded page's body is already in hand and costs no
+    # request, so it does not count against MAX_URLS.
+    graded_path = urllib.parse.urlsplit(target).path or '/'
+    # The graded page's response is already in hand. Seeding it here means the
+    # loop below is the only place a sitemap URL is inspected: no branch marks
+    # the home page out for a second, slightly different canonical comparison.
+    already = {graded_path: (status.get('/'), headers.get('/'), served)} if healthy else {}
+    fetched = 0
+    for loc in locs:
+        split = urllib.parse.urlsplit(loc)
+        path = split.path or '/'
+        label = path.rstrip('/') or '/'
+        page_head = None
+        if path in already:
+            # Its status, MIME and directness were graded by the route pass
+            # above; only the page-level checks remain, and they run below.
+            page_headers, page_head = already[path][1], already[path][2]
+        else:
+            if fetched >= MAX_URLS:
+                continue
+            fetched += 1
+            asked = urllib.parse.urljoin(target, path) + (f'?{split.query}' if split.query else '')
+            code, page_headers, page_body, destination = get(asked, args.timeout)
+            # A listed URL that redirects is not the address the sitemap
+            # advertises, so it fails the way a root route does: name where it
+            # went and do not let the followed content pass for the advertised
+            # URL.
+            if destination != asked:
+                check('%s is served directly' % label, False,
+                      '%s redirected to %s' % (code, destination or location_of(page_headers) or '?'))
+                continue
+            kind = content_type(page_headers)
+            is_html = code == 200 and kind in HTML_TYPES
+            check('%s answers as a page' % label, is_html,
+                  '%s %s' % (code, kind or 'no content-type'))
+            if is_html:
+                page_head = read_head(page_body.decode('utf-8', 'replace'))
+        if page_head is None:
+            continue
+        check('%s names its own address' % label,
+              same_url(page_head.canonical, loc),
+              '%s · sitemap %s' % (page_head.canonical or 'no rel=canonical', loc))
+        title = page_head.title.strip()
+        check('%s declares a title' % label, bool(title), title or 'no title')
+        # A card the page advertises but the host cannot serve is a blank
+        # preview in every chat client. Only the home page's card was ever
+        # fetched, which is how the atlas shipped pointing at a 404.
+        card = page_head.meta.get('og:image', '')
+        check('%s declares an og:image' % label, bool(card), card or 'no og:image')
+        if card:
+            card_url = urllib.parse.urljoin(target, card)
+            card_code, card_headers, card_body, _ = get(card_url, args.timeout)
+            kind = content_type(card_headers)
+            size = image_size(card_body)
+            want = (page_head.meta.get('og:image:width', ''), page_head.meta.get('og:image:height', ''))
+            agrees = not (want[0] and want[1]) or (
+                bool(size) and str(size[0]) == want[0] and str(size[1]) == want[1])
+            check('%s share card returns an image' % label,
+                  card_code == 200 and kind.startswith('image/') and agrees,
+                  '%s %s %s' % (card_code, kind or 'no content-type',
+                                '%dx%d' % size if size else 'size unknown'))
+        check('%s matches the host policy' % label,
+              noindexed(page_headers, page_head) == expect_noindex,
+              ('noindex' if noindexed(page_headers, page_head) else 'indexable')
+              + ' · policy expects %s' % ('noindex' if expect_noindex else 'index'))
 
     failures = [name for name, ok, _ in checks if not ok]
     print(f'\n{len(checks) - len(failures)} of {len(checks)} checks passed · {graded_origin}')
     if failures:
         print('failed: ' + '; '.join(failures))
-    return min(len(failures), 125)
+    return 1 if failures else 0
 
 
 if __name__ == '__main__':

@@ -4,9 +4,9 @@
 `site.json` holds the origin the game is actually served from, and it is the
 only place that origin is written down. `index.html` has to carry it seven times
 (canonical, og:url, og:image, twitter:image, and the JSON-LD url, image and
-publisher), robots.txt and sitemap.xml repeat it, the worker needs the bare host
-for its redirect and noindex policy, and the live checker names it in its user
-agent. This rewrites all of those from that one file, or reports the drift.
+publisher) and the worker needs the bare host for its redirect and noindex
+policy. This rewrites all of those from that one file, or reports the drift. `robots.txt` and `sitemap.xml` are not
+carriers: the build generates both from `site.json` (see tools/site_crawl.py).
 
     python tools/site-origin.py            # check; exit 1 when a file disagrees
     python tools/site-origin.py --write    # stamp every carrier from site.json
@@ -30,11 +30,11 @@ CONFIG = ROOT / 'site.json'
 # is repaired in full rather than only where it happens to name the old host.
 CARRIERS = [
     ('index.html', r'<link rel="canonical" href="(https://[^/"]+)'),
-    ('robots.txt', r'(?m)^Sitemap: (https://[^/\s]+)/sitemap\.xml\s*$'),
-    ('sitemap.xml', r'<loc>(https://[^/<]+)'),
+    # The atlas page hard-codes absolute share URLs, because a link preview is
+    # built by a crawler that never runs the page.
+    ('src/atlas-page.js', r"const ATLAS_ORIGIN = '(https://[^']+)'"),
     # The worker needs a bare host, not a URL, for its redirect and noindex check.
     ('sites/worker.js', r"const CANONICAL_HOST = '(?:https?://)?([^'/]+)"),
-    ('tools/check-live-site.py', r'\(\+(https://[^/)]+)/\)'),
 ]
 # Prose that names the deployment; checked, but left for a human to reword.
 PROSE = ['README.md', 'store/PLAY-UPLOAD.md']
@@ -80,6 +80,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     origin = load_origin()
+    config = json.loads(CONFIG.read_text(encoding='utf-8'))
     wanted_host = urlsplit(origin).hostname
     failures = 0
 
@@ -122,6 +123,36 @@ def main(argv=None):
             failures += 1
         else:
             print(f'PASS  {name}  {wanted_host}')
+
+    # The worker holds a second home for the origin: the platform production
+    # host it treats as "serving but not canonical". A re-created site gets a new
+    # one, so a stale literal has to fail here rather than silently stop
+    # matching the deployment.
+    worker = ROOT / 'sites' / 'worker.js'
+    worker_text = worker.read_text(encoding='utf-8') if worker.is_file() else ''
+    platform = re.search(r"const PLATFORM_PRODUCTION_HOST = '([^']+)'", worker_text)
+    platform_host = platform.group(1) if platform else ''
+    switches = [re.search(r'const %s = (?:true|false);' % name, worker_text) for name in
+                ('CANONICAL_LIVE', 'SPA_FALLBACK_404')]
+    # site.json names the same platform host as the build's pre-live origin, so a
+    # re-created site cannot leave one of them pointing at the previous one.
+    pre_live = urlsplit(str(config.get('preLiveOrigin') or '')).hostname or ''
+    if pre_live and pre_live != platform_host:
+        print(f'FAIL  site.json preLiveOrigin is {pre_live}, the worker says {platform_host or "missing"}')
+        failures += 1
+
+    if not worker_text:
+        print('FAIL  sites/worker.js is missing')
+        failures += 1
+    elif not platform_host or platform_host == wanted_host or not platform_host.endswith('.freebuff.page'):
+        print(f'FAIL  worker platform host is {platform_host or "missing"}; it must be the '
+              f'.freebuff.page production host, never {wanted_host}')
+        failures += 1
+    elif not all(switches):
+        print('FAIL  worker lost CANONICAL_LIVE or SPA_FALLBACK_404')
+        failures += 1
+    else:
+        print(f'PASS  worker host policy  {platform_host}')
 
     for name in PROSE:
         path = ROOT / name

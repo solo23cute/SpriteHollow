@@ -1,0 +1,316 @@
+#!/usr/bin/env python
+"""Grade the staged hosting build as one search-facing page set.
+
+The origin lives in site.json, and four different artifacts restate it: the
+page head (canonical, og:*, twitter:*), robots.txt, sitemap.xml, and the
+worker's CANONICAL_HOST. Nothing checked them against each other before, and
+the live production deploy proved what that costs: a build stamped with the
+platform hostname shipped a canonical, sitemap and share card pointing at a
+domain this game does not serve.
+
+This reads sites/site-publish, the tree `sites/build-sites.py` stages and
+`sites/deploy.json` uploads, so a deploy cannot carry a second origin or
+advertise a page it does not ship.
+
+    python tests/run_site_build_seo_test.py
+    python tools/gate.py --only site_build_seo
+"""
+
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+from urllib.parse import unquote, urlsplit
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import site_crawl  # noqa: E402 - the page -> URL rule lives in one place
+
+PUBLISH = os.path.join(ROOT, 'sites', 'site-publish')
+CONFIG = os.path.join(ROOT, 'site.json')
+WORKER = os.path.join(ROOT, 'sites', 'worker.js')
+PAGES = ('index.html', 'atlas.html')
+CARRIERS = ('index.html', 'atlas.html', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest')
+# Vocabulary namespaces and protocol documents: they are not page homes, so a
+# build naming them is not claiming a second origin.
+REFERENCE_HOSTS = {'schema.org', 'www.w3.org', 'www.sitemaps.org'}
+
+checks = []
+
+
+def check(name, ok, detail=''):
+    checks.append((name, bool(ok), str(detail)))
+
+
+def read(rel):
+    path = rel if os.path.isabs(rel) else os.path.join(PUBLISH, rel)
+    try:
+        with open(path, encoding='utf-8') as handle:
+            return handle.read()
+    except OSError:
+        return ''
+
+
+def meta(html, key):
+    """One meta value by name/property, whatever order its attributes are in."""
+    for tag in re.findall(r'<meta\b[^>]*>', html, re.I):
+        if '"%s"' % key in tag or "'%s'" % key in tag:
+            found = re.search(r'content=["\']([^"\']*)', tag, re.I)
+            if found:
+                return found.group(1).strip()
+    return ''
+
+
+def canonical(html):
+    for tag in re.findall(r'<link\b[^>]*>', html, re.I):
+        if re.search(r'rel=["\']canonical["\']', tag, re.I):
+            found = re.search(r'href=["\']([^"\']*)', tag, re.I)
+            if found:
+                return found.group(1).strip()
+    return ''
+
+
+def urls_in(text):
+    return re.findall(r'https?://([a-z0-9.-]+)', text, re.I)
+
+
+def main():
+    try:
+        with open(CONFIG, encoding='utf-8') as handle:
+            config = json.load(handle)
+    except (OSError, ValueError) as error:
+        print('FAIL could not read site.json — %s' % error)
+        return 1
+    canonical_origin = str(config.get('canonicalOrigin') or '').strip().rstrip('/')
+    # Until the canonical domain answers, the build names the platform host that
+    # does: a crawler sent to an NXDOMAIN canonical loses the page even when it
+    # is indexable, and a share card fetched there is a blank card.
+    origin = canonical_origin if config.get('live') is True else \
+        str(config.get('preLiveOrigin') or '').strip().rstrip('/') or canonical_origin
+    parts = urlsplit(origin)
+    check('site.json names one https origin',
+          parts.scheme == 'https' and bool(parts.hostname) and not parts.path, origin)
+    host = parts.hostname or ''
+    home = origin + '/'
+    index = read('index.html')
+    sitemap = read('sitemap.xml')
+    robots = read('robots.txt')
+
+    if not index:
+        check('the hosting build is staged', False, 'sites/site-publish has no index.html; run sites/build-sites.py')
+        return report()
+
+    check('the build index carries the origin this build serves', canonical(index) == home,
+          canonical(index) or 'no rel=canonical')
+
+    # `/atlas.html` must not be a page that leaves its own address to the shell's
+    # canonical: a second URL for the same content is how duplicates start.
+    self_links = []
+    for name in sorted(item for item in os.listdir(PUBLISH) if item.endswith('.html')):
+        expected = site_crawl.page_loc(origin, name)
+        if canonical(read(name)) != expected:
+            self_links.append('%s -> %s' % (name, canonical(read(name)) or 'none'))
+    check('every shipped page declares its own canonical', not self_links,
+          ', '.join(self_links) or 'index.html, atlas.html')
+
+    # The loop above compares the build against the same mapping that generated
+    # its sitemap, so it proves coverage, not correctness: a wrong rule would
+    # agree with itself in both places. Pin one URL by hand.
+    atlas_canonical = canonical(read('atlas.html'))
+    check('the atlas page is published at its extensionless address',
+          atlas_canonical == origin + '/atlas', atlas_canonical or 'no rel=canonical')
+
+    # The card tags state a size, and the file has to be that size: a replacement
+    # image would otherwise be described wrongly to every client that uses them.
+    card_path = os.path.join(PUBLISH, 'assets', 'brand', 'atlas-card-1200x630.png')
+    dims = None
+    if os.path.isfile(card_path):
+        with open(card_path, 'rb') as handle:
+            header = handle.read(24)
+        if header.startswith(b'\x89PNG\r\n\x1a\n'):
+            dims = (int.from_bytes(header[16:20], 'big'), int.from_bytes(header[20:24], 'big'))
+    atlas_html = read('atlas.html')
+    declared_w = re.search(r'property="og:image:width" content="(\d+)"', atlas_html)
+    declared_h = re.search(r'property="og:image:height" content="(\d+)"', atlas_html)
+    check('the atlas share card is 1200 by 630 and its tags agree',
+          dims == (1200, 630)
+          and '/assets/brand/atlas-card-1200x630.png' in atlas_html
+          and bool(declared_w) and bool(declared_h)
+          and (declared_w.group(1), declared_h.group(1)) == ('1200', '630'),
+          ('%dx%d' % dims if dims else 'no card')
+          + ' · tags %sx%s' % (declared_w.group(1) if declared_w else '?',
+                               declared_h.group(1) if declared_h else '?'))
+
+    # A release bumps APP_VERSION in src and rebuilds the APK; the hosting build
+    # reads the same constant, so a tree staged before the bump would publish the
+    # old version number with the new code.
+    source_version = re.search(r"APP_VERSION\s*=\s*'([^']+)'",
+                               read(os.path.join(ROOT, 'src', 'util.js')))
+    try:
+        with open(os.path.join(PUBLISH, 'build.json'), encoding='utf-8') as handle:
+            staged_version = str(json.load(handle).get('version') or '')
+    except (OSError, ValueError):
+        staged_version = ''
+    check('the staged build is the version src is at',
+          bool(source_version) and source_version.group(1) == staged_version,
+          '%s - staged %s' % (source_version.group(1) if source_version else 'no APP_VERSION',
+                              staged_version or 'none'))
+
+    declared = meta(index, 'og:image')
+    declared_url = urlsplit(declared)
+    shipped = unquote(declared_url.path.lstrip('/')) if declared else ''
+    check('the declared share card is an absolute canonical URL',
+          bool(declared) and declared.startswith(home) and not declared_url.query,
+          declared or 'no og:image')
+    check('the declared share card ships with the build',
+          bool(shipped) and os.path.isfile(os.path.join(PUBLISH, shipped)),
+          shipped or 'no path')
+
+    strangers = sorted({found.lower() for name in CARRIERS for found in urls_in(read(name))}
+                       - {host} - REFERENCE_HOSTS)
+    check('the build names no host but the one it serves', not strangers,
+          ', '.join(strangers) or host)
+
+    # The worker redirects to the real canonical domain, not to whichever origin
+    # this pre-live build names, and its switch has to agree with site.json or a
+    # deploy would swap one without the other.
+    # While the canonical domain does not answer, no shipped carrier may name
+    # it: a crawler that reads a canonical it cannot reach consolidates the one
+    # reachable page away, and a share card fetched there comes back blank.
+    if config.get('live') is not True:
+        dead = urlsplit(canonical_origin).hostname or ''
+        leftover = [name for name in CARRIERS if dead and dead in read(name)]
+        check('a pre-live build never names the unresolved domain', not leftover,
+              ', '.join(leftover) or 'no carrier names ' + dead)
+
+    worker = read(WORKER)
+    worker_host = re.search(r"const CANONICAL_HOST = '([^']+)'", worker)
+    canonical_host = urlsplit(canonical_origin).hostname or ''
+    check('the worker redirects to the site.json canonical host',
+          bool(worker_host) and worker_host.group(1) == canonical_host,
+          '%s · worker %s' % (canonical_host, worker_host.group(1) if worker_host else 'none'))
+    worker_live = re.search(r'const CANONICAL_LIVE = (true|false);', worker)
+    check('site.json live agrees with the worker switch',
+          bool(worker_live) and (worker_live.group(1) == 'true') == (config.get('live') is True),
+          'live=%s · worker %s' % (config.get('live') is True,
+                                   worker_live.group(1) if worker_live else 'missing'))
+
+    sitemap_line = re.search(r'(?m)^Sitemap:\s*(\S+)\s*$', robots)
+    blocked = re.search(r'(?m)^Disallow:\s*/\s*$', robots)
+    check('robots.txt advertises the canonical sitemap',
+          bool(sitemap_line) and sitemap_line.group(1) == '%s/sitemap.xml' % origin and not blocked,
+          (sitemap_line.group(1) if sitemap_line else 'no Sitemap line') + (' · blocks everything' if blocked else ''))
+
+    locs = [loc.strip() for loc in re.findall(r'<loc>([^<]+)</loc>', sitemap)]
+    check('every sitemap URL is on the origin this build serves',
+          bool(locs) and all(loc.startswith(home) for loc in locs),
+          ', '.join(locs[:4]) or 'no sitemap URLs')
+
+    missing = []
+    for loc in locs:
+        path = unquote(urlsplit(loc).path.lstrip('/')) or 'index.html'
+        if path.endswith('/'):
+            path += 'index.html'
+        # `/atlas` is the public URL of the `atlas.html` file on disk.
+        found = os.path.join(PUBLISH, path)
+        if not os.path.isfile(found) and not os.path.isfile(found + '.html'):
+            missing.append(path)
+    check('every sitemap URL is shipped by the build', not missing,
+          ', '.join(missing) or '%d URLs' % len(locs))
+
+    # Every page the build ships, at any depth: a nested page the sitemap drops
+    # is exactly as invisible as a top-level one, and the check that exists to
+    # notice it has to walk the tree the generator walks.
+    # The walk is its own, so a directory the generator forgets still shows up
+    # here; only the page policy is shared, because two lists of page trees that
+    # disagree is how the atlas went missing twice.
+    pages = []
+    for dirpath, _, names in os.walk(PUBLISH):
+        for item in names:
+            rel = os.path.relpath(os.path.join(dirpath, item), PUBLISH).replace(os.sep, '/')
+            if site_crawl.is_page(rel):
+                pages.append(rel)
+    pages.sort(key=lambda name: (name != 'index.html', name))
+
+    # A hand-edited robots.txt, or a sitemap left from an earlier build, is
+    # internally consistent and passes every check above. Regenerating beside
+    # the staged tree compares bytes instead of trusting either file.
+    scratch = tempfile.mkdtemp()
+    try:
+        for name in pages:
+            target = os.path.join(scratch, name)
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            shutil.copy2(os.path.join(PUBLISH, name), target)
+        site_crawl.write(scratch, origin)
+        stale = [name for name in ('robots.txt', 'sitemap.xml')
+                 if open(os.path.join(PUBLISH, name), 'rb').read()
+                 != open(os.path.join(scratch, name), 'rb').read()]
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    check('the staged crawl files match a fresh generation', not stale,
+          ', '.join(stale) or 'robots.txt, sitemap.xml')
+
+    # The home page is listed as the origin itself, not /index.html; a nested
+    # directory index is listed at its directory.
+    unlisted = [name for name in pages if site_crawl.page_loc(origin, name) not in locs]
+    check('every shipped HTML page is in the sitemap', not unlisted,
+          ', '.join(unlisted) or ', '.join(pages))
+
+    # Every local link a shipped page makes has to resolve to a file the build
+    # ships. A dead href (the atlas link before it was packaged) and a page that
+    # only exists in the repo both passed every other check here.
+    broken = []
+    for name in pages:
+        html = read(name)
+        for href in re.findall(r'href="([^"]+)"', html, re.I):
+            if href.startswith(('#', 'http://', 'https://', 'mailto:', 'data:')):
+                continue
+            raw = unquote(href.split('#')[0].split('?')[0])
+            if raw.startswith('/'):
+                target = raw.lstrip('/') or 'index.html'
+            else:
+                # A relative link resolves against the page's own directory, so
+                # a nested page is not judged by the build root's files.
+                target = os.path.normpath(os.path.join(os.path.dirname(name), raw)).replace(os.sep, '/')
+                target = 'index.html' if target == '.' else target
+            candidates = [target]
+            if not os.path.splitext(target)[1]:
+                candidates.append(target + '.html')
+            if not any(os.path.isfile(os.path.join(PUBLISH, c)) for c in candidates):
+                broken.append('%s -> %s' % (name, href))
+    check('every local link resolves to a file the build ships', not broken,
+          ', '.join(broken[:4]) or '%d pages' % len(pages))
+
+    # The upload cap is fixed and the content plan is growing. Fail while there
+    # is still room to react, rather than at the deploy that finally runs out.
+    shipped_bytes = sum(os.path.getsize(os.path.join(walked, item))
+                        for walked, _, names in os.walk(PUBLISH) for item in names)
+    headroom = 9.6 * 1024 * 1024 - shipped_bytes
+    check('the build leaves at least 1 MiB of upload headroom', headroom >= 1024 * 1024,
+          '%.2f MiB free' % (headroom / 1048576))
+
+    atlas = read('atlas.html')
+    check('the atlas page is indexable',
+          bool(atlas) and 'noindex' not in meta(atlas, 'robots'),
+          (meta(atlas, 'robots') or 'no robots meta') if atlas else 'atlas.html is not in the build')
+
+    return report()
+
+
+def report():
+    width = max(len(name) for name, _, _ in checks)
+    failures = 0
+    for name, ok, detail in checks:
+        if not ok:
+            failures += 1
+        # ASCII separator: gate splits the name off with it, and this console
+        # encodes an em dash as a replacement character.
+        print('%s %s%s' % ('PASS' if ok else 'FAIL', name.ljust(width), ('  - ' + detail) if detail else ''))
+    print('OVERALL: %s (%d checks)' % ('PASS' if not failures else 'FAIL', len(checks)))
+    return 1 if failures else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

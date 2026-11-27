@@ -67,11 +67,34 @@ HARNESS = {"run_page_test.py"}
 # everyone to ignore a red.
 REPORT_ONLY = {"large_save_perf"}
 
+# A suite whose own runner budgets more time than the gate default is not a
+# failure, it is a budget mismatch: legwear_tier rasterises every leg style,
+# palette, turn frame and size in headless Chrome and defaults to 900s, so the
+# 600s gate budget killed it mid-run and reported a bare timeout. The override
+# only ever raises the budget.
+SUITE_TIMEOUTS = {"legwear_tier": 960}
+
 # Checks that must actually run, not merely pass: a suite that quietly drops
 # one still reports PASS for the suite. Each entry names a check its suite
 # has to print, so a deleted or renamed guard shows up in the release
 # summary instead of disappearing with it.
 REQUIRED_CHECKS = {
+    "away_digest": [
+        "the game boots with an away save",
+        "the away digest opens on load",
+        "it names the sprite that lost care",
+        "it reports the care that drained",
+        "at-home care is not reported as lost",
+        "the broken care streak is reported",
+        "hotel coins accrued are reported",
+        "a ready egg is reported",
+        "the worst sprite gets the repair button",
+        "repairing feeds the worst sprite",
+        "the repair is paid for from the purse",
+        "the digest closes after a repair",
+        "a quick reload boots",
+        "a quick reload stays quiet",
+    ],
     "lumi_atlas_coverage": [
         "the painted puffle atlas ships in the repo",
         "the atlas has eight frames per row",
@@ -188,6 +211,45 @@ REQUIRED_CHECKS = {
         "the published boot URL matches the bundle it ships",
         "the published worker names the build it caches",
         "the shipped packed bundle decodes to the boot script",
+    ],
+    "live_site_policy": [
+        "the pre-live platform host stays indexable while the canonical domain is dead",
+        "the same host turns noindex once the canonical domain answers",
+        "the preview host is a duplicate before the domain answers",
+        "the canonical host itself is indexable",
+        "a host that is neither the pre-live origin nor canonical is a duplicate",
+        "an empty site.json treats every non-canonical host as a duplicate",
+        "the worker reporting index beats a site.json that says live",
+        "the worker reporting noindex beats a pre-live site.json",
+        "an unrecognised policy value falls back to site.json",
+    ],
+    "worker_host_policy": [
+        "the shipped worker still carries every switch this suite flips",
+        "a canonical page is indexable",
+        "duplicate hosts are noindexed and name the canonical",
+        "the platform production host is indexable until the domain answers",
+        "the version route reports the policy this deploy enforces",
+        "loopback hosts are never noindexed",
+        "an unknown path falls back to the shell without being indexed",
+        "a POST never falls back to the shell",
+        "a missing image stays a 404",
+        "pages carry the security headers",
+        "the document shell revalidates",
+        "a bare index request revalidates too",
+        "a build-hashed route chunk is immutable",
+        "an un-hashed route chunk is not immutable",
+        "the atlas file name redirects permanently to its page",
+        "the atlas page itself is served, not redirected",
+        "a preview page 301s to the canonical host",
+        "the 301 keeps the path and the query",
+        "a redirect never touches /api",
+        "a redirect never touches an asset read or a write",
+        "loopback keeps its deep link when redirects are on",
+        "redirects leave the production host alone until the domain is live",
+        "the production host reports noindex once the domain is live",
+        "the production host redirects once the domain is live",
+        "static 404 mode answers an unknown path with 404",
+        "static 404 mode still keeps the shell unindexed",
     ],
     "species_tastes": [
         "every Ruffle family loves a dish the kitchen actually sells",
@@ -320,6 +382,36 @@ REQUIRED_CHECKS = {
         "the early years run baby, toddler, child, juvenile and teen",
         "a trail stage-up lands on the age the level earned",
         "a trail stage-up still advances one age from a young sprite",
+    ],
+    "site_pages_seo": [
+        "every shipped page declares a title",
+        "every page has a meta description of 50 to 170 characters",
+        "page titles are unique",
+        "every page declares a language",
+        "every page has an h1",
+        "the share card is at least 1200 by 630",
+    ],
+    "site_build_seo": [
+        "site.json names one https origin",
+        "the build index carries the origin this build serves",
+        "every shipped page declares its own canonical",
+        "the atlas page is published at its extensionless address",
+        "the atlas share card is 1200 by 630 and its tags agree",
+        "the staged crawl files match a fresh generation",
+        "the staged build is the version src is at",
+        "the declared share card is an absolute canonical URL",
+        "the declared share card ships with the build",
+        "the build names no host but the one it serves",
+        "the worker redirects to the site.json canonical host",
+        "site.json live agrees with the worker switch",
+        "a pre-live build never names the unresolved domain",
+        "robots.txt advertises the canonical sitemap",
+        "every sitemap URL is on the origin this build serves",
+        "every sitemap URL is shipped by the build",
+        "every shipped HTML page is in the sitemap",
+        "every local link resolves to a file the build ships",
+        "the build leaves at least 1 MiB of upload headroom",
+        "the atlas page is indexable",
     ],
     "check_registry": [
         "every required check is still printed by its suite",
@@ -528,6 +620,94 @@ FAIL no OVERALL verdict: the run ended before its summary
         return False, "FAIL timed out after %ds" % timeout, time.time() - started
 
 
+# --changed: a path whose change can move any suite. The shell every page boots,
+# the harness, the clock and the gate itself.
+SHARED_PATHS = (
+    "index.html", "styles.css", "styles-arcade.css", "styles-hollow-home.css",
+    "manifest.webmanifest", "src/boot/", "assets/title-screen/",
+    "tools/boot-bundle", "tools/gate.py", "tools/js-parse.py",
+    "tests/run_page_test.py", "tests/game-harness.js", "tests/test-clock.js",
+)
+# Paths whose suites cannot be guessed from the filename.
+PATH_SUITES = (
+    (("sites/worker.js", "sites/deploy.json", "tools/check-live-site.py", "tools/check-deploy.py"),
+     ("worker_host_policy",)),
+    (("sites/build-sites.py", "site.json", "tools/site_crawl.py",
+      "sites/site-publish/", "tools/site-origin.py", "atlas.html"),
+     ("site_build_seo", "site_pages_seo")),
+)
+
+
+def changed_paths(base: str) -> list[str]:
+    """Working-tree changes since BASE, plus untracked files."""
+    def git(*args: str) -> list[str]:
+        proc = subprocess.run(["git", *args], cwd=str(ROOT), capture_output=True,
+                              text=True, encoding="utf-8", errors="replace")
+        return [line.strip().replace("\\", "/") for line in (proc.stdout or "").splitlines() if line.strip()]
+
+    return sorted(set(git("diff", "--name-only", base)) | set(git("ls-files", "--others", "--exclude-standard")))
+
+
+def suites_naming(path: str, runners: dict[str, Path]) -> list[str]:
+    """Suites whose test script names this file, so a src edit runs its owners."""
+    stem = Path(path).stem
+    owned = []
+    for name in runners:
+        test = TESTS / (name.replace('_', '-') + '.test.js')
+        if not test.is_file():
+            continue
+        body = test.read_text(encoding='utf-8', errors='replace')
+        if path in body or (len(stem) > 3 and stem in body):
+            owned.append(name)
+    return owned
+
+
+def select_changed(runners: list[Path], base: str) -> tuple[list[Path], str]:
+    """Narrow a run to the suites the working tree can have moved.
+
+    For the inner loop, not for a commit: every browser suite boots the whole
+    bundle, so a ``src/`` file that only one test script names is still
+    exercised everywhere. Ownership here means "the suite that is about this
+    file", which is the useful default while iterating - `python tools/gate.py`
+    without the flag is still the gate.
+
+    Conservative about what it cannot place: a change on the shared boot path,
+    or a code change no suite claims, runs everything.
+    """
+    changed = changed_paths(base)
+    if not changed:
+        return runners, "no changed files"
+    named = {suite_name(path): path for path in runners}
+    selected: set[str] = set()
+    unowned: list[str] = []
+    for path in changed:
+        if path.startswith(SHARED_PATHS):
+            return runners, "%s is on the shared boot path" % path
+        hit = False
+        for name in named:
+            stem = name.replace('_', '-')
+            if path in ("tests/run_%s_test.py" % name, "tests/%s.test.js" % stem, "tests/%s-test.html" % stem):
+                selected.add(name)
+                hit = True
+        for prefixes, suites in PATH_SUITES:
+            if path.startswith(prefixes):
+                selected.update(suite for suite in suites if suite in named)
+                hit = True
+        if path.startswith("src/") and not hit:
+            owned = suites_naming(path, named)
+            if owned:
+                selected.update(owned)
+                hit = True
+        if not hit and path.startswith(("src/", "sites/", "tools/", "tests/", "assets/", "android/")):
+            unowned.append(path)
+    if unowned:
+        return runners, "no suite claims %s" % ", ".join(unowned[:3])
+    if not selected:
+        return [], "no suite source changed"
+    return [named[name] for name in sorted(selected)], "%d changed file(s) -> %d suite(s)" % (
+        len(changed), len(selected))
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Run the Sprite Hollow test gate.")
     parser.add_argument("--list", action="store_true", help="print suite names and exit")
@@ -538,6 +718,9 @@ def main(argv: list[str]) -> int:
                         help="reruns a suite that crashed without a verdict (default 1; 0 disables)")
     parser.add_argument("--no-preflight", action="store_true", help="skip the boot bundle check")
     parser.add_argument("--report", default=".artifacts/gate/report.json", help="write a JSON report here")
+    parser.add_argument("--changed", nargs="?", const="HEAD", default=None, metavar="BASE",
+                        help="run only the suites affected by files changed since BASE (default HEAD); "
+                             "a change on the shared boot path, or one no suite claims, runs everything")
     args = parser.parse_args(argv)
     # Suite details carry emoji and the odd replacement character; Windows
     # consoles default to cp1252 and would raise mid-report.
@@ -550,6 +733,12 @@ def main(argv: list[str]) -> int:
     if args.only:
         wanted = [part.strip().lower() for part in args.only.split(",") if part.strip()]
         runners = [path for path in runners if any(word in suite_name(path).lower() for word in wanted)]
+    if args.changed:
+        runners, why = select_changed(runners, args.changed)
+        print("changed mode: " + why, flush=True)
+        if not runners:
+            print("nothing to run")
+            return 0
     if not runners:
         print("no suites matched")
         return 2
@@ -572,7 +761,8 @@ def main(argv: list[str]) -> int:
         name = suite_name(path)
         report_only = name in REPORT_ONLY
         strict = owes_verdict(path)
-        ok, output, seconds = run_suite(path, env, args.timeout, strict, report_only)
+        budget = max(args.timeout, SUITE_TIMEOUTS.get(name, 0))
+        ok, output, seconds = run_suite(path, env, budget, strict, report_only)
         # A suite that died without a verdict or a FAIL line usually hit transient
         # IO - a file another step was rewriting, a browser that never attached -
         # and a 45-minute run should not end red on one. Retry it once, and say so
@@ -582,7 +772,7 @@ def main(argv: list[str]) -> int:
                and verdict(output) is None
                and not any(line.strip().startswith("FAIL ") for line in output.splitlines())):
             retries += 1
-            retry_ok, retry_output, retry_seconds = run_suite(path, env, args.timeout, strict, report_only)
+            retry_ok, retry_output, retry_seconds = run_suite(path, env, budget, strict, report_only)
             output = output.rstrip() + "\n(retried after a crash with no verdict)\n" + retry_output
             seconds += retry_seconds
             ok = retry_ok

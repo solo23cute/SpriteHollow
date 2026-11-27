@@ -32,9 +32,11 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import site_crawl  # noqa: E402 - needs ROOT on the path first
 SRC = os.path.join(ROOT, 'sites', 'site-dist')
 DST = os.path.join(ROOT, 'sites', 'site-publish')
-ROOT_FILES = {'index.html', 'manifest.webmanifest', 'sw.js', 'icon.png', 'robots.txt', 'sitemap.xml'}
+ROOT_FILES = {'index.html', 'atlas.html', 'manifest.webmanifest', 'sw.js', 'icon.png'}
 CSS = {'styles.css', 'styles-arcade.css', 'styles-hollow-home.css'}
 SRC_KEEP_FILES = {'src/boot-detail.css', 'src/lumi-hi.js'}
 # Runtime art below assets/lumi that the hosted game loads.
@@ -106,6 +108,44 @@ def inject_host_flags():
         fh.write(html)
 
 
+def retarget_pages(served):
+    """Point every absolute URL in the shipped pages at the origin this build
+    serves. Until the canonical domain answers that is the platform host, so a
+    crawler and a link preview both follow a URL that resolves; the source files
+    keep naming the canonical origin, which site-origin.py guards."""
+    canonical = site_crawl.canonical_origin(ROOT)
+    if served == canonical:
+        return
+    for name in ('index.html', 'atlas.html'):
+        path = os.path.join(DST, name)
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding='utf-8', newline='') as fh:
+            html = fh.read()
+        updated = html.replace(canonical, served)
+        if updated != html:
+            with open(path, 'w', encoding='utf-8', newline='') as fh:
+                fh.write(updated)
+
+
+def stamp_build_meta(stamp):
+    """Name the build inside each page: a fetch then says which publish answered,
+    so a stale or half-finished deploy is visible without a header dump."""
+    for name in ('index.html', 'atlas.html'):
+        path = os.path.join(DST, name)
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding='utf-8', newline='') as fh:
+            html = fh.read()
+        if 'name="build"' in html:
+            continue
+        if '<head>' not in html:
+            sys.exit('%s has no <head> to name the build in.' % name)
+        html = html.replace('<head>', '<head>\n<meta name="build" content="%s">' % stamp, 1)
+        with open(path, 'w', encoding='utf-8', newline='') as fh:
+            fh.write(html)
+
+
 def version_shell_cache():
     """Bake a hash of the shell into sw.js and prove the shell exists.
 
@@ -170,9 +210,23 @@ def main():
             count += 1
             total += os.path.getsize(os.path.join(dp, name))
 
+    # Everything a crawler reads names the origin this build actually serves:
+    # the pages' absolute URLs first, then robots.txt and sitemap.xml, which are
+    # generated from the same origin and the pages this tree ships.
+    served = site_crawl.served_origin(ROOT)
+    retarget_pages(served)
+    # `/atlas` is served by the hosting layer from atlas.html with a text/html
+    # type. A file literally named `atlas` in the tree would win that mapping
+    # and be typed as an octet stream, so the tree keeps only the .html copy.
+    written = site_crawl.write(DST, served)
+    count += len(written)
+    total += sum(size for _, size in written)
+
     total += pack_boot()
     inject_host_flags()
     stamp = version_shell_cache()
+    # Before the manifest digest: build.json hashes every shipped byte.
+    stamp_build_meta(stamp)
 
     # What this build is, served by the worker at /api/version: the stamp the
     # service worker caches under, the boot bundle the document names, and the

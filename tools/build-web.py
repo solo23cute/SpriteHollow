@@ -15,18 +15,18 @@ import subprocess
 import sys
 from pathlib import Path
 
+
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / 'sites' / 'site-dist'
 RUNTIME = [
     'index.html',
+    'atlas.html',
     'styles.css',
     'styles-arcade.css',
     'styles-hollow-home.css',
     'manifest.webmanifest',
     'sw.js',
     'icon.png',
-    'robots.txt',
-    'sitemap.xml',
     'src',
     'assets',
     'freebuff',
@@ -56,6 +56,12 @@ def main():
     files = tracked_runtime_files()
     if not files:
         sys.exit('No tracked web files found; run this from the repository.')
+    # tools/build-atlas.py writes atlas.html from the runtime data and it is not
+    # committed with the other runtime files. The sitemap lists it, so a build
+    # that skipped it would advertise a page the origin does not ship.
+    atlas = ROOT / 'atlas.html'
+    if atlas.is_file() and 'atlas.html' not in files:
+        files.append('atlas.html')
 
     DIST.mkdir(parents=True, exist_ok=True)
     # Keep the disposable checkout's .git so a rebuild can be pushed as an
@@ -74,6 +80,11 @@ def main():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
         total += source.stat().st_size
+
+    # robots.txt and sitemap.xml are staged by sites/build-sites.py, not here.
+    # This tree is the manual GitHub Pages fallback, and that host does not do
+    # the .html -> extensionless mapping the sitemap URLs rely on; the deployable
+    # origin is the one where the worker enforces it.
 
     # The optional 512px pack is a local, gitignored build product. Pin the
     # hosted runtime to the committed kit sheets exactly as the APK does, so a

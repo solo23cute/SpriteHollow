@@ -84,6 +84,36 @@ def clock_audit():
     return realclock, offenders
 
 
+# Behaviour that turns on today's date: a suite whose assertions depend on any
+# of these flakes across midnight, a timezone and a season boundary unless the
+# runner pins the day with clock=...
+CALENDAR = re.compile(
+    r'\b(?:seasonOf|currentWeather|weatherSlot|dayKey|yesterdayKey|weekKey|monthKey'
+    r'|activeHoliday|holidayForDate|weeklyEventForDate|vaultCalendar|tierEggFeaturedPool'
+    r'|currentMonthlyEggTheme|monthlyEggPool|weekendAdmin\w*|festivalForMonth'
+    r'|currentCheckinWindow|careDayKey|observancesForDate|upcomingObservances)\s*\('
+)
+
+
+def calendar_audit():
+    """(pinned suites, suites that read the calendar without a pinned day)."""
+    pinned = 0
+    offenders = []
+    for test in sorted((ROOT / 'tests').glob('*.test.js')):
+        if not CALENDAR.search(test.read_text(encoding='utf-8', errors='replace')):
+            continue
+        name = test.stem.replace('.test', '').replace('-', '_')
+        runner = ROOT / 'tests' / f'run_{name}_test.py'
+        if not runner.is_file():
+            offenders.append(f'{test.name}: no runner to pin it')
+            continue
+        if 'clock=' not in runner.read_text(encoding='utf-8', errors='replace'):
+            offenders.append(f'{test.name}: {runner.name} does not pass clock=')
+            continue
+        pinned += 1
+    return pinned, offenders
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -118,6 +148,10 @@ def main():
                 failures.append(f'{suite}: "{name}" is not printed by {sources[0].name}')
     add(CHECK, not failures,
         '\n    '.join(failures) if failures else f'{len(checks)} suites · {total} checks')
+
+    pinned, offenders = calendar_audit()
+    add('every calendar-dependent suite pins the clock', not offenders,
+        '\n    '.join(offenders) if offenders else f'{pinned} suites on a pinned day')
 
     realclock, offenders = clock_audit()
     add(CLOCK_CHECK, not offenders,
