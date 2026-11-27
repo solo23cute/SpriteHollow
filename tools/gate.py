@@ -234,6 +234,7 @@ REQUIRED_CHECKS = {
         "gear drops never outrank the creature",
         "worn gear lifts the battle profile",
         "gear survives a save and unknown rungs are dropped",
+        "the care sheet names the first unearned rung with its countdown",
     ],
     "tier_egg_band": [
         "buying an Ultra Tier Egg hatches a species from the Ultra band",
@@ -259,6 +260,8 @@ REQUIRED_CHECKS = {
         "no shipped band is sold out",
     ],
     "puffle_comforts": [
+        "the detail card previews each care step against the next rung",
+        "every home care button names its bond step and the next rung",
         "a family that names a favourite toy always brings it",
     ],
     "market_favourites": [

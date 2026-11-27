@@ -934,6 +934,7 @@ function careNowCardHTML(s) {
     <div class="bar bond" style="margin-top:9px"><i style="width:${score}%"></i></div>
     <div class="between tiny muted" style="margin-top:5px"><span>Care score ${score}/100</span><span>${esc((state.perks || [])[0] || '')}</span></div>
     ${log.length ? `<div class="row" style="gap:5px;flex-wrap:wrap;margin-top:8px">${log.map((row) => `<span class="chip">${icons[row.key] || '💛'} ${esc(row.label || row.key)}</span>`).join('')}</div>` : ''}
+    <div class="tiny muted" data-care-bond-steps style="margin-top:8px;line-height:1.5">${esc(typeof careBondStepsLineFor === 'function' ? careBondStepsLineFor(s) : '')}</div>
     <button class="btn btn-ghost btn-block" type="button" data-care-codex style="margin-top:9px">🫶 Open care codex</button>
   </div>`;
 }
@@ -1190,7 +1191,7 @@ function openSpriteDetail(id) {
         <button class="btn" data-style>${icon('palette')} Style</button>
         <button class="btn" data-rename>${icon('dice')} Rename</button>
       </div>
-      <button class="btn btn-ghost btn-block" data-pet style="margin-top:8px">${icon('heart')} Pet ${esc(displayName(s))}</button>
+      <button class="btn btn-ghost btn-block" data-pet title="${careBondTitleHTML(s, 'pet', `Pet ${displayName(s)}`)}" style="margin-top:8px">${icon('heart')} Pet ${esc(displayName(s))}</button>
     `}
   `;
 

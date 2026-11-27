@@ -434,6 +434,116 @@ function careCompanionSkillsFor(bond = 0) {
   return CARE_COMPANION_SKILLS.filter((skill) => value >= skill.bond);
 }
 
+/* The next companion rung and how far the bond has to climb, so the care card
+   prints what the next point buys instead of only what this rung pays. */
+function careNextSkillFor(s = null) {
+  const bond = Math.max(0, Math.min(100, Number(s && s.bond) || 0));
+  const next = CARE_COMPANION_SKILLS.find((skill) => bond < skill.bond) || null;
+  return next ? { ...next, toGo: Math.max(0, Math.round((next.bond - bond) * 10) / 10) } : null;
+}
+
+/* One care action's bond step and what that step does to the next companion
+   rung. The values mirror the actions: a pet pays 2, a belly rub 6 (both scaled
+   by a companion's pet-bond bonus), a bath 2.5, a dish the 1.2 every dish pays
+   plus its own bond, one nap cycle 1.5, and a long sleep one step per cycle. */
+const CARE_BOND_STEPS = [
+  { key: 'pet', label: 'Pet', icon: '🤲', bond: 2, scaled: true },
+  { key: 'rub', label: 'Belly rub', icon: '🤲', bond: 6, scaled: true },
+  { key: 'bath', label: 'Bath', icon: '🛁', bond: 2.5 },
+  { key: 'feed', label: 'Feed', icon: '🍎', bond: 1.2, byDish: true },
+  { key: 'nap', label: 'Nap', icon: '🌙', bond: 1.5 },
+  { key: 'sleep', label: 'Long sleep', icon: '🛌', bond: 1.5, cycles: true },
+];
+
+function careBondStepFor(key) {
+  return CARE_BOND_STEPS.find((step) => step.key === key) || null;
+}
+
+function careBondGainFor(key, s = null) {
+  const step = careBondStepFor(key);
+  if (!step) return 0;
+  /* SLEEP_CYCLES lives in data.js, which loads after this file, so it is read
+     here, at call time, rather than baked into the table. */
+  const cycles = step.cycles ? Math.max(1, Number(typeof SLEEP_CYCLES === 'number' ? SLEEP_CYCLES : 2)) : 1;
+  const effects = step.scaled && s && typeof spriteEffects === 'function' ? spriteEffects(s) : null;
+  const mult = step.scaled ? Math.max(0, Number(effects && effects.petBond) || 1) : 1;
+  return step.bond * cycles * mult;
+}
+
+function careBondAmount(value) {
+  const amount = Math.round((Number(value) || 0) * 10) / 10;
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(1);
+}
+
+/* What one button does to the next rung: the bond it pays, the rung it is
+   aiming at, and the gap left afterwards. A step that reaches the rung is the
+   one the button calls out. */
+function careBondPreviewFor(s = null, key = '') {
+  const step = careBondStepFor(key);
+  const next = careNextSkillFor(s);
+  const bond = Math.max(0, Math.min(100, Number(s && s.bond) || 0));
+  const gain = careBondGainFor(key, s);
+  const after = Math.min(100, bond + gain);
+  return {
+    key,
+    label: step ? step.label : 'Care',
+    icon: step ? step.icon : '💗',
+    gain,
+    byDish: !!(step && step.byDish),
+    next,
+    toGoAfter: next ? Math.max(0, Math.ceil(next.bond - after - 0.001)) : 0,
+    crosses: !!next && after >= next.bond,
+  };
+}
+
+function careBondTagFor(s, key) {
+  const preview = careBondPreviewFor(s, key);
+  if (!preview.gain) return '';
+  return `+${careBondAmount(preview.gain)}${preview.byDish ? '+' : ''}`;
+}
+
+function careBondTitleFor(s, key) {
+  const preview = careBondPreviewFor(s, key);
+  if (!preview.gain) return '';
+  const gain = `${careBondAmount(preview.gain)} bond${preview.byDish ? ' plus the dish' : ''}`;
+  if (!preview.next) return `+${gain} · every rung learned`;
+  if (preview.crosses) return `+${gain} · reaches ${preview.next.name} (bond ${preview.next.bond})`;
+  return `+${gain} · ${preview.next.name} in ${preview.toGoAfter} more`;
+}
+
+/* The two markup pieces every care button needs: a badge with the bond step and
+   a title that names what it does to the next rung. Kept here so the home room,
+   the sent-home card and the residents sheet all read one source. */
+function careBondTagHTML(s, key) {
+  const tag = careBondTagFor(s, key);
+  return tag ? `<span class="care-bond-tag">${esc(tag)}</span>` : '';
+}
+
+function careBondTitleHTML(s, key, label) {
+  const shown = careBondTitleFor(s, key);
+  return esc(shown ? `${label} · ${shown}` : String(label));
+}
+
+function careBondNextLineFor(s) {
+  const next = careNextSkillFor(s);
+  if (!next) return '💗 every companion rung is learned';
+  return `💗 ${next.icon} ${next.name} in ${next.toGo}`;
+}
+
+/* The sprite card's version: the four everyday steps side by side, so the card
+   says which care moves the bond fastest without opening the codex. */
+function careBondStepsLineFor(s) {
+  const steps = ['rub', 'bath', 'pet', 'feed']
+    .map((key) => {
+      const step = careBondStepFor(key);
+      return step ? `${step.icon} +${careBondAmount(careBondGainFor(key, s))}` : '';
+    })
+    .filter(Boolean)
+    .join(' · ');
+  const next = careNextSkillFor(s);
+  return next ? `${steps} bond per care · ${next.icon} ${next.name} in ${next.toGo}` : `${steps} bond per care · every rung learned`;
+}
+
 /* The rung and the skills, as numbers the game already multiplies: XP, coins
    per care action, coins per game and the global need-decay rate. The sheet
    prints this bag and spriteEffects() merges it, so a printed perk is the
@@ -677,6 +787,7 @@ window.CARE_BREED_OUTCOMES = CARE_BREED_OUTCOMES;
 window.CARE_EVOLUTION_RULES = CARE_EVOLUTION_RULES;
 window.CARE_EVOLUTION_EXAMPLE = CARE_EVOLUTION_EXAMPLE;
 window.CARE_COMPANION_SKILLS = CARE_COMPANION_SKILLS;
+window.careNextSkillFor = careNextSkillFor;
 window.CARE_STATE_EFFECTS = CARE_STATE_EFFECTS;
 window.careEffectsFor = careEffectsFor;
 window.CARE_MEMORY_KINDS = CARE_MEMORY_KINDS;

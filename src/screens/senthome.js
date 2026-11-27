@@ -484,11 +484,12 @@ function sentHomeCard(s) {
       ${houseTag}
       <div class="sh-coins"><span>🪙 ${coins} waiting</span><button class="btn btn-soft btn-sm" data-sh-collect="${s.id}" ${coins ? '' : 'disabled'}>Collect</button></div>
       <div class="home-care" role="group" aria-label="Care for ${esc(displayName(s))}">
-        <button class="home-care-btn" data-sh-care="rub" data-sh-id="${s.id}" title="Belly rub">🤲</button>
-        <button class="home-care-btn" data-sh-care="feed" data-sh-id="${s.id}" title="Feed">🍎</button>
-        <button class="home-care-btn" data-sh-care="bath" data-sh-id="${s.id}" title="Bath">🛁</button>
-        <button class="home-care-btn" data-sh-care="longsleep" data-sh-id="${s.id}" title="Long sleep">🛌</button>
+        <button class="home-care-btn" data-sh-care="rub" data-sh-id="${s.id}" title="${careBondTitleHTML(s, 'rub', 'Belly rub')}">🤲${careBondTagHTML(s, 'rub')}</button>
+        <button class="home-care-btn" data-sh-care="feed" data-sh-id="${s.id}" title="${careBondTitleHTML(s, 'feed', 'Feed')}">🍎${careBondTagHTML(s, 'feed')}</button>
+        <button class="home-care-btn" data-sh-care="bath" data-sh-id="${s.id}" title="${careBondTitleHTML(s, 'bath', 'Bath')}">🛁${careBondTagHTML(s, 'bath')}</button>
+        <button class="home-care-btn" data-sh-care="longsleep" data-sh-id="${s.id}" title="${careBondTitleHTML(s, 'sleep', 'Long sleep')}">🛌${careBondTagHTML(s, 'sleep')}</button>
       </div>
+      <div class="home-care-next tiny muted" data-sh-care-next>${esc(careBondNextLineFor(s))}</div>
       <div class="sh-actions">
         <button class="btn btn-primary btn-sm" data-sh-one="${s.id}">💞 One on one</button>
         <button class="btn btn-soft btn-sm" data-sh-share="${s.id}" title="${house ? 'Change housemate' : 'Share house'}" aria-label="${house ? 'Change housemate' : 'Share house'}">${house ? 'Housemate' : 'Share house'}</button>

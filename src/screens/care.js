@@ -166,13 +166,19 @@ function openCareCodex(opts = {}) {
     effects.gameCoins ? `+${effects.gameCoins} coin${effects.gameCoins === 1 ? '' : 's'} per game` : '',
     effects.decay > 1.001 ? `needs decay ×${effects.decay.toFixed(2)}` : '',
   ].filter(Boolean).join(' · ') : '';
+  /* Paying now is what the rung pays; the next rung is what the bond is for. */
+  const nextSkill = typeof careNextSkillFor === 'function' ? careNextSkillFor(sprite) : null;
+  const nextLine = nextSkill
+    ? `Next rung: ${nextSkill.icon} ${nextSkill.name} at bond ${nextSkill.bond} · ${nextSkill.toGo} to go`
+    : 'Next rung: every companion skill is learned';
   const body = `<div class="card bond-now-card">
       <div class="between"><span class="tiny muted" style="font-weight:800;letter-spacing:.08em">CARE STATE</span>
         <span class="chip">${sprite ? `${esc(displayName(sprite))} · bond ${bond}/100` : 'No active sprite'}</span></div>
       <div class="bond-now-main"><span class="bond-now-icon">${state.icon}</span>
         <div><b>${esc(state.name)}</b><p>${esc(state.blurb)}</p>
           <span class="tiny bond-effect">${esc(state.perks.join(' · '))}</span>
-          <span class="tiny muted">Paying now: ${esc(effectLine || 'no care bonus yet')}</span></div></div>
+          <span class="tiny muted">Paying now: ${esc(effectLine || 'no care bonus yet')}</span>
+          <span class="tiny muted" data-care-next-rung>${esc(nextLine)}</span></div></div>
       ${careBar(score * 100, 'bond')}
       <div class="between tiny muted"><span>Care score ${Math.round(score * 100)}/100</span><span>${esc(aura.name)}</span></div>
     </div>

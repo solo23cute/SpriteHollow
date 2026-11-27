@@ -284,6 +284,61 @@ async function runPuffleComfortsTest() {
         const card = document.querySelector('.care-now-card');
         return card ? `${card.dataset.careState} · ${card.textContent.slice(0, 70).replace(/\s+/g, ' ')}` : 'no care card';
       })());
+    /* The detail card and every care button say what the bond step is worth
+       against the next companion rung, read from the same table the actions
+       pay. */
+    add('the detail card previews each care step against the next rung', (() => {
+      const line = document.querySelector('[data-care-bond-steps]');
+      const text = line ? line.textContent : '';
+      const next = typeof careNextSkillFor === 'function' ? careNextSkillFor(breedSprite) : null;
+      const steps = ['rub', 'bath', 'pet', 'feed'];
+      const gainsShown = steps.every((key) => typeof careBondGainFor === 'function'
+        && text.includes(`+${careBondAmount(careBondGainFor(key, breedSprite))}`));
+      return !!line && gainsShown
+        && (!next || (text.includes(next.name) && text.includes(`in ${next.toGo}`)));
+    })(),
+      (() => {
+        const line = document.querySelector('[data-care-bond-steps]');
+        return line ? line.textContent.trim().slice(0, 100) : 'no bond steps line';
+      })());
+
+    add('every home care button names its bond step and the next rung', (() => {
+      const holder = document.createElement('div');
+      holder.innerHTML = typeof homeCareHTML === 'function' ? homeCareHTML(breedSprite) : '';
+      const kinds = ['rub', 'feed', 'bath', 'nap'];
+      const ok = kinds.every((kind) => {
+        const btn = holder.querySelector(`[data-home-care="${kind}"]`);
+        const tag = btn ? btn.querySelector('.care-bond-tag') : null;
+        const title = btn ? btn.getAttribute('title') || '' : '';
+        const preview = typeof careBondPreviewFor === 'function' ? careBondPreviewFor(breedSprite, kind) : null;
+        if (!btn || !tag || !preview) return false;
+        const amount = `+${careBondAmount(preview.gain)}`;
+        const tagText = `${amount}${preview.byDish ? '+' : ''}`;
+        const rung = !preview.next
+          ? 'every rung learned'
+          : preview.crosses ? `reaches ${preview.next.name}` : `${preview.next.name} in ${preview.toGoAfter} more`;
+        return tag.textContent.trim() === tagText && title.includes(amount) && title.includes(rung);
+      });
+      const nextLine = holder.querySelector('[data-home-care-next]');
+      return ok && !!nextLine && nextLine.textContent.includes('in ');
+    })(),
+      (() => {
+        const holder = document.createElement('div');
+        holder.innerHTML = typeof homeCareHTML === 'function' ? homeCareHTML(breedSprite) : '';
+        const bad = ['rub', 'feed', 'bath', 'nap'].map((kind) => {
+          const btn = holder.querySelector(`[data-home-care="${kind}"]`);
+          const tag = btn ? btn.querySelector('.care-bond-tag') : null;
+          const preview = typeof careBondPreviewFor === 'function' ? careBondPreviewFor(breedSprite, kind) : null;
+          const want = preview ? `+${careBondAmount(preview.gain)}${preview.byDish ? '+' : ''}` : 'none';
+          const have = tag ? tag.textContent.trim() : 'no tag';
+          return have === want ? '' : `${kind}: tag ${have} want ${want} · title ${btn ? btn.getAttribute('title') : 'none'}`;
+        }).filter(Boolean);
+        if (bad.length) return bad.join(' | ');
+        const nextLine = holder.querySelector('[data-home-care-next]');
+        const rub = holder.querySelector('[data-home-care="rub"]');
+        return `${rub ? rub.getAttribute('title') : 'no rub'} · row ${nextLine ? nextLine.textContent.trim() : 'missing'}`;
+      })());
+
     /* The temperament card owns the favourite dish and its feeding line; the
        comforts card must not say the same thing a second time. */
     add('the feeding line appears once on the sheet',
@@ -316,6 +371,37 @@ async function runPuffleComfortsTest() {
       (sheet.match(new RegExp(`Eats ${comforts.food.name}`, 'g')) || []).length === 0,
       `${(sheet.match(new RegExp(`Eats ${comforts.food.name}`, 'g')) || []).length} chips`);
     close();
+
+    /* The family card's wave chip is a control, not a caption: tapping it hands
+       the card back and opens that mode's roster. A family that ships a wave is
+       seeded for this one check and removed again, so the rest of the suite
+       still sees the save it was given. */
+    const waveSprite = typeof normalizeSprite === 'function'
+      ? normalizeSprite({
+        id: 'wave-chip-sprite', name: 'Marlo', element: 'sp_honeymallow', breed: 'puff', stage: 'baby', level: 1,
+        needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+      })
+      : null;
+    if (waveSprite) {
+      state.sprites.push(waveSprite);
+      openSpriteDetail(waveSprite.id);
+      await sleep(160);
+      const waveChip = document.querySelector('[data-family-wave="honey-marshmallow"]');
+      waveChip?.click();
+      await sleep(300);
+      const waveSheet = waveChip
+        ? [...document.querySelectorAll('.overlay .sheet')].find((node) => node.querySelector('[data-wave-species]'))
+        : null;
+      const waveRows = waveSheet ? waveSheet.querySelectorAll('[data-wave-species]').length : 0;
+      add('a family card\u2019s wave chip opens the wave roster',
+        !!waveChip && !!waveSheet && waveRows === 5
+          && (waveSheet.textContent || '').includes('Honey Marshmallow'),
+        waveChip ? `${waveRows} roster rows` : 'no wave chip');
+
+      closeAllOverlays();
+      const at = state.sprites.indexOf(waveSprite);
+      if (at >= 0) state.sprites.splice(at, 1);
+    }
     /* Fetch Frenzy is the other place a toy is used, so the board has to draw
        the puffle's own toy rather than a generic ball. */
     if (typeof openGame === 'function') {

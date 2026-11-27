@@ -9059,3 +9059,22 @@ html.reduce-motion .med-marker { animation-duration: 2.8s; }
 .hotel-course-tabs::-webkit-scrollbar { display: none; }
 .hotel-course-tab { flex: none; padding: 7px 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); color: var(--muted); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
 .hotel-course-tab.on { color: #111; background: linear-gradient(135deg, var(--gold), color-mix(in srgb, var(--gold) 68%, var(--accent))); border-color: transparent; }
+/* Bond steps on care buttons: each control says the bond it pays and, in its
+   title, how much closer that leaves the next companion rung. */
+.care-bond-tag {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 1px 3px;
+  border-radius: 6px;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: super;
+  background: rgba(255, 213, 128, 0.18);
+  color: var(--gold, #ffd580);
+}
+.home-care-next {
+  margin-top: 5px;
+  line-height: 1.4;
+}
+.home-care-btn { position: relative; }

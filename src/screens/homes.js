@@ -174,6 +174,8 @@ function homeWindowHTML(s) {
 
 /* Care controls live inside each window, so a sprite can be rubbed, fed,
    bathed or tucked in without leaving its own room. */
+/* Every button carries the bond step it pays and what that step does to the
+   next companion rung, read from the same table the care actions pay. */
 function homeCareHTML(s) {
   const needs = ['hunger', 'energy', 'joy', 'clean'].map((key) => {
     const value = Math.round(Number(s.needs?.[key]) || 0);
@@ -184,11 +186,12 @@ function homeCareHTML(s) {
   const napLabel = s.asleep ? 'Wake up' : 'Nap';
   return `<div class="home-needs" title="Food · Rest · Joy · Clean">${needs}</div>
     <div class="home-care" role="group" aria-label="Care for ${name}">
-      <button class="home-care-btn" type="button" data-home-care="rub" data-home-id="${s.id}" title="Rub belly" aria-label="Rub ${name}’s belly">🤲</button>
-      <button class="home-care-btn" type="button" data-home-care="feed" data-home-id="${s.id}" title="Feed" aria-label="Feed ${name}">🍎</button>
-      <button class="home-care-btn" type="button" data-home-care="bath" data-home-id="${s.id}" title="Bath" aria-label="Bathe ${name}">🛁</button>
-      <button class="home-care-btn" type="button" data-home-care="nap" data-home-id="${s.id}" title="${napLabel}" aria-label="${napLabel} ${name}">${s.asleep ? '☀️' : '🌙'}</button>
-    </div>`;
+      <button class="home-care-btn" type="button" data-home-care="rub" data-home-id="${s.id}" title="${careBondTitleHTML(s, 'rub', 'Rub belly')}" aria-label="Rub ${name}’s belly">🤲${careBondTagHTML(s, 'rub')}</button>
+      <button class="home-care-btn" type="button" data-home-care="feed" data-home-id="${s.id}" title="${careBondTitleHTML(s, 'feed', 'Feed')}" aria-label="Feed ${name}">🍎${careBondTagHTML(s, 'feed')}</button>
+      <button class="home-care-btn" type="button" data-home-care="bath" data-home-id="${s.id}" title="${careBondTitleHTML(s, 'bath', 'Bath')}" aria-label="Bathe ${name}">🛁${careBondTagHTML(s, 'bath')}</button>
+      <button class="home-care-btn" type="button" data-home-care="nap" data-home-id="${s.id}" title="${careBondTitleHTML(s, 'nap', napLabel)}" aria-label="${napLabel} ${name}">${s.asleep ? '☀️' : '🌙'}${careBondTagHTML(s, 'nap')}</button>
+    </div>
+    <div class="home-care-next tiny muted" data-home-care-next>${esc(careBondNextLineFor(s))}</div>`;
 }
 
 function homeCareAction(spriteId, kind, repaint) {

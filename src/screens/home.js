@@ -183,9 +183,9 @@ function homeScreen(root) {
         <span class="hv-pet-art">${spriteSVG(m, { expr: expressionFor(m) })}</span>
         <span class="hv-pet-copy"><b>${esc(displayName(m))}</b><span class="tiny muted">Lv ${m.level} · 💗 ${Math.round(Number(m.bond) || 0)} · Joy ${Math.round(Number(m.needs && m.needs.joy) || 0)}</span></span>
         <span class="hv-pet-actions">
-          <button class="btn btn-ghost btn-sm" type="button" data-hv-care="rub" data-hv-id="${m.id}" title="Belly rub">🤲</button>
-          <button class="btn btn-ghost btn-sm" type="button" data-hv-care="feed" data-hv-id="${m.id}" title="Feed">🍎</button>
-          <button class="btn btn-ghost btn-sm" type="button" data-hv-care="bath" data-hv-id="${m.id}" title="Bath">🛁</button>
+          <button class="btn btn-ghost btn-sm hv-care" type="button" data-hv-care="rub" data-hv-id="${m.id}" title="${careBondTitleHTML(m, 'rub', 'Belly rub')}">🤲${careBondTagHTML(m, 'rub')}</button>
+          <button class="btn btn-ghost btn-sm hv-care" type="button" data-hv-care="feed" data-hv-id="${m.id}" title="${careBondTitleHTML(m, 'feed', 'Feed')}">🍎${careBondTagHTML(m, 'feed')}</button>
+          <button class="btn btn-ghost btn-sm hv-care" type="button" data-hv-care="bath" data-hv-id="${m.id}" title="${careBondTitleHTML(m, 'bath', 'Bath')}">🛁${careBondTagHTML(m, 'bath')}</button>
           <button class="btn btn-soft btn-sm" type="button" data-hv-visit="${m.id}">💞 Visit</button>
         </span>
       </div>`).join('')}</div>`,
