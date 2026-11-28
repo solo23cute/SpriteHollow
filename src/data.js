@@ -3396,42 +3396,38 @@ const DREAM_LINES = [
 ];
 
 const EGG_TIERS = {
-  common: { id: 'common', name: 'Meadow Egg', price: 45, emoji: '🥚', desc: 'A wild egg from the meadow. One random element.', mutation: 0.06, gen: 0 },
-  wild: { id: 'wild', name: 'Wild Egg', price: 85, emoji: '🌿', desc: 'Rougher shell, wilder colors. Better mutation odds.', mutation: 0.2, gen: 1 },
-  prism: { id: 'prism', name: 'Prism Egg', price: 135, emoji: '🔮', desc: 'Crackles with color. High mutation chance.', mutation: 0.45, gen: 2 },
-  mythic: { id: 'mythic', name: 'Mythic Egg', price: 210, emoji: '🌌', desc: 'A storm-wrapped relic. Always hatches a Legendary or Mythic type.', mutation: 0.55, gen: 2 },
-  puffle: { id: 'puffle', name: 'Puffle Egg', price: 260, emoji: '🐾', desc: 'A soft puffle-only shell. Always hatches a Puffle family species.', mutation: 0.5, gen: 2 },
-  monthly: { id: 'monthly', name: 'Monthly Challenge Egg', price: 240, emoji: '📅', desc: 'A rotating challenge pool that changes on the first of each month. Always Rare or better.', mutation: 0.5, gen: 2 },
+  common: { id: 'common', name: 'Meadow Egg', price: 45, emoji: '🥚', desc: 'A wild egg from the meadow. One random element.', mutation: 0.06, gen: 0, pool: 'wild' },
+  wild: { id: 'wild', name: 'Wild Egg', price: 85, emoji: '🌿', desc: 'Rougher shell, wilder colors. Better mutation odds.', mutation: 0.2, gen: 1, pool: 'wild' },
+  prism: { id: 'prism', name: 'Prism Egg', price: 135, emoji: '🔮', desc: 'Crackles with color. High mutation chance.', mutation: 0.45, gen: 2, pool: 'wild' },
+  mythic: { id: 'mythic', name: 'Mythic Egg', price: 210, emoji: '🌌', desc: 'A storm-wrapped relic. Always hatches a Legendary or Mythic type.', mutation: 0.55, gen: 2, pool: 'mythic' },
+  puffle: { id: 'puffle', name: 'Puffle Egg', price: 260, emoji: '🐾', desc: 'A soft puffle-only shell. Always hatches a Puffle family species.', mutation: 0.5, gen: 2, pool: 'puffle' },
+  monthly: { id: 'monthly', name: 'Monthly Challenge Egg', price: 240, emoji: '📅', desc: 'A rotating challenge pool that changes on the first of each month. Always Rare or better.', mutation: 0.5, gen: 2, pool: 'monthly' },
   /* Two more shells per rung, so every rarity offers a choice and not a single
-     button. `pool` names the hatch pool the shell draws from; an egg without one
-     rolls the wild pool, exactly like the tier it shares a rung with. */
-  clover: { id: 'clover', name: 'Clover Egg', price: 55, emoji: '🍀', desc: 'Meadow luck in a smaller shell. One random element, slightly kinder odds.', mutation: 0.09, gen: 0 },
-  sandbox: { id: 'sandbox', name: 'Sandbox Egg', price: 40, emoji: '🏖️', desc: 'A warm shell from the shallow dunes. One random element.', mutation: 0.05, gen: 0 },
-  bramble: { id: 'bramble', name: 'Bramble Egg', price: 95, emoji: '🌾', desc: 'Thorn-scratched and stubborn. Better mutation odds than the meadow.', mutation: 0.24, gen: 1 },
-  thistle: { id: 'thistle', name: 'Thistle Egg', price: 80, emoji: '🌵', desc: 'Prickly outside, soft inside. One random element.', mutation: 0.18, gen: 1 },
-  opal: { id: 'opal', name: 'Opal Egg', price: 145, emoji: '💠', desc: 'Fractures light into six colours. High mutation chance.', mutation: 0.48, gen: 2 },
-  aurora: { id: 'aurora', name: 'Aurora Egg', price: 125, emoji: '🌠', desc: 'A curtain of sky caught in a shell. Color-shift odds are high.', mutation: 0.42, gen: 2 },
+     button. `pool` names the hatch pool every shell draws from: `wild` for the
+     open roll, one of the three special tables, or a real element. */
+  clover: { id: 'clover', name: 'Clover Egg', price: 55, emoji: '🍀', desc: 'Meadow luck in a smaller shell. One random element, slightly kinder odds.', mutation: 0.09, gen: 0, pool: 'wild' },
+  sandbox: { id: 'sandbox', name: 'Sandbox Egg', price: 40, emoji: '🏖️', desc: 'A warm shell from the shallow dunes. One random element.', mutation: 0.05, gen: 0, pool: 'wild' },
+  bramble: { id: 'bramble', name: 'Bramble Egg', price: 95, emoji: '🌾', desc: 'Thorn-scratched and stubborn. Better mutation odds than the meadow.', mutation: 0.24, gen: 1, pool: 'wild' },
+  thistle: { id: 'thistle', name: 'Thistle Egg', price: 80, emoji: '🌵', desc: 'Prickly outside, soft inside. One random element.', mutation: 0.18, gen: 1, pool: 'wild' },
+  opal: { id: 'opal', name: 'Opal Egg', price: 145, emoji: '💠', desc: 'Fractures light into six colours. High mutation chance.', mutation: 0.48, gen: 2, pool: 'wild' },
+  aurora: { id: 'aurora', name: 'Aurora Egg', price: 125, emoji: '🌠', desc: 'A curtain of sky caught in a shell. Color-shift odds are high.', mutation: 0.42, gen: 2, pool: 'wild' },
   void: { id: 'void', name: 'Void Egg', price: 230, emoji: '🕳️', desc: 'A quiet shell with nothing inside but potential. Always Legendary or Mythic.', mutation: 0.58, gen: 2, pool: 'mythic' },
   starfall: { id: 'starfall', name: 'Starfall Egg', price: 220, emoji: '⭐', desc: 'Speckled with fallen stars. Always Legendary or Mythic.', mutation: 0.53, gen: 2, pool: 'mythic' },
   marshmallow: { id: 'marshmallow', name: 'Marshmallow Egg', price: 280, emoji: '🍡', desc: 'Squishy, warm, and puffle-only. Always hatches a Puffle family species.', mutation: 0.52, gen: 2, pool: 'puffle' },
   cloudpuff: { id: 'cloudpuff', name: 'Cloudpuff Egg', price: 270, emoji: '☁️', desc: 'A shell that weighs nothing. Always hatches a Puffle family species.', mutation: 0.51, gen: 2, pool: 'puffle' },
   equinox: { id: 'equinox', name: 'Equinox Egg', price: 250, emoji: '🌗', desc: 'A challenge shell that turns with the season. Always Rare or better.', mutation: 0.5, gen: 2, pool: 'monthly' },
   solstice: { id: 'solstice', name: 'Solstice Egg', price: 235, emoji: '❄️', desc: 'A challenge shell tied to the longest night. Always Rare or better.', mutation: 0.5, gen: 2, pool: 'monthly' },
-  /* Element shells: the same rung, but the species inside is pinned to one
-     element instead of a wild roll. Each rung gets its own four so a player
-     chasing a family has a shelf for it at every price they can reach. */
-  emberegg: { id: 'emberegg', name: 'Ember Egg', price: 60, emoji: '🔥', desc: 'A warm shell from the meadow forge. Hatches a fire species.', mutation: 0.08, gen: 0, element: 'ember' },
-  tideegg: { id: 'tideegg', name: 'Tide Egg', price: 60, emoji: '🌊', desc: 'Beaded with salt. Hatches a water species.', mutation: 0.08, gen: 0, element: 'tide' },
-  bloomseed: { id: 'bloomseed', name: 'Bloom Egg', price: 65, emoji: '🌺', desc: 'Warm to the touch. Hatches a plant species.', mutation: 0.08, gen: 0, element: 'bloom' },
-  galeegg: { id: 'galeegg', name: 'Gale Egg', price: 55, emoji: '🍃', desc: 'Lighter than it looks. Hatches a wind species.', mutation: 0.07, gen: 0, element: 'gale' },
-  frostwild: { id: 'frostwild', name: 'Rime Egg', price: 92, emoji: '🧊', desc: 'Frost on the inside of the shell. Hatches an ice species.', mutation: 0.22, gen: 1, element: 'frost' },
-  voltwild: { id: 'voltwild', name: 'Spark Egg', price: 100, emoji: '⚡', desc: 'Hums when you shake it. Hatches a storm species.', mutation: 0.24, gen: 1, element: 'volt' },
-  duskwild: { id: 'duskwild', name: 'Dusk Egg', price: 105, emoji: '🌆', desc: 'Half light, half shadow. Hatches a dusk species.', mutation: 0.26, gen: 1, element: 'dusk' },
-  radiantwild: { id: 'radiantwild', name: 'Dawn Egg', price: 110, emoji: '🌅', desc: 'Warm as a first morning. Hatches a radiant species.', mutation: 0.27, gen: 1, element: 'radiant' },
-  emberprism: { id: 'emberprism', name: 'Cinder Egg', price: 140, emoji: '♨️', desc: 'A prism shell with a fire inside. Strong mutation odds.', mutation: 0.46, gen: 2, element: 'ember' },
-  tideprism: { id: 'tideprism', name: 'Abyss Egg', price: 140, emoji: '🔷', desc: 'A prism shell pulled from deep water. Strong mutation odds.', mutation: 0.46, gen: 2, element: 'tide' },
-  bloomprism: { id: 'bloomprism', name: 'Petal Egg', price: 150, emoji: '🌸', desc: 'A prism shell full of petals. Strong mutation odds.', mutation: 0.47, gen: 2, element: 'bloom' },
-  galeprism: { id: 'galeprism', name: 'Cyclone Egg', price: 130, emoji: '🌀', desc: 'A prism shell that will not sit still. Strong mutation odds.', mutation: 0.44, gen: 2, element: 'gale' },
+  /* Element shells: the species inside is pinned to one element instead of a
+     wild roll. They start above the common rung, because the element's type egg
+     already sells that rung; these add a better shell rather than a second copy. */
+  frostwild: { id: 'frostwild', name: 'Rime Egg', price: 92, emoji: '🧊', desc: 'Frost on the inside of the shell. Hatches an ice species.', mutation: 0.22, gen: 1, pool: 'frost' },
+  voltwild: { id: 'voltwild', name: 'Spark Egg', price: 100, emoji: '⚡', desc: 'Hums when you shake it. Hatches a storm species.', mutation: 0.24, gen: 1, pool: 'volt' },
+  duskwild: { id: 'duskwild', name: 'Dusk Egg', price: 105, emoji: '🌆', desc: 'Half light, half shadow. Hatches a dusk species.', mutation: 0.26, gen: 1, pool: 'dusk' },
+  radiantwild: { id: 'radiantwild', name: 'Dawn Egg', price: 110, emoji: '🌅', desc: 'Warm as a first morning. Hatches a radiant species.', mutation: 0.27, gen: 1, pool: 'radiant' },
+  emberprism: { id: 'emberprism', name: 'Cinder Egg', price: 140, emoji: '♨️', desc: 'A prism shell with a fire inside. Strong mutation odds.', mutation: 0.46, gen: 2, pool: 'ember' },
+  tideprism: { id: 'tideprism', name: 'Abyss Egg', price: 140, emoji: '🔷', desc: 'A prism shell pulled from deep water. Strong mutation odds.', mutation: 0.46, gen: 2, pool: 'tide' },
+  bloomprism: { id: 'bloomprism', name: 'Petal Egg', price: 150, emoji: '🌸', desc: 'A prism shell full of petals. Strong mutation odds.', mutation: 0.47, gen: 2, pool: 'bloom' },
+  galeprism: { id: 'galeprism', name: 'Cyclone Egg', price: 130, emoji: '🌀', desc: 'A prism shell that will not sit still. Strong mutation odds.', mutation: 0.44, gen: 2, pool: 'gale' },
   eclipse: { id: 'eclipse', name: 'Eclipse Egg', price: 215, emoji: '🌒', desc: 'A dark shell that dims the room. Always Legendary or Mythic.', mutation: 0.56, gen: 2, pool: 'mythic' },
   auroraa: { id: 'auroraa', name: 'Northern Egg', price: 225, emoji: '🌌', desc: 'Sky colours under a black shell. Always Legendary or Mythic.', mutation: 0.55, gen: 2, pool: 'mythic' },
   zenith: { id: 'zenith', name: 'Zenith Egg', price: 235, emoji: '☀️', desc: 'A shell that hangs in the air. Always Legendary or Mythic.', mutation: 0.57, gen: 2, pool: 'mythic' },
@@ -3441,19 +3437,15 @@ const EGG_TIERS = {
   newmoon: { id: 'newmoon', name: 'New Moon Egg', price: 245, emoji: '🌑', desc: 'A challenge shell that turns each month. Always Rare or better.', mutation: 0.5, gen: 2, pool: 'monthly' },
   harvestmoon: { id: 'harvestmoon', name: 'Harvest Egg', price: 238, emoji: '🌾', desc: 'A challenge shell from the picking season. Always Rare or better.', mutation: 0.5, gen: 2, pool: 'monthly' },
   longnight: { id: 'longnight', name: 'Long Night Egg', price: 260, emoji: '🌙', desc: 'A challenge shell from the longest night. Always Rare or better.', mutation: 0.5, gen: 2, pool: 'monthly' },
-  /* One more family shelf at the same three rungs, so the element hunters are
-     not limited to the first eight families. */
-  earthegg: { id: 'earthegg', name: 'Loam Egg', price: 50, emoji: '🟫', desc: 'Heavy, cool, and honest. Hatches an earth species.', mutation: 0.07, gen: 0, element: 'earth' },
-  crystalegg: { id: 'crystalegg', name: 'Quartz Egg', price: 70, emoji: '💎', desc: 'It rings when tapped. Hatches a crystal species.', mutation: 0.09, gen: 0, element: 'crystal' },
-  candyegg: { id: 'candyegg', name: 'Sugar Egg', price: 70, emoji: '🍭', desc: 'Smells like the sweet shop. Hatches a candy species.', mutation: 0.09, gen: 0, element: 'candy' },
-  mushroomegg: { id: 'mushroomegg', name: 'Spore Egg', price: 88, emoji: '🍄', desc: 'Damp and mossy. Hatches a mushroom species.', mutation: 0.21, gen: 1, element: 'mushroom' },
-  pondegg: { id: 'pondegg', name: 'Pond Egg', price: 85, emoji: '🪷', desc: 'Wet all the way through. Hatches a pond species.', mutation: 0.2, gen: 1, element: 'pond' },
-  heroegg: { id: 'heroegg', name: 'Cape Egg', price: 118, emoji: '🦸', desc: 'A shell that already looks brave. Hatches a hero species.', mutation: 0.28, gen: 1, element: 'hero' },
-  demonegg: { id: 'demonegg', name: 'Horn Egg', price: 145, emoji: '😈', desc: 'Warm in a way you feel later. Hatches a demon species.', mutation: 0.46, gen: 2, element: 'demon' },
-  angelegg: { id: 'angelegg', name: 'Halo Egg', price: 145, emoji: '😇', desc: 'Light leaks out of the seams. Hatches an angel species.', mutation: 0.46, gen: 2, element: 'angel' },
-  dragonegg: { id: 'dragonegg', name: 'Wyrm Egg', price: 165, emoji: '🐉', desc: 'Scales under the shell. Hatches a dragon species.', mutation: 0.48, gen: 2, element: 'dragon' },
+  /* One more family shelf, so the element hunters are not limited to the first
+     eight families. */
+  mushroomegg: { id: 'mushroomegg', name: 'Spore Egg', price: 88, emoji: '🍄', desc: 'Damp and mossy. Hatches a mushroom species.', mutation: 0.21, gen: 1, pool: 'mushroom' },
+  pondegg: { id: 'pondegg', name: 'Pond Egg', price: 85, emoji: '🪷', desc: 'Wet all the way through. Hatches a pond species.', mutation: 0.2, gen: 1, pool: 'pond' },
+  heroegg: { id: 'heroegg', name: 'Cape Egg', price: 118, emoji: '🦸', desc: 'A shell that already looks brave. Hatches a hero species.', mutation: 0.28, gen: 1, pool: 'hero' },
+  demonegg: { id: 'demonegg', name: 'Horn Egg', price: 145, emoji: '😈', desc: 'Warm in a way you feel later. Hatches a demon species.', mutation: 0.46, gen: 2, pool: 'demon' },
+  angelegg: { id: 'angelegg', name: 'Halo Egg', price: 145, emoji: '😇', desc: 'Light leaks out of the seams. Hatches an angel species.', mutation: 0.46, gen: 2, pool: 'angel' },
+  dragonegg: { id: 'dragonegg', name: 'Wyrm Egg', price: 165, emoji: '🐉', desc: 'Scales under the shell. Hatches a dragon species.', mutation: 0.48, gen: 2, pool: 'dragon' },
   grimwild: { id: 'grimwild', name: 'Grim Egg', price: 195, emoji: '💀', desc: 'A shell that does not rattle, it knocks. Always Legendary or Mythic.', mutation: 0.55, gen: 2, pool: 'mythic' },
-  dreammoon: { id: 'dreammoon', name: 'Dream Egg', price: 245, emoji: '💤', desc: 'A challenge shell you half-remember. Always Rare or better.', mutation: 0.5, gen: 2, pool: 'monthly' },
 };
 const EGG_KEYS = Object.keys(EGG_TIERS);
 
@@ -3525,6 +3517,19 @@ const RARITY_APEX_PHRASE = rarityNamePhrase(RARITY_APEX_KEYS);
 /* Tier eggs: one egg for every rank of the ladder. A tier egg hatches a random
    species from the type roster raised to that exact rank with a rarity boost,
    so the whole ladder is buyable without selling Vault keepers or the Master. */
+/* Every band sells a roster of named shells, not one label. The sixteen base
+   bands carry an authored roster; the rest name theirs from the rank, so a new
+   rank gets its variants without a second table. The first name is always the
+   band's own shell, which is the label old saves and the shelf already print. */
+const TIER_EGG_SHELL_MOTIFS = ['Gilded', 'Starforged', 'Emberlit', 'Moonwrought'];
+function tierEggShellRoster(spec) {
+  const authored = Array.isArray(spec.eggShells) ? spec.eggShells.filter(Boolean) : [];
+  if (authored.length) return authored.slice();
+  return [
+    spec.eggName || `${spec.name} Tier Egg`,
+    ...TIER_EGG_SHELL_MOTIFS.map((motif) => `${spec.name} ${motif} Shell`),
+  ];
+}
 const TIER_EGG_META = Object.fromEntries(RARITY_SPEC_KEYS
   .filter((key) => Number(RARITY_SPEC[key].price) > 0)
   .map((key) => [key, {
@@ -3533,6 +3538,7 @@ const TIER_EGG_META = Object.fromEntries(RARITY_SPEC_KEYS
     mutation: RARITY_SPEC[key].mutation,
     gen: RARITY_SPEC[key].gen,
     desc: RARITY_SPEC[key].desc,
+    shells: tierEggShellRoster(RARITY_SPEC[key]),
   }]));
 const RARITY_BOOST_MAX = RARITY_TIER_ORDER.length - 1;
 
@@ -3551,14 +3557,22 @@ function bondRankFor(value) {
   for (let i = BOND_RANKS.length - 1; i >= 0; i--) if (bond >= BOND_RANKS[i].min) return BOND_RANKS[i];
   return BOND_RANKS[0];
 }
+/* The shelf price that buys each rarity band. A species egg reads its base
+   price, and a wild egg shell reads its shelf price, so both land on the same
+   six rungs instead of carrying a hand-written rarity. */
+const EGG_RARITY_PRICE_FLOORS = [
+  ['mythic', 210],
+  ['legendary', 165],
+  ['epic', 117],
+  ['rare', 98],
+  ['uncommon', 75],
+];
+function eggRarityForPrice(price) {
+  const rung = EGG_RARITY_PRICE_FLOORS.find(([, floor]) => Number(price) >= floor);
+  return rung ? rung[0] : 'common';
+}
 function baseTypeEggRarity(key) {
-  const price = TYPE_EGG_BASE_PRICE[key] || 90;
-  if (price >= 210) return 'mythic';
-  if (price >= 165) return 'legendary';
-  if (price >= 117) return 'epic';
-  if (price >= 98) return 'rare';
-  if (price >= 75) return 'uncommon';
-  return 'common';
+  return eggRarityForPrice(TYPE_EGG_BASE_PRICE[key] || 90);
 }
 function typeEggRarity(key) {
   if (typeof MASTER_CHEAT_SPECIES !== 'undefined' && key === MASTER_CHEAT_SPECIES) return 'master';
@@ -3583,6 +3597,32 @@ function typeEggApexPrice(key, rank) {
   const base = TYPE_EGG_PRICE[key] || TYPE_EGG_BASE_PRICE[key] || 90;
   return premium ? base + premium : base;
 }
+/* The shells a band sells. A band egg is one pool with several named shells:
+   the shell is the label on the egg the player keeps, never a second roll. */
+function tierEggShells(tierKey) {
+  const meta = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[tierKey] : null;
+  if (!meta) return [];
+  const shells = Array.isArray(meta.shells)
+    ? meta.shells.filter((name) => typeof name === 'string' && name.trim()) : [];
+  return shells.length ? shells : [meta.name];
+}
+/* Successive band eggs cycle through the roster, so every shell is reachable
+   and a duplicate does not hide the rest. The turn is counted from the sprites
+   already kept in this band's shells, not from a new save field. */
+function tierEggShellTurn(tierKey) {
+  const shells = new Set(tierEggShells(tierKey));
+  if (!shells.size || typeof state === 'undefined' || !Array.isArray(state.sprites)) return 0;
+  return state.sprites.reduce((count, sprite) => count
+    + (sprite && shells.has(sprite.eggLabel) ? 1 : 0), 0);
+}
+/* The shell label for the next egg from a band: the roster's next name, or the
+   tier's own name when the band ships a single shell. */
+function tierEggLabel(tierKey, meta) {
+  const shells = tierEggShells(tierKey);
+  if (!shells.length) return meta && meta.name ? meta.name : tierKey;
+  return shells[Math.abs(tierEggShellTurn(tierKey)) % shells.length];
+}
+
 /* The species a band egg may hatch: exactly those whose own rank is the band.
    One definition, read by the shop, the purchase and the audit, so the odds a
    card prints are the odds the roll uses. */
@@ -3607,7 +3647,8 @@ function tierEggBandPool(tierKey) {
    price x window, and the window rotates daily so every species comes round. */
 const TIER_BAND_FEATURED = 32;
 /* The most a named species may cost in band eggs. Bands under it sell their
-   whole pool; deeper ones sell a window. */
+   whole pool; deeper ones sell a window sized to keep one named species under
+   this ceiling, even when the pool itself is small. */
 const TIER_BAND_NAMED_BUDGET = 120000;
 /* `pinned` is the species the player asked to see. It takes one of the window's
    slots instead of adding one, so pinning never widens the window and never
@@ -3619,7 +3660,12 @@ function tierEggFeaturedPool(tierKey, date = new Date(),
   const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(tierKey) : [];
   const price = Number(typeof TIER_EGG_META !== 'undefined' && TIER_EGG_META[tierKey]
     ? TIER_EGG_META[tierKey].price : 0);
-  if (pool.length <= TIER_BAND_FEATURED || price * pool.length <= TIER_BAND_NAMED_BUDGET) return pool;
+  if (price * pool.length <= TIER_BAND_NAMED_BUDGET) return pool;
+  /* A small pool can still be too expensive to sell whole: cap the window by
+     what the budget can name as well as by the featured-slot cap. */
+  const affordable = Math.max(1, Math.min(TIER_BAND_FEATURED,
+    Math.floor(TIER_BAND_NAMED_BUDGET / Math.max(1, price))));
+  if (affordable >= pool.length) return pool;
   const seed = `band-${tierKey}-${typeof dayKey === 'function' ? dayKey(date) : 'today'}`;
   const rnd = typeof seedRandom === 'function' ? seedRandom(seed) : Math.random;
   const order = pool.slice();
@@ -3627,10 +3673,10 @@ function tierEggFeaturedPool(tierKey, date = new Date(),
     const j = Math.floor(rnd() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
-  const window = order.slice(0, TIER_BAND_FEATURED);
+  const window = order.slice(0, affordable);
   const pin = pinned && pool.includes(pinned) && !window.includes(pinned) ? pinned : null;
   if (!pin) return window;
-  return [pin, ...order.filter((key) => key !== pin).slice(0, TIER_BAND_FEATURED - 1)];
+  return [pin, ...order.filter((key) => key !== pin).slice(0, affordable - 1)];
 }
 /* What one named species costs in a band right now: the expected number of eggs
    it takes to roll it out of what is left. The band egg fills the window's
@@ -3698,7 +3744,11 @@ function rarityResolveByRank(tiers, baseKey, boost = 0) {
   return chosen.key;
 }
 function rarityTierWithBoost(key, boost = 0) {
-  return rarityResolveByRank(RARITY_TIER_RANKS, typeEggRarity(key), boost);
+  const baseKey = typeEggRarity(key);
+  /* Ultra Secret is a pinned band outside the boost ladder; resolving it
+     through the ladder would silently read it as Common. */
+  if (!RARITY_TIER_RANKS.some((row) => row.key === baseKey) && RARITY_TIER_STYLES[baseKey]) return baseKey;
+  return rarityResolveByRank(RARITY_TIER_RANKS, baseKey, boost);
 }
 window.rarityResolveByRank = rarityResolveByRank;
 window.RARITY_TIER_RANKS = RARITY_TIER_RANKS;

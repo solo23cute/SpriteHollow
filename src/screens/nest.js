@@ -712,7 +712,7 @@ function nestScreen(root) {
           ? { id: `shop-${key}`, element: pool[i % pool.length] || 'bloom', stage: 'egg', palette: 'native', pattern: 'spots' }
           : poolKey === 'monthly'
             ? { id: `shop-${key}`, element: pool[i % pool.length] || 'radiant', stage: 'egg', palette: 'prism', pattern: 'spots' }
-            : { id: `shop-${key}`, element: t.element || ['tide', 'bloom', 'dusk'][i % 3], stage: 'egg', palette: i === 2 ? 'prism' : 'native', pattern: 'spots' };
+            : { id: `shop-${key}`, element: t.pool && t.pool !== 'wild' ? t.pool : ['tide', 'bloom', 'dusk'][i % 3], stage: 'egg', palette: i === 2 ? 'prism' : 'native', pattern: 'spots' };
       const poolNames = pool ? pool.slice(0, 3).map((k) => ELEMENTS[k]?.name || k).join(' · ') : '';
       const poolRest = pool ? Math.max(0, pool.length - 3) : 0;
       const badge = poolKey === 'mythic'
@@ -899,7 +899,7 @@ function nestScreen(root) {
         : `${windowLabel}${meta.price.toLocaleString()} 🪙 · ${left ? `${left} of ${windowPool.length} ${rotating ? 'featured today' : 'still unowned'}` : `${rotating ? 'window complete' : 'band complete'} · dupes only`}${pinnedLabel}`;
       const hint = soldOut
         ? `No species owns ${tier.name} rank yet`
-        : `${tier.eggName || `${tier.name} egg`} — ${meta.desc} · any of ${pool.length} ${tier.name} species`;
+        : `${typeof tierEggShells === 'function' && tierEggShells(key).length > 1 ? tierEggShells(key).join(' · ') : (tier.eggName || `${tier.name} egg`)} — ${meta.desc} · any of ${pool.length} ${tier.name} species`;
       /* The four pity bands carry a countdown, and it is the saved streak: the
          card prints what the next band egg would guarantee, so the number on
          the shelf and the egg a purchase opens are the same counter. */
@@ -910,7 +910,7 @@ function nestScreen(root) {
         : '';
       return `<button class="tier-egg-card${tier.animated ? ' animated-rarity' : ''}" data-buy-tier="${key}" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color};--sh-rim-a:${tier.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2))" ${disabled} title="${hint}">
         <span class="tegg-art">${tierEggArt(key, tier)}</span>
-        <span class="tegg-copy"><b>${tier.name}</b><span>${label}</span>${pityLine}</span>
+        <span class="tegg-copy"><b>${tier.name}</b><span>${label}</span>${typeof tierEggShells === 'function' && tierEggShells(key).length > 1 ? `<span>🎨 ${tierEggShells(key).length} shells</span>` : ''}${pityLine}</span>
       </button>`;
     }).join('');
     box.querySelectorAll('[data-buy-tier]').forEach((btn) => {

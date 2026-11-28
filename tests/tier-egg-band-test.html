@@ -21,6 +21,9 @@
         sprites: [],
         activeId: null,
         seen: { intro: true, tour: true },
+        /* The shop is inside the mounted shell, so this disposable save skips
+           the start gate instead of waiting on a tap the test never makes. */
+        theme: { scene: 'grove', startGate: false },
         lastTick: Date.now(),
       },
       script: 'tier-egg-band.test.js',

@@ -6882,14 +6882,87 @@ const COVENANT_DUSK_STYLES = {
   sp_hollowborn: { primary: '#FFF200', secondary: '#050505', belly: '#00FF4B', ear: '#BA67F9', iris: '#F7555B', eyeShadow: '#050505', leaf: '#7300FF', leafGlow: '#FFFBE9', pads: '#FFD8DD' },
 };
 
-const COVENANT_DUSK_BASES = ['sp_foxglove', 'sp_tideglass', 'sp_ivoryplume', 'sp_runeglow', 'sp_roseguard', 'sp_mistveil', 'sp_thornwild', 'sp_solarcrest', 'sp_moonlace', 'sp_nebulashade', 'sp_aurorawing', 'sp_novadrift', 'sp_quantumbend', 'sp_hollowborn'];
+/* Curated rosters have exact lineups and gates (Treasure Hunters' 17, Steal a
+   Sprite's 9, the six classic colours, and the three Lanternmere natives). A
+   generated dusk twin would silently change those counts, so their bases keep
+   the one hand-written row the roster names and are not expanded here. */
+const DUSK_TWIN_SKIP = new Set([
+  'sp_barryofish', 'sp_bell', 'sp_burnie', 'sp_chester', 'sp_chicko',
+  'sp_cp_black', 'sp_cp_blue', 'sp_cp_green', 'sp_cp_pink', 'sp_cp_purple', 'sp_cp_red',
+  'sp_emberwick', 'sp_exmarks', 'sp_halfpeeld', 'sp_jelly', 'sp_kelper', 'sp_kitsu',
+  'sp_lanternmoth', 'sp_lilflacko', 'sp_lilsquibbly', 'sp_llamito', 'sp_plundarrgh',
+  'sp_puggie', 'sp_repete', 'sp_sweetdreams', 'sp_toily', 'sp_token',
+  'sp_transpondersnail', 'sp_wayfinder', 'sp_wicktuft',
+  /* The three marshmallow-family waves keep their five/five/four lineups; a
+     dusk twin here would change the wave roster's rendered rows. */
+  'sp_honeymallow', 'sp_toastmallow', 'sp_honeycombfluff', 'sp_amberfluff', 'sp_cloverhoney',
+  'sp_squishmallow', 'sp_bouncemallow', 'sp_pillowmallow', 'sp_jellymallow', 'sp_wobblemallow',
+  'sp_honeyicecube', 'sp_frozenhoney', 'sp_ambergleam', 'sp_glaciercomb',
+]);
 
-/* Interleave each twin behind its base so the roster keeps the order the
-   covenant was written in instead of collecting dusk at the end. */
-COVENANT_DUSK_BASES.forEach((key) => {
-  const index = SPRITE_PUFFLE_FAMILY.findIndex((row) => row.key === key);
-  if (index < 0) return;
-  SPRITE_PUFFLE_FAMILY.splice(index + 1, 0, duskTwin(SPRITE_PUFFLE_FAMILY[index], { style: COVENANT_DUSK_STYLES[key] }));
+/* Dusk twins are generated from their base, never hand-copied: names, Titan
+   line, gene and lore all follow the base, while the palette is a deterministic
+   dusk treatment of the base colours. The treatment is per-row so two twins can
+   never share a look; a collision with an older hand-written palette retries
+   with a slightly different mix. */
+const DUSK_STYLE_TARGETS = {
+  primary: '#2A2148', secondary: '#6B5A9C', belly: '#D9D2EC', ear: '#1B1530',
+  iris: '#A8D8FF', eyeShadow: '#0B0814', leaf: '#3A2F60', leafGlow: '#BFB3DD',
+  pads: '#3A2D55',
+};
+
+function duskMix(hex, target, amount) {
+  const parse = (value) => {
+    const text = String(value || '').replace('#', '');
+    const full = text.length === 3 ? text.split('').map((char) => char + char).join('') : text;
+    return /^[0-9a-f]{6}$/i.test(full) ? parseInt(full, 16) : 0;
+  };
+  const from = parse(hex);
+  const to = parse(target);
+  const channel = (shift) => {
+    const a = (from >> shift) & 255;
+    const b = (to >> shift) & 255;
+    return Math.round(a + (b - a) * amount).toString(16).padStart(2, '0');
+  };
+  return `#${channel(16)}${channel(8)}${channel(0)}`.toUpperCase();
+}
+
+function duskPalette(style, salt = 0) {
+  const amount = 0.30 + (salt % 5) * 0.015;
+  const out = { ...style };
+  Object.keys(DUSK_STYLE_TARGETS).forEach((key, index) => {
+    out[key] = duskMix(style[key], DUSK_STYLE_TARGETS[key], amount + (index % 3) * 0.01);
+  });
+  return out;
+}
+
+const DUSK_TWIN_SKIP_KEYS = DUSK_TWIN_SKIP;
+const DUSK_TWIN_BASES = SPRITE_PUFFLE_FAMILY
+  .filter((row) => row && row.key && !String(row.key).endsWith('_dusk') && !DUSK_TWIN_SKIP_KEYS.has(row.key))
+  .filter((row) => !SPRITE_PUFFLE_FAMILY.some((other) => other.key === `${row.key}_dusk`));
+const DUSK_USED_NAMES = new Set(SPRITE_PUFFLE_FAMILY.map((row) => row.name));
+const DUSK_USED_STYLES = new Set(SPRITE_PUFFLE_FAMILY.map((row) => JSON.stringify(row.style)));
+
+DUSK_TWIN_BASES.forEach((base, index) => {
+  let short = base.short;
+  let name = `${short} Dusk Puffle`;
+  if (DUSK_USED_NAMES.has(name)) {
+    short = String(base.name || base.short).replace(/\s+Puffle$/, '');
+    name = `${short} Dusk Puffle`;
+  }
+  DUSK_USED_NAMES.add(name);
+  let style = COVENANT_DUSK_STYLES[base.key] || null;
+  if (!style) {
+    for (let salt = 0; salt < 12 && !style; salt += 1) {
+      const candidate = duskPalette(base.style, index + salt);
+      if (!DUSK_USED_STYLES.has(JSON.stringify(candidate))) style = candidate;
+    }
+    style = style || duskPalette(base.style, index + 31);
+  }
+  DUSK_USED_STYLES.add(JSON.stringify(style));
+  const twin = duskTwin(base, { name, short: `${short} Dusk`, style });
+  const at = SPRITE_PUFFLE_FAMILY.findIndex((row) => row.key === base.key);
+  if (at >= 0) SPRITE_PUFFLE_FAMILY.splice(at + 1, 0, twin);
 });
 
 /* The older dusk rows were named the same way: the sigil appended "Dusk Sigil"
@@ -6899,6 +6972,92 @@ SPRITE_PUFFLE_FAMILY.forEach((row) => {
   const name = row && row.gene && row.gene.name;
   if (typeof name !== 'string' || !name.endsWith(' Dusk Puffle Dusk Sigil')) return;
   row.gene.name = name.replace(/ Dusk Puffle Dusk Sigil$/, ' Dusk Sigil');
+});
+
+/* A rarity with a single base family is a thin tier: its one egg and one dusk
+   variant leave a player no choice at that rung. Two generated siblings turn
+   every thin tier into a three-egg band. They are inserted after the existing
+   dusk twin, so the twin stays adjacent to its base; they deliberately do not
+   get twins of their own. */
+const SIBLING_BANDS = {
+  dawn: {
+    label: 'Dawn', icon: '🌅',
+    targets: { primary: '#FFB45C', secondary: '#FFD9A0', belly: '#FFF9ED', ear: '#FFC77A', iris: '#FFE08A', eyeShadow: '#3A2108', leaf: '#FF9F6E', leafGlow: '#FFE8C5', pads: '#FFD0B8' },
+    traits: ['First Light', 'Sunrise Step', 'Warm Nap', 'Daybreak Heart'],
+    locked: ['Golden Hour', 'Morning Crown'],
+  },
+  gloam: {
+    label: 'Gloam', icon: '🌆',
+    targets: { primary: '#3D4E8C', secondary: '#8A7CC4', belly: '#DCD9F2', ear: '#27335C', iris: '#A8C8FF', eyeShadow: '#0A0E24', leaf: '#4A3F78', leafGlow: '#C8C2E8', pads: '#34406B' },
+    traits: ['Last Light', 'Twilight Step', 'Evening Nap', 'Gloaming Heart'],
+    locked: ['Blue Hour', 'Evening Crown'],
+  },
+};
+
+function siblingPalette(style, targets, salt = 0) {
+  const out = { ...style };
+  const amount = 0.28 + (salt % 5) * 0.015;
+  Object.keys(targets).forEach((key, index) => {
+    out[key] = duskMix(style[key], targets[key], amount + (index % 3) * 0.01);
+  });
+  return out;
+}
+
+const SIBLING_BASE_COUNTS = SPRITE_PUFFLE_FAMILY.reduce((counts, row) => {
+  if (!row || !row.key || String(row.key).endsWith('_dusk')) return counts;
+  counts[row.rarity] = (counts[row.rarity] || 0) + 1;
+  return counts;
+}, {});
+const THIN_TIER_BASES = SPRITE_PUFFLE_FAMILY.filter((row) => row && row.key
+  && !String(row.key).endsWith('_dusk') && SIBLING_BASE_COUNTS[row.rarity] === 1);
+const SIBLING_USED_NAMES = new Set(SPRITE_PUFFLE_FAMILY.map((row) => row.name));
+const SIBLING_USED_TITANS = new Set(SPRITE_PUFFLE_FAMILY.map((row) => row.titan));
+const SIBLING_USED_GENES = new Set(SPRITE_PUFFLE_FAMILY.map((row) => row.gene && row.gene.name).filter(Boolean));
+
+THIN_TIER_BASES.forEach((base) => {
+  const rows = Object.keys(SIBLING_BANDS).map((suffix, index) => {
+    const band = SIBLING_BANDS[suffix];
+    let short = base.short;
+    let name = `${short} ${band.label} Puffle`;
+    if (SIBLING_USED_NAMES.has(name)) {
+      short = String(base.name || base.short).replace(/\s+Puffle$/, '');
+      name = `${short} ${band.label} Puffle`;
+    }
+    SIBLING_USED_NAMES.add(name);
+    let titan = `${base.titan} ${band.label}`;
+    if (SIBLING_USED_TITANS.has(titan)) titan = `${base.titan} ${band.label} ${short}`;
+    SIBLING_USED_TITANS.add(titan);
+    let geneName = `${short} ${band.label} Sigil`;
+    if (SIBLING_USED_GENES.has(geneName)) geneName = `${short} ${band.label} ${suffix} Sigil`;
+    SIBLING_USED_GENES.add(geneName);
+    let style = null;
+    for (let salt = 0; salt < 12 && !style; salt += 1) {
+      const candidate = siblingPalette(base.style, band.targets, index * 7 + salt);
+      if (!DUSK_USED_STYLES.has(JSON.stringify(candidate))) style = candidate;
+    }
+    style = style || siblingPalette(base.style, band.targets, index * 7 + 31);
+    DUSK_USED_STYLES.add(JSON.stringify(style));
+    return {
+      ...base,
+      key: `${base.key}_${suffix}`,
+      element: `${base.element}_${suffix}`,
+      name,
+      short: `${short} ${band.label}`,
+      icon: band.icon,
+      habitatLabel: `${base.short} ${band.label} Hollow`,
+      titan,
+      style,
+      lore: `The ${short} ${band.label} Puffle is the ${band.label.toLowerCase()}-touched sibling of the ${base.name}. It shares the ${base.rarityLabel} band and the same favourite dish, but its coat carries the ${band.label.toLowerCase()} light and it keeps different hours.`,
+      gene: { name: geneName, icon: band.icon, desc: `${band.label} care pays a little more: XP rises and one care need fades slower.`, effect: { xp: 1.05, decay: 0.96 } },
+      traits: band.traits.map((trait, level) => ({ name: trait, icon: ['🌅', '👣', '💤', '💗'][level] || '✨', level: [1, 5, 12, 20][level], bond: [0, 10, 30, 60][level] })),
+      locked: band.locked.map((trait, level) => ({ name: trait, icon: ['🌇', '👑'][level] || '✨', level: [30, 45][level], bond: [0, 90][level] })),
+      eggRarity: base.eggRarity || base.rarity,
+    };
+  });
+  const baseAt = SPRITE_PUFFLE_FAMILY.findIndex((row) => row.key === base.key);
+  const duskAt = SPRITE_PUFFLE_FAMILY.findIndex((row) => row.key === `${base.key}_dusk`);
+  const at = duskAt === baseAt + 1 ? duskAt + 1 : baseAt + 1;
+  if (baseAt >= 0) SPRITE_PUFFLE_FAMILY.splice(at, 0, ...rows);
 });
 
 SPRITE_PUFFLE_FAMILY.forEach((row) => {
@@ -7219,6 +7378,12 @@ const SPRITE_PUFFLE_FAMILY_MOTIFS = {
 
 };
 
+/* A generated dusk twin keeps the chart motif of the base it was derived from;
+   the twin is the same family seen after dark, not a new shape. */
+SPRITE_PUFFLE_FAMILY.forEach((row) => {
+  if (!row || !/_dusk$|_dawn$|_gloam$/.test(String(row.key)) || SPRITE_PUFFLE_FAMILY_MOTIFS[row.key]) return;
+  SPRITE_PUFFLE_FAMILY_MOTIFS[row.key] = SPRITE_PUFFLE_FAMILY_MOTIFS[String(row.key).replace(/_dusk$|_dawn$|_gloam$/, '')] || 'star';
+});
 
 const SPRITE_PUFFLE_FAMILY_BY_ELEMENT = SPRITE_PUFFLE_FAMILY.reduce((map, row) => {
   map[row.element] = row;
@@ -7922,6 +8087,14 @@ window.SPRITE_PUFFLE_FACES = {
   sp_singularity_dusk: { ear: 'curl', eye: 'lens' },
 
 };
+
+/* A generated dusk, dawn or gloam sibling wears the same ears and eyes as its
+   base: it is the same family at another hour, not a new face. */
+SPRITE_PUFFLE_FAMILY.forEach((row) => {
+  if (!row || !/_dusk$|_dawn$|_gloam$/.test(String(row.key)) || window.SPRITE_PUFFLE_FACES[row.key]) return;
+  const base = window.SPRITE_PUFFLE_FACES[String(row.key).replace(/_dusk$|_dawn$|_gloam$/, '')];
+  window.SPRITE_PUFFLE_FACES[row.key] = base ? { ...base } : { ear: 'tuft', eye: 'sparkle' };
+});
 
 /* Named hybrids for the Sprite Puffle breeds. Each of the five event and arcade
    breeds pairs with a founding breed and with an existing wave, and the six

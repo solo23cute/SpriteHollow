@@ -45,15 +45,80 @@ async function runTierEggBandTest() {
         : duplicated.length ? `several bands: ${duplicated.slice(0, 8).join(', ')}`
           : `${bandCounts.size} species across ${bands.length} bands`);
 
+    /* Every rarity-band tier egg sells a roster of named shells, not one
+       shell each. The first name is the shell that band always had, so an old
+       shelf label still reads the same; every other name is new, and no two
+       bands share one. */
+    const shellBands = bands.filter((band) => typeof tierEggShells === 'function'
+      && tierEggShells(band).length > 1);
+    const rosters = shellBands.map((band) => tierEggShells(band));
+    const shellNames = rosters.flat();
+    const rosterProblems = shellBands.filter((band, i) => rosters[i].length < 3
+      || new Set(rosters[i]).size !== rosters[i].length
+      || rosters[i].some((name) => typeof name !== 'string' || !name.trim())
+      || rosters[i][0] !== (TYPE_EGG_RARITIES[band] && TYPE_EGG_RARITIES[band].eggName));
+    check('every rarity band sells several named shells',
+      shellBands.length === bands.length && rosterProblems.length === 0
+        && new Set(shellNames).size === shellNames.length,
+      `${shellBands.length} bands · ${shellNames.length} shells · min ${Math.min(...rosters.map((roster) => roster.length))} each`);
+
+    /* The extra shells are labels, not a second pool: buying a band's whole
+       roster hatches that band every time, labels the eggs with that band's
+       shells in order, and still charges the shelf price. The purchases are
+       put back so the fixtures below read the same wallet and Hollow. */
+    const shellWallet = state.coins;
+    const shellPity = state.eggPity;
+    const shellSpriteCount = state.sprites.length;
+    const shellDraws = [];
+    let shellPoolOk = shellBands.length === bands.length;
+    shellBands.forEach((band) => {
+      const shells = tierEggShells(band);
+      const pool = tierEggBandPool(band);
+      const price = Number(TIER_EGG_META[band].price);
+      state.coins = price * shells.length;
+      const labels = [];
+      for (let i = 0; i < shells.length; i += 1) {
+        /* A due guarantee would hatch another band's species, which is the
+           pity contract, not this one; start each draw with a clean streak. */
+        state.eggPity = { rare: 0, epic: 0, legendary: 0, mythic: 0 };
+        const result = Actions.buyTierEgg(band);
+        const ok = result.ok
+          && typeEggRarity(result.egg.element) === band
+          && pool.includes(result.egg.element)
+          && shells.includes(result.egg.eggLabel)
+          && state.coins === price * (shells.length - i - 1);
+        if (!ok) {
+          shellPoolOk = false;
+          shellDraws.push(`${band}: ${result.reason || `${result.egg.element} in ${result.egg.eggLabel}`}`);
+          break;
+        }
+        labels.push(result.egg.eggLabel);
+      }
+      if (labels.length === shells.length && new Set(labels).size === shells.length) {
+        shellDraws.push(`${band} ${labels.join(' / ')}`);
+      } else if (shellPoolOk) {
+        shellPoolOk = false;
+        shellDraws.push(`${band} ${labels.join(' / ')} repeated or short`);
+      }
+    });
+    state.coins = shellWallet;
+    state.eggPity = shellPity;
+    state.sprites.splice(shellSpriteCount);
+    check('every band shell draws from that band’s own pool',
+      shellPoolOk,
+      shellPoolOk ? `${shellBands.length} bands · ${shellNames.length} labels · shelf price held`
+        : shellDraws.slice(0, 5).join(' · '));
+
     const ultraPool = tierEggBandPool('ultra');
     const price = Number(TIER_EGG_META.ultra.price);
-    /* Twelve eggs, twelve eggs' worth of coins: the fixture is the purchase it
+    /* One egg per species in the live band: the fixture is the purchase it
        makes, so a mispriced Ultra egg shows up as a wallet that cannot finish
-       or one that has money left over. */
-    state.coins = price * 12;
+       or one that has money left over, and the band may grow without the
+       fixture silently buying only part of it. */
+    state.coins = price * ultraPool.length;
     const coinsBefore = coins();
     const eggs = [];
-    for (let i = 0; i < 12; i += 1) {
+    for (let i = 0; i < ultraPool.length; i += 1) {
       const result = Actions.buyTierEgg('ultra');
       if (!result.ok) break;
       eggs.push(result.egg);
@@ -64,7 +129,7 @@ async function runTierEggBandTest() {
     const offBand = eggs.filter((egg) => typeEggRarity(egg.element) !== 'ultra');
     const spent = coinsBefore - coins();
     check('buying an Ultra Tier Egg hatches a species from the Ultra band',
-      eggs.length === 12
+      eggs.length === ultraPool.length
         && offBand.length === 0
         && spent === price * eggs.length
         && coins() === 0,
@@ -126,7 +191,10 @@ async function runTierEggBandTest() {
        catalogue; the window must rotate or species never come round. */
     const cap = typeof TIER_BAND_FEATURED !== 'undefined' ? TIER_BAND_FEATURED : 32;
     const budget = typeof TIER_BAND_NAMED_BUDGET !== 'undefined' ? TIER_BAND_NAMED_BUDGET : 120000;
-    const deepBands = bands.filter((band) => Number(TIER_EGG_META[band].price) * tierEggBandPool(band).length > budget);
+    /* A pool of 32 or fewer is always sold whole, however expensive it is:
+       that is the shop's rule, so only larger pools need a rotating window. */
+    const deepBands = bands.filter((band) => tierEggBandPool(band).length > cap
+      && Number(TIER_EGG_META[band].price) * tierEggBandPool(band).length > budget);
     const windows = [];
     let windowOk = deepBands.length > 0;
     deepBands.forEach((band) => {

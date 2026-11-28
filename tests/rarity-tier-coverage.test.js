@@ -188,16 +188,16 @@ async function runRarityTierCoverageTest() {
     const bandPools = [];
     const bandCosts = [];
     /* One egg can only promise a window, so a named species costs at most
-       price x window no matter how deep the band is. */
-    const featuredCap = typeof TIER_BAND_FEATURED !== 'undefined' ? TIER_BAND_FEATURED : 32;
+       price x window no matter how deep the band is. Read the window the shop
+       actually features: small expensive pools window too, sized to budget. */
     const namedBudget = typeof TIER_BAND_NAMED_BUDGET !== 'undefined' ? TIER_BAND_NAMED_BUDGET : 120000;
     Object.keys(BAND_PRICE_SNAPSHOT).forEach((key) => {
       const savedPrice = BAND_PRICE_SNAPSHOT[key];
       const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
+      const featured = typeof tierEggFeaturedPool === 'function' ? tierEggFeaturedPool(key) : pool;
       const price = Number(TIER_EGG_META[key] && TIER_EGG_META[key].price);
       bandPools.push(`${key} ${pool.length}`);
-      const windowed = price * pool.length > namedBudget ? featuredCap : pool.length;
-      bandCosts.push([key, price * Math.min(pool.length, windowed)]);
+      bandCosts.push([key, price * featured.length]);
       if (price !== savedPrice) bandDrift.push(`${key}: ${savedPrice} -> ${price}`);
     });
     const widest = bandCosts.sort((a, b) => b[1] - a[1]).slice(0, 3)

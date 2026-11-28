@@ -65,6 +65,23 @@ async function runPuffleRosterTest() {
       short(badBand.map((row) => `${row.key} (${eggBandOf(row)})`))
         || `${rows.filter((row) => row.eggRarity).length} pinned bands`);
 
+    /* Every band needs a second real choice: a tier with one egg is a dead
+       shop row, and two rows with the same name are one species wearing two
+       keys. Read all native families, because Muffles and Ruffles share these
+       bands too. */
+    const nativeRows = spriteFamilyRows();
+    const thinTiers = RARITY_TIER_ORDER
+      .map((tier) => ({
+        tier,
+        names: new Set(nativeRows
+          .filter((row) => eggBandOf(row) === tier && row.name)
+          .map((row) => row.name)).size,
+      }))
+      .filter((entry) => entry.names < 2);
+    add('every rarity tier has at least two distinct named eggs', thinTiers.length === 0,
+      short(thinTiers.map((entry) => `${entry.tier}: ${entry.names} named`))
+        || `${RARITY_TIER_ORDER.length} tiers, two named eggs each`);
+
     /* Stars are the rung's stars. A row that shows nine stars on a seven-star
        rung reads as a different rarity on the card than the one it prices at. */
     const badStars = rows.filter((row) => {

@@ -15,4 +15,4 @@ import sys
 from run_page_test import main
 
 if __name__ == '__main__':
-    sys.exit(main('/tests/rarity-tier-coverage-test.html', 'Rarity tier coverage', default_timeout=120))
+    sys.exit(main('/tests/rarity-tier-coverage-test.html', 'Rarity tier coverage', default_timeout=120, clock='today'))

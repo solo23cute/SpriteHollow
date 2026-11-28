@@ -310,12 +310,48 @@ function hatchFusionFor(parts = []) {
   return HATCH_FUSION_RECIPES.find((recipe) => recipe.parts.slice().sort().join('|') === wanted.join('|')) || null;
 }
 
+/* Every native family table in one list. The Puffle table came first, but the
+   Muffle and Ruffle tables use the same row shape and the same rarity keys, so
+   anything that reads "the breeds" (the atlas, the band codex) has to read all
+   three or silently drop two species. Tables load after this file, so the
+   lookups stay dynamic. */
+function spriteFamilyRows() {
+  const tables = [
+    typeof SPRITE_PUFFLE_FAMILY !== 'undefined' ? SPRITE_PUFFLE_FAMILY : [],
+    typeof SPRITE_MUFFLE_FAMILY !== 'undefined' ? SPRITE_MUFFLE_FAMILY : [],
+    typeof SPRITE_RUFFLE_FAMILY !== 'undefined' ? SPRITE_RUFFLE_FAMILY : [],
+  ];
+  const seen = new Set();
+  return tables.flat().filter((row) => {
+    if (!row || !row.key || seen.has(row.key)) return false;
+    seen.add(row.key);
+    return true;
+  });
+}
+
+/* One canonical A–Z index for every native breed. The atlas and the wiki both
+   render this list, so a new Puffle, Muffle or Ruffle reaches both indexes in
+   the same order or neither does. Compare by code unit rather than
+   localeCompare: generated artifacts have to be byte-identical everywhere. */
+function spriteBreedIndexRows() {
+  return spriteFamilyRows().slice().sort((a, b) => {
+    const an = String(a.name || a.key || '');
+    const bn = String(b.name || b.key || '');
+    if (an < bn) return -1;
+    if (an > bn) return 1;
+    return String(a.key || '') < String(b.key || '') ? -1 : String(a.key || '') > String(b.key || '') ? 1 : 0;
+  });
+}
+
+function spriteBreedTierKey(row) {
+  return (row && (row.eggRarity || row.rarity)) || '';
+}
+
 /* The breeds a band actually rolls: the shipped rows whose hatch band is the
    band's rarity. Fallback is the band's own rarity so the codex still reads. */
 function hatchBandBreeds(key) {
   const band = hatchBandFor(key);
-  const rows = typeof SPRITE_PUFFLE_FAMILY !== 'undefined' && Array.isArray(SPRITE_PUFFLE_FAMILY)
-    ? SPRITE_PUFFLE_FAMILY : [];
+  const rows = spriteFamilyRows();
   const breeds = rows.filter((row) => (row.eggRarity || row.rarity) === band.rarity);
   return breeds.length ? breeds : [];
 }
@@ -368,3 +404,4 @@ window.hatchAscensionFor = hatchAscensionFor;
 window.hatchEvolutionFor = hatchEvolutionFor;
 window.hatchFusionFor = hatchFusionFor;
 window.hatchBandBreeds = hatchBandBreeds;
+window.spriteFamilyRows = spriteFamilyRows;

@@ -4354,6 +4354,12 @@ const Actions = {
   buyEgg(tierId) {
     const tier = EGG_TIERS[tierId];
     if (!tier) return { ok: false, reason: 'missing' };
+    /* One field names what the shell draws. `wild`, `mythic`, `puffle` and
+       `monthly` roll a table; any other pool is the element inside, so a bad id
+       is refused before it can charge for an egg that cannot roll. */
+    const pool = tier.pool || 'wild';
+    const element = ['wild', 'mythic', 'puffle', 'monthly'].includes(pool) ? null : pool;
+    if (element && !ELEMENTS[element]) return { ok: false, reason: 'missing' };
     if (state.coins < tier.price) {
       toast('Not enough coins for that egg.', '🪙');
       Sfx.error();
@@ -4361,16 +4367,10 @@ const Actions = {
     }
     addCoinsRaw(-tier.price);
     let rollOptions = null;
-    /* The shell names the pool it draws from; a new shell on the same rung
-       inherits it instead of needing its own branch here. */
-    const pool = tier.pool || tier.id;
     if (pool === 'mythic') {
       rollOptions = { element: rollMythicEggElement(), eggLabel: tier.name };
     } else if (pool === 'puffle') {
       rollOptions = { element: rollPuffleEggElement(), eggLabel: tier.name };
-    } else if (tier.element) {
-      /* An element shell names the family it carries instead of rolling wild. */
-      rollOptions = { element: tier.element, eggLabel: tier.name };
     } else if (pool === 'monthly') {
       const element = rollMonthlyEggElement();
       const rank = RARITY_TIER_ORDER.indexOf(typeEggRarity(element));
@@ -4379,6 +4379,8 @@ const Actions = {
         eggLabel: tier.name,
         rarityBoost: Math.max(0, RARITY_TIER_ORDER.indexOf('rare') - rank),
       };
+    } else if (element) {
+      rollOptions = { element, eggLabel: tier.name };
     }
     const egg = rollOptions ? rollEgg(tierId, rollOptions) : rollEgg(tierId);
     state.sprites.push(egg);
@@ -4439,7 +4441,7 @@ const Actions = {
        no rarity boost is needed to hatch it at that rank. */
     const egg = rollEgg('wild', {
       element: species,
-      eggLabel: meta.name,
+      eggLabel: typeof tierEggLabel === 'function' ? tierEggLabel(tierKey, meta) : meta.name,
       mutation: meta.mutation,
       gen: meta.gen,
     });
@@ -4497,7 +4499,7 @@ const Actions = {
     addCoinsRaw(-meta.price);
     const egg = rollEgg('wild', {
       element: chosen,
-      eggLabel: meta.name,
+      eggLabel: typeof tierEggLabel === 'function' ? tierEggLabel(tierKey, meta) : meta.name,
       rarityBoost: boost,
       mutation: meta.mutation,
       gen: meta.gen,
