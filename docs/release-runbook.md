@@ -23,6 +23,18 @@ When DNS answers, flip both in one change - `live: true` in `site.json` and
 build names the canonical domain again, and `tools/check-live-site.py` reads
 `/api/version` to confirm the host enforces the policy it reports.
 
+After preview and production are both deployed, compare them with the staged
+tree in one step:
+
+```bash
+python tools/check-live-pair.py <preview-origin> <production-origin>
+```
+
+It compares each environment's `/api/version` stamp, boot hash and file manifest
+with the other environment and with `sites/site-publish/build.json`. A publish
+that reached only one host passes the per-host audit but fails here, which is
+the drift a stale preview leaves behind.
+
 ## Before you start
 
 - Clean tree, or `--allow-dirty`. Only `SpriteHollow-release.apk` may be tracked;

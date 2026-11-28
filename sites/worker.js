@@ -205,13 +205,24 @@ const HASHED_CHUNK = /^\/src\/boot\/route-[a-z]+\.min\.js$/;
 function finished(response, url, robots = '', status = 0) {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(SECURITY)) headers.set(name, value);
+  /* HSTS is only meaningful on a secure response. Local http development must
+     keep working, so the header rides the URL's scheme rather than every reply. */
+  if (url.protocol === 'https:') {
+    headers.set('strict-transport-security', 'max-age=31536000');
+  }
+  const isHtml = (headers.get('content-type') || '').includes('text/html');
   if (REVALIDATE.has(url.pathname)) headers.set('cache-control', 'no-cache');
   else if (HASHED_CHUNK.test(url.pathname) && url.searchParams.has('v')) {
     headers.set('cache-control', 'public, max-age=31536000, immutable');
+  } else if (isHtml) {
+    /* The atlas and every tier page carry canonical, share-card and JSON-LD
+       metadata. A cached HTML response would keep advertising the previous
+       build after a deploy, so every document revalidates, not just the shell. */
+    headers.set('cache-control', 'no-cache');
   }
   /* Only documents: a noindex on a script or an image is noise no crawler
      reads, and it would bury the answer for the page that matters. */
-  if (robots && (headers.get('content-type') || '').includes('text/html')) {
+  if (robots && isHtml) {
     headers.set('x-robots-tag', robots);
     /* A header canonical survives a build whose own <link rel=canonical> names
        the wrong host, which is exactly how a duplicate gets indexed. */
@@ -240,6 +251,18 @@ export default {
        Accept gate is what tells a page from those: script and image requests
        ask for a wildcard or their own type, never text/html. */
     const wantsHtml = (request.headers.get('accept') || '').includes('text/html');
+    /* One canonical transport too: a page served over plain http is the same
+       page under another URL, and a browser should never build a second copy
+       from it. Loopback keeps its scheme so local development can run without
+       a certificate; assets and /api are not pages and keep their scheme. */
+    if (url.protocol === 'http:' && !isLoopback(host) && wantsHtml
+        && (request.method === 'GET' || request.method === 'HEAD')) {
+      const secure = new URL(url.pathname + url.search, `https://${url.host}`);
+      return new Response(null, {
+        status: 301,
+        headers: { location: secure.toString(), 'cache-control': 'public, max-age=3600' },
+      });
+    }
     if (CANONICAL_LIVE && duplicate && wantsHtml
         && !/^\/api(?:\/|$)/.test(url.pathname)
         && (request.method === 'GET' || request.method === 'HEAD')) {

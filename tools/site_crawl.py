@@ -14,7 +14,8 @@ crawl files: absolute URLs generated there would name a host that is not serving
 them.
 
     import site_crawl
-    site_crawl.write('sites/site-publish', site_crawl.served_origin('.'))
+    site = site_crawl.site_state('.')
+    site_crawl.write('sites/site-publish', site.served)
 
 The output is deterministic - no timestamps - because the hosting build hashes
 every shipped byte, and a rebuild of unchanged source must not look like a new
@@ -23,6 +24,7 @@ build.
 
 import json
 import os
+from typing import NamedTuple
 
 # HTML below these trees is tool output - card previews, icon sheets - not a
 # page of the site: it carries no canonical and no page furniture, so a sitemap
@@ -35,43 +37,42 @@ def is_page(rel):
     return rel.endswith('.html') and not rel.startswith(NON_PAGE_TREES)
 
 
-def read_config(root):
+class SiteState(NamedTuple):
+    """The three facts site.json carries about where the build is served."""
+
+    canonical: str
+    prelive: str
+    live: bool
+
+    @property
+    def served(self):
+        """The origin this build should name until the canonical domain answers.
+
+        `live: false` means www.spritehollowsgame.com does not serve this build
+        yet, so every URL a crawler follows - canonical, share card, sitemap -
+        names the platform host that does answer. Naming the dead domain instead
+        sends a crawler to consolidate the page onto a host it cannot reach,
+        which loses the page even though it is indexable; a share card on that
+        host is a blank card. Flip `live` in the same change that makes DNS
+        answer the canonical domain.
+        """
+        return self.canonical if self.live else (self.prelive or self.canonical)
+
+
+def site_state(root):
+    """Read site.json once and normalize the origins it names.
+
+    The build, the live audit, and the crawl writer all consume this snapshot;
+    keeping the parse and the trailing-slash normalization here is what stops
+    them from drifting into separate interpretations of the switch.
+    """
     with open(os.path.join(root, 'site.json'), encoding='utf-8') as fh:
-        return json.load(fh)
-
-
-def canonical_origin(root):
-    """The canonical https origin site.json names, without a trailing slash."""
-    return str(read_config(root).get('canonicalOrigin') or '').rstrip('/')
-
-
-def live_state(root):
-    """The pre-live origin and whether the canonical domain answers.
-
-    One reader for the switch: the build picks the origin it names from it, and
-    the live audit grades a host against the same two facts instead of parsing
-    site.json on its own.
-    """
-    config = read_config(root)
-    return (str(config.get('preLiveOrigin') or '').strip().rstrip('/'),
-            config.get('live') is True)
-
-
-def served_origin(root):
-    """The origin a build should name until the canonical domain answers.
-
-    `live: false` means www.spritehollowsgame.com does not serve this build yet,
-    so every URL a crawler follows - canonical, share card, sitemap - names the
-    platform host that does answer. Naming the dead domain instead sends a
-    crawler to consolidate the page onto a host it cannot reach, which loses the
-    page even though it is indexable; a share card on that host is a blank card.
-    Flip `live` in the same change that makes DNS answer the canonical domain.
-    """
-    config = read_config(root)
-    canonical = str(config.get('canonicalOrigin') or '').rstrip('/')
-    if config.get('live') is True:
-        return canonical
-    return str(config.get('preLiveOrigin') or '').rstrip('/') or canonical
+        config = json.load(fh)
+    return SiteState(
+        canonical=str(config.get('canonicalOrigin') or '').strip().rstrip('/'),
+        prelive=str(config.get('preLiveOrigin') or '').strip().rstrip('/'),
+        live=config.get('live') is True,
+    )
 
 
 def page_loc(origin, name):

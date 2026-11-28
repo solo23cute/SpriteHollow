@@ -108,12 +108,11 @@ def inject_host_flags():
         fh.write(html)
 
 
-def retarget_pages(served):
+def retarget_pages(served, canonical):
     """Point every absolute URL in the shipped pages at the origin this build
     serves. Until the canonical domain answers that is the platform host, so a
     crawler and a link preview both follow a URL that resolves; the source files
     keep naming the canonical origin, which site-origin.py guards."""
-    canonical = site_crawl.canonical_origin(ROOT)
     if served == canonical:
         return
     for name in ('index.html', 'atlas.html'):
@@ -144,6 +143,7 @@ TIER_PAGE = (
     '<meta name="twitter:card" content="summary_large_image">\n'
     '<meta name="twitter:image" content="@@ORIGIN@@/assets/brand/atlas-card-1200x630.png">\n'
     '<meta name="twitter:image:alt" content="@@ALT@@">\n'
+    '<script type="application/ld+json">@@JSONLD@@</script>\n'
     '<style>body{margin:0 auto;padding:24px;max-width:46rem;font:16px/1.55 system-ui,sans-serif;'
     'color-scheme:light dark}a{color:inherit;font-weight:600}code{opacity:.7}'
     'dt{font-weight:600;margin-top:.8rem}dd{margin:.2rem 0 0}.rung,.code{opacity:.6}</style>\n'
@@ -194,6 +194,34 @@ def tier_pages(atlas_path, origin):
             if breed_names else '<p>No breed sits on this rung yet.</p>'
         description = 'Every %s puffle breed, the %s tier egg and its %s egg band in Sprite Hollow.' \
             % (name, price_text, band_text)
+        page_url = site_crawl.page_loc(origin, 'atlas-%s.html' % key)
+        structured = {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            'name': '%s rarity tier' % name,
+            'description': description,
+            'url': page_url,
+            'isPartOf': {
+                '@type': 'WebPage',
+                'name': 'Sprite Hollow - Rarity Atlas',
+                'url': origin + '/atlas',
+            },
+            'breadcrumb': {
+                '@type': 'BreadcrumbList',
+                'itemListElement': [
+                    {'@type': 'ListItem', 'position': 1, 'name': 'Sprite Hollow', 'item': origin + '/'},
+                    {'@type': 'ListItem', 'position': 2, 'name': 'Rarity Atlas', 'item': origin + '/atlas'},
+                    {'@type': 'ListItem', 'position': 3, 'name': '%s tier' % name, 'item': page_url},
+                ],
+            },
+            'primaryImageOfPage': {
+                '@type': 'ImageObject',
+                'url': origin + '/assets/brand/atlas-card-1200x630.png',
+                'width': 1200,
+                'height': 630,
+            },
+        }
+        jsonld = json.dumps(structured, ensure_ascii=False).replace('</', '<\\/')
         page = (TIER_PAGE
                 .replace('@@DESC@@', description.replace('"', '&quot;'))
                 .replace('@@NAME@@', name)
@@ -206,7 +234,8 @@ def tier_pages(atlas_path, origin):
                 .replace('@@TOTAL@@', str(len(rows)))
                 .replace('@@PRICE@@', price_text)
                 .replace('@@BAND@@', band_text)
-                .replace('@@BREEDS@@', breed_html))
+                .replace('@@BREEDS@@', breed_html)
+                .replace('@@JSONLD@@', jsonld))
         with open(os.path.join(DST, 'atlas-%s.html' % key), 'w', encoding='utf-8', newline='') as fh:
             fh.write(page)
 
@@ -306,8 +335,9 @@ def main():
     # Everything a crawler reads names the origin this build actually serves:
     # the pages' absolute URLs first, then robots.txt and sitemap.xml, which are
     # generated from the same origin and the pages this tree ships.
-    served = site_crawl.served_origin(ROOT)
-    retarget_pages(served)
+    site = site_crawl.site_state(ROOT)
+    served = site.served
+    retarget_pages(served, site.canonical)
     # `/atlas` is served by the hosting layer from atlas.html with a text/html
     # type. A file literally named `atlas` in the tree would win that mapping
     # and be typed as an octet stream, so the tree keeps only the .html copy.

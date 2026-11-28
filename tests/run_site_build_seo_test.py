@@ -142,6 +142,29 @@ def main():
           bool(tier_pages) and not wrong_address,
           ', '.join(wrong_address[:4]) or '%d pages' % len(tier_pages))
 
+    # A tier page is a leaf of the atlas, not a second atlas: the structured
+    # data has to say where it sits, or a rich result has no breadcrumb trail
+    # back to the page that lists every rung.
+    bad_structured = []
+    for name in tier_pages:
+        page_url = origin + '/' + name[:-5]
+        block = re.search(r'<script type="application/ld\+json">(.*?)</script>',
+                          read(name), re.S)
+        try:
+            doc = json.loads(block.group(1)) if block else None
+        except ValueError:
+            doc = None
+        crumbs = ((doc or {}).get('breadcrumb') or {}).get('itemListElement') or []
+        if (not isinstance(doc, dict)
+                or doc.get('@type') != 'CollectionPage'
+                or doc.get('url') != page_url
+                or ((doc.get('isPartOf') or {}).get('url') != origin + '/atlas')
+                or not crumbs or crumbs[-1].get('item') != page_url):
+            bad_structured.append(name)
+    check('every rarity tier page carries breadcrumb structured data',
+          bool(tier_pages) and not bad_structured,
+          ', '.join(bad_structured[:4]) or '%d pages' % len(tier_pages))
+
     # The card tags state a size, and the file has to be that size: a replacement
     # image would otherwise be described wrongly to every client that uses them.
     card_path = os.path.join(PUBLISH, 'assets', 'brand', 'atlas-card-1200x630.png')
@@ -175,6 +198,16 @@ def main():
           and not meta(atlas_html, 'twitter:description')
           and not meta(atlas_html, 'twitter:image'),
           share_alt or 'no og:image:alt')
+
+    # The home card is the most-shared surface, and the atlas check above does
+    # not cover it. A card with no alt is a blank tile in a text-only preview or
+    # a screen reader; the two declarations have to agree.
+    home_alt = meta(index, 'og:image:alt')
+    home_twitter_alt = meta(index, 'twitter:image:alt')
+    check('the home share card describes itself for link previews',
+          bool(home_alt) and home_alt == home_twitter_alt
+          and '/assets/brand/social-card-1200x630.png' in meta(index, 'og:image'),
+          home_alt or 'no og:image:alt')
 
     # A release bumps APP_VERSION in src and rebuilds the APK; the hosting build
     # reads the same constant, so a tree staged before the bump would publish the

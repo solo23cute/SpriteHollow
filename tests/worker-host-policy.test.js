@@ -37,6 +37,7 @@
             : (input instanceof URL ? input.href : input.url);
           const path = new URL(asked).pathname;
           if (path === '/' || path === '/index.html') return new Response(SHELL, { status: 200, headers: { 'content-type': HTML } });
+          if (path === '/atlas') return new Response('<!DOCTYPE html><title>atlas</title>', { status: 200, headers: { 'content-type': HTML } });
           if (path === '/sw.js' || path === '/src/boot/route-codex.min.js') {
             return new Response('// code', { status: 200, headers: { 'content-type': JS } });
           }
@@ -163,6 +164,14 @@
         && response.headers.get('x-frame-options') === 'SAMEORIGIN'
         && response.headers.get('referrer-policy') === 'strict-origin-when-cross-origin',
       'nosniff · SAMEORIGIN · strict-origin');
+    add('https pages advertise HSTS',
+      response.headers.get('strict-transport-security') === 'max-age=31536000',
+      response.headers.get('strict-transport-security') || 'no strict-transport-security');
+
+    response = await call(shipped, 'http://www.spritehollowsgame.com/atlas?ref=1', PAGE);
+    add('an http page moves to the same https URL',
+      response.status === 301 && response.headers.get('location') === `${CANONICAL}/atlas?ref=1`,
+      `${response.status} ${response.headers.get('location') || 'no location'}`);
 
     /* The atlas is published at `/atlas`; the file name has to point there
        permanently so a crawler consolidates on the URL the sitemap names. */
@@ -244,6 +253,10 @@
 
     response = await call(shipped, `${CANONICAL}/index.html`, PAGE);
     add('a bare index request revalidates too', control(response) === 'no-cache',
+      `${response.status} ${control(response) || 'no cache-control'}`);
+
+    response = await call(shipped, `${CANONICAL}/atlas`, PAGE);
+    add('the atlas page revalidates', response.status === 200 && control(response) === 'no-cache',
       `${response.status} ${control(response) || 'no cache-control'}`);
 
     response = await call(shipped, `${CANONICAL}/src/boot/route-codex.min.js?v=abc123`);

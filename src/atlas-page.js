@@ -39,9 +39,17 @@ function atlasOdds(odds) {
   return value > 1 ? `1 in ${atlasCount(value)}` : `${value}%`;
 }
 
+/* Puffles, Muffles and Ruffles share one row shape and one rarity ladder, so a
+   tier owns breeds from every native family. Reading only SPRITE_PUFFLE_FAMILY
+   would leave both newer species out of the atlas they already hatch from. */
+function atlasBreedRows() {
+  if (typeof spriteBreedIndexRows === 'function') return spriteBreedIndexRows();
+  if (typeof spriteFamilyRows === 'function') return spriteFamilyRows();
+  return typeof SPRITE_PUFFLE_FAMILY !== 'undefined' && Array.isArray(SPRITE_PUFFLE_FAMILY) ? SPRITE_PUFFLE_FAMILY : [];
+}
+
 function atlasBreedsForTier(key) {
-  const rows = typeof SPRITE_PUFFLE_FAMILY !== 'undefined' && Array.isArray(SPRITE_PUFFLE_FAMILY) ? SPRITE_PUFFLE_FAMILY : [];
-  return rows.filter((row) => (row.eggRarity || row.rarity) === key);
+  return atlasBreedRows().filter((row) => (row.eggRarity || row.rarity) === key);
 }
 
 /* A tier owns a band egg only when a band names its rarity. hatchBandFor()
@@ -70,25 +78,6 @@ function atlasTierRowHTML(key, index) {
       <td>${band
         ? `<a href="#band-${atlasEscape(band.key)}">${atlasEscape(band.icon)} ${atlasEscape(String(band.name).replace(/ Egg$/, ''))}</a><span class="muted"> · ${atlasEscape(band.chance)}%</span>`
         : '<span class="muted">no band egg</span>'}</td>
-    </tr>`;
-}
-
-/* One row per breed, alphabetical, each linked back to the rung it hatches on.
-   The ladder is ordered by rarity, which is the right order for a player
-   hunting a tier and the wrong one for someone checking whether a breed exists,
-   so the names get their own index. Compared by code unit rather than
-   localeCompare: the page has to build byte-identically on every machine. */
-function atlasBreedRowHTML(row) {
-  const key = row.eggRarity || row.rarity;
-  const tier = typeof RARITY_SPEC === 'object' && RARITY_SPEC ? (RARITY_SPEC[key] || {}) : {};
-  const band = atlasBandForTier(key);
-  const stars = '★'.repeat(Math.min(12, Math.max(0, Number(row.stars) || 0)));
-  return `<tr id="breed-${atlasEscape(row.key)}" data-breed="${atlasEscape(row.key)}">
-      <td class="n"><span class="icon">${atlasEscape(row.icon)}</span></td>
-      <td><b>${atlasEscape(row.name)}</b><br><code>${atlasEscape(row.key)}</code></td>
-      <td>${key && tier.name ? `<a href="#tier-${atlasEscape(key)}">${atlasEscape(tier.name)}</a>` : `<code>${atlasEscape(key)}</code>`}</td>
-      <td>${stars}</td>
-      <td>${band ? `<a href="#band-${atlasEscape(band.key)}">${atlasEscape(String(band.name).replace(/ Egg$/, ''))}</a>` : '<span class="muted">—</span>'}</td>
     </tr>`;
 }
 
@@ -157,7 +146,7 @@ function atlasJsonLd() {
 
 function atlasPageHTML() {
   const order = typeof RARITY_TIER_ORDER !== 'undefined' && Array.isArray(RARITY_TIER_ORDER) ? RARITY_TIER_ORDER : [];
-  const rows = typeof SPRITE_PUFFLE_FAMILY !== 'undefined' && Array.isArray(SPRITE_PUFFLE_FAMILY) ? SPRITE_PUFFLE_FAMILY : [];
+  const rows = atlasBreedRows();
   const bands = typeof HATCH_EGG_BANDS !== 'undefined' && Array.isArray(HATCH_EGG_BANDS) ? HATCH_EGG_BANDS : [];
   const mutations = typeof HATCH_MUTATIONS !== 'undefined' && Array.isArray(HATCH_MUTATIONS) ? HATCH_MUTATIONS : [];
   const stages = typeof HATCH_GROWTH_STAGES !== 'undefined' && Array.isArray(HATCH_GROWTH_STAGES) ? HATCH_GROWTH_STAGES : [];
@@ -170,7 +159,6 @@ function atlasPageHTML() {
   const unplaced = rows.filter((row) => !orderKeys.has(row.eggRarity || row.rarity));
   const nav = [
     ...bands.map((band) => `<a href="#band-${atlasEscape(band.key)}">${atlasEscape(band.icon)} ${atlasEscape(band.name)}</a>`),
-    '<a href="#breeds">📚 Breeds A–Z</a>',
     '<a href="#mutations">🧬 Mutations</a>',
     '<a href="#growth">🌳 Growth stages</a>',
   ].join('');
@@ -259,15 +247,6 @@ function atlasPageHTML() {
     <caption>Ordered from the bottom of the ladder to the top. A dash means no breed or no tier egg sits on that rung yet.</caption>
     <thead><tr><th scope="col">#</th><th scope="col">Tier</th><th scope="col">Breeds</th><th scope="col">Egg price</th><th scope="col">Egg band</th></tr></thead>
     <tbody>${order.map((key, index) => atlasTierRowHTML(key, index)).join('\n')}</tbody>
-  </table>
-
-  <h2 id="breeds">Breeds A–Z</h2>
-  <table data-breeds="${rows.length}">
-    <caption>Every breed the game ships, alphabetical. The ladder above is ordered by rarity; this index is for looking one up by name.</caption>
-    <thead><tr><th scope="col"></th><th scope="col">Breed</th><th scope="col">Tier</th><th scope="col">Stars</th><th scope="col">Egg band</th></tr></thead>
-    <tbody>${[...rows]
-      .sort((a, b) => (String(a.name) < String(b.name) ? -1 : String(a.name) > String(b.name) ? 1 : 0))
-      .map(atlasBreedRowHTML).join('\n')}</tbody>
   </table>
 
   ${unplaced.length ? `<h2 id="unplaced">Not on the ladder</h2>

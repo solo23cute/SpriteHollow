@@ -215,24 +215,12 @@ def served_policy(target, timeout):
         return {}
 
 
-def build_state():
-    """The build's pre-live origin and whether the canonical domain answers.
-
-    Read through `site_crawl`, the same reader the build uses: a second parser
-    here could disagree with the tree it is grading.
-    """
-    try:
-        return site_crawl.live_state(str(ROOT))
-    except (OSError, ValueError):
-        return '', False
-
-
 def host_name(url):
     """The host a URL names, lowercased, without scheme, port or path."""
     return (urllib.parse.urlsplit(url or '').hostname or '').lower()
 
 
-def host_should_noindex(policy, canonical_origin, graded_origin, prelive_origin, domain_live):
+def host_should_noindex(policy, canonical_origin, graded_origin, prelive_origin, site_live):
     """Whether the graded host's pages should carry noindex.
 
     Precedence: the deploy's own answer, then site.json, then the duplicate-host
@@ -240,8 +228,8 @@ def host_should_noindex(policy, canonical_origin, graded_origin, prelive_origin,
     rest applies only when that route cannot answer. Without a canonical origin
     there is nothing to be a duplicate of, so the host stays indexable; with
     one, the canonical host is indexable, the pre-live platform host is too
-    while the domain is dead (it is the home a crawler is meant to reach), and
-    every other host is a duplicate. A stale worker that still reports `index`
+    while site.json is not live (it is the home a crawler is meant to reach),
+    and every other host is a duplicate. A stale worker that still reports `index`
     after the domain answers is graded by the `indexable duplicate waits` check
     in main, not second-guessed here. Hosts are compared by name, so an http
     probe or a differently-cased host is still recognised.
@@ -250,7 +238,7 @@ def host_should_noindex(policy, canonical_origin, graded_origin, prelive_origin,
     if reported in ('index', 'noindex'):
         return reported == 'noindex'
     graded = host_name(graded_origin)
-    if graded and graded == host_name(prelive_origin) and domain_live is not True:
+    if graded and graded == host_name(prelive_origin) and site_live is not True:
         return False
     canonical = host_name(canonical_origin)
     if not canonical:
@@ -270,6 +258,11 @@ def main(argv=None):
     parser.add_argument('--build', default=str(DEFAULT_BUILD), help='Local hosting build to compare against.')
     parser.add_argument('--timeout', type=float, default=15.0, help='Per-request timeout in seconds.')
     args = parser.parse_args(argv)
+    try:
+        site = site_crawl.site_state(str(ROOT))
+    except (OSError, ValueError) as error:
+        print(f'FAIL  could not read site.json — {error}')
+        return 1
 
     target = args.url if '://' in args.url else f'https://{args.url}'
     target = target.rstrip('/') + '/'
@@ -284,17 +277,17 @@ def main(argv=None):
     index_path = build / 'index.html'
     built = index_path.read_text(encoding='utf-8', errors='replace') if index_path.is_file() else ''
     head = read_head(built)
-    canonical = head.canonical
+    build_canonical = head.canonical
     og_image = head.meta.get('og:image', '')
     ld_ok, ld_types = json_ld_type(head.json_ld, 'VideoGame') if head.json_ld else (False, [])
     robots_path = build / 'robots.txt'
     sitemap_path = build / 'sitemap.xml'
-    built_robots = robots_path.read_text(encoding='utf-8', errors='replace') if robots_path.is_file() else ''
     built_sitemap = sitemap_path.read_text(encoding='utf-8', errors='replace') if sitemap_path.is_file() else ''
     built_locs = sitemap_locs(built_sitemap)
 
     check('the build has an index to grade', bool(built), str(index_path))
-    check('the build index declares a canonical link', bool(canonical), canonical or 'no rel=canonical')
+    check('the build index declares a canonical link', bool(build_canonical),
+          build_canonical or 'no rel=canonical')
     check('the build index declares a VideoGame JSON-LD block', ld_ok,
           ', '.join(ld_types) or 'no @type found')
     check('the build index declares an og:image', bool(og_image), og_image or 'no og:image')
@@ -363,7 +356,7 @@ def main(argv=None):
 
     served_robots = body.get('/robots.txt') if isinstance(body.get('/robots.txt'), str) else ''
     served_sitemap = body.get('/sitemap.xml') if isinstance(body.get('/sitemap.xml'), str) else ''
-    built_sitemap_url = urllib.parse.urljoin(canonical or target, 'sitemap.xml')
+    built_sitemap_url = urllib.parse.urljoin(build_canonical or target, 'sitemap.xml')
     served_sitemap_urls = re.findall(r'(?im)^\s*sitemap:\s*(\S+)\s*$', served_robots)
     check('robots.txt points crawlers at the canonical sitemap',
           built_sitemap_url in served_sitemap_urls,
@@ -375,12 +368,12 @@ def main(argv=None):
     check('sitemap.xml lists the build URLs', locs and locs == built_locs,
           f'served {locs or "none"} · built {built_locs or "none"}')
 
-    canonical_origin = origin_of(canonical) if canonical else ''
+    canonical_origin = site.canonical
     graded_origin = origin_of(target)
     policy = served_policy(target, args.timeout)
     reported = policy.get('robots')
-    prelive_origin, domain_live = build_state()
-    expect_noindex = host_should_noindex(policy, canonical_origin, graded_origin, prelive_origin, domain_live)
+    expect_noindex = host_should_noindex(
+        policy, canonical_origin, graded_origin, site.prelive, site.live)
     verdict = 'policy says %s' % reported if reported else 'no policy; graded from site.json'
     check('the graded host is %s, as its own policy reports' % ('noindexed' if expect_noindex else 'indexable'),
           noindexed(headers.get('/'), served) == expect_noindex,

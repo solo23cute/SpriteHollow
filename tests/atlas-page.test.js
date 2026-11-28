@@ -22,7 +22,7 @@ async function runAtlasPageTest() {
     });
 
     const order = typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER : [];
-    const rows = typeof SPRITE_PUFFLE_FAMILY !== 'undefined' ? SPRITE_PUFFLE_FAMILY : [];
+    const rows = typeof spriteFamilyRows === 'function' ? spriteFamilyRows() : (typeof SPRITE_PUFFLE_FAMILY !== 'undefined' ? SPRITE_PUFFLE_FAMILY : []);
     const bands = typeof HATCH_EGG_BANDS !== 'undefined' ? HATCH_EGG_BANDS : [];
     const mutations = typeof HATCH_MUTATIONS !== 'undefined' ? HATCH_MUTATIONS : [];
     const stages = typeof HATCH_GROWTH_STAGES !== 'undefined' ? HATCH_GROWTH_STAGES : [];
@@ -78,6 +78,24 @@ async function runAtlasPageTest() {
     add('every breed is listed under the tier it hatches from',
       orphanBreeds.length === 0,
       orphanBreeds.length ? orphanBreeds.slice(0, 4).map((row) => row.key).join(' · ') : `${rows.length} breeds`);
+
+    /* Muffles and Ruffles are native families with their own breed tables, not
+       rows copied into the puffle table. They must reach both sides of the
+       collection: a family roster claims every breed, and the atlas lists every
+       breed. A one-sided join strands a hatchable sprite in one screen only. */
+    const groups = typeof SPECIES_FAMILY_GROUPS !== 'undefined' && Array.isArray(SPECIES_FAMILY_GROUPS)
+      ? SPECIES_FAMILY_GROUPS : [];
+    const rosterKeys = new Set(groups.flatMap((group) => group.species || []));
+    const nativeKeys = new Set(rows.map((row) => row.key).filter((key) => /^(sm|rf)_/.test(key)));
+    const nativeRoster = [...rosterKeys].filter((key) => /^(sm|rf)_/.test(key));
+    const unrostered = [...nativeKeys].filter((key) => !rosterKeys.has(key)
+      || (typeof speciesFamilyFor === 'function' && !speciesFamilyFor(key)));
+    const unlisted = nativeRoster.filter((key) => !nativeKeys.has(key));
+    add('every Muffle and Ruffle breed is in a family roster and on the atlas',
+      nativeKeys.size === nativeRoster.length && unrostered.length === 0 && unlisted.length === 0,
+      unrostered.length || unlisted.length
+        ? [...unrostered.map((key) => `roster:${key}`), ...unlisted.map((key) => `atlas:${key}`)].slice(0, 6).join(' · ')
+        : `${nativeKeys.size} native breeds · ${groups.length} family groups`);
 
     /* A rarity key the ladder does not carry has no row to sit under, so the
        page keeps a named section for those breeds. Nothing is dropped, and the
