@@ -43,9 +43,13 @@
       }
       /* Harness seeds are meant to be complete v2 saves; default the theme
          object so a test focused on gameplay does not accidentally exercise
-         the boot recovery screen with an invalid envelope. */
-      const seeded = seed && typeof seed === 'object' && !Array.isArray(seed) && !seed.theme
-        ? Object.assign({}, seed, { theme: { scene: 'grove' } })
+         the boot recovery screen with an invalid envelope. Seeded saves also
+         skip the title/start gate: it is a landing experience, not app state,
+         and a suite that wants it can set `startGate: true`. */
+      const seeded = seed && typeof seed === 'object' && !Array.isArray(seed)
+        ? Object.assign({}, seed, {
+          theme: Object.assign({ scene: 'grove', startGate: false }, seed.theme || {}),
+        })
         : seed;
       localStorage.setItem('sprite-hollow.save.v2', JSON.stringify(seeded));
       frame.src = 'index.html';

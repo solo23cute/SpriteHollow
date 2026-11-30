@@ -151,6 +151,7 @@ function openBiomeAtlas(focusScene = null) {
         <span class="chip">${variantCount.toLocaleString()} variants</span>
       </div>
       ${extraFocusCard ? `<div class="section-title" style="margin-top:14px"><h2>Compass habitat</h2><span>focused destination</span></div><div class="biome-grid">${extraFocusCard}</div>` : ''}
+      <button class="btn btn-soft btn-block" data-farwild style="margin-top:12px">🌌 The Farwild · ${Object.keys(FARWILD_DIMENSIONS).length} dimensions, endless sectors</button>
       <div class="biome-grid">${cards}</div>
       <div class="section-title" style="margin-top:14px"><h2>🌍 Hollow regions</h2><span>${regionKeys.length} regions, each with a leader</span></div>
       <div class="biome-grid">${regionKeys.map((key) => regionBiomeCard(key, activeScene)).join('')}</div>
@@ -191,6 +192,10 @@ function openBiomeAtlas(focusScene = null) {
           toast(`${travelled.emoji} ${travelled.name} · ${(travelled.species || []).length.toLocaleString()} species thriving${trip && trip.coins ? ` · +${trip.coins} coins` : ''}.`, '🧭');
           Sfx.click();
         });
+      });
+      sheet.querySelector('[data-farwild]')?.addEventListener('click', () => {
+        close();
+        setTimeout(() => openFarwild(), 30);
       });
       if (typeof wireBiomeQuests === 'function') wireBiomeQuests(sheet);
       sheet.querySelector('[data-biome-forms]')?.addEventListener('click', () => {

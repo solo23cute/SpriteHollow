@@ -264,7 +264,7 @@ function freshState() {
     coins: STARTING_COINS,
     sprites: [],
     activeId: null,
-    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', title: 'Sprite Hollow', tagline: 'A tiny creature sanctuary', titleBackdrop: 'theme', titleColor1: '#1b1740', titleColor2: '#0b0a16', titleAngle: 145, titleImage: '', titleDim: 45, frame: { mode: 'daily', a: '#ff9f43', b: BRAND.accent2, c: '#6c8bff', intensity: 1, entry: 'sweep', loading: 'sweep', menu: 'sweep', presets: [] }, sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true, fluff: 'soft', elementFx: 'soft', motion: 'full', musicVolume: 65, weatherVolume: 45, speciesFacades: true, summonVolume: 100, reminders: true, spriteVoice: true, coldHatch: true, summonCovers: false },
+    theme: { ui: 'prism', scene: 'grove', font: 'rounded', glow: 'soft', loader: 'stars', title: 'Sprite Hollow', tagline: 'A tiny creature sanctuary', titleBackdrop: 'theme', titleColor1: '#1b1740', titleColor2: '#0b0a16', titleAngle: 145, titleImage: '', titleDim: 45, startGate: true, startLabel: 'Play', startHint: '', frame: { mode: 'daily', a: '#ff9f43', b: BRAND.accent2, c: '#6c8bff', intensity: 1, entry: 'sweep', loading: 'sweep', menu: 'sweep', presets: [] }, sound: true, motion: true, haptics: true, voice: true, voiceType: 'female', language: 'en', captions: true, fluff: 'soft', elementFx: 'soft', motion: 'full', musicVolume: 65, weatherVolume: 45, speciesFacades: true, summonVolume: 100, reminders: true, spriteVoice: true, coldHatch: true, summonCovers: false },
     /* The Collection's rarity lens travels with the save: the tier chip and the
        sort survive a tab change and an app restart, like the Nest's egg sort. */
     collection: { tier: 'all', sort: 'level' },
@@ -306,6 +306,38 @@ function freshState() {
     leafHomes: {},
     speciesHomes: {},
     biomeQuests: {},
+    /* Slice 20: IDs, step counters, caps and the one First Friend seat. Rewards
+       and lore are derived from data-quest-types.js, never copied into a save. */
+    questBoard: typeof questBoardClean === 'function'
+      ? questBoardClean(null)
+      : { v: 1, active: null, progress: {}, done: [], firstFriend: null, caps: { day: '', week: '', dayCounts: {}, weekCounts: {} }, loreSeen: [] },
+    /* Slice 19: three market layers, their receipts and treasuries. Listings
+       are IDs and normalized entries; care-bound companions are filtered at
+       the save boundary as well as at the listing call. */
+    markets: typeof marketClean === 'function'
+      ? marketClean(null)
+      : { v: 1, guild: [], kingdom: [], global: [], receipts: [], treasury: { guild: 0, kingdom: 0, global: 0 }, license: false, membership: { guild: false, kingdom: false }, seq: 0 },
+    /* Guild and kingdom facts are intentionally small here. The markets read
+       level/membership/tariff; projects and routes can grow without changing
+       the market API. */
+    guild: { id: null, name: '', level: 0, xp: 0, projects: [], stall: false },
+    kingdom: { id: null, name: '', citizen: false, allied: false, faction: null, tariff: 0, projects: [], tradeRoutes: [] },
+    /* The long game's account facts only: claimed milestones, found item IDs,
+       item counts and the current contract. Levels and rewards are derived. */
+    longGame: typeof longGameClean === 'function' ? longGameClean(null) : { v: 1, drops: {}, discovered: [], claims: [], contract: null, lastDrop: null },
+    /* Farwild IDs only: a planet is regenerated from its seed, so the save
+       never carries a copy of the world it discovered. */
+    farwild: typeof farwildClean === 'function' ? farwildClean(null) : { v: 2, seed: 1, sector: 0, landed: [], discoveries: [], forage: {}, hives: {}, pens: [], bosses: [], codexRewards: [], landDay: '', landPaid: 0 },
+    /* Ascension facts: which sprite walked which secret path. Age, rarity,
+       ranks, titles and stats are derived from born, element, bond and wins. */
+    ascension: typeof ascensionClean === 'function' ? ascensionClean(null) : { v: 1, paths: {}, seen: [] },
+    /* World-content discoveries are IDs only. The record itself is regenerated
+       from the live tier ladder, so this slice can never duplicate a world. */
+    worldContent: typeof worldContentClean === 'function' ? worldContentClean(null) : { v: 1, discovered: [] },
+    /* The Band Table's earned facts: raid clears, ranked rival results and the
+       one-time seals. The creature's tier is still derived; these are only the
+       things a player did at the table. */
+    bandTable: typeof bandTableClean === 'function' ? bandTableClean(null) : { v: 1, trials: {}, seals: [], seen: [], cindralith: false, cindralithAt: 0 },
     seasonCharge: { points: 0, eggs: 0 },
     roomLayout: {},
     roomPresets: [],
@@ -379,6 +411,8 @@ function freshState() {
       giftClaimed: false,
       fusionId: null,
       waiverUsed: false,
+      bathTaskPinned: false,
+      bathTaskPinPending: false,
     },
     biomesVisited: [],
     eggGift: null,
@@ -419,6 +453,27 @@ function normalizeGearInventory(raw) {
     if (clean && count > 0) out[clean] = Math.min(99, count);
   });
   return out;
+}
+
+/* Friendship facts are additive per-sprite data. A counter is a finite,
+   non-negative day count; memory and life-event lists are string IDs only,
+   de-duplicated and capped so a hand-edited save cannot grow them forever. */
+const CARE_FACT_ID_LIMIT = 200;
+function normalizeCareDayCount(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 0;
+  return Math.max(0, Math.min(3650, Math.floor(number)));
+}
+function normalizeCareFactIds(raw) {
+  const seen = new Set();
+  return (Array.isArray(raw) ? raw : [])
+    .filter((id) => typeof id === 'string' && /^[a-z0-9][a-z0-9:_-]{0,63}$/i.test(id))
+    .filter((id) => {
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    })
+    .slice(0, CARE_FACT_ID_LIMIT);
 }
 
 function normalizeSprite(raw) {
@@ -496,7 +551,9 @@ function normalizeSprite(raw) {
     }, {}),
     sugar: Math.min(2, Math.max(0, Number(s.sugar) || 0)),
     rarityBoost: Math.max(0, Math.min(RARITY_BOOST_MAX, Math.floor(Number(s.rarityBoost) || 0))),
-    form: EVOLUTION_FORMS[s.form] ? s.form : (typeof LEGACY_EVOLUTION_FORMS !== 'undefined' ? LEGACY_EVOLUTION_FORMS[s.form] : null) || null,
+    form: (EVOLUTION_FORMS[s.form] || (typeof CARE_PATH_FORMS !== 'undefined' && CARE_PATH_FORMS[s.form]))
+      ? s.form
+      : (typeof LEGACY_EVOLUTION_FORMS !== 'undefined' ? LEGACY_EVOLUTION_FORMS[s.form] : null) || null,
     /* A picked ability branch outlives reloads; a malformed pick is dropped so
        the sprite simply offers the choice again. */
     abilityPath: s.abilityPath && typeof s.abilityPath === 'object' && typeof s.abilityPath.branch === 'string'
@@ -572,6 +629,13 @@ function normalizeSprite(raw) {
     careState: typeof s.careState === 'string' ? s.careState : null,
     careScore: Number.isFinite(Number(s.careScore)) ? Math.round(clamp(Number(s.careScore), 0, 100)) : null,
     careAura: Math.max(0, Math.min(10, Math.round(Number(s.careAura) || 0))),
+    /* Slice 16's friendship facts. They are derived into the dashboard; the
+       save only carries the day counters and the IDs the sprite has earned. */
+    careHappyDays: normalizeCareDayCount(s.careHappyDays),
+    carePerfectDays: normalizeCareDayCount(s.carePerfectDays),
+    careGateDay: /^\d{4}-\d{1,2}-\d{1,2}$/.test(String(s.careGateDay || '')) ? String(s.careGateDay) : null,
+    memories: normalizeCareFactIds(s.memories),
+    lifeEvents: normalizeCareFactIds(s.lifeEvents),
     hygiene: {
       hair: clamp(Number(s.hygiene?.hair ?? 72)),
       teeth: clamp(Number(s.hygiene?.teeth ?? 70)),
@@ -585,6 +649,10 @@ function normalizeSprite(raw) {
     restUntil: Number(s.restUntil) || 0,
     lineage: s.lineage || null,
     starter: !!s.starter,
+    /* Cindralith's authored seat survives a reload; without this flag the
+       next normalizeSprite would return it to an ordinary fire creature. */
+    cindralith: !!s.cindralith,
+    cindralithAt: Number(s.cindralithAt) || 0,
     retired: isMasterCheat ? false : !!s.retired,
     retiredAt: isMasterCheat ? 0 : Number(s.retiredAt) || 0,
     eggLabel: s.eggLabel || null,
@@ -732,6 +800,9 @@ function hydrateSave(parsed) {
     merged.theme.voiceType = ['female', 'male'].includes(merged.theme.voiceType) ? merged.theme.voiceType : 'female';
     merged.theme.language = ['en', 'es', 'fr'].includes(merged.theme.language) ? merged.theme.language : 'en';
     merged.theme.captions = merged.theme.captions !== false;
+    merged.theme.startGate = merged.theme.startGate !== false;
+    merged.theme.startLabel = String(merged.theme.startLabel || 'Play').trim().slice(0, 16) || 'Play';
+    merged.theme.startHint = String(merged.theme.startHint || '').trim().slice(0, 48);
     if (typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.titleImageLimit === 'function'
         && typeof merged.theme.titleImage === 'string'
         && merged.theme.titleImage.length > SaveIntegrity.titleImageLimit().maxStoredChars) {
@@ -760,6 +831,17 @@ function hydrateSave(parsed) {
     if (typeof syncGeneDesigns === 'function') syncGeneDesigns(merged.geneDesigns);
     if (!SCENES[merged.theme.scene]) merged.theme.scene = 'grove';
     merged.stats = { ...base.stats, ...(parsed.stats || {}) };
+    merged.longGame = typeof longGameClean === 'function'
+      ? longGameClean(parsed.longGame, typeof longGameLegacyXp === 'function' ? longGameLegacyXp(merged.stats) : 0, merged.stats)
+      : { ...base.longGame };
+    merged.farwild = typeof farwildClean === 'function' ? farwildClean(parsed.farwild) : { ...base.farwild };
+    merged.ascension = typeof ascensionClean === 'function' ? ascensionClean(parsed.ascension) : { ...base.ascension };
+    merged.worldContent = typeof worldContentClean === 'function'
+      ? worldContentClean(parsed.worldContent)
+      : { ...base.worldContent };
+    merged.bandTable = typeof bandTableClean === 'function'
+      ? bandTableClean(parsed.bandTable)
+      : Object.assign({}, base.bandTable);
     const savedWheel = parsed.wheel && typeof parsed.wheel === 'object' ? parsed.wheel : {};
     merged.wheel = {
       day: typeof savedWheel.day === 'string' ? savedWheel.day : null,
@@ -990,6 +1072,9 @@ function hydrateSave(parsed) {
     merged.wardrobe = Array.from(new Set((Array.isArray(parsed.wardrobe) ? parsed.wardrobe : []).filter((k) => ACCESSORIES[k]?.price)));
     merged.gear = normalizeGearInventory(parsed.gear);
     merged.looks = (Array.isArray(parsed.looks) ? parsed.looks : []).map(normalizeLook).slice(0, 40);
+    merged.questBoard = typeof questBoardClean === 'function'
+      ? questBoardClean(parsed.questBoard)
+      : (parsed.questBoard && typeof parsed.questBoard === 'object' ? parsed.questBoard : base.questBoard);
     merged.biomeQuests = {};
     Object.entries(parsed.biomeQuests && typeof parsed.biomeQuests === 'object' ? parsed.biomeQuests : {}).forEach(([sceneKey, raw]) => {
       if (typeof BIOME_QUESTS === 'undefined' || !BIOME_QUESTS[sceneKey] || !raw || typeof raw !== 'object') return;
@@ -1077,6 +1162,12 @@ function hydrateSave(parsed) {
         cycles: Math.max(1, Number(e.cycles) || 1),
       }));
     merged.sprites = Array.isArray(parsed.sprites) ? parsed.sprites.map(normalizeSprite) : [];
+    merged.markets = typeof marketClean === 'function'
+      ? marketClean(parsed.markets, {
+        sprites: merged.sprites,
+        firstFriendId: merged.questBoard?.firstFriend?.spriteId || merged.questBoard?.firstFriend?.id || '',
+      })
+      : (parsed.markets && typeof parsed.markets === 'object' ? parsed.markets : base.markets);
     /* A saved floor can name a room twice, a room that is not on it (older
        builds wrote 0 when the hotel was full), or a guest whose sprite is
        gone. Repair it now that both the stays and the sprites are known. */
@@ -1610,7 +1701,7 @@ function finishHotelStay(entry, { dawn = false } = {}) {
   addBondRaw(s, 3);
   addXpRaw(s, 10);
   const minutes = Math.max(1, Math.round((Date.now() - (Number(entry.since) || Date.now())) / 60000));
-  const tip = hotelStayTip(minutes / 60);
+  const tip = keeperCoinReward(hotelStayTip(minutes / 60));
   addCoinsRaw(tip);
   const room = String(entry.room).padStart(2, '0');
   state.stats.hotelCheckOuts = (Number(state.stats.hotelCheckOuts) || 0) + 1;
@@ -1884,6 +1975,16 @@ function gameCoinBase(baseCoins = 0) {
   const score = Math.max(0, Number(baseCoins) || 0);
   return Math.min(GAME_COIN_BASE_CAP, GAME_COIN_BASE + score * GAME_COIN_SCORE_VALUE);
 }
+function keeperEarningBonusNow() {
+  if (typeof keeperEarningBonus !== 'function') return { xp: 0, coins: 0 };
+  const keeper = state.longGame && state.longGame.keeper;
+  return keeperEarningBonus(keeper ? keeper.level : 1);
+}
+function keeperCoinReward(base) {
+  const amount = Math.max(0, Math.round(Number(base) || 0));
+  if (!amount) return 0;
+  return Math.round(amount * (1 + keeperEarningBonusNow().coins));
+}
 function gameCoinPayout(baseCoins = 0) {
   const s = activeSprite();
   let payout = gameCoinBase(baseCoins);
@@ -1911,7 +2012,8 @@ function gamePayoutCeiling(rarityKey = 'common') {
 }
 
 function formOf(s) {
-  return s?.form ? EVOLUTION_FORMS[s.form] || null : null;
+  const careForm = s?.form && typeof CARE_PATH_FORMS !== 'undefined' ? CARE_PATH_FORMS[s.form] : null;
+  return s?.form ? EVOLUTION_FORMS[s.form] || careForm || null : null;
 }
 function formName(s) {
   const form = formOf(s);
@@ -2030,6 +2132,23 @@ function speciesTasteRow(s) {
   const row = typeof spriteRuffleFamilyFor === 'function' ? spriteRuffleFamilyFor(s) : null;
   return row && row.likedFood ? row : null;
 }
+/* The one game a sprite calls its own. A family row names it outright, so that
+   pick wins over the comfort table's hash. The unlock gate uses the comfort
+   fallback; the Play Together card asks for a declared answer so a hash-picked
+   game never becomes a promise the species did not make. */
+function favouriteGameFor(s, declaredOnly = false) {
+  const taste = speciesTasteRow(s);
+  if (taste && taste.favoriteGame) return taste.favoriteGame;
+  /* The Play Together card asks for a declared favourite, so an undeclared
+     puffle's hash-picked comfort game never turns into a card. */
+  if (declaredOnly) {
+    const row = typeof puffleFamilyRowFor === 'function' ? puffleFamilyRowFor(s) : null;
+    if (!row || !row.favoriteGame) return '';
+  }
+  const comforts = s && typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s) : null;
+  return (comforts && comforts.game && comforts.game.game) || '';
+}
+
 function isDislikedFood(s, foodId) {
   const row = speciesTasteRow(s);
   return !!(row && foodId && row.dislikedFood === foodId);
@@ -2340,7 +2459,180 @@ function grantMilestoneRaw(m) {
   return null;
 }
 
+/* ---------------- the long game ---------------- */
+/* This layer is deliberately derived: lifetime counters become legacy XP,
+   discovered item IDs become the collection, and the contract reads the same
+   counters as daily tasks. No second progression currency is written. */
+function ensureLongGame() {
+  state.longGame = typeof longGameClean === 'function'
+    ? longGameClean(state.longGame, 0, state.stats)
+    : { v: 1, drops: {}, discovered: [], claims: [], contract: null, lastDrop: null };
+  if (!state.longGame.contract && typeof longGameContractFor === 'function') {
+    const objective = LONG_GAME_CONTRACT_OBJECTIVES[0];
+    const contract = longGameContractFor(0, state.stats[objective.stat], state.stats);
+    state.longGame.contract = { seq: contract.seq, baseline: contract.baseline };
+  }
+  return state.longGame;
+}
+
+function keeperState() {
+  const long = ensureLongGame();
+  if (!long.keeper || typeof long.keeper !== 'object') long.keeper = keeperClean(null);
+  return long.keeper;
+}
+
+function keeperProgress(keeper = keeperState()) {
+  const level = Math.max(1, Math.floor(Number(keeper.level) || 1));
+  const need = keeperXpNeeded(level);
+  const xp = Math.max(0, Math.min(need - 1, Number(keeper.xp) || 0));
+  const spent = KEEPER_STAT_KEYS.reduce((sum, key) => sum + Math.max(0, Math.floor(Number(keeper.allocations?.[key]) || 0)), 0);
+  return {
+    level,
+    xp,
+    need,
+    totalXp: Math.max(0, Math.floor(Number(keeper.totalXp) || 0)),
+    progress: Math.max(0, Math.min(1, xp / Math.max(1, need))),
+    statPoints: Math.max(0, Math.floor(Number(keeper.statPoints) || 0) - spent),
+    title: keeperTitleFor(keeper),
+    bonus: keeperEarningBonus(level),
+  };
+}
+
+/* Sprite XP is the one reward every activity already pays, so the Keeper track
+   takes a share of the same award. Four sprite XP per Keeper XP keeps a pet
+   worth a point without turning a single care tap into a level. */
+const KEEPER_XP_PER_SPRITE_XP = 4;
+function keeperXpForSpriteXp(amount = 0) {
+  const total = Math.max(0, Number(amount) || 0);
+  return total > 0 ? Math.max(1, Math.round(total / KEEPER_XP_PER_SPRITE_XP)) : 0;
+}
+function awardKeeperXpForSpriteXp(amount = 0, source = 'activity') {
+  const gain = keeperXpForSpriteXp(amount);
+  return gain > 0 ? awardKeeperXpRaw(gain, source) : { ok: false, reason: 'none' };
+}
+
+/* Every XP award funnels here. The stored level is the clock; the curve is only
+   consulted for the next step, so a player at level 500,000 does not re-walk
+   the whole progression on every game. */
+function awardKeeperXpRaw(amount = 0, source = 'play') {
+  const gain = Math.max(0, Math.floor(Number(amount) || 0));
+  if (!gain) return { ok: false, reason: 'none' };
+  const keeper = keeperState();
+  const from = Math.max(1, Math.floor(Number(keeper.level) || 1));
+  const applied = keeperApplyXp(from, keeper.xp, gain);
+  keeper.totalXp = Math.max(0, Math.floor(Number(keeper.totalXp) || 0)) + gain;
+  keeper.level = applied.level;
+  keeper.xp = applied.xp;
+  const levels = applied.levels;
+  if (levels > 0) {
+    const beforePoints = Math.floor(from / 5);
+    const afterPoints = Math.floor(keeper.level / 5);
+    if (afterPoints > beforePoints) keeper.statPoints = Math.max(0, Number(keeper.statPoints) || 0) + (afterPoints - beforePoints);
+    keeper.lastLevelAt = Date.now();
+    keeper.lastLevelGain = levels;
+  }
+  keeper.lastSource = String(source || 'play').slice(0, 40);
+  return { ok: true, gain, levels, from, to: keeper.level, xp: keeper.xp, need: keeperXpNeeded(keeper.level), source: keeper.lastSource };
+}
+
+function keeperMilestoneGrantRaw(row) {
+  if (!row) return null;
+  const before = keeperState();
+  if (before.claims.includes(row.level)) return null;
+  const coins = Math.max(0, Math.floor(Number(row.coins) || 0));
+  const points = Math.max(0, Math.floor(Number(row.statPoints) || 0));
+  if (coins) addCoinsRaw(coins);
+  /* The item grant re-normalises the long-game object, so re-read the Keeper
+     afterwards instead of mutating a stale reference. */
+  if (row.item && row.drops) longGameAddItemRaw(row.item, row.drops);
+  const keeper = keeperState();
+  if (keeper.claims.includes(row.level)) return null;
+  keeper.statPoints = Math.max(0, Number(keeper.statPoints) || 0) + points;
+  if (row.cosmetic && !keeper.cosmetics.includes(row.cosmetic)) keeper.cosmetics.push(row.cosmetic);
+  keeper.claims.push(row.level);
+  keeper.claims = Array.from(new Set(keeper.claims)).sort((a, b) => a - b);
+  return { coins, points, drops: Math.max(0, Math.floor(Number(row.drops) || 0)), item: row.item || null };
+}
+
+function longGameAddItemRaw(key, count = 1) {
+  const item = typeof longGameItem === 'function' ? longGameItem(key) : null;
+  const amount = Math.max(0, Math.floor(Number(count) || 0));
+  if (!item || !amount) return null;
+  ensureLongGame();
+  state.longGame.drops[item.key] = Math.min(999999, (state.longGame.drops[item.key] || 0) + amount);
+  if (!state.longGame.discovered.includes(item.key)) state.longGame.discovered.push(item.key);
+  state.longGame.lastDrop = item.key;
+  return { item, count: amount };
+}
+
+function longGameNoteRaw(stat = '', n = 1) {
+  /* Ambient drops are rolled by unrelated care actions; the test harness holds
+     them off so a suite never measures a chance find beside its action. */
+  if (typeof testHarnessActive === 'function' && testHarnessActive()) return null;
+  const source = stat === 'games' ? 'game' : ['pets', 'feeds', 'baths', 'rubs'].includes(stat) ? 'care' : null;
+  if (!source) return null;
+  ensureLongGame();
+  const level = typeof longGameLevelInfo === 'function' ? longGameLevelInfo(state.stats).level : 1;
+  const chance = longGameDropChance(source, level);
+  if (Math.random() > chance) return null;
+  const item = longGameRollDrop(Math.random, level, source);
+  if (!item) return null;
+  const found = longGameAddItemRaw(item.key, Math.max(1, Math.floor(Number(n) || 1)));
+  if (found && typeof toast === 'function' && item.rarity !== 'common') {
+    toast(`${item.icon} Found ${item.name} · ${item.rarity}`, item.icon);
+  }
+  return found;
+}
+
+function longGameGrantBundleRaw(row) {
+  if (!row) return { coins: 0, drops: 0 };
+  const coins = Math.max(0, Math.floor(Number(row.coins) || 0));
+  const drops = Math.max(0, Math.floor(Number(row.drops) || 0));
+  if (coins) addCoinsRaw(coins);
+  if (drops && row.item) longGameAddItemRaw(row.item, drops);
+  return { coins, drops };
+}
+
 /* ---------------- daily tasks ---------------- */
+/* D7: the first daily board after First Flight enrollment teaches the bath
+   task. The pin is a board edit, never a fifth slot: an existing board gives
+   up one unclaimed slot, and a board whose slots are all claimed leaves the
+   pin pending so the next board carries it. */
+function pinFirstFlightBathTask(tasks) {
+  const list = Array.isArray(tasks)
+    ? tasks
+    : (state.daily && Array.isArray(state.daily.tasks) ? state.daily.tasks : null);
+  const bath = typeof TASK_POOL !== 'undefined'
+    ? TASK_POOL.find((task) => task && task.id === 'baths')
+    : null;
+  if (!list || !bath) return { ok: false, reason: 'missing' };
+  const existing = list.find((task) => task && (task.id === 'baths' || task.stat === 'baths'));
+  if (existing) {
+    /* A board that already rolled the bath task keeps its claim state, but
+       reads the shipped goal, reward and XP rather than a stale copy. */
+    Object.assign(existing, { ...bath, claimed: !!existing.claimed });
+    return { ok: true, already: true, index: list.indexOf(existing) };
+  }
+  const index = list.findIndex((task) => task && !task.claimed);
+  if (index < 0) return { ok: false, reason: 'full' };
+  list[index] = { ...bath, claimed: false };
+  return { ok: true, index };
+}
+function firstFlightBathPinPending() {
+  const flight = firstFlightData();
+  return !!flight && !!flight.startedAt && !!flight.bathTaskPinPending
+    && !flight.skipped && !flight.migrated && !flight.claimed;
+}
+function applyFirstFlightBathPin() {
+  if (!firstFlightBathPinPending() || !state.daily || !Array.isArray(state.daily.tasks)) return null;
+  const result = pinFirstFlightBathTask(state.daily.tasks);
+  const flight = firstFlightData();
+  if (result.ok && flight) {
+    flight.bathTaskPinned = true;
+    flight.bathTaskPinPending = false;
+  }
+  return result;
+}
 function ensureDaily() {
   const today = dayKey();
   if (state.daily && state.daily.date === today) return false;
@@ -2355,6 +2647,7 @@ function ensureDaily() {
     counters: {},
     tasks: shuffled.map((t) => ({ ...t, claimed: false })),
   };
+  applyFirstFlightBathPin();
   saveState();
   return true;
 }
@@ -2416,7 +2709,9 @@ function toggleFavoriteGame(kind) {
 }
 
 function bump(stat, n = 1) {
+  if (typeof longGameNoteRaw === 'function') longGameNoteRaw(stat, n);
   if (typeof biomeQuestNote === 'function' && (stat === 'games' || stat === 'pets' || stat === 'feeds' || stat === 'baths' || stat === 'rubs')) biomeQuestNote(stat === 'games' ? 'game' : 'care');
+  if (typeof questTypeNote === 'function' && (stat === 'games' || stat === 'pets' || stat === 'feeds' || stat === 'baths' || stat === 'rubs')) questTypeNote(stat === 'games' ? 'game' : 'care');
   /* Stories watch the same counters the daily tasks do: one care action can
      advance the running story and, when nothing is running, start a new one. */
   if (typeof storyNote === 'function') storyNote(stat);
@@ -2551,35 +2846,44 @@ function xpRecipient(preferred = null) {
    The primary keeps the remainder, an only-egg Hollow still banks the full
    reward on that egg for hatching, and the primary's level-ups are returned
    for the result toast. */
-function awardXpWithPartner(preferred, amount) {
+function awardXpWithPartner(preferred, amount, opts = {}) {
   const primary = xpRecipient(preferred);
   if (!primary) return 0;
   const total = Math.max(0, Number(amount) || 0);
   const partner = mergePartnerFor(primary);
   const partnerXp = partner ? Math.floor(total / 2) : 0;
-  const ups = addXpRaw(primary, total - partnerXp);
-  if (partnerXp > 0) addXpRaw(partner, partnerXp);
+  const ups = addXpRaw(primary, total - partnerXp, opts);
+  if (partnerXp > 0) addXpRaw(partner, partnerXp, opts);
   return ups;
 }
-function addXpRaw(s, amount) {
+function addXpRaw(s, amount, opts = {}) {
   if (!s) return 0;
   if (s.stage === 'egg') {
     s.pendingXp = Math.max(0, Number(s.pendingXp) || 0) + Math.max(0, Number(amount) || 0);
     return 0;
   }
   if (s.retired) return 0;
+  const base = Math.max(0, Number(amount) || 0);
+  const breed = BREEDS[s.breed] || {};
+  const habitat = habitatFor(s);
+  const holidayXp = typeof holidayXpMult === 'function' ? holidayXpMult() : 1;
+  const weekendXp = typeof weekendAdminXpMult === 'function' ? weekendAdminXpMult() : 1;
+  const keeperBonus = keeperEarningBonusNow();
+  /* Hatch and other flat awards hand the hatchling exactly the XP promised;
+     habitat and event multipliers belong to ongoing activities, not the egg. */
+  const total = opts.flat ? base
+    : base * weeklyEventXpMult() * holidayXp * weekendXp * (breed.xpMod || 1) * (1 + (s.gen || 0) * 0.05) * (spriteEffects(s).xp || 1) * (1 + habitat.bonus);
+  /* Keeper XP converts from the unboosted award, so the account bonus cannot
+     feed its own level and snowball. */
+  if (opts.keeper !== false) awardKeeperXpForSpriteXp(total, opts.source || 'activity');
+  const earned = opts.flat ? total : total * (1 + keeperBonus.xp);
   if (s.level >= MAX_LEVEL) {
     s.xp = 0;
     unlockSecret('summitspirit');
     unlockSecret('elderkeeper');
     return 0;
   }
-  const breed = BREEDS[s.breed] || {};
-  const habitat = habitatFor(s);
-  const holidayXp = typeof holidayXpMult === 'function' ? holidayXpMult() : 1;
-  const weekendXp = typeof weekendAdminXpMult === 'function' ? weekendAdminXpMult() : 1;
-  const total = amount * weeklyEventXpMult() * holidayXp * weekendXp * (breed.xpMod || 1) * (1 + (s.gen || 0) * 0.05) * (spriteEffects(s).xp || 1) * (1 + habitat.bonus);
-  s.xp += total;
+  s.xp += earned;
   let ups = 0;
   while (s.level < MAX_LEVEL && s.xp >= xpNeeded(s.level)) {
     s.xp -= xpNeeded(s.level);
@@ -2817,7 +3121,9 @@ function makeSprite(opts = {}) {
     cuisine: opts.cuisine || {},
     sugar: 0,
     rarityBoost: Math.max(0, Math.min(RARITY_BOOST_MAX, Math.floor(Number(opts.rarityBoost) || 0))),
-    form: EVOLUTION_FORMS[opts.form] ? opts.form : (typeof LEGACY_EVOLUTION_FORMS !== 'undefined' ? LEGACY_EVOLUTION_FORMS[opts.form] : null) || null,
+    form: (EVOLUTION_FORMS[opts.form] || (typeof CARE_PATH_FORMS !== 'undefined' && CARE_PATH_FORMS[opts.form]))
+      ? opts.form
+      : (typeof LEGACY_EVOLUTION_FORMS !== 'undefined' ? LEGACY_EVOLUTION_FORMS[opts.form] : null) || null,
     special: COMBOS.some((c) => c.id === opts.special) ? opts.special : null,
     evolvedAt: opts.evolvedAt || 0,
     stage: opts.stage || 'baby',
@@ -2853,6 +3159,9 @@ function unlockSecretRaw(key) {
   const meta = SECRET_SPECIES_META[key];
   if (!meta || state.secretUnlocks.includes(key)) return null;
   state.secretUnlocks.push(key);
+  /* A secret is an achievement as well as a sprite: the find itself belongs on
+     the Keeper track, even when the species was already in the Hollow. */
+  if (typeof awardKeeperXpRaw === 'function') awardKeeperXpRaw(100, 'achievement');
   const existing = state.sprites.find((s) => s.element === key);
   if (existing) return existing;
   const sprite = makeSprite({
@@ -3060,7 +3369,7 @@ function hatchEggRaw(s) {
   addCoinsRaw(10);
   /* Hatch XP belongs to the hatchling, not whichever sprite happened to be
      active; any task XP banked while this was the only egg also lands now. */
-  addXpRaw(s, 20 + pendingXp);
+  addXpRaw(s, 20 + pendingXp, { flat: true });
   bump('hatches');
   state.stats.hatches += 1;
   /* The first thing a hatchling says, in its own role voice. */
@@ -3084,6 +3393,7 @@ const GEAR_DROP_CHANCE = 0.14;
 const GEAR_DROP_CARE = new Set(['pet', 'rub', 'feed', 'brush', 'wash', 'groom', 'clean', 'play']);
 
 function maybeDropGear(s, key) {
+  if (typeof testHarnessActive === 'function' && testHarnessActive()) return null;
   if (!s || s.stage === 'egg' || !GEAR_DROP_CARE.has(key)) return null;
   if (typeof gearDropFor !== 'function' || typeof state === 'undefined') return null;
   if (Math.random() >= GEAR_DROP_CHANCE) return null;
@@ -3124,6 +3434,13 @@ function careStreakPay(s) {
 
 function recordCare(s, key, extra = {}) {
   const result = typeof careRecordAction === 'function' ? careRecordAction(s, key, extra) : null;
+  const gate = typeof careGateDayTick === 'function' ? careGateDayTick(s, Number(extra.at) || Date.now()) : null;
+  const memory = typeof careHomeMilestoneFor === 'function' ? careHomeMilestoneFor(s) : null;
+  if (memory && memory.ok && memory.added && typeof toast === 'function') {
+    toast(`${typeof displayName === 'function' ? displayName(s) : 'Your sprite'} remembered ${memory.memory.name}.`, memory.memory.icon || '🧠');
+  }
+  if (result && gate) result.careGate = gate;
+  if (result && memory && memory.ok && memory.added) result.memory = memory.memory;
   careStreakPay(s);
   maybeDropGear(s, key);
   return result;
@@ -3734,7 +4051,7 @@ const Actions = {
     const keys = [...new Set(Array.isArray(dishes) ? dishes : [])]
       .filter((key) => (typeof FOODS !== 'undefined' && FOODS[key]) || (typeof SNACKS !== 'undefined' && SNACKS[key]))
       .slice(0, 4);
-    const coins = Math.min(200, 24 + points * 3 + plates * 2);
+    const coins = keeperCoinReward(Math.min(200, 24 + points * 3 + plates * 2));
     const xp = 22 + Math.min(96, points * 3);
     const bond = 5 + Math.min(8, Math.floor(plates / 2));
     keys.forEach((key) => {
@@ -3742,7 +4059,7 @@ const Actions = {
       else addSnackRaw(key, 1);
     });
     addCoinsRaw(coins);
-    addXpRaw(s, xp);
+    addXpRaw(s, xp, { source: 'game' });
     addBondRaw(s, bond);
     state.stats.games = (Number(state.stats.games) || 0) + 1;
     state.stats.hotelPlatesServed = (Number(state.stats.hotelPlatesServed) || 0) + plates;
@@ -3757,7 +4074,7 @@ const Actions = {
     const s = activeSprite();
     if (!s || s.stage === 'egg') return { ok: false, reason: 'sprite' };
     const points = Math.max(0, Math.floor(Number(score) || 0));
-    const coins = Math.min(180, 22 + points * 3);
+    const coins = keeperCoinReward(Math.min(180, 22 + points * 3));
     const xp = 18 + Math.min(80, points * 2);
     const bond = 6 + Math.min(6, Math.floor(Number(perfect) || 0));
     const hyg = hygieneOf(s);
@@ -3767,7 +4084,7 @@ const Actions = {
     s.needs.clean = clamp(s.needs.clean + 10);
     s.needs.joy = clamp(s.needs.joy + 16);
     addCoinsRaw(coins);
-    addXpRaw(s, xp);
+    addXpRaw(s, xp, { source: 'game' });
     addBondRaw(s, bond);
     state.stats.grooms = (Number(state.stats.grooms) || 0) + 1;
     bump('grooms');
@@ -3825,6 +4142,113 @@ const Actions = {
     return { ok: true, coins };
   },
 
+  /* One-tap care for every puffle out in the Hollow. It spends only when a
+     puffle is actually hungry and always uses the cheapest meal, so a button
+     on the main screen cannot quietly empty a wallet. The whole round is one
+     commit: one save, one paint and one summary. */
+  autoCare(ids = []) {
+    const wanted = Array.isArray(ids) && ids.length ? ids.map(findSprite) : awakeSprites();
+    const candidates = wanted.filter((s) => s && s.stage !== 'egg' && !s.retired && !s.atHome && !s.asleep);
+    if (!candidates.length) {
+      const napping = wanted.some((s) => s && s.stage !== 'egg' && !s.retired && !s.atHome && s.asleep);
+      return { ok: false, reason: napping ? 'asleep' : 'empty' };
+    }
+    const now = Date.now();
+    const meal = FOODS.berry;
+    const result = { ok: true, cared: 0, fed: 0, bathed: 0, groomed: 0, played: 0, coins: 0, xp: 0, spent: 0 };
+    candidates.forEach((s) => {
+      let touched = false;
+      let groomedHere = false;
+      const note = (key) => { recordCare(s, key); touched = true; };
+      const needs = s.needs || (s.needs = { hunger: 0, energy: 0, joy: 0, clean: 0 });
+      if (Number(needs.hunger) < 75 && meal && state.coins >= meal.price) {
+        addCoinsRaw(-meal.price);
+        needs.hunger = clamp(Number(needs.hunger) + (meal.hunger || 0));
+        needs.joy = clamp(Number(needs.joy) + (meal.joy || 0));
+        addBondRaw(s, 1.2);
+        addXpRaw(s, meal.xp || 4);
+        bump('feeds');
+        state.stats.feeds = (Number(state.stats.feeds) || 0) + 1;
+        result.fed += 1;
+        result.spent += meal.price;
+        result.xp += meal.xp || 4;
+        note('feed');
+      }
+      if (Number(needs.clean) < 75 && now - (Number(s.lastBath) || 0) >= BATH_COOLDOWN_MS) {
+        s.lastBath = now;
+        needs.clean = clamp(Number(needs.clean) + 36);
+        needs.joy = clamp(Number(needs.joy) + 5);
+        addBondRaw(s, 2.5);
+        addXpRaw(s, BATH_XP);
+        addCoinsRaw(BATH_COINS);
+        bump('baths');
+        state.stats.baths = (Number(state.stats.baths) || 0) + 1;
+        result.bathed += 1;
+        result.coins += BATH_COINS;
+        result.xp += BATH_XP;
+        note('wash');
+      }
+      const hyg = hygieneOf(s);
+      if (Number(hyg.hair) < 75 && now - (Number(s.lastHairBrush) || 0) >= 16000) {
+        s.lastHairBrush = now;
+        hyg.hair = clamp(Number(hyg.hair) + 44);
+        needs.clean = clamp(Number(needs.clean) + 8);
+        needs.joy = clamp(Number(needs.joy) + 8);
+        addBondRaw(s, 2);
+        addXpRaw(s, 6);
+        addCoinsRaw(4);
+        state.stats.hairBrushes = (Number(state.stats.hairBrushes) || 0) + 1;
+        bump('grooms');
+        groomedHere = true;
+        result.coins += 4;
+        result.xp += 6;
+        note('brush');
+      }
+      if (Number(hyg.teeth) < 75 && now - (Number(s.lastTeethBrush) || 0) >= 16000) {
+        s.lastTeethBrush = now;
+        hyg.teeth = clamp(Number(hyg.teeth) + 46);
+        hyg.breath = clamp(Number(hyg.breath) + 18);
+        needs.clean = clamp(Number(needs.clean) + 7);
+        needs.joy = clamp(Number(needs.joy) + 6);
+        addBondRaw(s, 2);
+        addXpRaw(s, 6);
+        addCoinsRaw(4);
+        state.stats.teethBrushes = (Number(state.stats.teethBrushes) || 0) + 1;
+        bump('grooms');
+        groomedHere = true;
+        result.coins += 4;
+        result.xp += 6;
+        note('brush');
+      }
+      if (Number(needs.joy) < 75 && now - (Number(s.lastRub) || 0) >= 5000) {
+        s.lastRub = now;
+        needs.joy = clamp(Number(needs.joy) + 10);
+        addBondRaw(s, 6);
+        addXpRaw(s, 6);
+        addCoinsRaw(2);
+        bump('rubs');
+        state.stats.rubs = (Number(state.stats.rubs) || 0) + 1;
+        result.played += 1;
+        result.coins += 2;
+        result.xp += 6;
+        note('rub');
+      }
+      if (groomedHere) {
+        result.groomed += 1;
+        const gift = grantHotelCareBonusRaw(s);
+        if (gift) {
+          result.coins += Number(gift.coins) || 0;
+          result.xp += Number(gift.xp) || 0;
+        }
+      }
+      if (touched) result.cared += 1;
+    });
+    if (!result.cared) return { ...result, ok: false, reason: 'content' };
+    if (typeof grantFurUnlocks === 'function') grantFurUnlocks();
+    commit('autoCare', { spriteIds: candidates.map((s) => s.id), ...result });
+    return result;
+  },
+
   playCatch(id, mode = 'throw', catches = 5, opts = {}) {
     const s = findSprite(id);
     if (!s || s.stage === 'egg') return { ok: false, reason: 'missing' };
@@ -3846,7 +4270,7 @@ const Actions = {
     s.needs.energy = clamp(s.needs.energy - 4);
     s.needs.hunger = clamp(s.needs.hunger - 2);
     addBondRaw(s, 3 + n * (fx.petBond || 1) + (favouriteToy ? 2 : 0));
-    addXpRaw(s, xp);
+    addXpRaw(s, xp, { source: 'game' });
     addCoinsRaw(coins);
     bump('games');
     state.stats.games = (Number(state.stats.games) || 0) + 1;
@@ -3891,7 +4315,7 @@ const Actions = {
       addCoinsRaw(coins);
       state.stats.games = (Number(state.stats.games) || 0) + 1;
     }
-    addXpRaw(s, xp);
+    addXpRaw(s, xp, { source: isGame ? 'game' : 'care' });
     Sfx.pop();
     recordCare(s, 'play');
     commit('favourite-play', { spriteId: id, kind, item: item.name, joy, coins });
@@ -3959,6 +4383,23 @@ const Actions = {
     return { coins };
   },
 
+  /* World-content discoveries are IDs only; the record is regenerated from the
+     tier ladder, so a trial can record what it found without storing a copy. */
+  discoverWorldContent(ids) {
+    if (!state.worldContent || !Array.isArray(state.worldContent.discovered)) {
+      state.worldContent = { v: 1, discovered: [] };
+    }
+    const fresh = [];
+    (Array.isArray(ids) ? ids : [ids]).forEach((id) => {
+      const record = typeof worldRecordForId === 'function' ? worldRecordForId(id) : null;
+      if (!record || state.worldContent.discovered.includes(record.id)) return;
+      state.worldContent.discovered.push(record.id);
+      fresh.push(record);
+    });
+    if (fresh.length) commit('worldContent', { ids: fresh.map((record) => record.id) });
+    return { ok: fresh.length > 0, records: fresh };
+  },
+
   finishGame({ game = 'catch', score = 0, coins = 0, xp = 0, joy = 12, foodKeys = [], distinctFoods = false } = {}) {
     const s = activeSprite();
     const reward = gameCoinPayout(coins);
@@ -3967,7 +4408,9 @@ const Actions = {
     const liveEvent = biweekly && biweekly.game === game ? biweekly : null;
     /* The live fortnight is the one boost applied after the cap, and only for
        the challenge's own game; the reward copy and the result preview say so. */
-    const payout = Math.round(reward.payout * (liveEvent ? liveEvent.coinBoost : 1));
+    /* Keeper's coin bonus is applied after the game cap, like the live event
+       boost, so a capped payout still feels the account level. */
+    const payout = keeperCoinReward(Math.round(reward.payout * (liveEvent ? liveEvent.coinBoost : 1)));
     const boostedXp = Math.round(Math.max(120, (Number(xp) || 25) * 4) * (liveEvent ? liveEvent.xpBoost : 1));
     /* The puffle's favourite game is a comfort, and each comfort game names the
        minigame it shows up in. Finishing that one is worth a little extra Joy
@@ -3982,7 +4425,7 @@ const Actions = {
       s.needs.joy = clamp(s.needs.joy + joy + 8 + (favouriteGame ? 4 : 0));
       s.needs.energy = clamp(s.needs.energy - 2);
       addBondRaw(s, 10 + (liveEvent ? liveEvent.bondBonus : 0) + (favouriteGame ? 2 : 0));
-      awardXpWithPartner(s, boostedXp);
+      awardXpWithPartner(s, boostedXp, { source: 'game' });
     }
     addCoinsRaw(payout);
     state.stats.games += 1;
@@ -4063,7 +4506,13 @@ const Actions = {
     return {
       sprite: s,
       favouriteGame,
-      favouriteGameName: favouriteGame ? favourites.game.name : '',
+      /* A Ruffle names the game itself, and the comfort table's hash can pick a
+         different one. Report the name the card and the result chip show. */
+      favouriteGameName: favouriteGame
+        ? (taste && taste.favoriteGame === game && GAME_INFO[game]
+          ? GAME_INFO[game].title
+          : (favourites && favourites.game ? favourites.game.name : game))
+        : '',
       coins: payout,
       rarityBonus: reward.rarityBonus,
       effectCoins: reward.effectCoins,
@@ -4084,7 +4533,7 @@ const Actions = {
 
   claimPassTier({ coins = 0, xp = 0, joy = 0, food = 0, snack = 0, feast = 0 } = {}) {
     const s = activeSprite();
-    const payout = Math.max(0, Math.floor(Number(coins) || 0));
+    const payout = keeperCoinReward(Math.max(0, Math.floor(Number(coins) || 0)));
     addCoinsRaw(payout);
     const foods = [];
     const availableFoods = typeof unlockedFoodKeys === 'function' ? unlockedFoodKeys() : (typeof FOOD_KEYS !== 'undefined' ? FOOD_KEYS : []);
@@ -4104,7 +4553,7 @@ const Actions = {
     if (feasts && typeof STARPATH_FOOD_ID !== 'undefined') addFoodRaw(STARPATH_FOOD_ID, feasts);
     if (s) {
       s.needs.joy = clamp(s.needs.joy + Math.max(0, Number(joy) || 0));
-      if (xp) addXpRaw(s, Math.max(1, Number(xp) || 0) * 4);
+      if (xp) addXpRaw(s, Math.max(1, Number(xp) || 0) * 4, { source: 'pass' });
     }
     commit('passTier', { coins: payout, foods, snacks, feasts });
     return { coins: payout, foods, snacks, feasts };
@@ -4118,7 +4567,7 @@ const Actions = {
     const before = Math.max(0, Number(state.stats.walks) || 0);
     if (before < (info.walkUnlock || 0)) return { ok: false, reason: 'locked' };
     const reward = gameCoinPayout(coins || info.baseCoins);
-    const payout = reward.payout;
+    const payout = keeperCoinReward(reward.payout);
     const steps = Math.max(0, Math.floor(Number(distance) || Number(score) * (info.stride || 1)));
     const bondGain = Math.max(1, Number(bond) || 1);
     s.needs.joy = clamp(s.needs.joy + Number(joy || 0));
@@ -4128,7 +4577,7 @@ const Actions = {
     addBondRaw(s, bondGain);
     const trailXpMult = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('trailXp', s) : 1;
     const trailXp = Math.max(1, Math.round((Number(xp) || 1) * trailXpMult));
-    const ups = awardXpWithPartner(s, trailXp);
+    const ups = awardXpWithPartner(s, trailXp, { source: 'walk' });
     addCoinsRaw(payout);
     const trail = rollTrailBonus(s, info, payout);
     const forage = typeof fashionSeasonMod === 'function' ? fashionSeasonMod('forage', s) : 1;
@@ -4181,7 +4630,7 @@ const Actions = {
     const info = typeof SPORT_GAMES !== 'undefined' ? SPORT_GAMES[game] : null;
     if (!info) return { ok: false, reason: 'game' };
     const reward = gameCoinPayout(coins || info.baseCoins);
-    const payout = reward.payout;
+    const payout = keeperCoinReward(reward.payout);
     const bondGain = Math.max(1, Number(bond) || 1);
     s.needs.joy = clamp(s.needs.joy + Number(joy || 0));
     s.needs.energy = clamp(s.needs.energy - 6);
@@ -4189,7 +4638,7 @@ const Actions = {
     s.needs.clean = clamp(s.needs.clean - 3);
     addBondRaw(s, bondGain);
     const sportXp = Math.max(1, Number(xp) || 1);
-    const ups = awardXpWithPartner(s, sportXp);
+    const ups = awardXpWithPartner(s, sportXp, { source: 'sport' });
     addCoinsRaw(payout);
     const sports = (Number(state.stats.sports) || 0) + 1;
     state.stats.sports = sports;
@@ -4352,37 +4801,21 @@ const Actions = {
   },
 
   buyEgg(tierId) {
-    const tier = EGG_TIERS[tierId];
-    if (!tier) return { ok: false, reason: 'missing' };
-    /* One field names what the shell draws. `wild`, `mythic`, `puffle` and
-       `monthly` roll a table; any other pool is the element inside, so a bad id
-       is refused before it can charge for an egg that cannot roll. */
-    const pool = tier.pool || 'wild';
-    const element = ['wild', 'mythic', 'puffle', 'monthly'].includes(pool) ? null : pool;
-    if (element && !ELEMENTS[element]) return { ok: false, reason: 'missing' };
+    /* data.js resolves the pool, the shelf roll and any monthly boost, so this
+       path never guesses a shelf or falls back to wild for an unknown pool. */
+    const draw = eggDrawFor(tierId);
+    if (!draw) return { ok: false, reason: 'missing' };
+    const tier = draw.tier;
     if (state.coins < tier.price) {
       toast('Not enough coins for that egg.', '🪙');
       Sfx.error();
       return { ok: false, reason: 'coins' };
     }
     addCoinsRaw(-tier.price);
-    let rollOptions = null;
-    if (pool === 'mythic') {
-      rollOptions = { element: rollMythicEggElement(), eggLabel: tier.name };
-    } else if (pool === 'puffle') {
-      rollOptions = { element: rollPuffleEggElement(), eggLabel: tier.name };
-    } else if (pool === 'monthly') {
-      const element = rollMonthlyEggElement();
-      const rank = RARITY_TIER_ORDER.indexOf(typeEggRarity(element));
-      rollOptions = {
-        element,
-        eggLabel: tier.name,
-        rarityBoost: Math.max(0, RARITY_TIER_ORDER.indexOf('rare') - rank),
-      };
-    } else if (element) {
-      rollOptions = { element, eggLabel: tier.name };
-    }
-    const egg = rollOptions ? rollEgg(tierId, rollOptions) : rollEgg(tierId);
+    const roll = rollEggDraw(draw);
+    const egg = rollEgg(tierId, roll.element
+      ? { element: roll.element, eggLabel: tier.name, rarityBoost: roll.rarityBoost }
+      : {});
     state.sprites.push(egg);
     commit('buyEgg', { spriteId: egg.id });
     return { ok: true, egg, price: tier.price };
@@ -4456,7 +4889,7 @@ const Actions = {
      you actually wanted. Same-rank pools make a rank findable, and a band no
      species owns is simply not sold.
   */
-  buyTierEgg(tierKey) {
+  buyTierEgg(tierKey, shell) {
     const meta = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[tierKey] : null;
     const target = typeof RARITY_TIER_ORDER !== 'undefined' ? RARITY_TIER_ORDER.indexOf(tierKey) : -1;
     if (!meta || target < 0) return { ok: false, reason: 'missing' };
@@ -4496,10 +4929,20 @@ const Actions = {
     }
     const baseRank = Math.max(0, RARITY_TIER_ORDER.indexOf(typeEggRarity(chosen)));
     const boost = Math.max(0, target - baseRank);
+    /* A chosen shell is cosmetic and only valid on the band that was actually
+       paid for. When a due guarantee supplies another band's species, that
+       band's roster labels the egg instead of the shelf the coins came from. */
+    const shells = typeof tierEggShells === 'function' ? tierEggShells(tierKey) : [];
+    const pickedShell = typeof shell === 'string' && shells.includes(shell) ? shell : null;
+    const hatchedTier = duePool.length ? typeEggRarity(chosen) : tierKey;
+    const shellMeta = (typeof TIER_EGG_META !== 'undefined' && TIER_EGG_META[hatchedTier]) || meta;
+    const eggLabel = pickedShell && hatchedTier === tierKey
+      ? pickedShell
+      : (typeof tierEggLabel === 'function' ? tierEggLabel(hatchedTier, shellMeta) : shellMeta.name);
     addCoinsRaw(-meta.price);
     const egg = rollEgg('wild', {
       element: chosen,
-      eggLabel: typeof tierEggLabel === 'function' ? tierEggLabel(tierKey, meta) : meta.name,
+      eggLabel,
       rarityBoost: boost,
       mutation: meta.mutation,
       gen: meta.gen,
@@ -4682,7 +5125,14 @@ const Actions = {
     const progress = firstFlightProgress();
     if (!progress || !progress.eligible) return { ok: false, reason: 'ineligible' };
     flight.startedAt = Date.now();
-    commit('flightBegin');
+    flight.bathTaskPinned = false;
+    flight.bathTaskPinPending = true;
+    /* A first launch has already built today's board during boot, so the pin
+       usually edits it in place. A missing or stale board is rebuilt first;
+       an all-claimed board keeps the pin pending for tomorrow. */
+    if (!state.daily || state.daily.date !== dayKey()) ensureDaily();
+    else applyFirstFlightBathPin();
+    commit('flightBegin', { bathTaskPinned: !!flight.bathTaskPinned });
     return { ok: true, progress: firstFlightProgress() };
   },
 
@@ -4725,6 +5175,7 @@ const Actions = {
     if (!res.ok) return res;
     addCoinsRaw(res.coins);
     state.familyClaims[family.id] = Math.max(0, Number(state.familyClaims[family.id]) || 0) + 1;
+    awardKeeperXpRaw(75, 'achievement');
     Sfx.coin();
     toast(`${family.label} milestone · +${res.coins} coins`, '🧬');
     commit('familyMilestone', { familyId: family.id, index: res.index, coins: res.coins });
@@ -4785,6 +5236,128 @@ const Actions = {
     return { ok: true };
   },
 
+  claimLongGameMilestones(maxLevel = null) {
+    ensureLongGame();
+    const info = longGameLevelInfo(state.stats);
+    const ceiling = maxLevel === null ? info.level : Math.min(info.level, Math.max(0, Math.floor(Number(maxLevel) || 0)));
+    const rows = longGameUnclaimedMilestones(ceiling, state.longGame.claims);
+    if (!rows.length) return { ok: false, reason: 'none', level: info.level };
+    let coins = 0;
+    let drops = 0;
+    rows.forEach((row) => {
+      const granted = longGameGrantBundleRaw(row);
+      coins += granted.coins;
+      drops += granted.drops;
+      state.longGame.claims.push(row.level);
+    });
+    state.longGame.claims = Array.from(new Set(state.longGame.claims)).sort((a, b) => a - b);
+    const last = rows[rows.length - 1];
+    commit('longGameMilestones', { count: rows.length, level: last.level });
+    toast(`🏅 ${rows.length} legacy mastery milestone${rows.length === 1 ? '' : 's'} claimed · +${coins} coins · +${drops} keepsakes`, '🏅');
+    return { ok: true, count: rows.length, coins, drops, level: last.level, title: last.title };
+  },
+
+  claimLongGameContract() {
+    ensureLongGame();
+    const contract = state.longGame.contract;
+    const progress = longGameContractProgress(contract, state.stats);
+    if (!progress) return { ok: false, reason: 'missing' };
+    if (!progress.ready) return { ok: false, reason: 'progress', have: progress.have, need: progress.need };
+    const granted = longGameGrantBundleRaw(progress.reward);
+    const nextSeq = Math.max(0, Number(contract.seq) || 0) + 1;
+    const objective = LONG_GAME_CONTRACT_OBJECTIVES[nextSeq % LONG_GAME_CONTRACT_OBJECTIVES.length];
+    const nextContract = longGameContractFor(nextSeq, state.stats[objective.stat], state.stats);
+    state.longGame.contract = { seq: nextContract.seq, baseline: nextContract.baseline };
+    awardKeeperXpRaw(50, 'contract');
+    commit('longGameContract', { seq: nextSeq, coins: granted.coins, drops: granted.drops });
+    toast(`📜 Contract complete · +${granted.coins} coins · +${granted.drops} ${longGameItem(progress.reward.item).name}`, '📜');
+    return { ok: true, seq: nextSeq, coins: granted.coins, drops: granted.drops, item: progress.reward.item };
+  },
+
+  /* Farming: planting spends one seed drop and a harvest pays once. Both call
+     the same pure helpers the long-game data page tests, so the UI and the save
+     cannot grow a second set of rules. */
+  plantFarmPlot(index, seedKey) {
+    if (typeof farmPlant !== 'function') return { ok: false, reason: 'missing' };
+    ensureLongGame();
+    /* A foraged Farwild crop spends one pantry food as its seed; garden seeds
+       keep spending long-game drops. The pure helper sees a one-entry stock
+       table so both paths share the same planting rules. */
+    const farwildFood = typeof farmFarwildFoodKey === 'function' ? farmFarwildFoodKey(seedKey) : '';
+    if (farwildFood) {
+      const have = foodCount(farwildFood);
+      if (have < 1) return { ok: false, reason: 'seeds' };
+      const result = farmPlant(state.longGame.farm, { [seedKey]: have }, index, seedKey, Date.now());
+      if (!result.ok) return result;
+      state.longGame.farm = result.farm;
+      addFoodRaw(farwildFood, -1);
+      commit('farmPlant', { plot: result.index, seed: seedKey });
+      return { ok: true, index: result.index, seed: seedKey, readyAt: result.plot.readyAt };
+    }
+    const result = farmPlant(state.longGame.farm, state.longGame.drops, index, seedKey, Date.now());
+    if (!result.ok) return result;
+    state.longGame.farm = result.farm;
+    state.longGame.drops = result.drops;
+    commit('farmPlant', { plot: result.index, seed: seedKey });
+    return { ok: true, index: result.index, seed: seedKey, readyAt: result.plot.readyAt };
+  },
+
+  harvestFarmPlot(index) {
+    if (typeof farmHarvest !== 'function') return { ok: false, reason: 'missing' };
+    ensureLongGame();
+    const result = farmHarvest(state.longGame.farm, state.longGame.drops, index, Date.now());
+    if (!result.ok) return result;
+    state.longGame.farm = result.farm;
+    state.longGame.drops = result.drops;
+    result.reward.forEach((row) => {
+      if (row.food) {
+        addFoodRaw(row.key, row.count);
+        return;
+      }
+      if (!state.longGame.discovered.includes(row.key)) state.longGame.discovered.push(row.key);
+    });
+    const keepsake = result.reward.find((row) => !row.food);
+    if (keepsake) state.longGame.lastDrop = keepsake.key;
+    commit('farmHarvest', {
+      plot: result.index,
+      reward: result.reward.map((row) => ({ key: row.key, count: row.count })),
+    });
+    return { ok: true, index: result.index, reward: result.reward, seed: result.crop.seed };
+  },
+
+  claimKeeperMilestones() {
+    const keeper = keeperState();
+    const rows = keeperUnclaimedMilestones(keeper.level, keeper.claims);
+    if (!rows.length) return { ok: false, reason: 'none', level: keeper.level };
+    let coins = 0;
+    let points = 0;
+    let drops = 0;
+    rows.forEach((row) => {
+      const granted = keeperMilestoneGrantRaw(row);
+      if (!granted) return;
+      coins += granted.coins;
+      points += granted.points;
+      drops += granted.drops;
+    });
+    const last = rows[rows.length - 1];
+    commit('keeperMilestone', { count: rows.length, level: last.level });
+    toast(`🏅 Keeper milestone · +${coins} coins · +${points} stat point${points === 1 ? '' : 's'} · ${last.title}`, '🏅');
+    return { ok: true, count: rows.length, coins, points, drops, level: last.level, title: last.title };
+  },
+
+  allocateKeeperStat(key, amount = 1) {
+    const stat = String(key || '');
+    if (!KEEPER_STAT_KEYS.includes(stat)) return { ok: false, reason: 'stat' };
+    const keeper = keeperState();
+    const progress = keeperProgress(keeper);
+    const points = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!points) return { ok: false, reason: 'none' };
+    if (progress.statPoints < points) return { ok: false, reason: 'points', available: progress.statPoints };
+    keeper.allocations = { ...(keeper.allocations || {}), [stat]: Math.max(0, Number(keeper.allocations?.[stat]) || 0) + points };
+    commit('keeperStat', { stat, points });
+    return { ok: true, stat, points, available: keeperProgress(keeper).statPoints, stats: keeperStats(keeper) };
+  },
+
   claimTask(taskId, period = 'daily') {
     ensureQuests();
     const bucket = period === 'weekly' ? state.weekly : period === 'monthly' ? state.monthly : state.daily;
@@ -4794,12 +5367,14 @@ const Actions = {
     if (periodCounter(task, period) < task.goal) return { ok: false, reason: 'progress' };
     task.claimed = true;
     const active = activeSprite();
-    const bonusCoins = active && active.stage !== 'egg' && !active.retired ? (spriteEffects(active).taskCoins || 0) : 0;
-    const totalReward = task.reward + bonusCoins;
+    const bonusCoins = active && active.stage !== 'egg' && !active.retired
+      ? keeperCoinReward(spriteEffects(active).taskCoins || 0) : 0;
+    const totalReward = keeperCoinReward(task.reward) + bonusCoins;
     addCoinsRaw(totalReward);
     state.stats.tasksClaimed = (state.stats.tasksClaimed || 0) + 1;
     if (state.stats.tasksClaimed >= 10) unlockSecret('taskkeeper');
-    awardXpWithPartner(active, task.xp || 15);
+    awardXpWithPartner(active, task.xp || 15, { keeper: false });
+    awardKeeperXpRaw(period === 'monthly' ? 120 : period === 'weekly' ? 60 : 25, 'quest');
     Sfx.coin();
     toast(`${period === 'daily' ? 'Task' : period === 'weekly' ? 'Weekly goal' : 'Monthly quest'} complete +${totalReward} coins${bonusCoins ? ` · pony +${bonusCoins}` : ''}`, '✅');
     commit('task', { taskId, period, reward: totalReward, bonusCoins });
@@ -4835,7 +5410,7 @@ const Actions = {
     const baseReward = firstToday ? 20 + Math.min(streak, 7) * 5 : 8 + Math.min(streak, 7) * 2;
     const reward = Math.round(baseReward * (typeof holidayCoinMult === 'function' ? holidayCoinMult() : (holiday?.coinMult || 1)) * weeklyEventCoinMult()) + bonusCoins;
     addCoinsRaw(reward);
-    if (s) addXpRaw(s, firstToday ? 12 : 5);
+    if (s) addXpRaw(s, firstToday ? 12 : 5, { source: 'daily' });
     const snackKey = chance(firstToday ? 0.45 : 0.3) ? pick(SNACK_KEYS) : null;
     if (snackKey) addSnackRaw(snackKey, 1);
     const foodKey = firstToday ? pick(unlockedFoodKeys()) : null;
@@ -5115,14 +5690,30 @@ const Actions = {
 
   evolve(id, formId) {
     const s = findSprite(id);
-    const form = EVOLUTION_FORMS[formId];
+    const form = EVOLUTION_FORMS[formId]
+      || (typeof CARE_PATH_FORMS !== 'undefined' ? CARE_PATH_FORMS[formId] : null);
     if (!s || s.stage === 'egg' || !form) return { ok: false, reason: 'missing' };
     if (s.form) return { ok: false, reason: 'already' };
-    if (s.level < EVOLUTION_LEVEL) return { ok: false, reason: 'level' };
-    if (form.cuisine) {
-      if ((s.cuisine?.[form.cuisine] || 0) < EVOLUTION_AFFINITY) return { ok: false, reason: 'cuisine' };
-    } else if ((s.diet?.[form.diet] || 0) < EVOLUTION_AFFINITY) {
-      return { ok: false, reason: 'diet' };
+    const carePath = form.carePath && typeof carePathFor === 'function' ? carePathFor(s, form.carePath) : null;
+    if (carePath) {
+      /* Care-locked forms read only the Slice 17 gates. Level, tier, rarity,
+         wins and market value are intentionally not consulted here. */
+      const progress = typeof carePathProgressFor === 'function' ? carePathProgressFor(s, form.carePath) : null;
+      if (!progress || !progress.ready) {
+        return {
+          ok: false,
+          reason: 'care',
+          path: form.carePath,
+          missing: progress ? progress.requirements.filter((row) => !row.met).map((row) => row.label) : ['care requirements'],
+        };
+      }
+    } else {
+      if (s.level < EVOLUTION_LEVEL) return { ok: false, reason: 'level' };
+      if (form.cuisine) {
+        if ((s.cuisine?.[form.cuisine] || 0) < EVOLUTION_AFFINITY) return { ok: false, reason: 'cuisine' };
+      } else if ((s.diet?.[form.diet] || 0) < EVOLUTION_AFFINITY) {
+        return { ok: false, reason: 'diet' };
+      }
     }
     s.form = form.id;
     /* A creature meets its coat as it evolves: one of its species' canon
@@ -5139,8 +5730,8 @@ const Actions = {
     Sfx.level();
     toast(`${displayName(s)} evolved into ${formName(s)}!`, form.icon);
     if (typeof celebrateFormEvolution === 'function') setTimeout(() => celebrateFormEvolution(s, form), 320);
-    commit('evolve', { spriteId: s.id, form: form.id });
-    return { ok: true, form, sprite: s };
+    commit('evolve', { spriteId: s.id, form: form.id, carePath: form.carePath || null });
+    return { ok: true, form, sprite: s, carePath: form.carePath || null };
   },
 
   /* The six Dragon Nest forms are permanent collection entries, so progress
@@ -5604,7 +6195,7 @@ const Actions = {
     return { ok: true, presets: remaining };
   },
 
-  setTheme(patch) {
+  setTheme(patch, options) {
     if (patch && Object.prototype.hasOwnProperty.call(patch, 'titleImage')
         && typeof SaveIntegrity !== 'undefined' && typeof SaveIntegrity.titleImageLimit === 'function'
         && String(patch.titleImage || '').length > SaveIntegrity.titleImageLimit().maxStoredChars) {
@@ -5628,17 +6219,21 @@ const Actions = {
         state.unlockedScenes = Array.from(new Set([...(state.unlockedScenes || []), patch.scene]));
         recordBiomeVisit(patch.scene);
         if (typeof biomeQuestNote === 'function') biomeQuestNote('travel');
+        if (typeof questTypeNote === 'function') questTypeNote('travel');
       }
     }
     if (travelled) {
       state.stats.travels = (Number(state.stats.travels) || 0) + 1;
-      addCoinsRaw(TRAVEL_COINS);
+      if (!options || options.reward !== false) {
+        addCoinsRaw(TRAVEL_COINS);
+        awardKeeperXpRaw(15, 'exploration');
+      }
       if (previousScene && typeof queueSceneTransition === 'function') {
         queueSceneTransition(previousScene, state.theme.scene);
       }
     }
     commit('theme');
-    if (travelled) return { ok: true, coins: TRAVEL_COINS, travels: state.stats.travels, scene: state.theme.scene };
+    if (travelled) return { ok: true, coins: options && options.reward === false ? 0 : TRAVEL_COINS, travels: state.stats.travels, scene: state.theme.scene };
     return undefined;
   },
 
@@ -5904,7 +6499,7 @@ const Actions = {
     addCoinsRaw(coins);
     s.needs.hunger = clamp(s.needs.hunger + (tap.hunger || 0));
     s.needs.joy = clamp(s.needs.joy + (tap.joy || 0));
-    if (tap.xp) addXpRaw(s, tap.xp);
+    if (tap.xp) addXpRaw(s, tap.xp, { source: 'game' });
     addBondRaw(s, 1);
     state.stats.games = (state.stats.games || 0) + 1;
     rec.taps[tapId] = Date.now();
@@ -5961,12 +6556,13 @@ const Actions = {
     if (s) {
       s.needs.joy = clamp(s.needs.joy + 12);
       addBondRaw(s, 3);
-      addXpRaw(s, 8);
+      addXpRaw(s, 8, { keeper: false });
     }
     state.enemiesPurified = { ...(state.enemiesPurified || {}) };
     const total = (Number(state.enemiesPurified[enemyId]) || 0) + 1;
     state.enemiesPurified[enemyId] = total;
     state.stats.purified = (Number(state.stats.purified) || 0) + 1;
+    awardKeeperXpRaw(35 + Math.min(25, total * 2), 'enemy');
     commit('purify', { enemy: enemyId, total });
     return { ok: true, bond: 3, joy: 12, xp: 8, total, enemy };
   },
@@ -5977,7 +6573,7 @@ const Actions = {
     if (s) {
       s.needs.joy = clamp(s.needs.joy + 12);
       addBondRaw(s, 3);
-      addXpRaw(s, 8);
+      addXpRaw(s, 8, { keeper: false });
     }
     state.guardiansBeaten = { ...(state.guardiansBeaten || {}) };
     const total = (Number(state.guardiansBeaten[guardianKey]) || 0) + 1;
@@ -5995,6 +6591,10 @@ const Actions = {
       });
       if (unlocked.length && typeof syncCustomGuardians === 'function') syncCustomGuardians(state.customGuardians);
     }
+    const keeperScale = typeof keeperScaling === 'function'
+      ? keeperScaling(state.longGame && state.longGame.keeper ? state.longGame.keeper.level : 1)
+      : null;
+    awardKeeperXpRaw(Math.round((80 + Math.min(60, total * 3)) * (keeperScale ? keeperScale.xpScale : 1)), 'boss');
     commit('guardian', { scene: sceneKey, guardian: guardianKey, total, unlocked: unlocked.length, eventEggs: eventEggs.length });
     return { ok: true, bond: 3, joy: 12, xp: 8, total, unlocked, eventEggs, season: seasonChargeInfo() };
   },
@@ -6105,7 +6705,7 @@ const Actions = {
     house.bond = Math.min(cap, (Number(house.bond) || 0) + bondGain);
     members.forEach((m) => {
       addBondRaw(m, 2.5 * mult);
-      addXpRaw(m, 4);
+      addXpRaw(m, 4, { source: 'game' });
       m.needs.joy = clamp(m.needs.joy + 10);
     });
     const coins = 8 + Math.floor(hits / 2);
@@ -6114,6 +6714,22 @@ const Actions = {
     const storyChapters = syncHouseStory(house);
     commit('houseBond', { houseId, activity, score: hits, storyChapters: storyChapters.length });
     return { ok: true, bond: bondGain, coins, joy: 10, score: hits, names: members.map((m) => displayName(m)).join(' & '), storyChapters };
+  },
+
+  questStart(id) {
+    return typeof questStart === 'function' ? questStart(id) : { ok: false, reason: 'missing' };
+  },
+
+  questStep(kind, amount = 1) {
+    return typeof questStep === 'function' ? questStep(kind, amount) : { ok: false, reason: 'missing' };
+  },
+
+  questComplete(id) {
+    return typeof questComplete === 'function' ? questComplete(id) : { ok: false, reason: 'missing' };
+  },
+
+  questAbandon(id) {
+    return typeof questAbandon === 'function' ? questAbandon(id) : { ok: false, reason: 'missing' };
   },
 
   claimBiomeQuest(sceneKey, opts = {}) {
@@ -6128,13 +6744,16 @@ const Actions = {
     if (finalStep && !opts.won && !q.beaten) return { ok: false, reason: 'guardian' };
     const reward = info.step.reward || {};
     const coins = Math.max(0, Math.floor(Number(reward.coins) || 0));
-    const bonus = opts.won ? 150 : 0;
+    const rewardScale = typeof keeperScaling === 'function'
+      ? keeperScaling(state.longGame && state.longGame.keeper ? state.longGame.keeper.level : 1)
+      : null;
+    const bonus = opts.won ? 150 + (rewardScale ? rewardScale.rewardBonus : 0) : 0;
     if (bonus) addCoinsRaw(bonus);
     if (coins) addCoinsRaw(coins);
     const target = (typeof activeSprite === 'function' ? activeSprite() : null)
       || (typeof sentHomeSprites === 'function' ? sentHomeSprites()[0] : null);
     if (target) {
-      if (reward.xp) addXpRaw(target, reward.xp);
+      if (reward.xp) addXpRaw(target, reward.xp, { keeper: false });
       if (reward.bond) addBondRaw(target, reward.bond);
     }
     const nextStep = info.index + 1;
@@ -6154,6 +6773,7 @@ const Actions = {
     state.biomeQuests = { ...(state.biomeQuests || {}) };
     state.biomeQuests[sceneKey] = { step: finished ? def.steps.length : nextStep, progress: 0, done: finished, beaten: finalStep ? true : !!q.beaten };
     if (finished) state.stats.quests = (Number(state.stats.quests) || 0) + 1;
+    awardKeeperXpRaw(finished ? 150 : 40, 'quest');
     const eventEggs = finished && typeof addSeasonChargeRaw === 'function' ? addSeasonChargeRaw(1) : [];
     commit('biomeQuest', { scene: sceneKey, finished, coins, eventEggs: eventEggs.length });
     return { ok: true, coins, bonus, xp: reward.xp || 0, finished, title: def.title, eventEggs, relic, season: seasonChargeInfo() };
@@ -6502,7 +7122,8 @@ function grantSeasonEventEggRaw() {
   if (typeof weekendAdminEggPool !== 'function' || typeof rollEgg !== 'function') return null;
   const pool = weekendAdminEggPool();
   if (!pool.length) return null;
-  const key = pick(pool);
+  /* The event still fires when a test earns it; only the egg pick is pinned. */
+  const key = typeof testHarnessActive === 'function' && testHarnessActive() ? pool[0] : pick(pool);
   const egg = rollEgg('wild', { element: key, eggLabel: `${ELEMENTS[key].name} Season Event Egg` });
   egg.hatch = 40;
   state.sprites.push(egg);

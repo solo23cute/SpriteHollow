@@ -30,6 +30,11 @@ state_src = read('src/state.js')
 games_src = read('src/games.js')
 hollow_src = read('src/screens/hollow.js')
 play_src = read('src/screens/play.js')
+farwild_src = read('src/farwild.js')
+farwild_data_src = read('src/data-farwild.js')
+farwild_screen_src = read('src/screens/farwild.js')
+band_src = read('src/screens/band-table.js')
+band_data_src = read('src/data-band-table.js')
 data_src = read('src/data.js')
 util_src = read('src/util.js')
 vault_src = read('src/data-vault.js')
@@ -100,6 +105,32 @@ check('the all-home button reports what happened',
 
 check('menus fill the screen',
       '.overlay > .sheet' in styles and '.overlay > .modal' in styles and 'height: 100dvh' in styles)
+
+# The shell, its menus and the toast must use one measured viewport. A fixed
+# overlay or a 100dvh sheet follows the layout viewport and its bottom edge
+# disappears under a phone toolbar or keyboard even when the shell is correct.
+check('menus stay inside the measured viewport',
+      re.search(r'\.app\s*\{[^}]*height:\s*var\(--vp-h\);[^}]*max-height:\s*var\(--vp-h\)', styles)
+      is not None
+      and re.search(r'\.overlay > \.sheet,\s*\.overlay > \.modal\s*\{[^}]*height:\s*100%;[^}]*max-height:\s*100%;',
+                    styles) is not None
+      and re.search(r'\.overlay > \.sheet[^{]*\{[^}]*height:\s*100dvh', styles) is None
+      and re.search(r'\.overlay > \.modal[^{]*\{[^}]*height:\s*100dvh', styles) is None
+      and '.overlay { position: absolute; inset: 0; }' in styles,
+      'menus are absolute in the measured portal; the shell uses --vp-h')
+
+# A phone's visible height changes with a browser toolbar or keyboard, and the
+# bottom inset can be a gesture area the CSS env() cannot see in the WebView.
+# Every full-screen surface reads one measured viewport, and a toast clears the
+# care dock instead of using a fixed offset that lands on its buttons.
+ui_src = read('src/ui.js')
+check('full-screen surfaces share one measured viewport',
+      'var(--dock-h)' in styles
+      and '.overlay, .overlay.center { height: 100%; max-height: 100%; }' in home_styles
+      and 'visualViewport' in ui_src
+      and "setProperty('--vp-h'" in ui_src
+      and "setProperty('--dock-h'" in ui_src,
+      '--vp-h from visualViewport; toast clears --dock-h')
 # Full screen is not the same as edge to edge: on a 1440px window the sheet's
 # header and its button rows ran the whole width while its body sat in a 720px
 # column, so one sheet had two measures. The frame stays full-bleed; every
@@ -110,6 +141,20 @@ check('a full-screen menu keeps one readable column',
       'the sheet stays full screen, its content is capped')
 check('the best stat is styled and degrades on narrow phones',
       '.gstat-best' in styles and '@media (max-width: 380px)' in styles)
+
+# A level-up result is taller than a phone with its toolbar showing. It cannot
+# centre that overflow in a hidden flex panel: that puts the heading above the
+# scrollport and Keep growing below it, so neither end can be reached.
+check('the level-up result scrolls instead of clipping',
+      re.search(r'\.overlay\.overlay-evo \.evo-seq\s*\{[^}]*overflow-y:\s*auto', styles) is not None
+      and re.search(r'\.overlay\.overlay-evo \.evo-seq\.is-result\s*\{[^}]*justify-content:\s*flex-start', styles) is not None
+      and 'justify-content: safe center' in styles,
+      'safe centre falls back to the top when the panel overflows')
+
+check('menus stay in the measured shell, not the layout viewport',
+      re.search(r'\.sheet\s*\{[^}]*position:\s*absolute;', styles) is not None
+      and re.search(r'\.sheet\s*\{[^}]*position:\s*fixed;', styles) is None,
+      'a fixed sheet reaches under the browser toolbar')
 check('the challenge event row is styled', '.weekly-event' in styles)
 
 season_block = data_src[data_src.find('const SEASONS = {'):data_src.find('const SEASON_KEYS')]
@@ -175,6 +220,27 @@ check('the result preview includes the live event boost',
 check('the play screen has a records sheet',
       'function openRecordsSheet' in play_src and 'data-records' in play_src
       and 'data-record-row' in play_src and '.record-row' in styles)
+check('the play hub opens the Band Table',
+      'data-bandtable' in play_src and 'openBandTable()' in play_src,
+      'endgame is reachable from Play, not only the tier ladder')
+check('the Band Table rotates one deterministic weekly rule',
+      'BAND_TABLE_WEEKLY' in band_data_src and 'function bandTableWeeklyModifier' in band_data_src
+      and 'bandTableWeeklyModifier' in band_src,
+      'five rules, no clock state in the save')
+check('the Farwild expansion has pens, apiaries, bosses and codex rewards',
+      all(word in farwild_data_src for word in ('FARWILD_PEN_CAP', 'FARWILD_CODEX_REWARDS', 'farwildSectorBoss', 'farwildPlanetHasHive'))
+      and all(word in farwild_src for word in ('keepBees(', 'faceBoss(', 'claimCodex(', 'shareText(')),
+      'data owns the rules; actions own the state')
+check('every Farwild loop is reachable from its screen',
+      all(selector in farwild_screen_src for selector in ('data-fw-pen', 'data-fw-bees', 'data-fw-boss', 'data-fw-codex', 'data-fw-share')),
+      'field journal exposes the expansion')
+check('band trials can be played from the keyboard',
+      'aria-keyshortcuts="1"' in band_src and "'1': 'strike'" in band_src
+      and "'3': 'guard'" in band_src and 'aria-valuenow' in band_src,
+      '1/2/3 stances and progressbar semantics')
+check('a lost band trial can retry without dodging the loss',
+      '↻ Try again' in band_src and 'Actions.recordBandTrial(trial.key, mode, score, false)' in band_src,
+      'the retry files the loss before reopening the trial')
 # The treeline the splash and the loading card draw is the one the Habitat scene
 # paints: the stage reads the exported geometry instead of drawing a grove of
 # its own, so the sky that loaded the Hollow is the sky it opens on.

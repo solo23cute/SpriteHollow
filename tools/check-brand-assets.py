@@ -1,8 +1,8 @@
 """Audit every Sprite Hollow brand surface, and lock the set with a manifest.
 
-The icon, the PWA icons, the themed layer and the notification silhouette are
-all built from one master, but nothing noticed when one of them drifted or a
-rebuild swapped the art underneath a reviewed icon. This checks each surface's
+The icon, the PWA icons, the Windows taskbar icon, the themed layer and the
+notification silhouette are all built from one master, but nothing noticed when
+one of them drifted or a rebuild swapped the art underneath a reviewed icon. This checks each surface's
 size and mode, proves the launcher art still is the tracked master, verifies the
 PWA manifest points at real icons of the size it claims, measures whether the
 face survives a launcher-sized downscale, and compares every file against
@@ -29,6 +29,7 @@ MASTER = BRAND / 'puffle.png'
 PALETTE = BRAND / 'palette.json'
 MANIFEST = BRAND / 'manifest.json'
 WEB_MANIFEST = ROOT / 'manifest.webmanifest'
+TASKBAR = 'favicon.ico'
 SOLID = 200
 SAFE_R = 512 / 2 * 66 / 108
 
@@ -42,7 +43,7 @@ SURFACES = (
     ('android/res/drawable-nodpi/splash_puffle.png', 384, 384, ('RGBA',), 'starting window'),
     ('android/res/drawable-nodpi/splash_icon.png', 1152, 1152, ('RGBA',), 'Android 12 splash'),
     ('assets/title-screen/puffle-mascot.png', 384, 384, ('RGBA',), 'title screen'),
-    ('icon.png', 512, 512, ('RGB', 'RGBA'), 'favicon / apple-touch'),
+    ('icon.png', 512, 512, ('RGB', 'RGBA'), 'apple-touch / PNG fallback'),
     ('assets/brand/icon-192.png', 192, 192, ('RGB', 'RGBA'), 'PWA 192'),
     ('assets/brand/icon-512.png', 512, 512, ('RGB', 'RGBA'), 'PWA 512'),
     # Play's 512 slot refuses a 24-bit PNG, so this surface is an opaque picture
@@ -60,6 +61,7 @@ FACE_LAYERS = ('android/res/drawable/ic_launcher_monochrome.png',
                'android/res/drawable-nodpi/ic_notification.png')
 LEGACY = 'android/res/mipmap-anydpi/ic_launcher.png'
 BRAND_TOOL = ROOT / 'tools' / 'build-brand-assets.py'
+LOCKED = tuple(rel for rel, *_ in SURFACES) + (TASKBAR,)
 
 
 def sha(path):
@@ -174,6 +176,29 @@ def store_divergence():
     return []
 
 
+def atlas_divergence():
+    """Whether the shipped atlas card is still what the master composes.
+
+    The manifest lock only proves the file did not change; this rebuilds the
+    card, palette-encodes it the way it ships, and compares pixels, so a card
+    that was re-locked after drifting from the master is still refused.
+    """
+    tool = brand_tool()
+    art = Image.open(tool.MASTER).convert('RGBA')
+    path = ROOT / tool.ATLAS
+    if not path.is_file():
+        return ['%s is missing' % tool.ATLAS]
+    derived = tool.finalize(tool.ATLAS, tool.atlas_card(art))
+    shipped = Image.open(path).convert('RGB')
+    if shipped.size != derived.size:
+        return ['%s is %dx%d, the composer builds %dx%d'
+                % (tool.ATLAS, shipped.width, shipped.height, derived.width, derived.height)]
+    if ImageChops.difference(shipped, derived.convert('RGB')).getbbox() is not None:
+        return ['%s no longer matches the master; rebuild it with '
+                'python tools/build-brand-assets.py --write' % tool.ATLAS]
+    return []
+
+
 def title_divergence():
     """How far the shipped title art is from a title built from the icon master.
 
@@ -192,6 +217,33 @@ def title_divergence():
     raw = ImageChops.difference(shipped, derived).tobytes()
     changed = sum(1 for i in range(0, len(raw), 4) if raw[i:i + 4] != b'\x00\x00\x00\x00')
     return 100.0 * changed / (shipped.width * shipped.height)
+
+
+def taskbar_problems():
+    """The Windows icon must be an ICO with every expected frame, from the master."""
+    path = ROOT / TASKBAR
+    if not path.is_file():
+        return ['favicon.ico is missing']
+    tool = brand_tool()
+    expected = {(side, side) for side in tool.TASKBAR_SIZES}
+    im = Image.open(path)
+    if im.format != 'ICO':
+        return ['favicon.ico is %s, expected ICO' % im.format]
+    actual = set(im.info.get('sizes') or [])
+    problems = []
+    if actual != expected:
+        missing = sorted(expected - actual)
+        extra = sorted(actual - expected)
+        problems.append('favicon.ico frames are %s, expected %s (missing %s, extra %s)'
+                        % (sorted(actual), sorted(expected), missing, extra))
+        return problems
+    derived = tool.taskbar_icon(Image.open(tool.MASTER).convert('RGBA'))
+    for side in sorted(tool.TASKBAR_SIZES):
+        frame = im.ico.getimage((side, side)).convert('RGBA')
+        want = derived.resize((side, side), Image.LANCZOS)
+        if ImageChops.difference(frame, want).getbbox() is not None:
+            problems.append('favicon.ico %dpx frame no longer matches the master' % side)
+    return problems
 
 
 def check_web_manifest():
@@ -301,6 +353,13 @@ def audit(manifest_path):
         print('ok   %-52s both match the master' % 'store art')
 
     checks += 1
+    atlas_problems = atlas_divergence()
+    if atlas_problems:
+        failures.extend(atlas_problems)
+    else:
+        print('ok   %-52s matches the master' % 'atlas share card')
+
+    checks += 1
     ratio = icon_eye_contrast()
     if ratio < 1.4:
         failures.append('the icon eyes fall to %.2f:1 against the face at 32px' % ratio)
@@ -312,6 +371,12 @@ def audit(manifest_path):
     failures.extend(wrong)
     if not wrong:
         print('ok   %-52s every icon exists at its claimed size' % 'manifest.webmanifest')
+
+    checks += 1
+    wrong = taskbar_problems()
+    failures.extend(wrong)
+    if not wrong:
+        print('ok   %-52s every frame matches the master' % 'favicon.ico')
 
     checks += 1
     palette_file = PALETTE
@@ -343,7 +408,7 @@ def audit(manifest_path):
     if manifest_path.exists():
         lock = json.loads(manifest_path.read_text(encoding='utf-8'))
     drift = []
-    for rel, *_ in SURFACES:
+    for rel in LOCKED:
         path = ROOT / rel
         if not path.is_file():
             continue
@@ -358,7 +423,7 @@ def audit(manifest_path):
     else:
         print('ok   %-52s %d files locked' % (manifest_path.name, len(lock.get('files') or {})))
 
-    print('\n%d surfaces, %d checks, %d problem(s)' % (len(SURFACES), checks, len(failures)))
+    print('\n%d surfaces, %d checks, %d problem(s)' % (len(LOCKED), checks, len(failures)))
     for line in failures:
         print('FAIL ' + line)
     return failures
@@ -366,13 +431,16 @@ def audit(manifest_path):
 
 def update(manifest_path):
     files = {}
-    for rel, *_ in SURFACES:
+    for rel in LOCKED:
         path = ROOT / rel
         if not path.is_file():
             continue
         im = Image.open(path)
+        size = '%dx%d' % im.size
+        if rel == TASKBAR:
+            size = 'multi 16-256'
         files[rel] = {'sha256': sha(path), 'bytes': path.stat().st_size,
-                      'size': '%dx%d' % im.size, 'mode': im.mode}
+                      'size': size, 'mode': im.mode}
     manifest_path.write_text(json.dumps({'schema': 1, 'files': files}, indent=2) + '\n',
                              encoding='utf-8')
     print('locked %d files in %s' % (len(files), manifest_path.relative_to(ROOT)))

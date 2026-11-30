@@ -93,6 +93,7 @@ let studioTypeFilter = '';
 let studioCategory = 'customize';
 
 function openStudioSheet(opts = {}) {
+  if (opts.category) studioCategory = opts.category;
   let targetId = opts.spriteId || state.activeId || grownSprites()[0]?.id || null;
   const tourResume = typeof tourSavedProgress === 'function' ? tourSavedProgress() : { step: 0, total: 0, resume: false };
   let unsub = null;
@@ -295,6 +296,9 @@ function openStudioSheet(opts = {}) {
 
     <div class="studio-pane" data-studio-pane="interface" hidden>
       <div class="section-title" style="margin-top:0"><h2>Interface</h2><span>themes, colours, motion &amp; language</span></div>
+    <div class="section-title"><h2>Screen zoom</h2><span>fit the whole app</span></div>
+    <div class="card" style="padding:11px" data-sh-zoom-mount></div>
+    <p class="tiny muted" style="margin:6px 2px 10px;line-height:1.5">Zoom moves the whole app together — tabs, sheets, games and every page. <b style="color:var(--text)">Fit</b> measures the widest page and shrinks just enough to keep it on screen, then follows new pages automatically.</p>
     <div class="section-title"><h2>UI theme</h2><span>colours & glow</span></div>
     <div class="theme-grid" data-themes></div>
 
@@ -497,6 +501,10 @@ function openStudioSheet(opts = {}) {
       };
       catButtons.forEach((btn) => btn.addEventListener('click', () => showCategory(btn.dataset.studioCat)));
       showCategory(studioCategory);
+      /* The screen zoom lives here now. It used to be a floating pill over every
+         page, where it covered the care dock and the tab bar. */
+      const zoomMount = root.querySelector('[data-sh-zoom-mount]');
+      if (zoomMount && typeof SHZoom !== 'undefined' && typeof SHZoom.mount === 'function') SHZoom.mount(zoomMount);
 
       const getTarget = () => (targetId ? findSprite(targetId) : activeSprite());
       /* Cue lab: audition every rarity sting without pulling. The buttons own
@@ -2466,6 +2474,9 @@ function openStudioSheet(opts = {}) {
           <div class="studio-title-fields">
             <label>Title screen text<input class="type-search" type="text" maxlength="24" data-title-text value="${esc(state.theme.title || 'Sprite Hollow')}" aria-label="Title screen text"></label>
             <label>Tagline<input class="type-search" type="text" maxlength="40" data-tagline-text value="${esc(state.theme.tagline || 'A tiny creature sanctuary')}" aria-label="Title screen tagline"></label>
+            <label>Play button<input class="type-search" type="text" maxlength="16" data-start-label value="${esc(state.theme.startLabel || 'Play')}" aria-label="Title screen play button text"></label>
+            <label>Play hint<input class="type-search" type="text" maxlength="48" data-start-hint value="${esc(state.theme.startHint || '')}" placeholder="Tap Play to enter" aria-label="Title screen play hint"></label>
+            <label class="studio-start-gate"><input type="checkbox" data-start-gate ${state.theme.startGate !== false ? 'checked' : ''}> <span>Ask for Play on launch</span></label>
           </div>
           <div class="studio-backdrop">
             <span class="studio-mini-title">Title backdrop</span>
@@ -2515,17 +2526,29 @@ function openStudioSheet(opts = {}) {
             Sfx.win();
           };
         }
-        root.querySelectorAll('[data-title-text], [data-tagline-text]').forEach((input) => {
+        root.querySelectorAll('[data-title-text], [data-tagline-text], [data-start-label], [data-start-hint]').forEach((input) => {
           input.onchange = () => {
-            const key = input.hasAttribute('data-title-text') ? 'title' : 'tagline';
-            const fallback = key === 'title' ? 'Sprite Hollow' : 'A tiny creature sanctuary';
-            const value = String(input.value || '').trim() || fallback;
+            const key = input.hasAttribute('data-title-text') ? 'title'
+              : input.hasAttribute('data-tagline-text') ? 'tagline'
+              : input.hasAttribute('data-start-label') ? 'startLabel' : 'startHint';
+            const fallback = key === 'title' ? 'Sprite Hollow'
+              : key === 'tagline' ? 'A tiny creature sanctuary'
+              : key === 'startLabel' ? 'Play' : '';
+            const value = String(input.value || '').trim().slice(0, key === 'startHint' ? 48 : key === 'startLabel' ? 16 : 40) || fallback;
             input.value = value;
             Actions.setTheme({ [key]: value });
             applyTheme();
             Sfx.click();
           };
         });
+        const gateInput = root.querySelector('[data-start-gate]');
+        if (gateInput) {
+          gateInput.onchange = () => {
+            Actions.setTheme({ startGate: !!gateInput.checked });
+            applyTheme();
+            Sfx.click();
+          };
+        }
         const backdropWrap = root.querySelector('[data-backdrops]');
         const backdropPanel = root.querySelector('[data-backdrop-panel]');
         const backdropMode = state.theme.titleBackdrop || 'theme';

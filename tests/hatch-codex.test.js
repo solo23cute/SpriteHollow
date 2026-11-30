@@ -46,6 +46,26 @@ function runHatchCodexTest() {
       && !!atlas && atlas.textContent.includes(`1. ${RARITY_SPEC[ladder[0]].name}`)
       && atlas.textContent.includes(`${ladder.length}. ${RARITY_SPEC[ladder[ladder.length - 1]].name}`),
       `${atlasRows.length} rows · ${ladder.length} rungs`);
+    check('the ladder names the puffle food and toy the band asks for',
+      !!atlas && atlas.textContent.includes('🍽️') && atlas.textContent.includes('🧸')
+        && !atlas.textContent.includes('🍽️ undefined') && !atlas.textContent.includes('🧸 undefined'),
+      'care notes on the ladder');
+
+    /* The codex reads every rung and every band through the same shared breed
+       contract as the roster, so a duplicated name, gene or family claim is a
+       codex failure too rather than a roster-only guard. */
+    const contract = typeof breedContractReport === 'function' ? breedContractReport() : null;
+    check('the codex breeds share one contract of unique names, genes and family claims',
+      !!contract && contract.ok
+        && !!contract.duplicateNames && contract.duplicateNames.length === 0
+        && !!contract.duplicateGenes && contract.duplicateGenes.length === 0
+        && !!contract.membershipDuplicates && contract.membershipDuplicates.length === 0
+        && !!contract.unclaimed && contract.unclaimed.length === 0,
+      contract
+        ? (contract.ok
+          ? `${contract.rows} breeds · ${contract.bands} bands · ${contract.families} families`
+          : contract.problems.slice(0, 5).join(' · '))
+        : 'breedContractReport is not loaded');
 
     const close = sheet ? sheet.querySelector('[data-close]') : null;
     if (close) close.click();

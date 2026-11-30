@@ -168,6 +168,10 @@ const MERGE_LEVEL = 3;
       giftClaimed: !!source.giftClaimed || (typeof source.giftEggId === 'string' && !!source.giftEggId),
       fusionId: typeof source.fusionId === 'string' && source.fusionId ? source.fusionId : null,
       waiverUsed: !!source.waiverUsed,
+      /* D7: the first board after enrollment carries the bath task. The pin
+         is written once; `pending` survives a board that was already full. */
+      bathTaskPinned: !!source.bathTaskPinned,
+      bathTaskPinPending: !!source.bathTaskPinPending,
     };
   }
 

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Friendship test</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Friendship',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        coins: 500,
+        hollowName: 'Friendship Test',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { chats: 50 },
+        activeId: 'friendship-pip',
+        homes: { 'friendship-pip': 'grove' },
+        roomLayout: {
+          sunroom: { spot: 0 },
+          pantry: { spot: 0 },
+          playroom: { spot: 1, hidden: true },
+          garden: { spot: 2 },
+        },
+        sprites: [{
+          id: 'friendship-pip',
+          name: 'Pip',
+          element: 'bloom',
+          stage: 'baby',
+          breed: 'puff',
+          level: 100,
+          xp: 0,
+          gen: 0,
+          hatch: 100,
+          bond: 80,
+          born: Date.now() - 86400000,
+          needs: { hunger: 70, energy: 90, joy: 80, clean: 100 },
+          diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+          atHome: true,
+          homeSince: Date.now() - 3600000,
+          careStreak: 20,
+          careHappyDays: 12,
+          carePerfectDays: 99999,
+          memories: ['first-welcome', 'first-welcome', 'bad id!', 42, 'shared-snack'],
+          lifeEvents: ['met-keeper', 'met-keeper', ''],
+        }],
+      },
+      script: 'friendship.test.js',
+      run: 'runFriendshipTest',
+    });
+  </script>
+</body>
+</html>

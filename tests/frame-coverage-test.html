@@ -127,7 +127,13 @@
               if (tab === 'hollow') {
                 /* Sample now: the next tab replaces #screen and detaches these. */
                 ambient.stage = FrameCoverage.inspectPseudo(doc.querySelector('.stage'), '::after', win, true);
-                ambient.dock = FrameCoverage.inspectPseudo(doc.querySelector('.dock-group'), '::after', win, true);
+                /* Care lives on its own page now: open it, sample the dock
+                   group, then close it before the tab walk moves on. */
+                doc.querySelector('[data-care-open]')?.click();
+                await sleep(320);
+                ambient.dock = FrameCoverage.inspectPseudo(doc.querySelector('#portal .dock-group'), '::after', win, true);
+                doc.querySelector('#portal .sheet [data-close]')?.click();
+                await sleep(220);
                 add('the opening frame is not still in normal motion',
                   reduced || doc.documentElement.getAttribute('data-frame-motion') !== 'still',
                   'data-frame-motion=' + (doc.documentElement.getAttribute('data-frame-motion') || 'unset'));

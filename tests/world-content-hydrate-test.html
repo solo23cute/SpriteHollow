@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>World content hydrate test</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'World content hydrate',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        coins: 500,
+        hollowName: 'World Content Test',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 1, merges: 0, games: 0, feeds: 0, evolves: 0 },
+        activeId: 'world-content-pip',
+        worldContent: {
+          v: 1,
+          discovered: [
+            'world:weapon:650',
+            'world:region:dream',
+            'junk',
+            'world:weapon:650',
+            'world:region:650',
+          ],
+        },
+        sprites: [{
+          id: 'world-content-pip',
+          name: 'Pip',
+          element: 'normal',
+          stage: 'baby',
+          breed: 'puff',
+          level: 1,
+          xp: 0,
+          gen: 0,
+          hatch: 100,
+          bond: 40,
+          born: Date.now() - 86400000,
+          needs: { hunger: 72, energy: 72, joy: 72, clean: 72 },
+          diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+          atHome: true,
+          homeSince: Date.now() - 3600000,
+        }],
+      },
+      script: 'world-content-hydrate.test.js',
+      run: 'runWorldContentHydrateTest',
+    });
+  </script>
+</body>
+</html>

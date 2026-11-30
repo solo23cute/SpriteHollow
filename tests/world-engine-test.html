@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>World Engine test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>World Engine test</h1>
+  <p>Checks the 32-field creature contract, 1,000 unique names, tier/rank wiring, the printed power formula, ability scaling, mutations, nine world records, combat/element/calendar rules, deterministic copy and the shared tier-1000 seat.</p>
+  <pre id="out">running…</pre>
+  <script src="src/data-tiers.js"></script>
+  <script src="src/data-world-content.js"></script>
+  <script src="src/world-content.js"></script>
+  <script src="src/world-systems.js"></script>
+  <script src="src/world-engine.js"></script>
+  <script src="tests/world-engine.test.js"></script>
+  <script>
+    runWorldEngineTest().then(function (result) {
+      var lines = result.checks.map(function (check) {
+        return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+      });
+      var out = document.getElementById('out');
+      out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+      out.className = result.pass ? 'pass' : 'fail';
+      document.title = result.pass ? 'PASS world engine' : 'FAIL world engine';
+      document.documentElement.setAttribute('data-result', JSON.stringify(result));
+      document.documentElement.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+      fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(function () {});
+    });
+  </script>
+</body>
+</html>

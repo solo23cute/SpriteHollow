@@ -31,8 +31,9 @@ import site_crawl  # noqa: E402 - the page -> URL rule lives in one place
 PUBLISH = os.path.join(ROOT, 'sites', 'site-publish')
 CONFIG = os.path.join(ROOT, 'site.json')
 WORKER = os.path.join(ROOT, 'sites', 'worker.js')
-PAGES = ('index.html', 'atlas.html')
-CARRIERS = ('index.html', 'atlas.html', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest')
+PAGES = ('index.html', 'atlas.html', 'wiki.html', 'native-breeds.html')
+CARRIERS = ('index.html', 'atlas.html', 'wiki.html', 'native-breeds.html',
+            'robots.txt', 'sitemap.xml', 'manifest.webmanifest')
 # Vocabulary namespaces and protocol documents: they are not page homes, so a
 # build naming them is not claiming a second origin.
 REFERENCE_HOSTS = {'schema.org', 'www.w3.org', 'www.sitemaps.org'}
@@ -51,6 +52,11 @@ def read(rel):
             return handle.read()
     except OSError:
         return ''
+
+
+def plain(markup):
+    """Collapse a page fragment to the text a reader sees."""
+    return ' '.join(re.sub(r'<[^>]+>', ' ', markup).split())
 
 
 def meta(html, key):
@@ -128,6 +134,31 @@ def main():
     atlas_html = read('atlas.html')
     tier_pages = sorted(item for item in os.listdir(PUBLISH)
                         if re.fullmatch(r'atlas-[a-z0-9_-]+\.html', item))
+    wiki_html = read('wiki.html')
+    breed_html = read('native-breeds.html')
+    check('the wiki hub links the native breed index and atlas',
+          bool(wiki_html) and 'href="native-breeds.html"' in wiki_html
+          and 'href="atlas.html"' in wiki_html,
+          'wiki.html' if wiki_html else 'wiki.html is not in the build')
+
+    # The guide index, egg odds and puffle families are generated beside the
+    # hub. A page that ships but is not linked from the hub is a page a crawler
+    # reaches only through the sitemap, which is not how a reader finds it.
+    extras = ('guides.html', 'eggs.html', 'puffles.html')
+    missing_extras = [name for name in extras if not os.path.isfile(os.path.join(PUBLISH, name))]
+    unlinked_extras = [name for name in extras if 'href="%s"' % name not in wiki_html]
+    check('the wiki hub links and ships the guide, egg and puffle pages',
+          not missing_extras and not unlinked_extras,
+          ', '.join(missing_extras + unlinked_extras) or ', '.join(extras))
+
+    # The index is one substantial document, not a family of thin breed pages.
+    breed_pages = sorted(item for item in os.listdir(PUBLISH)
+                         if re.fullmatch(r'(?:native-)?breed-[a-z0-9_-]+\.html', item))
+    check('the native breed index stays one page',
+          bool(breed_html) and 'data-native-breeds=' in breed_html
+          and 'data-native-breed=' in breed_html and not breed_pages,
+          ('%d breed pages' % len(breed_pages)) if breed_pages else 'one native-breeds.html')
+
     tier_rows = re.findall(r'<tr id="tier-([^"]+)"', atlas_html)
     check('every rarity tier has its own page',
           bool(tier_rows) and len(set(tier_rows)) == len(tier_rows)
@@ -165,6 +196,69 @@ def main():
           bool(tier_pages) and not bad_structured,
           ', '.join(bad_structured[:4]) or '%d pages' % len(tier_pages))
 
+    # A link preview reads the social tags, and a tier page without its own
+    # og:title and og:url asks every chat client to guess. The card, type and
+    # address have to agree with the page the canonical already names.
+    bad_social = []
+    for name in tier_pages:
+        html = read(name)
+        page_url = origin + '/' + name[:-5]
+        if (meta(html, 'og:url') != page_url or not meta(html, 'og:title')
+                or meta(html, 'og:type') != 'article'
+                or meta(html, 'og:site_name') != 'Sprite Hollow'
+                or meta(html, 'twitter:title') != meta(html, 'og:title')
+                or meta(html, 'twitter:description') != meta(html, 'description')):
+            bad_social.append(name)
+    check('every rarity tier page carries its own social title and address',
+          bool(tier_pages) and not bad_social,
+          ', '.join(bad_social[:4]) or '%d pages' % len(tier_pages))
+
+    # Tier descriptions are assembled from parsed table cells. A rung with no
+    # band used to paste the fallback sentence into the band-name slot, so 118
+    # pages read "its No egg band on this rung egg band". Check every generated
+    # page against the values its own body displays, including the JSON-LD copy.
+    bad_metadata = []
+    for name in tier_pages:
+        html = read(name)
+        description = meta(html, 'description')
+        price_tag = re.search(r'<dt>Tier egg</dt><dd>(.*?)</dd>', html, re.S)
+        band_tag = re.search(r'<dt>Egg band</dt><dd>(.*?)</dd>', html, re.S)
+        price_text = plain(price_tag.group(1)) if price_tag else ''
+        band_text = plain(band_tag.group(1)) if band_tag else ''
+        has_price = bool(price_text) and price_text != 'No tier egg on this rung yet'
+        has_band = bool(band_text) and band_text != 'No egg band on this rung'
+        problems = []
+        if not 50 <= len(description) <= 170:
+            problems.append('description length %d' % len(description))
+        if 'rung egg band' in description or 'rung yet tier egg' in description:
+            problems.append('fallback pasted into a phrase')
+        if not description.startswith(('All ', 'The ')) or not description.endswith('in Sprite Hollow.'):
+            problems.append('not a complete sentence')
+        if '  ' in description:
+            problems.append('double space')
+        if has_price:
+            if 'the %s tier egg' % price_text not in description:
+                problems.append('price does not match body')
+        elif 'No tier egg' not in description:
+            problems.append('missing-tier-egg claim not stated')
+        if has_band:
+            if 'the %s egg band' % band_text not in description:
+                problems.append('band does not match body')
+        elif 'No egg band applies to this rung' not in description:
+            problems.append('missing-band claim not stated')
+        block = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+        try:
+            doc = json.loads(block.group(1)) if block else None
+        except ValueError:
+            doc = None
+        if not isinstance(doc, dict) or doc.get('description') != description:
+            problems.append('JSON-LD description differs')
+        if problems:
+            bad_metadata.append('%s: %s' % (name, '; '.join(problems)))
+    check('every rarity tier page has grammatical metadata',
+          bool(tier_pages) and not bad_metadata,
+          ', '.join(bad_metadata[:4]) or '%d pages' % len(tier_pages))
+
     # The card tags state a size, and the file has to be that size: a replacement
     # image would otherwise be described wrongly to every client that uses them.
     card_path = os.path.join(PUBLISH, 'assets', 'brand', 'atlas-card-1200x630.png')
@@ -185,17 +279,16 @@ def main():
           + ' · tags %sx%s' % (declared_w.group(1) if declared_w else '?',
                                declared_h.group(1) if declared_h else '?'))
 
-    # Link previews are the card's only audience, and a card with no alt is a
-    # blank tile for a screen reader or a text-only scraper. Twitter falls back
-    # to the og tags, so the atlas must state the card once and leave the
-    # duplicated twitter:title/description/image out of the page.
+    # The policy is one deliberate pair of tags for both page families: Twitter
+    # gets its own title and description rather than being left to guess from
+    # the og tags, and the image stays the single og:image card.
     share_alt = meta(atlas_html, 'og:image:alt')
     twitter_alt = meta(atlas_html, 'twitter:image:alt')
     check('the atlas share card describes itself for link previews',
           bool(share_alt) and share_alt == twitter_alt
           and '/assets/brand/atlas-card-1200x630.png' in meta(atlas_html, 'og:image')
-          and not meta(atlas_html, 'twitter:title')
-          and not meta(atlas_html, 'twitter:description')
+          and meta(atlas_html, 'twitter:title') == meta(atlas_html, 'og:title')
+          and meta(atlas_html, 'twitter:description') == meta(atlas_html, 'description')
           and not meta(atlas_html, 'twitter:image'),
           share_alt or 'no og:image:alt')
 
@@ -270,6 +363,10 @@ def main():
           (sitemap_line.group(1) if sitemap_line else 'no Sitemap line') + (' · blocks everything' if blocked else ''))
 
     locs = [loc.strip() for loc in re.findall(r'<loc>([^<]+)</loc>', sitemap)]
+    loc_paths = {urlsplit(loc).path.rstrip('/') or '/' for loc in locs}
+    check('the sitemap lists the wiki hub and native breed index',
+          '/wiki' in loc_paths and '/native-breeds' in loc_paths,
+          ', '.join(sorted(path for path in loc_paths if path in ('/wiki', '/native-breeds'))) or 'missing both')
     check('every sitemap URL is on the origin this build serves',
           bool(locs) and all(loc.startswith(home) for loc in locs),
           ', '.join(locs[:4]) or 'no sitemap URLs')

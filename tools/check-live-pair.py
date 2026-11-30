@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Compare the two deployed environments with the build that is staged.
+"""Compare both deployed environments and grade each one against the build.
 
     python tools/check-live-pair.py PREVIEW PRODUCTION
     python tools/check-live-pair.py --build sites/site-publish PREVIEW PRODUCTION
@@ -8,22 +8,28 @@ The SEO audit grades one host against the local tree, which is enough to catch a
 stale page but not a pair that has drifted apart: preview can be a publish behind
 production while both answer 200. This reads the same `/api/version` metadata the
 worker serves, compares the two environments with each other and with
-`sites/site-publish/build.json`, and exits non-zero when any of the three
-disagree. It is intentionally lightweight; use `check-deploy.py` for a full
-shell, asset and worker smoke test.
+`sites/site-publish/build.json`, then runs the full `check-live-site.py` audit
+against both hosts. It exits non-zero when the hosts disagree, when either one
+trails the staged build, or when either site audit fails.
 
-Exit status is the number of failed checks.
+Use `--no-site-audit` for a quick metadata-only comparison. For a single host,
+`verify-deploy.py` remains the shell, asset and search proof.
+
+Exit status is the number of failed checks; the shell caps it at 255.
 """
 
 import argparse
 import json
+import os
 import pathlib
+import subprocess
 import sys
 import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEFAULT_BUILD = ROOT / 'sites' / 'site-publish'
+SITE_AUDIT = ROOT / 'tools' / 'check-live-site.py'
 KEYS = ('stamp', 'boot', 'manifest')
 LABELS = {'stamp': 'stamp', 'boot': 'boot bundle', 'manifest': 'file manifest'}
 
@@ -39,21 +45,51 @@ def fetch(origin, timeout):
         return None, str(error)
 
 
-def main():
-    parser = argparse.ArgumentParser(description='Compare preview and production build metadata.')
+def run_site_audit(origin, build, timeout, runner=subprocess.run):
+    """Run check-live-site.py for one host and return its failed-check count.
+
+    The audit exits 1 for any drift, so its FAIL lines are counted instead of
+    its status: one stale page must not read as a single generic failure. A
+    crash with no FAIL line still counts as one failure.
+    """
+    print(f'\n== live-site audit: {origin} ==', flush=True)
+    argv = [sys.executable, str(SITE_AUDIT), origin, '--build', str(build),
+            '--timeout', str(timeout)]
+    try:
+        proc = runner(argv, cwd=str(ROOT), capture_output=True, text=True,
+                      encoding='utf-8', errors='replace',
+                      env=dict(os.environ, PYTHONIOENCODING='utf-8'))
+    except OSError as error:
+        print(f'FAIL live-site audit could not start — {error}')
+        return 1
+    if proc.stdout:
+        print(proc.stdout, end='', flush=True)
+    if proc.stderr:
+        print(proc.stderr, end='', file=sys.stderr, flush=True)
+    failures = sum(1 for line in (proc.stdout or '').splitlines()
+                   if line.lstrip().startswith('FAIL'))
+    if proc.returncode and not failures:
+        failures = 1
+    return failures
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description='Compare and audit preview and production deployments.')
     parser.add_argument('preview', help='preview origin')
     parser.add_argument('production', help='production origin')
     parser.add_argument('--build', default=str(DEFAULT_BUILD),
                         help='staged hosting build to compare against')
     parser.add_argument('--timeout', type=float, default=30.0, help='per-request timeout')
-    args = parser.parse_args()
+    parser.add_argument('--no-site-audit', action='store_true',
+                        help='compare build metadata only; skip check-live-site.py for both hosts')
+    args = parser.parse_args(argv)
 
     checks = []
 
     def check(name, ok, detail=''):
         checks.append((name, bool(ok), str(detail)))
 
-    build = pathlib.Path(args.build)
+    build = pathlib.Path(args.build).resolve()
     try:
         local = json.loads((build / 'build.json').read_text(encoding='utf-8'))
     except (OSError, ValueError) as error:
@@ -92,7 +128,18 @@ def main():
         failed += 0 if ok else 1
         print(f"{'PASS' if ok else 'FAIL'} {name.ljust(width)}"
               + (f'  — {detail}' if detail else ''))
-    print(f'OVERALL: {"PASS" if failed == 0 else "FAIL"} ({len(checks)} checks)')
+
+    audits = []
+    if not args.no_site_audit:
+        for label, origin in (('preview', args.preview), ('production', args.production)):
+            audit_failed = run_site_audit(origin, build, args.timeout)
+            audits.append((label, audit_failed))
+            failed += audit_failed
+
+    audit_note = (' · ' + ', '.join(f'{label} audit {count} failed' for label, count in audits)
+                  if audits else ' · site audits skipped')
+    print(f'\nOVERALL: {"PASS" if failed == 0 else "FAIL"} '
+          f'({len(checks)} metadata checks{audit_note})')
     return failed
 
 

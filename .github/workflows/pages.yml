@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site
-          cp index.html styles.css styles-arcade.css styles-hollow-home.css manifest.webmanifest icon.png _site/
+          cp index.html styles.css styles-arcade.css styles-hollow-home.css styles-spirit-ui.css manifest.webmanifest icon.png _site/
           cp -R src assets freebuff _site/
           touch _site/.nojekyll
 

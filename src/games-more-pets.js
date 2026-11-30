@@ -18,101 +18,191 @@ function openFlappyPetGame() {
   const shell = gameOverlayShell('flappypet');
   const { board } = shell;
   board.innerHTML = `<div class="flappy-stage" style="background:linear-gradient(180deg,#87ceeb,#e0f6ff)">
-      <div class="flappy-bird" style="position:absolute;left:20%;top:40%;transition:top .08s">🐥</div>
-      <div class="tiny muted" style="position:absolute;bottom:8px;left:12px">Tap anywhere to flap!</div>
+      <div class="flappy-hud"><span data-flappy-lives>❤️❤️❤️</span><span>Tap to flap</span></div>
+      <div class="flappy-bird" style="left:18%;top:42%">🐥</div>
+      <div class="flappy-ground" aria-hidden="true"></div>
+      <div class="tiny muted flappy-tip">Tap anywhere to flap!</div>
     </div>${gameMiniSprite()}`;
 
   const bird = board.querySelector('.flappy-bird');
   const stage = board.querySelector('.flappy-stage');
-  let y = 40;
+  const livesEl = board.querySelector('[data-flappy-lives]');
+  const BIRD_LEFT = 18;
+  const BIRD_W = 9;
+  const BIRD_H = 8;
+  const PIPE_W = 14;
+  const GRAVITY = 70;
+  const FLAP = -32;
+  const PIPE_SPEED = 34;
+  const DURATION = 20;
+  const GAP_HEIGHT = 30;
+  let y = 42;
+  let vy = 0;
   let score = 0;
+  let lives = 3;
+  let elapsed = 0;
+  let spawnIn = 1.1;
   let running = true;
+  let paused = false;
   let pipes = [];
-  let lastSpawn = 0;
-  let startedAt = performance.now();
-  const DURATION = 20000;
-  /* The mini sprite flaps through the fly clip for the whole run. */
-  if (typeof lumiPlayClip === 'function') lumiPlayClip(board.querySelector('.game-pet-mini'), 'fly', DURATION + 2000);
-
-  stage.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    if (!running) return;
-    y = Math.max(5, y - 18);
-    bird.style.top = `${y}%`;
-    Sfx.tick();
-  });
-
-  function spawnPipe() {
-    const gap = rand(25, 45);
-    const topPipe = document.createElement('div');
-    topPipe.style.cssText = `position:absolute;right:-15%;top:0;width:12%;height:${gap}%;background:#4caf50;border-radius:0 0 8px 8px`;
-    const botPipe = document.createElement('div');
-    botPipe.style.cssText = `position:absolute;right:-15%;bottom:0;width:12%;height:${80 - gap - 25}%;background:#4caf50;border-radius:8px 8px 0 0`;
-    stage.appendChild(topPipe);
-    stage.appendChild(botPipe);
-    pipes.push({ topPipe, botPipe, x: 115, gap, dead: false });
-  }
-
   let raf = 0;
   let last = performance.now();
-  function loop(now) {
-    if (!running) return;
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
+  let testApi = null;
+  /* The mini sprite flaps through the fly clip for the whole run. */
+  if (typeof lumiPlayClip === 'function') lumiPlayClip(board.querySelector('.game-pet-mini'), 'fly', (DURATION + 2) * 1000);
 
-    // Gravity
-    y = Math.min(90, y + 25 * dt);
+  function paintBird() {
     bird.style.top = `${y}%`;
+  }
 
-    if (now - lastSpawn > 1400) {
+  function paintLives() {
+    if (livesEl) livesEl.textContent = lives > 0 ? '❤️'.repeat(lives) : '💔';
+  }
+
+  function paintPipe(pipe) {
+    pipe.top.style.left = `${pipe.x}%`;
+    pipe.bottom.style.left = `${pipe.x}%`;
+    pipe.top.style.height = `${pipe.gapTop}%`;
+    pipe.bottom.style.top = `${pipe.gapTop + pipe.gapH}%`;
+    pipe.bottom.style.height = `${Math.max(0, 100 - pipe.gapTop - pipe.gapH)}%`;
+  }
+
+  function spawnPipe(x = 108, gapTop = rand(16, 52), gapH = GAP_HEIGHT) {
+    const top = document.createElement('div');
+    top.className = 'flappy-pipe top';
+    const bottom = document.createElement('div');
+    bottom.className = 'flappy-pipe bottom';
+    stage.appendChild(top);
+    stage.appendChild(bottom);
+    const pipe = { x, gapTop, gapH, top, bottom, passed: false, dead: false };
+    paintPipe(pipe);
+    pipes.push(pipe);
+    return pipe;
+  }
+
+  function flap() {
+    if (!running) return;
+    vy = FLAP;
+    Sfx.tick();
+  }
+
+  stage.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    flap();
+  });
+
+  function finish() {
+    if (!running) return;
+    running = false;
+    cancelAnimationFrame(raf);
+    pipes.forEach((pipe) => { pipe.top.remove(); pipe.bottom.remove(); });
+    pipes = [];
+    showGameResult(shell, {
+      kind: 'flappypet', score, coins: Math.min(80, 10 + score * 4), xp: 20 + score * 2,
+      blurb: score >= 10 ? 'Flappy Master!' : score > 0 ? 'Nice flying!' : 'The clouds got the better of you this time.',
+    });
+  }
+
+  function hitGate(pipe) {
+    pipe.dead = true;
+    pipe.top.remove();
+    pipe.bottom.remove();
+    lives -= 1;
+    paintLives();
+    Sfx.error();
+    y = 42;
+    vy = 0;
+    paintBird();
+    stage.classList.add('is-hit');
+    setTimeout(() => stage.classList.remove('is-hit'), 180);
+    if (lives <= 0) finish();
+  }
+
+  function update(dt) {
+    if (!running) return;
+    elapsed += dt;
+    vy += GRAVITY * dt;
+    y += vy * dt;
+    if (y < 0) {
+      y = 0;
+      vy = 0;
+    }
+    if (y + BIRD_H > 96) {
+      y = 88;
+      vy = 0;
+      stage.classList.add('is-hit');
+      setTimeout(() => stage.classList.remove('is-hit'), 180);
+      lives -= 1;
+      paintLives();
+      Sfx.error();
+      if (lives <= 0) finish();
+    }
+    paintBird();
+
+    spawnIn -= dt;
+    if (spawnIn <= 0) {
       spawnPipe();
-      lastSpawn = now;
+      spawnIn = 1.75;
     }
 
-    pipes.forEach((p) => {
-      if (p.dead) return;
-      p.x -= 35 * dt;
-      p.topPipe.style.right = `${100 - p.x}%`;
-      p.botPipe.style.right = `${100 - p.x}%`;
-
-      if (p.x <= 25 && p.x >= 15) {
-        if (y < p.gap || y > p.gap + 25) {
-          p.dead = true;
-          Sfx.error();
-          score = Math.max(0, score - 1);
-        } else if (!p.passed) {
-          p.passed = true;
-          score += 1;
-          Sfx.coin();
-        }
+    pipes.forEach((pipe) => {
+      if (pipe.dead) return;
+      pipe.x -= PIPE_SPEED * dt;
+      paintPipe(pipe);
+      const overlapsX = pipe.x < BIRD_LEFT + BIRD_W && pipe.x + PIPE_W > BIRD_LEFT;
+      if (overlapsX && (y < pipe.gapTop || y + BIRD_H > pipe.gapTop + pipe.gapH)) {
+        hitGate(pipe);
+        return;
       }
-
-      if (p.x < -15) {
-        p.dead = true;
-        p.topPipe.remove();
-        p.botPipe.remove();
+      if (!pipe.passed && pipe.x + PIPE_W <= BIRD_LEFT) {
+        pipe.passed = true;
+        score += 1;
+        shell.scoreEl.textContent = score;
+        Sfx.coin();
+      }
+      if (pipe.x < -20) {
+        pipe.dead = true;
+        pipe.top.remove();
+        pipe.bottom.remove();
       }
     });
-    pipes = pipes.filter((p) => !p.dead);
+    pipes = pipes.filter((pipe) => !pipe.dead);
 
-    shell.scoreEl.textContent = score;
-
-    const left = Math.max(0, DURATION - (now - startedAt));
-    shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
+    const left = Math.max(0, DURATION - elapsed);
+    shell.timerEl.textContent = `${left.toFixed(1)}s`;
     shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
-
-    if (left <= 0) {
-      running = false;
-      showGameResult(shell, {
-        kind: 'flappypet', score, coins: Math.min(80, 10 + score * 4), xp: 20 + score * 2,
-        blurb: score >= 10 ? 'Flappy Master!' : 'Nice flying!',
-      });
-      return;
-    }
-    raf = requestAnimationFrame(loop);
+    if (left <= 0) finish();
   }
-  raf = requestAnimationFrame((t) => { startedAt = t; last = t; loop(t); });
-  shell.addCleanup(() => { running = false; cancelAnimationFrame(raf); pipes.forEach((p) => { p.topPipe.remove(); p.botPipe.remove(); }); });
+
+  function loop(now) {
+    if (!running || paused) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    if (running) raf = requestAnimationFrame(loop);
+  }
+
+  /* Deterministic hooks for the browser regression test. They are removed with
+     the game, just like the other games' debug surfaces. */
+  testApi = {
+    state: () => ({ running, score, lives, y, elapsed, pipes: pipes.map((pipe) => ({ x: pipe.x, gapTop: pipe.gapTop, gapH: pipe.gapH, passed: pipe.passed })) }),
+    pause: () => { paused = true; cancelAnimationFrame(raf); },
+    step: (dt = 0.1) => update(dt),
+    setBird: (value) => { y = value; vy = 0; paintBird(); },
+    spawn: (x = 36, gapTop = 30, gapH = GAP_HEIGHT) => spawnPipe(x, gapTop, gapH),
+    flap,
+    finish,
+  };
+  window.__flappyTest = testApi;
+  paintBird();
+  paintLives();
+  raf = requestAnimationFrame((now) => { last = now; loop(now); });
+  shell.addCleanup(() => {
+    running = false;
+    cancelAnimationFrame(raf);
+    pipes.forEach((pipe) => { pipe.top.remove(); pipe.bottom.remove(); });
+    if (window.__flappyTest === testApi) delete window.__flappyTest;
+  });
 }
 
 /* ---------------- 2. MEMORY PAIRS ---------------- */

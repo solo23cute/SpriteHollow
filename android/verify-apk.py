@@ -33,6 +33,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -59,19 +60,96 @@ BUNDLE_METADATA = (
 )
 # 14 kit families x 6 garments. Every slot ships one sheet and one thumb.
 EXPECTED_KIT_SLOTS = 84
+# The atlas is a second page the home link opens, so an installed app cannot
+# fall back to a server copy: a missing or truncated file is a dead link.
+ATLAS_PAGE = 'assets/www/atlas.html'
+ATLAS_MIN_BYTES = 50_000
+# Google Play requires a target of API 36 or newer from August 2026. The badge
+# is read from the packaged manifest, not from the Gradle file, so a build that
+# ignored the DSL cannot pass.
+TARGET_SDK = 36
+# The release APK is signed with android/release.keystore (alias
+# spritehollow-release). Certificate fingerprints are public identifiers, not
+# secrets; this one stops a debug-signed APK from being published as a release.
+RELEASE_CERT_SHA256 = os.environ.get(
+    'RELEASE_CERT_SHA256',
+    'ba:a0:9c:59:b5:9d:41:43:43:90:1d:ce:7a:90:d4:e0:ad:c2:d2:c7:b3:a5:9f:3e:e7:dc:19:ba:bf:67:90:30')
+
+
+def native_path(value):
+    """Git Bash exports /c/... paths, which Windows Python cannot stat."""
+    if os.name == 'nt' and re.match(r'^/[A-Za-z]/', value or ''):
+        return value[1] + ':' + value[2:].replace('/', '\\')
+    return value
+
+
+def sdk_root():
+    sdk = os.environ.get('ANDROID_SDK_ROOT') or os.environ.get('ANDROID_HOME') or ''
+    if not sdk and os.name == 'nt':
+        sdk = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Android', 'Sdk')
+    return native_path(sdk)
+
+
+def build_tools():
+    sdk = sdk_root()
+    tools = os.path.join(sdk, 'build-tools')
+    if not os.path.isdir(tools):
+        return []
+    return [os.path.join(tools, name) for name in sorted(os.listdir(tools), reverse=True)]
 
 
 def find_aapt():
-    sdk = os.environ.get('ANDROID_SDK_ROOT') or os.environ.get('ANDROID_HOME') or ''
-    tools = os.path.join(sdk, 'build-tools')
-    if not os.path.isdir(tools):
-        return None
-    for name in sorted(os.listdir(tools), reverse=True):
+    for directory in build_tools():
         for binary in ('aapt2.exe', 'aapt2'):
-            candidate = os.path.join(tools, name, binary)
+            candidate = os.path.join(directory, binary)
             if os.path.exists(candidate):
                 return candidate
     return None
+
+
+def find_java():
+    homes = [native_path(os.environ.get('JAVA_HOME') or '')]
+    if os.name == 'nt':
+        homes.append(os.path.join(os.environ.get('ProgramFiles', r'C:\Program Files'),
+                                  'Android', 'Android Studio', 'jbr'))
+    for home in homes:
+        if not home:
+            continue
+        for binary in ('java.exe', 'java'):
+            candidate = os.path.join(home, 'bin', binary)
+            if os.path.exists(candidate):
+                return candidate
+    return shutil.which('java')
+
+
+def find_apksigner():
+    for directory in build_tools():
+        candidate = os.path.join(directory, 'lib', 'apksigner.jar')
+        if os.path.exists(candidate):
+            return candidate
+    return None
+
+
+def signature_violations(apk):
+    """Require a valid signature from the real release key, not the debug key."""
+    java = find_java()
+    signer = find_apksigner()
+    if not java or not signer:
+        return ['cannot verify the APK signature: set JAVA_HOME and ANDROID_SDK_ROOT']
+    result = subprocess.run(
+        [java, '-jar', signer, 'verify', '--print-certs', apk],
+        capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if result.returncode != 0:
+        detail = (result.stdout + result.stderr).strip().splitlines()
+        return ['apksigner rejected the APK: %s' % (detail[-1] if detail else 'unknown error')]
+    match = re.search(r'Signer #1 certificate SHA-256 digest: ([0-9a-fA-F:]+)',
+                      result.stdout + result.stderr)
+    if not match:
+        return ['apksigner did not report a signer certificate']
+    actual = match.group(1).replace(':', '').lower()
+    if actual != RELEASE_CERT_SHA256.replace(':', '').lower():
+        return ['the APK is not signed by the release key (found SHA-256 %s)' % match.group(1)]
+    return []
 
 
 def metadata_violations(apk):
@@ -79,6 +157,37 @@ def metadata_violations(apk):
     with zipfile.ZipFile(apk) as archive:
         names = set(archive.namelist())
     return sorted(name for name in BUNDLE_METADATA if name in names)
+
+
+def atlas_violations(apk):
+    """Hold the packaged atlas to the page the build generated.
+
+    The home page links atlas.html, and inside the app there is no server to
+    answer a missing file. Packaging drifted before (the Gradle asset list
+    simply omitted it) and nothing in this verifier noticed, so the checks
+    below look at the bytes that actually shipped, not at the repo copy.
+    """
+    try:
+        with zipfile.ZipFile(apk) as archive:
+            data = archive.read(ATLAS_PAGE)
+    except KeyError:
+        return ['%s is not packaged; the home page links it, so the atlas would 404' % ATLAS_PAGE]
+    problems = []
+    if len(data) < ATLAS_MIN_BYTES:
+        problems.append('%s is only %d bytes; the generated page is about 100 KiB, so a '
+                        'truncated copy would open as a blank atlas' % (ATLAS_PAGE, len(data)))
+    text = data.decode('utf-8', 'replace')
+    for needle, label in (('property="og:image"', 'share card'),
+                          ('name="twitter:card"', 'Twitter card'),
+                          ('data-atlas-tiers=', 'tier table')):
+        if needle not in text:
+            problems.append('%s has no %s; it is not the generated atlas' % (ATLAS_PAGE, label))
+    if re.search(r'(?:src|href)="/', text):
+        problems.append('%s references a site-absolute URL, which the WebView cannot resolve'
+                        % ATLAS_PAGE)
+    if not problems:
+        print('    packaged atlas: %.0f KiB with its share tags' % (len(data) / 1024))
+    return problems
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -309,6 +418,14 @@ def main(argv):
               'so they run; nothing was committed.', file=sys.stderr)
         return 1
 
+    atlas_problems = atlas_violations(apk)
+    if atlas_problems:
+        print('Refusing to publish: %s does not carry a usable atlas page.'
+              % os.path.basename(apk), file=sys.stderr)
+        for problem in atlas_problems:
+            print('    %s' % problem, file=sys.stderr)
+        return 1
+
     aapt = find_aapt()
     if not aapt:
         print('Cannot find aapt2 under $ANDROID_SDK_ROOT/build-tools; set the SDK path so the '
@@ -322,8 +439,14 @@ def main(argv):
     text = result.stdout.decode('utf-8', 'replace')
     name = re.search(r"versionName='([^']*)'", text)
     code = re.search(r"versionCode='([^']*)'", text)
+    target = re.search(r"targetSdkVersion:'([^']*)'", text)
     if not name or not code:
         print('No versionName/versionCode in %s; nothing was committed.' % apk, file=sys.stderr)
+        return 1
+    if not target or target.group(1) != str(TARGET_SDK):
+        print('Refusing to publish: %s targets API %s, not the required API %s.'
+              % (os.path.basename(apk), target.group(1) if target else 'unknown', TARGET_SDK),
+              file=sys.stderr)
         return 1
 
     if name.group(1) != wanted_name or code.group(1) != wanted_code:
@@ -332,6 +455,14 @@ def main(argv):
               file=sys.stderr)
         print('The build did not pick up the version bump. Nothing was committed or tagged.',
               file=sys.stderr)
+        return 1
+
+    signature_problems = signature_violations(apk)
+    if signature_problems:
+        print('Refusing to publish: %s is not signed by the release key.'
+              % os.path.basename(apk), file=sys.stderr)
+        for problem in signature_problems:
+            print('    %s' % problem, file=sys.stderr)
         return 1
 
     icon_problems = packaged_icon_violations(apk, aapt)
@@ -345,6 +476,7 @@ def main(argv):
 
     print('    trimmed lossless WebP Lumi assets OK')
     print('    no brand build metadata in the bundle')
+    print('    signed by the release key, targetSdk %s' % TARGET_SDK)
     if max_bytes is not None:
         print('    %s reports %s (versionCode %s), %.1f MiB (cap %.1f MiB)'
               % (os.path.basename(apk), name.group(1), code.group(1),

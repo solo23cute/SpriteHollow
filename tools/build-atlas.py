@@ -27,7 +27,14 @@ from pathlib import Path
 from socketserver import ThreadingTCPServer
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGET = ROOT / 'atlas.html'
+TARGETS = {
+    'atlas': ROOT / 'atlas.html',
+    'wiki': ROOT / 'wiki.html',
+    'breeds': ROOT / 'native-breeds.html',
+    'guides': ROOT / 'guides.html',
+    'eggs': ROOT / 'eggs.html',
+    'puffles': ROOT / 'puffles.html',
+}
 sys.path.insert(0, str(ROOT / 'tests'))
 
 import run_page_test as harness  # noqa: E402  (shared browser machinery)
@@ -40,8 +47,28 @@ BUILD_EXPRESSION = """new Promise((resolve, reject) => {
     const tag = document.createElement('script');
     tag.src = '/src/atlas-page.js?build=' + attempt;
     tag.onload = () => {
+      /* The guide table is defined by the Wiki screen module, which boot does
+         not load. Wait for it before reading WIKI_GUIDES, or the guide index is
+         built from an empty table. */
+      const finish = () => {
+        try {
+          resolve({
+            atlas: typeof atlasPageHTML === 'function' ? atlasPageHTML() : '',
+            wiki: typeof atlasWikiPageHTML === 'function' ? atlasWikiPageHTML() : '',
+            breeds: typeof atlasNativeBreedIndexHTML === 'function' ? atlasNativeBreedIndexHTML() : '',
+            guides: typeof atlasGuidesPageHTML === 'function' ? atlasGuidesPageHTML() : '',
+            eggs: typeof atlasEggsPageHTML === 'function' ? atlasEggsPageHTML() : '',
+            puffles: typeof atlasPufflesPageHTML === 'function' ? atlasPufflesPageHTML() : '',
+            guidePages: typeof atlasGuidePagesHTML === 'function' ? atlasGuidePagesHTML() : {},
+          });
+        } catch (err) {
+          reject(err && err.stack ? err.stack : String(err));
+        }
+      };
       try {
-        resolve(typeof atlasPageHTML === 'function' ? atlasPageHTML() : 'MISSING atlasPageHTML');
+        const ready = typeof atlasEnsureWikiGuides === 'function'
+          ? atlasEnsureWikiGuides() : Promise.resolve([]);
+        Promise.resolve(ready).then(finish, finish);
       } catch (err) {
         reject(err && err.stack ? err.stack : String(err));
       }
@@ -61,7 +88,7 @@ def normalise(text):
 
 
 def build(timeout=180):
-    """Boot the game, render the atlas in the page, and return the HTML."""
+    """Boot the game, render the atlas pages, and return their HTML by name."""
     browser = harness.find_browser()
     if not browser:
         sys.exit('No Chrome/Chromium/Edge found; set CHROME_BIN to build the atlas.')
@@ -107,10 +134,27 @@ def build(timeout=180):
                 'returnByValue': True,
             }, timeout=timeout)
             value = (response.get('result') or {}).get('value')
-            if not isinstance(value, str) or not value.startswith('<!DOCTYPE html>'):
-                detail = response.get('exceptionDetails') or value or 'no document returned'
+            if not isinstance(value, dict):
+                detail = response.get('exceptionDetails') or value or 'no documents returned'
                 sys.exit(f'The atlas builder returned nothing usable: {detail}')
-            return value
+            pages = {name: value.get(name, '') for name in TARGETS}
+            guide_pages = value.get('guidePages')
+            if not isinstance(guide_pages, dict):
+                sys.exit('The atlas builder returned no guide detail pages.')
+            for name, document in guide_pages.items():
+                if not re.fullmatch(r'guide-[a-z0-9-]+\.html', str(name)):
+                    sys.exit('The atlas builder returned a bad guide page name: %s' % name)
+                pages[name] = document
+            bad = [name for name, document in pages.items()
+                   if not isinstance(document, str) or not document.startswith('<!DOCTYPE html>')]
+            if bad:
+                sys.exit('The atlas builder did not return: %s (keys: %s)'
+                         % (', '.join(bad), ', '.join(sorted(value))))
+            # An empty guide table builds a valid page with no guide cards, and
+            # every byte comparison would agree with it. Refuse that build.
+            if 'data-guides="0"' in pages['guides']:
+                sys.exit('The guide index came back empty: the Wiki guide table did not load.')
+            return pages
         finally:
             try:
                 if client is not None:
@@ -130,10 +174,15 @@ def build(timeout=180):
 
 def summarise(document):
     counts = dict(re.findall(r'data-atlas-([a-z]+)="(\d+)"', document))
-    return (f"{counts.get('tiers', '?')} tiers · {counts.get('breeds', '?')} breeds · "
-            f"{counts.get('bands', '?') if counts.get('bands') else '7'} bands · "
-            f"{counts.get('mutations', '?')} mutations · {counts.get('stages', '?')} growth tiers · "
-            f"{len(document.encode('utf-8')):,} bytes")
+    if counts:
+        return (f"{counts.get('tiers', '?')} tiers · {counts.get('breeds', '?')} breeds · "
+                f"{counts.get('bands', '?') if counts.get('bands') else '7'} bands · "
+                f"{counts.get('mutations', '?')} mutations · {counts.get('stages', '?')} growth tiers · "
+                f"{len(document.encode('utf-8')):,} bytes")
+    native = re.search(r'data-native-breeds="(\d+)"', document)
+    if native:
+        return f"{native.group(1)} native breeds · {len(document.encode('utf-8')):,} bytes"
+    return f"{len(document.encode('utf-8')):,} bytes"
 
 
 def main():
@@ -142,22 +191,34 @@ def main():
     parser.add_argument('--timeout', type=float, default=180, help='seconds allowed for the browser build')
     args = parser.parse_args()
 
-    document = build(args.timeout)
-    if 'MISSING atlasPageHTML' in document:
-        sys.exit('src/atlas-page.js loaded but did not define atlasPageHTML.')
+    pages = build(args.timeout)
+    targets = dict(TARGETS)
+    for name in pages:
+        if name not in targets:
+            targets[name] = ROOT / name
 
     if args.check:
-        if not TARGET.is_file():
-            sys.exit('atlas.html is missing; run python tools/build-atlas.py')
-        current = normalise(TARGET.read_text(encoding='utf-8'))
-        if current != normalise(document):
-            sys.exit('atlas.html is stale: the tables changed since it was built.\n'
+        problems = []
+        for name, target in targets.items():
+            if not target.is_file():
+                problems.append(f'{target.name} is missing')
+                continue
+            current = normalise(target.read_text(encoding='utf-8'))
+            if current != normalise(pages[name]):
+                problems.append(f'{target.name} is stale')
+        if problems:
+            sys.exit('; '.join(problems) + ': the tables changed since the pages were built.\n'
                      'Run python tools/build-atlas.py and keep the result with the change.')
-        print('atlas.html is up to date (' + summarise(document) + ')')
+        for name, target in targets.items():
+            print(f'{target.name} is up to date (' + summarise(pages[name]) + ')')
         return 0
 
-    TARGET.write_text(document, encoding='utf-8', newline='\n')
-    print('wrote atlas.html (' + summarise(document) + ')')
+    for stale in ROOT.glob('guide-*.html'):
+        if stale.name not in pages:
+            stale.unlink()
+    for name, target in targets.items():
+        target.write_text(pages[name], encoding='utf-8', newline='\n')
+        print('wrote ' + target.name + ' (' + summarise(pages[name]) + ')')
     return 0
 
 

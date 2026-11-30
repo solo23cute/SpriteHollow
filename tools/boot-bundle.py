@@ -68,6 +68,10 @@ SCRIPT_TAG = re.compile(r'<script src="([^"]+)"[^>]*></script>')
 # Loaded on demand by cloud sign-in, never by index.html; they are not part of
 # the boot path and must not be flagged as unbundled.
 EXTERNAL = {'src/cloud-sync.js', 'src/firebase-config.js'}
+# Build tools that live under src/ but never run in the game. The atlas page
+# builder is evaluated by tools/build-atlas.py and the atlas suites, not by the
+# boot bundle; keeping it out avoids a second copy of its top-level constants.
+BUILD_ONLY = {'src/atlas-page.js'}
 
 
 def classify(src):
@@ -430,7 +434,7 @@ def stale(meta):
         if BOOT_DIR in path.parents:
             continue
         rel = path.relative_to(ROOT).as_posix()
-        if path.resolve() not in bundled and rel not in EXTERNAL:
+        if path.resolve() not in bundled and rel not in EXTERNAL and rel not in BUILD_ONLY:
             problems.append('not in the boot bundle: %s' % rel)
     problems.extend(title_plate_manifest.stale())
     return problems

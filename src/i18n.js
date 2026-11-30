@@ -498,6 +498,17 @@ Object.keys(TOUR_I18N).forEach((lang) => {
 
 const TOUR_I18N_EXTRA = {
   es: {
+    nativefamilies: {
+      kicker: 'FAMILIAS NATIVAS', title: 'Tres linajes, un Hogar',
+      text: 'El Hogar tiene tres linajes nativos, no uno. Los Puffles son los nativos elementales redondos. Los Sprite Muffles son los guardianes de clanes: nueve hogares, cada uno con su paleta, casa, cultura y escalera de habilidad de tres peldaños, además de Lanternmere, el clan que comparten los tres linajes. Los Sprite Ruffles son los constructores de reinos, clasificados desde seis familias comunes hasta tres Primordiales, con un plato favorito, uno que odian y un juego favorito en cada familia.',
+      points: [
+        'Colección muestra una franja Puffles / Muffles / Ruffles con recuentos. Toca una familia para abrir su hoja de clan o reino.',
+        'Wiki → Familias nativas lista cada clan Muffle y familia Ruffle con su casa, gustos y escalera, y abre las mismas hojas.',
+        'Cada raza Muffle y Ruffle tiene su artículo de especie, huevo de tipo, gen, Titán y hábitat, igual que un Puffle.',
+        'Lanternmere es el hogar compartido: los clanes Muffle lo cuidan, los Puffles Lanternmoth duermen junto a él y los Ruffles de Lanternmere celebran su corte alrededor.',
+      ],
+      tip: 'Abre Wiki → Familias nativas, o la franja al inicio de Colección, cuando quieras ver todo el reino de un vistazo.',
+    },
     minigames: {
       kicker: 'MINIJUEGOS REALES', title: 'Tres juegos que responden',
       text: 'Atrapa Golosinas, Pulso Perfecto y Cava Monedas ya no son contadores. Cada uno tiene controles reales, su propia forma de fallar y una curva de habilidad que se nota.',
@@ -553,6 +564,17 @@ const TOUR_I18N_EXTRA = {
     },
   },
   fr: {
+    nativefamilies: {
+      kicker: 'FAMILLES NATIVES', title: 'Trois lignées, un Foyer',
+      text: 'Le Foyer compte trois lignées natives, pas une. Les Puffles sont les natifs élémentaires ronds. Les Sprite Muffles sont les gardiens de clans : neuf foyers, chacun avec sa palette, sa maison, sa culture et son échelle de compétences en trois marches, plus Lanternmere, le clan partagé par les trois lignées. Les Sprite Ruffles sont les bâtisseurs de royaumes, classés de six familles communes à trois Primordiaux, avec un plat préféré, un plat détesté et un jeu préféré sur chaque famille.',
+      points: [
+        'Collection affiche une bande Puffles / Muffles / Ruffles avec les comptes. Touchez une famille pour ouvrir sa feuille de clan ou son royaume.',
+        'Wiki → Familles natives liste chaque clan Muffle et famille Ruffle avec sa maison, ses goûts et son échelle, et ouvre les mêmes feuilles.',
+        'Chaque race Muffle et Ruffle a sa fiche d’espèce, son œuf de type, son gène, son Titan et son habitat, comme un Puffle.',
+        'Lanternmere est le foyer partagé : les clans Muffle l’entretiennent, les Puffles Lanternmoth dorment à côté et les Ruffles de Lanternmere tiennent leur cour autour.',
+      ],
+      tip: 'Ouvrez Wiki → Familles natives, ou la bande en haut de Collection, pour voir tout le royaume d’un coup d’œil.',
+    },
     minigames: {
       kicker: 'VRAIS MINI-JEUX', title: 'Trois jeux qui répondent',
       text: 'Attraper les friandises, Pulse Parfait et Creuser des pièces ne sont plus des compteurs. Chacun a de vrais contrôles, sa propre façon d’échouer et une vraie courbe de skill.',

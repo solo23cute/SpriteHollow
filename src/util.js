@@ -5,6 +5,12 @@ const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
 const randInt = (a, b) => Math.floor(rand(a, b + 1));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const chance = (p) => Math.random() < p;
+/* The browser test runner marks every page it serves. Ambient story and event
+   rolls stay out of those pages so a suite measures the action it called, not
+   a payout that happened to fire beside it. Live play never sees the marker. */
+function testHarnessActive() {
+  return typeof window !== 'undefined' && window.__SH_TEST_HARNESS__ === true;
+}
 const shuffle = (arr) => {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {

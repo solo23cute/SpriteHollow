@@ -26,7 +26,7 @@ function awaySeed(minutes) {
     lastTick: stamp,
     savedAt: stamp,
     activeId: 'away-active',
-    theme: { scene: 'grove' },
+    theme: { scene: 'grove', startGate: false },
     sprites: [
       {
         id: 'away-active',

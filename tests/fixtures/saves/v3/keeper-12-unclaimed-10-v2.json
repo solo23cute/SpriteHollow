@@ -1,0 +1,125 @@
+{
+  "v": 2,
+  "started": true,
+  "createdAt": 1712000000000,
+  "savedAt": 1712000100000,
+  "hollowName": "Ranger Hollow",
+  "coins": 900,
+  "sprites": [
+    {
+      "id": "current-bloom",
+      "name": "Clover",
+      "element": "bloom",
+      "breed": "sprig",
+      "stage": "baby",
+      "level": 4,
+      "xp": 5,
+      "bond": 30,
+      "needs": {
+        "hunger": 80,
+        "energy": 80,
+        "joy": 80,
+        "clean": 80
+      },
+      "hatch": 100,
+      "born": 1712000000000,
+      "personality": "sunny"
+    },
+    {
+      "id": "current-ember",
+      "name": "Cinder",
+      "element": "ember",
+      "breed": "puff",
+      "stage": "baby",
+      "level": 2,
+      "xp": 0,
+      "bond": 10,
+      "needs": {
+        "hunger": 75,
+        "energy": 75,
+        "joy": 75,
+        "clean": 75
+      },
+      "hatch": 100,
+      "born": 1712000000000,
+      "personality": "bold"
+    }
+  ],
+  "activeId": "current-bloom",
+  "theme": {
+    "ui": "prism",
+    "scene": "grove",
+    "title": "Current Hollow",
+    "titleBackdrop": "theme"
+  },
+  "world": {
+    "climate": "temperate",
+    "weather": "off",
+    "badges": []
+  },
+  "wardrobe": [],
+  "customClothes": [],
+  "looks": [],
+  "customScenes": [],
+  "foodUnlocks": [],
+  "inventory": {
+    "snacks": {
+      "water": 5
+    },
+    "foods": {}
+  },
+  "leafHomes": {},
+  "speciesHomes": {
+    "current-bloom": {
+      "tier": "sapling",
+      "taps": {
+        "fruit": 12,
+        "canopy": 4
+      }
+    }
+  },
+  "seen": {
+    "intro": true,
+    "tour": true
+  },
+  "stats": {
+    "pets": 2,
+    "feeds": 9
+  },
+  "lastTick": 1712000100000,
+  "longGame": {
+    "v": 1,
+    "drops": {
+      "dewberry": 2
+    },
+    "discovered": [
+      "dewberry"
+    ],
+    "claims": [],
+    "contractSeq": 0,
+    "contract": null,
+    "lastDrop": "dewberry",
+    "keeper": {
+      "v": 2,
+      "totalXp": 1600,
+      "level": 12,
+      "xp": 20,
+      "statPoints": 3,
+      "allocations": {
+        "health": 1,
+        "damage": 1,
+        "mana": 0,
+        "stamina": 0
+      },
+      "claims": [
+        5
+      ],
+      "cosmetics": [
+        "badge-meadow"
+      ],
+      "lastSource": "game",
+      "lastLevelAt": 1712000000000,
+      "lastLevelGain": 2
+    }
+  }
+}

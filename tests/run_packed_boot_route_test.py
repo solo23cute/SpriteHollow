@@ -14,8 +14,6 @@ These checks pin the properties that matter:
     asset layer that already decoded it),
   * it sends no transfer-encoding or length header that the edge would drop,
   * it probes the magic bytes on a tee instead of buffering the whole body,
-  * a request carrying the build hash is cached for a year and immutable, while
-    a bare request stays short-lived so a stale precache can be corrected,
   * the hosting build still ships the packed copy and only the packed copy,
   * the shipped file really does decode to the boot script.
 
@@ -73,17 +71,9 @@ def main():
         '.tee()' in boot and 'getReader()' in boot and 'cancel()' in boot,
         'tee + one reader, cancelled after the first chunk')
 
-    add('a build-hashed boot request is cached for a year, immutably',
-        '31536000' in worker and 'immutable' in worker and "searchParams.has('v')" in boot,
-        'BOOT_CACHE_HASHED')
-
-    add('a bare boot request stays correctable',
-        'max-age=300' in worker and 'must-revalidate' in worker,
-        'BOOT_CACHE_BARE')
-
-    # The shell / route-chunk cache contract is graded from responses by
-    # tests/worker-host-policy.test.js ('the document shell revalidates', 'a
-    # build-hashed route chunk is immutable'), not by matching this text.
+    # The boot route's cache lifetimes, like the shell and route-chunk cache
+    # contract, are graded from worker responses by worker_host_policy, not by
+    # matching this text.
 
     add('the hosting build still ships only the packed copy',
         'GzipFile' in build and 'os.remove(source)' in build and "'core.min.js'" in build,

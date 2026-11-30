@@ -420,7 +420,14 @@ function openSmoothieSmashGame() {
       fruits: fruits.map((fruit) => ({ key: fruit.key, x: fruit.x, y: fruit.y, active: fruit.active })),
     }),
     collect: (key) => collectIngredient(key),
-    place: (key, x, y) => placeFruit(key, x, y),
+    /* A placed test fruit stays over the spot it was put on, so a jump that
+       lands there proves the stomp check instead of racing a wandering fruit. */
+    place: (key, x, y) => {
+      const fruit = placeFruit(key, x, y);
+      fruit.speed = 0;
+      fruit.dir = 0;
+      return fruit;
+    },
     jump: () => jump(),
     finish: () => finish(),
   };

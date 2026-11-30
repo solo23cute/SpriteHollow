@@ -1,0 +1,51 @@
+{
+  "generated": "2026-11-30",
+  "note": "Captured v3 migration fixtures. Values are derived from the archived legacy-compat v2 save; v2 byte lengths and checksums are locked here.",
+  "files": {
+    "corrupt-v2.txt": {
+      "bytes": 18,
+      "sha256": "ba6f07a62dce1ea2449133b93c482205138fc5ca3c179ccfb78b62ed34e5e644",
+      "fnv1a32": "fnv1a32:8c8da491:18"
+    },
+    "corrupt-v3.txt": {
+      "bytes": 2432,
+      "sha256": "b9b6b33688fc16ea7fa02664a1c43ff11495a8b04415821384df06cf1d42863e",
+      "fnv1a32": "fnv1a32:3138260e:2432"
+    },
+    "fresh-v2.json": {
+      "bytes": 1616,
+      "sha256": "7028f7fb41f323bb7ec371fd4767cbaa3e78417385bcff9f34c3fc16078d19ce",
+      "fnv1a32": "fnv1a32:1ba8fd2b:1616"
+    },
+    "fresh-v3.json": {
+      "bytes": 2385,
+      "sha256": "9b73a7b2b77bccd5ee71578cb4db87b996e7869ea8458e4dba7131e155c89af7",
+      "fnv1a32": "fnv1a32:c914a68e:2385"
+    },
+    "keeper-12-unclaimed-10-v2.json": {
+      "bytes": 2234,
+      "sha256": "b142dc3531bc406fcf9881ed93c2f0648034de9c280430cc9eb1ebf483103d1a",
+      "fnv1a32": "fnv1a32:9830cf66:2234"
+    },
+    "keeper-5-claimed-v2.json": {
+      "bytes": 2238,
+      "sha256": "1bd1f91a27b5311940314aaed5b0ff20c79b05686d8ef55de2cce085bb6156df",
+      "fnv1a32": "fnv1a32:c3e80205:2238"
+    },
+    "keeper-all-claimed-v2.json": {
+      "bytes": 2423,
+      "sha256": "15848a77e15ef61b6674b1df5f37b4c1550460f0075c88639db43e91b51ab8ed",
+      "fnv1a32": "fnv1a32:77af858a:2423"
+    },
+    "legacy-leaf-home-v2.json": {
+      "bytes": 1588,
+      "sha256": "253edc208b908f80602e30a225bb844eb46ac0a34180e8cd678d3bed2c6692c9",
+      "fnv1a32": "fnv1a32:2bb045c8:1588"
+    },
+    "legacy-weather-off-v2.json": {
+      "bytes": 1655,
+      "sha256": "36bc8860cea3047d84f0b6334bb4b39b35105d24a03c57c1b45d90c2cf01fdfa",
+      "fnv1a32": "fnv1a32:a4a96a9d:1655"
+    }
+  }
+}

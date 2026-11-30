@@ -41,6 +41,12 @@
           if (path === '/sw.js' || path === '/src/boot/route-codex.min.js') {
             return new Response('// code', { status: 200, headers: { 'content-type': JS } });
           }
+          /* The boot route asks for the packed copy and inflates it when the
+             magic bytes say gzip. A plain body is enough to exercise the
+             route and read the headers it returns. */
+          if (path === '/src/boot/core.min.js.gz') {
+            return new Response('// boot', { status: 200, headers: { 'content-type': 'application/gzip' } });
+          }
           if (path === '/build.json') {
             return new Response(JSON.stringify({ ok: true, stamp: 'teststamp', version: '0.0.0' }),
               { status: 200, headers: { 'content-type': 'application/json' } });
@@ -257,6 +263,26 @@
 
     response = await call(shipped, `${CANONICAL}/atlas`, PAGE);
     add('the atlas page revalidates', response.status === 200 && control(response) === 'no-cache',
+      `${response.status} ${control(response) || 'no cache-control'}`);
+
+    /* The boot route is graded from the response the worker serves, not by
+       finding its header constants in the source. The packed asset is faked,
+       but the branch that chooses the lifetime is the shipped one. The third
+       case is the old source check's `?v=` condition: another query parameter
+       must not earn the year-long cache. */
+    response = await call(shipped, `${CANONICAL}/src/boot/core.min.js?v=abc123`);
+    add('a build-hashed boot request is cached for a year, immutably',
+      response.status === 200 && control(response) === 'public, max-age=31536000, immutable',
+      `${response.status} ${control(response) || 'no cache-control'}`);
+
+    response = await call(shipped, `${CANONICAL}/src/boot/core.min.js`);
+    add('a bare boot request stays correctable',
+      response.status === 200 && control(response) === 'public, max-age=300, must-revalidate',
+      `${response.status} ${control(response) || 'no cache-control'}`);
+
+    response = await call(shipped, `${CANONICAL}/src/boot/core.min.js?build=abc123`);
+    add('a boot request with another query stays correctable',
+      response.status === 200 && control(response) === 'public, max-age=300, must-revalidate',
       `${response.status} ${control(response) || 'no cache-control'}`);
 
     response = await call(shipped, `${CANONICAL}/src/boot/route-codex.min.js?v=abc123`);

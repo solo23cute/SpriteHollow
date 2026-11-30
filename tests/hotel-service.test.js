@@ -10,12 +10,6 @@ async function runHotelServiceTest() {
   const add = (name, ok, detail = '') => checks.push({ name, ok: !!ok, detail: String(detail || '') });
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const coinCount = () => Math.round(Number(state.coins) || 0);
-  /* A story that finishes inside a care action pays its coin reward (22-36) in
-     the same call stack as the action that finished it, so a wallet delta meant
-     to be a price can include a story payout instead. The suite is not testing
-     stories, so each measured tap drops the running one first: a bump may still
-     start a fresh story, but one bump cannot finish the story it just started. */
-  const parkStory = () => { state.story = { key: null, step: 0, lastKey: null, finishedAt: Date.now() }; };
   /* Boot renders the shell behind its loading bar, so wait for it rather than
      racing the sprite load: the hotel route check below needs the real shell. */
   const waitFor = async (probe, label, timeout = 15000) => {
@@ -88,7 +82,6 @@ async function runHotelServiceTest() {
       && hotelMenuEntry(key) && FOODS[key].hunger > 0 && foodCount(key) === 0);
     const cafe = FOODS[cafeKey];
     first.needs.hunger = 40;
-    parkStory();
     const cafeBefore = coinCount();
     const cafeOrder = Actions.orderHotelFood(first.id, cafeKey);
     add('a cafe meal can be ordered into a room',
@@ -101,13 +94,20 @@ async function runHotelServiceTest() {
     /* A dish already in the pantry is only carried up. */
     addFoodRaw(cafeKey, 1);
     first.needs.hunger = 30;
-    parkStory();
     const stockedBefore = coinCount();
+    const stockedLevel = first.level;
     const stockedOrder = Actions.orderHotelFood(first.id, cafeKey);
+    const stockedGift = stockedOrder.careGift ? stockedOrder.careGift.coins : 0;
+    /* Room service pays XP, and every level it crosses pays its 12-coin
+       reward, so the delta is the fee plus the care gift and level coins. */
+    const stockedUps = first.level - stockedLevel;
     add('a stocked dish only pays the tray fee',
       stockedOrder.ok === true && stockedOrder.fromPantry === true && stockedOrder.price === 4
-        && coinCount() === stockedBefore - 4 && foodCount(cafeKey) === 0,
-      stockedOrder.ok ? `${stockedOrder.price} coins · pantry emptied` : stockedOrder.reason);
+        && coinCount() === stockedBefore - 4 + stockedGift + 12 * stockedUps
+        && foodCount(cafeKey) === 0,
+      stockedOrder.ok
+        ? `${stockedOrder.price} coins · ${stockedBefore} -> ${coinCount()} · gift ${stockedGift} · ${stockedUps} level`
+        : stockedOrder.reason);
 
     /* Snacks come up from the snack shelf as well. */
     const snackKey = SNACK_KEYS.find((key) => !FOODS[key] && SNACKS[key].hunger > 0 && hotelMenuEntry(key));
@@ -116,7 +116,6 @@ async function runHotelServiceTest() {
        order is graded on the menu price the check below names. */
     while (snackCount(snackKey) > 0) addSnackRaw(snackKey, -1);
     first.needs.hunger = 20;
-    parkStory();
     const snackBefore = coinCount();
     const snackLevel = first.level;
     const snackOrder = Actions.orderHotelFood(first.id, snackKey);
@@ -154,7 +153,6 @@ async function runHotelServiceTest() {
     hyg.hair = 30;
     hyg.teeth = 25;
     hyg.breath = 20;
-    parkStory();
     const stayBefore = coinCount();
     const checkIn = Actions.checkInHotel(first.id);
     add('a guest checks in with every need met',
@@ -232,7 +230,6 @@ async function runHotelServiceTest() {
     const dishButton = document.querySelector('#screen [data-hotel-order]');
     const dishKey = dishButton?.dataset.hotelOrder;
     const orderPrice = dishKey ? hotelServePrice(dishKey) : 0;
-    parkStory();
     const beforeTap = coinCount();
     dishButton?.click();
     await sleep(350);
@@ -344,9 +341,14 @@ async function runHotelServiceTest() {
     add('a stay past dawn checks itself out and frees the room',
       leftAtDawn === 0 && !isHotelGuest(first) && hotelFreeRoom() === 1,
       `${leftAtDawn} guest(s) still in residence · room 01 ${hotelFreeRoom() === 1 ? 'free' : 'held'}`);
+    /* Checkout also grants XP, and a level-up pays its own coins, so compare
+       the purse against the tip rather than expecting it to be the only
+       movement; the toast names the exact tip. */
+    const dawnTip = tipFor(stayHours);
+    const dawnGain = coinCount() - dawnBefore;
     add('dawn checkout leaves a tip and a toast',
-      coinCount() - dawnBefore === tipFor(stayHours) && /dawn/i.test(dawnToast) && /tip/i.test(dawnToast),
-      `${dawnBefore} -> ${coinCount()} coins · ${coinCount() - dawnBefore} of ${tipFor(stayHours)} tip · toast: ${dawnToast || 'none'}`);
+      dawnGain >= dawnTip && new RegExp(`tip of ${dawnTip} coins`).test(dawnToast),
+      `${dawnBefore} -> ${coinCount()} coins · ${dawnGain} gained, ${dawnTip} tip · toast: ${dawnToast || 'none'}`);
     first.needs.hunger = 100;
     first.needs.energy = 100;
     first.needs.joy = 100;

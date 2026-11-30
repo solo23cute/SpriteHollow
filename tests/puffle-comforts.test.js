@@ -46,6 +46,54 @@ async function runPuffleComfortsTest() {
     add('a family that names a favourite game always plays it',
       namedGameRows.length > 0 && wrongGameRows.length === 0,
       `${namedGameRows.length} named families · ${wrongGameRows.length ? wrongGameRows.map((row) => row.key).slice(0, 3).join(' ') : 'all match'}`);
+
+    /* Every family that names a game has to reach a listed minigame: a puffle
+       names the comfort label, a Ruffle names the id outright, and both must
+       land on a GAME_INFO entry the Play Together card can open. */
+    const ruffleRows = typeof SPRITE_RUFFLE_FAMILY !== 'undefined' ? SPRITE_RUFFLE_FAMILY : [];
+    const declaredGames = [
+      ...rows.filter((row) => row.favoriteGame).map((row) => ({
+        key: row.key,
+        label: `${row.key}:${row.favoriteGame}`,
+        kind: (PUFFLE_GAMES.find((game) => game.name === row.favoriteGame) || {}).game,
+      })),
+      ...ruffleRows.filter((row) => row.favoriteGame).map((row) => ({
+        key: row.key,
+        label: `${row.key}:${row.favoriteGame}`,
+        kind: row.favoriteGame,
+      })),
+    ];
+    const badDeclaredGames = declaredGames.filter((entry) => !entry.kind || typeof GAME_INFO === 'undefined' || !GAME_INFO[entry.kind]);
+    add('every puffle and Ruffle named favourite game has a GAME_INFO entry',
+      declaredGames.length > 0 && badDeclaredGames.length === 0,
+      badDeclaredGames.length
+        ? badDeclaredGames.map((entry) => entry.label).slice(0, 8).join(' · ')
+        : `${declaredGames.length} named rows · ${new Set(declaredGames.map((entry) => entry.kind)).size} ids`);
+
+    /* The Play Together card is a promise that the species named this game. A
+       hash-picked comfort game is not enough, and an egg has no card at all. */
+    const declaredPuffleRow = rows.find((row) => row.favoriteGame);
+    const undeclaredPuffleRow = rows.find((row) => !row.favoriteGame);
+    const cardFor = (row, stage = 'baby') => row && typeof pufflePlayCardHTML === 'function'
+      ? pufflePlayCardHTML({ element: row.key, breed: 'puff', stage, level: 1 })
+      : '';
+    const missingPuffleCards = rows.filter((row) => row.favoriteGame)
+      .filter((row) => !cardFor(row).includes('PLAY TOGETHER'));
+    const missingRuffleCards = ruffleRows.filter((row) => row.favoriteGame)
+      .filter((row) => !cardFor(row).includes('PLAY TOGETHER'));
+    const undeclaredCard = cardFor(undeclaredPuffleRow);
+    const normalCard = typeof pufflePlayCardHTML === 'function'
+      ? pufflePlayCardHTML({ element: 'ember', breed: 'puff', stage: 'baby', level: 1 })
+      : '';
+    const eggCard = cardFor(declaredPuffleRow, 'egg');
+    add('the Play Together card renders only for a declared favourite game',
+      missingPuffleCards.length === 0 && missingRuffleCards.length === 0
+        && (!undeclaredPuffleRow || !undeclaredCard) && !normalCard && !eggCard,
+      missingPuffleCards.length || missingRuffleCards.length
+        ? `${missingPuffleCards.length} puffle / ${missingRuffleCards.length} Ruffle cards missing`
+        : normalCard ? 'normal species has a card'
+          : undeclaredCard ? 'undeclared puffle has a card'
+            : eggCard ? 'egg has a card' : 'declared only');
     add('favourite things are stable for one puffle',
       familyComforts.every((set, index) => {
         const again = puffleComfortsFor(familySprites[index]);
@@ -175,6 +223,35 @@ async function runPuffleComfortsTest() {
     add('every comfort game maps to a real minigame',
       PUFFLE_GAMES.every((game) => !!GAME_INFO[game.game]),
       PUFFLE_GAMES.map((game) => `${game.name}→${game.game}`).filter((pair) => !GAME_INFO[pair.split('→')[1]]).join(', ') || `${PUFFLE_GAMES.length} games`);
+
+    /* A GAME_INFO entry is not enough if openGame has no branch for the id:
+       the Play Together button would look alive and open nothing. Bypass the
+       check-in lock and prove every declared id produces an overlay. */
+    const declaredKinds = [...new Set(declaredGames.map((entry) => entry.kind).filter(Boolean))];
+    const missingOpens = [];
+    const previousCheckins = state.stats.checkins;
+    const quitGames = () => {
+      document.querySelectorAll('.game-overlay [data-quit]').forEach((button) => button.click());
+    };
+    if (typeof openGame === 'function') {
+      state.stats.checkins = 99999;
+      for (const kind of declaredKinds) {
+        quitGames();
+        let openError = '';
+        try {
+          openGame(kind);
+        } catch (err) {
+          openError = err && err.message ? err.message : String(err);
+        }
+        const overlay = document.querySelector('.game-overlay');
+        if (!overlay) missingOpens.push(openError ? `${kind} (${openError})` : kind);
+        quitGames();
+      }
+    }
+    state.stats.checkins = previousCheckins;
+    add('every declared favourite game opens through openGame',
+      typeof openGame === 'function' && declaredKinds.length > 0 && missingOpens.length === 0,
+      `${declaredKinds.length} ids${missingOpens.length ? ` · no overlay: ${missingOpens.join(', ')}` : ''}`);
 
     /* The comfort game names the real minigame it stands for, so finishing that
        minigame is the loop where the label pays out. */
@@ -402,6 +479,55 @@ async function runPuffleComfortsTest() {
       const at = state.sprites.indexOf(waveSprite);
       if (at >= 0) state.sprites.splice(at, 1);
     }
+
+    /* A Ruffle's family row names its minigame, and that pick wins over the
+       comfort hash. The card already opens it; the result card has to name the
+       same game and the same +4 Joy +2 bond it pays. */
+    const tasteRow = typeof SPRITE_RUFFLE_FAMILY !== 'undefined'
+      ? SPRITE_RUFFLE_FAMILY.find((row) => row.favoriteGame && row.key
+        && puffleComfortsFor({ element: row.key, breed: 'puff', stage: 'baby', level: 1 }).game.game !== row.favoriteGame)
+      : null;
+    add('a Ruffle family names a favourite game the comfort hash does not',
+      !!tasteRow, tasteRow ? `${tasteRow.key} → ${tasteRow.favoriteGame}` : 'none');
+    if (tasteRow) {
+      const previousActive = state.activeId;
+      const tasteSprite = JSON.parse(JSON.stringify(breedSprite));
+      tasteSprite.id = 'comfort-taste';
+      tasteSprite.name = 'Tastepuff';
+      tasteSprite.element = tasteRow.key;
+      tasteSprite.breed = 'puff';
+      tasteSprite.stage = 'baby';
+      tasteSprite.level = 200;
+      tasteSprite.xp = 0;
+      tasteSprite.bond = 20;
+      tasteSprite.needs = { ...tasteSprite.needs, joy: 30 };
+      state.sprites.push(tasteSprite);
+      state.activeId = tasteSprite.id;
+      const gameKind = tasteRow.favoriteGame;
+      const expectedName = GAME_INFO[gameKind].title;
+      const resultShell = {
+        wrap: document.createElement('div'),
+        board: document.createElement('div'),
+        scoreEl: document.createElement('span'),
+        close() {},
+        addCleanup() {},
+      };
+      resultShell.wrap.appendChild(resultShell.board);
+      showGameResult(resultShell, { kind: gameKind, score: 5, coins: 20, xp: 10 });
+      const resultText = resultShell.board.textContent;
+      add('the result card names a taste-row favourite and its bonus',
+        resultText.includes(expectedName) && resultText.includes('+4 Joy +2 bond'),
+        resultText.replace(/\s+/g, ' ').slice(0, 140));
+      const tasted = Actions.finishGame({ game: gameKind, score: 5, coins: 20, xp: 10, joy: 12 });
+      add('finishing a taste-row favourite reports the game the card opened',
+        tasted.favouriteGame === true && tasted.favouriteGameName === expectedName,
+        `${tasted.favouriteGameName} vs ${expectedName}`);
+      resultShell.wrap.remove();
+      const tasteAt = state.sprites.indexOf(tasteSprite);
+      if (tasteAt >= 0) state.sprites.splice(tasteAt, 1);
+      state.activeId = previousActive;
+    }
+
     /* Fetch Frenzy is the other place a toy is used, so the board has to draw
        the puffle's own toy rather than a generic ball. */
     if (typeof openGame === 'function') {

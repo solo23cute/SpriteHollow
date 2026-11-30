@@ -21,7 +21,9 @@ async function runSecondFlightTest() {
     check('the picker names the four paths',
       Array.from(picks()).map((button) => button.dataset.flight2Pick).join(',') === 'collector,caretaker,challenger,decorator',
       Array.from(picks()).map((button) => button.dataset.flight2Pick).join(','));
-    check('the picker opens no sheet or modal', !document.querySelector('.overlay'));
+    const openedSheetOrModal = () => [...document.querySelectorAll('.overlay')]
+      .some((overlay) => overlay.querySelector('.sheet, .modal'));
+    check('the picker opens no sheet or modal', !openedSheetOrModal());
 
     picks()[1].click();
     await sleep(80);
@@ -44,7 +46,7 @@ async function runSecondFlightTest() {
     await sleep(80);
     check('change path clears the pick', state.flight2.picked === null, String(state.flight2.picked));
     check('change path returns to the inline picker', picks().length === 4, String(picks().length));
-    check('change path stays inside the card', !document.querySelector('.overlay'));
+    check('change path stays inside the card', !openedSheetOrModal());
 
     picks()[0].click();
     await sleep(80);

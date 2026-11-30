@@ -117,7 +117,9 @@ function assignBreedAbilities() {
   /* Clan abilities belong to a named clan's breeds, never to the hash that
      hands arbitrary species a perk pair. Filtering them keeps a new clan from
      silently re-rolling every existing breed's ability. */
-  const pool = Object.keys(ABILITY_TABLE).filter((id) => !ABILITY_TABLE[id].clan).sort();
+  const pool = Object.keys(ABILITY_TABLE)
+    .filter((id) => !ABILITY_TABLE[id].clan && !ABILITY_TABLE[id].speciesOnly)
+    .sort();
   let assigned = 0;
   Object.keys(BREEDS).forEach((key) => {
     const breed = BREEDS[key];

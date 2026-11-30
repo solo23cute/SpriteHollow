@@ -122,6 +122,9 @@ function storyNote(stat) {
 function maybeStartStory() {
   if (typeof state === 'undefined' || !state || !state.started) return null;
   if (activeStory()) return null;
+  /* A test measures the action it called, not a story that happened to begin
+     beside it. An explicit state.story still advances through storyNote(). */
+  if (typeof testHarnessActive === 'function' && testHarnessActive()) return null;
   if (typeof chance !== 'function' || !chance(STORY_CHANCE)) return null;
   const sprite = typeof activeSprite === 'function' ? activeSprite() : null;
   if (!sprite || sprite.stage === 'egg') return null;

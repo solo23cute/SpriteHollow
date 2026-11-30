@@ -889,7 +889,7 @@ Any static file server works. The game saves to `localStorage` after every actio
 
 `SpriteHollow.apk` and `SpriteHollow-fallback.apk` are local build outputs, not releases. The release pipeline uses `SpriteHollow-release.apk`; an APK over 160 MiB is refused before it can be committed or tagged.
 
-- Minimum Android 8.0 (API 26); targets Android 14 (API 34).
+- Minimum Android 8.0 (API 26); targets Android 16 (API 36).
 - Install: open `SpriteHollow-release.apk` on the phone and allow installation from this source, or use `adb install -r SpriteHollow-release.apk`.
 - The APK bundles the exact same game inside an Android WebView. A tiny asset interceptor serves it from an `https://appassets…` origin so `localStorage` saves persist across app restarts.
 - Spoken lines use the device's offline text-to-speech engine through a small Java bridge, so voice works with no network and no audio files.
@@ -897,16 +897,22 @@ Any static file server works. The game saves to `localStorage` after every actio
 
 ### Rebuild the APK
 
-Requirements: Android SDK with build-tools 34+, platform `android-35`, a JDK, and Python.
+Requirements: Android SDK with build-tools 36+, platform `android-36`, a JDK, and Python.
 
 ```bash
 bash android/build.sh
 # writes the non-shipping SpriteHollow-fallback.apk
 ```
 
-The build copies the current web assets into `android/assets/www`, compiles resources, dexes the three Java classes, aligns, signs with `android/debug.keystore` (auto-created on first run), and verifies the APK.
+The fallback copies the current web assets into `android/assets/www`, compiles resources, dexes the three Java classes, aligns, signs with `android/debug.keystore` (auto-created on first run), and verifies the APK. It is not a shipping build.
 
-To cut the shipping release, use `bash android/release.sh <version> -m "summary"`; it builds, version-checks and size-checks `SpriteHollow-release.apk` before committing. The fallback shell can be built with `bash android/build.sh` and signed separately with the release key and its rotation lineage so devices running the debug build can update in place:
+To cut the shipping release, use `bash android/release.sh <version> -m "summary"`; it builds, version-checks, size-checks and signature-checks `SpriteHollow-release.apk` before committing. Add `--bundle` to also build and verify the Play upload bundle `SpriteHollow-release.aab` from the same commit:
+
+```bash
+bash android/release.sh <version> --bundle -m "summary"
+```
+
+The release APK is signed with `android/release.keystore`; the AAB is signed with the Play upload key at `.artifacts/keys/spritehollow-upload.jks`. Neither path falls back to `android/debug.keystore`: if the required key or password is missing, packaging stops. The fallback shell can be built with `bash android/build.sh` and signed separately with the release key and its rotation lineage so devices running the debug build can update in place:
 
 ```bash
 bash android/build.sh   # leaves android/build/app-aligned.apk behind

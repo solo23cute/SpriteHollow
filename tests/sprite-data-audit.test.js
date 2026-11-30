@@ -880,6 +880,152 @@ async function runSpriteDataAuditTest() {
       && pityStrip.includes('guaranteed'),
       pityStrip ? pityStrip.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : 'no strip');
 
+    /* Egg shells name what they hatch with one `pool` field: `wild` for the open
+       roll, one of the three special tables, or a real element. A shell that
+       forgets the field would silently roll wild, so it fails here instead. Two
+       shells may share a pool at different prices, but never at one price — that
+       is the same egg twice. */
+    const eggShells = Object.entries(typeof EGG_TIERS !== 'undefined' ? EGG_TIERS : {})
+      .map(([key, shell]) => ({ key, ...shell }));
+    /* Tier eggs are a second real shop catalog: buyTierEgg charges their price
+       and the Nest sells their shells. Their pool is the rank band they hatch
+       from, so the same identity, pool and price gates read them too. */
+    const tierEggs = Object.entries(typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META : {})
+      .map(([key, egg]) => ({ key, ...egg }));
+
+    /* The catalog key is what buyEgg looks up, and the stored id is the shell's
+       own identity. A copy/paste shell can carry a duplicate id or an id that
+       no longer matches its key without breaking the shop, so check both here. */
+    const badIds = eggShells.filter((shell) => typeof shell.id !== 'string'
+      || !shell.id || shell.id !== shell.key);
+    const seenIds = new Set();
+    const repeatedIds = new Set();
+    eggShells.forEach((shell) => {
+      if (seenIds.has(shell.id)) repeatedIds.add(shell.id);
+      seenIds.add(shell.id);
+    });
+    const badTierIds = tierEggs.filter((egg) => typeof egg.id !== 'string'
+      || !egg.id || egg.id !== egg.key);
+    const seenTierIds = new Set();
+    const repeatedTierIds = new Set();
+    tierEggs.forEach((egg) => {
+      if (seenTierIds.has(egg.id)) repeatedTierIds.add(egg.id);
+      seenTierIds.add(egg.id);
+    });
+    add('every egg shell ID is unique and matches its key',
+      eggShells.length > 0 && tierEggs.length > 0
+      && badIds.length === 0 && badTierIds.length === 0
+      && repeatedIds.size === 0 && repeatedTierIds.size === 0,
+      [
+        badIds.length ? `mismatched ${list(badIds.map((shell) => `${shell.key}:${shell.id === undefined ? 'no id' : shell.id}`))}` : '',
+        repeatedIds.size ? `repeated ${list([...repeatedIds])}` : '',
+        badTierIds.length ? `tier mismatched ${list(badTierIds.map((egg) => `${egg.key}:${egg.id === undefined ? 'no id' : egg.id}`))}` : '',
+        repeatedTierIds.size ? `tier repeated ${list([...repeatedTierIds])}` : '',
+      ].filter(Boolean).join(' · ') || `${eggShells.length} shells · ${tierEggs.length} tier eggs`);
+
+    const specialPools = EGG_NAMED_POOLS;
+    const badPools = eggShells.filter((shell) => typeof shell.pool !== 'string' || !shell.pool
+      || (!specialPools.includes(shell.pool) && !ELEMENTS[shell.pool]));
+    const badTierPools = tierEggs.filter((egg) => egg.pool !== egg.key
+      || typeof tierEggBandPool !== 'function' || tierEggBandPool(egg.key).length === 0);
+    add('every egg shell names a real hatch pool',
+      eggShells.length > 0 && tierEggs.length > 0
+      && badPools.length === 0 && badTierPools.length === 0,
+      [
+        badPools.length ? list(badPools.map((shell) => `${shell.key}:${typeof shell.pool === 'string' && shell.pool ? shell.pool : 'no pool'}`)) : '',
+        badTierPools.length ? `tier ${list(badTierPools.map((egg) => `${egg.key}:${typeof egg.pool === 'string' && egg.pool ? egg.pool : 'no pool'}${typeof tierEggBandPool === 'function' && tierEggBandPool(egg.key).length ? '' : ' empty'}`))}` : '',
+      ].filter(Boolean).join(' · ') || `${eggShells.length} shells · ${tierEggs.length} tier eggs`);
+
+    /* Both shelves quote whole coins and the economy rounds to a 5-coin step:
+       shell prices are hand-written, while type-egg prices are derived through
+       discountedEggPrice. Check the values the shop actually charges. */
+    const typeEggPrices = Object.entries(typeof TYPE_EGG_PRICE !== 'undefined' ? TYPE_EGG_PRICE : {})
+      .map(([key, price]) => ({ key, price }));
+    const badPrices = eggShells.concat(typeEggPrices)
+      .filter((egg) => !Number.isInteger(egg.price) || egg.price <= 0 || egg.price % 5 !== 0);
+    add('every shop egg price is a positive five-coin step',
+      eggShells.length > 0 && typeEggPrices.length > 0 && badPrices.length === 0,
+      list(badPrices.map((egg) => `${egg.key}:${egg.price}`))
+        || `${eggShells.length} shells · ${typeEggPrices.length} type eggs`);
+
+    /* Tier eggs are not all five-coin: the high Covenant ranks deliberately
+       declare priceStep 1 so their exact ladder prices survive the sale. Gate
+       each one against the step it declares instead of repricing it here. */
+    const badTierPrices = tierEggs.filter((egg) => {
+      const step = Number.isFinite(egg.priceStep) ? egg.priceStep : 5;
+      return !Number.isInteger(step) || step <= 0
+        || !Number.isInteger(egg.price) || egg.price <= 0 || egg.price % step !== 0;
+    });
+    add('every tier egg price follows its declared coin step',
+      tierEggs.length > 0 && badTierPrices.length === 0,
+      list(badTierPrices.map((egg) => `${egg.key}:${egg.price}/${egg.priceStep || 5}`))
+        || `${tierEggs.length} tier eggs · ${new Set(tierEggs.map((egg) => egg.priceStep || 5)).size} steps`);
+
+    /* The shop and buyEgg read this descriptor instead of keeping their own
+       shelf lists. Every shell has to resolve to the shelf its pool names, and
+       a shell with no usable pool must resolve to null so the purchase refuses
+       rather than silently taking the open wild roll. */
+    const badDraws = eggShells.filter((shell) => {
+      const draw = typeof eggDrawFor === 'function' ? eggDrawFor(shell.key) : null;
+      if (!draw || draw.shelf !== shell.pool) return true;
+      if (shell.pool === 'wild') return draw.table !== null || draw.element !== null;
+      if (draw.element) return draw.element !== shell.pool || draw.table !== null;
+      return !Array.isArray(draw.table) || draw.table.length === 0;
+    });
+    add('every egg shell resolves to its declared shelf',
+      typeof eggDrawFor === 'function' && badDraws.length === 0,
+      list(badDraws.map((shell) => `${shell.key}:${shell.pool}`)) || `${eggShells.length} shells`);
+
+    let noPoolDraw = 'not run';
+    if (typeof eggDrawFor === 'function') {
+      EGG_TIERS.__audit_no_pool = { ...EGG_TIERS.common };
+      delete EGG_TIERS.__audit_no_pool.pool;
+      try {
+        noPoolDraw = eggDrawFor('__audit_no_pool');
+      } finally {
+        delete EGG_TIERS.__audit_no_pool;
+      }
+    }
+    add('a shell with no pool cannot fall back to wild', noPoolDraw === null,
+      noPoolDraw === null ? 'refused' : `resolved to ${noPoolDraw && noPoolDraw.shelf}`);
+
+    const badRolls = eggShells.filter((shell) => {
+      const draw = typeof eggDrawFor === 'function' ? eggDrawFor(shell.key) : null;
+      if (!draw || typeof rollEggDraw !== 'function') return true;
+      const roll = rollEggDraw(draw);
+      if (!roll.element) return shell.pool !== 'wild';
+      return draw.table ? !draw.table.includes(roll.element) : roll.element !== draw.element;
+    });
+    add('every non-wild shell rolls inside its declared pool',
+      typeof rollEggDraw === 'function' && badRolls.length === 0,
+      list(badRolls.map((shell) => `${shell.key}:${shell.pool}`)) || `${eggShells.length} shells`);
+
+    /* Every rarity rung needs a second shell, or one band of the Nest is a
+       single button. A shell's price is what puts it in a band, read through the
+       same ladder the species eggs are priced against. */
+    const shellsByRung = new Map();
+    eggShells.forEach((shell) => {
+      const rung = typeof eggRarityForPrice === 'function' ? eggRarityForPrice(shell.price) : 'unknown';
+      shellsByRung.set(rung, (shellsByRung.get(rung) || 0) + 1);
+    });
+    const loneRungs = [...shellsByRung].filter(([, count]) => count < 2);
+    add('each rarity rung sells more than one egg shell',
+      typeof eggRarityForPrice === 'function' && shellsByRung.size > 0 && loneRungs.length === 0,
+      loneRungs.map(([rung, count]) => `${rung}: ${count}`).join(' · ')
+        || `${shellsByRung.size} rungs · ${eggShells.length} shells`);
+
+    const poolPrices = new Map();
+    eggShells.forEach((shell) => {
+      const pool = specialPools.includes(shell.pool) ? shell.pool : `element:${shell.pool}`;
+      const id = `${pool}|${shell.price}`;
+      poolPrices.set(id, (poolPrices.get(id) || []).concat(shell.key));
+    });
+    const repeatedShells = [...poolPrices].filter(([, keys]) => keys.length > 1);
+    add('no two egg shells sell one pool at one price',
+      repeatedShells.length === 0,
+      repeatedShells.map(([id, keys]) => `${id}: ${keys.join('/')}`).join(' · ')
+        || `${poolPrices.size} pool-price pairs`);
+
     /* The care sheet's next-rung line has never been rendered by a test: the
        helper was checked, the markup was not. Open the real sheet on a sprite
        parked one point below a rung and read the line the player sees. */

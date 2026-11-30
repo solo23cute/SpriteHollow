@@ -21,12 +21,20 @@ DIST = ROOT / 'sites' / 'site-dist'
 RUNTIME = [
     'index.html',
     'atlas.html',
+    'wiki.html',
+    'native-breeds.html',
+    'guides.html',
+    'eggs.html',
+    'puffles.html',
+    *[path.name for path in ROOT.glob('guide-*.html')],
     'styles.css',
     'styles-arcade.css',
     'styles-hollow-home.css',
+    'styles-spirit-ui.css',
     'manifest.webmanifest',
     'sw.js',
     'icon.png',
+    'favicon.ico',
     'src',
     'assets',
     'freebuff',
@@ -49,7 +57,13 @@ def tracked_runtime_files():
         check=True,
         capture_output=True,
     ).stdout
-    return [name for name in listing.decode('utf-8').split('\0') if name and name not in SKIP]
+    files = [name for name in listing.decode('utf-8').split('\0') if name and name not in SKIP]
+    # The pages tools/build-atlas.py writes ship whether or not this worktree
+    # has staged them yet: the hosting build must carry every page it links.
+    for name in RUNTIME:
+        if (ROOT / name).is_file() and name not in files and name not in SKIP:
+            files.append(name)
+    return files
 
 
 def main():

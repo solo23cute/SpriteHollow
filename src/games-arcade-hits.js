@@ -213,7 +213,7 @@ function openGalaxiaGame() {
   const { board } = shell;
 
   board.innerHTML = `
-    <div class="galaxia-field" style="position:relative;height:260px;background:radial-gradient(circle at center,#0b1536 0%,#030717 100%);border-radius:12px;overflow:hidden;border:1px solid rgba(59,130,246,0.3);user-select:none">
+    <div class="galaxia-field" style="position:relative;height:calc(100% - 24px);background:radial-gradient(circle at center,#0b1536 0%,#030717 100%);border-radius:12px;overflow:hidden;border:1px solid rgba(59,130,246,0.3);user-select:none">
       <div style="position:absolute;top:8px;left:10px;font-size:12px;color:#60a5fa;font-weight:700" data-gal-wave>Wave 1: Insect Swarm</div>
       <div style="position:absolute;top:8px;right:10px;font-size:12px;color:#facc15;font-weight:700" data-gal-kills>Kills: 0</div>
 
@@ -389,7 +389,7 @@ function openCookieRunGame() {
   const { board } = shell;
 
   board.innerHTML = `
-    <div class="cookie-track" style="position:relative;height:240px;background:linear-gradient(180deg,#78350f,#291004);border-radius:12px;overflow:hidden;border:1px solid rgba(217,119,6,0.3);user-select:none">
+    <div class="cookie-track" style="position:relative;height:calc(100% - 24px);background:linear-gradient(180deg,#78350f,#291004);border-radius:12px;overflow:hidden;border:1px solid rgba(217,119,6,0.3);user-select:none">
       <div style="position:absolute;top:8px;left:10px;font-size:12px;color:#fde047;font-weight:700">Witch’s Fiery Oven Escape</div>
 
       <!-- Floor -->
@@ -580,7 +580,7 @@ function openDancingRoadGame() {
   const LANES_PCT = [20, 50, 80];
 
   board.innerHTML = `
-    <div class="dr-road" style="position:relative;height:260px;background:radial-gradient(ellipse at bottom,#1e112a 0%,#0c0612 100%);border-radius:12px;overflow:hidden;border:1px solid rgba(236,72,153,0.3);user-select:none">
+    <div class="dr-road" style="position:relative;height:calc(100% - 24px);background:radial-gradient(ellipse at bottom,#1e112a 0%,#0c0612 100%);border-radius:12px;overflow:hidden;border:1px solid rgba(236,72,153,0.3);user-select:none">
       <div style="position:absolute;top:8px;left:10px;font-size:12px;color:#ec4899;font-weight:700" data-dr-color>Color: 🔴 Red Ball</div>
       <div style="position:absolute;top:8px;right:10px;font-size:12px;color:#a855f7;font-weight:700" data-dr-combo>Combo: 0</div>
 
@@ -765,7 +765,7 @@ function openSausageRunGame() {
   const { board } = shell;
 
   board.innerHTML = `
-    <div class="sausage-track" style="position:relative;height:240px;background:linear-gradient(180deg,#451a03,#1a0902);border-radius:12px;overflow:hidden;border:1px solid rgba(234,88,12,0.3);user-select:none">
+    <div class="sausage-track" style="position:relative;height:calc(100% - 24px);background:linear-gradient(180deg,#451a03,#1a0902);border-radius:12px;overflow:hidden;border:1px solid rgba(234,88,12,0.3);user-select:none">
       <div style="position:absolute;top:8px;left:10px;font-size:12px;color:#f97316;font-weight:700">Kitchen Gauntlet · Run for Your Life!</div>
 
       <!-- Countertop Floor -->

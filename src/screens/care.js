@@ -141,6 +141,43 @@ function careOriginTableHTML() {
     'Fires together on a Hollowborn Origin companion', '')).join('');
 }
 
+function careMemorySectionHTML(s = null) {
+  const memories = typeof careMemoryListFor === 'function' ? careMemoryListFor(s) : [];
+  const events = typeof careLifeEventListFor === 'function' ? careLifeEventListFor(s) : [];
+  const chips = memories.map((memory) => `<span class="chip" data-care-memory="${esc(memory.id)}" title="${esc(memory.blurb)}">${memory.icon} ${esc(memory.name)} <span class="tiny muted">${esc(memory.kind)}</span></span>`).join('');
+  const eventChips = events.map((event) => `<span class="chip" data-care-life-event="${esc(event.id)}" title="${esc(event.blurb)}">${event.icon} ${esc(event.name)}</span>`).join('');
+  return `<div class="card" style="padding:11px" data-care-memory-card>
+    <div class="between"><b>Memories</b><span class="chip">${memories.length}</span></div>
+    <div class="tiny muted" style="margin-top:4px">${memories.length ? chips : 'No named memories yet. Care quests and milestones add them.'}</div>
+    <div class="between" style="margin-top:9px"><b>Life events</b><span class="chip">${events.length}</span></div>
+    <div class="tiny muted" style="margin-top:4px">${events.length ? eventChips : 'No life events yet. The care paths will name the first one.'}</div>
+  </div>`;
+}
+
+function careGateTableHTML(s = null) {
+  const rows = typeof careGateRowsFor === 'function' ? careGateRowsFor(s) : [];
+  if (!rows.length) return '';
+  return `<h3>Care gates</h3>
+    <p class="tiny muted">The same six gates every care-locked path reads. Combat power, tier and market value are not inputs.</p>
+    <div>${rows.map((row) => careRowHTML(row.met ? '✅' : '⬜', row.name,
+      `${esc(row.requirement)} · ${esc(row.detail)}`, row.met ? 'met' : 'open')).join('')}</div>`;
+}
+
+function careEvolutionPathHTML(s = null) {
+  if (!s || s.stage === 'egg' || typeof carePathProgressFor !== 'function') return '';
+  const progress = carePathProgressFor(s, 'ancient');
+  if (!progress || progress.hidden) return '';
+  const current = progress.current;
+  const status = current ? 'CURRENT' : progress.ready ? 'READY' : 'LOCKED';
+  return `<div class="card" data-care-evolution-path="ancient" data-care-evolution-ready="${progress.ready ? 1 : 0}" style="padding:11px;margin-top:10px">
+    <div class="between"><b>${progress.path.icon} ${esc(progress.path.name)}</b><span class="chip">${status}</span></div>
+    <p class="tiny muted" style="margin:5px 0">The first care-to-evolution path. Care, memories and age open it; level, tier and combat power do not.</p>
+    <div>${progress.requirements.map((row) => `<div class="tiny" data-care-evolution-requirement="${row.key}" style="padding:2px 0">${row.met ? '✅' : '⬜'} ${esc(row.label)} <span class="muted">${esc(row.detail)}</span></div>`).join('')}</div>
+    <div class="tiny muted" style="margin-top:5px">Daily gates: happiness ${Math.max(0, Number(s.careHappyDays) || 0)}/3 · perfect care ${Math.max(0, Number(s.carePerfectDays) || 0)}/7</div>
+    <button class="btn ${progress.ready ? 'btn-gold' : 'btn-ghost'} btn-block" data-care-evolution style="margin-top:8px">${current ? 'View care evolution' : progress.ready ? 'Open Ancient Variant' : 'View care path'}</button>
+  </div>`;
+}
+
 function openCareCodex(opts = {}) {
   const sprite = findSprite(opts.spriteId) || activeSprite();
   const profile = careProfileFor(sprite);
@@ -189,6 +226,8 @@ function openCareCodex(opts = {}) {
       <span class="chip">${personality.icon} ${esc(personality.name)}</span>
       <span class="chip">🔥 ${streak.days} day streak${Math.max(Number(sprite?.careStreakBest) || 0, streak.days) > streak.days ? ` · best ${Math.max(Number(sprite?.careStreakBest) || 0, streak.days)}` : ''}</span>
     </div>
+    ${friendshipDashboardHTML(sprite)}
+    ${careEvolutionPathHTML(sprite)}
     <h3>The eighteen care stats</h3>
     <p class="tiny muted">Every stat is read from meters the sprite already has, so an old save lands on the same ladder with no migration.</p>
     ${careStatGridHTML(profile)}
@@ -216,6 +255,9 @@ function openCareCodex(opts = {}) {
     <div>${careCompanionTableHTML(bond)}</div>
     <h3>Emotional memory</h3>
     <div>${CARE_MEMORY_KINDS.map((kind) => careRowHTML('🧠', kind, 'Remembered and quoted back in dialogue', '')).join('')}</div>
+    <h3>Memories &amp; life events</h3>
+    ${careMemorySectionHTML(sprite)}
+    ${careGateTableHTML(sprite)}
     <h3>Aura evolution</h3>
     <div>${careAuraTableHTML(aura.level)}</div>
     <h3>Hollowbond</h3>
@@ -224,6 +266,7 @@ function openCareCodex(opts = {}) {
     <h3>👑 Hollowborn Origin</h3>
     <p class="tiny muted">The highest companion state. Every effect below runs at once.</p>
     <div>${careOriginTableHTML()}</div>
+    ${sprite ? `<button class="btn btn-primary btn-block" data-care-living style="margin-top:10px">🌱 Open ${esc(displayName(sprite))}'s living world</button>` : ''}
     ${sprite ? `<button class="btn btn-soft btn-block" data-care-bonds style="margin-top:10px">💞 Open ${esc(displayName(sprite))}'s bond codex</button>` : ''}
     <p class="tiny muted" style="text-align:center;margin-top:10px">Care rises from feeding, grooming, play, sleep, training, habitats and streaks. The Hollowbond is the last row of the ladder.</p>`;
   openSheet({
@@ -231,9 +274,17 @@ function openCareCodex(opts = {}) {
     sub: 'Stats, states, affection, food, training, habitats, memories and the Hollowbond.',
     body,
     onMount: (sheet, close) => {
+      sheet.querySelector('[data-care-living]')?.addEventListener('click', () => {
+        close();
+        setTimeout(() => openLivingWorld({ spriteId: sprite?.id }), 160);
+      });
       sheet.querySelector('[data-care-bonds]')?.addEventListener('click', () => {
         close();
         setTimeout(() => openBondCodex({ spriteId: sprite?.id }), 160);
+      });
+      sheet.querySelector('[data-care-evolution]')?.addEventListener('click', () => {
+        close();
+        setTimeout(() => openEvolutionForecast(sprite?.id), 160);
       });
     },
   });

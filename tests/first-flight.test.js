@@ -172,6 +172,10 @@ async function runFirstFlightTest() {
     JSON.stringify(junk));
   add('sanitize of a non-object is safe',
     FF.sanitize('yes').startedAt === 0 && FF.sanitize(null).claimed === false);
+  const bathPin = FF.sanitize({ bathTaskPinned: true, bathTaskPinPending: false });
+  add('sanitize keeps the day-1 bath pin flags',
+    bathPin.bathTaskPinned === true && bathPin.bathTaskPinPending === false,
+    JSON.stringify(bathPin));
 
   const Funnel = window.FirstFlightFunnel;
   add('funnel exposes its local aggregate API',

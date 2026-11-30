@@ -9051,7 +9051,7 @@ const SPECIES_FAMILY_GROUPS = [
   {
     id: "sprite-muffles",
     label: "Sprite Muffles",
-    source: 'Sprite Muffles are Sprite Hollow originals: eight spirit-clans, each with its own palette, homes, culture and ability ladder.',
+    source: 'Sprite Muffles are Sprite Hollow originals: eight home clans, each with its own palette, homes, culture and ability ladder, plus the Lanternmere clan shared with the One Kingdom family.',
     species: [
       "sm_starfall",
       "sm_starfall_comet",
@@ -9178,6 +9178,24 @@ const SPECIES_FAMILY_GROUPS = [
     ],
   },
 ];
+
+/* Dusk twins are generated as separate elements, but they are still the same
+   family as the row they were derived from. Add each generated twin wherever
+   its base is claimed, so every roster can reach it and no twin is orphaned.
+   The curated rosters have no generated twins, so their exact lineups stay
+   untouched. */
+const SPRITE_PUFFLE_KEYS = new Set(
+  typeof SPRITE_PUFFLE_FAMILY !== 'undefined' && Array.isArray(SPRITE_PUFFLE_FAMILY)
+    ? SPRITE_PUFFLE_FAMILY.map((row) => row && row.key).filter(Boolean)
+    : []
+);
+const SPRITE_PUFFLE_DERIVED_SUFFIXES = ['_dusk', '_dawn', '_gloam', '_starlit'];
+SPECIES_FAMILY_GROUPS.forEach((family) => {
+  const additions = family.species
+    .flatMap((key) => SPRITE_PUFFLE_DERIVED_SUFFIXES.map((suffix) => `${key}${suffix}`))
+    .filter((key) => SPRITE_PUFFLE_KEYS.has(key) && !family.species.includes(key));
+  if (additions.length) family.species.push(...additions);
+});
 
 const SPECIES_FAMILY_BY_SPECIES = new Map();
 const SPECIES_FAMILY_BY_ID = new Map();

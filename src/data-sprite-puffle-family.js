@@ -6992,6 +6992,12 @@ const SIBLING_BANDS = {
     traits: ['Last Light', 'Twilight Step', 'Evening Nap', 'Gloaming Heart'],
     locked: ['Blue Hour', 'Evening Crown'],
   },
+  starlit: {
+    label: 'Starlit', icon: '✨',
+    targets: { primary: '#5B4BA8', secondary: '#C9C2FF', belly: '#F6F2FF', ear: '#3D307A', iris: '#C6B4FF', eyeShadow: '#171033', leaf: '#7C6BD0', leafGlow: '#E4DEFF', pads: '#CBBBF0' },
+    traits: ['Starlit Gaze', 'Comet Step', 'Nest Nap', 'Nightheart'],
+    locked: ['Starfall', 'Crown of Stars'],
+  },
 };
 
 function siblingPalette(style, targets, salt = 0) {
@@ -7014,50 +7020,79 @@ const SIBLING_USED_NAMES = new Set(SPRITE_PUFFLE_FAMILY.map((row) => row.name));
 const SIBLING_USED_TITANS = new Set(SPRITE_PUFFLE_FAMILY.map((row) => row.titan));
 const SIBLING_USED_GENES = new Set(SPRITE_PUFFLE_FAMILY.map((row) => row.gene && row.gene.name).filter(Boolean));
 
+function siblingBreedRow(base, suffix, index) {
+  const band = SIBLING_BANDS[suffix];
+  let short = base.short;
+  let name = `${short} ${band.label} Puffle`;
+  if (SIBLING_USED_NAMES.has(name)) {
+    short = String(base.name || base.short).replace(/\s+Puffle$/, '');
+    name = `${short} ${band.label} Puffle`;
+  }
+  SIBLING_USED_NAMES.add(name);
+  let titan = `${base.titan} ${band.label}`;
+  if (SIBLING_USED_TITANS.has(titan)) titan = `${base.titan} ${band.label} ${short}`;
+  SIBLING_USED_TITANS.add(titan);
+  let geneName = `${short} ${band.label} Sigil`;
+  if (SIBLING_USED_GENES.has(geneName)) geneName = `${short} ${band.label} ${suffix} Sigil`;
+  SIBLING_USED_GENES.add(geneName);
+  let style = null;
+  for (let salt = 0; salt < 12 && !style; salt += 1) {
+    const candidate = siblingPalette(base.style, band.targets, index * 7 + salt);
+    if (!DUSK_USED_STYLES.has(JSON.stringify(candidate))) style = candidate;
+  }
+  style = style || siblingPalette(base.style, band.targets, index * 7 + 31);
+  DUSK_USED_STYLES.add(JSON.stringify(style));
+  return {
+    ...base,
+    key: `${base.key}_${suffix}`,
+    element: `${base.element}_${suffix}`,
+    name,
+    short: `${short} ${band.label}`,
+    icon: band.icon,
+    habitatLabel: `${base.short} ${band.label} Hollow`,
+    titan,
+    style,
+    lore: `The ${short} ${band.label} Puffle is the ${band.label.toLowerCase()}-touched sibling of the ${base.name}. It shares the ${base.rarityLabel} band and the same favourite dish, but its coat carries the ${band.label.toLowerCase()} light and it keeps different hours.`,
+    gene: { name: geneName, icon: band.icon, desc: `${band.label} care pays a little more: XP rises and one care need fades slower.`, effect: { xp: 1.05, decay: 0.96 } },
+    traits: band.traits.map((trait, level) => ({ name: trait, icon: ['🌅', '👣', '💤', '💗'][level] || '✨', level: [1, 5, 12, 20][level], bond: [0, 10, 30, 60][level] })),
+    locked: band.locked.map((trait, level) => ({ name: trait, icon: ['🌇', '👑'][level] || '✨', level: [30, 45][level], bond: [0, 90][level] })),
+    eggRarity: base.eggRarity || base.rarity,
+  };
+}
+
 THIN_TIER_BASES.forEach((base) => {
-  const rows = Object.keys(SIBLING_BANDS).map((suffix, index) => {
-    const band = SIBLING_BANDS[suffix];
-    let short = base.short;
-    let name = `${short} ${band.label} Puffle`;
-    if (SIBLING_USED_NAMES.has(name)) {
-      short = String(base.name || base.short).replace(/\s+Puffle$/, '');
-      name = `${short} ${band.label} Puffle`;
-    }
-    SIBLING_USED_NAMES.add(name);
-    let titan = `${base.titan} ${band.label}`;
-    if (SIBLING_USED_TITANS.has(titan)) titan = `${base.titan} ${band.label} ${short}`;
-    SIBLING_USED_TITANS.add(titan);
-    let geneName = `${short} ${band.label} Sigil`;
-    if (SIBLING_USED_GENES.has(geneName)) geneName = `${short} ${band.label} ${suffix} Sigil`;
-    SIBLING_USED_GENES.add(geneName);
-    let style = null;
-    for (let salt = 0; salt < 12 && !style; salt += 1) {
-      const candidate = siblingPalette(base.style, band.targets, index * 7 + salt);
-      if (!DUSK_USED_STYLES.has(JSON.stringify(candidate))) style = candidate;
-    }
-    style = style || siblingPalette(base.style, band.targets, index * 7 + 31);
-    DUSK_USED_STYLES.add(JSON.stringify(style));
-    return {
-      ...base,
-      key: `${base.key}_${suffix}`,
-      element: `${base.element}_${suffix}`,
-      name,
-      short: `${short} ${band.label}`,
-      icon: band.icon,
-      habitatLabel: `${base.short} ${band.label} Hollow`,
-      titan,
-      style,
-      lore: `The ${short} ${band.label} Puffle is the ${band.label.toLowerCase()}-touched sibling of the ${base.name}. It shares the ${base.rarityLabel} band and the same favourite dish, but its coat carries the ${band.label.toLowerCase()} light and it keeps different hours.`,
-      gene: { name: geneName, icon: band.icon, desc: `${band.label} care pays a little more: XP rises and one care need fades slower.`, effect: { xp: 1.05, decay: 0.96 } },
-      traits: band.traits.map((trait, level) => ({ name: trait, icon: ['🌅', '👣', '💤', '💗'][level] || '✨', level: [1, 5, 12, 20][level], bond: [0, 10, 30, 60][level] })),
-      locked: band.locked.map((trait, level) => ({ name: trait, icon: ['🌇', '👑'][level] || '✨', level: [30, 45][level], bond: [0, 90][level] })),
-      eggRarity: base.eggRarity || base.rarity,
-    };
-  });
+  const rows = Object.keys(SIBLING_BANDS).map((suffix, index) => siblingBreedRow(base, suffix, index));
   const baseAt = SPRITE_PUFFLE_FAMILY.findIndex((row) => row.key === base.key);
   const duskAt = SPRITE_PUFFLE_FAMILY.findIndex((row) => row.key === `${base.key}_dusk`);
   const at = duskAt === baseAt + 1 ? duskAt + 1 : baseAt + 1;
   if (baseAt >= 0) SPRITE_PUFFLE_FAMILY.splice(at, 0, ...rows);
+});
+
+/* The core bands already hold several base families, so the thin pass leaves
+   them alone. Every rung still earns one more egg: a Starlit sibling of the
+   first non-curated base in each remaining tier. Curated rosters (Treasure
+   Hunters, Steal a Sprite, the classic colours and the mallow waves) keep
+   their exact lineups, just as they do for the dusk twins. */
+const tierBandOfRow = (row) => row.eggRarity || row.rarity;
+const STARLIT_INDEX = Object.keys(SIBLING_BANDS).indexOf('starlit');
+const starlitTiers = new Set(SPRITE_PUFFLE_FAMILY
+  .filter((row) => row && row.key && String(row.key).endsWith('_starlit'))
+  .map(tierBandOfRow));
+const starlitBases = new Map();
+SPRITE_PUFFLE_FAMILY.forEach((row) => {
+  if (!row || !row.key || /_(?:dusk|dawn|gloam|starlit)$/.test(row.key)) return;
+  const tier = tierBandOfRow(row);
+  if (starlitTiers.has(tier) || starlitBases.has(tier) || DUSK_TWIN_SKIP.has(row.key)) return;
+  starlitBases.set(tier, row);
+});
+starlitBases.forEach((base, tier) => {
+  const row = siblingBreedRow(base, 'starlit', STARLIT_INDEX);
+  const baseAt = SPRITE_PUFFLE_FAMILY.findIndex((entry) => entry.key === base.key);
+  const duskAt = SPRITE_PUFFLE_FAMILY.findIndex((entry) => entry.key === `${base.key}_dusk`);
+  const at = duskAt === baseAt + 1 ? duskAt + 1 : baseAt + 1;
+  if (baseAt < 0) return;
+  SPRITE_PUFFLE_FAMILY.splice(at, 0, row);
+  starlitTiers.add(tier);
 });
 
 SPRITE_PUFFLE_FAMILY.forEach((row) => {
@@ -7077,7 +7112,7 @@ const PUFFLE_ELEMENT_CANONICAL = {
   'abyssal': 'water', 'admin': 'metal', 'air': 'wind', 'bloomlight': 'nature',
   'bramble': 'earth', 'celestial': 'light', 'clockwork': 'electric', 'comet': 'wind',
   'cometfall': 'wind', 'cosmic': 'crystal', 'creation': 'light', 'crystal': 'crystal',
-  'dream': 'shadow', 'drowse': 'shadow', 'earth': 'earth', 'echo': 'ice',
+  'dark': 'shadow', 'dream': 'shadow', 'drowse': 'shadow', 'earth': 'earth', 'echo': 'ice',
   'electric': 'electric', 'ember': 'fire', 'evershine': 'light', 'festival': 'light',
   'fire': 'fire', 'firstword': 'crystal', 'flower': 'nature', 'forgefire': 'fire',
   'frostwave': 'ice', 'gilding': 'light', 'glass': 'crystal', 'glasswork': 'crystal',
@@ -7381,8 +7416,8 @@ const SPRITE_PUFFLE_FAMILY_MOTIFS = {
 /* A generated dusk twin keeps the chart motif of the base it was derived from;
    the twin is the same family seen after dark, not a new shape. */
 SPRITE_PUFFLE_FAMILY.forEach((row) => {
-  if (!row || !/_dusk$|_dawn$|_gloam$/.test(String(row.key)) || SPRITE_PUFFLE_FAMILY_MOTIFS[row.key]) return;
-  SPRITE_PUFFLE_FAMILY_MOTIFS[row.key] = SPRITE_PUFFLE_FAMILY_MOTIFS[String(row.key).replace(/_dusk$|_dawn$|_gloam$/, '')] || 'star';
+  if (!row || !/_dusk$|_dawn$|_gloam$|_starlit$/.test(String(row.key)) || SPRITE_PUFFLE_FAMILY_MOTIFS[row.key]) return;
+  SPRITE_PUFFLE_FAMILY_MOTIFS[row.key] = SPRITE_PUFFLE_FAMILY_MOTIFS[String(row.key).replace(/_dusk$|_dawn$|_gloam$|_starlit$/, '')] || 'star';
 });
 
 const SPRITE_PUFFLE_FAMILY_BY_ELEMENT = SPRITE_PUFFLE_FAMILY.reduce((map, row) => {
@@ -8091,8 +8126,8 @@ window.SPRITE_PUFFLE_FACES = {
 /* A generated dusk, dawn or gloam sibling wears the same ears and eyes as its
    base: it is the same family at another hour, not a new face. */
 SPRITE_PUFFLE_FAMILY.forEach((row) => {
-  if (!row || !/_dusk$|_dawn$|_gloam$/.test(String(row.key)) || window.SPRITE_PUFFLE_FACES[row.key]) return;
-  const base = window.SPRITE_PUFFLE_FACES[String(row.key).replace(/_dusk$|_dawn$|_gloam$/, '')];
+  if (!row || !/_dusk$|_dawn$|_gloam$|_starlit$/.test(String(row.key)) || window.SPRITE_PUFFLE_FACES[row.key]) return;
+  const base = window.SPRITE_PUFFLE_FACES[String(row.key).replace(/_dusk$|_dawn$|_gloam$|_starlit$/, '')];
   window.SPRITE_PUFFLE_FACES[row.key] = base ? { ...base } : { ear: 'tuft', eye: 'sparkle' };
 });
 

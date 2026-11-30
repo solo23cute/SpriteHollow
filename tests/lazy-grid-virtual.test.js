@@ -108,8 +108,10 @@ async function runLazyGridVirtualTest() {
       `start ${startBeforeEarlier} → ${grid.start} · rendered=${grid.rendered} · scrollTop=${sheetBody.scrollTop}`);
 
     opened.overlay.querySelector('[data-close]').click();
+    /* A celebration can be on screen in the live app; the sheet's own overlay
+       and its .sheet node are what this close must remove. */
     check('the sheet closes cleanly',
-      !opened.overlay.isConnected && !document.querySelector('.overlay'),
+      !opened.overlay.isConnected && !document.querySelector('.sheet'),
       opened.overlay.isConnected ? 'overlay still mounted' : 'overlay removed');
 
     const backgroundAfter = screen.scrollTop;

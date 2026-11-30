@@ -86,8 +86,8 @@
       "mode": "RGB"
     },
     "assets/brand/atlas-card-1200x630.png": {
-      "sha256": "de3952a2198a569b73c4473e8be2a54589a582ab1334ac7c9d13ae492d7a09d9",
-      "bytes": 24992,
+      "sha256": "0422398d8f948baab218461c30bb22f5864941994c014b4f53f1ea2482f54fe4",
+      "bytes": 61679,
       "size": "1200x630",
       "mode": "P"
     },
@@ -95,6 +95,12 @@
       "sha256": "4a19f2d630ca9d18d4648baff7eb0fa8c22cd94c99e1c95bc14db6aac52087cb",
       "bytes": 107133,
       "size": "512x512",
+      "mode": "RGBA"
+    },
+    "favicon.ico": {
+      "sha256": "a56677f97e6f89921602f38045036d21e7cc69aff409534283389121f08173f5",
+      "bytes": 69042,
+      "size": "multi 16-256",
       "mode": "RGBA"
     }
   }

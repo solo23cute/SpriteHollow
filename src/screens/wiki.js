@@ -289,6 +289,20 @@ function wikiElementFrameCards() {
 
 const WIKI_GUIDES = [
   {
+    id: 'breedindex',
+    icon: '📚',
+    title: 'Native breed index',
+    summary: `${typeof spriteBreedIndexRows === 'function' ? spriteBreedIndexRows().length : 0} Puffles, Muffles and Ruffles, A–Z — the same rows the atlas groups by tier and egg band.`,
+    body: () => wikiNativeBreedIndexMarkup(),
+  },
+  {
+    id: 'nativefamilies',
+    icon: '🌙',
+    title: 'Muffle clans & Ruffle kingdoms',
+    summary: 'Nine Muffle clans, forty-one Ruffle families, their homes, tastes and ladders, plus the Lanternmere hearth all three lineages share.',
+    body: () => wikiNativeFamiliesMarkup(),
+  },
+  {
     id: 'animalpuffles',
     icon: '🐾',
     title: 'Animal Puffle Encyclopedia',
@@ -1100,7 +1114,131 @@ const WIKI_GUIDES = [
       <h3>Spending</h3>
       <p>Coins buy eggs, food, clothes, habitat scenes, and merges. Type eggs are the reliable species purchase; the Mythic Egg is the high-risk, high-rarity splurge.</p>`,
   },
+  {
+    id: 'mortyspocket',
+    icon: '🌌',
+    title: "Morty's Pocket · ten families",
+    summary: "Sprite Hollow's ten Puffle families, three forms each, twelve tiers, twelve finishes, six combos, nine regions and the Hollow Guardian Supreme.",
+    body: () => wikiMortysPocketMarkup(),
+  },
+  {
+    id: 'pufflenoms',
+    icon: '🧸',
+    title: 'The Pufflenoms · Dream Seed family',
+    summary: 'Nineteen round, cloud-soft Pufflenoms across all twelve tiers, their abilities, favourites, ten finishes, nine environments, five kingdoms, the Rainbow Egg and the Great Puffleking.',
+    body: () => wikiPufflenomsMarkup(),
+  },
 ];
+
+/* Morty's Pocket reads its own registry rather than a copy of it: families,
+   tiers, finishes, combos, regions and the endgame all come from the wave. */
+/* Finish swatches, shared by both wave guides. The tint is authored, but it
+   lands inside a style attribute, so only a six-digit hex colour is let through. */
+function wikiFinishSwatches(tints) {
+  return (Array.isArray(tints) ? tints : [])
+    .filter((tint) => /^#[0-9a-f]{6}$/i.test(String(tint || '')))
+    .map((tint) => `<span title="${tint}" style="display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.25);background:${tint};margin:0 2px;"></span>`)
+    .join('');
+}
+
+function wikiMortysPocketMarkup() {
+  const pocket = (typeof window !== 'undefined' && window.MORTYS_POCKET) || null;
+  if (!pocket) return '<p>Morty\'s Pocket has not opened yet. Reload the Hollow and try again.</p>';
+  const families = pocket.families.map((family) => `
+    <h3>${family.icon} ${family.label} · ${family.element}</h3>
+    <p><b>Path:</b> ${family.forms.join(' → ')}</p>
+    <p><b>Growth ladder:</b> ${(family.stages || family.forms).join(' → ')}</p>
+    <p><b>Tiers:</b> ${family.tiers.map((tier, index) => `${family.forms[index]} (${tier || 'unassigned'})`).join(' · ')}</p>
+    <p><b>Skills:</b> ${family.skills.join(', ')}</p>
+    <p><b>Ultimate:</b> ${family.ultimate} · <b>Passive:</b> ${family.passive}</p>
+    <p><b>Favorite toy:</b> ${family.toy} · <b>Favorite games:</b> ${family.games.join(', ')}</p>
+    <p><b>Finishes:</b> ${wikiFinishSwatches(pocket.finishes)}</p>
+  `).join('');
+  const combos = pocket.combos.map((combo) => `<li><b>${combo.name}</b> (${combo.pair}) — ${combo.effects.join(', ')}.</li>`).join('');
+  const regions = pocket.regions.map((region) => `<li>${region.icon} <b>${region.name}</b> — ${region.role}.</li>`).join('');
+  const bosses = pocket.bosses.map((boss) => `<li>${boss.icon} <b>${boss.name}</b> · ${boss.lair} — ${boss.blurb}</li>`).join('');
+  const endgame = pocket.endgame;
+  return `
+    <p>${pocket.tagline} ${pocket.speciesCount} species are registered across all twelve collection tiers, and every one can be seen in any of the ${pocket.finishes.length} finishes.</p>
+    <h3>The ten families</h3>
+    ${families}
+    <h3>Combos</h3>
+    <ul>${combos}</ul>
+    <h3>Regions</h3>
+    <ul>${regions}</ul>
+    <h3>Bosses</h3>
+    <ul>${bosses}</ul>
+    <h3>${endgame.icon} ${endgame.name}</h3>
+    <p><b>${endgame.ability}</b>: ${endgame.abilityEffects.join(', ')}.</p>
+    <p><b>Appearance:</b> ${endgame.appearance.join(' · ')}.</p>
+    <p><b>Final quest:</b> ${endgame.quest} — ${endgame.requirements.join('; ')}. The last fight is <b>${endgame.finalBoss}</b>.</p>
+  `;
+}
+
+/* The Pufflenom guide reads its own registry: species, tiers, abilities,
+   favourites, finishes, environments, climates, seasons, kingdoms, the
+   Rainbow Egg and the Great Puffleking all come from the wave. */
+function wikiPufflenomsMarkup() {
+  const family = (typeof window !== 'undefined' && window.PUFFLENOMS) || null;
+  if (!family) return '<p>The Dream Seeds have not opened yet. Reload the Hollow and try again.</p>';
+  const rows = family.species.map((entry) => `
+    <h3>${entry.icon} ${entry.name} · ${entry.tier}</h3>
+    <p><b>${entry.ability}:</b> ${entry.effects.join(', ')}.</p>
+    <p><b>Passive ${entry.passive}:</b> ${entry.passiveText}</p>
+    <p><b>Favorite dish:</b> ${entry.dish} · <b>Favorite toy:</b> ${entry.toy} · <b>Favorite games:</b> ${entry.games.join(', ')}</p>
+  `).join('');
+  const environments = family.environments.map((place) => `<li>${place.icon} <b>${place.name}</b> — ${place.blurb} <i>${place.climate} climate · ${place.season} season · ${place.kingdom}</i></li>`).join('');
+  const kingdoms = family.kingdoms.map((kingdom) => `<li><b>${kingdom.name}</b> — ${kingdom.blurb}</li>`).join('');
+  const endgame = family.endgame;
+  const egg = family.rainbowEgg;
+  return `
+    <p>${family.blurb} ${family.speciesCount} species are registered, each in any of the ${family.finishes.length} finishes — ${family.variantCount} colourways.</p>
+    <h3>Finishes</h3>
+    <p>${wikiFinishSwatches(family.finishes)}</p>
+    ${rows}
+    <h3>Environments, climates and seasons</h3>
+    <ul>${environments}</ul>
+    <h3>Kingdoms</h3>
+    <ul>${kingdoms}</ul>
+    <h3>${egg ? `${egg.emoji} ${egg.name}` : '🌈 Rainbow Egg'}</h3>
+    <p>${egg ? egg.desc : ''} It sells for ${egg ? egg.price : 320} coins and hatches a Legendary or Mythic Pufflenom.</p>
+    <h3>${endgame.icon} ${endgame.name} · ${endgame.rarity}</h3>
+    <p><b>${endgame.title}.</b> ${endgame.skills.join(', ')}.</p>
+    <p><b>Appearance:</b> ${endgame.appearance.join(' · ')}.</p>
+    <p><b>Signature ability:</b> ${endgame.ability}.</p>
+  `;
+}
+
+function openWikiGuideIndex() {
+  openSheet({
+    title: '📖 Wiki guides',
+    sub: 'Spritepedia · every page in the game',
+    body: `<div class="wiki-article">${wikiGuideIndexMarkup()}<div class="wiki-footnote">Last edited by the Hollow archivist · Sprite Hollow field notes</div></div>`,
+    onMount: (sheet, close) => {
+      sheet.querySelectorAll('[data-wiki-guide]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.dataset.wikiGuide;
+          close();
+          setTimeout(() => openWikiGuide(next), 30);
+        });
+      });
+    },
+  });
+}
+
+/* The in-game landing pages for the crawlable wiki. Anything that already has
+   a full game surface opens that surface; the library never leaves the app. */
+function openWikiPage(page) {
+  if (page === 'atlas' || page === 'eggs') {
+    if (typeof openHatchCodex === 'function') openHatchCodex();
+    return;
+  }
+  if (page === 'native') { openWikiGuide('breedindex'); return; }
+  if (page === 'families') { openWikiGuide('nativefamilies'); return; }
+  if (page === 'guides') { openWikiGuideIndex(); return; }
+  if (page === 'puffles') { openWikiGuide('animalpuffles'); return; }
+  if (page === 'complete' && typeof App !== 'undefined' && typeof App.go === 'function') App.go('collection');
+}
 
 function openWikiGuide(id) {
   const guide = WIKI_GUIDES.find((g) => g.id === id);
@@ -1131,6 +1269,46 @@ function openWikiGuide(id) {
       sheet.querySelectorAll('[data-wiki-action="studio"]').forEach((btn) => {
         btn.addEventListener('click', () => { close(); setTimeout(() => openStudioSheet(), 160); });
       });
+      sheet.querySelectorAll('[data-wiki-action="hatch"]').forEach((btn) => {
+        btn.addEventListener('click', () => { close(); setTimeout(() => openHatchCodex(), 160); });
+      });
+      sheet.querySelectorAll('[data-wiki-action="breeder"]').forEach((btn) => {
+        btn.addEventListener('click', () => { close(); setTimeout(() => openBreedingCodex(), 160); });
+      });
+      sheet.querySelectorAll('[data-wiki-action="muffles"]').forEach((btn) => {
+        btn.addEventListener('click', () => { close(); setTimeout(() => { if (typeof openMuffleClans === 'function') openMuffleClans(); }, 160); });
+      });
+      sheet.querySelectorAll('[data-wiki-action="ruffles"]').forEach((btn) => {
+        btn.addEventListener('click', () => { close(); setTimeout(() => { if (typeof openRuffleKingdom === 'function') openRuffleKingdom(); }, 160); });
+      });
+      /* The breed index is 972 rows long. Mount it through LazyGrid so only the
+         rows in view exist, then let the search box rebuild that same grid. */
+      const breedList = sheet.querySelector('[data-wiki-breed-index-list]');
+      if (breedList && typeof LazyGrid === 'function' && typeof spriteBreedIndexRows === 'function') {
+        const breedSearch = sheet.querySelector('[data-wiki-breed-search]');
+        const breedCount = sheet.querySelector('[data-wiki-breed-count]');
+        const breedGrid = new LazyGrid(breedList, { batchSize: 36, rootMargin: '500px 0px', virtual: true, windowSize: 144 });
+        const paintBreeds = () => {
+          const query = breedSearch ? breedSearch.value.trim().toLowerCase() : '';
+          const rows = spriteBreedIndexRows();
+          const filtered = query ? rows.filter((row) => {
+            const tierKey = typeof spriteBreedTierKey === 'function' ? spriteBreedTierKey(row) : (row.eggRarity || row.rarity);
+            const band = wikiNativeBreedIndexBand(tierKey);
+            const text = `${row.name || ''} ${row.key || ''} ${row.short || ''} ${row.clan || ''} ${wikiNativeBreedIndexTierName(tierKey)} ${band ? band.name : ''}`.toLowerCase();
+            return text.includes(query);
+          }) : rows;
+          breedGrid.reset(filtered, wikiNativeBreedIndexRowHTML);
+          if (breedCount) breedCount.textContent = `${filtered.length.toLocaleString()} of ${rows.length.toLocaleString()} breeds`;
+        };
+        breedSearch?.addEventListener('input', paintBreeds);
+        breedList.addEventListener('click', (event) => {
+          const btn = event.target instanceof Element ? event.target.closest('[data-wiki-type]') : null;
+          if (!btn) return;
+          close();
+          setTimeout(() => openWikiArticle(btn.dataset.wikiType), 30);
+        });
+        paintBreeds();
+      }
       /* The rarity frame guide's filter row jumps the sheet to a frame family. */
       sheet.querySelectorAll('[data-frame-filter]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1201,6 +1379,10 @@ function openWikiArticle(key) {
   const secretVariant = el.variantFamily === 'secret';
   const master = key === MASTER_CHEAT_SPECIES;
   const parentTypes = typeof parentTypesForSpecies === 'function' ? parentTypesForSpecies(key) : [];
+  const muffleClan = el.muffleClan && typeof MUFFLE_CLANS !== 'undefined'
+    ? MUFFLE_CLANS.find((clan) => clan.id === el.muffleClan) || null : null;
+  const ruffleFamily = el.ruffleClan && typeof RUFFLE_FAMILY_BY_ID !== 'undefined'
+    ? RUFFLE_FAMILY_BY_ID[el.ruffleClan] || null : null;
   const entry = ELEMENT_KEYS.slice().sort((a, b) => ELEMENTS[a].name.localeCompare(ELEMENTS[b].name)).indexOf(key) + 1;
   const sample = {
     id: `wiki-${key}`, element: key, breed: 'puff', stage: 'sprite',
@@ -1217,6 +1399,8 @@ function openWikiArticle(key) {
           <div><span>Rarity</span><b style="color:${tier.color}">${tier.name}</b></div>
           <div><span>Egg</span><b>${vaultSecret || master ? 'Vault only' : `${price || '—'} 🪙`}</b></div>
           <div><span>Gene</span><b>${power.icon} ${esc(power.name)}</b></div>
+          ${muffleClan ? `<div><span>Clan</span><b>${muffleClan.icon || '🌙'} ${esc(muffleClan.name)} · ${esc(muffleClan.world)}</b></div>` : ''}
+          ${ruffleFamily ? `<div><span>Kingdom</span><b>${ruffleFamily.icon || '🐾'} ${esc(ruffleFamily.name)} · ${esc(ruffleFamily.home)}</b></div>` : ''}
           ${el.heroPublisher ? `<div><span>Publisher</span><b>${HERO_PUBLISHER_META[el.heroPublisher].icon} ${esc(HERO_PUBLISHER_META[el.heroPublisher].label)}</b></div>` : ''}
           ${el.heroRole ? `<div><span>Role</span><b>${esc(HERO_ROLE_META[el.heroRole].label)}</b></div>` : ''}
           ${el.disneyGroup ? `<div><span>Disney</span><b>${DISNEY_GROUPS[el.disneyGroup].icon} ${esc(DISNEY_GROUPS[el.disneyGroup].label)}</b></div>` : ''}
@@ -1248,6 +1432,9 @@ function openWikiArticle(key) {
       <blockquote class="wiki-quote">“${esc(el.greeting)}”</blockquote>
       ${el.netflix ? `<h3>Show notes</h3><p>${esc(el.netflixArticle)}</p><p class="tiny muted">Original character study. The ${esc(el.netflixShow)} palette and motifs are used as inspiration; no show frames or traced art are included.</p>` : ''}
       ${el.medicalTV ? `<h3>Chart notes</h3><p>${esc(el.medicalArticle)}</p><p class="tiny muted">Original procedural study. No broadcast frames or traced character art are included.</p>` : ''}
+      ${muffleClan || ruffleFamily ? `<h3>Family notes</h3>
+      <p>${muffleClan ? esc(muffleClan.culture) : esc(ruffleFamily.lore)}</p>
+      <button class="btn btn-soft btn-block" data-wiki-action="${muffleClan ? 'muffles' : 'ruffles'}" style="margin-top:9px">${muffleClan ? 'Open the Muffle clan sheet' : 'Open the Ruffle kingdom'}</button>` : ''}
       <h3>Where it thrives</h3>
       <div class="wiki-habitat-table">${wikiHabitatRows(key) || '<p>This sprite is comfortable anywhere in the Hollow.</p>'}</div>
       <h3>Gene power</h3>
@@ -1308,6 +1495,12 @@ function openWikiArticle(key) {
       });
       sheet.querySelectorAll('[data-wiki-action="bonds"]').forEach((btn) => {
         btn.addEventListener('click', () => { close(); setTimeout(() => openBondCodex(), 160); });
+      });
+      sheet.querySelectorAll('[data-wiki-action="muffles"]').forEach((btn) => {
+        btn.addEventListener('click', () => { close(); setTimeout(() => { if (typeof openMuffleClans === 'function') openMuffleClans(); }, 160); });
+      });
+      sheet.querySelectorAll('[data-wiki-action="ruffles"]').forEach((btn) => {
+        btn.addEventListener('click', () => { close(); setTimeout(() => { if (typeof openRuffleKingdom === 'function') openRuffleKingdom(); }, 160); });
       });
       sheet.querySelectorAll('[data-world-evo-open]').forEach((btn) => {
         btn.addEventListener('click', () => { close(); setTimeout(() => openWorldEvolutionAtlas(), 160); });
@@ -1402,6 +1595,148 @@ function wikiBreedAbilitiesMarkup() {
     <div class="card" style="padding:10px;max-height:340px;overflow:auto" data-wiki-breed-abilities>${rows}</div>`;
 }
 
+/* The wiki's native-breed index is the A–Z lookup; the atlas groups the same
+   rows under their tier and egg band instead of repeating the list. Keep every
+   name, key, tier and band here from the row itself; a second hand-kept list is
+   the drift this page exists to avoid. */
+function wikiNativeBreedIndexTierName(key) {
+  return (RARITY_SPEC[key] && RARITY_SPEC[key].name)
+    || (TYPE_EGG_RARITIES[key] && TYPE_EGG_RARITIES[key].name) || key;
+}
+
+function wikiNativeBreedIndexBand(key) {
+  return (typeof HATCH_EGG_BANDS !== 'undefined' ? HATCH_EGG_BANDS : [])
+    .find((band) => band.rarity === key) || null;
+}
+
+/* One row renderer for both the static test surface and LazyGrid. Keeping the
+   renderer separate is what lets the sheet mount only the rows in view. */
+function wikiNativeBreedIndexRowHTML(row) {
+  const key = row.key;
+  const tierKey = typeof spriteBreedTierKey === 'function' ? spriteBreedTierKey(row) : (row.eggRarity || row.rarity);
+  const band = wikiNativeBreedIndexBand(tierKey);
+  const hasArticle = typeof ELEMENTS !== 'undefined' && !!ELEMENTS[key];
+  return `<div class="wiki-habitat-row" data-wiki-breed-index="${esc(key)}">
+    <span class="wh-emoji">${row.icon || '🧬'}</span>
+    <span class="wh-copy"><b>${esc(row.name || key)}</b><span>${esc(wikiNativeBreedIndexTierName(tierKey))} · ${Number(row.stars) || 0}★${band ? ` · ${band.icon} ${esc(band.name)}` : ''}</span></span>
+    ${hasArticle ? `<button class="chip" data-wiki-type="${esc(key)}">Open</button>` : ''}
+  </div>`;
+}
+
+function wikiNativeBreedIndexMarkup() {
+  if (typeof spriteBreedIndexRows !== 'function') {
+    return '<p class="wiki-lede">The native breed tables are still loading.</p>';
+  }
+  const rows = spriteBreedIndexRows();
+  return `<p class="wiki-lede">Every <b>${rows.length} native breed</b> in one A–Z index: Puffles, Muffles and Ruffles, read from the same family tables as the atlas. The <button class="wiki-link" data-wiki-action="hatch" style="display:inline-flex;margin:0 2px;padding:2px 7px;vertical-align:baseline"><b>Rarity Atlas</b></button> shows these same rows under their tier and egg band.</p>
+    <p class="tiny muted">A breed's tier and egg band come from its live row, not from a copied label. New native rows appear here and in the atlas's tier and band sections together.</p>
+    <div class="type-tools" style="margin:10px 0">
+      <input class="type-search" type="search" data-wiki-breed-search placeholder="Search ${rows.length} native breeds…" aria-label="Search native breeds" autocomplete="off">
+    </div>
+    <p class="tiny muted" data-wiki-breed-count style="margin:0 0 7px">${rows.length} breeds</p>
+    <div class="card" style="padding:10px;max-height:560px;overflow:auto" data-wiki-breed-index-list></div>`;
+}
+
+/* The three native lineages share a Hollow but not a wiki page. This guide is
+   the missing bridge: each family's clans, homes and counts live here, with a
+   direct button to the full sheet the Collection strip already opens. */
+function wikiNativeFamiliesMarkup() {
+  const muffleClans = typeof MUFFLE_CLANS !== 'undefined' && Array.isArray(MUFFLE_CLANS) ? MUFFLE_CLANS : [];
+  const muffleRows = typeof SPRITE_MUFFLE_FAMILY !== 'undefined' && Array.isArray(SPRITE_MUFFLE_FAMILY) ? SPRITE_MUFFLE_FAMILY : [];
+  const ruffleFamilies = typeof RUFFLE_FAMILIES !== 'undefined' && Array.isArray(RUFFLE_FAMILIES) ? RUFFLE_FAMILIES : [];
+  const ruffleRows = typeof SPRITE_RUFFLE_FAMILY !== 'undefined' && Array.isArray(SPRITE_RUFFLE_FAMILY) ? SPRITE_RUFFLE_FAMILY : [];
+  const puffleRows = typeof SPRITE_PUFFLE_FAMILY !== 'undefined' && Array.isArray(SPRITE_PUFFLE_FAMILY) ? SPRITE_PUFFLE_FAMILY : [];
+  const ruffleTier = (id) => (typeof RUFFLE_TIERS !== 'undefined' ? RUFFLE_TIERS : []).find((tier) => tier.id === id) || null;
+  /* Living sprites only, matching family completion: eggs and retired sprites
+     do not count as met breeds. */
+  const owned = new Set((typeof state !== 'undefined' && state && Array.isArray(state.sprites) ? state.sprites : [])
+    .filter((sprite) => sprite && sprite.stage !== 'egg' && !sprite.retired && typeof sprite.element === 'string')
+    .map((sprite) => sprite.element));
+  const metOf = (rows) => rows.filter((row) => owned.has(row.key)).length;
+  const muffleMet = metOf(muffleRows);
+  const ruffleMet = metOf(ruffleRows);
+  const puffleMet = metOf(puffleRows);
+  const lineageRows = [
+    { key: 'puffle', icon: '🫧', label: 'Puffle', have: puffleMet, total: puffleRows.length },
+    { key: 'muffle', icon: '🌙', label: 'Muffle', have: muffleMet, total: muffleRows.length },
+    { key: 'ruffle', icon: '🐾', label: 'Ruffle', have: ruffleMet, total: ruffleRows.length },
+  ];
+  const kinship = lineageRows.filter((row) => row.have > 0).length;
+  const muffleList = muffleClans.map((clan) => {
+    const rows = muffleRows.filter((row) => row.clan === clan.id);
+    const count = rows.length;
+    const have = metOf(rows);
+    return `<div class="wiki-habitat-row" data-wiki-clan="${esc(clan.id)}">
+      <span class="wh-emoji">${clan.icon || '🌙'}</span>
+      <span class="wh-copy"><b>${esc(clan.name)}</b><span>${esc(clan.world)} · ${have}/${count} met</span><span class="tiny muted">${esc(clan.culture)}</span></span>
+      <span class="chip">${esc(clan.ability || '')}</span>
+    </div>`;
+  }).join('');
+  const ruffleList = ruffleFamilies.map((family) => {
+    const tier = ruffleTier(family.tier);
+    const rows = ruffleRows.filter((row) => row.clan === family.id);
+    const count = rows.length;
+    const have = metOf(rows);
+    return `<div class="wiki-habitat-row" data-wiki-ruffle-family="${esc(family.id)}">
+      <span class="wh-emoji">${family.icon || '🐾'}</span>
+      <span class="wh-copy"><b>${esc(family.name)}</b><span>${tier ? `${tier.icon} ${esc(tier.name)}` : 'Ruffle family'} · ${esc(family.home)} · ${have}/${count} met</span><span class="tiny muted">Likes ${esc(family.likes)} · ${esc((family.traits || []).map((trait) => trait[0]).join(' · '))}</span></span>
+    </div>`;
+  }).join('');
+  return `<p class="wiki-lede">Three lineages share the Hollow. <b>Puffles</b> are the round elemental natives; <b>Sprite Muffles</b> are the clan-keepers of nine hearths, including Lanternmere; <b>Sprite Ruffles</b> are the kingdom-builders ranked from six common families to three Primordials. The same rows feed the codex, Collection strip and atlas.</p>
+    <p class="tiny muted" data-wiki-family-progress>Met ${muffleMet}/${muffleRows.length} Muffle breeds and ${ruffleMet}/${ruffleRows.length} Ruffle breeds. Living sprites count; eggs and retired sprites do not.</p>
+    <div class="card" style="padding:12px;margin:10px 0">
+      <div class="between"><b>🌙 Sprite Muffles</b><span class="chip">${muffleMet}/${muffleRows.length} met · ${muffleClans.length} clans</span></div>
+      <p class="tiny muted" style="margin:6px 0 8px">Each clan keeps one palette, one home, one culture and one three-rung ability ladder. Lanternmere is the clan the three lineages share.</p>
+      <button class="btn btn-soft btn-block" data-wiki-action="muffles">Open the Muffle clan sheet</button>
+    </div>
+    <div class="card" style="padding:10px;margin:10px 0">${muffleList}</div>
+    <div class="card" style="padding:12px;margin:14px 0 10px">
+      <div class="between"><b>🐾 Sprite Ruffles</b><span class="chip">${ruffleMet}/${ruffleRows.length} met · ${ruffleFamilies.length} families</span></div>
+      <p class="tiny muted" style="margin:6px 0 8px">Every family carries its own palette, home, four traits, a three-rung skill ladder, a favourite dish, a disliked dish and a favourite game.</p>
+      <button class="btn btn-soft btn-block" data-wiki-action="ruffles">Open the Ruffle kingdom</button>
+    </div>
+    <div class="card" style="padding:10px;margin:10px 0">${ruffleList}</div>
+    <div class="card" style="padding:12px;margin:14px 0 0;border-color:rgba(245,167,66,.45)" data-wiki-lanternmere>
+      <div class="between"><b>🏮 Lanternmere kinship</b><span class="chip">${kinship}/3 lineages met</span></div>
+      <p class="tiny muted" style="margin:6px 0 8px;line-height:1.6">Lanternmere is the one kingdom the three native lineages share. The kinship goal is simple: keep at least one living sprite from each lineage at the same time. Eggs and retired sprites do not count.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${lineageRows.map((row) => `<span class="chip" style="color:${row.have > 0 ? 'var(--good)' : 'var(--muted)'}">${row.have > 0 ? '✓' : '—'} ${row.icon} ${row.label} · ${row.have}/${row.total}</span>`).join('')}</div>
+    </div>
+    <div class="card" style="padding:12px;margin:12px 0 0">
+      <b>🧬 Breeding the native lineages</b>
+      <p class="tiny muted" style="margin:6px 0 8px;line-height:1.6">Muffles and Ruffles merge with any species and pass on palette, traits and personality, but no named hybrid pair is registered for the new families yet. Their species articles still show the generic merge notes, and the Breeder Codex lists every named pair the Hollow currently recognises.</p>
+      <button class="btn btn-soft btn-block" data-wiki-action="breeder">Open the Breeder Codex</button>
+    </div>`;
+}
+
+/* The standalone wiki's hub, rebuilt inside the game. Every card opens the
+   in-game page that already owns that content: the atlas is the Hatch Codex,
+   the native index and puffle encyclopedia are wiki guides, and the complete
+   indexes are the Collection screen. No card sends the keeper to a .html page. */
+function wikiPageLibraryMarkup() {
+  const breeds = typeof spriteBreedIndexRows === 'function' ? spriteBreedIndexRows().length : 0;
+  const guides = typeof WIKI_GUIDES !== 'undefined' ? WIKI_GUIDES.length : 0;
+  const cards = [
+    { key: 'atlas', icon: '📊', title: 'Rarity Atlas', blurb: 'Every tier, egg band, mutation and growth stage.' },
+    { key: 'native', icon: '📚', title: 'Native breed index', blurb: `${breeds} Puffles, Muffles and Ruffles, A–Z.` },
+    { key: 'families', icon: '🌙', title: 'Native families', blurb: 'Muffle clans, Ruffle kingdoms and the Lanternmere hearth.' },
+    { key: 'guides', icon: '📖', title: 'Wiki guides', blurb: `${guides} pages for every Hollow system.` },
+    { key: 'eggs', icon: '🥚', title: 'Egg odds & pity', blurb: 'Band chances, guarantees and shelf prices.' },
+    { key: 'puffles', icon: '🐾', title: 'Puffle families', blurb: 'Every elemental line and animal family.' },
+    { key: 'complete', icon: '🔎', title: 'Complete indexes', blurb: 'The full Collection and breeding roster.' },
+  ];
+  return `<div class="wiki-library" data-wiki-library aria-label="Wiki pages">${cards.map((card) => `<button class="wiki-library-card" type="button" data-wiki-page="${card.key}">
+      <span class="wlc-icon" aria-hidden="true">${card.icon}</span>
+      <span class="wlc-copy"><b>${esc(card.title)}</b><span>${esc(card.blurb)}</span></span>
+      <span class="wlc-arrow" aria-hidden="true">›</span>
+    </button>`).join('')}</div>`;
+}
+
+function wikiGuideIndexMarkup() {
+  const guides = typeof WIKI_GUIDES !== 'undefined' ? WIKI_GUIDES : [];
+  return `<p class="wiki-lede">Every guide the Wiki carries, opened here instead of on a separate page. Pick one to read it in the game.</p>
+    <div class="wiki-guide-grid">${guides.map((guide) => `<button class="wiki-link" type="button" data-wiki-guide="${esc(guide.id)}"><b>${guide.icon || '📖'} ${esc(guide.title)}</b><span>${esc(guide.summary)}</span></button>`).join('')}</div>`;
+}
+
 function wikiScreen(root) {
   let query = '';
   const all = ELEMENT_KEYS.slice().sort((a, b) => ELEMENTS[a].name.localeCompare(ELEMENTS[b].name));
@@ -1415,6 +1750,8 @@ function wikiScreen(root) {
       <div><div class="eyebrow">Spritepedia</div><h1>The Sprite Wiki</h1><p>Species files, habitats, and the rules of the Hollow.</p></div>
       <button class="icon-btn" data-wiki-back aria-label="Back to type encyclopedia" title="Back to type encyclopedia">${icon('arrow')}</button>
     </div>
+    <div class="section-title" style="margin-top:10px"><h2>Wiki pages</h2><span>all in the game</span></div>
+    ${wikiPageLibraryMarkup()}
     <div class="wiki-feature" data-wiki-feature>
       <div class="wf-copy">
         <div class="wiki-tag">New Hollow exotic</div>
@@ -1451,6 +1788,8 @@ function wikiScreen(root) {
       <button class="chip" data-wiki-guide="rarityframes">💠 Rarity frames</button>
       <button class="chip" data-wiki-guide="rarityladder">🪜 125-rung ladder</button>
       <button class="chip" data-wiki-guide="animalpuffles">🐾 Animal Puffles</button>
+      <button class="chip" data-wiki-guide="breedindex">📚 Native breeds</button>
+      <button class="chip" data-wiki-guide="nativefamilies">🌙 Native families</button>
       <button class="chip" data-wiki-guide="mythpuffles">🌟 Mythical Puffles</button>
       <button class="chip" data-wiki-guide="fashion">👗 Matching fashion</button>
       <button class="chip" data-wiki-guide="multiversewave">🌀 Multiverse</button>
@@ -1477,7 +1816,7 @@ function wikiScreen(root) {
     <div class="card" style="padding:12px;margin-top:14px;font-size:11px;line-height:1.6;color:var(--muted)">
       <b style="color:var(--text)">About the wiki</b><br>
       Species files are generated from the same live data as the field guide and type eggs. Habitat bonuses, gene powers, and hybrids here are the values used by the game.<br>
-      Want the whole ladder in one place? <a href="atlas.html">Open the rarity atlas →</a>
+      Want the whole ladder in one place? <button class="wiki-link" data-wiki-action="hatch" style="display:inline-flex;margin:0 4px;padding:2px 7px;vertical-align:baseline"><b>Open the rarity atlas →</b></button>
     </div>
     ${wikiDataHealthMarkup()}`;
 
@@ -1520,6 +1859,7 @@ function wikiScreen(root) {
     });
   };
 
+  root.querySelectorAll('[data-wiki-page]').forEach((btn) => btn.addEventListener('click', () => openWikiPage(btn.dataset.wikiPage)));
   root.querySelector('[data-wiki-back]').addEventListener('click', () => App.go('codex'));
   root.querySelector('[data-open-roster]').addEventListener('click', () => {
     App.rosterReturn = 'wiki';
@@ -1529,6 +1869,7 @@ function wikiScreen(root) {
     if (btn.dataset.wikiAction === 'breeder') openBreedingCodex();
     else if (btn.dataset.wikiAction === 'vault') openSecretVault();
     else if (btn.dataset.wikiAction === 'bonds') openBondCodex();
+    else if (btn.dataset.wikiAction === 'hatch') openHatchCodex();
     else if (btn.dataset.wikiAction === 'worldevolution') openWorldEvolutionAtlas();
   }));
   bind(root.querySelector('[data-wiki-feature]'));

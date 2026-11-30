@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Long game test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Long game test</h1>
+  <p>Checks derived legacy levels, milestone claims, endless contract baselines, source-filtered drops, save cleaning and the three-plot farm.</p>
+  <pre id="out">running…</pre>
+  <script src="src/data-rarity-colors.js"></script>
+  <script src="src/data.js"></script>
+  <script src="src/data-long-game.js?v=1"></script>
+  <script src="tests/long-game.test.js"></script>
+  <script>
+    runLongGameTest().then(function (result) {
+      var lines = result.checks.map(function (check) {
+        return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+      });
+      var out = document.getElementById('out');
+      out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+      out.className = result.pass ? 'pass' : 'fail';
+      document.title = result.pass ? 'PASS long game' : 'FAIL long game';
+      document.documentElement.setAttribute('data-result', JSON.stringify(result));
+      document.documentElement.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+      fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(function () {});
+    });
+  </script>
+</body>
+</html>

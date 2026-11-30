@@ -265,6 +265,9 @@ function nestScreen(root) {
   let typeShelf = null;
   let familyShelf = null;
   let familyQuery = '';
+  let tierShopQuery = '';
+  let tierShopMode = 'all';
+  let tierShopShelf = null;
   let typeScrollFrame = 0;
   let typeScrollBound = false;
   let typeGridWidth = 0;
@@ -293,8 +296,17 @@ function nestScreen(root) {
       <div class="nest-activity-head"><b>Nest activities</b><span data-nest-activity-count></span></div>
       <div class="nest-activities" data-nest-activities></div>
     </div>
-    <div class="section-title" style="margin-top:14px"><h2>Tier eggs</h2><span>all ${RARITY_TIER_ORDER.length} tiers</span></div>
-    <p class="tiny muted" style="margin:0 2px 8px">Every rank of the ladder, Common → Eternal. A tier egg hatches a random type raised to exactly that rank.</p>
+    <div class="section-title" style="margin-top:14px"><h2>Tier eggs</h2><span data-tier-shop-count>all ${RARITY_TIER_ORDER.length} tiers</span></div>
+    <p class="tiny muted" style="margin:0 2px 8px">Every rank of the ladder, Common → Eternal. A tier egg hatches a random type raised to exactly that rank. Each band also sells a roster of named shells; the egg you buy wears the next shell you are missing.</p>
+    <div class="tier-tools">
+      <input class="type-search" type="search" data-tier-search placeholder="Search ranks, prices or shells…" aria-label="Search tier eggs and shells" autocomplete="off">
+      <button class="chip" type="button" data-tier-shells>🎨 Shell rosters</button>
+    </div>
+    <div class="tier-mode-row" role="group" aria-label="Filter tier eggs">
+      <button class="chip on" type="button" data-tier-mode="all" aria-pressed="true">All bands</button>
+      <button class="chip" type="button" data-tier-mode="affordable" aria-pressed="false">Affordable</button>
+      <button class="chip" type="button" data-tier-mode="shells" aria-pressed="false">Shells left</button>
+    </div>
     <div id="nest-tier-shop" class="tier-egg-grid"></div>
     <div id="nest-tier-pins" class="tier-pin-panel" data-tier-pins></div>
     <div id="nest-eggs" style="margin-top:14px"></div>
@@ -472,6 +484,45 @@ function nestScreen(root) {
   }
 
   const typeSearch = root.querySelector('[data-type-search]');
+  const tierSearch = root.querySelector('[data-tier-search]');
+  if (tierSearch) {
+    tierSearch.value = tierShopQuery;
+    tierSearch.addEventListener('input', () => {
+      tierShopQuery = tierSearch.value;
+      paintTierShop();
+    });
+  }
+  /* The shelf repaints after every purchase, and 125 cards is too much DOM to
+     rebuild on each one. The LazyGrid owns the cards and delegated clicks keep
+     the per-card wiring out of every paint. */
+  root.querySelectorAll('[data-tier-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tierShopMode = btn.dataset.tierMode || 'all';
+      root.querySelectorAll('[data-tier-mode]').forEach((other) => {
+        const on = other === btn;
+        other.classList.toggle('on', on);
+        other.setAttribute('aria-pressed', String(on));
+      });
+      paintTierShop();
+      Sfx.click();
+    });
+  });
+  root.querySelector('#nest-tier-shop')?.addEventListener('click', async (event) => {
+    const btn = event.target instanceof Element ? event.target.closest('[data-buy-tier]') : null;
+    if (!btn || btn.disabled) return;
+    const key = btn.dataset.buyTier;
+    const name = TYPE_EGG_RARITIES[key].name;
+    await buyEggAndOpen(
+      `${name} tier egg`,
+      TIER_EGG_META[key].price,
+      () => Actions.buyTierEgg(key),
+      `A ${name} tier egg joined the Nest!`,
+    );
+  });
+  root.querySelector('[data-tier-shells]')?.addEventListener('click', () => {
+    Sfx.click();
+    openTierShellRosters();
+  });
   root.querySelector('[data-open-vault]').addEventListener('click', () => openSecretVault());
   root.querySelector('[data-open-summon]').addEventListener('click', () => App.go('summon'));
   /* Each activity is one tidy tile instead of a wrapping row of buttons, and
@@ -695,36 +746,35 @@ function nestScreen(root) {
     mergeEl.querySelector('[data-fuse]').addEventListener('click', fuse);
 
     const shop = root.querySelector('#nest-shop');
+    const monthlyTheme = currentMonthlyEggTheme();
     shop.innerHTML = `<p class="tiny muted nest-shiny-note">✨ Any egg can arrive as a <b>Shiny Egg</b>. Every species and puffle can be inside; a shiny shell is guaranteed to hatch shiny.</p>` + EGG_KEYS.map((key, i) => {
-      const t = EGG_TIERS[key];
-      /* The shell names its pool, so a second egg on the same rung draws from
-         the same shelf as the first instead of falling through to the wild one. */
-      const poolKey = t.pool || key;
-      const pool = poolKey === 'mythic' ? MYTHIC_EGG_POOL
-        : poolKey === 'puffle' ? puffleEggPool()
-          : poolKey === 'monthly' ? monthlyEggPool()
-            : null;
-      const theme = poolKey === 'monthly' ? currentMonthlyEggTheme() : null;
-      const special = !!pool;
-      const sample = poolKey === 'mythic'
+      const draw = eggDrawFor(key);
+      const t = draw.tier;
+      const shelf = draw.shelf;
+      const pool = draw.table;
+      const theme = shelf === 'monthly' ? monthlyTheme : null;
+      const special = pool !== null;
+      const sample = shelf === 'mythic'
         ? { id: `shop-${key}`, element: 'motherearth', stage: 'egg', palette: 'prism', pattern: 'spots' }
-        : poolKey === 'puffle'
-          ? { id: `shop-${key}`, element: pool[i % pool.length] || 'bloom', stage: 'egg', palette: 'native', pattern: 'spots' }
-          : poolKey === 'monthly'
-            ? { id: `shop-${key}`, element: pool[i % pool.length] || 'radiant', stage: 'egg', palette: 'prism', pattern: 'spots' }
-            : { id: `shop-${key}`, element: t.pool && t.pool !== 'wild' ? t.pool : ['tide', 'bloom', 'dusk'][i % 3], stage: 'egg', palette: i === 2 ? 'prism' : 'native', pattern: 'spots' };
+        : draw.element
+          ? { id: `shop-${key}`, element: draw.element, stage: 'egg', palette: i === 2 ? 'prism' : 'native', pattern: 'spots' }
+          : pool
+            ? { id: `shop-${key}`, element: pool[i % pool.length], stage: 'egg', palette: shelf === 'puffle' ? 'native' : 'prism', pattern: 'spots' }
+            : { id: `shop-${key}`, element: ['tide', 'bloom', 'dusk'][i % 3], stage: 'egg', palette: i === 2 ? 'prism' : 'native', pattern: 'spots' };
       const poolNames = pool ? pool.slice(0, 3).map((k) => ELEMENTS[k]?.name || k).join(' · ') : '';
       const poolRest = pool ? Math.max(0, pool.length - 3) : 0;
-      const badge = poolKey === 'mythic'
+      const badge = shelf === 'mythic'
         ? '✦ MYTHIC POOL'
-        : poolKey === 'puffle'
+        : shelf === 'puffle'
           ? '🐾 PUFFLE POOL'
-          : poolKey === 'monthly'
+          : shelf === 'pufflenom'
+            ? '🧸 PUFFLENOM POOL'
+            : shelf === 'monthly'
             ? `${theme.icon} ${theme.name.toUpperCase()}`
             : '';
       return `<div class="rowcard${special ? ' mythic-row' : ''}">
         <span class="rc-art">${eggSVG(sample, { progress: 20 })}</span>
-        <span style="flex:1;min-width:0"><b style="font-size:12.5px">${t.name}${badge ? ` <span class="mythic-badge">${badge}</span>` : ''}</b><br><span class="tiny muted">${t.desc}</span>${special ? `<span class="mythic-pool">${poolKey === 'monthly' ? `${theme.icon} ${theme.name} · ` : ''}${poolNames}${poolRest ? ` + ${poolRest} more` : ''}</span>` : ''}</span>
+        <span style="flex:1;min-width:0"><b style="font-size:12.5px">${t.name}${badge ? ` <span class="mythic-badge">${badge}</span>` : ''}</b><br><span class="tiny muted">${t.desc}</span>${special ? `<span class="mythic-pool">${shelf === 'monthly' ? `${theme.icon} ${theme.name} · ` : ''}${poolNames}${poolRest ? ` + ${poolRest} more` : ''}</span>` : ''}</span>
         <button class="btn btn-sm btn-gold" data-buy="${key}" ${state.coins < t.price ? 'disabled style="opacity:.5"' : ''}>${t.price} 🪙</button>
       </div>`;
     }).join('');
@@ -732,7 +782,7 @@ function nestScreen(root) {
       btn.addEventListener('click', async () => {
         const key = btn.dataset.buy;
         const shell = EGG_TIERS[key];
-        const shellPool = shell.pool || key;
+        const shellPool = shell.pool;
         await buyEggAndOpen(
           shell.name,
           shell.price,
@@ -741,6 +791,8 @@ function nestScreen(root) {
             ? `A ${shell.name} joined the Nest — a legend is inside.`
             : shellPool === 'puffle'
               ? `A ${shell.name} joined the Nest — a puffle is inside.`
+              : shellPool === 'pufflenom'
+                ? `A ${shell.name} joined the Nest — a Pufflenom is inside.`
               : shellPool === 'monthly'
                 ? `A ${currentMonthlyEggTheme().name} ${shell.name} joined the Nest!`
                 : 'A new egg joined the Nest!',
@@ -867,12 +919,14 @@ function nestScreen(root) {
 
   /* Each card needs a shell, not an empty span — the ladder read as a plain
      text list of ranks before, which is why the higher tiers looked missing. */
-  function tierEggArt(key, tier) {
+  function tierEggArt(key, tier, shell) {
     const stops = Array.isArray(tier.stops) && tier.stops.length ? tier.stops : ['#ffffff', tier.color, '#1a1030'];
     const stopMarkup = stops.map((color, i) => `<stop offset="${(i / Math.max(1, stops.length - 1)).toFixed(2)}" stop-color="${color}"/>`).join('');
+    const mark = typeof tierEggShellMark === 'function' ? tierEggShellMark(key, shell) : '';
     return `<svg viewBox="0 0 24 30" aria-hidden="true">
       <defs><linearGradient id="tegg-${key}" x1="0" y1="0" x2="1" y2="1">${stopMarkup}</linearGradient></defs>
       <path d="M12 1.6c4.9 0 8.8 6.6 8.8 13.3 0 8-3.9 13.5-8.8 13.5S3.2 22.9 3.2 14.9C3.2 8.2 7.1 1.6 12 1.6z" fill="url(#tegg-${key})" stroke="${tier.color}" stroke-width="1.2"/>
+      ${mark ? `<text x="12" y="18" text-anchor="middle" font-size="8" font-weight="800" fill="#fff" opacity=".82">${mark}</text>` : ''}
     </svg>`;
   }
 
@@ -880,7 +934,23 @@ function nestScreen(root) {
     const box = root.querySelector('#nest-tier-shop');
     if (!box) return;
     const owned = new Set(state.sprites.map((sprite) => sprite.element).filter(Boolean));
-    box.innerHTML = RARITY_TIER_ORDER.map((key) => {
+    const query = tierShopQuery.trim().toLowerCase();
+    const keys = RARITY_TIER_ORDER.filter((key) => {
+      const tier = TYPE_EGG_RARITIES[key] || {};
+      const shells = typeof tierEggShells === 'function' ? tierEggShells(key) : [];
+      if (query && !`${tier.name || key} ${key} ${TIER_EGG_META[key] ? TIER_EGG_META[key].price : ''} ${shells.join(' ')}`
+        .toLowerCase().includes(query)) return false;
+      if (tierShopMode === 'all') return true;
+      const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
+      if (!pool.length) return false;
+      if (tierShopMode === 'affordable') return state.coins >= (TIER_EGG_META[key] ? TIER_EGG_META[key].price : 0);
+      if (tierShopMode === 'shells') {
+        const stats = typeof tierEggShellStats === 'function' ? tierEggShellStats(key) : null;
+        return !!stats && stats.ownedCount < stats.total;
+      }
+      return true;
+    });
+    const cardHTML = (key) => {
       const meta = TIER_EGG_META[key];
       const tier = TYPE_EGG_RARITIES[key];
       const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
@@ -895,11 +965,12 @@ function nestScreen(root) {
          card only has to say so; buying it refuses without charging. */
       const disabled = soldOut || state.coins < meta.price ? ' disabled' : '';
       const windowLabel = rotating ? 'Featured · ' : '';
+      const shellStats = typeof tierEggShellStats === 'function' ? tierEggShellStats(key) : null;
       const label = soldOut ? 'No species yet'
         : `${windowLabel}${meta.price.toLocaleString()} 🪙 · ${left ? `${left} of ${windowPool.length} ${rotating ? 'featured today' : 'still unowned'}` : `${rotating ? 'window complete' : 'band complete'} · dupes only`}${pinnedLabel}`;
       const hint = soldOut
         ? `No species owns ${tier.name} rank yet`
-        : `${typeof tierEggShells === 'function' && tierEggShells(key).length > 1 ? tierEggShells(key).join(' · ') : (tier.eggName || `${tier.name} egg`)} — ${meta.desc} · any of ${pool.length} ${tier.name} species`;
+        : `${shellStats && shellStats.total > 1 ? shellStats.shells.join(' · ') : (tier.eggName || `${tier.name} egg`)} — next shell: ${shellStats ? shellStats.next : (tier.eggName || `${tier.name} egg`)} — ${meta.desc} · any of ${pool.length} ${tier.name} species`;
       /* The four pity bands carry a countdown, and it is the saved streak: the
          card prints what the next band egg would guarantee, so the number on
          the shelf and the egg a purchase opens are the same counter. */
@@ -909,22 +980,23 @@ function nestScreen(root) {
         ? `<span class="tegg-pity${pity.ready ? ' is-ready' : ''}">🎯 ${pity.ready ? 'guaranteed next egg' : `guaranteed in ${pity.remaining}`}</span>`
         : '';
       return `<button class="tier-egg-card${tier.animated ? ' animated-rarity' : ''}" data-buy-tier="${key}" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color};--tier-glow:${tier.frameGlow || tier.color};--sh-rim-a:${tier.color};--sh-rim-b:var(--gold);--sh-rim-c:var(--sh-frame-b, var(--accent-2))" ${disabled} title="${hint}">
-        <span class="tegg-art">${tierEggArt(key, tier)}</span>
-        <span class="tegg-copy"><b>${tier.name}</b><span>${label}</span>${typeof tierEggShells === 'function' && tierEggShells(key).length > 1 ? `<span>🎨 ${tierEggShells(key).length} shells</span>` : ''}${pityLine}</span>
+        <span class="tegg-art">${tierEggArt(key, tier, shellStats ? shellStats.next : '')}</span>
+        <span class="tegg-copy"><b>${tier.name}</b><span>${label}</span>${shellStats && shellStats.total > 1 ? `<span>🎨 ${shellStats.ownedCount}/${shellStats.total} shells · next ${esc(shellStats.next)}</span>` : ''}${pityLine}</span>
       </button>`;
-    }).join('');
-    box.querySelectorAll('[data-buy-tier]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const key = btn.dataset.buyTier;
-        const name = TYPE_EGG_RARITIES[key].name;
-        await buyEggAndOpen(
-          `${name} tier egg`,
-          TIER_EGG_META[key].price,
-          () => Actions.buyTierEgg(key),
-          `A ${name} tier egg joined the Nest!`,
-        );
-      });
-    });
+    };
+    if (!tierShopShelf) tierShopShelf = new LazyGrid(box, { batchSize: 24, rootMargin: '600px 0px' });
+    if (keys.length) {
+      tierShopShelf.reset(keys, cardHTML);
+    } else {
+      tierShopShelf.clear();
+      box.innerHTML = `<p class="tiny muted" style="margin:10px 2px">No tier egg or shell matches this search and filter.</p>`;
+    }
+    const count = root.querySelector('[data-tier-shop-count]');
+    if (count) {
+      count.textContent = query || tierShopMode !== 'all'
+        ? `${keys.length} of ${RARITY_TIER_ORDER.length} bands`
+        : `all ${RARITY_TIER_ORDER.length} tiers`;
+    }
     paintTierPins();
   }
 
@@ -985,6 +1057,118 @@ function nestScreen(root) {
         toast(`${TYPE_EGG_RARITIES[tierKey].name} window follows its rotation again.`, '📌');
       });
     });
+  }
+
+  /* The shelf card only has room for a count, so the full rosters live in a
+     sheet: every band, every named shell, what is owned, and the shell the
+     next default purchase will wear. Tapping a shell buys that shell at the
+     band's normal price, because the shell is a label and never a second
+     pool. */
+  function tierShellRowHTML(key, onlyMissing = false) {
+    const tier = TYPE_EGG_RARITIES[key] || { name: key };
+    const meta = TIER_EGG_META[key] || { price: 0 };
+    const stats = typeof tierEggShellStats === 'function'
+      ? tierEggShellStats(key)
+      : { shells: typeof tierEggShells === 'function' ? tierEggShells(key) : [], owned: [], ownedCount: 0, total: 0, next: '' };
+    const pool = typeof tierEggBandPool === 'function' ? tierEggBandPool(key) : [];
+    const soldOut = pool.length === 0;
+    const entries = stats.shells.map((shell, index) => ({ shell, owned: !!stats.owned[index] }));
+    const visible = onlyMissing ? entries.filter((entry) => !entry.owned) : entries;
+    const chips = visible.map(({ shell, owned }) => {
+      const mark = typeof tierEggShellMark === 'function' ? tierEggShellMark(key, shell) : '✦';
+      const buyLabel = owned ? `Owned · buy another ${shell}` : `Buy ${shell} for ${Number(meta.price).toLocaleString()} coins`;
+      return `<button class="chip tier-shell-chip${owned ? ' is-owned' : ''}" type="button" data-buy-shell="${esc(key)}" data-shell="${esc(shell)}" ${soldOut ? 'disabled' : ''} title="${esc(buyLabel)}" aria-label="${esc(buyLabel)}"><span aria-hidden="true">${mark}</span> ${esc(shell)}${owned ? ' ✓' : ''}</button>`;
+    }).join('');
+    const progress = onlyMissing
+      ? `${stats.ownedCount}/${stats.total} shells · ${visible.length} missing`
+      : `${stats.ownedCount}/${stats.total} shells · next ${stats.next}`;
+    return `<div class="tier-shell-row" data-shell-band="${esc(key)}">
+      <div class="tier-shell-head"><b>${esc(tier.name)}</b><span class="tiny muted">${Number(meta.price).toLocaleString()} 🪙 · ${esc(progress)}</span></div>
+      <div class="tier-shell-chips">${chips || `<span class="tiny muted">${onlyMissing ? 'All shells owned for this band.' : 'No shells authored for this band yet.'}</span>`}</div>
+    </div>`;
+  }
+
+  function openTierShellRosters() {
+    const bands = RARITY_TIER_ORDER;
+    const totalShells = bands.reduce((sum, key) => sum + (typeof tierEggShells === 'function' ? tierEggShells(key).length : 0), 0);
+    let grid = null;
+    let missingOnly = false;
+    const rowsFor = (query) => {
+      const needle = String(query || '').trim().toLowerCase();
+      return bands.filter((key) => {
+        if (missingOnly && typeof tierEggShellStats === 'function') {
+          const stats = tierEggShellStats(key);
+          if (stats.ownedCount >= stats.total) return false;
+        }
+        if (!needle) return true;
+        const tier = TYPE_EGG_RARITIES[key] || {};
+        const shells = typeof tierEggShells === 'function' ? tierEggShells(key) : [];
+        return `${tier.name || key} ${key} ${shells.join(' ')}`.toLowerCase().includes(needle);
+      });
+    };
+    const { close } = openSheet({
+      title: '🎨 Tier egg shells',
+      sub: `${bands.length} bands · ${totalShells} named shells. A shell is the label on the egg you keep, not a second roll: every shell in a band hatches from the same pool at the same price. The next default purchase wears the first shell you are missing.`,
+      body: `<div class="tier-tools">
+        <input class="type-search" type="search" data-tier-shell-search placeholder="Search ${totalShells} shells across ${bands.length} bands…" aria-label="Search tier egg shells" autocomplete="off">
+        <button class="chip" type="button" data-tier-shell-missing aria-pressed="false">Missing only</button>
+        </div>
+        <div class="tiny muted" style="margin:8px 2px" data-tier-shell-count></div>
+        <div class="tier-shell-list" data-tier-shell-list></div>
+        <p class="tiny muted" style="margin:10px 2px" data-tier-shell-empty hidden>No shell or band matches that search.</p>`,
+      onMount: (sheet) => {
+        const list = sheet.querySelector('[data-tier-shell-list]');
+        const search = sheet.querySelector('[data-tier-shell-search]');
+        const count = sheet.querySelector('[data-tier-shell-count]');
+        const empty = sheet.querySelector('[data-tier-shell-empty]');
+        const missing = sheet.querySelector('[data-tier-shell-missing]');
+        if (!list) return;
+        grid = new LazyGrid(list, { batchSize: 18, rootMargin: '600px 0px' });
+        const paint = () => {
+          const rows = rowsFor(search ? search.value : '');
+          grid.reset(rows, (key) => tierShellRowHTML(key, missingOnly));
+          if (count) {
+            const owned = bands.reduce((sum, key) => sum + (typeof tierEggShellStats === 'function' ? tierEggShellStats(key).ownedCount : 0), 0);
+            count.textContent = `${rows.length} of ${bands.length} bands · ${owned}/${totalShells} shells owned${missingOnly ? ' · missing only' : ''}`;
+          }
+          if (empty) {
+            empty.textContent = missingOnly
+              ? 'Every shell in this search is already owned.'
+              : 'No shell or band matches that search.';
+            empty.hidden = rows.length > 0;
+          }
+        };
+        if (search) search.addEventListener('input', paint);
+        missing?.addEventListener('click', () => {
+          missingOnly = !missingOnly;
+          missing.classList.toggle('on', missingOnly);
+          missing.setAttribute('aria-pressed', String(missingOnly));
+          paint();
+          Sfx.click();
+        });
+        list.addEventListener('click', async (event) => {
+          const button = event.target instanceof Element ? event.target.closest('[data-buy-shell]') : null;
+          if (!button || button.disabled) return;
+          const key = button.dataset.buyShell;
+          const shell = button.dataset.shell;
+          const meta = TIER_EGG_META[key];
+          const tier = TYPE_EGG_RARITIES[key];
+          if (!meta || !tier) return;
+          Sfx.click();
+          const res = await buyEggAndOpen(
+            `${tier.name} · ${shell}`,
+            meta.price,
+            () => Actions.buyTierEgg(key, shell),
+            `A ${shell} joined the Nest!`,
+          );
+          if (res) paint();
+        });
+        paint();
+      },
+      onClose: () => { if (grid) grid.clear(); },
+      key: 'tier-shell-rosters',
+    });
+    return { close };
   }
 
   function openBandPinSheet(tierKey) {
@@ -1223,9 +1407,10 @@ function nestScreen(root) {
     typeShop.style.setProperty('--type-egg-gap', `${columnGap}px`);
     typeShop.style.setProperty('--type-egg-columns', String(columns));
     const sample = typeShop.querySelector('.type-egg');
-    const cardWidth = sample
-      ? parseFloat(getComputedStyle(sample).width) || sample.offsetWidth
-      : Math.max(0, (available - (columns - 1) * columnGap) / columns);
+    /* The flex basis is the authoritative width. Reading the old sample can
+       capture the width from before a scrollbar appeared or disappeared, which
+       leaves the spacer a few pixels wider or narrower than the new row. */
+    const cardWidth = Math.max(0, (available - (columns - 1) * columnGap) / columns);
     const cardHeight = sample ? sample.offsetHeight : TYPE_EGG_GRID_ROW;
     return {
       rowGap,
@@ -1778,7 +1963,11 @@ function nestScreen(root) {
   typeShelf = new HorizontalVirtualList(root.querySelector('#nest-type-shop'), {
     key: (key) => String(key),
     renderItem: (key, index) => typeEggCardHTML(key, typeWindowApexRank, typeWindowPinned, index),
-    renderSpacer: (rows, height, width) => `<div class="type-egg-grid-spacer" aria-hidden="true" data-grid-rows="${rows}" style="width:${width}px;flex-basis:${width}px;height:${height}px"></div>`,
+    /* The spacer is a full-width flex row, so let CSS resolve 100% against the
+       grid's current content box. A measured pixel width goes stale the moment
+       a page scrollbar appears or disappears, and then it forces that old
+       width onto every row. */
+    renderSpacer: (rows, height) => `<div class="type-egg-grid-spacer" aria-hidden="true" data-grid-rows="${rows}" style="height:${height}px"></div>`,
     measure: (typeShop) => typeGridMetrics(typeShop),
     rowTop: (typeShop) => typeGridTop(typeShop),
     scroller: root,

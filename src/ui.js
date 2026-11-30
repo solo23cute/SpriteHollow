@@ -1,5 +1,42 @@
 /* Shared UI: icons, sheets, modals, toasts, particles. */
 
+/* One measured viewport for every full-screen surface. CSS dvh tracks a
+   collapsing browser toolbar, but an open keyboard or a visual viewport that
+   pans without resizing the layout viewport needs the height the player can
+   actually see. The shell, portals, sheets and overlays all read --vp-h. */
+function syncViewportHeight() {
+  if (typeof window === 'undefined' || !document.documentElement) return;
+  const view = window.visualViewport;
+  const height = Math.round(view ? view.height : window.innerHeight);
+  if (height > 0) document.documentElement.style.setProperty('--vp-h', height + 'px');
+  /* A keyboard can pan the visual viewport without resizing the layout one;
+     fixed portals must follow that offset or they centre under the keyboard. */
+  const top = Math.round(view ? view.offsetTop : 0);
+  document.documentElement.style.setProperty('--vp-top', top + 'px');
+}
+
+/* The care dock sits above the bottom nav on the Hollow, and a level-up toast
+   used to land on top of it. Measure it so the toast anchors above whatever
+   dock the current screen shows, not at a fixed guess. */
+function syncDockHeight() {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  const dock = document.querySelector('.care-dock');
+  const height = dock ? Math.ceil(dock.getBoundingClientRect().height) : 0;
+  document.documentElement.style.setProperty('--dock-h', height + 'px');
+}
+
+if (typeof window !== 'undefined') {
+  syncViewportHeight();
+  syncDockHeight();
+  window.addEventListener('resize', () => { syncViewportHeight(); syncDockHeight(); }, { passive: true });
+  window.addEventListener('orientationchange', syncViewportHeight, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewportHeight, { passive: true });
+    window.visualViewport.addEventListener('scroll', syncViewportHeight, { passive: true });
+  }
+  document.addEventListener('DOMContentLoaded', () => { syncViewportHeight(); syncDockHeight(); }, { once: true });
+}
+
 const ICONS = {
   hollow: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h5v-5h3v5h5v-9.5"/>',
   sprites: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
@@ -31,6 +68,7 @@ const ICONS = {
   copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" stroke-linecap="round"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.3" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.3" fill="currentColor" stroke="none"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/>',
+  pause: '<rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor" stroke="none"/>',
 };
 
 function icon(name, cls = '') {
@@ -54,6 +92,7 @@ function ensureToastWrap() {
 }
 
 function toast(message, emoji = '✨') {
+  syncDockHeight();
   const wrap = ensureToastWrap();
   while (wrap.children.length >= 3) wrap.firstElementChild.remove();
   const el = document.createElement('div');

@@ -2,6 +2,7 @@ import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.Properties
 import java.util.zip.ZipFile
 
 plugins {
@@ -9,6 +10,17 @@ plugins {
 }
 
 val repoRoot = rootProject.projectDir.parentFile
+val releaseKeyProperties = Properties().apply {
+    val file = rootProject.file("release-key.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
+fun envValue(name: String): String? =
+    System.getenv(name)?.trim()?.takeIf { it.isNotEmpty() }
+
+fun releaseProperty(name: String): String? =
+    releaseKeyProperties.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+
 val wwwDir = rootProject.file("assets/www")
 val generatedManifest = layout.buildDirectory.file("generated/manifest/AndroidManifest.xml")
 val shrinkScript = rootProject.file("shrink-lumi-assets.py")
@@ -26,11 +38,15 @@ val brandMetadata = setOf(
 val webAssetRootFiles = listOf(
     "index.html",
     "atlas.html",
+    "wiki.html",
+    "native-breeds.html",
     "styles.css",
     "styles-arcade.css",
     "styles-hollow-home.css",
+    "styles-spirit-ui.css",
     "manifest.webmanifest",
-    "icon.png"
+    "icon.png",
+    "favicon.ico"
 )
 
 fun webAssetsFingerprint(): String {
@@ -82,19 +98,21 @@ val syncWebAssets by tasks.registering(Sync::class) {
     inputs.file(shrinkScript)
     outputs.upToDateWhen { false }
     doFirst {
+        /* Atlas is generated and tracked. Fail here, with a readable message,
+           instead of letting the fingerprint below open a missing file and
+           report a FileNotFoundException from deep inside Gradle. */
+        val atlas = repoRoot.resolve("atlas.html")
+        if (!atlas.isFile || atlas.length() < 50_000L) {
+            throw GradleException(
+                "atlas.html is missing or truncated. Generate it with " +
+                    "`python tools/build-atlas.py`, then rebuild. Nothing was packaged."
+            )
+        }
         /* A failed copy or trim must not leave an older "fresh" stamp behind. */
         webAssetsStamp.get().asFile.delete()
     }
     from(repoRoot) {
-        include(
-            "index.html",
-            "atlas.html",
-            "styles.css",
-            "styles-arcade.css",
-            "styles-hollow-home.css",
-            "manifest.webmanifest",
-            "icon.png"
-        )
+        include(*webAssetRootFiles.toTypedArray())
     }
     /* The WebView boots the src/boot bundles, and those already carry every
        module minified. Staging the raw sources too spent ~1.7 MiB of the 3 MiB
@@ -239,14 +257,102 @@ tasks.matching {
     dependsOn(syncWebAssets)
 }
 
+/* Release signing must never fall back to android/debug.keystore. The APK and
+   the Play bundle use different real keys: the APK keeps the release key that
+   existing installs update against, while the bundle uses the Play upload key.
+   Both are checked before Gradle can package anything. */
+val requestedReleaseTasks = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
+val releasesBundle = requestedReleaseTasks.any {
+    it == "bundleRelease" || it == "packageReleaseBundle"
+}
+val releasesApk = requestedReleaseTasks.any {
+    it == "assembleRelease" || it == "packageRelease" || it == "verifyReleaseArtifact"
+}
+if (releasesBundle && releasesApk) {
+    throw GradleException(
+        "Run assembleRelease and bundleRelease in separate Gradle invocations: " +
+            "the APK uses the release key and the Play bundle uses the upload key."
+    )
+}
+
+val debugKeystore = rootProject.file("debug.keystore")
+val explicitKeystore = envValue("KEYSTORE")?.let { rootProject.file(it) }
+val releaseKeystore = explicitKeystore ?: rootProject.file("release.keystore")
+val uploadKeystore = explicitKeystore ?: repoRoot.resolve(".artifacts/keys/spritehollow-upload.jks")
+val uploadPasswordFile = repoRoot.resolve(".artifacts/keys/spritehollow-upload.txt")
+val selectedReleaseKeystore = if (releasesBundle) uploadKeystore else releaseKeystore
+val selectedReleaseStorePassword = envValue("KEYPASS") ?: when {
+    explicitKeystore != null -> null
+    releasesBundle -> uploadPasswordFile.takeIf { it.isFile }?.readText()?.trim()
+    else -> releaseProperty("storePassword")
+}
+val selectedReleaseAlias = envValue("KS_ALIAS") ?: when {
+    explicitKeystore != null -> null
+    releasesBundle -> "hollow-upload"
+    else -> releaseProperty("keyAlias")
+}
+val selectedReleaseKeyPassword = envValue("KEYPASS") ?: when {
+    releasesBundle -> selectedReleaseStorePassword
+    else -> releaseProperty("keyPassword") ?: selectedReleaseStorePassword
+}
+
+fun releaseSigningProblem(): String? {
+    val artifact = if (releasesBundle) "Play bundle" else "release APK"
+    if (!selectedReleaseKeystore.isFile) {
+        return "Release signing for the $artifact requires a real keystore at " +
+            "${selectedReleaseKeystore.path}. Set KEYSTORE, or restore the signing material. " +
+            "The build will not fall back to android/debug.keystore."
+    }
+    if (selectedReleaseKeystore.canonicalFile == debugKeystore.canonicalFile) {
+        return "Refusing to sign the $artifact with android/debug.keystore. " +
+            "Use the real release or Play upload key."
+    }
+    if (selectedReleaseStorePassword.isNullOrBlank()) {
+        return "Release signing for the $artifact has no store password. Set KEYPASS."
+    }
+    if (selectedReleaseAlias.isNullOrBlank()) {
+        return "Release signing for the $artifact has no key alias. Set KS_ALIAS."
+    }
+    if (selectedReleaseKeyPassword.isNullOrBlank()) {
+        return "Release signing for the $artifact has no key password. Set KEYPASS."
+    }
+    return null
+}
+
+val releaseSigningReady = releaseSigningProblem() == null
+if ((releasesBundle || releasesApk) && !releaseSigningReady) {
+    throw GradleException(releaseSigningProblem()!!)
+}
+
+val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
+    group = "verification"
+    description = "Fails unless the requested release artifact has a real signing key."
+    outputs.upToDateWhen { false }
+    doLast {
+        releaseSigningProblem()?.let { throw GradleException(it) }
+        logger.lifecycle(
+            "Release signing key: ${selectedReleaseKeystore.name} (alias ${selectedReleaseAlias})"
+        )
+    }
+}
+
+/* Release packaging must wait for the signing check, including builds requested
+   through a lifecycle task such as `build` where the task name is not visible. */
+tasks.matching {
+    it.name == "preReleaseBuild" || it.name == "validateSigningRelease" ||
+        it.name == "packageRelease" || it.name == "packageReleaseBundle"
+}.configureEach {
+    dependsOn(verifyReleaseSigning)
+}
+
 android {
     namespace = "com.spritehollow.game"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.spritehollow.game"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 206
         versionName = "4.9.78"
     }
@@ -264,21 +370,29 @@ android {
     }
 
     signingConfigs {
+        /* Debug builds keep the local debug key. It is never selected for a
+           release artifact; verifyReleaseSigning rejects it if KEYSTORE points
+           here. */
         create("hollow") {
-            // Same defaults as android/build.sh: the shipping APK is signed with
-            // android/debug.keystore under alias spritehollow, so an in-place
-            // update keeps working. KEYSTORE / KEYPASS / KS_ALIAS override both.
-            storeFile = rootProject.file(System.getenv("KEYSTORE") ?: "debug.keystore")
-            storePassword = System.getenv("KEYPASS") ?: "spritehollow"
-            keyAlias = System.getenv("KS_ALIAS") ?: "spritehollow"
-            keyPassword = System.getenv("KEYPASS") ?: "spritehollow"
+            storeFile = debugKeystore
+            storePassword = "spritehollow"
+            keyAlias = "spritehollow"
+            keyPassword = "spritehollow"
+        }
+        if (releaseSigningReady) {
+            create("release") {
+                storeFile = selectedReleaseKeystore
+                storePassword = selectedReleaseStorePassword
+                keyAlias = selectedReleaseAlias
+                keyPassword = selectedReleaseKeyPassword
+            }
         }
     }
 
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("hollow")
+            signingConfig = if (releaseSigningReady) signingConfigs.getByName("release") else null
         }
         getByName("debug") {
             signingConfig = signingConfigs.getByName("hollow")

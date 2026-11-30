@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Care evolution loop test</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    const day = 86400000;
+    const now = Date.now();
+    const yesterday = new Date(now - day);
+    const yesterdayKey = `${yesterday.getFullYear()}-${yesterday.getMonth() + 1}-${yesterday.getDate()}`;
+    const born = now - 400 * day;
+    const baseSprite = (id, patch = {}) => ({
+      id,
+      name: id.replace('care-loop-', ''),
+      element: 'bloom',
+      stage: 'baby',
+      breed: 'puff',
+      level: 1000,
+      xp: 0,
+      gen: 0,
+      hatch: 100,
+      bond: 100,
+      born,
+      needs: { hunger: 100, energy: 100, joy: 100, clean: 100 },
+      diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+      atHome: true,
+      homeSince: now - 3600000,
+      lastPet: 0,
+      careStreak: 1000,
+      careStreakDay: yesterdayKey,
+      careStreakPaid: [1, 3, 7, 14, 30, 60, 100, 180, 365, 1000],
+      careHappyDays: 2,
+      carePerfectDays: 6,
+      careGateDay: yesterdayKey,
+      memories: [],
+      lifeEvents: [],
+      ...patch,
+    });
+    runGamePage({
+      label: 'Care evolution loop',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: now,
+        savedAt: now,
+        coins: 500,
+        hollowName: 'Care Evolution Loop',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: now,
+        stats: { chats: 50, pets: 0, feeds: 0, spent: 0 },
+        guild: { id: 'care-loop-guild', name: 'Care Loop Guild' },
+        activeId: 'care-loop-home',
+        homes: { 'care-loop-home': 'grove', 'care-loop-away': 'grove' },
+        roomLayout: { sunroom: { spot: 0 }, pantry: { spot: 0 }, playroom: { spot: 1 }, garden: { spot: 2 } },
+        sprites: [
+          baseSprite('care-loop-home'),
+          baseSprite('care-loop-away', { atHome: false }),
+        ],
+      },
+      script: 'care-evolution-loop.test.js',
+      run: 'runCareEvolutionLoopTest',
+    });
+  </script>
+</body>
+</html>

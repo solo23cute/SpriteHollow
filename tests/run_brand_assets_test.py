@@ -68,6 +68,9 @@ def main():
     problems = audit.check_web_manifest()
     check('the web manifest points at real icons', not problems, '; '.join(problems[:2]))
 
+    atlas = audit.atlas_divergence()
+    check('the atlas share card matches the master', not atlas, '; '.join(atlas[:2]))
+
     drifted = None
     with tempfile.TemporaryDirectory(prefix='sprite-hollow-brand-') as tmp:
         data = json.loads(MANIFEST.read_text(encoding='utf-8'))

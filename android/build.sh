@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build Sprite Hollow into an installable debug-signed APK.
-# Requires: Android SDK build-tools 34+, platform android-35, a JDK, python.
+# Requires: Android SDK build-tools 36+, platform android-36, a JDK, python.
 # JDK 25+ needs build-tools 35+ because build-tools 34's D8 8.2 crashes there.
 set -euo pipefail
 
@@ -8,8 +8,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}}"
 JAVA_BIN="${JAVA_BIN:-/c/Program Files/Android/Android Studio/jbr/bin}"
-BT="${ANDROID_BUILD_TOOLS:-$SDK/build-tools/34.0.0}"
-AJ="${ANDROID_JAR:-$SDK/platforms/android-35/android.jar}"
+BT="${ANDROID_BUILD_TOOLS:-$SDK/build-tools/36.0.0}"
+AJ="${ANDROID_JAR:-$SDK/platforms/android-36/android.jar}"
 OUT="${1:-$ROOT/SpriteHollow-fallback.apk}"
 # This pipeline packs the fallback AuthBridge, so it must never overwrite the
 # Gradle-made shipping APK (or a versioned archive).
@@ -68,27 +68,19 @@ EOF
   exit 1
 fi
 
-# atlas.html is generated from src/atlas-page.js and the runtime data, so a
-# checkout that has never run the atlas build has no copy to package. Generate
-# it here and fail with the command to run, rather than letting `cp` report a
-# missing file after the build has already started.
-if [ ! -f "$ROOT/atlas.html" ]; then
-  echo "==> atlas.html is missing; generating it with tools/build-atlas.py"
-  if [ ! -f "$ROOT/src/atlas-page.js" ]; then
-    echo "ERROR: src/atlas-page.js is missing too; check out the repository before building." >&2
-    exit 1
-  fi
-  if ! ( cd "$ROOT" && python tools/build-atlas.py ); then
-    echo "ERROR: could not generate atlas.html. Run this, fix what it reports, then rebuild:" >&2
-    echo "       python tools/build-atlas.py" >&2
-    exit 1
-  fi
+# atlas.html is generated and tracked. A tree without a non-empty copy is a
+# broken checkout; generating it mid-build would hide that and make the APK
+# disagree with the commit. Fail before anything is staged instead.
+if [ ! -s "$ROOT/atlas.html" ]; then
+  echo "ERROR: atlas.html is missing or empty. Generate it, then rebuild:" >&2
+  echo "       python tools/build-atlas.py" >&2
+  exit 1
 fi
 
  echo "==> Copying web game into assets"
 rm -rf "$HERE/assets/www"
 mkdir -p "$HERE/assets/www"
-cp "$ROOT/index.html" "$ROOT/atlas.html" "$ROOT/styles.css" "$ROOT/styles-arcade.css" "$ROOT/styles-hollow-home.css" "$ROOT/manifest.webmanifest" "$ROOT/icon.png" "$HERE/assets/www/"
+cp "$ROOT/index.html" "$ROOT/atlas.html" "$ROOT/wiki.html" "$ROOT/native-breeds.html" "$ROOT/styles.css" "$ROOT/styles-arcade.css" "$ROOT/styles-hollow-home.css" "$ROOT/styles-spirit-ui.css" "$ROOT/manifest.webmanifest" "$ROOT/icon.png" "$ROOT/favicon.ico" "$HERE/assets/www/"
 # The boot bundles already contain every module minified; staging the raw
 # sources as well put ~1.7 MiB of duplicates in the APK. Keep boot/ and the
 # lumi-hi stub the packaging step rewrites, mirroring syncWebAssets.
@@ -139,7 +131,7 @@ echo "==> Linking APK shell"
   -A "$HERE/assets" \
   --java "$HERE/build/gen" \
   --min-sdk-version 26 \
-  --target-sdk-version 34 \
+  --target-sdk-version 36 \
   --version-code 206 \
   --version-name 4.9.78 \
   "$HERE/build/res.zip"

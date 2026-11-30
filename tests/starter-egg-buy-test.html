@@ -84,7 +84,7 @@
           activeId: 'regression-normal-starter',
           /* The save shape requires a theme object; defaults keep cold hatching
              on, which is the state the frozen-egg pass needs. */
-          theme: {},
+          theme: { startGate: false },
           seen: { intro: true, tour: true },
           lastTick: Date.now(),
         }));

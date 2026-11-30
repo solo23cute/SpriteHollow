@@ -76,4 +76,6 @@ Subsequent days use the normal rotation.
 **Implementation status:** Phase 0 implements D2, D3, and D4. Phase 1 adds the
 pure seven-step First Flight model, eligibility, sanitizing, and the first-merge
 hybrid helper. The final step waits for that fusion child to hatch. D5 and D6
-already match current mechanics. D7’s task pin remains for the next phase.
+already match current mechanics. D7 is implemented: `flightBegin` pins the bath
+task into the first daily board, replacing one unclaimed slot, and a pin that
+finds every slot claimed carries to the next board.

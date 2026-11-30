@@ -32,6 +32,10 @@
        query: seeding it is how the app's own applyTheme() puts reduce-motion
        on <html> and <body>, which is the path this helper has to exercise. */
     SAVE.theme.motion = opts.calm ? 'calm' : 'full';
+    /* The dedicated live-boot suite covers the Play gate. These card suites
+       need the shell behind it, so use the saved preference a returning player
+       can choose: no gate, automatic hand-off. */
+    SAVE.theme.startGate = opts.startGate === true;
     SAVE.savedAt = Date.now();
     localStorage.setItem('sprite-hollow.save.v2', JSON.stringify(SAVE));
     localStorage.removeItem('sprite-hollow.slot.active');
@@ -55,6 +59,7 @@
           doc = frame.contentDocument;
           ready = !!win && typeof win.showHollowLoading === 'function'
             && !!win.state && win.state.started === true
+            && !!win.App && win.App.ready === true
             && !!win.titleScreenScene && !!win.titleScreenScene.tree
             && !!doc.getElementById('portal');
         } catch (e) { /* still booting */ }

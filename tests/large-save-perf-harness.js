@@ -39,7 +39,7 @@
       retired: false,
     }],
     activeId: 'perf-seed-sprite',
-    theme: { scene: 'grove' },
+    theme: { scene: 'grove', startGate: false },
     world: { climate: 'temperate', weather: null, eventPreset: null, badges: [] },
     unlockedScenes: [],
     inventory: { snacks: { water: 5 }, foods: {} },
@@ -191,7 +191,7 @@
     base.coins = 250000;
     base.sprites = sprites;
     base.activeId = firstActive || sprites[0].id;
-    base.theme = Object.assign({}, base.theme, { scene: 'grove' });
+    base.theme = Object.assign({}, base.theme, { scene: 'grove', startGate: false });
     base.seen = Object.assign({}, base.seen, { intro: true, tour: true });
     base.flight = Object.assign({}, base.flight, {
       startedAt: 0,

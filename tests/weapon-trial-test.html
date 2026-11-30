@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Weapon Trial regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'weapon trial regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof worldRecordFor === "function" && typeof openGame === "function" && !!GAME_INFO.weapontrial',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        sprites: [
+          {
+            id: 'trial-sprite', name: 'Pip', element: 'sp_blossom', breed: 'floof',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+          },
+        ],
+        activeId: 'trial-sprite',
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'weapon-trial.test.js',
+      run: 'runWeaponTrialTest',
+    });
+  </script>
+</body>
+</html>

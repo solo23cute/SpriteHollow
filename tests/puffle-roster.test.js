@@ -65,10 +65,10 @@ async function runPuffleRosterTest() {
       short(badBand.map((row) => `${row.key} (${eggBandOf(row)})`))
         || `${rows.filter((row) => row.eggRarity).length} pinned bands`);
 
-    /* Every band needs a second real choice: a tier with one egg is a dead
-       shop row, and two rows with the same name are one species wearing two
-       keys. Read all native families, because Muffles and Ruffles share these
-       bands too. */
+    /* Every band needs a real shelf, not one egg in several paint jobs. The
+       Starlit sibling puts a fifth distinct name on every thin tier, and the
+       combined family rows keep the wider base tiers above that floor. Read
+       all native families, because Muffles and Ruffles share these bands too. */
     const nativeRows = spriteFamilyRows();
     const thinTiers = RARITY_TIER_ORDER
       .map((tier) => ({
@@ -77,10 +77,119 @@ async function runPuffleRosterTest() {
           .filter((row) => eggBandOf(row) === tier && row.name)
           .map((row) => row.name)).size,
       }))
-      .filter((entry) => entry.names < 2);
-    add('every rarity tier has at least two distinct named eggs', thinTiers.length === 0,
+      .filter((entry) => entry.names < 5);
+    add('every rarity tier has at least five distinct named eggs', thinTiers.length === 0,
       short(thinTiers.map((entry) => `${entry.tier}: ${entry.names} named`))
-        || `${RARITY_TIER_ORDER.length} tiers, two named eggs each`);
+        || `${RARITY_TIER_ORDER.length} tiers, five named eggs each`);
+
+    /* The tier shelf and the roster read the same ladder: every rung owns one
+       complete tier egg, with the rank's own shell first and at least one
+       second label. The Nest sells this card and the Atlas counts it, so a
+       missing price, description or shell roster is a missing product, not a
+       cosmetic gap. */
+    const tierKeys = Array.isArray(RARITY_TIER_ORDER) ? RARITY_TIER_ORDER : [];
+    const eggMeta = typeof TIER_EGG_META === 'object' && TIER_EGG_META ? TIER_EGG_META : {};
+    const eggKeys = Object.keys(eggMeta);
+    const missingEggs = tierKeys.filter((tier) => !eggMeta[tier]);
+    const extraEggs = eggKeys.filter((tier) => !tierKeys.includes(tier)
+      && !(RARITY_SPEC[tier] && RARITY_SPEC[tier].boostable === false));
+    const badEggs = tierKeys.filter((tier) => {
+      const meta = eggMeta[tier];
+      const spec = RARITY_SPEC[tier] || {};
+      return !meta || meta.name !== `${spec.name} Tier Egg`
+        || !(Number(meta.price) > 0)
+        || !String(meta.desc || '').trim()
+        || !Array.isArray(meta.shells) || meta.shells.length < 2
+        || meta.shells[0] !== spec.eggName;
+    });
+    add('every rarity rung owns exactly one complete tier egg',
+      tierKeys.length > 0 && missingEggs.length === 0 && extraEggs.length === 0 && badEggs.length === 0,
+      short(missingEggs.map((tier) => `${tier}: missing`)
+        .concat(extraEggs.map((tier) => `${tier}: off ladder`))
+        .concat(badEggs.map((tier) => `${tier}: incomplete`)))
+        || `${tierKeys.length} tiers · ${eggKeys.length} tier eggs`);
+
+    /* A tier egg is its own band, not a label shared with the band below. The
+       shells are the visible names on the shelf, so two rungs cannot sell the
+       same named egg and one band cannot own a species that rolls elsewhere. */
+    const allShells = tierKeys.flatMap((tier) => (typeof tierEggShells === 'function' ? tierEggShells(tier) : []));
+    const duplicateShells = allShells.filter((name, index) => allShells.indexOf(name) !== index);
+    const badShells = tierKeys.filter((tier) => {
+      const shells = typeof tierEggShells === 'function' ? tierEggShells(tier) : [];
+      return shells.length < 2 || new Set(shells).size !== shells.length;
+    });
+    const bandCounts = new Map();
+    tierKeys.forEach((tier) => {
+      if (typeof tierEggBandPool !== 'function') return;
+      tierEggBandPool(tier).forEach((key) => bandCounts.set(key, (bandCounts.get(key) || 0) + 1));
+    });
+    const emptyBands = tierKeys.filter((tier) => typeof tierEggBandPool === 'function'
+      && tierEggBandPool(tier).length === 0);
+    const sharedBands = [...bandCounts].filter(([, count]) => count !== 1).map(([key]) => key);
+    const wrongBand = tierKeys.filter((tier) => typeof tierEggBandPool === 'function'
+      && tierEggBandPool(tier).some((key) => typeEggRarity(key) !== tier));
+    add('every tier egg has a distinct named shell shelf',
+      allShells.length > 0 && duplicateShells.length === 0 && badShells.length === 0,
+      short(duplicateShells.map((name) => `${name}: repeated`))
+        .concat(short(badShells.map((tier) => `${tier}: thin shelf`)))
+        || `${tierKeys.length} shelves · ${allShells.length} named shells`);
+    add('every tier egg band is populated and owns its species',
+      emptyBands.length === 0 && sharedBands.length === 0 && wrongBand.length === 0,
+      short(emptyBands.map((tier) => `${tier}: empty`)
+        .concat(sharedBands.map((key) => `${key}: several bands`))
+        .concat(wrongBand.map((tier) => `${tier}: wrong rank`)))
+        || `${bandCounts.size} species across ${tierKeys.length} bands`);
+
+    /* The hatch pool is also a family contract: every native breed a tier egg
+       can hatch must belong to at least one species family, and every band must
+       offer native breeds at all. The shared contract already checks the reverse
+       direction (every native breed has a family and a band). */
+    const nativeRowByKey = new Map(nativeRows.map((row) => [row.key, row]));
+    const familyMembership = new Map();
+    (typeof SPECIES_FAMILY_GROUPS !== 'undefined' ? SPECIES_FAMILY_GROUPS : []).forEach((family) => {
+      (Array.isArray(family.species) ? family.species : []).forEach((key) => {
+        familyMembership.set(key, (familyMembership.get(key) || 0) + 1);
+      });
+    });
+    const poolSpecies = [...bandCounts.keys()];
+    const nativePoolSpecies = poolSpecies.filter((key) => nativeRowByKey.has(key));
+    const orphanBreeds = nativePoolSpecies.filter((key) => !familyMembership.has(key));
+    const tiersWithoutNative = tierKeys.filter((tier) => typeof tierEggBandPool === 'function'
+      && !tierEggBandPool(tier).some((key) => nativeRowByKey.has(key)));
+    const rosterContract = typeof breedContractReport === 'function' ? breedContractReport() : null;
+    add('every tier egg breeds through a real family and band',
+      !!rosterContract && rosterContract.ok && orphanBreeds.length === 0
+        && tiersWithoutNative.length === 0 && nativePoolSpecies.length > 0,
+      short(orphanBreeds.map((key) => `${key}: no family`)
+        .concat(tiersWithoutNative.map((tier) => `${tier}: no native breed`)))
+        || `${nativePoolSpecies.length} native tier-egg breeds across ${tierKeys.length} tiers · ${rosterContract ? rosterContract.families : 0} families`);
+
+    /* A tier egg is save state once bought: its shell label and rarity boost
+       have to survive the v2 boundary exactly as the Nest wrote them, or a
+       reload turns a named rank egg into a Mystery Egg. */
+    const tierEggs = tierKeys.map((tier) => {
+      const key = typeof tierEggBandPool === 'function' ? tierEggBandPool(tier)[0] : null;
+      const shell = typeof tierEggShells === 'function' ? tierEggShells(tier)[0] : null;
+      return rollEgg('wild', { element: key, eggLabel: shell || `${RARITY_SPEC[tier].name} Tier Egg`, mutation: 0, gen: 0 });
+    });
+    const savePayload = JSON.parse(saveStorageString(state));
+    savePayload.sprites = tierEggs;
+    savePayload.activeId = tierEggs[0] ? tierEggs[0].id : null;
+    const parsedSave = SaveSchema.parse(JSON.stringify(savePayload));
+    const loadedSave = parsedSave.ok ? hydrateSave(parsedSave.save) : null;
+    const savedEggs = loadedSave && Array.isArray(loadedSave.sprites) ? loadedSave.sprites : [];
+    const saveDrift = tierKeys.filter((tier, index) => {
+      const egg = tierEggs[index];
+      const saved = savedEggs[index];
+      return !saved || saved.stage !== 'egg' || saved.eggLabel !== egg.eggLabel
+        || Number(saved.rarityBoost) !== Number(egg.rarityBoost)
+        || spriteRarityKey(saved) !== tier;
+    });
+    add('every tier egg survives the v2 save schema round-trip',
+      parsedSave.ok && savedEggs.length === tierKeys.length && saveDrift.length === 0,
+      parsedSave.ok
+        ? (short(saveDrift.map((tier) => `${tier}: changed`)) || `${savedEggs.length} eggs · labels and bands preserved`)
+        : `${parsedSave.status}: ${parsedSave.error}`);
 
     /* Stars are the rung's stars. A row that shows nine stars on a seven-star
        rung reads as a different rarity on the card than the one it prices at. */
@@ -163,6 +272,18 @@ async function runPuffleRosterTest() {
       ...duplicates((row) => row.lore),
     ];
     add('no two breeds share a name, Titan, gene, look or lore', copies.length === 0, short(copies));
+
+    /* The same contract the Hatch Codex reads: a breed's key, name and gene
+       are unique across every native family, and every key is claimed by a
+       species family exactly once per family. */
+    const contract = typeof breedContractReport === 'function' ? breedContractReport() : null;
+    add('the shared breed contract finds no duplicate names, genes or family claims',
+      !!contract && contract.ok,
+      contract
+        ? (contract.ok
+          ? `${contract.rows} breeds · ${contract.bands} bands · ${contract.families} families · ${contract.names} names · ${contract.genes} genes`
+          : short(contract.problems))
+        : 'breedContractReport is not loaded');
 
     const malformedWaves = waves.filter((wave) => !wave.key || !wave.label || !wave.icon || !wave.group || !wave.note
       || typeof wave.count !== 'function' || !Number.isFinite(wave.count()) || wave.count() < 0);

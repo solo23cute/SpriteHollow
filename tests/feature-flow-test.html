@@ -264,6 +264,10 @@
                   add('a story advances only on the care it names',
                     storyProbe.mid === true && storyProbe.finished === true && storyProbe.kind === 'story',
                     JSON.stringify(storyProbe));
+                  const ambientProbe = json("(function () {\n                    var realRandom = Math.random;\n                    var before = state.story;\n                    Math.random = function () { return 0; };\n                    state.story = { key: null, step: 0, lastKey: null, finishedAt: Date.now() };\n                    var story = maybeStartStory();\n                    var drop = longGameNoteRaw('pets', 1);\n                    var gear = maybeDropGear(activeSprite(), 'pet');\n                    state.story = before;\n                    Math.random = realRandom;\n                    return { story: !!story, drop: !!drop, gear: !!gear };\n                  })()");
+                  add('the harness holds ambient story and event rolls',
+                    ambientProbe.story === false && ambientProbe.drop === false && ambientProbe.gear === false,
+                    JSON.stringify(ambientProbe));
                   add('a game can be favourited and unfavourited',
                     json("(function () { var a = toggleFavoriteGame('catch'); var on = isFavoriteGame('catch'); var b = toggleFavoriteGame('catch'); return !!a.ok && on && !!b.ok && !isFavoriteGame('catch'); })()"));
                   add('care now names how a sprite feels',

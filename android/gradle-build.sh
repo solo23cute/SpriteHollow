@@ -15,8 +15,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 # --bundle builds the Play upload artefact through the same staging, trimming,
 # checks and temp-file retry as the APK. The APK is what sideloading and the
-# smoke gate install; the bundle is what Play accepts, and it is signed with the
-# same signingConfig (KEYSTORE / KEYPASS / KS_ALIAS).
+# smoke gate install and uses android/release.keystore; the bundle is what Play
+# accepts and uses the upload key. KEYSTORE / KEYPASS / KS_ALIAS override either
+# key, but a missing key fails the build instead of falling back to debug.
 BUNDLE=0
 if [ "${1:-}" = "--bundle" ]; then
   BUNDLE=1
@@ -38,6 +39,10 @@ MAX_RELEASE_APK_BYTES=167772160
 # that figure is measured from. The trimmed tree lands near 105 MiB; a bundle
 # that reports anywhere near this cap means the asset merge picked up dev art.
 MAX_RELEASE_BUNDLE_BYTES=209715200
+# Play upload key (alias hollow-upload). A certificate fingerprint is a public
+# identifier, not a secret; this stops a debug-signed bundle from being
+# uploaded. Override it only when rotating the upload key.
+UPLOAD_CERT_SHA256="${UPLOAD_CERT_SHA256:-07:F6:41:13:BD:94:C4:5F:01:E6:E1:80:85:BC:FC:B0:FA:66:C2:6A:0B:72:AC:74:16:0A:80:0C:DB:82:77:AA}"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}}"
 JAVA_HOME="${JAVA_HOME:-/c/Program Files/Android/Android Studio/jbr}"
 export JAVA_HOME
@@ -116,6 +121,19 @@ if [ "$BUNDLE" = 1 ]; then
   # version being released, and packages exactly the staged web tree: the asset
   # merge caches its own copy, and a stale one silently ships the untrimmed dev
   # art (223 MiB instead of 105) that the APK never carries.
+  KEYTOOL="${KEYTOOL:-$JAVA_HOME/bin/keytool.exe}"
+  [ -x "$KEYTOOL" ] || KEYTOOL="$(command -v keytool || true)"
+  SIGNER_SHA="$("$KEYTOOL" -printcert -jarfile "$BUILT" 2>/dev/null \
+    | sed -n 's/.*SHA256: //p' | head -1 | tr -d '\r' || true)"
+  [ -n "$SIGNER_SHA" ] || { echo "Bundle is not JAR-signed; refusing to publish it." >&2; exit 1; }
+  EXPECTED_SHA="$(printf '%s' "$UPLOAD_CERT_SHA256" | tr 'a-f' 'A-F')"
+  ACTUAL_SHA="$(printf '%s' "$SIGNER_SHA" | tr 'a-f' 'A-F')"
+  if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+    echo "Bundle is signed by the wrong key." >&2
+    echo "  expected upload cert SHA-256: $EXPECTED_SHA" >&2
+    echo "  found signer cert SHA-256:    $ACTUAL_SHA" >&2
+    exit 1
+  fi
   python - "$BUILT" "$VERSION_NAME" "$VERSION_CODE" "$MAX_RELEASE_BUNDLE_BYTES" "$HERE/assets/www" <<'PY'
 import os
 import pathlib
@@ -155,8 +173,8 @@ size = os.path.getsize(path)
 if size > limit:
     raise SystemExit('bundle is %.1f MiB; Play measures the download against %.0f MiB'
                      % (size / 1048576, limit / 1048576))
-print('Bundle OK: versionName %s / versionCode %s, signed by %s, %d staged files, %.1f MiB'
-      % (version_name, version_code, ', '.join(signed), len(staged_files), size / 1048576))
+print('Bundle OK: versionName %s / versionCode %s, signed by the upload key, %d staged files, %.1f MiB'
+      % (version_name, version_code, len(staged_files), size / 1048576))
 PY
 else
   python "$HERE/verify-apk.py" "$BUILT" "$VERSION_NAME" "$VERSION_CODE" "$MAX_RELEASE_APK_BYTES"

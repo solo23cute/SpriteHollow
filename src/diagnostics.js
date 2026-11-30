@@ -480,6 +480,16 @@
     const status = !save.available ? 'Unavailable' : (live ? (live.ok ? 'Readable' : 'Needs attention') : 'No live save');
     const copies = (save.backups ? save.backups.length : 0) + (save.restorePoints ? save.restorePoints.length : 0);
     const version = report.app && report.app.version ? report.app.version : 'unknown';
+    /* The v3 copy is a shadow: v2 stays live. This row only reports whether
+       the copy exists and whether it is still in step with v2. */
+    const shadow = typeof SaveV3Migration !== 'undefined' && typeof SaveV3Migration.shadowStatus === 'function'
+      ? SaveV3Migration.shadowStatus() : null;
+    const shadowLabel = !shadow ? 'Not loaded'
+      : shadow.status === 'ready-to-stage' ? 'Ready'
+        : shadow.status === 'staged' ? 'Staged'
+          : shadow.status === 'staged-with-conflict' ? 'V2 newer'
+            : shadow.status === 'v2-unreadable' ? 'V2 unreadable'
+              : shadow.status === 'v3-unreadable' ? 'V3 unreadable' : 'No v2';
     const sheet = openSheet({
       key: 'support-diagnostics',
       title: '🧰 Support diagnostics',
@@ -493,10 +503,12 @@
           <div><b>${report.errors.length}</b><span>recent errors</span></div>
           <div><b>${copies}</b><span>save copies</span></div>
           <div><b>${status}</b><span>live save</span></div>
+          <div><b>${shadowLabel}</b><span>v3 shadow</span></div>
         </div>
         <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
           <button class="btn btn-primary btn-sm" type="button" data-diag-download>Download diagnostics file</button>
           <button class="btn btn-soft btn-sm" type="button" data-diag-copy>Copy report</button>
+          ${shadow ? `<button class="btn btn-soft btn-sm" type="button" data-diag-v3>${shadow.canStage ? 'Stage v3 shadow copy' : 'Check v3 shadow'}</button>` : ''}
         </div>
         <p class="tiny muted" style="margin:9px 2px 0;line-height:1.5">No telemetry is sent, and nothing is sent automatically. You choose who receives the file. It does not include your save code, sprite names, account details, or network identifiers.</p>
         <p class="tiny muted" style="margin:6px 2px 0;line-height:1.5">Errors are kept in memory only while this tab is open; closing or reloading clears them and starts a fresh list.</p>`,
@@ -508,6 +520,21 @@
         rootElement.querySelector('[data-diag-copy]')?.addEventListener('click', async () => {
           const ok = await copy(report);
           if (typeof toast === 'function') toast(ok ? 'Diagnostics report copied.' : 'Could not copy the report.', ok ? '📋' : '⚠️');
+        });
+        rootElement.querySelector('[data-diag-v3]')?.addEventListener('click', (event) => {
+          const button = event.currentTarget;
+          if (!shadow || !shadow.canStage) {
+            if (typeof toast === 'function') toast(shadow && shadow.status === 'staged-with-conflict' ? 'The v3 copy is older than the live v2 save.' : 'There is no v2 save ready to copy.', '🧰');
+            return;
+          }
+          const result = typeof SaveV3Migration.migrateV2ToV3Store === 'function'
+            ? SaveV3Migration.migrateV2ToV3Store() : null;
+          const ok = !!result && (result.status === 'ok' || result.status === 'already-v3');
+          if (ok) {
+            button.textContent = 'V3 shadow staged';
+            button.disabled = true;
+          }
+          if (typeof toast === 'function') toast(ok ? 'A v3 shadow copy is ready. Your live v2 save did not change.' : `The v3 copy was not staged: ${result && (result.error || result.status) || 'unavailable'}.`, ok ? '🧰' : '⚠️');
         });
       },
     });

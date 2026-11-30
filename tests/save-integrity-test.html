@@ -161,7 +161,7 @@
           hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
         }],
         activeId: 'health-regression-1',
-        theme: { scene: 'grove' },
+        theme: { scene: 'grove', startGate: false },
         seen: { intro: true, tour: true },
         lastTick: Date.now(),
       };
@@ -423,7 +423,7 @@
            Health must be able to bring that Hollow back without touching the
            slots that are not active. */
         var switchTargetRaw = JSON.stringify(Object.assign({}, SEED, {
-          theme: { scene: 'grove' },
+          theme: { scene: 'grove', startGate: false },
           hollowName: 'Slot Switch Target',
           coins: 777,
           savedAt: Date.now(),
@@ -591,7 +591,7 @@
 
         var unsupportedVersionCode = null;
         try {
-          unsupportedVersionCode = await packSaveForTest(Object.assign({}, SEED, { v: 1, theme: { scene: 'grove' } }));
+          unsupportedVersionCode = await packSaveForTest(Object.assign({}, SEED, { v: 1, theme: { scene: 'grove', startGate: false } }));
         } catch (err) {
           check('the unsupported-SH-save-2 fixture can be packed', false, err.message);
         }
@@ -638,6 +638,9 @@
         check('Restore asks before replacing the live save', !!confirmBtn);
         if (confirmBtn) confirmBtn.click();
         var recoveredWin = await ready('boot=2');
+        /* The archive writes behind the recovery screen can land a beat after
+           the shell mounts; let them settle before reading the quarantine. */
+        await sleep(400);
 
         var lastLoad = recoveredWin.SaveIntegrity.lastLoad();
         check('Restore boots the readable copy',
@@ -657,6 +660,7 @@
         /* A second damaged boot with no readable copy exercises Start over. */
         recoveredWin.lockSaves();
         await recoveredWin.SaveArchive.clear();
+        await sleep(400);
         Object.keys(localStorage).forEach(function (key) {
           if (key.indexOf('sprite-hollow.backup.') === 0 || key.indexOf('sprite-hollow.restore.') === 0) {
             localStorage.removeItem(key);
@@ -715,16 +719,16 @@
         }
         localStorage.clear();
         var quotaSeedRaw = JSON.stringify(Object.assign({}, SEED, {
-          theme: { scene: 'grove' },
+          theme: { scene: 'grove', startGate: false },
           hollowName: 'Quota Backup Hollow',
         }));
         SaveIntegrity.autoBackup(quotaSeedRaw, { force: true });
         var quotaSlotRaw = JSON.stringify(Object.assign({}, SEED, {
-          theme: { scene: 'grove' },
+          theme: { scene: 'grove', startGate: false },
           hollowName: 'Quota Slot Hollow',
         }));
         var quotaSlotTwoRaw = JSON.stringify(Object.assign({}, SEED, {
-          theme: { scene: 'grove' },
+          theme: { scene: 'grove', startGate: false },
           hollowName: 'Quota Slot Two',
         }));
         var quotaDamageRaw = '{"v":2,"hollowName":"Quota";';
@@ -838,7 +842,7 @@
         await sleep(150);
         localStorage.clear();
         var missingSlotRaw = JSON.stringify(Object.assign({}, SEED, {
-          theme: { scene: 'grove' },
+          theme: { scene: 'grove', startGate: false },
           hollowName: 'Missing Live Slot Hollow',
           savedAt: Date.now(),
         }));

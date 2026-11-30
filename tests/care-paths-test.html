@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Care paths test</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    const day = 86400000;
+    const born = Date.now() - 400 * day;
+    const baseSprite = (id, patch = {}) => ({
+      id,
+      name: id.replace('care-', ''),
+      element: 'bloom',
+      stage: 'baby',
+      breed: 'puff',
+      level: 1000,
+      xp: 0,
+      gen: 0,
+      hatch: 100,
+      bond: 100,
+      born,
+      needs: { hunger: 100, energy: 100, joy: 100, clean: 100 },
+      diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+      atHome: true,
+      homeSince: Date.now() - 3600000,
+      careStreak: 100,
+      careHappyDays: 12,
+      carePerfectDays: 3650,
+      memories: [],
+      lifeEvents: [],
+      ...patch,
+    });
+    const allMemoryIds = [
+      'first-home', 'shared-snack', 'first-craft', 'kept-a-promise',
+      'first-vigil', 'shared-dream', 'first-evolution',
+    ];
+    runGamePage({
+      label: 'Care paths',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        coins: 500,
+        hollowName: 'Care Paths Test',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { chats: 50 },
+        guild: { id: 'care-paths-test-guild', name: 'Test Guild' },
+        activeId: 'care-ancient',
+        homes: {
+          'care-missing': 'grove',
+          'care-ancient': 'grove',
+          'care-secret': 'grove',
+          'care-creator': 'grove',
+          'care-origin': 'grove',
+          'care-low': 'grove',
+        },
+        roomLayout: {
+          sunroom: { spot: 0 },
+          pantry: { spot: 0 },
+          playroom: { spot: 1, hidden: true },
+          garden: { spot: 2 },
+        },
+        ascension: {
+          v: 1,
+          paths: {
+            'care-creator': 'creator',
+            'care-origin': 'first',
+          },
+          seen: ['creator', 'first'],
+        },
+        sprites: [
+          baseSprite('care-missing', {
+            level: 1000,
+            memories: ['shared-snack'],
+            lifeEvents: ['waited'],
+          }),
+          baseSprite('care-ancient', {
+            level: 1,
+            memories: ['first-home'],
+            lifeEvents: ['waited'],
+          }),
+          baseSprite('care-secret', {
+            memories: ['first-loss', 'kept-a-promise', 'shared-dream', 'first-home'],
+            lifeEvents: ['waited'],
+          }),
+          baseSprite('care-creator', {
+            careStreak: 1000,
+            memories: ['first-craft'],
+            lifeEvents: ['waited'],
+          }),
+          baseSprite('care-origin', {
+            careStreak: 1000,
+            memories: allMemoryIds,
+            lifeEvents: ['first-name'],
+          }),
+          baseSprite('care-low', {
+            level: 1,
+            bond: 40,
+            careStreak: 0,
+            careHappyDays: 0,
+            carePerfectDays: 0,
+            needs: { hunger: 55, energy: 55, joy: 55, clean: 55 },
+            memories: [],
+            lifeEvents: [],
+          }),
+        ],
+      },
+      script: 'care-paths.test.js',
+      run: 'runCarePathsTest',
+    });
+  </script>
+</body>
+</html>

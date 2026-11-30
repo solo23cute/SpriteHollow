@@ -19,6 +19,8 @@ async function runSplashReducedMotionTest() {
   const add = (name, ok, detail = '') => checks.push({ name, ok: !!ok, detail: String(detail || '') });
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+  let realNow = null;
+  let testNow = 0;
 
   /* CSSAnimations only: transitions are not the concern of this suite. */
   const animationsIn = (root) => document.getAnimations().filter((animation) => {
@@ -74,6 +76,14 @@ async function runSplashReducedMotionTest() {
     let nativeReadyCalls = 0;
     window.HollowSplash = { ready: () => { nativeReadyCalls += 1; } };
 
+    /* The splash advances its minimum on Date.now() and requestAnimationFrame.
+       Sampling that with the wall clock makes a busy CI renderer look like a
+       slow minimum, so drive the clock here instead. The test now names the
+       exact 420ms reduced-motion budget: 419ms must still be loading and 420ms
+       must be ready. A parallel Chrome cannot stretch or skip either sample. */
+    realNow = Date.now;
+    Date.now = () => testNow;
+
     let doneCalls = 0;
     window.showBootLoading(() => { doneCalls += 1; }, { hold: true });
     const root = document.querySelector('.sh-title');
@@ -121,20 +131,19 @@ async function runSplashReducedMotionTest() {
         !!crest && getComputedStyle(crest).display === 'none'
         && (!nav || getComputedStyle(nav).display === 'none'));
     }
-    const started = performance.now();
-    let readyAt = 0;
-    let animationsWhileLoading = 0;
-    while (performance.now() - started < 1600) {
-      animationsWhileLoading += animationsIn(root).length;
-      if (!enter.disabled && line.textContent === '') {
-        readyAt = performance.now() - started;
-        break;
-      }
-      await sleep(16);
-    }
+    let animationsWhileLoading = animationsIn(root).length;
+    testNow = 419;
+    await nextFrame();
+    animationsWhileLoading += animationsIn(root).length;
+    add('the splash holds its reduced-motion minimum before releasing',
+      enter.disabled === true && line.textContent !== '',
+      'Play disabled=' + enter.disabled + ' / line=' + JSON.stringify(line.textContent));
+    testNow = 420;
+    await nextFrame();
+    const readyAt = testNow;
     add('the title reaches readiness on the reduced-motion budget',
-      readyAt > 0 && readyAt <= 1400,
-      readyAt ? Math.round(readyAt) + 'ms' : 'never reached readiness');
+      readyAt === 420 && enter.disabled === false && line.textContent === '',
+      readyAt + 'ms / Play disabled=' + enter.disabled + ' / line=' + JSON.stringify(line.textContent));
     add('nothing animates while the title loads', animationsWhileLoading === 0, String(animationsWhileLoading));
     add('the loading copy clears at readiness', line.textContent === '', JSON.stringify(line.textContent));
     add('Play becomes available at readiness', enter.disabled === false);
@@ -156,5 +165,7 @@ async function runSplashReducedMotionTest() {
   } catch (err) {
     add('splash reduced-motion checks ran without throwing', false, err && err.message ? err.message : String(err));
     return { pass: false, checks };
+  } finally {
+    if (realNow) Date.now = realNow;
   }
 }

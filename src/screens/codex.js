@@ -77,6 +77,21 @@ function codexScreen(root) {
         <span class="tf-copy"><b>World Evolution Atlas</b><span>${ELEMENT_KEYS.length.toLocaleString()} types × ${EVOLUTION_FORM_KEYS.length} forms · ${BIOME_KEYS.length} biomes · Vault free</span></span>
         <span class="tf-arrow">›</span>
       </button>
+      <button class="type-feature" data-open-world-engine>
+        <span class="tf-icon">🌍</span>
+        <span class="tf-copy"><b>World Engine</b><span>1,000 tier profiles · 32 creature fields · 9 world categories · the shared seat</span></span>
+        <span class="tf-arrow">›</span>
+      </button>
+      <button class="type-feature" data-open-world-systems>
+        <span class="tf-icon">⚙️</span>
+        <span class="tf-copy"><b>World Systems</b><span>32 fields · combat forecast · 30 elements · weather, seasons, dungeons, raids, crafting, factions, guilds &amp; titles</span></span>
+        <span class="tf-arrow">›</span>
+      </button>
+      <button class="type-feature" data-open-living-world>
+        <span class="tf-icon">🌱</span>
+        <span class="tf-copy"><b>Living World</b><span>23-field companion life · care needs · daily routine · memories · soul bond · family &amp; bloodline</span></span>
+        <span class="tf-arrow">›</span>
+      </button>
       <button class="type-feature" data-open-constellations>
         <span class="tf-icon">🌌</span>
         <span class="tf-copy"><b>Collection Constellations</b><span>${typeof constellationAtlasSummary === 'function' ? constellationAtlasSummary() : 'Charts, exact routes, and collection progress'}</span></span>
@@ -157,6 +172,15 @@ function codexScreen(root) {
   root.querySelector('[data-open-genders]').addEventListener('click', () => openGenderCodex());
   root.querySelector('[data-open-bonds]').addEventListener('click', () => openBondCodex());
   root.querySelector('[data-open-evolution]').addEventListener('click', () => openWorldEvolutionAtlas());
+  root.querySelector('[data-open-world-engine]')?.addEventListener('click', () => {
+    if (typeof openWorldEngine === 'function') openWorldEngine();
+  });
+  root.querySelector('[data-open-world-systems]')?.addEventListener('click', () => {
+    if (typeof openWorldEngine === 'function') openWorldEngine({ tab: 'systems' });
+  });
+  root.querySelector('[data-open-living-world]')?.addEventListener('click', () => {
+    if (typeof openLivingWorld === 'function') openLivingWorld();
+  });
   root.querySelector('[data-open-constellations]')?.addEventListener('click', () => {
     if (typeof openConstellationAtlas === 'function') openConstellationAtlas();
   });

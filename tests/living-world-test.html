@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Living World regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'living world regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof livingWorldFor === "function" && typeof activeSprite === "function" && !!activeSprite()',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        coins: 500,
+        sprites: [
+          {
+            id: 'living-sprite', name: 'Pip', element: 'sp_blossom', breed: 'floof',
+            stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100, born: Date.now(), personality: 'sunny', starter: true,
+            careLog: [], memories: [], lifeEvents: [], lineage: [],
+          },
+        ],
+        activeId: 'living-sprite',
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+      },
+      script: 'living-world.test.js',
+      run: 'runLivingWorldTest',
+    });
+  </script>
+</body>
+</html>

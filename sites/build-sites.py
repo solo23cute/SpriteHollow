@@ -36,13 +36,18 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import site_crawl  # noqa: E402 - needs ROOT on the path first
 SRC = os.path.join(ROOT, 'sites', 'site-dist')
 DST = os.path.join(ROOT, 'sites', 'site-publish')
-ROOT_FILES = {'index.html', 'atlas.html', 'manifest.webmanifest', 'sw.js', 'icon.png'}
-CSS = {'styles.css', 'styles-arcade.css', 'styles-hollow-home.css'}
+ROOT_FILES = {'index.html', 'atlas.html', 'wiki.html', 'native-breeds.html',
+              'guides.html', 'eggs.html', 'puffles.html',
+              'manifest.webmanifest', 'sw.js', 'icon.png', 'favicon.ico'}
+PAGE_FILES = ('index.html', 'atlas.html', 'wiki.html', 'native-breeds.html',
+              'guides.html', 'eggs.html', 'puffles.html')
+CSS = {'styles.css', 'styles-arcade.css', 'styles-hollow-home.css', 'styles-spirit-ui.css'}
 SRC_KEEP_FILES = {'src/boot-detail.css', 'src/lumi-hi.js'}
 # Runtime art below assets/lumi that the hosted game loads.
 LUMI_RUNTIME_ART = {'assets/lumi/art/puffle-elemental-atlas.png'}
-# Art-tool output a browser never opens.
-LUMI_ART_SKIP = {'assets/lumi/sheet-contact.png'}
+# Art-tool output a browser never opens. `preview.png` is the packer's contact
+# preview; the game loads the atlas and per-form art, never this sheet.
+LUMI_ART_SKIP = {'assets/lumi/sheet-contact.png', 'assets/lumi/preview.png'}
 KIT_PACK_FLAG = '<script>window.LUMI_KIT_PACK=false;</script>\n'
 # The deployer refuses anything above 10 MiB, and a build that only fails at the
 # upload wastes a round trip. Stop at a budget that leaves room for a retry.
@@ -52,6 +57,8 @@ BUDGET = int(9.6 * 1024 * 1024)
 
 def included(rel):
     if rel in ROOT_FILES or rel in CSS or rel in SRC_KEEP_FILES:
+        return True
+    if re.fullmatch(r'guide-[a-z0-9-]+\.html', rel):
         return True
     if rel.startswith('src/boot/'):
         return True
@@ -108,6 +115,14 @@ def inject_host_flags():
         fh.write(html)
 
 
+def page_files():
+    """Every HTML page this build stamps, including generated guide pages."""
+    names = list(PAGE_FILES)
+    names += sorted(name for name in os.listdir(DST)
+                    if re.fullmatch(r'guide-[a-z0-9-]+\.html', name))
+    return names
+
+
 def retarget_pages(served, canonical):
     """Point every absolute URL in the shipped pages at the origin this build
     serves. Until the canonical domain answers that is the platform host, so a
@@ -115,7 +130,7 @@ def retarget_pages(served, canonical):
     keep naming the canonical origin, which site-origin.py guards."""
     if served == canonical:
         return
-    for name in ('index.html', 'atlas.html'):
+    for name in page_files():
         path = os.path.join(DST, name)
         if not os.path.isfile(path):
             continue
@@ -129,18 +144,25 @@ def retarget_pages(served, canonical):
 
 TIER_ALT = ('A blue Sprite Hollow puffle beside the rarity arc: '
             'a seven-rung ladder climbing from common to legendary.')
-TIER_ROW = re.compile(r'<tr id="tier-([^"]+)" data-tier="[^"]+">(.*?)</tr>', re.S)
+TIER_ROW = re.compile(r'<tr id="tier-([^"]+)"[^>]*>(.*?)</tr>', re.S)
 TIER_PAGE = (
     '<!doctype html>\n<html lang="en">\n<head>\n'
     '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     '<title>@@NAME@@ rarity tier - Sprite Hollow atlas</title>\n'
     '<meta name="description" content="@@DESC@@">\n'
     '<link rel="canonical" href="@@ORIGIN@@/atlas-@@KEY@@">\n'
+    '<meta property="og:type" content="article">\n'
+    '<meta property="og:site_name" content="Sprite Hollow">\n'
+    '<meta property="og:url" content="@@ORIGIN@@/atlas-@@KEY@@">\n'
+    '<meta property="og:title" content="@@NAME@@ rarity tier - Sprite Hollow atlas">\n'
+    '<meta property="og:description" content="@@DESC@@">\n'
     '<meta property="og:image" content="@@ORIGIN@@/assets/brand/atlas-card-1200x630.png">\n'
     '<meta property="og:image:width" content="1200">\n'
     '<meta property="og:image:height" content="630">\n'
     '<meta property="og:image:alt" content="@@ALT@@">\n'
     '<meta name="twitter:card" content="summary_large_image">\n'
+    '<meta name="twitter:title" content="@@NAME@@ rarity tier - Sprite Hollow atlas">\n'
+    '<meta name="twitter:description" content="@@DESC@@">\n'
     '<meta name="twitter:image" content="@@ORIGIN@@/assets/brand/atlas-card-1200x630.png">\n'
     '<meta name="twitter:image:alt" content="@@ALT@@">\n'
     '<script type="application/ld+json">@@JSONLD@@</script>\n'
@@ -161,6 +183,32 @@ TIER_PAGE = (
 def plain(markup):
     """Text of a small HTML fragment, for titles and descriptions."""
     return ' '.join(re.sub(r'<[^>]+>', ' ', markup).split())
+
+
+def tier_description(name, breed_count, price_text, has_price, band_text, has_band):
+    """One grammatical sentence for the head and structured data.
+
+    Most rungs above the seven hatchable bands have no band at all. The old
+    template pasted the fallback "No egg band on this rung" into the slot for a
+    band name, which read "... its No egg band on this rung egg band". Build
+    each clause from what the rung actually has instead.
+    """
+    if breed_count == 0:
+        subject = 'The %s rarity tier' % name
+    elif breed_count == 1:
+        subject = 'The %s puffle breed' % name
+    else:
+        subject = 'All %s puffle breeds' % name
+    if has_price and has_band:
+        return ('%s and the %s tier egg. Hatches from the %s egg band in Sprite Hollow.'
+                % (subject, price_text, band_text))
+    if has_price:
+        return ('%s and the %s tier egg. No egg band applies to this rung in Sprite Hollow.'
+                % (subject, price_text))
+    if has_band:
+        return ('%s. No tier egg is assigned to this rung; it hatches from the %s egg band in Sprite Hollow.'
+                % (subject, band_text))
+    return ('%s. No tier egg or egg band is assigned to this rung in Sprite Hollow.' % subject)
 
 
 def tier_pages(atlas_path, origin):
@@ -192,8 +240,10 @@ def tier_pages(atlas_path, origin):
                      if band else 'No egg band on this rung')
         breed_html = ('<ul>\n' + '\n'.join('  <li>%s</li>' % item for item in breed_names) + '\n</ul>') \
             if breed_names else '<p>No breed sits on this rung yet.</p>'
-        description = 'Every %s puffle breed, the %s tier egg and its %s egg band in Sprite Hollow.' \
-            % (name, price_text, band_text)
+        has_price = bool(price_text) and price_text != 'No tier egg on this rung yet'
+        has_band = bool(band_text) and band_text != 'No egg band on this rung'
+        description = tier_description(name, len(breed_names), price_text,
+                                       has_price, band_text, has_band)
         page_url = site_crawl.page_loc(origin, 'atlas-%s.html' % key)
         structured = {
             '@context': 'https://schema.org',
@@ -253,7 +303,7 @@ def tier_pages(atlas_path, origin):
 def stamp_build_meta(stamp):
     """Name the build inside each page: a fetch then says which publish answered,
     so a stale or half-finished deploy is visible without a header dump."""
-    for name in ('index.html', 'atlas.html'):
+    for name in page_files():
         path = os.path.join(DST, name)
         if not os.path.isfile(path):
             continue

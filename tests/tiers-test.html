@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Tier ladder test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Tier ladder test</h1>
+  <p>Checks the ten ages, ten rarities, the base 100, every band to the single seat at 1000, ability scaling, 17 stats, the Origin creature at tier 745 and the Band Table's trial slice.</p>
+  <pre id="out">running…</pre>
+  <script src="src/data-rarity-colors.js"></script>
+  <script src="src/data.js"></script>
+  <script src="src/data-ascension.js"></script>
+  <script src="src/data-tiers.js"></script>
+  <script src="src/data-band-table.js"></script>
+  <script>function spriteRarity(sprite) { if (!sprite) return { stars: 1, key: '', name: '' }; return { stars: sprite.stars || 1, key: sprite.rarityKey || '', name: sprite.rarityName || '' }; }</script>
+  <script src="tests/tiers.test.js"></script>
+  <script>
+    (function () {
+      var result = runTiersTest();
+      var lines = result.checks.map(function (check) {
+        return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+      });
+      var out = document.getElementById('out');
+      out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+      out.className = result.pass ? 'pass' : 'fail';
+      document.title = result.pass ? 'PASS tiers' : 'FAIL tiers';
+      document.documentElement.setAttribute('data-result', JSON.stringify(result));
+      document.documentElement.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+      fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(function () {});
+    })();
+  </script>
+</body>
+</html>

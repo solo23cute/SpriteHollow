@@ -25,7 +25,7 @@ function runSaveIntegrityChecks() {
     hollowName: 'Test Hollow',
     coins: 500,
     activeId: null,
-    theme: { scene: 'grove' },
+    theme: { scene: 'grove', startGate: false },
     sprites: [{ id: 'a', name: 'A', element: 'normal', stage: 'baby' }],
   }, overrides || {}));
 

@@ -33,6 +33,8 @@ async function runTierEggBandTest() {
     const secrets = new Set(typeof SECRET_SPECIES !== 'undefined' ? SECRET_SPECIES : []);
     const guardianKeys = new Set((typeof CUSTOM_GUARDIANS !== 'undefined' ? CUSTOM_GUARDIANS : []).map((entry) => entry && entry.key));
     const bands = Object.keys(TIER_EGG_META);
+    /* The tripwire follows the whole shelf, not just the original sixteen. */
+    const expectedBands = 125;
     const bandCounts = new Map();
     bands.forEach((band) => tierEggBandPool(band).forEach((key) => bandCounts.set(key, (bandCounts.get(key) || 0) + 1)));
     const unbanded = ELEMENT_KEYS.filter((key) => ELEMENTS[key]
@@ -45,22 +47,36 @@ async function runTierEggBandTest() {
         : duplicated.length ? `several bands: ${duplicated.slice(0, 8).join(', ')}`
           : `${bandCounts.size} species across ${bands.length} bands`);
 
-    /* Every rarity-band tier egg sells a roster of named shells, not one
+    /* Every rarity-band tier egg sells at least two named shells, not one
        shell each. The first name is the shell that band always had, so an old
-       shelf label still reads the same; every other name is new, and no two
+       shelf label still reads the same; the second name is new, and no two
        bands share one. */
     const shellBands = bands.filter((band) => typeof tierEggShells === 'function'
       && tierEggShells(band).length > 1);
     const rosters = shellBands.map((band) => tierEggShells(band));
     const shellNames = rosters.flat();
-    const rosterProblems = shellBands.filter((band, i) => rosters[i].length < 3
+    const rosterProblems = shellBands.filter((band, i) => rosters[i].length < 2
       || new Set(rosters[i]).size !== rosters[i].length
       || rosters[i].some((name) => typeof name !== 'string' || !name.trim())
       || rosters[i][0] !== (TYPE_EGG_RARITIES[band] && TYPE_EGG_RARITIES[band].eggName));
     check('every rarity band sells several named shells',
-      shellBands.length === bands.length && rosterProblems.length === 0
+      bands.length === expectedBands && shellBands.length === bands.length
+        && rosterProblems.length === 0
         && new Set(shellNames).size === shellNames.length,
       `${shellBands.length} bands · ${shellNames.length} shells · min ${Math.min(...rosters.map((roster) => roster.length))} each`);
+
+    /* The Covenant tiers above the core sixteen are content, not a generated
+       fallback: every sold band must carry its own authored roster, with the
+       original shell still first and at least one second shell. */
+    const authoredGaps = bands.filter((band) => {
+      const spec = typeof RARITY_SPEC !== 'undefined' ? RARITY_SPEC[band] : null;
+      return !spec || !Array.isArray(spec.eggShells)
+        || spec.eggShells.length < 2 || spec.eggShells[0] !== spec.eggName;
+    });
+    check('every rarity band authors its shell roster',
+      bands.length === expectedBands && authoredGaps.length === 0,
+      authoredGaps.length ? `missing: ${authoredGaps.slice(0, 8).join(', ')}`
+        : `${bands.length} bands with explicit eggShells`);
 
     /* The extra shells are labels, not a second pool: buying a band's whole
        roster hatches that band every time, labels the eggs with that band's
@@ -108,6 +124,70 @@ async function runTierEggBandTest() {
       shellPoolOk,
       shellPoolOk ? `${shellBands.length} bands · ${shellNames.length} labels · shelf price held`
         : shellDraws.slice(0, 5).join(' · '));
+
+    /* Ownership is a set, and the next purchase fills the first gap. This is
+       what turns a cosmetic roster into a small collection: a shell kept from
+       an earlier shelf cannot make the shop skip a missing one. */
+    const cleanShellBand = bands.find((band) => tierEggShellStats(band).ownedCount === 0
+      && tierEggShells(band).length >= 3);
+    const statSprites = state.sprites.length;
+    let shellGapStats = null;
+    if (cleanShellBand) {
+      const missing = tierEggShellStats(cleanShellBand).missing;
+      const specimen = tierEggBandPool(cleanShellBand)[0];
+      state.sprites.push(
+        { element: specimen, eggLabel: missing[0] },
+        { element: specimen, eggLabel: missing[2] },
+      );
+      shellGapStats = tierEggShellStats(cleanShellBand);
+    }
+    state.sprites.splice(statSprites);
+    check('shell progress counts owned labels and fills the first gap',
+      !!cleanShellBand && !!shellGapStats
+        && shellGapStats.ownedCount === 2
+        && shellGapStats.next === tierEggShellStats(cleanShellBand).missing[1]
+        && shellGapStats.total === tierEggShells(cleanShellBand).length,
+      cleanShellBand
+        ? `${cleanShellBand}: ${shellGapStats.ownedCount}/${shellGapStats.total} · next ${shellGapStats.next}`
+        : 'no band with an empty shell roster');
+
+    /* Once every shell is owned, the next purchase wraps to the first shell
+       and a duplicate advances by one. The cycle lives entirely in the kept
+       egg labels, so there is no shell cursor to save or migrate. */
+    const cycleSprites = state.sprites.length;
+    let cycleOk = false;
+    if (cleanShellBand) {
+      const shells = tierEggShells(cleanShellBand);
+      const specimen = tierEggBandPool(cleanShellBand)[0];
+      state.sprites.push(...shells.map((eggLabel) => ({ element: specimen, eggLabel })));
+      const complete = tierEggShellStats(cleanShellBand);
+      state.sprites.push({ element: specimen, eggLabel: shells[0] });
+      const afterDuplicate = tierEggShellStats(cleanShellBand);
+      cycleOk = complete.next === shells[0] && afterDuplicate.next === shells[1];
+    }
+    state.sprites.splice(cycleSprites);
+    check('a complete shell roster cycles from the kept labels',
+      cycleOk, cleanShellBand ? tierEggShells(cleanShellBand).join(' → ') : 'no shell band');
+
+    /* A chosen shell is a valid purchase on the paid band. The gallery uses
+       this path, so the label on the new egg is the shell the player tapped,
+       not whichever slot the default cycle would have reached. */
+    const pickWallet = state.coins;
+    const pickPity = state.eggPity;
+    const pickSprites = state.sprites.length;
+    const pickBand = cleanShellBand || 'common';
+    const pickShells = tierEggShells(pickBand);
+    const pickedShell = pickShells[2] || pickShells[0];
+    state.coins = Number(TIER_EGG_META[pickBand].price);
+    state.eggPity = { rare: 0, epic: 0, legendary: 0, mythic: 0 };
+    const picked = Actions.buyTierEgg(pickBand, pickedShell);
+    state.coins = pickWallet;
+    state.eggPity = pickPity;
+    state.sprites.splice(pickSprites);
+    check('a band purchase can choose the shell it wears',
+      picked.ok && picked.egg.eggLabel === pickedShell
+        && typeEggRarity(picked.egg.element) === pickBand,
+      `${pickBand} · ${picked.ok ? picked.egg.eggLabel : picked.reason}`);
 
     const ultraPool = tierEggBandPool('ultra');
     const price = Number(TIER_EGG_META.ultra.price);
@@ -384,6 +464,9 @@ async function runTierEggBandTest() {
         && RARITY_TIER_ORDER.indexOf(forcedBand) >= rareRank
         && state.eggPity.rare === 0 && state.eggPity.epic === 2,
       `${forcedBand || 'none'} at boost ${pityForced.ok ? pityForced.boost : '?'} · ${JSON.stringify(state.eggPity)}`);
+    check('a guaranteed egg wears the shell of the band it actually hatched',
+      !!pityForced.ok && tierEggShells(forcedBand).includes(pityForced.egg.eggLabel),
+      `${forcedBand || 'none'} · ${pityForced.ok ? pityForced.egg.eggLabel : 'no egg'}`);
     check('the purchase reports when a guarantee paid it',
       pitySteps[0].pityPaid === null && pityDry.pityPaid === null && pityForced.pityPaid === 'rare',
       `plain ${pityDry.pityPaid} · guaranteed ${pityForced.pityPaid}`);
@@ -399,12 +482,54 @@ async function runTierEggBandTest() {
 
     const ultraCard = document.querySelector('#nest-tier-shop [data-buy-tier="ultra"]');
     const secretCard = document.querySelector('#nest-tier-shop [data-buy-tier="secret"]');
+    const mountedCards = document.querySelectorAll('#nest-tier-shop [data-buy-tier]').length;
+    check('the tier shop mounts a first batch instead of all 125 cards',
+      mountedCards < RARITY_TIER_ORDER.length,
+      `${mountedCards} of ${RARITY_TIER_ORDER.length} cards`);
     check('band cards label a finished band and a wide band',
       /band complete · dupes only/.test(textOf(ultraCard))
         && /featured/i.test(textOf(secretCard))
         && /featured today/i.test(textOf(secretCard))
         && !/featured/i.test(textOf(ultraCard)),
       `ultra "${textOf(ultraCard)}" · secret "${textOf(secretCard)}"`);
+    check('a band card shows shell progress and the next shell',
+      new RegExp(`\\/${tierEggShells('ultra').length} shells · next`).test(textOf(ultraCard)),
+      textOf(ultraCard));
+    const coinsBeforeFilter = state.coins;
+    state.coins = 100000;
+    document.querySelector('[data-tier-mode="affordable"]')?.click();
+    const affordableCount = document.querySelector('[data-tier-shop-count]');
+    const affordableText = affordableCount ? affordableCount.textContent : '';
+    check('the shelf can narrow to bands the wallet can afford',
+      / of \d+ bands/.test(affordableText)
+        && Number.parseInt(affordableText, 10) > 0
+        && Number.parseInt(affordableText, 10) < RARITY_TIER_ORDER.length
+        && document.querySelector('[data-tier-mode="affordable"]')?.getAttribute('aria-pressed') === 'true',
+      affordableText);
+    state.coins = coinsBeforeFilter;
+    document.querySelector('[data-tier-mode="all"]')?.click();
+
+    /* The roster is not hover-only: the sheet has to list a band's shells on
+       touch, mark what is owned, and offer the shell itself as the purchase. */
+    document.querySelector('[data-tier-shells]')?.click();
+    const shellRow = await waitFor(() => document.querySelector('[data-shell-band="rare"]'), 'tier shell gallery');
+    check('the shell gallery lists a band’s roster and purchase target',
+      !!shellRow
+        && textOf(shellRow).includes(tierEggShells('rare')[0])
+        && /\d+\/\d+ shells/.test(textOf(shellRow))
+        && !!shellRow.querySelector('[data-buy-shell]'),
+      shellRow ? textOf(shellRow) : 'no shell row');
+    document.querySelector('[data-tier-shell-missing]')?.click();
+    const missingRow = document.querySelector('[data-shell-band="rare"]');
+    check('the shell gallery can hide the shells already owned',
+      !!missingRow
+        && !missingRow.querySelector('.tier-shell-chip.is-owned')
+        && /missing/.test(textOf(missingRow))
+        && document.querySelector('[data-tier-shell-missing]')?.getAttribute('aria-pressed') === 'true',
+      missingRow ? textOf(missingRow) : 'no missing-shell row');
+    document.querySelector('[data-tier-shell-missing]')?.click();
+    document.querySelector('.sheet [data-close]')?.click();
+    await waitFor(() => !document.querySelector('[data-shell-band="rare"]'), 'the shell gallery to close');
 
     const rareCard = document.querySelector('#nest-tier-shop [data-buy-tier="rare"]');
     const epicCard = document.querySelector('#nest-tier-shop [data-buy-tier="epic"]');

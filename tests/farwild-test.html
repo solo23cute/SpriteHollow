@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Farwild test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Farwild test</h1>
+  <p>Checks the dimension, planet, cuisine and dish tables against the real Hollow data, deterministic generation, discovery IDs, save cleaning and derived ranks.</p>
+  <pre id="out">running…</pre>
+  <script src="src/data-rarity-colors.js"></script>
+  <script src="src/data.js"></script>
+  <script src="src/data-world-food.js"></script>
+  <script src="src/data-farwild.js"></script>
+  <script>
+    /* Action stubs: the test exercises landing payouts without the live UI. */
+    var state = { theme: { scene: 'grove' }, stats: { travels: 0 }, inventory: { foods: {} }, farwild: null };
+    var farwildCoins = 0;
+    var farwildXp = 0;
+    var farwildThemeOptions = [];
+    function commit() {}
+    function addCoinsRaw(value) { farwildCoins += Number(value) || 0; }
+    function awardKeeperXpRaw(value) { farwildXp += Number(value) || 0; }
+    function foodCount(key) { return Number(state.inventory.foods[key]) || 0; }
+    function addFoodRaw(key, amount) { state.inventory.foods[key] = (Number(state.inventory.foods[key]) || 0) + amount; }
+    var Actions = {
+      setTheme(patch, options) {
+        farwildThemeOptions.push(options || null);
+        var travelled = patch.scene && patch.scene !== state.theme.scene;
+        Object.assign(state.theme, patch);
+        if (travelled && (!options || options.reward !== false)) { farwildCoins += 10; farwildXp += 15; }
+        return { ok: true };
+      },
+      setClimate() {},
+      setWeather() {},
+    };
+  </script>
+  <script src="src/farwild.js"></script>
+  <script src="src/screens/farwild.js"></script>
+  <script src="tests/farwild.test.js"></script>
+  <script>
+    (function () {
+      var result = runFarwildTest();
+      var lines = result.checks.map(function (check) {
+        return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+      });
+      var out = document.getElementById('out');
+      out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+      out.className = result.pass ? 'pass' : 'fail';
+      document.title = result.pass ? 'PASS farwild' : 'FAIL farwild';
+      document.documentElement.setAttribute('data-result', JSON.stringify(result));
+      document.documentElement.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+      fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(function () {});
+    })();
+  </script>
+</body>
+</html>

@@ -1882,7 +1882,13 @@ function hybridFor(a, b) {
   if (!a || !b || a === b) return null;
   /* pairKey sorts the pair, but wave data is hand-written, so accept a pair
      stored in either order rather than silently dropping the hybrid. */
-  return HYBRID_NAMES[pairKey(a, b)] || HYBRID_NAMES[`${a}+${b}`] || HYBRID_NAMES[`${b}+${a}`] || null;
+  const named = HYBRID_NAMES[pairKey(a, b)] || HYBRID_NAMES[`${a}+${b}`] || HYBRID_NAMES[`${b}+${a}`];
+  if (named) return named;
+  /* Puffler family pairs carry their own named hybrids (Steam Puffler and
+     friends), resolved from the family tables rather than one entry per tier. */
+  return typeof window !== 'undefined' && window.PUFFLER_SPECIAL_HYBRIDS
+    && typeof window.pufflerHybridFor === 'function'
+    ? window.pufflerHybridFor(a, b) : null;
 }
 
 const MUTATIONS = [
@@ -3420,7 +3426,7 @@ const EGG_TIERS = {
   /* Element shells: the species inside is pinned to one element instead of a
      wild roll. They start above the common rung, because the element's type egg
      already sells that rung; these add a better shell rather than a second copy. */
-  frostwild: { id: 'frostwild', name: 'Rime Egg', price: 92, emoji: '🧊', desc: 'Frost on the inside of the shell. Hatches an ice species.', mutation: 0.22, gen: 1, pool: 'frost' },
+  frostwild: { id: 'frostwild', name: 'Rime Egg', price: 90, emoji: '🧊', desc: 'Frost on the inside of the shell. Hatches an ice species.', mutation: 0.22, gen: 1, pool: 'frost' },
   voltwild: { id: 'voltwild', name: 'Spark Egg', price: 100, emoji: '⚡', desc: 'Hums when you shake it. Hatches a storm species.', mutation: 0.24, gen: 1, pool: 'volt' },
   duskwild: { id: 'duskwild', name: 'Dusk Egg', price: 105, emoji: '🌆', desc: 'Half light, half shadow. Hatches a dusk species.', mutation: 0.26, gen: 1, pool: 'dusk' },
   radiantwild: { id: 'radiantwild', name: 'Dawn Egg', price: 110, emoji: '🌅', desc: 'Warm as a first morning. Hatches a radiant species.', mutation: 0.27, gen: 1, pool: 'radiant' },
@@ -3435,13 +3441,13 @@ const EGG_TIERS = {
   snowpuff: { id: 'snowpuff', name: 'Snowpuff Egg', price: 265, emoji: '🌨️', desc: 'Cold fluff in a soft shell. Always hatches a Puffle family species.', mutation: 0.51, gen: 2, pool: 'puffle' },
   velvetpuff: { id: 'velvetpuff', name: 'Velvet Egg', price: 285, emoji: '🧶', desc: 'Brushed, warm, and puffle-only. Always hatches a Puffle family species.', mutation: 0.53, gen: 2, pool: 'puffle' },
   newmoon: { id: 'newmoon', name: 'New Moon Egg', price: 245, emoji: '🌑', desc: 'A challenge shell that turns each month. Always Rare or better.', mutation: 0.5, gen: 2, pool: 'monthly' },
-  harvestmoon: { id: 'harvestmoon', name: 'Harvest Egg', price: 238, emoji: '🌾', desc: 'A challenge shell from the picking season. Always Rare or better.', mutation: 0.5, gen: 2, pool: 'monthly' },
+  harvestmoon: { id: 'harvestmoon', name: 'Harvest Egg', price: 230, emoji: '🌾', desc: 'A challenge shell from the picking season. Always Rare or better.', mutation: 0.5, gen: 2, pool: 'monthly' },
   longnight: { id: 'longnight', name: 'Long Night Egg', price: 260, emoji: '🌙', desc: 'A challenge shell from the longest night. Always Rare or better.', mutation: 0.5, gen: 2, pool: 'monthly' },
   /* One more family shelf, so the element hunters are not limited to the first
      eight families. */
-  mushroomegg: { id: 'mushroomegg', name: 'Spore Egg', price: 88, emoji: '🍄', desc: 'Damp and mossy. Hatches a mushroom species.', mutation: 0.21, gen: 1, pool: 'mushroom' },
+  mushroomegg: { id: 'mushroomegg', name: 'Spore Egg', price: 90, emoji: '🍄', desc: 'Damp and mossy. Hatches a mushroom species.', mutation: 0.21, gen: 1, pool: 'mushroom' },
   pondegg: { id: 'pondegg', name: 'Pond Egg', price: 85, emoji: '🪷', desc: 'Wet all the way through. Hatches a pond species.', mutation: 0.2, gen: 1, pool: 'pond' },
-  heroegg: { id: 'heroegg', name: 'Cape Egg', price: 118, emoji: '🦸', desc: 'A shell that already looks brave. Hatches a hero species.', mutation: 0.28, gen: 1, pool: 'hero' },
+  heroegg: { id: 'heroegg', name: 'Cape Egg', price: 120, emoji: '🦸', desc: 'A shell that already looks brave. Hatches a hero species.', mutation: 0.28, gen: 1, pool: 'hero' },
   demonegg: { id: 'demonegg', name: 'Horn Egg', price: 145, emoji: '😈', desc: 'Warm in a way you feel later. Hatches a demon species.', mutation: 0.46, gen: 2, pool: 'demon' },
   angelegg: { id: 'angelegg', name: 'Halo Egg', price: 145, emoji: '😇', desc: 'Light leaks out of the seams. Hatches an angel species.', mutation: 0.46, gen: 2, pool: 'angel' },
   dragonegg: { id: 'dragonegg', name: 'Wyrm Egg', price: 165, emoji: '🐉', desc: 'Scales under the shell. Hatches a dragon species.', mutation: 0.48, gen: 2, pool: 'dragon' },
@@ -3533,8 +3539,12 @@ function tierEggShellRoster(spec) {
 const TIER_EGG_META = Object.fromEntries(RARITY_SPEC_KEYS
   .filter((key) => Number(RARITY_SPEC[key].price) > 0)
   .map((key) => [key, {
+    id: key,
+    /* A tier egg's pool is its own rank band, not a shared wild/element table. */
+    pool: key,
     name: `${RARITY_SPEC[key].name} Tier Egg`,
     price: RARITY_SPEC[key].price,
+    priceStep: Number.isFinite(RARITY_SPEC[key].priceStep) ? RARITY_SPEC[key].priceStep : 5,
     mutation: RARITY_SPEC[key].mutation,
     gen: RARITY_SPEC[key].gen,
     desc: RARITY_SPEC[key].desc,
@@ -3606,21 +3616,53 @@ function tierEggShells(tierKey) {
     ? meta.shells.filter((name) => typeof name === 'string' && name.trim()) : [];
   return shells.length ? shells : [meta.name];
 }
-/* Successive band eggs cycle through the roster, so every shell is reachable
-   and a duplicate does not hide the rest. The turn is counted from the sprites
-   already kept in this band's shells, not from a new save field. */
-function tierEggShellTurn(tierKey) {
-  const shells = new Set(tierEggShells(tierKey));
-  if (!shells.size || typeof state === 'undefined' || !Array.isArray(state.sprites)) return 0;
-  return state.sprites.reduce((count, sprite) => count
-    + (sprite && shells.has(sprite.eggLabel) ? 1 : 0), 0);
-}
-/* The shell label for the next egg from a band: the roster's next name, or the
-   tier's own name when the band ships a single shell. */
-function tierEggLabel(tierKey, meta) {
+/* Which shells this keeper already has, and which one the next purchase should
+   wear. Ownership is a set, not a count: a shell gifted or kept from an old
+   shelf should count once, and the first gap is the next shell instead of
+   whatever number the turn happens to land on. The turn is counted from the
+   shell-labelled sprites already kept, so a complete roster still cycles and
+   the game needs no new save cursor. */
+function tierEggShellStats(tierKey) {
   const shells = tierEggShells(tierKey);
-  if (!shells.length) return meta && meta.name ? meta.name : tierKey;
-  return shells[Math.abs(tierEggShellTurn(tierKey)) % shells.length];
+  const shellSet = new Set(shells);
+  const labels = new Set();
+  let turn = 0;
+  if (typeof state !== 'undefined' && state && Array.isArray(state.sprites)) {
+    state.sprites.forEach((sprite) => {
+      const label = sprite && sprite.eggLabel;
+      if (!label) return;
+      labels.add(label);
+      if (shellSet.has(label)) turn += 1;
+    });
+  }
+  const owned = shells.map((shell) => labels.has(shell));
+  const missing = shells.filter((shell, index) => !owned[index]);
+  return {
+    shells,
+    owned,
+    ownedCount: owned.filter(Boolean).length,
+    total: shells.length,
+    missing,
+    next: missing[0] || (shells.length ? shells[turn % shells.length] : ''),
+  };
+}
+/* A small mark per shell so five names in one band are not five identical
+   eggs. It is derived from the roster slot, so it survives renames and needs
+   no new art files. */
+const TIER_EGG_SHELL_MARKS = ['✦', '✧', '◆', '☾', '❖', '✶'];
+function tierEggShellIndex(tierKey, shell) {
+  const shells = tierEggShells(tierKey);
+  const index = shells.indexOf(shell);
+  return index < 0 ? 0 : index;
+}
+function tierEggShellMark(tierKey, shell) {
+  return TIER_EGG_SHELL_MARKS[tierEggShellIndex(tierKey, shell) % TIER_EGG_SHELL_MARKS.length];
+}
+/* The shell label for the next egg from a band: the first shell the keeper is
+   missing, then a stable cycle once the roster is complete. */
+function tierEggLabel(tierKey, meta) {
+  const next = tierEggShellStats(tierKey).next;
+  return next || (meta && meta.name ? meta.name : tierKey);
 }
 
 /* The species a band egg may hatch: exactly those whose own rank is the band.
@@ -3774,6 +3816,22 @@ function rollPuffleEggElement() {
   return pick(puffleEggPool());
 }
 
+/* The Rainbow Egg's own shelf: only the Legendary and Mythic Pufflenoms its
+   shell names. Read when the egg is bought because the Pufflenom wave registers
+   after this file; without the wave it falls back to the mythic bands. */
+function pufflenomEggPool() {
+  const pool = ELEMENT_KEYS.filter((key) => key.startsWith('pn_') && ELEMENTS[key]
+    && ['legendary', 'mythic'].includes(typeEggRarity(key)));
+  return pool.length ? pool : MYTHIC_EGG_POOL;
+}
+function rollPufflenomEggElement() {
+  const pool = pufflenomEggPool();
+  const mythic = pool.filter((key) => typeEggRarity(key) === 'mythic');
+  const legendary = pool.filter((key) => typeEggRarity(key) === 'legendary');
+  if (!mythic.length || !legendary.length) return pick(pool);
+  return chance(0.65) ? pick(mythic) : pick(legendary);
+}
+
 /* The Monthly Challenge Egg rotates its theme on the first of each month.
    Every listed key is filtered against today's live roster, so a holiday that
    is not loaded yet cannot leave the pool empty. */
@@ -3805,6 +3863,40 @@ function monthlyEggPool(date = new Date()) {
 }
 function rollMonthlyEggElement(date = new Date()) {
   return pick(monthlyEggPool(date));
+}
+
+/* The pool values that name a shelf instead of an element. */
+const EGG_NAMED_POOLS = ['wild', 'mythic', 'puffle', 'pufflenom', 'monthly'];
+
+/* Resolve a shell's `pool` once, in the file that owns the tables. `wild` and
+   an element key have no table: wild is the open roll, and an element shell
+   pins the species. The descriptor is the only place a shelf is chosen, so the
+   shop renders the same pool the purchase will roll. */
+function eggDrawFor(tierId, date = new Date()) {
+  const tier = EGG_TIERS[tierId];
+  if (!tier) return null;
+  const shelf = tier.pool;
+  if (!EGG_NAMED_POOLS.includes(shelf) && !ELEMENTS[shelf]) return null;
+  if (shelf === 'wild') return { tier, shelf, table: null, element: null };
+  if (shelf === 'mythic') return { tier, shelf, table: MYTHIC_EGG_POOL, element: null };
+  if (shelf === 'puffle') return { tier, shelf, table: puffleEggPool(), element: null };
+  if (shelf === 'pufflenom') return { tier, shelf, table: pufflenomEggPool(), element: null };
+  if (shelf === 'monthly') return { tier, shelf, table: monthlyEggPool(date), element: null };
+  if (ELEMENTS[shelf]) return { tier, shelf, table: null, element: shelf };
+  return null;
+}
+function rollEggDraw(draw, date = new Date()) {
+  if (!draw) return { element: null, rarityBoost: 0 };
+  if (draw.element) return { element: draw.element, rarityBoost: 0 };
+  if (draw.shelf === 'mythic') return { element: rollMythicEggElement(), rarityBoost: 0 };
+  if (draw.shelf === 'puffle') return { element: rollPuffleEggElement(), rarityBoost: 0 };
+  if (draw.shelf === 'pufflenom') return { element: rollPufflenomEggElement(), rarityBoost: 0 };
+  if (draw.shelf === 'monthly') {
+    const element = rollMonthlyEggElement(date);
+    const rank = RARITY_TIER_ORDER.indexOf(typeEggRarity(element));
+    return { element, rarityBoost: Math.max(0, RARITY_TIER_ORDER.indexOf('rare') - rank) };
+  }
+  return { element: null, rarityBoost: 0 };
 }
 
 const TASK_POOL = [

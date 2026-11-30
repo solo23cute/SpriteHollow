@@ -117,6 +117,7 @@ const App = {
       hotel: 'hotelScreen',
       inventory: 'furnitureScreen',
       today: 'todayScreen',
+      spirit: 'spiritScreen',
     };
     const name = screens[this.tab] || 'hollowScreen';
     const fn = typeof window[name] === 'function' ? window[name] : hollowScreen;
@@ -135,7 +136,9 @@ const App = {
     syncAppDayFrame(this.tab);
     updateBadges();
     if (typeof mountAppLayoutDebug === 'function') mountAppLayoutDebug();
+    if (typeof SpiritUI !== 'undefined') SpiritUI.sync();
     this.mountedTab = this.tab;
+    if (window.SHZoom) window.SHZoom.scheduleFit();
   },
   startGame(kind) {
     openGame(kind);
@@ -173,6 +176,7 @@ function updateTopbar(detail = {}) {
     }
     previousCoins = state.coins;
   }
+  if (typeof updateKeeperHud === 'function') updateKeeperHud(detail);
   updateBadges();
 }
 
@@ -250,7 +254,7 @@ function renderShell() {
     <div class="shell">
       <header class="topbar">
         <div class="brand">
-          <div class="brand-mark">${icon('sparkle')}</div>
+          <div class="brand-mark"><img src="icon.png?v=4" alt="" width="34" height="34" decoding="async"></div>
           <div class="brand-text">
             <div class="brand-name">Sprite Hollow <span class="brand-version">v${APP_VERSION}</span></div>
             <div class="brand-sub" data-hollow-sub>${esc(state.hollowName)}</div>
@@ -258,8 +262,15 @@ function renderShell() {
         </div>
         <div class="top-actions">
           <div class="coin-pill" data-coin-pill>${icon('coin')}<span data-coins>${state.coins}</span></div>
+          <button class="keeper-pill" data-keeper-pill aria-label="Open Keeper level details" title="Keeper progression">
+            <span class="keeper-pill-top"><span class="keeper-pill-mark">✦</span><span>Lv <b data-keeper-level>1</b></span></span>
+            <span class="keeper-pill-bar"><i data-keeper-fill></i></span>
+            <span class="keeper-pill-title" data-keeper-title>Hollow Keeper</span>
+          </button>
           <button class="icon-btn layout-toggle" data-layout-app-toggle aria-label="Layout debug" title="Layout debug">⤢</button>
+          <button class="icon-btn" data-spirit-ui aria-label="Open the Spirit page" title="Spirit page: keeper, map and travel">✦</button>
           <button class="icon-btn" data-compass-search aria-label="Search the Hollow" title="Hollow Compass search">${icon('search')}</button>
+          <button class="icon-btn" data-pause-btn aria-label="Pause the game" title="Pause (Esc or P)">${icon('pause')}</button>
           <button class="icon-btn" data-studio-btn aria-label="Open Studio">${icon('palette')}</button>
         </div>
       </header>
@@ -287,6 +298,14 @@ function renderShell() {
   App.setTabWaiting(!App.ready);
   app.querySelector('[data-layout-app-toggle]').addEventListener('click', () => toggleLayoutDebug());
   app.querySelector('[data-compass-search]').addEventListener('click', () => openHollowCompassSearch());
+  app.querySelector('[data-spirit-ui]')?.addEventListener('click', () => {
+    /* The spirit interface is a page now, not a HUD over the Hollow. */
+    App.go('spirit');
+  });
+  app.querySelector('[data-keeper-pill]')?.addEventListener('click', () => {
+    if (typeof openKeeperSheet === 'function') openKeeperSheet();
+  });
+  app.querySelector('[data-pause-btn]').addEventListener('click', () => openPauseScreen());
   app.querySelector('[data-studio-btn]').addEventListener('click', () => App.openStudio());
   if (typeof setLayoutDebug === 'function') setLayoutDebug(layoutDebugEnabled());
   app.querySelector('[data-settings-btn]').addEventListener('click', () => App.openStudio());
@@ -294,7 +313,10 @@ function renderShell() {
   Captions.mount();
   previousCoins = state.coins;
   updateTopbar();
+  if (typeof updateKeeperHud === 'function') updateKeeperHud();
   if (typeof refreshSaveBlockedNotice === 'function') refreshSaveBlockedNotice();
+  if (typeof SpiritUI !== 'undefined') SpiritUI.init();
+  if (window.SHZoom) window.SHZoom.scheduleFit();
 }
 
 /* The induction tour is a full-screen overlay with its own art and motion, so
@@ -335,6 +357,167 @@ function startFromIntro(element, breed) {
       scheduleBootTour(1300);
     },
   });
+}
+
+/* ---------- pause / quit ---------- */
+function pauseSavedLabel() {
+  const saved = Number(state.savedAt);
+  if (!saved) return 'Saved automatically';
+  return `Saved ${new Date(saved).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+}
+
+function pauseAvatarMarkup(sprite, expression = 'idle') {
+  if (!sprite) return `<div class="pause-orb">${icon('sparkle')}</div>`;
+  return `<div class="pause-avatar" aria-hidden="true">${spriteSVG(sprite, { expr: expression })}</div>`;
+}
+
+function pauseStatsMarkup() {
+  const sprites = state.sprites.filter((s) => s && s.stage !== 'egg' && !s.retired).length;
+  const eggs = state.sprites.filter((s) => s && s.stage === 'egg' && !s.retired).length;
+  return `<div class="pause-stats">
+    <div><b>${Number(state.coins || 0).toLocaleString()}</b><span>coins</span></div>
+    <div><b>${sprites}</b><span>sprites</span></div>
+    <div><b>${eggs}</b><span>eggs</span></div>
+  </div>`;
+}
+
+function setPauseStatus(el, text, stateName = '') {
+  if (!el) return;
+  el.textContent = text;
+  if (stateName) el.dataset.state = stateName;
+  else delete el.dataset.state;
+}
+
+function saveFromPauseScreen(statusEl) {
+  saveState(true);
+  const blocked = typeof savesLocked === 'function' && savesLocked()
+    ? { message: 'Saving is paused while the Hollow is repairing.' }
+    : (typeof currentSaveBlocked === 'function' ? currentSaveBlocked() : null);
+  if (blocked) {
+    setPauseStatus(statusEl, blocked.message || 'The Hollow could not save.', 'error');
+    if (typeof toast === 'function') toast('Your Hollow could not be saved. Open Hollow Health for help.', '⚠️');
+    return false;
+  }
+  setPauseStatus(statusEl, 'Saved just now', 'ok');
+  if (typeof toast === 'function') toast('Hollow saved.', '💾');
+  if (typeof Sfx !== 'undefined' && Sfx.click) Sfx.click();
+  return true;
+}
+
+function returnToStartScreen() {
+  document.body.classList.remove('is-paused');
+  if (typeof closeChat === 'function') closeChat();
+  if (typeof closeAllOverlays === 'function') closeAllOverlays();
+  const gameQuit = document.querySelector('.game-overlay [data-quit]');
+  if (gameQuit) {
+    try { gameQuit.click(); } catch (err) { /* the title still replaces the shell */ }
+  }
+  if (typeof showBootLoading !== 'function') {
+    location.reload();
+    return;
+  }
+  showBootLoading(() => {
+    renderShell();
+    App.tab = 'hollow';
+    App.mount();
+    if (typeof showHollowLoading === 'function') showHollowLoading({ duration: 1200 });
+  }, {
+    hold: true,
+    actions: typeof hollowLoadActions === 'function' ? hollowLoadActions() : null,
+  });
+}
+
+function openPauseScreen() {
+  if (!state.started || document.querySelector('.sh-title')) return null;
+  if (overlayStack.some((el) => el.dataset && el.dataset.sheetKey === 'pause-menu')) return null;
+  if (typeof closeChat === 'function') closeChat();
+  closeAllOverlays();
+  const s = activeSprite();
+  const name = s ? displayName(s) : 'Your Hollow';
+  const { overlay, close } = buildOverlay(`
+    <div class="pause-screen" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="pause-aurora" aria-hidden="true"></div>
+      <div class="pause-motes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="pause-content">
+        <div class="pause-head">
+          <span class="pause-kicker">${icon('moon')} The Hollow is resting</span>
+          <h2 id="pause-title">Paused</h2>
+          <p>${s ? `${esc(name)} is waiting for you.` : 'The lanterns are still lit.'}</p>
+        </div>
+        <div class="pause-card">
+          ${pauseAvatarMarkup(s)}
+          <div class="pause-copy">
+            <span class="pause-name">${esc(name)}</span>
+            <span class="pause-mood">${s && typeof moodOf === 'function' ? esc(moodOf(s).label || 'Content') : 'Content'}</span>
+            <span class="pause-time">${pauseSavedLabel()}</span>
+          </div>
+        </div>
+        ${pauseStatsMarkup()}
+        <div class="pause-actions">
+          <button class="btn btn-primary pause-btn" type="button" data-pause-resume>${icon('play')} Keep playing</button>
+          <button class="btn btn-soft pause-btn" type="button" data-pause-save>💾 Save game</button>
+          <button class="btn btn-ghost pause-btn pause-quit" type="button" data-pause-quit>🚪 Quit to title</button>
+        </div>
+        <p class="pause-status" role="status" aria-live="polite" data-pause-status>${pauseSavedLabel()}</p>
+        <p class="pause-hint">Esc or P closes this screen</p>
+      </div>
+    </div>`, { center: true, dismissible: false, key: 'pause-menu', onClose: () => document.body.classList.remove('is-paused') });
+  overlay.classList.add('pause-overlay');
+  document.body.classList.add('is-paused');
+  const status = overlay.querySelector('[data-pause-status]');
+  overlay.querySelector('[data-pause-resume]').addEventListener('click', () => {
+    if (typeof Sfx !== 'undefined' && Sfx.click) Sfx.click();
+    close();
+  });
+  overlay.querySelector('[data-pause-save]').addEventListener('click', () => saveFromPauseScreen(status));
+  overlay.querySelector('[data-pause-quit]').addEventListener('click', () => openQuitScreen());
+  try { overlay.querySelector('[data-pause-resume]').focus({ preventScroll: true }); } catch (err) { /* focus is optional */ }
+  return overlay;
+}
+
+function openQuitScreen() {
+  if (!state.started) return null;
+  const { overlay, close } = buildOverlay(`
+    <div class="pause-screen quit-screen" role="dialog" aria-modal="true" aria-labelledby="quit-title">
+      <div class="pause-aurora" aria-hidden="true"></div>
+      <div class="pause-motes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="pause-content">
+        <div class="quit-orb" aria-hidden="true">${icon('moon')}</div>
+        <div class="pause-head">
+          <span class="pause-kicker">${icon('sparkle')} Before you go</span>
+          <h2 id="quit-title">Quit the Hollow?</h2>
+          <p>Your Hollow will be saved before the lanterns go out. You can return from the title screen.</p>
+        </div>
+        ${pauseStatsMarkup()}
+        <div class="pause-actions">
+          <button class="btn btn-primary pause-btn" type="button" data-quit-save>💾 Save &amp; quit</button>
+          <button class="btn btn-ghost pause-btn" type="button" data-quit-cancel>Keep playing</button>
+        </div>
+        <p class="pause-status" role="status" aria-live="polite" data-quit-status>${pauseSavedLabel()}</p>
+      </div>
+    </div>`, { center: true, dismissible: false, key: 'quit-menu' });
+  overlay.classList.add('pause-overlay');
+  const status = overlay.querySelector('[data-quit-status]');
+  let leaving = false;
+  overlay.querySelector('[data-quit-cancel]').addEventListener('click', () => {
+    if (typeof Sfx !== 'undefined' && Sfx.click) Sfx.click();
+    close();
+  });
+  overlay.querySelector('[data-quit-save]').addEventListener('click', () => {
+    if (leaving) return;
+    leaving = true;
+    if (!saveFromPauseScreen(status)) {
+      leaving = false;
+      return;
+    }
+    status.textContent = 'Saved. Returning to the title screen…';
+    setTimeout(() => {
+      closeAllOverlays();
+      returnToStartScreen();
+    }, 380);
+  });
+  try { overlay.querySelector('[data-quit-save]').focus({ preventScroll: true }); } catch (err) { /* focus is optional */ }
+  return overlay;
 }
 
 /* Native touch momentum is device-controlled, so add a small passive boost to
@@ -386,12 +569,25 @@ function bindGlobal() {
   if (typeof Sfx !== 'undefined' && Sfx.bindInteractions) Sfx.bindInteractions();
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'p' || e.key === 'P') {
+      const typing = e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
+      if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && state.started
+          && !document.querySelector('.sh-title') && !document.querySelector('.game-overlay')
+          && !overlayStack.length) {
+        e.preventDefault();
+        openPauseScreen();
+      }
+      return;
+    }
     if (e.key !== 'Escape') return;
     if (typeof activeChatClose !== 'undefined' && activeChatClose) {
       closeChat();
       return;
     }
-    if (overlayStack.length) closeTopOverlay();
+    if (overlayStack.length) { closeTopOverlay(); return; }
+    if (state.started && !document.querySelector('.sh-title') && !document.querySelector('.game-overlay')) {
+      openPauseScreen();
+    }
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -431,6 +627,10 @@ function bindGlobal() {
     }
     if (App.tab === 'roster') {
       App.go(App.rosterReturn || 'wiki');
+      return true;
+    }
+    if (state.started && !document.querySelector('.sh-title')) {
+      openPauseScreen();
       return true;
     }
     return false;
@@ -576,6 +776,9 @@ async function boot() {
       renderShell();
       App.mount();
       /* The offline tick ran before this mount and left its digest waiting. */
+      if (typeof showHollowLoading === 'function' && !overlayStack.length) {
+        showHollowLoading({ duration: 1400 });
+      }
       if (typeof showAwayDigest === 'function') showAwayDigest();
     }
     ShBootBudget.commit();
@@ -625,7 +828,7 @@ async function boot() {
       progress: typeof spriteDataProgress === 'function' ? spriteDataProgress : null,
       actions: typeof hollowLoadActions === 'function' ? hollowLoadActions() : null,
       intro: bootIntro,
-      hold: !!bootIntro,
+      hold: !!bootIntro || (state.theme && state.theme.startGate !== false),
     });
   }
   else enterApp();

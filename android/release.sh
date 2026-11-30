@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Cut a Sprite Hollow release: bump the version everywhere, refresh cache
-# busters for changed assets, rebuild the APK, gate it with the emulator smoke
-# test, then commit and tag v<version>.
+# busters for changed assets, rebuild the APK (and, with --bundle, the Play
+# upload AAB), gate it with the emulator smoke test, then commit and tag
+# v<version>.
 #
 #   bash android/release.sh 4.9.47 -m "One line about the release"
 #   bash android/release.sh 4.9.47 --dry-run      # show the bump, change nothing
 #   bash android/release.sh 4.9.47 --push         # also push main and the tag
+#   bash android/release.sh 4.9.47 --bundle       # also build the Play upload AAB
 #
-# Flags: --dry-run  --no-smoke  --no-startup-gate  --allow-dirty  --push
+# Flags: --bundle  --dry-run  --no-smoke  --no-startup-gate  --skip-gate  --allow-dirty  --push
 # Env:   STARTUP_GATE_ALLOW_EMULATOR=1 lets the startup gate grade an emulator
 #        (a development check; phone timings are still the real gate)
 #        STARTUP_GATE_PREFLIGHT=0 skips the pre-build save check
@@ -19,7 +21,7 @@ cd "$ROOT"
 # Checked before the argument loop: VERSION takes $1 first, so --help used to
 # fall through to the version check and print only the usage line.
 case "${1:-}" in
-  -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+  -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
 esac
 
 VERSION="${1:-}"
@@ -28,23 +30,27 @@ SUMMARY=""
 DRY_RUN=0
 RUN_SMOKE=1
 RUN_STARTUP_GATE=1
+RUN_GATE=1
 ALLOW_DIRTY=0
 PUSH=0
+BUILD_BUNDLE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     -m|--message) SUMMARY="${2:-}"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     --no-smoke) RUN_SMOKE=0; shift ;;
     --no-startup-gate) RUN_STARTUP_GATE=0; shift ;;
+    --skip-gate) RUN_GATE=0; shift ;;
     --allow-dirty) ALLOW_DIRTY=1; shift ;;
     --push) PUSH=1; shift ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    --bundle) BUILD_BUNDLE=1; shift ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
 usage() {
-  echo "Usage: bash android/release.sh <version> [-m \"summary\"] [--dry-run] [--no-smoke] [--no-startup-gate] [--allow-dirty] [--push]" >&2
+  echo "Usage: bash android/release.sh <version> [-m \"summary\"] [--bundle] [--dry-run] [--no-smoke] [--no-startup-gate] [--skip-gate] [--allow-dirty] [--push]" >&2
   exit 2
 }
 printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || usage
@@ -103,6 +109,17 @@ fi
 echo "==> Checking the pinned minifier and boot bundles"
 python "$ROOT/tools/build-deps.py"
 python "$ROOT/tools/boot-bundle.py" --check
+
+# The release commit is a commit, so it follows the same rule as every other
+# commit: the full gate passes first. `--skip-gate` exists for a documented
+# emergency, not for a normal release. A dry run only shows the bump, so it
+# deliberately does not pay for a twenty-minute gate.
+if [ "$RUN_GATE" = 1 ] && [ "$DRY_RUN" != 1 ]; then
+  echo "==> Full test gate"
+  python "$ROOT/tools/gate.py"
+else
+  echo "==> Full test gate skipped (--skip-gate or --dry-run)"
+fi
 
 CHANGED_LIST="$(mktemp)"
 FILES="src/util.js android/AndroidManifest.xml android/build.sh android/app/build.gradle.kts index.html README.md"
@@ -252,6 +269,14 @@ fi
 # commit, the tag, or the archive.
 echo "==> Checking the built APK's version"
 python android/verify-apk.py "$ROOT/SpriteHollow-release.apk" "$VERSION" "$NEXT_CODE" "$MAX_RELEASE_APK_BYTES"
+
+if [ "$BUILD_BUNDLE" = 1 ]; then
+  echo "==> Building SpriteHollow-release.aab"
+  if ! SKIP_SMOKE=1 bash android/gradle-build.sh --bundle "$ROOT/SpriteHollow-release.aab"; then
+    echo "AAB build failed; nothing was committed or tagged." >&2
+    exit 1
+  fi
+fi
 
 if [ "$RUN_SMOKE" = 1 ]; then
   echo "==> Smoke gate"

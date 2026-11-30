@@ -70,6 +70,10 @@ async function runSpeciesTastesTest() {
       !!neutralFeed && neutralFeed.ok && neutralFeed.loved === false,
       neutralFeed && neutralFeed.ok ? `${foods[neutral].name} · loved=false` : 'no neutral dish found');
 
+    /* A feed that levels the sprite pays +8 Joy and +12 coins, which would hide
+       the refusal; keep it below the next level so only the taste moves Joy. */
+    tasted.level = 20;
+    tasted.xp = 0;
     restoreNeeds(tasted, 70);
     const beforeJoy = tasted.needs.joy;
     const dislikedFeed = Actions.feed(tasted.id, sample.dislikedFood);
@@ -90,10 +94,16 @@ async function runSpeciesTastesTest() {
     const game = sample.favoriteGame;
     const other = Object.keys(GAME_INFO).find((key) => key !== game);
     state.activeId = tasted.id;
+    /* Park at the level cap for both measured games: a level-up pays +8 Joy,
+       which would otherwise swamp the favourite game's own finishing bonus. */
+    tasted.level = MAX_LEVEL;
+    tasted.xp = 0;
     restoreNeeds(tasted, 20);
     const favBefore = tasted.needs.joy;
     Actions.finishGame({ game, score: 4, coins: 6, xp: 4 });
     const favGain = tasted.needs.joy - favBefore;
+    tasted.level = MAX_LEVEL;
+    tasted.xp = 0;
     restoreNeeds(tasted, 20);
     const otherBefore = tasted.needs.joy;
     Actions.finishGame({ game: other, score: 4, coins: 6, xp: 4 });

@@ -618,6 +618,28 @@
   box-shadow: 0 10px 24px color-mix(in srgb, var(--shv-glow) 28%, transparent), inset 0 1px 0 color-mix(in srgb, var(--shv-text) 70%, transparent);
   transition: transform .16s ease, filter .16s ease;
 }
+/* The Play gate names every way in: touch, pointer and keyboard. It only
+   appears when the splash is held for the player, so an automatic hand-over
+   never shows a prompt for a button nobody has to press. */
+.sh-title__hint {
+  order: 6;
+  display: none;
+  min-height: 1.2em;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--shv-glow) 78%, var(--shv-text));
+  text-shadow: 0 0 12px color-mix(in srgb, var(--shv-glow) 30%, transparent);
+}
+.sh-title[data-hold="true"].is-ready .sh-title__hint {
+  display: block;
+  animation: sh-title-hint-in .5s cubic-bezier(.2, 1, .3, 1) both;
+}
+@keyframes sh-title-hint-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .sh-title__btn:hover { filter: brightness(1.06); }
 .sh-title__btn:active { transform: translateY(1px) scale(.995); }
 .sh-title__btn:focus-visible { outline: 2px solid var(--shv-glow, #5ce1e6); outline-offset: 3px; }
@@ -678,6 +700,7 @@
   .sh-title__title { font-size: clamp(26px, 7vw, 36px); }
   .sh-title__nav { display: none; }
   .sh-title__do { display: none; }
+  .sh-title__hint { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

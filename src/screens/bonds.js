@@ -106,6 +106,7 @@ function openBondCodex(opts = {}) {
         <div class="bar bond" style="margin-top:10px"><i style="width:${progress}%"></i></div>
         <div class="between tiny muted"><span>${sprite ? `${bond} bond` : 'Start caring for a sprite'}</span><span>${next ? `${next.name} at ${next.min}` : 'Maximum bond'}</span></div>
       </div>
+      ${friendshipDashboardHTML(sprite)}
       <h3>All six bond ranks</h3>
       <div class="bond-rank-table">${bondRankTable(sprite)}</div>
       <h3>Evolution stages</h3>

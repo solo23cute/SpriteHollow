@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Spirit page regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      runGamePage({
+        label: 'spirit page regression',
+        viewport: { width: 390, height: 844 },
+        ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && !!state.started && App.ready',
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          hollowName: 'Spirit Test Hollow',
+          coins: 500,
+          sprites: [
+            {
+              id: 'spirit-page-pet',
+              name: 'Moss',
+              element: 'bloom',
+              breed: 'puff',
+              stage: 'child',
+              level: 4,
+              xp: 0,
+              bond: 20,
+              needs: { hunger: 37, energy: 42, joy: 55, clean: 80 },
+              hatch: 100,
+              born: now - 900000,
+              personality: 'sunny',
+              starter: true,
+            },
+          ],
+          activeId: 'spirit-page-pet',
+          seen: { intro: true, tour: true },
+          lastTick: now,
+        },
+        script: 'spirit-page.test.js',
+        run: 'runSpiritPageTest',
+      });
+    })();
+  </script>
+</body>
+</html>

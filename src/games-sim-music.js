@@ -210,7 +210,7 @@ function openMagicTilesGame() {
   const PENTATONIC = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
 
   board.innerHTML = `
-    <div class="magictiles-container" style="position:relative;height:270px;background:#0d0d1a;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.15);user-select:none">
+    <div class="magictiles-container" style="position:relative;height:calc(100% - 24px);background:#0d0d1a;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.15);user-select:none">
       <div style="position:absolute;top:6px;left:10px;font-size:12px;color:#ec4899;font-weight:700" data-stage-lbl>Magic Tiles 1: Allegro</div>
       <div style="position:absolute;top:6px;right:10px;font-size:12px;color:#a855f7;font-weight:700" data-combo-lbl>Combo: 0</div>
 
@@ -380,7 +380,7 @@ function openRollingBallGame() {
   const { board } = shell;
 
   board.innerHTML = `
-    <div class="rb-wrap" style="position:relative;height:260px;background:radial-gradient(ellipse at bottom,#065f46 0%,#091e17 60%,#020b08 100%);border-radius:12px;overflow:hidden;border:1px solid rgba(16,185,129,0.3);user-select:none">
+    <div class="rb-wrap" style="position:relative;height:calc(100% - 24px);background:radial-gradient(ellipse at bottom,#065f46 0%,#091e17 60%,#020b08 100%);border-radius:12px;overflow:hidden;border:1px solid rgba(16,185,129,0.3);user-select:none">
       <div style="position:absolute;top:8px;left:12px;font-size:12px;color:#34d399;font-weight:700">Slope Track · 5 Lanes</div>
       <div style="position:absolute;top:8px;right:12px;font-size:12px;color:#60a5fa;font-weight:700" data-speed-lbl>Speed: 140 km/h</div>
 

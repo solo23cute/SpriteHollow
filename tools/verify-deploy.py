@@ -2,11 +2,17 @@
 """Prove a deploy: what it serves, then what a crawler sees.
 
     python tools/verify-deploy.py https://site-b27f08f2cd0f4ae483a884cc28a79d74.freebuff.page
+    python tools/verify-deploy.py PREVIEW PRODUCTION
 
-Runs the two checks that already exist and reads one verdict:
+With one origin, runs the two checks that already exist and reads one verdict:
 `check-deploy.py` (boot bundle types, service-worker stamp, file manifest,
 precached shell, manifest icons, health) and `check-live-site.py` (canonical,
 share card, sitemap, noindex on a host that is not the canonical one).
+
+With two origins, runs the paired deployment check: `check-live-pair.py`
+compares the preview and production stamps, boot bundles, file manifests and
+staged build, then runs `check-live-site.py` against both hosts. This is the
+post-deploy proof that neither environment silently trails the other.
 
 The local build's stamp and tree come from `sites/site-publish/build.json`, so
 a run names the half-published tree instead of a hand-picked flag, and a
@@ -24,6 +30,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, 'tools')
 BUILD = os.path.join(ROOT, 'sites', 'site-publish')
+PAIR = os.path.join(TOOLS, 'check-live-pair.py')
 
 
 def run(argv):
@@ -63,8 +70,17 @@ def main(argv=None):
             pass
 
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) != 1 or not argv[0].startswith('https://'):
-        return sys.exit('usage: python tools/verify-deploy.py https://<origin>')
+    if len(argv) not in (1, 2) or not all(arg.startswith('https://') for arg in argv):
+        return sys.exit('usage: python tools/verify-deploy.py https://<origin> '
+                        'OR https://<preview> https://<production>')
+
+    if len(argv) == 2:
+        preview, production = (arg.rstrip('/') for arg in argv)
+        print('\n== paired environments ==')
+        failed = run([PAIR, preview, production, '--build', BUILD])
+        print('\nOVERALL: %s (%d failed)' % ('PASS' if not failed else 'FAIL', failed))
+        return min(failed, 255)
+
     origin = argv[0].rstrip('/')
 
     stamp = None

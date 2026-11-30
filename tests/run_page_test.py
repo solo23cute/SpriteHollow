@@ -49,7 +49,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def do_GET(self):
-        """Serve index.html with the pinned clock injected, when a suite asks.
+        """Serve HTML with the test marker, and a pinned clock when a suite asks.
 
         Every HTML page, not just the game: the harness page seeds a save with
         Date.now() and the iframe reads it, so pinning only index.html would put
@@ -57,26 +57,35 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         before any script runs, and rewriting the file on the way out is the only
         hook that works for both drivers (the dump-dom one has no DevTools
         channel to inject through).
+
+        The harness marker is unconditional. Ambient story and event rolls stay
+        out of a test document so a suite measures the action it called; the
+        clock stays optional for suites that need a stable calendar day.
         """
         path = urllib.parse.urlsplit(self.path).path
-        if CLOCK_MS is None or not (path == '/' or path.endswith('.html')):
+        if not (path == '/' or path.endswith('.html')):
             return super().do_GET()
         target = ROOT / (path.lstrip('/') or 'index.html')
         if target.is_dir():
             target = target / 'index.html'
         try:
             source = target.read_text(encoding='utf-8')
-            prelude = CLOCK_FILE.read_text(encoding='utf-8')
         except OSError:
             return super().do_GET()
         if '<head>' not in source:
             return super().do_GET()
-        body = source.replace(
-            '<head>',
-            '<head>\n<script>window.__SH_TEST_CLOCK__=%d;window.__SH_TEST_CLOCK_REAL__=%d;</script>\n<script>%s</script>'
-            % (CLOCK_MS, CLOCK_REAL, prelude),
-            1,
-        ).encode('utf-8')
+        scripts = ['<script>window.__SH_TEST_HARNESS__=true;</script>']
+        if CLOCK_MS is not None:
+            try:
+                clock_source = CLOCK_FILE.read_text(encoding='utf-8')
+            except OSError:
+                return super().do_GET()
+            scripts.append(
+                '<script>window.__SH_TEST_CLOCK__=%d;window.__SH_TEST_CLOCK_REAL__=%d;</script>'
+                % (CLOCK_MS, CLOCK_REAL)
+            )
+            scripts.append('<script>%s</script>' % clock_source)
+        body = source.replace('<head>', '<head>\n' + '\n'.join(scripts), 1).encode('utf-8')
         self.send_response(200)
         self.send_header('Content-Type', 'text/html; charset=utf-8')
         self.send_header('Content-Length', str(len(body)))

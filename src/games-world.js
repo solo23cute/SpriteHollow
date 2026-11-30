@@ -18,6 +18,14 @@ Object.assign(GAME_INFO, {
     g1: '#67d98b',
     g2: '#8fe3ff',
   },
+  weapontrial: {
+    icon: '⚔️',
+    title: 'Weapon Trial',
+    tag: 'Weapon',
+    desc: 'Carry your tier’s weapon into its home region and face the band boss.',
+    g1: '#c084fc',
+    g2: '#ffd166',
+  },
 });
 
 function openStarLaneGame() {
@@ -375,4 +383,177 @@ function openEventVigilGame(presetKey) {
     unlight();
   });
   return { kind, preset: preset.key, target: TARGET };
+}
+
+/* The first playable consumer of the world-content layer. The active sprite's
+   live tier chooses its canonical weapon, region and boss; the trial keeps that
+   context on screen and files the three records when the boss falls. */
+function openWeaponTrialGame() {
+  const sprite = typeof activeSprite === 'function' ? activeSprite() : null;
+  if (!sprite || sprite.stage === 'egg') {
+    toast('Hatch a sprite first to enter a weapon trial.', '🥚');
+    return;
+  }
+  const resolved = typeof tierForSprite === 'function' ? tierForSprite(sprite) : null;
+  const weapon = resolved && typeof worldRecordFor === 'function' ? worldRecordFor('weapon', resolved.tier) : null;
+  const region = resolved && typeof worldRecordFor === 'function' ? worldRecordFor('region', resolved.tier) : null;
+  const boss = resolved && typeof worldRecordFor === 'function' ? worldRecordFor('boss', resolved.tier) : null;
+  if (!resolved || !weapon || !region || !boss) {
+    toast('The trial needs a world record to begin.', '🗺️');
+    return;
+  }
+
+  const shell = gameOverlayShell('weapontrial');
+  const { board } = shell;
+  const archetype = resolved.tier === 1000
+    ? 'Lantern'
+    : String(weapon.profile || '').split(' · ').pop() || 'Blade';
+  const heavy = ['Blade', 'Scythe', 'Edge', 'Spear', 'Lance', 'Hammer', 'Repeater', 'Bow'].includes(archetype);
+  const arcane = ['Staff', 'Lantern', 'Fan', 'Flute', 'Compass'].includes(archetype);
+  const shield = archetype === 'Shield';
+  const styleHint = heavy
+    ? 'Strike is strongest in this weapon’s hands'
+    : arcane
+      ? 'Focus feeds the strongest strike from this weapon'
+      : shield
+        ? 'Guard turns this weapon into a wall'
+        : 'Strike and guard answer most trials';
+  const MAX_PLAYER = 120;
+  const MAX_BOSS = 100;
+  const BOSS_HIT = 16;
+  let playerHP = MAX_PLAYER;
+  let bossHP = MAX_BOSS;
+  let guard = 0;
+  let focus = 0;
+  let running = true;
+
+  board.innerHTML = `<div class="weapon-trial" style="text-align:left">
+      <div class="between" style="gap:8px;flex-wrap:wrap">
+        <span class="chip">${esc(region.icon || '🗺️')} ${esc(region.name)}</span>
+        <span class="chip">Tier ${resolved.tier} · ${esc(archetype)}</span>
+      </div>
+      <h3 style="margin:10px 0 2px">${esc(weapon.name)}</h3>
+      <p class="tiny muted" style="margin:0 0 10px">${esc(weapon.appearance || weapon.lore || 'A weapon with a region to answer to.')}</p>
+      <div class="card" style="padding:10px;display:grid;gap:10px">
+        <div>
+          <div class="between"><strong>${esc(sprite.name)}</strong><span class="tiny" data-wt-player>${playerHP}/${MAX_PLAYER}</span></div>
+          <div style="height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px"><i data-wt-player-bar style="display:block;height:100%;width:100%;background:var(--good);transition:width .2s"></i></div>
+        </div>
+        <div>
+          <div class="between"><strong>${esc(boss.name)}</strong><span class="tiny" data-wt-boss>${bossHP}/${MAX_BOSS}</span></div>
+          <div style="height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px"><i data-wt-boss-bar style="display:block;height:100%;width:100%;background:var(--bad);transition:width .2s"></i></div>
+        </div>
+      </div>
+      <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn btn-primary" type="button" data-wt-action="strike">⚔️ Strike</button>
+        <button class="btn" type="button" data-wt-action="focus">✦ Focus</button>
+        <button class="btn" type="button" data-wt-action="guard">🛡️ Guard</button>
+      </div>
+      <p class="tiny" data-wt-log style="min-height:2.4em;margin:8px 0 0">Choose a stance. ${styleHint}; focus feeds the next strike; guard restores a little health.</p>
+    </div>`;
+
+  const playerEl = board.querySelector('[data-wt-player]');
+  const bossEl = board.querySelector('[data-wt-boss]');
+  const playerBar = board.querySelector('[data-wt-player-bar]');
+  const bossBar = board.querySelector('[data-wt-boss-bar]');
+  const logEl = board.querySelector('[data-wt-log]');
+
+  shell.scoreEl.textContent = '—';
+  shell.timerEl.textContent = '—';
+  shell.timerBar.style.width = '100%';
+
+  function paint(message) {
+    playerEl.textContent = `${playerHP}/${MAX_PLAYER}`;
+    bossEl.textContent = `${bossHP}/${MAX_BOSS}`;
+    playerBar.style.width = `${(playerHP / MAX_PLAYER) * 100}%`;
+    bossBar.style.width = `${(bossHP / MAX_BOSS) * 100}%`;
+    if (message) logEl.textContent = message;
+  }
+
+  function win() {
+    running = false;
+    const discovery = typeof Actions !== 'undefined' && typeof Actions.discoverWorldContent === 'function'
+      ? Actions.discoverWorldContent([weapon.id, region.id, boss.id])
+      : { records: [] };
+    const total = typeof state !== 'undefined' && state.worldContent && Array.isArray(state.worldContent.discovered)
+      ? state.worldContent.discovered.length : 0;
+    const fresh = discovery.records ? discovery.records.length : 0;
+    const coins = 40 + Math.min(60, Math.floor(resolved.tier / 15));
+    const xp = 30 + Math.min(30, Math.floor(resolved.tier / 30));
+    shell.scoreEl.textContent = String(100 + resolved.tier);
+    if (typeof Sfx !== 'undefined') Sfx.chime();
+    showGameResult(shell, {
+      kind: 'weapontrial',
+      score: 100 + resolved.tier,
+      coins,
+      xp,
+      blurb: `${weapon.name} carries ${region.name}. ${boss.name} yields the trial.`,
+      rewardHtml: `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+          <span class="chip">⚔️ ${esc(weapon.name)}</span>
+          <span class="chip">🗺️ ${esc(region.name)}</span>
+          <span class="chip">${fresh ? `+${fresh} discovery` : 'Already charted'} · ${total} total</span>
+        </div>`,
+    });
+  }
+
+  function lose() {
+    running = false;
+    board.innerHTML = `<div style="text-align:center;padding:16px 8px">
+        <div style="font-size:2.4rem">🛡️</div>
+        <h3 style="margin:6px 0">The trial holds.</h3>
+        <p class="tiny muted">${esc(boss.name)} keeps ${esc(region.name)} tonight. No discovery was filed.</p>
+        <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-primary" type="button" data-wt-retry>Try again</button>
+          <button class="btn" type="button" data-quit>Leave</button>
+        </div>
+      </div>`;
+    board.querySelector('[data-wt-retry]').addEventListener('click', () => {
+      shell.close();
+      openWeaponTrialGame();
+    });
+    board.querySelector('[data-quit]').addEventListener('click', () => shell.close());
+  }
+
+  function act(kind) {
+    if (!running) return;
+    let dealt = 0;
+    if (kind === 'strike') {
+      dealt = 20 + (heavy ? 6 : 0) + focus * 8;
+      focus = 0;
+    } else if (kind === 'focus') {
+      dealt = 10 + (arcane ? 7 : 2);
+      focus = Math.min(3, focus + 1);
+    } else if (kind === 'guard') {
+      playerHP = Math.min(MAX_PLAYER, playerHP + 6);
+      guard = shield ? 18 : 14;
+    } else {
+      return;
+    }
+    bossHP = Math.max(0, bossHP - dealt);
+    if (bossHP <= 0) {
+      paint(`${boss.name} falls. The trial is answered.`);
+      win();
+      return;
+    }
+    const incoming = Math.max(0, BOSS_HIT - guard);
+    guard = 0;
+    playerHP = Math.max(0, playerHP - incoming);
+    if (playerHP <= 0) {
+      paint(`${boss.name} answers. The trial holds.`);
+      lose();
+      return;
+    }
+    const note = kind === 'guard'
+      ? `You set your guard and recover 6. ${boss.name} hits for ${incoming}.`
+      : kind === 'focus'
+        ? `You gather focus (${focus}/3). ${boss.name} hits for ${incoming}.`
+        : `You strike for ${dealt}. ${boss.name} hits for ${incoming}.`;
+    paint(note);
+  }
+
+  board.querySelectorAll('[data-wt-action]').forEach((button) => {
+    button.addEventListener('click', () => act(button.dataset.wtAction));
+  });
+  shell.addCleanup(() => { running = false; });
+  return { kind: 'weapontrial', tier: resolved.tier, weapon: weapon.id, region: region.id, boss: boss.id };
 }

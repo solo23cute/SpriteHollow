@@ -19,7 +19,7 @@ if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, MOBILE_CLASSIC_GA
 function openTempleEscapeGame() {
   const shell = gameOverlayShell('templeescape');
   const { board } = shell;
-  board.innerHTML = `<div class="temple-track" style="position:relative;height:240px;background:linear-gradient(180deg,#3a2e1e,#1a130b);border-radius:12px;overflow:hidden">
+  board.innerHTML = `<div class="temple-track" style="position:relative;height:100%;background:linear-gradient(180deg,#3a2e1e,#1a130b);border-radius:12px;overflow:hidden">
       <div class="temple-runner" style="position:absolute;left:20%;bottom:20%;font-size:36px;transition:bottom .12s">🏃</div>
       <div class="tiny muted" style="position:absolute;top:8px;left:12px">Demon monkeys are chasing you!</div>
       <div class="row" style="position:absolute;bottom:8px;right:12px;gap:6px">
@@ -125,7 +125,7 @@ function openTempleEscapeGame() {
 function openEightBallGame() {
   const shell = gameOverlayShell('eightballpool');
   const { board } = shell;
-  board.innerHTML = `<div class="pool-table" style="position:relative;height:240px;background:#0d5c2e;border:10px solid #5c3a1e;border-radius:16px;overflow:hidden">
+  board.innerHTML = `<div class="pool-table" style="position:relative;height:100%;box-sizing:border-box;background:#0d5c2e;border:10px solid #5c3a1e;border-radius:16px;overflow:hidden">
       <div style="position:absolute;top:6px;left:6px;font-size:24px">🕳️</div>
       <div style="position:absolute;top:6px;right:6px;font-size:24px">🕳️</div>
       <div style="position:absolute;bottom:6px;left:6px;font-size:24px">🕳️</div>
@@ -163,7 +163,7 @@ function openEightBallGame() {
 function openSlingshotGame() {
   const shell = gameOverlayShell('slingshot');
   const { board } = shell;
-  board.innerHTML = `<div class="sling-stage" style="position:relative;height:240px;background:linear-gradient(180deg,#7ec850,#3b8216);border-radius:12px;overflow:hidden">
+  board.innerHTML = `<div class="sling-stage" style="position:relative;height:100%;background:linear-gradient(180deg,#7ec850,#3b8216);border-radius:12px;overflow:hidden">
       <div class="sling-bird" style="position:absolute;left:15%;bottom:30%;font-size:36px;cursor:pointer">🐦</div>
       <div class="sling-pig" style="position:absolute;right:15%;bottom:30%;font-size:42px" data-pig>🐷</div>
     </div>${gameMiniSprite()}`;
@@ -198,7 +198,7 @@ function openSlingshotGame() {
 function openSnakeSlitherGame() {
   const shell = gameOverlayShell('snakeslither');
   const { board } = shell;
-  board.innerHTML = `<div class="snake-arena" style="position:relative;height:240px;background:#0f172a;border-radius:12px;overflow:hidden">
+  board.innerHTML = `<div class="snake-arena" style="position:relative;height:100%;background:#0f172a;border-radius:12px;overflow:hidden">
       <div class="snake-head" style="position:absolute;left:50%;top:50%;font-size:32px;transform:translate(-50%,-50%)">🐍</div>
     </div>${gameMiniSprite()}`;
 
@@ -259,7 +259,7 @@ function openSnakeSlitherGame() {
 function openPlantDefenseGame() {
   const shell = gameOverlayShell('plantdefense');
   const { board } = shell;
-  board.innerHTML = `<div class="pvz-lawn" style="position:relative;height:240px;background:linear-gradient(180deg,#15803d,#166534);border-radius:12px;overflow:hidden">
+  board.innerHTML = `<div class="pvz-lawn" style="position:relative;height:100%;background:linear-gradient(180deg,#15803d,#166534);border-radius:12px;overflow:hidden">
       <div style="position:absolute;left:10%;top:50%;transform:translateY(-50%);font-size:42px">🌱</div>
     </div>${gameMiniSprite()}`;
 

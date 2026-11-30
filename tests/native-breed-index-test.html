@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Native breed index</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      const sprite = {
+        id: 'breed-index-anchor',
+        name: 'Index Pip',
+        element: 'sp_sprite',
+        breed: 'puff',
+        stage: 'child',
+        level: 12,
+        xp: 0,
+        bond: 30,
+        needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+        hatch: 100,
+        born: now - 500000,
+        personality: 'sunny',
+      };
+
+      runGamePage({
+        label: 'native breed index',
+        ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+        requireEmptySave: true,
+        viewport: { width: 900, height: 900 },
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          hollowName: 'Index Hollow',
+          coins: 50,
+          sprites: [sprite],
+          activeId: sprite.id,
+          seen: { intro: true, tour: true },
+          lastTick: now,
+        },
+        script: 'native-breed-index.test.js',
+        run: 'runNativeBreedIndexTest',
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -21,11 +21,21 @@ function hatchTierAtlasHTML() {
     const spec = (typeof RARITY_SPEC !== 'undefined' && RARITY_SPEC[key]) || {};
     const tier = typeof puffleRarityTier === 'function' ? puffleRarityTier(key) : null;
     const stars = tier && tier.stars ? '★'.repeat(Math.min(12, tier.stars)) : '';
+    const family = rows.find((row) => (row.eggRarity || row.rarity) === key) || null;
     const breeds = rows.filter((row) => (row.eggRarity || row.rarity) === key).map((row) => row.name);
     const egg = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[key] : null;
     const price = egg && Number.isFinite(egg.price) ? `${egg.price.toLocaleString()}c` : '';
+    const shells = egg && typeof tierEggShells === 'function' ? tierEggShells(key).length : 0;
+    /* The codex is where a band is chosen, so it also names the puffle care
+       that band's first family actually asks for. Same table as feeding and
+       fetch, not a second set of guesses. */
+    const comforts = family && typeof puffleComfortsFor === 'function'
+      ? puffleComfortsFor({ element: family.key, breed: 'puff', stage: 'adult' }) : null;
+    const care = comforts && comforts.food && comforts.toy
+      ? ` · 🍽️ ${esc(comforts.food.name)} · 🧸 ${esc(comforts.toy.name)}` : '';
     return hatchRowHTML(spec.icon || '⭐', `${i + 1}. ${spec.name || key}`,
-      `${stars}${breeds.length ? ` · ${esc(breeds.slice(0, 3).join(', '))}${breeds.length > 3 ? ` +${breeds.length - 3}` : ''}` : ' · no breed'}`, price);
+      `${stars}${breeds.length ? ` · ${esc(breeds.slice(0, 3).join(', '))}${breeds.length > 3 ? ` +${breeds.length - 3}` : ''}` : ' · no breed'}${care}`,
+      `${price}${shells > 1 ? ` · ${shells} shells` : ''}`);
   }).join('');
 }
 

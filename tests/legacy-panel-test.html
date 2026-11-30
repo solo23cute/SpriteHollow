@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Legacy panel test</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      const sprite = {
+        id: 'legacy-panel-sprite',
+        name: 'Panel Pip',
+        element: 'bloom',
+        breed: 'puff',
+        stage: 'baby',
+        level: 8,
+        xp: 0,
+        gen: 0,
+        hatch: 100,
+        bond: 60,
+        born: now - 500000,
+        needs: { hunger: 90, energy: 90, joy: 90, clean: 90 },
+        atHome: false,
+      };
+
+      runGamePage({
+        label: 'Legacy panel',
+        ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+        requireEmptySave: true,
+        viewport: { width: 900, height: 900 },
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          savedAt: now,
+          lastTick: now,
+          coins: 500,
+          hollowName: 'Legacy Panel Hollow',
+          theme: { scene: 'grove' },
+          seen: { intro: true, tour: true },
+          activeId: sprite.id,
+          sprites: [sprite],
+          /* Ten games are 140 mastery score: level 11, so level 10's
+             milestone is ready. The contract baseline is behind the current
+             games count, so contract #1 is ready without pre-paying anything. */
+          stats: { games: 10, pets: 0, feeds: 0, walks: 0, sports: 0, hatches: 0, merges: 0, quests: 0, duels: 0 },
+          longGame: {
+            v: 2,
+            drops: {},
+            discovered: [],
+            claims: [],
+            contract: { seq: 0, baseline: 5 },
+            farm: { v: 1, plots: [] },
+          },
+        },
+        script: 'legacy-panel.test.js',
+        run: 'runLegacyPanelTest',
+      });
+    })();
+  </script>
+</body>
+</html>

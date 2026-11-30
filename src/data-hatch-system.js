@@ -329,6 +329,91 @@ function spriteFamilyRows() {
   });
 }
 
+/* Every native family table, duplicates included. The roster above deliberately
+   keeps the first row for a repeated key; the contract has to see the repeated
+   key itself to report it. */
+function spriteFamilyRawRows() {
+  return [
+    typeof SPRITE_PUFFLE_FAMILY !== 'undefined' ? SPRITE_PUFFLE_FAMILY : [],
+    typeof SPRITE_MUFFLE_FAMILY !== 'undefined' ? SPRITE_MUFFLE_FAMILY : [],
+    typeof SPRITE_RUFFLE_FAMILY !== 'undefined' ? SPRITE_RUFFLE_FAMILY : [],
+  ].flat().filter((row) => row && row.key);
+}
+
+/* One contract for every native breed, shared by the roster and the Hatch Codex.
+   A breed is content the moment a row exists, so the row has to prove its key,
+   name and gene are unique and that a species family claims it. A key may be
+   claimed by more than one family on purpose (a season roster and the island
+   family can both name it), but one family must not list the same key twice. */
+function breedContractReport(rows) {
+  const list = Array.isArray(rows) ? rows : spriteFamilyRawRows();
+  const seenKeys = new Map();
+  const seenNames = new Map();
+  const seenGenes = new Map();
+  const duplicateKeys = [];
+  const duplicateNames = [];
+  const duplicateGenes = [];
+  const problems = [];
+  list.forEach((row) => {
+    if (!row || !row.key) {
+      problems.push('a breed row has no key');
+      return;
+    }
+    if (seenKeys.has(row.key)) {
+      duplicateKeys.push(`${seenKeys.get(row.key)}/${row.key}`);
+      problems.push(`${row.key} is defined twice`);
+    } else {
+      seenKeys.set(row.key, row.key);
+    }
+    if (!row.name) problems.push(`${row.key} has no name`);
+    else if (seenNames.has(row.name)) {
+      duplicateNames.push(`${seenNames.get(row.name)}/${row.key}`);
+      problems.push(`${row.key} repeats the name ${row.name}`);
+    } else {
+      seenNames.set(row.name, row.key);
+    }
+    const geneName = row.gene && row.gene.name;
+    if (!geneName) problems.push(`${row.key} has no gene`);
+    else if (seenGenes.has(geneName)) {
+      duplicateGenes.push(`${seenGenes.get(geneName)}/${row.key}`);
+      problems.push(`${row.key} repeats the gene ${geneName}`);
+    } else {
+      seenGenes.set(geneName, row.key);
+    }
+  });
+  const families = typeof SPECIES_FAMILY_GROUPS !== 'undefined' && Array.isArray(SPECIES_FAMILY_GROUPS)
+    ? SPECIES_FAMILY_GROUPS : [];
+  const membership = new Map();
+  const membershipDuplicates = [];
+  families.forEach((family) => {
+    const seen = new Set();
+    (family.species || []).forEach((key) => {
+      if (seen.has(key)) {
+        membershipDuplicates.push(`${family.id}/${key}`);
+        problems.push(`${family.id} lists ${key} twice`);
+      }
+      seen.add(key);
+      membership.set(key, (membership.get(key) || 0) + 1);
+    });
+  });
+  const unclaimed = [...seenKeys.keys()].filter((key) => !membership.has(key));
+  unclaimed.forEach((key) => problems.push(`${key} is in no species family`));
+  return {
+    ok: problems.length === 0,
+    rows: list.length,
+    bands: new Set(list.map((row) => row && (row.eggRarity || row.rarity)).filter(Boolean)).size,
+    families: families.length,
+    names: seenNames.size,
+    genes: seenGenes.size,
+    duplicateKeys,
+    duplicateNames,
+    duplicateGenes,
+    membershipDuplicates,
+    unclaimed,
+    problems,
+  };
+}
+
 /* One canonical A–Z index for every native breed. The atlas and the wiki both
    render this list, so a new Puffle, Muffle or Ruffle reaches both indexes in
    the same order or neither does. Compare by code unit rather than
@@ -405,3 +490,5 @@ window.hatchEvolutionFor = hatchEvolutionFor;
 window.hatchFusionFor = hatchFusionFor;
 window.hatchBandBreeds = hatchBandBreeds;
 window.spriteFamilyRows = spriteFamilyRows;
+window.spriteFamilyRawRows = spriteFamilyRawRows;
+window.breedContractReport = breedContractReport;

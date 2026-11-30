@@ -70,15 +70,17 @@ can be rotated.
 ## Rebuilding or regenerating
 
 ```bash
-KEYSTORE="C:/Users/Lady Bear/OneDrive/Email attachments/Documents/SpriteHollow/.artifacts/keys/spritehollow-upload.jks" \
-KEYPASS="$(cat .artifacts/keys/spritehollow-upload.txt)" KS_ALIAS=hollow-upload \
 bash android/gradle-build.sh --bundle
 ```
 
-The bundle path refuses a bundle that is unsigned, names the wrong version, exceeds 200 MiB, or
-packages assets that are not in the staged `android/assets/www` tree — that last check exists
-because a stale asset merge once produced a 223 MiB bundle of untrimmed dev art. Clear
-`android/app/build/intermediates/assets*` and rebuild if it ever fires.
+The bundle path uses `.artifacts/keys/spritehollow-upload.jks` (alias `hollow-upload`) and its
+`.txt` password by default. Set `KEYSTORE`, `KEYPASS`, `KS_ALIAS` and
+`UPLOAD_CERT_SHA256` only to use a different real upload key. It refuses a bundle that is
+unsigned, signed by the wrong certificate, names the
+wrong version, exceeds 200 MiB, or packages assets that are not in the staged
+`android/assets/www` tree — that last check exists because a stale asset merge once produced a
+223 MiB bundle of untrimmed dev art. Clear `android/app/build/intermediates/assets*` and rebuild
+if it ever fires.
 
 Store art is composed from the master, never hand-edited:
 
@@ -87,6 +89,6 @@ python tools/build-brand-assets.py --store --write
 python tools/check-brand-assets.py --update && python tools/check-launcher-icon.py
 ```
 
-The bundle above was built from the working tree at commit `43a46ce` plus local edits, so it has
-no archive entry yet; commit and run `python android/apk-manifest.py` if you want the provenance
-recorded.
+The upload targets API 36. The bundle above was built from the working tree at commit `43a46ce`
+plus local edits, so it has no archive entry yet; commit and run `python android/apk-manifest.py`
+if you want the provenance recorded.

@@ -27,6 +27,34 @@ function stageBonusLine(stage) {
   }[stage] || 'A new stage begins.';
 }
 
+/* Slice 17's care-locked rows. The Secret row stays a question mark until the
+   sprite reaches Trust 80; the other rows show their gates and progress, never
+   a combat substitute. */
+function carePathSectionHTML(s = null) {
+  if (!s || s.stage === 'egg' || typeof carePathProgressFor !== 'function') return '';
+  const rows = carePathProgressFor(s);
+  if (!rows.length) return '';
+  return `<h3>Care-locked paths</h3>
+    <p class="tiny muted">These forms open from care, age, memories and life events. Combat power, tier, rarity and market value never count.</p>
+    ${rows.map((progress) => {
+      const path = progress.path;
+      if (progress.hidden) {
+        return `<div class="card" data-care-path="hidden" data-care-path-hidden="1" style="padding:11px;margin-top:8px">
+          <div class="between"><b>???</b><span class="chip">hidden</span></div>
+          <span class="tiny muted">A care path has not revealed itself yet.</span>
+        </div>`;
+      }
+      const status = progress.current ? 'CURRENT' : progress.ready ? 'READY' : 'LOCKED';
+      return `<div class="card" data-care-path="${path.key}" data-care-path-ready="${progress.ready ? 1 : 0}" data-care-path-current="${progress.current ? 1 : 0}" style="padding:11px;margin-top:8px">
+        <div class="between"><b>${path.icon} ${esc(path.name)}</b><span class="chip">${status}</span></div>
+        <span class="tiny muted">${esc(path.requirementText)}</span>
+        <div style="margin-top:6px">${progress.requirements.map((row) => `<div class="tiny" data-care-requirement="${row.key}" style="padding:2px 0">${row.met ? '✅' : '⬜'} ${esc(row.label)} <span class="muted">${esc(row.detail)}</span></div>`).join('')}</div>
+        <div class="tiny muted" style="margin-top:6px">Quest hook: <b style="color:var(--text)">${esc(path.quest.name)}</b> — ${esc(path.quest.gate)}</div>
+        ${progress.ready && !progress.current && !s.form ? `<button class="btn btn-gold btn-block" data-care-path-evolve="${path.formId}" style="margin-top:8px">${path.icon} Take ${esc(path.name)}</button>` : ''}
+      </div>`;
+    }).join('')}`;
+}
+
 function evolutionLadderHTML(current) {
   return `<div class="evo-pop-ladder">${STAGE_ORDER.map((stage) => {
     const index = STAGE_ORDER.indexOf(stage);

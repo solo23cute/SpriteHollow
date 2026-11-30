@@ -64,12 +64,16 @@ async function runFirstFlightEconomyTest() {
       coins: state.coins,
       baths: state.stats.baths,
     };
+    /* A level-up pays 12 coins on top of the bath's own 3. That is earned by
+       the bath's XP, not a second bath reward, so the exact ledger is bath
+       coins plus one level-up grant per level crossed. */
+    const bathLevelCoins = 12 * Math.max(0, afterFirst.level - 1);
     check('first bath still grants XP and counts',
       first.ok && !first.cooled
         && (afterFirst.level > 1 || afterFirst.xp > 0)
-        && afterFirst.coins === start.coins + rules.BATH_COINS
+        && afterFirst.coins === start.coins + rules.BATH_COINS + bathLevelCoins
         && afterFirst.baths === start.baths + 1,
-      `${first.xp} XP · coins ${start.coins}->${afterFirst.coins} (action ${first.coins}) · baths ${start.baths}->${afterFirst.baths} · ok ${first.ok} cooled ${first.cooled}`);
+      `${first.xp} XP · coins ${start.coins}->${afterFirst.coins} (action ${first.coins}, level coins ${bathLevelCoins}) · baths ${start.baths}->${afterFirst.baths} · ok ${first.ok} cooled ${first.cooled}`);
     check('one bath is not enough for level 3',
       sprite.level < 3,
       `level ${sprite.level}`);
@@ -113,16 +117,20 @@ async function runFirstFlightEconomyTest() {
         && sprite.careCounts && sprite.careCounts.brush >= 1,
       `${sprite.careLog && sprite.careLog[0] ? sprite.careLog[0].key : 'none'} on top · ${sprite.careCounts ? sprite.careCounts.brush : 0} brushes`);
 
+    /* Two baths and the brush have already happened. Count every care tap,
+       not only the baths, because the brush also pays care XP. */
     let taps = 2;
+    let careTaps = 3;
     while (sprite.level < 3 && taps < 40) {
       sprite.lastBath = 0;
       const res = Actions.bathe(sprite.id);
       if (!res.ok || res.cooled) break;
       taps += 1;
+      careTaps += 1;
     }
     check('level 3 costs repeated care taps',
-      sprite.level >= 3 && taps >= 4,
-      `${taps} baths · level ${sprite.level} · ${sprite.xp} xp`);
+      sprite.level >= 3 && careTaps >= 4,
+      `${careTaps} care taps · ${taps} baths · level ${sprite.level} · ${sprite.xp} xp`);
 
     const normalized = normalizeSprite(Object.assign({}, sprite, { lastBath: 123456789 }));
     check('the bath cooldown survives save normalization',
@@ -135,6 +143,67 @@ async function runFirstFlightEconomyTest() {
         && normalized.careAura === sprite.careAura
         && Object.keys(normalized.careCounts).length >= 2,
       `${normalized.careLog.length} logged · streak ${normalized.careStreak} · ${normalized.careState} · aura ${normalized.careAura}`);
+
+    /* D7: enrollment pins the shipped bath task into the first board. The pin
+       replaces one unclaimed slot, never adds a fifth, and leaves a claimed
+       slot alone. A board that already rolled the bath task is left intact. */
+    const bathSlots = (tasks) => (tasks || []).filter((task) => task
+      && (task.id === 'baths' || task.stat === 'baths'));
+    const pinnedBoard = [
+      { id: 'pets', stat: 'pets', goal: 8, reward: 30, xp: 18, claimed: true },
+      { id: 'feeds', stat: 'feeds', goal: 3, reward: 32, xp: 20, claimed: false },
+      { id: 'chats', stat: 'chats', goal: 2, reward: 28, xp: 18, claimed: false },
+      { id: 'naps', stat: 'naps', goal: 1, reward: 26, xp: 16, claimed: false },
+    ];
+    const pin = pinFirstFlightBathTask(pinnedBoard);
+    const liveBath = pinnedBoard.find((task) => task.id === 'baths');
+    check('the day-1 pin replaces one unclaimed slot',
+      pin.ok && pin.index === 1 && pinnedBoard[0].id === 'pets' && pinnedBoard[0].claimed
+        && pinnedBoard.length === 4 && bathSlots(pinnedBoard).length === 1,
+      `index ${pin.index} · ${pinnedBoard.map((task) => task.id).join(' / ')}`);
+    check('the pinned bath task is the shipped task, unclaimed',
+      !!liveBath && liveBath.goal === 1 && liveBath.reward === 26 && liveBath.xp === 16
+        && liveBath.label === 'Give a bubble bath' && liveBath.claimed === false,
+      liveBath ? `${liveBath.label} · goal ${liveBath.goal} · ${liveBath.reward} coins · ${liveBath.xp} XP` : 'missing');
+    const boardBefore = JSON.stringify(pinnedBoard);
+    const again = pinFirstFlightBathTask(pinnedBoard);
+    check('pinning an existing bath board does not add a slot',
+      again.ok && again.already && JSON.stringify(pinnedBoard) === boardBefore,
+      `${bathSlots(pinnedBoard).length} bath slot`);
+    const fullBoard = [
+      { id: 'pets', stat: 'pets', goal: 8, reward: 30, xp: 18, claimed: true },
+      { id: 'feeds', stat: 'feeds', goal: 3, reward: 32, xp: 20, claimed: true },
+      { id: 'chats', stat: 'chats', goal: 2, reward: 28, xp: 18, claimed: true },
+      { id: 'naps', stat: 'naps', goal: 1, reward: 26, xp: 16, claimed: true },
+    ];
+    const fullPin = pinFirstFlightBathTask(fullBoard);
+    check('an all-claimed board leaves the pin pending instead of stealing a slot',
+      fullPin.ok === false && fullPin.reason === 'full' && fullBoard.length === 4
+        && !fullBoard.some((task) => task.id === 'baths'),
+      fullPin.reason || 'replaced');
+
+    /* The seeded regression save predates First Flight and is therefore marked
+       migrated. Reset that one flag so this is a real eligible enrollment. */
+    state.flight = FirstFlight.sanitize({});
+    state.stats.merges = 0;
+    const began = Actions.flightBegin();
+    const liveBaths = bathSlots(state.daily && state.daily.tasks);
+    check('enrolling in First Flight pins the bath task into the live day-1 board',
+      began.ok && liveBaths.length === 1 && liveBaths[0].goal === 1 && liveBaths[0].reward === 26
+        && liveBaths[0].xp === 16 && state.flight.bathTaskPinned === true
+        && state.flight.bathTaskPinPending === false,
+      `${began.reason || 'began'} · ${liveBaths.length} bath slot · pinned ${state.flight.bathTaskPinned}`);
+
+    state.flight.bathTaskPinned = false;
+    state.flight.bathTaskPinPending = true;
+    state.daily = null;
+    ensureDaily();
+    const nextBaths = bathSlots(state.daily.tasks);
+    check('a pending pin lands on the next daily board',
+      nextBaths.length === 1 && nextBaths[0].goal === 1 && nextBaths[0].reward === 26
+        && nextBaths[0].xp === 16 && state.flight.bathTaskPinned === true
+        && state.flight.bathTaskPinPending === false,
+      `${nextBaths.length} bath slot · pinned ${state.flight.bathTaskPinned}`);
   } catch (err) {
     check('first flight economy regression completed', false, err && err.message ? err.message : String(err));
   }

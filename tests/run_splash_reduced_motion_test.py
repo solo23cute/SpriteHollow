@@ -24,6 +24,10 @@ Each run asserts that nothing animates, that the title reaches readiness on the
 short budget, that the loading copy clears, that the Android native splash is
 released when the title paints, and that Escape still dismisses the splash.
 
+The reduced-motion minimum is driven by a controlled Date.now() clock, so a
+loaded parallel renderer cannot turn its 419ms/420ms boundary into a
+wall-clock race.
+
     python tests/run_splash_reduced_motion_test.py
     CHROME_BIN="/path/to/chrome" python tests/run_splash_reduced_motion_test.py
 """

@@ -1,11 +1,16 @@
 #!/usr/bin/env python
 """The hosted tree has a hard upload cap, and weight is the player's cost.
 
-Every deploy now carries a 1.34 MiB boot bundle and a handful of art; the
-upload limit is 10 MiB and the build budget is 9.6 MiB. A stray `--title` art
+Every deploy now carries a 1.52 MiB boot bundle and a handful of art; the
+upload limit is 10 MiB and the build budget is 9.3 MiB. A stray `--title` art
 pass or an accidentally included kit sheet would be caught by the build, but a
 slow drift of a few hundred KiB per release would not. This suite pins the
 ceiling where a human can see it, and checks the build stamp the origin reports.
+
+The boot ceiling moved from 1.45 to 1.55 MiB with the long-game, keeper and
+species-family data now needed before the shell mounts. The hosted tree is
+still well under its own cap, so this keeps the same drift guard with the
+current feature set rather than hiding growth in the art budget.
 
     python tests/run_hosting_budget_test.py
 """
@@ -21,7 +26,7 @@ BOOT = os.path.join(PUBLISH, 'src', 'boot', 'core.min.js.gz')
 LIMIT = 10 * 1024 * 1024
 # Room under the 10 MiB deploy cap for one more art pass without editing this.
 TREE_BUDGET = int(9.3 * 1024 * 1024)
-BOOT_BUDGET = int(1.45 * 1024 * 1024)
+BOOT_BUDGET = int(1.55 * 1024 * 1024)
 FILE_BUDGET = 900
 FILE_LIMIT = 9 * 1024 * 1024
 

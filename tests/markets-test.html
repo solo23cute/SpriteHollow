@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Markets test</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    const now = Date.now();
+    const baseSprite = (id, patch = {}) => ({
+      id,
+      name: id.replace('market-', ''),
+      element: 'bloom',
+      stage: 'baby',
+      breed: 'puff',
+      level: 20,
+      xp: 0,
+      gen: 0,
+      hatch: 100,
+      bond: 40,
+      born: now - 40 * 86400000,
+      needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+      memories: [],
+      lifeEvents: [],
+      ...patch,
+    });
+    runGamePage({
+      label: 'Markets',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started && !!state.markets',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: now,
+        savedAt: now,
+        coins: 100000,
+        hollowName: 'Market Test',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: now,
+        stats: { chats: 0, earned: 0, spent: 0 },
+        guild: { id: 'test-guild', name: 'Lantern Guild', level: 2 },
+        kingdom: { id: 'test-kingdom', name: 'Lantern Kingdom', citizen: true, tariff: 0.1 },
+        activeId: 'market-plain',
+        homes: { 'market-plain': 'grove', 'market-care': 'grove', 'market-soul': 'grove', 'market-first': 'grove' },
+        ascension: { v: 1, paths: { 'market-first': 'first' }, seen: ['first'] },
+        questBoard: {
+          active: null,
+          progress: {},
+          done: [],
+          firstFriend: { id: 'quest:firsthollow:1000:last-seat', spriteId: 'market-first', at: now, title: 'First Friend', epilogue: 'The one seat keeps its name.' },
+          caps: { day: '', week: '', dayCounts: {}, weekCounts: {} },
+          loreSeen: [],
+        },
+        markets: {
+          guild: [
+            {
+              id: 'market:guild:malicious',
+              entry: { kind: 'companion', spriteId: 'market-care', name: 'Care-bound test' },
+              price: 500,
+              createdAt: now,
+            },
+            {
+              id: 'market:guild:expired',
+              entry: { kind: 'gear', name: 'Old blade', reference: 1000 },
+              price: 1000,
+              createdAt: now - 25 * 3600000,
+            },
+          ],
+          kingdom: [],
+          global: [],
+          receipts: [],
+          treasury: { guild: 0, kingdom: 0, global: 0 },
+          license: true,
+          membership: { guild: true, kingdom: true },
+          seq: 4,
+        },
+        sprites: [
+          baseSprite('market-plain'),
+          baseSprite('market-care', { form: 'care_ancient' }),
+          baseSprite('market-soul', { bond: 100 }),
+          baseSprite('market-first', { bond: 100 }),
+        ],
+      },
+      script: 'markets.test.js',
+      run: 'runMarketsTest',
+    });
+  </script>
+</body>
+</html>

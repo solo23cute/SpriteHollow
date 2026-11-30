@@ -250,8 +250,13 @@ function openWeatherSheet() {
       <div class="card" style="padding:11px;margin-top:10px;font-size:11px;line-height:1.55;color:var(--muted)">
         <b style="color:var(--text)">${wx.icon} ${wx.name}</b> — ${wx.blurb}
         <div class="tiny" style="margin-top:5px">Manual weather overrides each biome's local ambience until you choose Auto.</div>
-      </div>`,
+      </div>
+      <button class="btn btn-soft btn-block" type="button" data-sheet-back style="margin-top:12px">‹ Back to the Hollow</button>`,
     onMount: (root) => {
+      root.querySelector('[data-sheet-back]')?.addEventListener('click', () => {
+        Sfx.click();
+        close();
+      });
       root.querySelectorAll('[data-season-key]').forEach((button) => {
         button.addEventListener('click', () => {
           const key = button.dataset.seasonKey;
@@ -387,6 +392,53 @@ function mountSceneTransition(host) {
   setTimeout(finish, 1900);
 }
 
+/* The full care dock: one-tap care plus every everyday, grooming and play
+   action, all together on the Hollow's main page. The focused Care sheet uses
+   the same dock and adds its way back. */
+function careDockMarkup({ page = false } = {}) {
+  const back = page ? '<button class="btn btn-soft btn-block" type="button" data-care-page-back style="margin-top:12px">‹ Back to the Hollow</button>' : '';
+  return `<div class="care-dock" role="group" aria-label="Care and play actions" tabindex="0">
+      <div class="dock-group dock-auto-group">
+        <span class="dock-label">One-tap</span>
+        <div class="dock-auto-row${page ? ' is-single' : ''}">
+          <button class="care-btn care-auto" type="button" data-care="auto" title="Feed, wash and groom every puffle out in the Hollow"><span class="cb-ico">✨</span><span class="cb-label">Auto care</span></button>
+          ${page ? '' : '<button class="care-btn care-more" type="button" data-care-open><span class="cb-ico">🧺</span><span class="cb-label">All care</span></button>'}
+        </div>
+      </div>
+      <div class="dock-group">
+        <span class="dock-label">Care</span>
+        <div class="dock-row">
+          <button class="care-btn feed" data-care="feed"><span class="cb-ico">${icon('food')}</span><span class="cb-label">Feed</span></button>
+          <button class="care-btn care-rub" data-care="rub"><span class="cb-ico">🤲</span><span class="cb-label">Rub Belly</span></button>
+          <button class="care-btn bath" data-care="bath"><span class="cb-ico">${icon('bath')}</span><span class="cb-label">Bath</span></button>
+          <button class="care-btn nap" data-care="nap"><span class="cb-ico">${icon('moon')}</span><span class="cb-label" data-nap-label>Nap</span></button>
+          <button class="care-btn care-bed" data-care="bed"><span class="cb-ico">🛏️</span><span class="cb-label">Bed</span></button>
+        </div>
+      </div>
+      <div class="dock-group">
+        <span class="dock-label">Grooming</span>
+        <div class="dock-row">
+          <button class="care-btn care-hair" data-care="hair"><span class="cb-ico">🪮</span><span class="cb-label">Brush Hair</span></button>
+          <button class="care-btn care-teeth" data-care="teeth"><span class="cb-ico">🪥</span><span class="cb-label">Brush Teeth</span></button>
+          <button class="care-btn care-floss" data-care="floss"><span class="cb-ico">🦷</span><span class="cb-label">Floss</span></button>
+          <button class="care-btn care-mouthwash" data-care="mouthwash"><span class="cb-ico">🧴</span><span class="cb-label">Mouthwash</span></button>
+          <button class="care-btn care-spa" data-care="spa"><span class="cb-ico">✨</span><span class="cb-label">Spa Game</span></button>
+        </div>
+      </div>
+      <div class="dock-group">
+        <span class="dock-label">Play &amp; social</span>
+        <div class="dock-row">
+          <button class="care-btn play" data-care="play"><span class="cb-ico">${icon('play')}</span><span class="cb-label">Play</span></button>
+          <button class="care-btn walk" data-care="walk"><span class="cb-ico">🥾</span><span class="cb-label">Walk</span></button>
+          <button class="care-btn care-throw" data-care="throw"><span class="cb-ico">🎾</span><span class="cb-label">Throw Ball</span></button>
+          <button class="care-btn care-catch" data-care="catch"><span class="cb-ico">🧤</span><span class="cb-label">Play Catch</span></button>
+          <button class="care-btn chat" data-care="chat"><span class="cb-ico">${icon('chat')}</span><span class="cb-label">Talk</span></button>
+        </div>
+      </div>
+    </div>
+    ${back}`;
+}
+
 function hollowScreen(root) {
   ensureDaily();
   const active = activeSprite();
@@ -475,7 +527,13 @@ function hollowScreen(root) {
         <button class="chip gift-chip" data-gift-chip>🎁 Gift</button>
         <button class="chip hotel-chip" type="button" data-hotel-link title="Visit the Puffle Hotel spa and snack bar">🏨 Puffle Hotel</button>
       </div>
+      <div class="hollow-view" role="group" aria-label="Hollow view and zoom">
+        <span class="hollow-view-label">🔎 View</span>
+        <div class="hollow-zoom" data-hollow-zoom></div>
+        <button class="chip hollow-view-settings" type="button" data-hollow-settings title="Open the Interface settings">⚙ View settings</button>
+      </div>
       ${typeof questTrackHtml === 'function' ? questTrackHtml() : ''}
+      ${typeof legacyTrackHtml === 'function' ? legacyTrackHtml() : ''}
       <div data-flight-card></div>
       <div data-flight2-card></div>
       <div data-handoff-nudge></div>
@@ -502,38 +560,7 @@ function hollowScreen(root) {
       </div>
       <div class="whisper">${icon('sparkle')}<span data-whisper>${esc(idleLine(s0))}</span></div>
     </div>
-    <div class="care-dock" role="group" aria-label="Care and play actions" tabindex="0">
-      <div class="dock-group">
-        <span class="dock-label">Care</span>
-        <div class="dock-row">
-          <button class="care-btn feed" data-care="feed"><span class="cb-ico">${icon('food')}</span><span class="cb-label">Feed</span></button>
-          <button class="care-btn care-rub" data-care="rub"><span class="cb-ico">🤲</span><span class="cb-label">Rub Belly</span></button>
-          <button class="care-btn bath" data-care="bath"><span class="cb-ico">${icon('bath')}</span><span class="cb-label">Bath</span></button>
-          <button class="care-btn nap" data-care="nap"><span class="cb-ico">${icon('moon')}</span><span class="cb-label" data-nap-label>Nap</span></button>
-          <button class="care-btn care-bed" data-care="bed"><span class="cb-ico">🛏️</span><span class="cb-label">Bed</span></button>
-        </div>
-      </div>
-      <div class="dock-group">
-        <span class="dock-label">Grooming</span>
-        <div class="dock-row">
-          <button class="care-btn care-hair" data-care="hair"><span class="cb-ico">🪮</span><span class="cb-label">Brush Hair</span></button>
-          <button class="care-btn care-teeth" data-care="teeth"><span class="cb-ico">🪥</span><span class="cb-label">Brush Teeth</span></button>
-          <button class="care-btn care-floss" data-care="floss"><span class="cb-ico">🦷</span><span class="cb-label">Floss</span></button>
-          <button class="care-btn care-mouthwash" data-care="mouthwash"><span class="cb-ico">🧴</span><span class="cb-label">Mouthwash</span></button>
-          <button class="care-btn care-spa" data-care="spa"><span class="cb-ico">✨</span><span class="cb-label">Spa Game</span></button>
-        </div>
-      </div>
-      <div class="dock-group">
-        <span class="dock-label">Play &amp; social</span>
-        <div class="dock-row">
-          <button class="care-btn play" data-care="play"><span class="cb-ico">${icon('play')}</span><span class="cb-label">Play</span></button>
-          <button class="care-btn walk" data-care="walk"><span class="cb-ico">🥾</span><span class="cb-label">Walk</span></button>
-          <button class="care-btn care-throw" data-care="throw"><span class="cb-ico">🎾</span><span class="cb-label">Throw Ball</span></button>
-          <button class="care-btn care-catch" data-care="catch"><span class="cb-ico">🧤</span><span class="cb-label">Play Catch</span></button>
-          <button class="care-btn chat" data-care="chat"><span class="cb-ico">${icon('chat')}</span><span class="cb-label">Talk</span></button>
-        </div>
-      </div>
-    </div>
+    ${careDockMarkup()}
     <aside class="hollow-summary" data-hollow-summary></aside>`;
 
   root.querySelector('[data-world]')?.addEventListener('click', () => { Sfx.click(); openWeatherSheet(); });
@@ -547,6 +574,7 @@ function hollowScreen(root) {
   root.querySelector('[data-warm]')?.addEventListener('click', () => { Sfx.click(); openStudioSheet(); });
   root.querySelector('[data-bedroom]')?.addEventListener('click', () => { Sfx.click(); openBedroomSheet(); });
   root.querySelector('[data-homes]')?.addEventListener('click', () => { Sfx.click(); openHomesSheet(); });
+  root.querySelector('[data-hotel-link]')?.addEventListener('click', () => { Sfx.click(); App.go('hotel'); });
   root.querySelector('[data-find-resident]')?.addEventListener('click', () => { Sfx.click(); openResidentFinder(); });
   root.querySelector('[data-senthome-link]')?.addEventListener('click', () => { Sfx.click(); App.go('senthome'); });
   root.querySelector('[data-undo-home]')?.addEventListener('click', () => {
@@ -569,6 +597,7 @@ function hollowScreen(root) {
     if (typeof App !== 'undefined' && App.refresh) App.refresh();
   });
   root.querySelector('[data-quest-tracker]')?.addEventListener('click', () => { Sfx.click(); if (typeof openDistrictQuests === 'function') openDistrictQuests(); });
+  root.querySelector('[data-legacy-tracker]')?.addEventListener('click', () => { Sfx.click(); if (typeof openDistrictQuests === 'function') openDistrictQuests(); });
   root.querySelector('[data-guardians-link]')?.addEventListener('click', () => { Sfx.click(); if (typeof openGuardianGallery === 'function') openGuardianGallery(); });
   root.querySelector('[data-duel-link]')?.addEventListener('click', () => { Sfx.click(); if (typeof openHollowDuelGame === 'function') openHollowDuelGame(); });
 
@@ -1171,11 +1200,17 @@ function hollowScreen(root) {
     if (spoken && Voice.spriteSpeak(s, spoken)) lastSpokenAt = Date.now();
   }
 
-  // caretakers
-  root.querySelector('[data-care="feed"]').addEventListener('click', openFeedSheet);
-  root.querySelector('[data-care="play"]').addEventListener('click', () => App.go('play'));
-  root.querySelector('[data-care="walk"]').addEventListener('click', () => openWalkSheet());
-  root.querySelector('[data-care="rub"]').addEventListener('click', () => {
+/* Care actions, bound once for the Hollow's full dock and the Care sheet. */
+function bindCareDock(scope) {
+  const on = (key, fn) => scope.querySelector(`[data-care="${key}"]`)?.addEventListener('click', fn);
+  on('auto', () => {
+    Sfx.click();
+    runAutoCare();
+  });
+  on('feed', openFeedSheet);
+  on('play', () => App.go('play'));
+  on('walk', () => openWalkSheet());
+  on('rub', () => {
     const s = currentSprite();
     if (!s) return;
     const res = Actions.rubBelly(s.id);
@@ -1200,16 +1235,15 @@ function hollowScreen(root) {
     setWhisper(`${displayName(s)} flops over for a belly rub. Ten out of ten.`);
     paint();
   });
-  root.querySelector('[data-hotel-link]')?.addEventListener('click', () => { Sfx.click(); App.go('hotel'); });
-  root.querySelector('[data-care="hair"]').addEventListener('click', () => openGroomCareModal('hair', currentSprite()?.id));
-  root.querySelector('[data-care="teeth"]').addEventListener('click', () => openGroomCareModal('teeth', currentSprite()?.id));
-  root.querySelector('[data-care="floss"]').addEventListener('click', () => openGroomCareModal('floss', currentSprite()?.id));
-  root.querySelector('[data-care="mouthwash"]').addEventListener('click', () => openMouthwashSheet(currentSprite()?.id));
-  root.querySelector('[data-care="spa"]').addEventListener('click', () => { if (typeof openPuffleSpaGame === 'function') openPuffleSpaGame(); });
-  root.querySelector('[data-care="throw"]').addEventListener('click', () => openFetchGame('throw'));
-  root.querySelector('[data-care="catch"]').addEventListener('click', () => openFetchGame('catch'));
-  root.querySelector('[data-care="bath"]').addEventListener('click', openBathModal);
-  root.querySelector('[data-care="nap"]').addEventListener('click', () => {
+  on('hair', () => openGroomCareModal('hair', currentSprite()?.id));
+  on('teeth', () => openGroomCareModal('teeth', currentSprite()?.id));
+  on('floss', () => openGroomCareModal('floss', currentSprite()?.id));
+  on('mouthwash', () => openMouthwashSheet(currentSprite()?.id));
+  on('spa', () => { if (typeof openPuffleSpaGame === 'function') openPuffleSpaGame(); });
+  on('throw', () => openFetchGame('throw'));
+  on('catch', () => openFetchGame('catch'));
+  on('bath', openBathModal);
+  on('nap', () => {
     const s = currentSprite();
     if (!s) return;
     if (s.asleep) {
@@ -1224,17 +1258,83 @@ function hollowScreen(root) {
     }
     paint();
   });
-  root.querySelector('[data-care="bed"]').addEventListener('click', () => {
+  on('bed', () => {
     Sfx.click();
     openBedroomSheet();
   });
-  root.querySelector('[data-care="chat"]').addEventListener('click', () => {
+  on('chat', () => {
     const s = currentSprite();
     if (s) {
       if (typeof lumiPlayClip === 'function') lumiPlayClip(actors.get(s.id), 'speak', 3200);
       App.openChat(s.id);
     }
   });
+  scope.querySelector('[data-care-open]')?.addEventListener('click', () => {
+    Sfx.click();
+    openCarePage();
+  });
+}
+
+/* The whole care sheet: three groups with room to breathe, opened from the
+   Hollow's quick row. It used to be a permanent dock at the bottom of the
+   Hollow, where it scrolled under the tab bar. */
+function openCarePage() {
+  const s = currentSprite() || s0;
+  const { close } = openSheet({
+    title: '🧺 Care',
+    sub: s
+      ? `${displayName(s)} — food, rest, joy and clean, plus every care, grooming and play action on one page.`
+      : 'Food, rest, joy and clean, plus every care, grooming and play action on one page.',
+    body: careDockMarkup({ page: true }),
+    onMount: (overlay) => {
+      bindCareDock(overlay);
+      overlay.querySelector('[data-care-page-back]')?.addEventListener('click', () => {
+        Sfx.click();
+        close();
+      });
+    },
+  });
+}
+
+/* The one button behind the dock's Auto care: every puffle out in the Hollow
+   gets only the care it needs, then the stage and needs strip repaint once. */
+function runAutoCare() {
+  const res = Actions.autoCare(awakeSprites().map((s) => s.id));
+  if (!res || !res.ok) {
+    const reason = res?.reason;
+    toast(reason === 'content'
+      ? 'Nothing needs feeding, washing or grooming right now.'
+      : reason === 'asleep'
+        ? 'Everyone out here is napping — let them finish, then try again.'
+        : 'No one is out in the Hollow right now — call a puffle back first.',
+    reason === 'content' ? '💛' : reason === 'asleep' ? '😴' : '🏡');
+    return;
+  }
+  Sfx.win();
+  const parts = [];
+  if (res.fed) parts.push(`${res.fed} fed`);
+  if (res.bathed) parts.push(`${res.bathed} washed`);
+  if (res.groomed) parts.push(`${res.groomed} groomed`);
+  if (res.played) parts.push(`${res.played} rubbed`);
+  const summary = parts.join(' · ') || `${res.cared} checked`;
+  toast(`Auto care · ${summary}.`, '✨');
+  setWhisper(`Auto care looked after ${res.cared} puffle${res.cared === 1 ? '' : 's'}: ${summary}.`);
+  paint();
+}
+
+bindCareDock(root);
+
+  /* Hollow view: the same camera as Settings → Interface, kept within reach of
+     the scene, with a direct door to the interface settings. */
+  const hollowZoomMount = root.querySelector('[data-hollow-zoom]');
+  if (hollowZoomMount && typeof SHZoom !== 'undefined' && typeof SHZoom.mount === 'function') {
+    SHZoom.mount(hollowZoomMount);
+  }
+  root.querySelector('[data-hollow-settings]')?.addEventListener('click', () => {
+    Sfx.click();
+    if (typeof openStudioSheet === 'function') openStudioSheet({ category: 'interface' });
+  });
+
   /* The sick bay: a temperature sheet, a spoonful game and the clinic run. */
   root.querySelector('[data-health]').addEventListener('click', () => {
     const s = currentSprite();

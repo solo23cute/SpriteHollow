@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Global zoom and auto-fit test</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    const now = Date.now();
+    runGamePage({
+      label: 'Global zoom and auto-fit',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: now,
+        savedAt: now,
+        coins: 500,
+        hollowName: 'Zoom Test',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: now,
+        stats: { chats: 0, pets: 0, feeds: 0, spent: 0 },
+        activeId: 'zoom-test-sprite',
+        homes: { 'zoom-test-sprite': 'grove' },
+        sprites: [{
+          id: 'zoom-test-sprite',
+          name: 'Zoomer',
+          element: 'bloom',
+          stage: 'baby',
+          breed: 'puff',
+          level: 10,
+          xp: 0,
+          gen: 0,
+          hatch: 100,
+          bond: 50,
+          born: now - 86400000,
+          needs: { hunger: 100, energy: 100, joy: 100, clean: 100 },
+          diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+          atHome: true,
+          homeSince: now - 3600000,
+          memories: [],
+          lifeEvents: [],
+        }],
+      },
+      script: 'zoom.test.js',
+      run: 'runZoomTest',
+    });
+  </script>
+</body>
+</html>

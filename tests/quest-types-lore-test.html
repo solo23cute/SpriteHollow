@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Quest types and lore test</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    const day = 86400000;
+    const born = Date.now() - 400 * day;
+    const allMemoryIds = [
+      'first-welcome', 'first-home', 'shared-snack', 'first-craft',
+      'kept-a-promise', 'first-vigil', 'shared-dream', 'first-evolution', 'first-loss',
+    ];
+    const baseSprite = (id, patch = {}) => ({
+      id,
+      name: id.replace('quest-', ''),
+      element: 'bloom',
+      stage: 'baby',
+      breed: 'puff',
+      level: 1000,
+      xp: 0,
+      gen: 0,
+      hatch: 100,
+      bond: 100,
+      born,
+      needs: { hunger: 100, energy: 100, joy: 100, clean: 100 },
+      diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+      atHome: true,
+      homeSince: Date.now() - 3600000,
+      careStreak: 1000,
+      careHappyDays: 12,
+      carePerfectDays: 3650,
+      memories: [],
+      lifeEvents: [],
+      ...patch,
+    });
+    runGamePage({
+      label: 'Quest types and lore',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        coins: 500,
+        hollowName: 'Quest Types Test',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        secretUnlocks: ['heartkeeper'],
+        lastTick: Date.now(),
+        stats: { chats: 50, travels: 3, quests: 0 },
+        guild: { id: 'quest-test-guild', name: 'Test Guild', level: 2 },
+        faction: { id: 'quest-test-faction', name: 'Test Faction', reputation: 10 },
+        activeId: 'quest-fresh',
+        homes: { 'quest-fresh': 'grove', 'quest-test': 'grove' },
+        ascension: { v: 1, paths: { 'quest-test': 'first' }, seen: ['first'] },
+        sprites: [
+          baseSprite('quest-fresh'),
+          baseSprite('quest-test', {
+            memories: allMemoryIds,
+            lifeEvents: ['first-name', 'waited'],
+          }),
+        ],
+      },
+      script: 'quest-types-lore.test.js',
+      run: 'runQuestTypesLoreTest',
+    });
+  </script>
+</body>
+</html>

@@ -152,20 +152,43 @@ function collectionWaveFamilyChipsHTML(familyId) {
   }).join(' ');
 }
 
+/* Waves that ship as element entries rather than breed rows (a type-egg wave)
+   still have to render a lineup: the element record carries the name, tier,
+   dish and shelf price a row shows, so the roster reads from it when no breed
+   row exists. */
+function collectionWaveElementRow(key) {
+  const elements = typeof ELEMENTS === 'object' && ELEMENTS ? ELEMENTS : null;
+  const meta = elements ? elements[key] : null;
+  if (!meta) return null;
+  const icon = Array.from(String(meta.trait || '').trim())[0] || '🥚';
+  const tier = meta.eggRarity || 'common';
+  const ladder = typeof RARITY_LADDER !== 'undefined' && Array.isArray(RARITY_LADDER) ? RARITY_LADDER : [];
+  const stars = ladder.length ? Math.max(1, Math.min(8, ladder.indexOf(tier) + 1)) : 3;
+  return {
+    key,
+    name: meta.name || key,
+    icon,
+    stars,
+    rarity: tier,
+    rarityLabel: tier,
+    price: (typeof TYPE_EGG_PRICE === 'object' && TYPE_EGG_PRICE ? TYPE_EGG_PRICE[key] : 0) || 0,
+    likes: meta.likes || '',
+  };
+}
+
 /* The roster behind a wave, resolved from the family it names: the nine Steal a
    Sprite breeds read as one mode's lineup on their own sheet. */
 function collectionWaveRoster(waveKey) {
   const wave = COLLECTION_WAVES.find((entry) => entry.key === waveKey) || null;
   const family = wave ? collectionWaveFamily(wave) : null;
-  const rows = family && typeof SPRITE_PUFFLE_FAMILY !== 'undefined'
-    ? family.species.map((key) => SPRITE_PUFFLE_FAMILY.find((row) => row.key === key)).filter(Boolean)
-    : [];
-  /* A species the family counts but the breed table does not hold would be
-     announced and then never rendered. The roster reports the gap instead of
-     silently shipping a shorter lineup than its own count. */
+  const native = typeof SPRITE_PUFFLE_FAMILY !== 'undefined' ? SPRITE_PUFFLE_FAMILY : [];
+  /* The roster and the count read the same members: a finish or Fortune shell
+     is a copy of a species, so it never adds a second row. */
+  const elements = typeof ELEMENTS === 'object' && ELEMENTS ? ELEMENTS : null;
   const counted = family && Array.isArray(family.species)
-    ? family.species.filter((key) => !(typeof ELEMENTS === 'object' && ELEMENTS && ELEMENTS[key] && ELEMENTS[key].variantOf))
+    ? family.species.filter((key) => !(elements && elements[key] && elements[key].variantOf))
     : [];
+  const rows = counted.map((key) => native.find((row) => row.key === key) || collectionWaveElementRow(key)).filter(Boolean);
   const missingRows = counted.filter((key) => !rows.some((row) => row.key === key));
   return { wave, family, rows, missingRows };
 }

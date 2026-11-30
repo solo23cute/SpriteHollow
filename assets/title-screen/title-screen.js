@@ -575,6 +575,10 @@
     const themeGlow = typeof THEME_GLOWS !== 'undefined' ? THEME_GLOWS[theme.glow] : null;
     const titleHTML = wordmark(theme.title || 'Sprite Hollow');
     const backdrop = backdropFor(theme);
+    const startLabel = String(theme.startLabel || 'Play').trim().slice(0, 16) || 'Play';
+    const touchDevice = !!(navigator && (navigator.maxTouchPoints > 0 || /Mobi|Android/i.test(navigator.userAgent || '')));
+    const startHint = String(theme.startHint || '').trim().slice(0, 48)
+      || (touchDevice ? 'Tap Play to enter' : 'Click Play or press Enter / Space');
     /* The one data-saver verdict for this splash: the painted plate, the icon
        sheet and the mascot image all read it, so a metered boot skips the whole
        art budget instead of three quarters of it. */
@@ -645,7 +649,8 @@
       <div class="sh-title__intro" data-boot-intro hidden></div>
       <div class="sh-title__line" data-boot-line role="status" aria-live="polite" aria-atomic="true">${esc(LOAD_LINES[0])}</div>
       <div class="sh-title__do" aria-hidden="true"><span data-boot-do>${doActions[0].icon} ${esc(doActions[0].label)}</span></div>
-      <button type="button" class="sh-title__btn" data-boot-enter disabled>Play</button>
+      <button type="button" class="sh-title__btn" data-boot-enter aria-keyshortcuts="Enter Space" aria-label="${esc(startLabel)} — tap, click, or press Enter or Space" disabled>${esc(startLabel)}</button>
+      ${introOpts ? '' : `<span class="sh-title__hint" data-boot-hint>${esc(startHint)}</span>`}
       <div class="sh-title__version">v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3'}</div>
     </div>`;
     app.innerHTML = '';
@@ -836,6 +841,21 @@
     requestAnimationFrame(step);
 
     function onKey(event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        if (finished || !released) return;
+        if (introOpts) {
+          if (starterPicks.length) {
+            event.preventDefault();
+            launchIntro(selectedStarter);
+          }
+          return;
+        }
+        if (enterBtn && !enterBtn.disabled) {
+          event.preventDefault();
+          enterBtn.click();
+        }
+        return;
+      }
       if (event.key !== 'Escape' || introOpts) return;
       event.preventDefault();
       finish();

@@ -46,6 +46,178 @@ function seasonChargePanel() {
   </div>`;
 }
 
+/* ---------------- the long game ---------------- */
+/* The shared account track beside the district lines. Milestones are claims on
+   a level already reached; the contract is an endless objective over counters
+   the game already records. Nothing here spends a resource or resets progress. */
+/* Three plots fed by garden seed drops or crops foraged in the Farwild. Each
+   empty plot offers the seeds the player actually holds; a planted plot counts
+   down and offers one harvest when it is ripe. The clock only repaints while
+   something is growing. */
+function farmInner() {
+  if (typeof FARM_CROPS !== 'object' || typeof farmPlotInfo !== 'function') return '';
+  const lg = typeof ensureLongGame === 'function' ? ensureLongGame() : (typeof state !== 'undefined' ? state.longGame : null);
+  if (!lg || !lg.farm) return '';
+  const drops = lg.drops || {};
+  const now = Date.now();
+  const stockOf = (key) => Math.max(0, Math.floor(Number(drops[key]) || 0));
+  const foragedSeeds = [];
+  if (typeof farmFarwildCrop === 'function' && typeof state !== 'undefined' && state.farwild) {
+    const known = new Set((Array.isArray(state.farwild.discoveries) ? state.farwild.discoveries : [])
+      .filter((id) => typeof id === 'string' && id.startsWith('crop:'))
+      .map((id) => id.slice(5)));
+    const foods = state.inventory && state.inventory.foods ? state.inventory.foods : {};
+    Object.keys(foods).forEach((foodKey) => {
+      const count = Math.max(0, Math.floor(Number(foods[foodKey]) || 0));
+      const seedKey = typeof farmFarwildSeedKey === 'function' ? farmFarwildSeedKey(foodKey) : '';
+      const crop = seedKey ? farmFarwildCrop(foodKey) : null;
+      if (count && known.has(foodKey) && crop) foragedSeeds.push({ seedKey, crop, count });
+    });
+    foragedSeeds.sort((a, b) => a.crop.name.localeCompare(b.crop.name));
+  }
+  const plots = lg.farm.plots.map((plot, index) => {
+    const info = farmPlotInfo(plot, now);
+    if (info.state === 'empty') {
+      const seeds = FARM_SEED_KEYS.map((key) => {
+        const crop = FARM_CROPS[key];
+        const stock = stockOf(key);
+        return `<button class="btn btn-ghost btn-sm" data-farm-plant="${index}:${key}" ${stock ? '' : 'disabled'}>${crop.icon} ${esc(crop.name.replace(' Bed', ''))} · ${stock}</button>`;
+      }).concat(foragedSeeds.map(({ seedKey, crop, count }) =>
+        `<button class="btn btn-ghost btn-sm" data-farm-plant="${index}:${seedKey}" data-farm-foraged="1">${crop.icon} ${esc(crop.name.replace(' Bed', ''))} · ${count}</button>`,
+      )).join('');
+      return `<div class="card" style="padding:8px 9px;background:rgba(255,255,255,.02)">
+        <div class="between"><b style="font-size:11.5px">🪴 Plot ${index + 1}</b><span class="tiny muted">empty</span></div>
+        <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:5px">${seeds}</div>
+      </div>`;
+    }
+    const ready = info.state === 'ready';
+    const clock = ready ? 'ready'
+      : info.remainingMs >= 60000 ? `${Math.ceil(info.remainingMs / 60000)}m`
+        : `${Math.max(1, Math.ceil(info.remainingMs / 1000))}s`;
+    return `<div class="card" style="padding:8px 9px;background:rgba(255,255,255,.02)"${ready ? '' : ' data-farm-growing="1"'}>
+      <div class="between"><b style="font-size:11.5px">${info.crop.icon} Plot ${index + 1}</b><span class="chip">${clock}</span></div>
+      <span class="tiny muted">${esc(info.crop.name)}</span>
+      <button class="btn ${ready ? 'btn-gold' : 'btn-ghost'} btn-sm btn-block" style="margin-top:5px" data-farm-harvest="${index}" ${ready ? '' : 'disabled'}>${ready ? 'Harvest' : 'Growing'}</button>
+    </div>`;
+  }).join('');
+  const stock = FARM_SEED_KEYS.map((key) => `${FARM_CROPS[key].icon} ${stockOf(key)}`).join(' · ');
+  const foragedStock = foragedSeeds.map(({ crop, count }) => `${crop.icon} ${count}`).join(' · ');
+  return `<div style="margin-top:10px">
+    <div class="between"><b style="font-size:12px">🌱 Garden</b><span class="tiny muted">3 timed plots</span></div>
+    <p class="tiny muted" style="margin:5px 0 6px;line-height:1.5">Plant a seed drop, or a crop you foraged in the Farwild. Each plot ripens on its own timer and pays its harvest once.</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${plots}</div>
+    <div class="tiny muted" style="margin-top:5px">Seed drops: ${stock}${foragedStock ? ` · Foraged: ${foragedStock}` : ''}</div>
+  </div>`;
+}
+
+function longGameInner() {
+  if (typeof longGameLevelInfo !== 'function' || typeof state === 'undefined') return '';
+  const lg = typeof ensureLongGame === 'function' ? ensureLongGame() : state.longGame;
+  if (!lg) return '';
+  const info = longGameLevelInfo(state.stats);
+  const title = longGameTitleFor(info.level);
+  const pending = longGameUnclaimedMilestones(info.level, lg.claims);
+  const contract = longGameContractProgress(lg.contract, state.stats);
+  const collection = LONG_GAME_ITEMS.filter((item) => lg.discovered.includes(item.key));
+  const nextMilestone = info.next === null ? null : longGameMilestoneFor(Math.floor(info.level / 10) * 10 + 10);
+  const contractReward = contract ? `<span class="tiny muted">+${contract.reward.coins} 🪙 · +${contract.reward.drops} ${esc(longGameItem(contract.reward.item).name)}</span>` : '';
+  const items = collection.length
+    ? collection.map((item) => `<span class="chip" title="${esc(item.flavor)}">${item.icon} ${esc(item.name)}${lg.drops[item.key] ? ` ×${lg.drops[item.key]}` : ''}</span>`).join(' ')
+    : '<span class="tiny muted">Games and care actions can find the first keepsake.</span>';
+  return `<div class="between" style="align-items:baseline;gap:8px;flex-wrap:wrap">
+      <b>🏅 Hollow Legacy · Collection mastery</b>
+      <span class="chip">Mastery ${info.level.toLocaleString()} · ${esc(title.name)}</span>
+    </div>
+    <p class="tiny muted" style="margin:6px 0 7px;line-height:1.5"><b>Keeper Level is your player level.</b> This is collection mastery: it measures the whole Hollow's lifetime play and the keepsakes you find, tops out at ${info.cap.toLocaleString()}, and never replaces Keeper Level. ${pending.length ? `<b>${pending.length}</b> mastery milestone${pending.length === 1 ? '' : 's'} ready.` : nextMilestone ? `Next mastery milestone at ${nextMilestone.level.toLocaleString()}.` : 'Mastery cap reached.'}</p>
+    <div class="bar"><i style="width:${Math.round(info.progress * 100)}%"></i></div>
+    <div class="row" style="justify-content:space-between;gap:8px;margin-top:6px;flex-wrap:wrap">
+      <span class="tiny muted">${info.xp.toLocaleString()} lifetime mastery score</span>
+      ${pending.length ? '<button class="btn btn-gold btn-sm" data-long-claim>Claim ' + pending.length + ' mastery milestone' + (pending.length === 1 ? '' : 's') + '</button>' : ''}
+    </div>
+    ${contract ? `<div class="card" style="margin-top:10px;padding:10px 12px;background:rgba(255,255,255,.025)">
+      <div class="between"><b>📜 Endless contract #${contract.seq + 1}</b><span class="chip">${contract.have}/${contract.need}</span></div>
+      <p class="tiny" style="margin:5px 0 6px;line-height:1.5">${esc(contract.verb)} <b>${contract.need}</b> ${esc(contract.unit)}. Progress counts from this contract's start, so old play never finishes it early.</p>
+      <div class="bar"><i style="width:${Math.round((contract.have / contract.need) * 100)}%"></i></div>
+      <div class="row" style="justify-content:space-between;gap:8px;margin-top:7px;flex-wrap:wrap">
+        ${contractReward}
+        <button class="btn ${contract.ready ? 'btn-gold' : 'btn-ghost'} btn-sm" data-long-contract ${contract.ready ? '' : 'disabled'}>${contract.ready ? 'Claim contract' : 'In progress'}</button>
+      </div>
+    </div>` : ''}
+    ${farmInner()}
+    <p class="tiny muted" style="margin:9px 0 4px;line-height:1.5">Keepsakes found: <b>${collection.length}/${LONG_GAME_ITEMS.length}</b>. These same items stock the cooking, farming, pet and endgame shelves.</p>
+    <div class="row" style="gap:5px;flex-wrap:wrap">${items}</div>`;
+}
+
+function longGamePanel() {
+  return `<div class="card" data-long-game style="padding:12px;margin-bottom:10px;border-color:rgba(139,123,255,.35);background:linear-gradient(135deg,rgba(139,123,255,.1),rgba(255,209,102,.04))">
+    ${longGameInner()}
+  </div>`;
+}
+
+function wireLongGamePanel(root) {
+  const card = root.querySelector('[data-long-game]');
+  if (!card || card.dataset.longWired) return;
+  card.dataset.longWired = '1';
+  /* One clock for the card. It repaints only while a plot is growing and stops
+     itself once the sheet closes, so an idle farm costs nothing. */
+  const farmClock = setInterval(() => {
+    if (!card.isConnected) { clearInterval(farmClock); return; }
+    if (card.querySelector('[data-farm-growing]')) repaint();
+  }, 1000);
+  const repaint = () => { card.innerHTML = longGameInner(); bind(); };
+  const bind = () => {
+    card.querySelectorAll('[data-farm-plant]').forEach((btn) => {
+      btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const raw = String(btn.dataset.farmPlant || '');
+        const split = raw.indexOf(':');
+        const index = split < 0 ? raw : raw.slice(0, split);
+        const seed = split < 0 ? '' : raw.slice(split + 1);
+        const res = Actions.plantFarmPlot(Number(index), seed);
+        if (!res.ok) {
+          toast(res.reason === 'seeds' ? 'No seeds of that kind left.' : 'That plot cannot take a seed right now.', '🌱');
+          repaint();
+          return;
+        }
+        Sfx.click();
+        repaint();
+      });
+    });
+    card.querySelectorAll('[data-farm-harvest]').forEach((btn) => {
+      btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const res = Actions.harvestFarmPlot(Number(btn.dataset.farmHarvest));
+        if (!res.ok) { repaint(); return; }
+        Sfx.chime();
+        const reward = res.reward
+          .map((row) => `${row.item ? row.item.icon : '🌱'} ${row.item ? row.item.name : row.key} ×${row.count}`)
+          .join(' · ');
+        toast(`🧺 Harvest · ${reward}`, '🧺');
+        repaint();
+      });
+    });
+    card.querySelector('[data-long-claim]')?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      Sfx.click();
+      const res = Actions.claimLongGameMilestones();
+      if (!res.ok) { toast('No legacy mastery milestones are ready yet.', '🏅'); return; }
+      Sfx.chime();
+      repaint();
+      if (typeof App !== 'undefined' && App.refresh) App.refresh();
+    });
+    card.querySelector('[data-long-contract]')?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      Sfx.click();
+      const res = Actions.claimLongGameContract();
+      if (!res.ok) { toast('That contract is still in progress.', '📜'); return; }
+      Sfx.chime();
+      repaint();
+      if (typeof App !== 'undefined' && App.refresh) App.refresh();
+    });
+  };
+  bind();
+}
+
 function biomeQuestCard(sceneKey) {
   const def = BIOME_QUESTS[sceneKey];
   const scene = SCENES[sceneKey];
@@ -107,6 +279,32 @@ function activeQuestKey() {
   return BIOME_QUEST_KEYS.find((key) => biomeQuestStep(key)) || null;
 }
 
+/* A compact home-screen mirror of the long-game card. The level is derived
+   from lifetime stats and the contract is the same record District Quests
+   claims; this only reads them, so opening the Hollow never changes the save
+   shape or pays a reward. */
+function legacyTrackHtml() {
+  if (typeof state === 'undefined' || typeof longGameLevelInfo !== 'function') return '';
+  const stats = state.stats && typeof state.stats === 'object' ? state.stats : {};
+  const lg = typeof ensureLongGame === 'function' ? ensureLongGame() : state.longGame;
+  if (!lg) return '';
+  const info = longGameLevelInfo(stats);
+  const title = typeof longGameTitleFor === 'function' ? longGameTitleFor(info.level) : null;
+  const contract = typeof longGameContractProgress === 'function'
+    ? longGameContractProgress(lg.contract, stats)
+    : null;
+  const detail = contract
+    ? contract.ready ? 'Contract ready to claim' : `${contract.verb} ${contract.need.toLocaleString()} ${contract.unit}`
+    : 'Open District Quests to begin a contract';
+  const progress = contract ? `${contract.have.toLocaleString()}/${contract.need.toLocaleString()}` : '›';
+  const label = `Hollow Legacy · Mastery ${info.level.toLocaleString()}`;
+  return `<button class="legacy-track${contract && contract.ready ? ' ready' : ''}" type="button" data-legacy-tracker title="${esc(`Collection mastery ${info.level.toLocaleString()}${title ? ` · ${title.name}` : ''} · ${detail}`)}">
+    <span class="lt-icon">🏅</span>
+    <span class="lt-copy"><b>${esc(label)}</b><span>📜 ${esc(detail)}</span></span>
+    <span class="lt-progress">${esc(progress)}</span>
+  </button>`;
+}
+
 function questTrackHtml() {
   if (typeof BIOME_QUEST_KEYS === 'undefined' || !BIOME_QUEST_KEYS.length) return '';
   const key = activeQuestKey();
@@ -152,16 +350,126 @@ function openWorldheartFinale() {
   if (typeof Sfx !== 'undefined' && Sfx.win) Sfx.win();
 }
 
+function questLoreBlockHTML(lore) {
+  if (!lore) return '';
+  return `<details class="quest-lore"><summary>📜 Six-field lore</summary>
+    ${LORE_FIELD_KEYS.map((key) => `<div class="quest-lore-row" data-quest-lore-field="${key}"><b>${esc(loreFieldLabel(key))}</b><span>${esc(lore[key])}</span></div>`).join('')}
+  </details>`;
+}
+
+function questTypeTabsHTML(filter = 'all') {
+  const tabs = [{ key: 'all', name: 'All', icon: '🗂️' }, ...QUEST_TYPES];
+  return `<div class="quest-type-tabs">${tabs.map((tab) => `<button class="chip quest-type-tab ${filter === tab.key ? 'active' : ''}" data-quest-type-tab data-quest-type-filter="${tab.key}">${tab.icon} ${esc(tab.name)}</button>`).join('')}</div>`;
+}
+
+function questTypeCardHTML(quest) {
+  const meta = quest.typeMeta || questTypeMeta(quest) || { icon: '🗺️', name: quest.type, cap: null };
+  const progress = quest.progress || { step: 0, have: 0, need: 0, ready: false, done: false };
+  const status = quest.status || { key: 'available', label: 'Available' };
+  const step = questStepAt(quest, progress.step);
+  const stepText = progress.done ? 'Complete' : progress.ready ? 'All steps recorded' : step
+    ? `${progress.step + 1}/${quest.steps.length} · ${step.text}${step.need > 1 ? ` (${progress.have}/${step.need})` : ''}`
+    : 'No steps';
+  const capText = meta.cap ? `${questCapLabel(meta.key)} · ${quest.cap?.count || 0}/${meta.capLimit}` : 'No cap';
+  const action = status.key === 'available'
+    ? `<button class="btn btn-gold btn-sm" data-quest-type-start="${quest.id}">Start</button>`
+    : status.key === 'ready' || (status.key === 'active' && progress.ready)
+      ? `<button class="btn btn-gold btn-sm" data-quest-type-claim="${quest.id}">Claim</button>`
+      : status.key === 'active' && step && step.kind === 'travel'
+        ? `<button class="btn btn-soft btn-sm" data-quest-type-travel="${quest.scene || 'grove'}" data-quest-type-travel-id="${quest.id}">Travel</button>`
+        : status.key === 'active' && step
+          ? `<span class="chip">Next: ${esc(step.kind === 'game' ? 'win a game' : 'do a care action')}</span>`
+          : `<span class="chip">${esc(status.label)}</span>`;
+  return `<div class="card quest-type-card ${status.key}" data-quest-type-card data-quest-type="${quest.type}" data-quest-id="${quest.id}">
+    <div class="between" style="align-items:flex-start;gap:8px">
+      <div><b>${meta.icon} ${esc(quest.title)}</b><div class="tiny muted">${esc(meta.name)} · T${quest.tier} · ${esc(quest.regionName)} · ${esc(quest.giverName)}</div></div>
+      <span class="chip">${esc(status.label)}</span>
+    </div>
+    <p class="tiny muted" style="margin:6px 0">${esc(quest.summary)}</p>
+    <div class="row" style="flex-wrap:wrap;gap:5px">
+      <span class="chip" data-quest-cap>${esc(capText)}</span>
+      ${quest.gate && quest.gate.kind !== 'none' && quest.gate.label ? `<span class="chip" data-quest-care-gate="${esc(quest.gate.kind || '')}" title="Care gate: ${esc(quest.gate.detail || '')}">${quest.gate.ok ? '✅' : '🔒'} ${esc(quest.gate.label)}</span>` : ''}
+      <span class="chip">${esc(stepText)}</span>
+      <span class="chip">${esc(quest.factionName)}</span>
+    </div>
+    <div class="tiny muted" style="margin-top:6px">Rewards: ${quest.rewardRows.length ? esc(quest.rewardRows.join(' · ')) : 'none'}</div>
+    ${questLoreBlockHTML(quest.lore)}
+    <div class="row" style="justify-content:flex-end;margin-top:7px">${action}</div>
+  </div>`;
+}
+
+function questTypePanelHTML(filter = 'all') {
+  if (typeof questsFor !== 'function') return '';
+  const rows = questsFor().filter((quest) => filter === 'all' || quest.type === filter);
+  return `<div class="quest-type-board" data-quest-type-board>
+    ${questTypeTabsHTML(filter)}
+    <div class="quest-type-list" data-quest-type-list>${rows.map(questTypeCardHTML).join('')}</div>
+  </div>`;
+}
+
+function wireQuestTypeBoard(root) {
+  const board = root.querySelector('[data-quest-type-board]');
+  if (!board || board.dataset.questTypeWired) return;
+  board.dataset.questTypeWired = '1';
+  let filter = 'all';
+  const paint = () => {
+    const rows = typeof questsFor === 'function'
+      ? questsFor().filter((quest) => filter === 'all' || quest.type === filter)
+      : [];
+    board.innerHTML = `${questTypeTabsHTML(filter)}<div class="quest-type-list" data-quest-type-list>${rows.map(questTypeCardHTML).join('')}</div>`;
+  };
+  board.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const tab = event.target.closest('[data-quest-type-filter]');
+    if (tab) {
+      filter = tab.dataset.questTypeFilter || 'all';
+      Sfx.click();
+      paint();
+      return;
+    }
+    const start = event.target.closest('[data-quest-type-start]');
+    if (start) {
+      const res = typeof questStart === 'function' ? questStart(start.dataset.questTypeStart) : { ok: false, reason: 'missing' };
+      if (!res.ok) toast(res.status ? `${res.status.label}.` : 'That quest is not open yet.', '🗺️');
+      paint();
+      return;
+    }
+    const claim = event.target.closest('[data-quest-type-claim]');
+    if (claim) {
+      const res = typeof questComplete === 'function' ? questComplete(claim.dataset.questTypeClaim) : { ok: false, reason: 'missing' };
+      if (!res.ok) toast(res.reason === 'progress' ? 'Finish every step first.' : 'That quest is not ready.', '🗺️');
+      paint();
+      return;
+    }
+    const travel = event.target.closest('[data-quest-type-travel]');
+    if (travel) {
+      const scene = travel.dataset.questTypeTravel || 'grove';
+      const trip = Actions.setTheme({ scene });
+      if (!trip && typeof questTypeNote === 'function') questTypeNote('travel');
+      Sfx.click();
+      toast(`${SCENES[scene]?.emoji || '🗺️'} ${SCENES[scene]?.name || scene} · quest step recorded.`, '🗺️');
+      paint();
+    }
+  });
+}
+
 function openDistrictQuests() {
   openSheet({
     title: '🗺️ District quests',
     sub: 'One game, one care action, then the guardian. Free entry, free travel, and every step takes one action.',
-    body: `${seasonChargePanel()}<p class="quest-intro">Travel to a district, win <b>one game</b>, and look after a sprite <b>once</b>. Travel is free and pays ${TRAVEL_COINS} coins; every step pays coins, XP, and bond — and the finale is a free guardian bout. Every win also adds a <b>Season Charge</b>, and three charges hatch an event sprite egg.</p>
+    body: `${seasonChargePanel()}${longGamePanel()}${questTypePanelHTML()}<p class="quest-intro">Travel to a district, win <b>one game</b>, and look after a sprite <b>once</b>. Travel is free and pays ${TRAVEL_COINS} coins; every step pays coins, XP, and bond — and the finale is a free guardian bout. Every win also adds a <b>Season Charge</b>, and three charges hatch an event sprite egg.</p>
+      <button class="btn btn-soft btn-block" data-market-open style="margin-bottom:8px">🏪 Guild, kingdom &amp; global markets</button>
       <button class="btn btn-soft btn-block" data-quest-gallery style="margin-bottom:8px">⚔️ Guardian gallery · every biome, unlimited bouts</button>
       ${worldheartStoryDone() ? '<button class="btn btn-ghost btn-block" data-worldheart-finale style="margin-bottom:8px">🌌 The Worldheart\'s closing words</button>' : ''}
       <div class="quest-grid" data-quest-grid>${BIOME_QUEST_KEYS.map(biomeQuestCard).join('')}</div>`,
     onMount: (overlay) => {
+      wireLongGamePanel(overlay);
+      wireQuestTypeBoard(overlay);
       if (typeof wireBiomeQuests === 'function') wireBiomeQuests(overlay);
+      overlay.querySelector('[data-market-open]')?.addEventListener('click', () => {
+        Sfx.click();
+        if (typeof openMarketScreen === 'function') openMarketScreen();
+      });
       overlay.querySelector('[data-quest-gallery]')?.addEventListener('click', () => {
         Sfx.click();
         openGuardianGallery();
@@ -433,10 +741,21 @@ function openGuardianDuel(sceneKey, onWin, opts = {}) {
     'The room smells of ozone and old banners.',
     'They nod, almost impressed.',
   ];
-  let hp = 100;
-  let resolve = 100;
+  /* Keeper levels are the account's permanent combat contribution. Health
+     raises resolve, damage raises strikes, stamina softens counters; mana is
+     carried by the focus stat and shown on the Keeper sheet. */
+  const keeperMods = typeof keeperCombatMods === 'function'
+    ? keeperCombatMods(state.longGame && state.longGame.keeper)
+    : null;
+  const keeperLevel = state.longGame && state.longGame.keeper ? state.longGame.keeper.level : 1;
+  const keeperScale = typeof keeperScaling === 'function' ? keeperScaling(keeperLevel) : { enemyHealth: 100 };
+  const maxResolve = 100 + (keeperMods ? keeperMods.resolveBonus : 0);
+  const maxHp = keeperScale.enemyHealth;
+  let hp = maxHp;
+  let resolve = maxResolve;
   let windowLeft = DUEL_WINDOW_SECONDS;
   let over = false;
+  let firstStrike = true;
   let timer = null;
 
   /* Duels read creature stats: the guardian's pool sets its resolve bar, the
@@ -448,9 +767,9 @@ function openGuardianDuel(sceneKey, onWin, opts = {}) {
   const rawStrike = mineProfile && guardianProfile && typeof puffleStrikePercent === 'function'
     ? puffleStrikePercent(mineProfile, guardianProfile)
     : 10;
-  const strikeDamage = Math.max(10, Math.min(45, Math.round(rawStrike * 0.7)));
+  const strikeDamage = Math.max(10, Math.min(55, Math.round(rawStrike * 0.7) + (keeperMods ? keeperMods.strikeBonus : 0)));
   const counterDamage = guardianProfile && mineProfile && typeof puffleStrikePercent === 'function'
-    ? Math.max(1, Math.min(8, Math.round(puffleStrikePercent(guardianProfile, mineProfile) * 0.05)))
+    ? Math.max(1, Math.min(8, Math.round(puffleStrikePercent(guardianProfile, mineProfile) * 0.05)) - (keeperMods ? keeperMods.guard : 0))
     : 1;
   const oddsHTML = mineProfile && guardianProfile && typeof puffleOddsHTML === 'function'
     ? puffleOddsHTML(mineProfile, guardianProfile)
@@ -494,13 +813,14 @@ function openGuardianDuel(sceneKey, onWin, opts = {}) {
   const strikeBtn = board.querySelector('[data-duel-strike]');
   const statusEl = board.querySelector('[data-duel-statuses]');
   const paintBars = () => {
-    if (hpEl) hpEl.style.width = `${hp}%`;
-    if (resolveEl) resolveEl.style.width = `${resolve}%`;
+    if (hpEl) hpEl.style.width = `${Math.max(0, Math.min(100, (hp / maxHp) * 100))}%`;
+    if (resolveEl) resolveEl.style.width = `${Math.max(0, Math.min(100, (resolve / maxResolve) * 100))}%`;
     shell.scoreEl.textContent = Math.max(0, Math.round(hp));
   };
   const restart = (message) => {
-    hp = 100;
-    resolve = 100;
+    hp = maxHp;
+    resolve = maxResolve;
+    firstStrike = true;
     windowLeft = DUEL_WINDOW_SECONDS;
     if (mineSide) Object.assign(mineSide, { burn: 0, poison: 0, freeze: 0, shield: 0 });
     if (guardianSide) Object.assign(guardianSide, { burn: 0, poison: 0, freeze: 0, shield: 0 });
@@ -666,12 +986,14 @@ function openGuardianDuel(sceneKey, onWin, opts = {}) {
     const hit = typeof duelOnStrike === 'function' && mineSide && guardianSide
       ? duelOnStrike(mineSide, guardianSide, strikeDamage)
       : { damage: strikeDamage, heal: 0, log: [] };
-    hp = Math.max(0, hp - hit.damage);
+    const focusBonus = firstStrike && keeperMods ? keeperMods.focus : 0;
+    firstStrike = false;
+    hp = Math.max(0, hp - hit.damage - focusBonus);
     const tick = typeof duelTickStatuses === 'function' && guardianSide
       ? duelTickStatuses(guardianSide)
       : { damage: 0, log: '' };
     hp = Math.max(0, hp - tick.damage);
-    if (hit.heal) resolve = Math.min(100, resolve + hit.heal);
+    if (hit.heal) resolve = Math.min(maxResolve, resolve + hit.heal);
     const frozen = !!(guardianSide && guardianSide.freeze > 0);
     if (frozen) {
       guardianSide.freeze = 0;

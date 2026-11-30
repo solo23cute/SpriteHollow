@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Save v3 test</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Save v3 schema, migration and reward ledger</h1>
+  <p>Checks pure v3 defaults and validation, copy-on-write v2 migration, fixture checksums, the level-5 bundle claim and ledger repairs.</p>
+  <pre id="out">running…</pre>
+  <script src="src/util.js?v=4.9.91"></script>
+  <script src="src/data-long-game.js?v=1"></script>
+  <script src="src/save-schema.js?v=5"></script>
+  <script src="src/save-v3.js?v=1"></script>
+  <script src="src/reward-bundles.js?v=1"></script>
+  <script src="src/save-v3-migration.js?v=1"></script>
+  <script src="src/save-v3-rewards.js?v=1"></script>
+  <script src="tests/save-v3-schema.test.js"></script>
+  <script src="tests/save-v3-migration.test.js"></script>
+  <script src="tests/save-v3-rewards.test.js"></script>
+  <script>
+    (async function () {
+      var parts = [];
+      parts.push(await runSaveV3SchemaTest());
+      parts.push(await runSaveV3MigrationTest());
+      parts.push(await runSaveV3RewardsTest());
+      var checks = parts.flatMap(function (part) { return part.checks; });
+      var pass = checks.length > 0 && checks.every(function (check) { return check.ok; });
+      var lines = checks.map(function (check) {
+        return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+      });
+      var out = document.getElementById('out');
+      out.textContent = 'OVERALL: ' + (pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+      out.className = pass ? 'pass' : 'fail';
+      document.title = pass ? 'PASS save v3' : 'FAIL save v3';
+      document.documentElement.setAttribute('data-result', JSON.stringify({ pass: pass, checks: checks }));
+      document.documentElement.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify({ pass: pass, checks: checks })))));
+      fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pass: pass, checks: checks }) }).catch(function () {});
+    })().catch(function (err) {
+      var out = document.getElementById('out');
+      out.textContent = 'FAIL save v3 test — ' + (err && err.message ? err.message : String(err));
+      out.className = 'fail';
+      document.documentElement.setAttribute('data-result', JSON.stringify({ pass: false, checks: [] }));
+      fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pass: false, checks: [], error: String(err) }) }).catch(function () {});
+    });
+  </script>
+</body>
+</html>

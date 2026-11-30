@@ -310,6 +310,14 @@
 .quest-track{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 0;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,209,102,.35);background:linear-gradient(135deg,rgba(255,209,102,.1),rgba(139,123,255,.06));color:var(--text);text-align:left;cursor:pointer}
 .quest-track:active{transform:scale(.995)}
 .quest-track.done{border-color:rgba(142,240,160,.35);background:rgba(142,240,160,.08)}
+.legacy-track{display:flex;align-items:center;gap:8px;width:100%;margin:6px 0 0;padding:8px 10px;border-radius:12px;border:1px solid rgba(139,123,255,.35);background:linear-gradient(135deg,rgba(139,123,255,.11),rgba(255,209,102,.04));color:var(--text);text-align:left;cursor:pointer}
+.legacy-track:active{transform:scale(.995)}
+.legacy-track.ready{border-color:rgba(255,209,102,.55);background:linear-gradient(135deg,rgba(255,209,102,.13),rgba(139,123,255,.06))}
+.lt-icon{font-size:18px;line-height:1}
+.lt-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.lt-copy b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lt-copy span{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lt-progress{font-size:11px;font-weight:700;color:var(--gold);flex:none}
 .qt-icon{font-size:18px;line-height:1}
 .qt-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .qt-copy b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -430,10 +438,10 @@ html, body, #app, .shell, .screen { max-width: 100%; }
   .home-pane { height: 82px; }
 }
 
-/* ---------- every menu fills the screen ---------- */
+/* ---------- every menu fills the measured viewport ---------- */
 .overlay,
 .overlay.center {
-  position: fixed;
+  position: absolute;
   inset: 0;
   align-items: stretch;
   justify-content: stretch;
@@ -626,7 +634,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* A sheet owns the whole panel and scrolls only its body, so tall menus reach
    the bottom instead of clipping. Insets come from the shell bridge because
    Android reports env(safe-area-inset-*) as zero. */
-.overlay, .overlay.center { height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; }
+.overlay, .overlay.center { height: 100%; max-height: 100%; }
 .sheet, .modal {
   height: 100%;
   max-height: 100%;

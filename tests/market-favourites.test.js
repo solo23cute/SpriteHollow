@@ -135,13 +135,18 @@ async function runMarketFavouritesTest() {
     addFoodRaw(hungryKey, 1);
     hungry.needs.hunger = 30;
     const coinsStocked = Math.round(state.coins);
+    const foodSpentBeforeStocked = state.stats.foodSpent || 0;
     document.querySelector(`[data-feed-favourite="${hungryKey}"]`)?.click();
     const coinsStockedAfter = Math.round(state.coins);
+    const chargedStocked = (state.stats.foodSpent || 0) - foodSpentBeforeStocked;
     await sleep(350);
+    /* A pantry dish is carried over without a charge. Feeding still pays care
+       XP, so a level-up can raise the wallet in the same tick; the ledger, not
+       the wallet, proves the dish was not bought a second time. */
     add('a stocked favourite is fed without buying another',
-      coinsStockedAfter === coinsStocked && foodCount(hungryKey) === 0
-        && hungry.needs.hunger > 30,
-      `coins ${coinsStocked} -> ${coinsStockedAfter} · pantry ${foodCount(hungryKey)} · food 30 -> ${Math.round(hungry.needs.hunger)}`);
+      chargedStocked === 0 && coinsStockedAfter >= coinsStocked
+        && foodCount(hungryKey) === 0 && hungry.needs.hunger > 30,
+      `coins ${coinsStocked} -> ${coinsStockedAfter} · charged ${chargedStocked} · pantry ${foodCount(hungryKey)} · food 30 -> ${Math.round(hungry.needs.hunger)}`);
 
     /* A guest who cannot eat is told so and nothing is bought. */
     hungry.needs.hunger = 100;

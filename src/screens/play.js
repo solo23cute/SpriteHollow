@@ -69,6 +69,8 @@ function playScreen(root) {
     const locked = !sport && missing > 0;
     const arcade = arcadeGameKind(key);
     const waveChip = typeof waveGameCardInfo === 'function' ? waveGameCardInfo(key) : '';
+    const worldChip = key === 'weapontrial' && state.worldContent && Array.isArray(state.worldContent.discovered) && state.worldContent.discovered.length
+      ? `<span class="chip">🗺️ ${state.worldContent.discovered.length} discoveries</span>` : '';
     const kindTag = sport ? 'sport' : trail ? 'trail' : arcade ? 'arcade' : '';
     const lockText = trail ? `Take ${missing} more walk${missing === 1 ? '' : 's'} to unlock this trail.` : `Check in ${missing} more time${missing === 1 ? '' : 's'} to unlock this game.`;
     const best = typeof GameScores !== 'undefined' && typeof state !== 'undefined' ? GameScores.best(state, key) : 0;
@@ -78,7 +80,7 @@ function playScreen(root) {
       <span style="flex:1;min-width:0">
         <h3>${gameTitle}${kindTag ? ` <span class="arcade-tag">${kindTag}</span>` : ''}</h3>
         <p>${locked ? lockText : gameDesc}</p>
-        <span class="g-meta"><span class="chip">${gameTag}</span><span class="chip">🪙 ${GAME_COIN_BASE}–${GAME_COIN_CAP} coins</span><span class="chip">⭐ XP</span>${sport ? '<span class="chip">🍲 food</span><span class="chip">🎁 sport gift</span>' : trail ? '<span class="chip">💗 extra bond</span><span class="chip">🎁 trail gift</span><span class="chip">🎲 tier · evolve · coins</span>' : ''}${arcade ? '<span class="chip">🎁 bonus track</span>' : ''}${bestChip}${waveChip ? `<span class="chip">${waveChip}</span>` : ''}${locked ? `<span class="chip">🔒 ${need} ${trail ? 'walks' : 'check-ins'}</span>` : ''}</span>
+        <span class="g-meta"><span class="chip">${gameTag}</span><span class="chip">🪙 ${GAME_COIN_BASE}–${GAME_COIN_CAP} coins</span><span class="chip">⭐ XP</span>${sport ? '<span class="chip">🍲 food</span><span class="chip">🎁 sport gift</span>' : trail ? '<span class="chip">💗 extra bond</span><span class="chip">🎁 trail gift</span><span class="chip">🎲 tier · evolve · coins</span>' : ''}${arcade ? '<span class="chip">🎁 bonus track</span>' : ''}${bestChip}${worldChip}${waveChip ? `<span class="chip">${waveChip}</span>` : ''}${locked ? `<span class="chip">🔒 ${need} ${trail ? 'walks' : 'check-ins'}</span>` : ''}</span>
       </span>
       <span class="go">${icon(locked ? 'lock' : 'chevron')}</span>
     </button>`;
@@ -176,6 +178,11 @@ function playScreen(root) {
         <span class="chip">${icon('coin')} <span data-play-coins>${state.coins}</span></span>
       </div>
     </div>
+    <div class="card" style="padding:12px;margin-bottom:14px;display:flex;gap:10px;align-items:center;border-color:rgba(255,159,67,.35);background:linear-gradient(135deg,rgba(255,159,67,.10),rgba(139,123,255,.05))">
+      <span style="font-size:24px">🐉</span>
+      <span style="flex:1;min-width:0"><b style="font-size:12.5px">The Band Table</b><br><span class="tiny muted">Endgame raids, ranked rival duels, weekly rules, seals and Cindralith.</span></span>
+      <button class="btn btn-primary btn-sm" type="button" data-bandtable>Open</button>
+    </div>
     <div class="game-group-label"><b>Daily bonus</b><span>Free once a day · separate from arcade games</span></div>
     ${typeof wheelHubHTML === 'function' ? wheelHubHTML() : ''}
     <div data-play-pet></div>
@@ -269,6 +276,12 @@ function playScreen(root) {
   root.querySelector('[data-play-senthome]')?.addEventListener('click', () => { Sfx.click(); App.go('senthome'); });
 
   root.querySelector('[data-records]')?.addEventListener('click', () => { Sfx.click(); openRecordsSheet(); });
+
+  root.querySelector('[data-bandtable]')?.addEventListener('click', () => {
+    Sfx.click();
+    if (typeof openBandTable === 'function') openBandTable();
+    else toast('The Band Table is still waking up. Try again in a moment.', '🐉');
+  });
 
   root.querySelector('[data-weekly-play]')?.addEventListener('click', () => {
     Sfx.click();

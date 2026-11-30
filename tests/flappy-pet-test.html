@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Flappy Pet regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    (function () {
+      const now = Date.now();
+      runGamePage({
+        label: 'Flappy Pet regression',
+        viewport: { width: 390, height: 844 },
+        ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof GAME_INFO !== "undefined" && !!state.started && App.ready',
+        seed: {
+          v: 2,
+          started: true,
+          createdAt: now,
+          coins: 500,
+          theme: { scene: 'grove' },
+          seen: { intro: true, tour: true },
+          lastTick: now,
+          stats: { hatches: 1, merges: 0, games: 0, sports: 0, baths: 0, checkins: 100 },
+          flight: { startedAt: 1, migrated: true, skipped: false, claimed: true, giftClaimed: true, waiverUsed: true },
+          activeId: 'flappy-pip',
+          sprites: [
+            {
+              id: 'flappy-pip', name: 'Pip', element: 'puffle_ember', stage: 'baby', breed: 'puff',
+              level: 4, xp: 10, gen: 0, hatch: 100, born: 1,
+              needs: { hunger: 70, energy: 70, joy: 70, clean: 40 },
+            },
+          ],
+        },
+        script: 'flappy-pet.test.js',
+        run: 'runFlappyPetTest',
+      });
+    })();
+  </script>
+</body>
+</html>

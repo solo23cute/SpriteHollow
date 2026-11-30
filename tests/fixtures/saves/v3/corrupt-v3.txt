@@ -1,0 +1,134 @@
+{
+  "v": 3,
+  "started": true,
+  "createdAt": 1712000000000,
+  "savedAt": 1712000100000,
+  "hollowName": "Current Hollow",
+  "coins": 640,
+  "sprites": [
+    {
+      "id": "current-bloom",
+      "name": "Clover",
+      "element": "bloom",
+      "breed": "sprig",
+      "stage": "baby",
+      "level": 4,
+      "xp": 5,
+      "bond": 30,
+      "needs": {
+        "hunger": 80,
+        "energy": 80,
+        "joy": 80,
+        "clean": 80
+      },
+      "hatch": 100,
+      "born": 1712000000000,
+      "personality": "sunny"
+    },
+    {
+      "id": "current-ember",
+      "name": "Cinder",
+      "element": "ember",
+      "breed": "puff",
+      "stage": "baby",
+      "level": 2,
+      "xp": 0,
+      "bond": 10,
+      "needs": {
+        "hunger": 75,
+        "energy": 75,
+        "joy": 75,
+        "clean": 75
+      },
+      "hatch": 100,
+      "born": 1712000000000,
+      "personality": "bold"
+    }
+  ],
+  "activeId": "current-bloom",
+  "theme": {
+    "ui": "prism",
+    "scene": "grove",
+    "title": "Current Hollow",
+    "titleBackdrop": "theme"
+  },
+  "world": {
+    "climate": "temperate",
+    "weather": "off",
+    "badges": []
+  },
+  "wardrobe": [],
+  "customClothes": [],
+  "looks": [],
+  "customScenes": [],
+  "foodUnlocks": [],
+  "inventory": {
+    "snacks": {
+      "water": 5
+    },
+    "foods": {}
+  },
+  "leafHomes": {},
+  "speciesHomes": {
+    "current-bloom": {
+      "tier": "sapling",
+      "taps": {
+        "fruit": 12,
+        "canopy": 4
+      }
+    }
+  },
+  "seen": {
+    "intro": true,
+    "tour": true
+  },
+  "stats": {
+    "pets": 2,
+    "feeds": 9
+  },
+  "lastTick": 1712000100000,
+  "contentVersion": "2026.11",
+  "seed": "sh_4f8c2a91d7e04b6a9c1f3e5d7b9a2c40",
+  "migration": null,
+  "progression": {
+    "v": 1,
+    "track": "keeper",
+    "level": 1,
+    "xp": 0,
+    "lifetimeXp": 0,
+    "stageId": "stage:keeper",
+    "points": {
+      "skill": 0,
+      "talent": 0,
+      "attribute": 0
+    },
+    "allocations": {
+      "health": 0,
+      "damage": 0,
+      "mana": 0,
+      "stamina": 0
+    },
+    "unlocks": [],
+    "claimed": {
+      "milestoneRanges": [],
+      "lastClaimId": null
+    },
+    "mastery": {
+      "cooking": 0,
+      "gardening": 0,
+      "fishing": 0
+    },
+    "ascension": {
+      "tier": 0,
+      "legacy": 0,
+      "realityId": "reality:root"
+    }
+  },
+  "rewards": {
+    "v": 1,
+    "claims": {
+      "reward:keeper:milestone:5": "paid"
+    },
+    "recent": []
+  }
+}

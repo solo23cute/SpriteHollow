@@ -202,10 +202,18 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, eve
   const boost = liveEvent && liveEvent.game === kind ? liveEvent : null;
   const previewCoins = Math.round(preview.payout * (boost ? boost.coinBoost : 1));
   const boostedXp = Math.round(Math.max(120, (Number(xp) || 25) * 4) * (boost ? boost.xpBoost : 1));
-  /* The puffle's favourite game is a comfort that names a real minigame, so the
-     result card says when this run was that game. */
+  /* The card's Play button and the unlock gate resolve the favourite through
+     favouriteGameFor, which lets a Ruffle's family row name the game before the
+     comfort table does. The result card reads the same resolver, or a run can
+     pay the favourite bonus while the card stays silent about it. */
   const favourites = s && typeof puffleComfortsFor === 'function' ? puffleComfortsFor(s) : null;
-  const lovedGame = !!(favourites && favourites.game && favourites.game.game === kind);
+  const favouriteKind = s && typeof favouriteGameFor === 'function' ? favouriteGameFor(s) : '';
+  const lovedGame = !!favouriteKind && favouriteKind === kind;
+  const lovedInfo = lovedGame
+    ? (favourites && favourites.game && favourites.game.game === kind ? favourites.game : GAME_INFO[kind])
+    : null;
+  const lovedName = (lovedInfo && (lovedInfo.name || lovedInfo.title)) || kind;
+  const lovedIcon = (lovedInfo && lovedInfo.icon) || '🎮';
   const result = document.createElement('div');
   result.className = 'game-result';
   result.innerHTML = `
@@ -224,7 +232,7 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, eve
         ${bonusFoodKeys.map((key) => `<span class="chip" style="background:#dcfce7;color:#166534">${FOODS[key].emoji} +1 ${esc(FOODS[key].name)}</span>`).join('')}
         <span class="chip" style="background:#fce7f3;color:#9d174d">🎁 +2 Snack Gifts</span>
         <span class="chip">💗 +bond${boost && boost.bondBonus ? ` +${boost.bondBonus}` : ''}</span>
-        ${lovedGame ? `<span class="chip" style="background:#fce7f3;color:#9d174d" title="This puffle's favourite game">${favourites.game.icon} ${esc(favourites.game.name)} · +4 Joy +2 bond</span>` : ''}
+        ${lovedGame ? `<span class="chip" style="background:#fce7f3;color:#9d174d" title="This puffle's favourite game">${lovedIcon} ${esc(lovedName)} · +4 Joy +2 bond</span>` : ''}
         ${bestChips(record, score)}
         ${typeof arcadeGameKind === 'function' && arcadeGameKind(kind) ? `<span class="chip">🏟️ +${previewCoins.toLocaleString()} arcade progress</span>` : ''}
         ${typeof waveRewardChips === 'function' ? waveRewardChips(kind, score) : ''}
@@ -1310,7 +1318,7 @@ function openCardDuelGame() {
   resetArena();
 }
 
-function openGame(kind, options = {}) {
+function openGame(kind) {
   Sfx.init();
   if (typeof SPORT_GAME_KEYS !== 'undefined' && SPORT_GAME_KEYS.includes(kind)) {
     openSportGame(kind);
@@ -1320,16 +1328,21 @@ function openGame(kind, options = {}) {
     openWalkGame(kind);
     return;
   }
-  if (!activeSprite()) {
+  const s = activeSprite();
+  if (!s) {
     toast('Hatch a sprite first to play together.', '🥚');
     return;
   }
   const info = GAME_INFO[kind];
-  /* A puffle bringing its own favourite game is the unlock: the card that
-     sends you here says so, and the check-in gate exists to pace discovery,
-     not to refuse a pet that already knows the rules. */
-  if (info?.unlock && (state.stats.checkins || 0) < info.unlock && !options.fromPuffle) {
-    toast(`Check in ${info.unlock - (state.stats.checkins || 0)} more time${info.unlock - (state.stats.checkins || 0) === 1 ? '' : 's'} to unlock ${info.title}.`, '🔒');
+  const checkins = state.stats.checkins || 0;
+  /* A puffle's card names the game it opens, so a pet that already knows the
+     rules steps past the check-in gate; every other way in still waits. Read
+     from the active sprite rather than an option, because the openGame
+     wrappers forward only the kind. */
+  if (info?.unlock && checkins < info.unlock
+    && (typeof favouriteGameFor !== 'function' || favouriteGameFor(s) !== kind)) {
+    const need = info.unlock - checkins;
+    toast(`Check in ${need} more time${need === 1 ? '' : 's'} to unlock ${info.title}.`, '🔒');
     Sfx.error();
     return;
   }
@@ -1362,6 +1375,7 @@ function openGame(kind, options = {}) {
   else if (kind === 'spa') openSpaGame();
   else if (kind === 'starlane') openStarLaneGame();
   else if (kind === 'portalmatch') openPortalPairGame();
+  else if (kind === 'weapontrial') openWeaponTrialGame();
   else if (String(kind).startsWith('vigil-')) openEventVigilGame(String(kind).slice(6));
   else if (typeof openSeasonalGame === 'function') openSeasonalGame(kind);
 }

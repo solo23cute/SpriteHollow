@@ -873,23 +873,18 @@ function creatureCoatCardHTML(s) {
    control: it makes the puffle the active partner - so it is the sprite in the
    game's corner and on the result card - and opens the minigame it names. */
 function pufflePlayCardHTML(s) {
-  if (!s || s.stage === 'egg' || typeof puffleComfortsFor !== 'function') return '';
-  const comforts = puffleComfortsFor(s);
-  const game = comforts && comforts.game;
-  /* A family row names its game by id; the comforts table names its pick by
-     name. The family's own choice wins, so a Ruffle plays the game its sheet
-     prints instead of a hash pick from the puffle table. */
-  const taste = typeof speciesTasteRow === 'function' ? speciesTasteRow(s) : null;
-  const kind = (taste && taste.favoriteGame) || (game && game.game) || '';
-  if (!kind) return '';
-  const name = (game && game.game === kind && game.name)
-    || (typeof GAME_INFO !== 'undefined' && GAME_INFO[kind] && GAME_INFO[kind].title)
-    || kind;
-  const icon = (game && game.icon) || '🎮';
-  return `<div class="card" data-puffle-play="${esc(s.id)}" style="padding:12px;margin-top:10px">
+  if (!s || s.stage === 'egg' || typeof favouriteGameFor !== 'function') return '';
+  const kind = favouriteGameFor(s, true);
+  /* One name for the game: the title its own overlay prints. A favourite the
+     arcade does not ship has no card, because there is nothing to open. */
+  const info = kind && typeof GAME_INFO !== 'undefined' ? GAME_INFO[kind] : null;
+  if (!info) return '';
+  const name = info.title || kind;
+  const icon = info.icon || '🎮';
+  return `<div class="card" style="padding:12px;margin-top:10px">
     <div class="between"><div class="tiny muted" style="font-weight:800;letter-spacing:.08em">PLAY TOGETHER</div><span class="chip">${icon} ${esc(name)}</span></div>
     <p class="tiny muted" style="margin:7px 0 9px;line-height:1.55">${esc(displayName(s))} would pick ${esc(name)} over any other game. Playing it together puts ${esc(displayName(s))} in the corner with you and pays extra joy and bond.</p>
-    <button class="btn btn-gold btn-block" data-play-favourite="${esc(s.id)}" data-play-game="${esc(kind)}" data-play-name="${esc(name)}"${s.retired ? ' disabled' : ''}>▶ Play ${esc(name)}${s.retired ? ' · retired' : ''}</button>
+    <button class="btn btn-gold btn-block" data-play-game="${esc(kind)}"${s.retired ? ' disabled' : ''}>▶ Play ${esc(name)}${s.retired ? ' · retired' : ''}</button>
   </div>`;
 }
 
@@ -1029,6 +1024,15 @@ function openSpriteDetail(id) {
   const growth = typeof hatchGrowthStageFor === 'function' ? hatchGrowthStageFor(s.level, s.stage) : null;
   const ascendedFrame = !evo.egg && (evo.final || s.level >= MAX_LEVEL);
   const bondRank = bondRankFor(s.bond || 0);
+  /* Age × rarity, derived from the sprite's own born timestamp and its line. */
+  const ascensionInfo = typeof ascensionForSprite === 'function' && s.stage !== 'egg' ? ascensionForSprite(s) : null;
+  const tierInfo = ascensionInfo
+    ? tierForSprite(s, Date.now(), typeof ascensionPathFor === 'function' ? ascensionPathFor(s.id) : null)
+    : null;
+  /* The rank chip wears the creature's own rarity icon; the slot icon only
+     fills in if that rarity has none. */
+  const rankRarity = tierInfo && tierInfo.rank && tierInfo.rank.rarity ? tierInfo.rank.rarity : tier;
+  const rankIcon = tierInfo ? (tier.icon || rankRarity.icon || '') : '';
   const formsForDiet = (key) => Object.values(EVOLUTION_FORMS).filter((f) => f.diet === key);
   const formsForCuisine = (key) => cuisineEvolutionForms(key);
   const evolutionLabel = (f) => f.id === 'titan' ? (TITAN_NAMES[s.element] || 'Titan') : `${el.name} ${f.label}`;
@@ -1048,6 +1052,7 @@ function openSpriteDetail(id) {
         ${weight ? `<span class="chip" data-sprite-weight="${weight.lb.toFixed(1)}" title="Breed base ${weight.baseLb.toFixed(1)} lb · ${esc(weight.stageName)} · ${esc(weight.sizeName)}">⚖️ ${weight.lb.toFixed(1)} lb</span>` : ''}
         <span class="chip">Gen ${(s.gen || 0) + 1}</span>
         <span class="chip chip-tier" style="--tier:${tier.color};--tier-gradient:${tier.gradient || tier.color}">${tier.name}</span>
+        ${tierInfo ? `<span class="chip" data-ascension-rank="${esc(tierInfo.rank.label)}" style="border-color:${rankRarity.accent || rankRarity.color || 'var(--line)'}" title="Tier ${tierInfo.tier} · ${tierInfo.rank.band.name} · ${esc(tierInfo.age.blurb)}">${rankIcon} ${esc(`${tierInfo.rank.label} · T${tierInfo.tier}`)}${ascensionInfo.title ? ` · ${esc(ascensionInfo.title)}` : ''}</span>` : ''}
         ${s.rarityBoost ? `<span class="chip" title="A permanent rarity boost — from trails or a tier egg">✦ Rarity +${s.rarityBoost}</span>` : ''}
         ${s.sugar ? `<span class="chip">🍬 Sugar ${s.sugar}/3</span>` : ''}
         ${s.shiny ? '<span class="chip chip-shine" title="A rare, permanent sparkle">✨ Shiny</span>' : ''}
@@ -1071,6 +1076,8 @@ function openSpriteDetail(id) {
     </div>
     ${s.stage === 'egg' ? '' : careNowCardHTML(s)}
     ${s.stage === 'egg' ? '' : gearCardHTML(s)}
+    ${s.stage === 'egg' || typeof companionCodexCardHTML !== 'function' ? '' : companionCodexCardHTML(s)}
+    ${s.stage === 'egg' || typeof livingWorldCardHTML !== 'function' ? '' : livingWorldCardHTML(s)}
     ${(() => {
       const traits = breed && typeof BREED_TRAITS !== 'undefined' ? BREED_TRAITS[s.breed] : null;
       if (!traits) return '';
@@ -1216,6 +1223,7 @@ function openSpriteDetail(id) {
         <button class="btn btn-soft" data-talk>${icon('chat')} Talk</button>
         <button class="btn" data-style>${icon('palette')} Style</button>
         <button class="btn" data-rename>${icon('dice')} Rename</button>
+        ${ascensionInfo ? `<button class="btn btn-soft" data-ascension>🌌 Ascension</button>` : ''}
       </div>
       <button class="btn btn-ghost btn-block" data-pet title="${careBondTitleHTML(s, 'pet', `Pet ${displayName(s)}`)}" style="margin-top:8px">${icon('heart')} Pet ${esc(displayName(s))}</button>
     `}
@@ -1242,13 +1250,11 @@ function openSpriteDetail(id) {
 
       /* The puffle becomes the active partner first, so the game's corner, its
          result card and the favourite-game bonus all read the same sprite. */
-      const play = root.querySelector('[data-play-favourite]');
+      const play = root.querySelector('[data-play-game]');
       play?.addEventListener('click', () => {
-        const kind = play.dataset.playGame;
-        if (!kind) return;
         Actions.setActive(s.id);
         close();
-        setTimeout(() => { if (typeof openGame === 'function') openGame(kind, { fromPuffle: true }); }, 160);
+        setTimeout(() => { if (typeof openGame === 'function') openGame(play.dataset.playGame); }, 160);
       });
 
       /* A family card's wave chip is a control, not a caption: tapping it hands
@@ -1365,6 +1371,10 @@ function openSpriteDetail(id) {
         App.refresh();
       });
       bindAbilityPathCard(root, s, close);
+      root.querySelector('[data-ascension]')?.addEventListener('click', () => {
+        close();
+        setTimeout(() => openAscensionCodex(s.id), 30);
+      });
       root.querySelector('[data-rename]')?.addEventListener('click', () => {
         close();
         openRenameModal(s.id);
@@ -1581,6 +1591,7 @@ function openEvolutionForecast(id) {
       <div class="evo-stage-list">${stageRows}</div>
       <h3>Bond rank</h3>
       <div class="card bond-now-card" style="padding:11px"><div class="between"><span class="tiny muted">${rank.icon} ${esc(rank.name)}</span><span class="chip">${Math.round(s.bond)} / 100</span></div><p class="tiny muted" style="margin:6px 0 0;line-height:1.5">${esc(rank.blurb)} · ${esc(bondEffectBits(rank.effect))}</p><button class="btn btn-soft btn-block" data-evo-bond style="margin-top:8px">Open Bond Codex</button></div>
+      ${typeof carePathSectionHTML === 'function' ? carePathSectionHTML(s) : ''}
       <h3>Diet evolutions</h3>
       <p class="tiny muted">At level ${EVOLUTION_LEVEL}, fill any diet path to ${EVOLUTION_AFFINITY} for a permanent form.</p>
       <div class="evo-diet-list">${dietRows}</div>
@@ -1591,6 +1602,22 @@ function openEvolutionForecast(id) {
       ${form ? `<div class="card" style="padding:11px;margin-top:10px"><b>${form.icon} ${esc(formName(s))}</b><p class="tiny muted" style="margin:4px 0 0">${esc(form.desc)}</p></div>` : ''}
       <button class="btn btn-ghost btn-block" data-evo-back style="margin-top:10px">Back to sprite details</button>`,
     onMount: (sheet, close) => {
+      sheet.querySelectorAll('[data-care-path-evolve]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const res = Actions.evolve(s.id, btn.dataset.carePathEvolve);
+          if (!res.ok) {
+            toast(res.reason === 'care'
+              ? `Care requirements missing: ${(res.missing || []).join(', ') || 'care gates'}.`
+              : 'That evolution is not available.', '🧬');
+            Sfx.error();
+            return;
+          }
+          close();
+          toast(`${displayName(s)} evolved into ${formName(s)}!`, res.form.icon);
+          Sfx.win();
+          setTimeout(() => openSpriteDetail(s.id), 500);
+        });
+      });
       sheet.querySelector('[data-evo-bond]')?.addEventListener('click', () => {
         close();
         setTimeout(() => openBondCodex({ spriteId: s.id }), 160);

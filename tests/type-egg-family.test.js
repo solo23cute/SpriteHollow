@@ -146,10 +146,14 @@ async function runTypeEggFamilyTest() {
         problems.push(`${width}px renders ${cards.length} cards, over the 60-card bound`);
       }
       const spacerWidth = columns * cardWidth + (columns - 1) * columnGap;
+      /* The app's auto-fit camera scales #app, so getBoundingClientRect() is in
+         screen pixels while computed widths are layout pixels. Offset metrics
+         stay in the layout the grid actually uses at every zoom level. */
       firstRow.slice(1).forEach((card, index) => {
-        const xStep = card.getBoundingClientRect().left - firstRow[index].getBoundingClientRect().left;
+        const xStep = card.offsetLeft - firstRow[index].offsetLeft;
         const expectedStep = cardWidth + columnGap;
-        if (Math.abs(xStep - expectedStep) > 0.75) {
+        /* offsetLeft is an integer, so one pixel of rounding is expected. */
+        if (Math.abs(xStep - expectedStep) > 1) {
           problems.push(`${width}px column step ${xStep.toFixed(1)}px, expected ${expectedStep.toFixed(1)}px`);
         }
         if (Math.abs(card.offsetTop - firstRowTop) > 0.5) {
@@ -166,16 +170,25 @@ async function runTypeEggFamilyTest() {
         if (!rows || Math.abs(spacer.offsetHeight - expected) > 0.5) {
           problems.push(`${width}px spacer ${spacer.offsetHeight}px tall, expected ${expected}px`);
         }
-        const actualWidth = spacer.getBoundingClientRect().width;
+        const actualWidth = spacer.offsetWidth;
         if (Math.abs(actualWidth - spacerWidth) > 1) {
           problems.push(`${width}px spacer ${actualWidth.toFixed(1)}px wide, expected ${spacerWidth.toFixed(1)}px`);
         }
       }
       return problems;
     };
+    /* Every direct child of #screen rises 7px over .32s when the Nest mounts.
+       A transformed ancestor scales getBoundingClientRect() (offsetWidth stays
+       exact), so measure once the entrance has settled at each new viewport. */
+    const settleScreenRise = async () => {
+      await waitFor(() => [...document.querySelectorAll('#screen > *')].every((node) =>
+        !node.getAnimations().some((animation) => animation.playState === 'running')), 'screen entrance settle');
+    };
+    await settleScreenRise();
     const layoutProblems = [];
     for (const width of [320, 340, 360, 377, 390, 900]) {
       await setViewport(width);
+      await settleScreenRise();
       layoutProblems.push(...toolbarProblems(width), ...gridGeometryProblems(width));
     }
     await setViewport(390);
@@ -540,13 +553,14 @@ async function runTypeEggFamilyTest() {
 
     /* A short phone still keeps the header visible and the grid scrollable. */
     await setViewport(320, 568);
+    await settleScreenRise();
     familySearchField.focus({ preventScroll: false });
     await sleep(120);
     const shortListRect = familyList.getBoundingClientRect();
     const shortSearchRect = familySearchField.getBoundingClientRect();
     const shortGrid = Math.min(window.innerHeight * 0.42, 340);
     check('the 320×568 picker keeps the search header visible above a scrollable grid',
-      Math.abs(shortListRect.height - shortGrid) <= 2
+      Math.abs(familyList.offsetHeight - shortGrid) <= 2
         && shortSearchRect.top >= -0.5
         && shortSearchRect.bottom <= window.innerHeight + 0.5
         && shortListRect.top >= shortSearchRect.bottom - 0.5

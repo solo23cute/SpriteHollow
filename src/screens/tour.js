@@ -514,6 +514,18 @@ const TOUR_TOPIC_STEPS = [
     tip: 'Start with Daily auto, then switch to Custom colours when you want a palette that matches your Hollow theme.',
   },
   {
+    key: 'nativefamilies', icon: '🌙', kicker: 'NATIVE FAMILIES',
+    title: 'Three lineages, one Hollow',
+    text: 'The Hollow has three native lineages, not one. Puffles are the round elemental natives. Sprite Muffles are the clan-keepers: nine hearths, each with its own palette, home, culture and three-rung ability ladder, plus Lanternmere, the clan all three lineages share. Sprite Ruffles are the kingdom-builders, ranked from six common families to three Primordials, with a favourite dish, disliked dish and favourite game on every family row.',
+    points: [
+      'Collection shows a Puffles / Muffles / Ruffles strip with owned counts. Tap a family to open its clan sheet or kingdom.',
+      'Wiki → Native families lists every Muffle clan and Ruffle family with its home, tastes and ladder, and opens the same sheets.',
+      'Every Muffle and Ruffle breed has its own species article, type egg, gene, Titan and habitat, just like a Puffle.',
+      'Lanternmere is the shared hearth: Muffle clans keep it, Lanternmoth Puffles sleep beside it, and Lanternmere Ruffles hold court around it.',
+    ],
+    tip: 'Open Wiki → Native families, or the strip at the top of Collection, whenever you want the whole kingdom at a glance.',
+  },
+  {
     key: 'settings', icon: '⚙️', kicker: 'SETTINGS, SAVES & ACCESSIBILITY',
     title: 'Tune the Hollow and keep it safe',
     text: 'Studio is also the settings room. Scroll below the paint tools for sound, music, weather and summon volumes, voice choice, language, closed captions and motion. Lower down are the save tools: Hollow slots, save backup and restore, New phone handoff, Hollow Health and support diagnostics.',
@@ -549,8 +561,8 @@ const TOUR_CHAPTERS = [
   },
   {
     key: 'discover', icon: '🔐', label: 'Discover',
-    desc: 'Legends, secrets, favorites, the Codex and every screen size.',
-    keys: ['heroes', 'fortnite', 'secrets', 'favorites', 'screen'],
+    desc: 'Legends, native families, secrets, favorites, the Codex and every screen size.',
+    keys: ['heroes', 'fortnite', 'nativefamilies', 'secrets', 'favorites', 'screen'],
   },
   {
     key: 'make', icon: '🎨', label: 'Make it yours',

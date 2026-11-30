@@ -124,7 +124,11 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                // A reload clears the inline custom properties; put them back.
+                /* Insets can arrive before the deferred WebView exists, and the
+                   listener then had nothing to write them to. Ask again now
+                   that there is a document, then restore the properties a
+                   reload clears. */
+                getWindow().getDecorView().requestApplyInsets();
                 pushSafeCss();
             }
         });
@@ -310,15 +314,27 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets chrome = insets.getInsets(
                     WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                left = chrome.left;
-                top = chrome.top;
-                right = chrome.right;
-                bottom = chrome.bottom;
+                /* Hidden system bars report no inset, but the gesture area is
+                   still there: without this the bottom nav sat inside the
+                   swipe zone on gesture-navigation phones. */
+                android.graphics.Insets gestures = insets.getInsets(
+                    WindowInsets.Type.mandatorySystemGestures());
+                left = Math.max(chrome.left, gestures.left);
+                top = Math.max(chrome.top, gestures.top);
+                right = Math.max(chrome.right, gestures.right);
+                bottom = Math.max(chrome.bottom, gestures.bottom);
             } else {
                 left = insets.getSystemWindowInsetLeft();
                 top = insets.getSystemWindowInsetTop();
                 right = insets.getSystemWindowInsetRight();
                 bottom = insets.getSystemWindowInsetBottom();
+                if (Build.VERSION.SDK_INT >= 29) {
+                    android.graphics.Insets gestures = insets.getMandatorySystemGestureInsets();
+                    left = Math.max(left, gestures.left);
+                    top = Math.max(top, gestures.top);
+                    right = Math.max(right, gestures.right);
+                    bottom = Math.max(bottom, gestures.bottom);
+                }
                 if (Build.VERSION.SDK_INT >= 28) {
                     android.view.DisplayCutout cutout = insets.getDisplayCutout();
                     if (cutout != null) {
