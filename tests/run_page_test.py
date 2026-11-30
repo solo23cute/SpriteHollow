@@ -51,12 +51,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         """Serve HTML with the test marker, and a pinned clock when a suite asks.
 
-        Every HTML page, not just the game: the harness page seeds a save with
-        Date.now() and the iframe reads it, so pinning only index.html would put
-        the two documents on different clocks. The clock has to be in a document
-        before any script runs, and rewriting the file on the way out is the only
-        hook that works for both drivers (the dump-dom one has no DevTools
-        channel to inject through).
+        Both documents a suite loads: the game shell and the harness/test pages
+        under /tests/. The harness page seeds a save with Date.now() and the
+        iframe reads it, so pinning only index.html would put the two documents
+        on different clocks. The clock has to be in a document before any script
+        runs, and rewriting the file on the way out is the only hook that works
+        for both drivers (the dump-dom one has no DevTools channel to inject
+        through).
+
+        Generated pages (atlas.html, wiki.html, guide-*.html and friends) are
+        deliberately left untouched: a suite fetches them and compares the bytes
+        with a fresh build, so injecting a marker would make a correct page read
+        as stale. They are data, not test documents.
 
         The harness marker is unconditional. Ambient story and event rolls stay
         out of a test document so a suite measures the action it called; the
@@ -64,6 +70,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         """
         path = urllib.parse.urlsplit(self.path).path
         if not (path == '/' or path.endswith('.html')):
+            return super().do_GET()
+        if path not in ('/', '/index.html') and not path.startswith('/tests/'):
             return super().do_GET()
         target = ROOT / (path.lstrip('/') or 'index.html')
         if target.is_dir():

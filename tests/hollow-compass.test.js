@@ -225,10 +225,10 @@ async function runHollowCompassTest() {
       const target = JSON.parse(liveCare.dataset.compassTarget);
       liveCare.click();
       await waitFor(() => App.tab === 'hollow' && state.activeId === target.spriteId
-        && document.querySelector('[data-care="feed"]'), 'care deep link');
+        && document.querySelector('.sheet [data-care="feed"]'), 'care deep link');
       add('the care card makes its lowest-need resident active and opens the Hollow care dock',
         target.spriteId === 'compass-tired' && App.tab === 'hollow' && state.activeId === target.spriteId
-          && !!document.querySelector('[data-care="feed"]'), target.spriteId);
+          && !!document.querySelector('.sheet [data-care="feed"]'), target.spriteId);
     } else {
       add('the care card makes its lowest-need resident active and opens the Hollow care dock', false, 'missing care card');
     }
@@ -267,7 +267,7 @@ async function runHollowCompassTest() {
     await navHome();
     const careDispatch = openHollowCompassTarget({ type: 'care', spriteId: 'compass-normal' });
     await waitFor(() => App.tab === 'hollow' && state.activeId === 'compass-normal'
-      && document.querySelector('[data-care="feed"]'), 'dispatcher care');
+      && document.querySelector('.sheet [data-care="feed"]'), 'dispatcher care');
     add('the dispatcher opens a care deep link', careDispatch && App.tab === 'hollow'
       && state.activeId === 'compass-normal');
 

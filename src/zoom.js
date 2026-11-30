@@ -17,7 +17,7 @@ const SHZoom = {
   ready: false,
   frame: 0,
   resizeTimer: 0,
-  controls: [],
+  bar: null,
 
   init() {
     if (this.ready || typeof document === 'undefined') return;
@@ -44,8 +44,7 @@ const SHZoom = {
     </div>`;
   },
 
-  /* Settings mounts the controls into its Interface pane. Any number of mounts
-     can exist; apply() paints every one of them. */
+  /* Settings mounts the controls into its Interface pane, the only mount. */
   mount(container) {
     if (!container || typeof document === 'undefined') return null;
     container.innerHTML = this.controlsMarkup();
@@ -61,8 +60,7 @@ const SHZoom = {
     entry.outBtn.addEventListener('click', () => this.zoomBy(-this.STEP));
     entry.inBtn.addEventListener('click', () => this.zoomBy(this.STEP));
     entry.fitBtn.addEventListener('click', () => this.fit());
-    this.controls = this.controls.filter((existing) => existing.root.isConnected);
-    this.controls.push(entry);
+    this.bar = entry;
     this.apply();
     return entry.root;
   },
@@ -108,21 +106,20 @@ const SHZoom = {
     this.writeVars(height || viewport.height);
     document.body.classList.add('sh-zoom-ready');
     document.body.classList.toggle('sh-zoom-auto', this.auto);
-    this.controls = this.controls.filter((entry) => entry.root.isConnected);
+    const bar = this.bar;
+    if (!bar || !bar.root.isConnected) return;
     const percent = Math.round(this.scale * 100);
-    this.controls.forEach((entry) => {
-      if (entry.valueEl) {
-        entry.valueEl.textContent = `${percent}%`;
-        entry.valueEl.setAttribute('aria-label', `Zoom ${percent} percent`);
-      }
-      entry.root.setAttribute('data-zoom-scale', String(this.scale));
-      if (entry.outBtn) entry.outBtn.disabled = this.scale <= this.MIN + 0.001;
-      if (entry.inBtn) entry.inBtn.disabled = this.scale >= this.MAX - 0.001;
-      if (entry.fitBtn) {
-        entry.fitBtn.classList.toggle('is-auto', this.auto);
-        entry.fitBtn.setAttribute('aria-pressed', String(this.auto));
-      }
-    });
+    if (bar.valueEl) {
+      bar.valueEl.textContent = `${percent}%`;
+      bar.valueEl.setAttribute('aria-label', `Zoom ${percent} percent`);
+    }
+    bar.root.setAttribute('data-zoom-scale', String(this.scale));
+    if (bar.outBtn) bar.outBtn.disabled = this.scale <= this.MIN + 0.001;
+    if (bar.inBtn) bar.inBtn.disabled = this.scale >= this.MAX - 0.001;
+    if (bar.fitBtn) {
+      bar.fitBtn.classList.toggle('is-auto', this.auto);
+      bar.fitBtn.setAttribute('aria-pressed', String(this.auto));
+    }
   },
 
   setScale(value, { auto = false, persist = true, height } = {}) {

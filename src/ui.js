@@ -15,12 +15,13 @@ function syncViewportHeight() {
   document.documentElement.style.setProperty('--vp-top', top + 'px');
 }
 
-/* The care dock sits above the bottom nav on the Hollow, and a level-up toast
-   used to land on top of it. Measure it so the toast anchors above whatever
-   dock the current screen shows, not at a fixed guess. */
+/* The Hollow's quick care row (or a care dock in a sheet) sits above the
+   bottom nav, and a level-up toast used to land on top of it. Measure it so
+   the toast anchors above whatever care controls the screen shows, not at a
+   fixed guess. */
 function syncDockHeight() {
   if (typeof document === 'undefined' || !document.documentElement) return;
-  const dock = document.querySelector('.care-dock');
+  const dock = document.querySelector('.care-dock, .hollow-quick-care');
   const height = dock ? Math.ceil(dock.getBoundingClientRect().height) : 0;
   document.documentElement.style.setProperty('--dock-h', height + 'px');
 }

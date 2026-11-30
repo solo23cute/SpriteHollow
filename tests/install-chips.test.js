@@ -40,7 +40,7 @@ async function runInstallChipsTest() {
       !!chipBox && !!barBox && chipBox.bottom <= barBox.top,
       chipBox && barBox ? `chip ${chipBox.top}–${chipBox.bottom} · bar ${barBox.top}–${barBox.bottom}` : 'missing rects');
 
-    const dockBox = rect(document.querySelector('.care-dock'));
+    const dockBox = rect(document.querySelector('.care-dock, .hollow-quick-care'));
     add('the chip sits clear of the care dock when one is shown',
       !dockBox || (chipBox && chipBox.bottom <= dockBox.top),
       dockBox && chipBox ? `chip ${chipBox.bottom} · dock ${dockBox.top}` : 'no care dock on this screen');
@@ -70,7 +70,7 @@ async function runInstallChipsTest() {
     /* Hit-test the controls the chip is supposed to leave alone. */
     nudge();
     await sleep(250);
-    const controls = [...document.querySelectorAll('.care-dock button, .tabbar button')].filter((el) => {
+    const controls = [...document.querySelectorAll('.care-dock button, .hollow-quick-care button, .tabbar button')].filter((el) => {
       const box = el.getBoundingClientRect();
       return box.width > 0 && box.height > 0 && box.top >= 0 && box.bottom <= innerHeight;
     });

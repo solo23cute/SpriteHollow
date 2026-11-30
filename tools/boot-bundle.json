@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-11-30T17:30:12.628532+00:00",
+  "generated_at": "2026-11-30T19:04:08.506252+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1238,9 +1238,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6102377,
-      "sha256": "ed37585ca192b9502f3bbbfb22368f546b6d240e4711ad07becf1b77a3ff1039",
-      "version": "ed37585ca1"
+      "bytes": 6056529,
+      "sha256": "32a4cfc349d5d5eabaa0e0997e89065a50d8fb7f9806f2d4d2354b052274cfc0",
+      "version": "32a4cfc349"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1260,7 +1260,7 @@
     "src/util.js?v=4.9.91": "8fc4cfeae3d2cbd0885db851b66cb1c031f3e25f1eebdd4317168377fd4f73c3",
     "src/diagnostics.js?v=1": "6ac1bd4764eab25337ffc41f68365aee302eac858511df0737b5bb01d538c6ee",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
-    "src/data-rarity-colors.js?v=7": "fa7b969f1a66457b07d32cae60995127d1817d101bceb89b18074c27a1ca0c20",
+    "src/data-rarity-colors.js?v=7": "5b1a3f5bda0cf88be47a37149523df18221704fd6059a3b273cdf94595ceff87",
     "src/data.js?v=4.9.94": "b52366a2cf2ce28508c15f1e380549055db605a9e70508770ce51159a1cf2222",
     "src/data-progression.js?v=1": "ef20c2f45a328a598be69618add4643c8755a18cb8064c2985175c9a39bce8b9",
     "src/data-long-game.js?v=1": "ee0f12a8c0970c41260dd27e7f9899944bbc1f9225b66647e70a0cd2877d3863",
@@ -1344,7 +1344,7 @@
     "src/lumi-elements.js?v=3": "1573bf1eaf09742c83f59be03877d66fbc7af5d3505673199d8f847ba63fffc6",
     "src/data-puffles.js?v=1": "2a47270889cbaa002e44fd6d384eeb536c5dfe0afe59303df027362294222d8c",
     "src/data-puffle-collection.js?v=1": "2e19492ec80fee1407944d0dd19954b525f537abc5c5d0a1b4957b3fddcb7495",
-    "src/data-sprite-puffle-family.js?v=14": "652c7ffaba4cb90ac2f396aca41e46366c017610883dab01dafe4cade0d79677",
+    "src/data-sprite-puffle-family.js?v=14": "41a7200ecf374ca9724b643ff6507c5f54c4a6d233181d0db8bd0e6e492cd196",
     "src/data-sprite-muffle-family.js": "5ba5c2edb6ec49e82b7bf1a2a2522662708b33f6fddbbb491b5eb5c3378faa6b",
     "src/data-sprite-ruffle-family.js": "1491a9e95b180f4ac71568b88b78e74760d74d2dbd4e8b407b00081692e84cf5",
     "src/data-puffle-new-wave.js?v=4": "9289787862648f0b004e48e30b0a23ede14b0d6af5480df78f053fc47c66d0cf",
@@ -1391,7 +1391,7 @@
     "src/music.js?v=4.9.34": "911b292a7224be547fa6fef2d4192e4056c73181bf0d3e07c1f34c8991af45dc",
     "src/notify.js?v=4.9.35": "f26caaf179368923a653f30e25c042b6ed78318e9d3d8606d2f3d08ea493c4e6",
     "src/captions.js?v=69": "b3e7703cf95ba6d983107019dc7ac4c3bf09b90cbe5adc3a52e53a28b57b533c",
-    "src/ui.js?v=4.9.83": "a81899c38a3363e42d4d0a19d2bcfbf8ec543eb31c40c1009e8bedf39aca0660",
+    "src/ui.js?v=4.9.83": "e766ea453dba84b227ae009a00c485e3d382fd9b8fb58a2b8e43572fb03f4e86",
     "src/keeper-ui.js?v=1": "c5bb9a5eb8bd0089e0e8a95afabecbae12c06aebd639219a43b2bb42e2bbda3d",
     "src/photo-mode.js?v=4": "faa9a826812dbdb2e5e570da55e2ca5e6cb4c5d0921c0b12cf5e3b1b1d54f14b",
     "src/puffle-master-sheet.js?v=1": "2fe89d7d351c32cf27d3dd2b170ee4ccee037966061d5dec2f3ced1239112904",
@@ -1487,7 +1487,7 @@
     "src/screens/bonds.js?v=75": "6d5f336d2742d9f00d2e6567b8a6e4d685fc42e552e2cd3737beaf31a60c399f",
     "src/screens/care.js?v=1": "74d0e34190c1d3a9d29aa9f14ffb2f1a244548b07f0a43d1237ae81ab92bfe76",
     "src/screens/hatch-codex.js?v=1": "27bde81f68c26a604b59cf5baef72491af22a2d99d5dc2b0f7b019f19945deb2",
-    "src/screens/hollow.js?v=4.9.60": "dd5917e5de64d9158d524d27155edc0c62482bedebe55a6afae67bb23393cd6e",
+    "src/screens/hollow.js?v=4.9.60": "b9b05b5cf64f20f46e9c023bc5bfeb9c5317da45dbf17364670b16e1f8b7d7d2",
     "src/screens/sickbay.js?v=1": "4a77fc1bab57fa6104ca5664852b4e4267bda7cdc00c69ff012c2da34c36590f",
     "src/data-ability-paths.js?v=2": "aa5c3d95d3d75422ae6545986731c99d6b03aa8c8fffbea8d2e52c34c53c80b1",
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
@@ -1511,7 +1511,7 @@
     "src/screens/loading.js?v=4.9.67": "1cd82b44b25f861270d21b18f6f9040a7af3e5f992ee4e602c3076175ebe9529",
     "src/screens/today.js?v=4.9.32": "7cbc9fa107a7e179b4e5e3046c1d5b317646b4956edaeedd2d37fb810f871b9f",
     "src/lumi-wardrobe.js?v=2": "3b64f7743c828caccf716ca76d01c00528c9f339d2286dc7432e29d9dd9e12f7",
-    "src/screens/studio.js?v=2026.11.31": "c80d908053846b9fafc5dc89b749e861026f2900c20f98e0fce832d1a42b9b7f",
+    "src/screens/studio.js?v=2026.11.31": "e6402295a5a59f372e420055268c69310947760279b3207595f4313ef5e51f1c",
     "src/screens/gene-lab.js?v=1": "8cce552181e4fc050ab9667d3b0baa025100ed5bb465f3bdfe6f251e69181235",
     "src/screens/bedroom.js": "b235cccc4fc6f45f7bcc0b3b7eee10082c3f4c560f56c7c3039f390c2161e6ee",
     "src/screens/homes.js?v=4.10.5": "75d0cdba38e879b572eac690caa786b838347d5a18070d5bde9a1b582399a2a6",
@@ -1553,11 +1553,11 @@
     "src/data-native-pocket-rows.js?v=1": "e586ae66b1baacd063f64624bed969a389e43e9cffede256c8819a62af126cc2",
     "src/data-puffler-worlds.js?v=1": "4c0088168cc940601b6df93f18900a0696e20d06bb30c062b06218559b6cb52b",
     "src/hollow-compass.js?v=2": "f5be070469b7d95a4d6aedc841fcd206cdad683a94b14b65cf9572f3d85fb032",
-    "src/hollow-compass-ui.js?v=2": "0b8378f0d89aa6eed084698122942460a7c5f631dc1a71568bdb46138d1fabd4",
+    "src/hollow-compass-ui.js?v=2": "478c11fa0d3070d7d85e2083b0bac602eae87df8515e2a8ae726c6f29cced09f",
     "src/sprite-detail.js?v=3": "a0e4633649db849b148d1d4c1b5fcbac86007d00e917fd887dd54bb09be13641",
     "src/wishlist.js?v=1": "4b8023326fd60ba1525cec7661d1b9507ccaf5928133c460cbaa50ec8ef9c174",
-    "src/zoom.js?v=1": "3de58bb395fc4d1bf8a71ab67ac49f2e33c68f1748dbe25755555cf8f64a7903",
-    "src/spirit-ui.js?v=1": "fd5a257f3e057792f58adc9c393ba0fdba27aeb9b7a4f8bd617c2ee40c3356c8",
+    "src/zoom.js?v=1": "59dc7985237774fe78ed1e2ad9306f3b4f91012dfd82d188fde5251ae74b1034",
+    "src/spirit-ui.js?v=1": "70be44ec8c53d79c2c1b62621b535f332b7a49733a7a3a21dcbd04b65b7f229c",
     "src/screens/spirit.js": "a87cc865fcf5dd807c49f8fd0b116ec70b7f97e54b56248a1b93e2c493b66047",
     "src/main.js?v=4.10.8": "5cdd0cbf31fe5bf0bc4f70cc221d231eeaadc22bf39c000407de24275dc152ac"
   }

@@ -119,9 +119,10 @@
       }
       return shelf;
     }
-    /* A nudge sits in the gap above the tab bar, and above the care dock when
-       one is on screen, so it never covers a control. The bar changes height at
-       three breakpoints and rides the safe-area inset, so the gap is measured. */
+    /* A nudge sits in the gap above the tab bar, and above the Hollow's quick
+       care row or a care dock when one is on screen, so it never covers a
+       control. The bar changes height at three breakpoints and rides the
+       safe-area inset, so the gap is measured. */
     function dock() {
       var offset = 12;
       var bar = document.querySelector('.tabbar');
@@ -132,7 +133,7 @@
            by CSS, not measured here. */
         if (rect.width > rect.height) offset = Math.round(window.innerHeight - rect.top) + 8;
       }
-      var careDock = document.querySelector('.care-dock');
+      var careDock = document.querySelector('.care-dock, .hollow-quick-care');
       if (careDock) {
         var box = careDock.getBoundingClientRect();
         if (box.height > 0 && box.bottom > 0 && box.top < window.innerHeight) {
@@ -274,7 +275,7 @@
   </script>
   <!-- boot-bundle:start -->
 <script>window.SH_ROUTES={"codex":"src/boot/route-codex.min.js?v=edffcef9e2","studio":"src/boot/route-studio.min.js?v=925575cde1"};</script>
-<script src="src/boot/core.min.js?v=ed37585ca1"></script>
+<script src="src/boot/core.min.js?v=32a4cfc349"></script>
 <!-- boot-bundle:end -->
 </body>
 </html>

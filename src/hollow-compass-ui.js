@@ -76,6 +76,9 @@ function openHollowCompassTarget(target) {
     if (!sprite || sprite.stage === 'egg' || sprite.retired || sprite.atHome) return false;
     if (typeof Actions !== 'undefined' && Actions.setActive) Actions.setActive(sprite.id);
     if (typeof App !== 'undefined' && App.tab !== 'hollow') App.go('hollow');
+    /* The full dock lives in the Care sheet now, so the deep link taps the
+       Hollow's Care button and lands on the resident's action list. */
+    document.querySelector('[data-care-open]')?.click();
     if (typeof Sfx !== 'undefined' && Sfx.click) Sfx.click();
     return true;
   }

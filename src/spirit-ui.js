@@ -1691,11 +1691,13 @@ const SpiritUI = (() => {
       const key = keys.find((name) => needs[name] !== undefined && needs[name] !== null);
       return number(key ? needs[key] : 0, 0);
     };
+    /* The key doubles as the bar's class, so the Spirit page paints the same
+       food/rest/joy/clean colours as the Hollow's needs strip. */
     return [
-      ['Food', value('hunger', 'food')],
-      ['Rest', value('energy', 'rest')],
-      ['Joy', value('joy')],
-      ['Clean', value('clean')],
+      ['hunger', 'Food', value('hunger', 'food')],
+      ['energy', 'Rest', value('energy', 'rest')],
+      ['joy', 'Joy', value('joy')],
+      ['clean', 'Clean', value('clean')],
     ];
   }
 
@@ -1726,7 +1728,7 @@ const SpiritUI = (() => {
           <h2>${sprite ? safe(displayName(sprite)) : 'No sprite awake'}</h2>
           <p class="tiny muted">${sprite ? `${safe(el.name)} · Lv ${number(sprite.level, 1)}${typeof moodOf === 'function' ? ' · ' + safe((moodOf(sprite) || {}).label || '') : ''}` : 'Hatch an egg in the Nest to wake a friend.'}</p>
           ${sprite ? `<p class="tiny" style="margin:2px 0 0">Tap the portrait to pet ${safe(displayName(sprite))}.</p>` : ''}
-          <div class="spirit-page-needs">${needs.map(([label, value]) => `<div class="need"><div class="need-label"><span>${label}</span><b>${Math.round(value)}</b></div><div class="bar"><i style="width:${clamp(value, 0, 100)}%"></i></div></div>`).join('')}</div>
+          <div class="spirit-page-needs">${needs.map(([key, label, value]) => `<div class="need"><div class="need-label"><span>${label}</span><b>${Math.round(value)}</b></div><div class="bar ${key}"><i style="width:${clamp(value, 0, 100)}%"></i></div></div>`).join('')}</div>
         </div>
       </section>
 

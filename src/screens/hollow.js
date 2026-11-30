@@ -393,8 +393,8 @@ function mountSceneTransition(host) {
 }
 
 /* The full care dock: one-tap care plus every everyday, grooming and play
-   action, all together on the Hollow's main page. The focused Care sheet uses
-   the same dock and adds its way back. */
+   action, all together in the Care sheet. The Hollow keeps only a quick row
+   (auto care, Play and the door to this page). */
 function careDockMarkup({ page = false } = {}) {
   const back = page ? '<button class="btn btn-soft btn-block" type="button" data-care-page-back style="margin-top:12px">‹ Back to the Hollow</button>' : '';
   return `<div class="care-dock" role="group" aria-label="Care and play actions" tabindex="0">
@@ -437,6 +437,16 @@ function careDockMarkup({ page = false } = {}) {
       </div>
     </div>
     ${back}`;
+}
+
+/* The Hollow's quick row: auto care for every puffle out in the scene, Play,
+   and the door to the full dock, which now lives in the Care sheet. */
+function hollowQuickCareMarkup() {
+  return `<div class="hollow-quick-care" role="group" aria-label="Quick care and play">
+      <button class="care-btn care-auto" type="button" data-care="auto" title="Feed, wash and groom every puffle out in the Hollow"><span class="cb-ico">✨</span><span class="cb-label">Auto care</span></button>
+      <button class="care-btn play" type="button" data-care="play"><span class="cb-ico">${icon('play')}</span><span class="cb-label">Play</span></button>
+      <button class="care-btn care-more" type="button" data-care-open><span class="cb-ico">🧺</span><span class="cb-label">Care</span></button>
+    </div>`;
 }
 
 function hollowScreen(root) {
@@ -555,7 +565,7 @@ function hollowScreen(root) {
       </div>
       <div class="whisper">${icon('sparkle')}<span data-whisper>${esc(idleLine(s0))}</span></div>
     </div>
-    ${careDockMarkup()}
+    ${hollowQuickCareMarkup()}
     <aside class="hollow-summary" data-hollow-summary></aside>`;
 
   root.querySelector('[data-world]')?.addEventListener('click', () => { Sfx.click(); openWeatherSheet(); });
@@ -1271,8 +1281,8 @@ function bindCareDock(scope) {
 }
 
 /* The whole care sheet: three groups with room to breathe, opened from the
-   Hollow's quick row. It used to be a permanent dock at the bottom of the
-   Hollow, where it scrolled under the tab bar. */
+   Hollow's quick row. The dock used to sit on the Hollow itself, where it
+   scrolled under the tab bar. */
 function openCarePage() {
   const s = currentSprite() || s0;
   const { close } = openSheet({
@@ -1283,6 +1293,11 @@ function openCarePage() {
     body: careDockMarkup({ page: true }),
     onMount: (overlay) => {
       bindCareDock(overlay);
+      /* The page is a menu: picking an action hands off to its own sheet, so
+         close this one first instead of stacking two overlays. */
+      overlay.querySelector('.care-dock')?.addEventListener('click', (event) => {
+        if (event.target.closest('[data-care]')) close();
+      }, { capture: true });
       overlay.querySelector('[data-care-page-back]')?.addEventListener('click', () => {
         Sfx.click();
         close();

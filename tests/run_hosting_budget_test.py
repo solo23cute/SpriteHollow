@@ -8,9 +8,13 @@ slow drift of a few hundred KiB per release would not. This suite pins the
 ceiling where a human can see it, and checks the build stamp the origin reports.
 
 The boot ceiling moved from 1.45 to 1.55 MiB with the long-game, keeper and
-species-family data now needed before the shell mounts. The hosted tree is
-still well under its own cap, so this keeps the same drift guard with the
-current feature set rather than hiding growth in the art budget.
+species-family data now needed before the shell mounts. The batch after that
+added about 195 KiB of gzipped boot data, so the repeated fields in that data
+now derive from the fields beside them: each rarity row stores only its name,
+colour and stops and builds its glow, gradient, shell name, blurb and wiki band,
+and each puffle row builds its element, tier, stars, label and short name. That
+keeps the same 1.55 MiB drift guard with the current feature set rather than
+raising it or hiding growth in the art budget.
 
     python tests/run_hosting_budget_test.py
 """

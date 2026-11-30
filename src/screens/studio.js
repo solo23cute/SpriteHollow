@@ -501,8 +501,7 @@ function openStudioSheet(opts = {}) {
       };
       catButtons.forEach((btn) => btn.addEventListener('click', () => showCategory(btn.dataset.studioCat)));
       showCategory(studioCategory);
-      /* The screen zoom lives here now. It used to be a floating pill over every
-         page, where it covered the care dock and the tab bar. */
+      /* The screen zoom controls live in the Interface pane, the only mount. */
       const zoomMount = root.querySelector('[data-sh-zoom-mount]');
       if (zoomMount && typeof SHZoom !== 'undefined' && typeof SHZoom.mount === 'function') SHZoom.mount(zoomMount);
 

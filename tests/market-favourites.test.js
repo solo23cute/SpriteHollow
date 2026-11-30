@@ -27,6 +27,8 @@ async function runMarketFavouritesTest() {
       && !(typeof SECRET_SPECIES_META !== 'undefined' && SECRET_SPECIES_META[s.element]));
     const expected = residents.map((s) => ({ name: displayName(s), food: puffleComfortsFor(s).food.name }));
 
+    const careDoor = await waitFor(() => document.querySelector('[data-care-open]'), 'the Care button');
+    careDoor.click();
     const feed = await waitFor(() => document.querySelector('[data-care="feed"]'), 'the feed button');
     feed.click();
     const list = await waitFor(() => document.querySelector('[data-favourites]'), 'the favourites list');
@@ -96,6 +98,8 @@ async function runMarketFavouritesTest() {
     const openFavourites = async () => {
       closeSheet();
       await sleep(150);
+      document.querySelector('[data-care-open]')?.click();
+      await sleep(250);
       document.querySelector('[data-care="feed"]')?.click();
       await sleep(250);
       return document.querySelector('[data-favourites]');

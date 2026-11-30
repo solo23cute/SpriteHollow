@@ -71,8 +71,8 @@ HELPERS = (
 HOME_JS = (
     "(() => {" + HELPERS +
     " const s=document.querySelector('#screen');"
-    " const sb=R('#screen'), db=R('.care-dock'), tb=R('.tabbar');"
-    " const dockEl=document.querySelector('.care-dock'), tabEl=document.querySelector('.tabbar');"
+    " const sb=R('#screen'), db=R('.hollow-quick-care'), tb=R('.tabbar');"
+    " const dockEl=document.querySelector('.hollow-quick-care'), tabEl=document.querySelector('.tabbar');"
     " const everyoneHome=/Everyone is home/i.test(document.body.innerText||'');"
     # A brand-new Hollow shows the First Flight card above the dock, and that
     # card is taller than the slack at 320x720, so the first-run screen cannot
