@@ -47,4 +47,5 @@
   if (typeof window.openWikiGuide !== 'function') stub('openWikiGuide', 'codex');
   if (typeof window.openWikiArticle !== 'function') stub('openWikiArticle', 'codex');
   if (typeof window.openStudioSheet !== 'function') stub('openStudioSheet', 'studio');
+  if (typeof window.openDuelHall !== 'function') stub('openDuelHall', 'duel');
 })();

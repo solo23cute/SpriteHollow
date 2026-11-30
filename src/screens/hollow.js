@@ -439,11 +439,10 @@ function careDockMarkup({ page = false } = {}) {
     ${back}`;
 }
 
-/* The Hollow's quick row: auto care for every puffle out in the scene, Play,
-   and the door to the full dock, which now lives in the Care sheet. */
+/* The Hollow's quick row: Play and the door to the full dock. Auto care moved
+   into the Care sheet with the rest of the dock. */
 function hollowQuickCareMarkup() {
-  return `<div class="hollow-quick-care" role="group" aria-label="Quick care and play">
-      <button class="care-btn care-auto" type="button" data-care="auto" title="Feed, wash and groom every puffle out in the Hollow"><span class="cb-ico">✨</span><span class="cb-label">Auto care</span></button>
+  return `<div class="hollow-quick-care" role="group" aria-label="Quick play and care">
       <button class="care-btn play" type="button" data-care="play"><span class="cb-ico">${icon('play')}</span><span class="cb-label">Play</span></button>
       <button class="care-btn care-more" type="button" data-care-open><span class="cb-ico">🧺</span><span class="cb-label">Care</span></button>
     </div>`;
@@ -534,6 +533,7 @@ function hollowScreen(root) {
         ${typeof Actions.canUndoSendAllHome === 'function' && Actions.canUndoSendAllHome() ? '<button class="chip" type="button" data-undo-home title="Put everyone the last send moved back out">↩ Undo</button>' : ''}
         <button class="chip guardians-chip" type="button" data-guardians-link title="Every biome has guardians — challenge as many as you like">⚔️ Guardians</button>
         <button class="chip duel-chip" type="button" data-duel-link title="Spar with another sprite in your Hollow">⚔️ Duel</button>
+        <button class="chip duel-hall-chip" type="button" data-duel-hall title="Daily decks and card duels at the golden table">🃏 Duel Hall</button>
         <button class="chip gift-chip" data-gift-chip>🎁 Gift</button>
         <button class="chip hotel-chip" type="button" data-hotel-link title="Visit the Puffle Hotel spa and snack bar">🏨 Puffle Hotel</button>
       </div>
@@ -605,6 +605,7 @@ function hollowScreen(root) {
   root.querySelector('[data-legacy-tracker]')?.addEventListener('click', () => { Sfx.click(); if (typeof openDistrictQuests === 'function') openDistrictQuests(); });
   root.querySelector('[data-guardians-link]')?.addEventListener('click', () => { Sfx.click(); if (typeof openGuardianGallery === 'function') openGuardianGallery(); });
   root.querySelector('[data-duel-link]')?.addEventListener('click', () => { Sfx.click(); if (typeof openHollowDuelGame === 'function') openHollowDuelGame(); });
+  root.querySelector('[data-duel-hall]')?.addEventListener('click', () => { Sfx.click(); if (typeof openDuelHall === 'function') openDuelHall(); });
 
   const stageEl = root.querySelector('[data-stage]');
   /* Applied straight to the rendered stage: the tint class and its two colours

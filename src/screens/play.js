@@ -183,6 +183,11 @@ function playScreen(root) {
       <span style="flex:1;min-width:0"><b style="font-size:12.5px">The Band Table</b><br><span class="tiny muted">Endgame raids, ranked rival duels, weekly rules, seals and Cindralith.</span></span>
       <button class="btn btn-primary btn-sm" type="button" data-bandtable>Open</button>
     </div>
+    <div class="card duel-hub-card" style="padding:12px;margin-bottom:14px;display:flex;gap:10px;align-items:center">
+      <span style="font-size:24px">⚔️</span>
+      <span style="flex:1;min-width:0"><b style="font-size:12.5px">Duel Hall</b><br><span class="tiny muted">One free deck a day, six houses at every rarity tier, and a golden table you can recolour.</span></span>
+      <button class="btn btn-gold btn-sm" type="button" data-duel-hall>Enter</button>
+    </div>
     <div class="game-group-label"><b>Daily bonus</b><span>Free once a day · separate from arcade games</span></div>
     ${typeof wheelHubHTML === 'function' ? wheelHubHTML() : ''}
     <div data-play-pet></div>
@@ -281,6 +286,11 @@ function playScreen(root) {
     Sfx.click();
     if (typeof openBandTable === 'function') openBandTable();
     else toast('The Band Table is still waking up. Try again in a moment.', '🐉');
+  });
+
+  root.querySelector('[data-duel-hall]')?.addEventListener('click', () => {
+    Sfx.click();
+    if (typeof openDuelHall === 'function') openDuelHall();
   });
 
   root.querySelector('[data-weekly-play]')?.addEventListener('click', () => {

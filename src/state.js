@@ -364,6 +364,10 @@ function freshState() {
     /* The Daily Wheel: today's free spin and paid allowance, plus lifetime
        winnings. Reset hands over a new wheel; the coins stay banked. */
     wheel: { day: null, free: false, paid: 0, won: 0, lifetime: 0 },
+    /* Duel Hall: today's claimed deck, the houses collected so far, the house
+       and tier on the table, and the table colour. Decks are houses; the tier
+       only restyles the hand, so a new rank never strands a collection. */
+    duel: { day: '', decks: ['gilded'], selected: 'gilded', theme: 'gold', tier: 'common' },
     /* Egg-band pity: band eggs opened since each band or better. It lives in
        the save so a dry streak survives a reload, and it resets on the egg
        that lands the band rather than starting over every session. */
@@ -860,6 +864,19 @@ function hydrateSave(parsed) {
     merged.checkin.weekClaims = Array.isArray(parsed.checkin?.weekClaims) ? parsed.checkin.weekClaims : [];
     merged.checkin.monthClaims = Array.isArray(parsed.checkin?.monthClaims) ? parsed.checkin.monthClaims : [];
     merged.checkin.yearClaims = Array.isArray(parsed.checkin?.yearClaims) ? parsed.checkin.yearClaims : [];
+    /* Duel Hall predates no save: an older Hollow starts with the gilded
+       starter house. The lazy chunk re-validates the house and tier again. */
+    const savedDuel = parsed.duel && typeof parsed.duel === 'object' ? parsed.duel : {};
+    const savedHouses = Array.from(new Set((Array.isArray(savedDuel.decks) ? savedDuel.decks : [])
+      .filter((id) => typeof id === 'string' && /^[a-z_]+$/.test(id))));
+    merged.duel = {
+      day: typeof savedDuel.day === 'string' ? savedDuel.day : '',
+      decks: savedHouses.length ? savedHouses : ['gilded'],
+      selected: typeof savedDuel.selected === 'string' ? savedDuel.selected : '',
+      theme: typeof savedDuel.theme === 'string' ? savedDuel.theme : 'gold',
+      tier: typeof savedDuel.tier === 'string' ? savedDuel.tier : 'common',
+    };
+    if (!merged.duel.decks.includes(merged.duel.selected)) merged.duel.selected = merged.duel.decks[0];
     merged.seen = { ...base.seen, ...(parsed.seen || {}) };
     merged.tourStep = Math.max(0, Math.floor(Number(parsed.tourStep) || 0));
     merged.secretUnlocks = Array.from(new Set((Array.isArray(parsed.secretUnlocks) ? parsed.secretUnlocks : [])

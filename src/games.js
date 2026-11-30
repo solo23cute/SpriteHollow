@@ -1146,7 +1146,7 @@ function cardDuelOpponentPick(hand, history = []) {
   return randomIndex();
 }
 
-function openCardDuelGame() {
+function openCardDuelGame(deck = null) {
   const shell = gameOverlayShell('cardclash');
   const { board } = shell;
   const player = cardDuelDeck();
@@ -1156,9 +1156,9 @@ function openCardDuelGame() {
   let finishTimer = 0;
   const roundHistory = [];
 
-  board.innerHTML = `<div class="card-duel">
+  board.innerHTML = `<div class="card-duel${deck ? ' has-deck' : ''}"${deck ? ` style="--deck-a:${deck.colors[0]};--deck-b:${deck.colors[1]};--deck-c:${deck.colors[2]}"` : ''}>
     <div class="between" style="align-items:flex-start;gap:8px">
-      <div><div class="eyebrow">Elemental card duel</div><h3 style="margin:3px 0 0">Best of three</h3></div>
+      <div><div class="eyebrow">${deck ? esc(deck.name) : 'Elemental card duel'}</div><h3 style="margin:3px 0 0">Best of three</h3></div>
       <span class="chip" data-duel-round>Round 1 / ${DUEL_ROUNDS}</span>
     </div>
     <div class="duel-score">

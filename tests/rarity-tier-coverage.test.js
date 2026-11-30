@@ -322,13 +322,16 @@ async function runRarityTierCoverageTest() {
 
     /* A row that exists but is empty would pass the check above and paint a
        frameless card, so the style has to carry the three pieces the frame
-       rules read: the edge colour, the rail gradient and the glow. */
+       rules read: the edge colour, the rail gradient and the glow. The
+       gradient has to be a real CSS gradient: a template that interpolated an
+       absent stop paints nothing, and the old regex let "undefined" through. */
     const hollowStyles = order.filter((tier) => {
       const style = RARITY_TIER_STYLES && RARITY_TIER_STYLES[tier];
       if (!style) return true;
       const gradient = String(style.gradient || '');
       return !String(style.color || '').trim()
-        || !/gradient\(|#[0-9a-f]{3,8}/i.test(gradient)
+        || !/(?:linear|conic|radial)-gradient\(/i.test(gradient)
+        || /\bundefined\b/i.test(gradient)
         || !String(style.glow || '').trim();
     });
     add('every frame style carries a colour, a gradient and a glow', hollowStyles.length === 0,

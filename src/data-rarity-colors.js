@@ -1801,11 +1801,15 @@ const RARITY_SPEC = {
 const EGG_SHELL_SUFFIX = ' Shell';
 for (const spec of Object.values(RARITY_SPEC)) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(spec.color.slice(i, i + 2), 16));
+  /* Resolve the two-stop shelves to colour + both stops before the gradient is
+     built, so the prism fallback never interpolates a missing third stop. */
+  const stopCount = spec.stops.length;
+  if (stopCount === 2) spec.stops.unshift(spec.color);
   if (!spec.glow) spec.glow = `rgba(${r}, ${g}, ${b}, 0.62)`;
   if (!spec.gradient) {
     /* A three-stop shelf fades from its light stop through its own colour to
        its dark stop; the rest keep the conic prism fallback. */
-    spec.gradient = spec.stops.length === 3 && spec.stops[1] === spec.color
+    spec.gradient = stopCount === 3 && spec.stops[1] === spec.color
       ? `linear-gradient(135deg, ${spec.stops[0]}, ${spec.color} ${spec.gradientMid || 52}%, ${spec.stops[2]})`
       : `conic-gradient(from 45deg, ${spec.color}, ${spec.stops[1]} 35%, ${spec.stops[2]} 65%, ${spec.stops[1]} 88%, ${spec.color})`;
   }
@@ -1814,7 +1818,6 @@ for (const spec of Object.values(RARITY_SPEC)) {
   if (!spec.desc) spec.desc = `A shell tuned to ${spec.name} rank. Raises a random type to ${spec.name}.`;
   if (!spec.wikiBand) spec.wikiBand = `${spec.name} rank`;
   if (!('animated' in spec)) spec.animated = true;
-  if (spec.stops.length === 2) spec.stops.unshift(spec.color);
 }
 
 

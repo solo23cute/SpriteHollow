@@ -669,8 +669,14 @@
         localStorage.setItem('sprite-hollow.save.v2', damagedRaw);
         frame.src = 'index.html?boot=3';
         var noCopyWin = await recoveryReady('boot=3');
+        /* The archive scan behind the recovery screen settles a beat after the
+           shell mounts; poll the disabled state instead of reading it once. */
+        var restoreBtn = frame.contentDocument.querySelector('[data-recovery-restore]');
+        for (var r = 0; r < 40 && restoreBtn && !restoreBtn.disabled; r += 1) {
+          await sleep(50);
+        }
         check('recovery disables Restore when no readable copy exists',
-          frame.contentDocument.querySelector('[data-recovery-restore]').disabled);
+          !!restoreBtn && restoreBtn.disabled);
         var noCopyQuarantine = noCopyWin.SaveIntegrity.quarantined().length;
         frame.contentDocument.querySelector('[data-recovery-start-over]').click();
         var startConfirm = null;

@@ -93,13 +93,19 @@ function keeperSheetBody() {
       <div class="keeper-head-copy"><span class="tiny muted">${esc(progress.title.title)}</span><b>Keeper Level ${progress.level.toLocaleString()}</b><span class="tiny muted">${progress.totalXp.toLocaleString()} total XP earned</span></div>
     </div>
     <div class="bar keeper-big-bar"><i style="width:${Math.round(progress.progress * 100)}%"></i></div>
-    <div class="between tiny muted" style="margin-top:5px"><span>${progress.xp.toLocaleString()} XP this level</span><span>${progress.need.toLocaleString()} XP to next</span></div>
+    <div class="between tiny muted keeper-xp-line" style="margin-top:5px"><span>${progress.xp.toLocaleString()} XP this level</span><span>${progress.need.toLocaleString()} XP to next</span></div>
+    ${(() => {
+      const top = (typeof state !== 'undefined' && Array.isArray(state.sprites) ? state.sprites : [])
+        .filter((sprite) => sprite && sprite.stage !== 'egg')
+        .reduce((best, sprite) => (best && Number(best.level) >= Number(sprite.level) ? best : sprite), null);
+      return top ? `<p class="tiny muted keeper-pair-line">Strongest puffle · <b style="color:var(--gold)">Lv ${Number(top.level || 1).toLocaleString()}</b> · ${esc(displayName(top))}</p>` : '';
+    })()}
     <div class="keeper-reward-note">This is your player level. Every level raises Health, Damage, Mana and Stamina. Every 5 levels grants a stat point. Levels never stop.</div>
     <div class="keeper-reward-note">Keeper bonuses: <b>+${Math.round(bonus.xp * 100)}% sprite XP</b> · <b>+${Math.round(bonus.coins * 100)}% activity coins</b> from games, trails, sports, tasks and services. Both bonuses cap at +100%.</div>
     <div class="between" style="margin:12px 0 6px"><b>Stat points</b><span class="chip">${available} available</span></div>
     <div class="keeper-stats">${statRows}</div>
     ${unclaimed.length ? `<button class="btn btn-gold btn-block" data-keeper-claim style="margin-top:10px">🏅 Claim ${unclaimed.length} milestone${unclaimed.length === 1 ? '' : 's'}</button>` : ''}
-    <div class="section-title" style="margin-top:14px"><h2>Milestones</h2><span>every 5 · 10 · 25 · 50 · 500,000</span></div>
+    <div class="section-title keeper-milestone-head" style="margin-top:14px"><h2>Milestones</h2><span>every 5 · 10 · 25 · 50 · 500,000</span></div>
     <div class="keeper-milestones">${milestones}</div>
     <p class="tiny muted" style="margin:10px 0 0;line-height:1.5">XP comes from every game, walk, sport and care action, plus enemies, bosses, quests, exploration, achievements and secrets. Milestones pay coins, keepsakes, stat points, titles and cosmetic badges.</p>`;
 }
