@@ -2,8 +2,7 @@
 
    One scale is shared by the app shell and the portal, so tabs, sheets,
    modals, games and full-screen flows all zoom together. The controls live in
-   Settings → Interface and in the Hollow's own view bar, next to the scene, so
-   the camera is reachable without floating a pill over every page. Auto-fit
+   Settings → Interface, not in a bar floating over a page. Auto-fit
    only ever shrinks: it measures the widest screen at 100% and picks the
    largest scale that keeps that width inside the visible viewport. The
    player's manual zoom is remembered; Fit switches the camera back to auto. */

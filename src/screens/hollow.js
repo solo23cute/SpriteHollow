@@ -527,11 +527,6 @@ function hollowScreen(root) {
         <button class="chip gift-chip" data-gift-chip>🎁 Gift</button>
         <button class="chip hotel-chip" type="button" data-hotel-link title="Visit the Puffle Hotel spa and snack bar">🏨 Puffle Hotel</button>
       </div>
-      <div class="hollow-view" role="group" aria-label="Hollow view and zoom">
-        <span class="hollow-view-label">🔎 View</span>
-        <div class="hollow-zoom" data-hollow-zoom></div>
-        <button class="chip hollow-view-settings" type="button" data-hollow-settings title="Open the Interface settings">⚙ View settings</button>
-      </div>
       ${typeof questTrackHtml === 'function' ? questTrackHtml() : ''}
       ${typeof legacyTrackHtml === 'function' ? legacyTrackHtml() : ''}
       <div data-flight-card></div>
@@ -1323,17 +1318,6 @@ function runAutoCare() {
 }
 
 bindCareDock(root);
-
-  /* Hollow view: the same camera as Settings → Interface, kept within reach of
-     the scene, with a direct door to the interface settings. */
-  const hollowZoomMount = root.querySelector('[data-hollow-zoom]');
-  if (hollowZoomMount && typeof SHZoom !== 'undefined' && typeof SHZoom.mount === 'function') {
-    SHZoom.mount(hollowZoomMount);
-  }
-  root.querySelector('[data-hollow-settings]')?.addEventListener('click', () => {
-    Sfx.click();
-    if (typeof openStudioSheet === 'function') openStudioSheet({ category: 'interface' });
-  });
 
   /* The sick bay: a temperature sheet, a spoonful game and the clinic run. */
   root.querySelector('[data-health]').addEventListener('click', () => {

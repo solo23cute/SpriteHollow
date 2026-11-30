@@ -1112,15 +1112,6 @@ html[data-frame-motion="still"] .dock-group::after { animation: none; opacity: c
 .care-btn.care-auto .cb-ico { color: #241a3e; background: linear-gradient(160deg, #ffe6a3, #ffc857); }
 .care-btn.care-more { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 
-/* Hollow view: the screen zoom stays next to the scene, with a direct door to
-   the Interface settings that also own the camera. */
-.hollow-view { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 0 0 8px; }
-.hollow-view-label { font-size: 9px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.hollow-view .sh-zoom-controls { gap: 4px; padding: 3px; border-radius: 12px; }
-.hollow-view .sh-zoom-controls button { min-width: 36px; height: 36px; padding: 0 8px; font-size: 17px; border-radius: 9px; }
-.hollow-view .sh-zoom-controls .sh-zoom-value { min-width: 48px; font-size: 12px; }
-.hollow-view .sh-zoom-controls .sh-zoom-fit { min-width: 48px; padding: 0 8px; font-size: 9px; }
-.hollow-view-settings { flex: none; }
 .care-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   min-width: 0; min-height: 44px; line-height: 1.05;
