@@ -882,7 +882,7 @@ function kingdomHeroHTML() {
 function kingdomTabsHTML(active) {
   const tabs = [
     ['families', '🐾', 'Families'], ['eggs', '🥚', 'Eggs'], ['bloodlines', '🧬', 'Bloodlines'],
-    ['constellations', '🌌', 'Constellations'], ['kingdom', '🏰', 'Kingdom'], ['story', '📖', 'Story'],
+    ['constellations', '🌌', 'Sky Charts'], ['kingdom', '🏰', 'Kingdom'], ['story', '📖', 'Story'],
   ];
   return `<nav class="kp-tabs" role="tablist" aria-label="Sprite Puffle Kingdom sections">${tabs.map(([key, icon, label]) =>
     `<button type="button" role="tab" aria-selected="${key === active}" class="${key === active ? 'on' : ''}" data-kp-tab="${key}"><span>${icon}</span>${label}</button>`).join('')}</nav>`;
@@ -906,7 +906,15 @@ function kingdomPanelHTML(tab) {
       </article>`).join('')}</div>`;
   }
   if (tab === 'constellations') {
-    return `<div class="kp-section-head"><h3>The seven living constellations</h3><p>Each chart is tied to a family's growth. Charting all seven relights the Celestial Network and opens the Infinite Sky Realm.</p></div>
+    /* Two constellation systems ship side by side: these seven Kingdom sky
+       charts, and the collection atlas's seed checklist. Say which is which and
+       hand the player over, so "how many have I charted?" has one answer per
+       screen instead of two competing counts. */
+    const seeds = typeof Constellations !== 'undefined' && Array.isArray(Constellations.SEEDS)
+      ? Constellations.SEEDS.length
+      : 0;
+    return `<div class="kp-section-head"><h3>The seven sky charts</h3><p>These are the Kingdom's own charts — one per family, unlocked by raising that family. Charting all seven relights the Celestial Network and opens the Infinite Sky Realm.</p></div>
+      <div class="kp-atlas-link"><span><b>${seeds ? `${seeds} collection constellations` : 'The collection constellations'}</b><small>Habitat families, fusion bloodlines and signature forms. They are charted by what your sprites own, and counted in the Collection atlas.</small></span><button class="btn btn-soft btn-sm" type="button" data-kp-atlas>🌠 Open the atlas</button></div>
       <div class="kp-constellations">${SPRITE_KINGDOM_CONSTELLATIONS.map(kingdomConstellationCard).join('')}</div>`;
   }
   if (tab === 'kingdom') {
@@ -1005,6 +1013,15 @@ function openSpriteKingdom(tab = 'families') {
           paint();
           const panel = root.querySelector('[data-kp-panel]');
           if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
+          return;
+        }
+        const atlasButton = event.target.closest('[data-kp-atlas]');
+        if (atlasButton) {
+          if (typeof Sfx !== 'undefined' && Sfx.click) Sfx.click();
+          close();
+          setTimeout(() => {
+            if (typeof openConstellationAtlas === 'function') openConstellationAtlas();
+          }, 160);
           return;
         }
         const openSprite = event.target.closest('[data-kp-open]');

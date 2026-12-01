@@ -184,6 +184,18 @@
 .kp-section-head { margin-top: 2px; }
 .kp-section-head h3, .kp-subhead b { margin: 0; font-size: 13px; }
 .kp-section-head p { margin: 4px 0 0; font-size: 10.5px; line-height: 1.55; color: var(--muted); max-width: 64ch; }
+/* The hand-off from the Kingdom's seven sky charts to the collection atlas.
+   Wraps on its own instead of taking another breakpoint. */
+.kp-atlas-link {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 10px; margin: 9px 0 12px; padding: 10px 12px; border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--sprite-cyan) 26%, transparent);
+  background: linear-gradient(120deg, rgba(34, 211, 238, .1), rgba(139, 92, 246, .12));
+}
+.kp-atlas-link > span { flex: 1 1 180px; display: grid; gap: 2px; min-width: 0; }
+.kp-atlas-link b { font-size: 12px; }
+.kp-atlas-link small { font-size: 10px; line-height: 1.45; color: var(--muted, #98a3b3); }
+.kp-atlas-link .btn { flex: none; }
 .kp-subhead {
   display: flex;
   align-items: baseline;
