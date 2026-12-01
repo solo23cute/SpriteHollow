@@ -53,7 +53,10 @@ def main():
     parser.add_argument('--timeout', type=float, default=120)
     args = parser.parse_args()
 
-    with socketserver.TCPServer(('127.0.0.1', args.port), Handler) as httpd:
+    # One thread per request: the page fetches several fixtures at once, and a
+    # single-threaded server refuses the second connection under gate load.
+    with socketserver.ThreadingTCPServer(('127.0.0.1', args.port), Handler) as httpd:
+        httpd.daemon_threads = True
         def serve():
             try:
                 httpd.serve_forever()

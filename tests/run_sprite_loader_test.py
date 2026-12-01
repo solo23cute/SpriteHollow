@@ -75,7 +75,10 @@ def main():
             species.append(ENTRY)
         INDEX.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
 
-        with socketserver.TCPServer(('127.0.0.1', args.port), Handler) as httpd:
+        # One thread per request: the loader fetches sheets in parallel, and a
+        # single-threaded server refuses the second connection under gate load.
+        with socketserver.ThreadingTCPServer(('127.0.0.1', args.port), Handler) as httpd:
+            httpd.daemon_threads = True
             def serve():
                 try:
                     httpd.serve_forever()
