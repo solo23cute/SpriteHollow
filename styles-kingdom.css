@@ -196,6 +196,57 @@
 .kp-atlas-link b { font-size: 12px; }
 .kp-atlas-link small { font-size: 10px; line-height: 1.45; color: var(--muted, #98a3b3); }
 .kp-atlas-link .btn { flex: none; }
+/* The hero's "next sky road": the nearest locked door, in the units its own
+   panel counts. Wraps on its own like the atlas strip. */
+.kp-next {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 8px 10px; margin-top: 10px; padding: 9px 11px; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--kp-accent, var(--sprite-cyan)) 34%, transparent);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--kp-accent, #22d3ee) 14%, transparent), rgba(255, 255, 255, .02));
+}
+.kp-next-icon { font-size: 18px; line-height: 1; }
+.kp-next-copy { flex: 1 1 160px; display: grid; gap: 1px; min-width: 0; }
+.kp-next-copy small { font-size: 7.5px; text-transform: uppercase; letter-spacing: .06em; color: #b9b2dc; }
+.kp-next-copy b { font-size: 11.5px; color: #fff; }
+.kp-next-copy em { font-style: normal; font-size: 9px; color: #cfc9ec; }
+.kp-next .btn { flex: none; }
+.kp-next.is-done { border-color: rgba(253, 224, 71, .4); }
+
+/* The Story tab's second rail: five sections that used to be one scroll. */
+.kp-subtabs {
+  display: flex; gap: 3px; overflow-x: auto; padding: 3px; border-radius: 11px;
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .07);
+  scrollbar-width: none;
+}
+.kp-subtabs::-webkit-scrollbar { display: none; }
+.kp-subtabs button {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 8px; border-radius: 8px; font-size: 9.5px; font-weight: 700;
+  color: #b9b2dc; white-space: nowrap;
+}
+.kp-subtabs button span { font-size: 10.5px; }
+.kp-subtabs button.on {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(253, 224, 71, .18), rgba(139, 92, 246, .22));
+  box-shadow: inset 0 0 0 1px rgba(253, 224, 71, .3);
+}
+.kp-subtabs button:focus-visible { outline: 2px solid var(--sprite-gold); outline-offset: 2px; }
+.kp-story-panel { display: flex; flex-direction: column; gap: 9px; }
+
+/* A hybrid's two parent bars, so "ready" is visible instead of asserted. */
+.kp-hybrid-parents { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 2px 0 7px; }
+.kp-hybrid-parent {
+  display: grid; gap: 3px; padding: 6px 7px; border-radius: 10px;
+  background: rgba(0, 0, 0, .18); border: 1px solid rgba(255, 255, 255, .07);
+}
+.kp-hybrid-parent b { font-size: 8.5px; }
+.kp-hybrid-parent small { font-size: 8px; color: var(--muted); }
+.kp-hybrid-parent.is-met { border-color: color-mix(in srgb, var(--kp-accent) 40%, transparent); }
+.kp-hybrid-parent.is-met small { color: #b9ffe4; }
+.kp-hybrid-foot { margin-top: 6px; gap: 6px; }
+.kp-hybrid.is-ready { border-color: color-mix(in srgb, var(--sprite-green) 42%, transparent); box-shadow: 0 0 26px -16px var(--sprite-green); }
+
+.kp-tabs button:focus-visible { outline: 2px solid var(--sprite-cyan); outline-offset: 2px; }
 .kp-subhead {
   display: flex;
   align-items: baseline;
@@ -504,13 +555,13 @@
   .kp-egg-lg { width: 60px; height: 76px; }
   .kp-forms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
+  /* Four wallet chips are 527px across; the strip scrolled them off with no
+     scrollbar, cutting "Moon Crystals" mid-word. Wrap them instead. */
+  .kp-wallet { flex-wrap: wrap; overflow: visible; }
+
   /* Phone type floor. The card copy was sized for the wide desktop sheet
      (6.5px form labels, 8px chips, 9px labels) and could not be read at
      320-390px; every card text role gets one readable step up here. */
-  /* Four wallet chips are 527px across; the strip scrolled them off with no
-     scrollbar, cutting "Moon Crystals" mid-word. Wrap them instead. */
-  .kp-wallet { flex-wrap: wrap; overflow: visible; overflow-x: visible; }
-
   .kp-kicker { font-size: 9.5px; letter-spacing: .12em; }
   .kp-hero p { font-size: 12px; }
   .kp-hero-meter .between { font-size: 10.5px; }

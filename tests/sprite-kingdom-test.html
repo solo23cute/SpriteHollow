@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Sprite Kingdom test</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    /* Two families at Lv 12: enough to open Orion, Starblood, three chapters
+       and three structures, and enough for the hub's hero to have real numbers
+       on every axis without the save being finished. */
+    runGamePage({
+      label: 'Sprite Kingdom',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        coins: 500,
+        hollowName: 'Kingdom Test',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        activeId: 'kingdom-cloud',
+        sprites: [
+          {
+            id: 'kingdom-cloud',
+            name: 'Nimbus',
+            element: 'sp_sprite',
+            stage: 'child',
+            breed: 'puff',
+            level: 12,
+            xp: 0,
+            gen: 2,
+            hatch: 100,
+            bond: 40,
+            born: Date.now() - 5 * 86400000,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 70 },
+            diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+            atHome: true,
+          },
+          {
+            id: 'kingdom-forest',
+            name: 'Bram',
+            element: 'sp_forest',
+            stage: 'child',
+            breed: 'puff',
+            level: 12,
+            xp: 0,
+            gen: 2,
+            hatch: 100,
+            bond: 30,
+            born: Date.now() - 4 * 86400000,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 70 },
+            diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+            atHome: true,
+          },
+        ],
+      },
+      script: 'sprite-kingdom.test.js',
+      run: 'runSpriteKingdomTest',
+    });
+  </script>
+</body>
+</html>

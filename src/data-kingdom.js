@@ -240,21 +240,21 @@ const SPRITE_KINGDOM_BLOODLINES = Object.freeze([
 const SPRITE_KINGDOM_HYBRIDS = Object.freeze([
   {
     id: 'sky-blossom', name: 'Sky Blossom Puffle', icon: '🌸☁️',
-    parents: ['cloud', 'forest'],
+    parents: ['cloud', 'forest'], level: 10,
     colors: [SPRITE_KINGDOM_PALETTE.blue, SPRITE_KINGDOM_PALETTE.green],
     requirement: 'Cloud and Forest both at Child (Lv 10)',
     blurb: 'A cloud that learned to garden. Sky Blossoms leave a trail of tiny flowers that fade into mist by morning.',
   },
   {
     id: 'galaxy-dream', name: 'Galaxy Dream Puffle', icon: '🌌💫',
-    parents: ['aurora', 'nebula'],
+    parents: ['aurora', 'nebula'], level: 25,
     colors: [SPRITE_KINGDOM_PALETTE.purple, SPRITE_KINGDOM_PALETTE.pink],
     requirement: 'Aurora and Rainbow Nebula both at Teen (Lv 25)',
     blurb: 'A dream with its own weather. Galaxy Dreams nap in orbit and wake with new colours in their fur.',
   },
   {
     id: 'sunlight-oracle', name: 'Sunlight Oracle Puffle', icon: '☀️🔮',
-    parents: ['solar', 'aurora'],
+    parents: ['solar', 'aurora'], level: 50,
     colors: [SPRITE_KINGDOM_PALETTE.orange, SPRITE_KINGDOM_PALETTE.cyan],
     requirement: 'Solar Phoenix and Aurora both at Adult (Lv 50)',
     blurb: 'The Oracle reads the future in sunbeams. It is never wrong, but it often answers a kinder question than the one asked.',
@@ -367,7 +367,12 @@ const SPRITE_KINGDOM_STRUCTURES = Object.freeze([
   { id: 'crystal-mine', name: 'Crystal Mine', icon: '💎', families: 5, constellations: 2, effect: 'Moon Crystals and Solar Gems for upgrades.', tiers: ['Shallow Seam', 'Prism Shaft', 'Starheart Mine'] },
   { id: 'star-tower', name: 'Star Tower', icon: '🗼', families: 6, constellations: 3, effect: 'Reads nearby constellations and reveals sky roads.', tiers: ['Watchtower', 'Astral Spire', 'Orion Lighthouse'] },
   { id: 'constellation-shrine', name: 'Constellation Shrine', icon: '🌌', families: 6, constellations: 5, effect: 'Holds a charted constellation and its blessing.', tiers: ['Stone Circle', 'Starlit Shrine', 'Network Nexus'] },
-  { id: 'royal-castle', name: 'Royal Castle', icon: '👑', families: 7, constellations: 7, effect: 'The Grand Sprite Keeper’s seat and the endgame gate.', tiers: ['Royal Hall', 'Crown Keep', 'Celestial Palace'] },
+  /* Its families and charts are already at seven, so the default "one more
+     family, one more chart" ladder has nothing to climb: every rung would read
+     7/7 and the castle would jump from locked to 3/3. Its rungs are the seven
+     families' levels instead — the castle opens on the whole network, then
+     widens twice more as the families themselves grow. */
+  { id: 'royal-castle', name: 'Royal Castle', icon: '👑', families: 7, constellations: 7, effect: 'The Grand Sprite Keeper’s seat and the endgame gate.', tiers: ['Royal Hall', 'Crown Keep', 'Celestial Palace'], gates: [{ families: 7, constellations: 7 }, { families: 7, constellations: 7, level: 50 }, { families: 7, constellations: 7, level: 100 }] },
 ]);
 
 const SPRITE_KINGDOM_CHAPTERS = Object.freeze([
@@ -421,6 +426,18 @@ const SPRITE_KINGDOM_COSMETICS = Object.freeze([
   { category: 'Titles', icon: '🏅', items: ['Sky Gardener', 'Star Cartographer', 'Grand Sprite Keeper'], unlock: 'Story chapters and endgame goals' },
   { category: 'Constellation Trails', icon: '🌠', items: ['Orion Trail', 'Lyra Trail', 'Cygnus Trail'], unlock: 'Charting each constellation' },
   { category: 'Family Banners', icon: '🚩', items: ['Cloud Banner', 'Forest Banner', 'Royal Banner'], unlock: 'Meeting each family' },
+]);
+
+/* The Story tab carried five unrelated systems in one scroll: chapters, six
+ * quest groups, four courts, seven cosmetic sets and ten endgame goals. The
+ * rail below gives each its own panel so a visit lands on the thing you came
+ * for instead of 2,000 pixels of everything. */
+const SPRITE_KINGDOM_STORY_TABS = Object.freeze([
+  { key: 'chapters', label: 'Chapters', icon: '📖' },
+  { key: 'quests', label: 'Quests', icon: '📜' },
+  { key: 'courts', label: 'Courts', icon: '🍂' },
+  { key: 'cosmetics', label: 'Cosmetics', icon: '✨' },
+  { key: 'goals', label: 'Goals', icon: '🏆' },
 ]);
 
 const SPRITE_KINGDOM_GOALS = Object.freeze([
@@ -549,6 +566,54 @@ function kingdomStructureCount() {
   return SPRITE_KINGDOM_STRUCTURES.filter(kingdomStructureOpen).length;
 }
 
+/* Every structure advertises three tiers, so each tier needs its own threshold
+ * or the ladder is decorative past the first rung. Tier 1 is the structure's
+ * authored requirement; each further tier asks for one more family and one more
+ * chart, capped at the seven of each.
+ *
+ * A structure already at seven and seven has no room left on those axes (the
+ * Royal Castle), so it declares ``gates``: an explicit requirement per tier.
+ * `level` widens the same ladder onto the seven families' levels instead. */
+function kingdomStructureGate(structure, tier) {
+  const base = structure || { families: 7, constellations: 7 };
+  const explicit = (Array.isArray(base.gates) ? base.gates[tier - 1] : null) || {};
+  const count = (value) => Math.min(7, Math.max(0, Number(value) || 0));
+  const ladder = (key) => count(key in explicit ? explicit[key] : Number(base[key]) + tier - 1);
+  return {
+    families: ladder('families'),
+    constellations: ladder('constellations'),
+    level: Math.max(0, Number(explicit.level) || 0),
+  };
+}
+
+function kingdomStructureTier(structure) {
+  if (!structure || !kingdomStructureOpen(structure)) return 0;
+  const met = kingdomFamiliesMet();
+  const charted = kingdomChartedCount();
+  const reach = (tier) => {
+    const gate = kingdomStructureGate(structure, tier);
+    if (met < gate.families || charted < gate.constellations) return false;
+    if (!gate.level) return true;
+    return SPRITE_KINGDOM_FAMILIES.every((family) => kingdomFamilyBest(family) >= gate.level);
+  };
+  if (reach(3)) return 3;
+  if (reach(2)) return 2;
+  return 1;
+}
+
+/* A hybrid is breedable once both of its families reach the recipe's level.
+ * One status object feeds the card and the suite, so the badge cannot disagree
+ * with the bars above it. */
+function kingdomHybridStatus(hybrid) {
+  const need = Math.max(1, Number(hybrid && hybrid.level) || 1);
+  const rows = (hybrid && Array.isArray(hybrid.parents) ? hybrid.parents : []).map((id) => {
+    const family = kingdomFamilyFor(id);
+    return { id, family, best: family ? kingdomFamilyBest(family) : 0 };
+  });
+  const ready = rows.length === 2 && rows.every((row) => !!row.family && row.best >= need);
+  return { need, rows, ready };
+}
+
 function kingdomChapterOpen(chapter) {
   const met = kingdomFamiliesMet();
   const charted = kingdomChartedCount();
@@ -616,6 +681,68 @@ function kingdomRank() {
   if (score >= 36) return { key: 'starcartographer', name: 'Star Cartographer', icon: '🧭', blurb: 'The broken roads are beginning to make sense.' };
   if (score >= 16) return { key: 'grower', name: 'Sky Gardener', icon: '🌱', blurb: 'Your first families have found their feet.' };
   return { key: 'new', name: 'New Sprite Keeper', icon: '✨', blurb: 'A Divine Egg is waiting for you.' };
+}
+
+/* The hub catalogues six panels of content; without this it never says which
+ * door is nearest. Measure every locked thing by what it still asks for and
+ * surface the smallest gap, so a visit always ends on a next step. */
+function kingdomNextUnlock() {
+  const met = kingdomFamiliesMet();
+  const charted = kingdomChartedCount();
+  const options = [];
+  SPRITE_KINGDOM_FAMILIES.forEach((family) => {
+    const best = kingdomFamilyBest(family);
+    /* A family nobody has hatched has no level to raise: its next step is the
+       egg, not "Lv 1". */
+    if (!kingdomFamilyMet(family)) {
+      options.push({
+        gap: 1, accent: family.accent, icon: family.icon,
+        title: `Meet the ${family.short} family`, note: `Hatch a ${family.baseName} egg in the Nest`,
+        tab: 'families',
+      });
+      return;
+    }
+    const form = SPRITE_KINGDOM_FORMS.find((candidate) => best < candidate.level);
+    if (!form) return;
+    options.push({
+      gap: form.level - best, accent: family.accent, icon: family.icon,
+      title: `${family.short} reaches ${form.name}`, note: `Lv ${form.level} · ${form.level - best} level${form.level - best === 1 ? '' : 's'} to go`,
+      tab: 'families',
+    });
+  });
+  SPRITE_KINGDOM_CONSTELLATIONS.forEach((constellation) => {
+    if (kingdomConstellationOpen(constellation)) return;
+    const family = kingdomFamilyFor(constellation.family);
+    const best = family ? kingdomFamilyBest(family) : 0;
+    const gap = Math.max(1, constellation.level - best);
+    options.push({
+      gap, accent: constellation.accent, icon: constellation.icon,
+      title: `Chart ${constellation.name}`, note: `${family ? family.short : 'Family'} Lv ${constellation.level} · ${gap} level${gap === 1 ? '' : 's'} to go`,
+      tab: 'constellations',
+    });
+  });
+  SPRITE_KINGDOM_CHAPTERS.forEach((chapter) => {
+    if (kingdomChapterOpen(chapter)) return;
+    const gap = chapter.n <= 8
+      ? Math.max(1, (chapter.n - 1) - met)
+      : Math.max(1, 7 - met, (chapter.n === 9 ? 4 : 7) - charted);
+    options.push({
+      gap, accent: SPRITE_KINGDOM_PALETTE.gold, icon: chapter.icon,
+      title: `Chapter ${chapter.n}: ${chapter.title}`, note: chapter.requirement, tab: 'story',
+    });
+  });
+  SPRITE_KINGDOM_STRUCTURES.forEach((structure) => {
+    if (kingdomStructureOpen(structure)) return;
+    const gap = Math.max(1, structure.families - met, structure.constellations - charted);
+    options.push({
+      gap, accent: SPRITE_KINGDOM_PALETTE.green, icon: structure.icon,
+      title: `Restore the ${structure.name}`, note: `${structure.families} families · ${structure.constellations} charts`, tab: 'kingdom',
+    });
+  });
+  /* Built families -> charts -> chapters -> structures, so the stable sort's
+     tiebreak is already the order the hub wants. */
+  options.sort((a, b) => a.gap - b.gap);
+  return options[0] || null;
 }
 
 function kingdomWallet() {
@@ -794,12 +921,33 @@ function kingdomRegionHTML() {
 function kingdomStructuresHTML() {
   return SPRITE_KINGDOM_STRUCTURES.map((structure) => {
     const open = kingdomStructureOpen(structure);
-    return `<div class="kp-structure${open ? ' is-open' : ''}">
-      <div class="between"><b>${open ? structure.icon : '🔒'} ${kingdomEscape(structure.name)}</b><span class="kp-chip">${open ? 'Restored' : `${structure.families} families · ${structure.constellations} charts`}</span></div>
+    const tier = kingdomStructureTier(structure);
+    return `<div class="kp-structure${open ? ' is-open' : ''}" data-kp-structure="${structure.id}" data-kp-tier="${tier}">
+      <div class="between"><b>${open ? structure.icon : '🔒'} ${kingdomEscape(structure.name)}</b><span class="kp-chip">${open ? `${tier}/3 tiers` : `${structure.families} families · ${structure.constellations} charts`}</span></div>
       <p>${kingdomEscape(structure.effect)}</p>
-      <div class="kp-tier-track">${structure.tiers.map((tier, index) => `<span class="${open && index === 0 ? 'on' : ''}">${kingdomEscape(tier)}</span>`).join('')}</div>
+      <div class="kp-tier-track">${structure.tiers.map((name, index) => `<span class="${index < tier ? 'on' : ''}">${kingdomEscape(name)}</span>`).join('')}</div>
     </div>`;
   }).join('');
+}
+
+function kingdomHybridCard(hybrid) {
+  const { need, rows, ready } = kingdomHybridStatus(hybrid);
+  return `<article class="kp-hybrid${ready ? ' is-ready' : ''}" style="--kp-accent:${hybrid.colors[0]};--kp-accent2:${hybrid.colors[1]}" data-kp-hybrid="${hybrid.id}">
+    <div class="between"><h3>${hybrid.icon} ${kingdomEscape(hybrid.name)}</h3><span class="kp-tier" style="--kp-tier:${hybrid.colors[0]}">${ready ? 'Ready' : 'Breeding'}</span></div>
+    <p>${kingdomEscape(hybrid.blurb)}</p>
+    <div class="kp-hybrid-parents">${rows.map((row) => {
+      const met = !!row.family && row.best >= need;
+      return `<span class="kp-hybrid-parent${met ? ' is-met' : ''}" style="--kp-accent:${row.family ? row.family.accent : hybrid.colors[0]}">
+        <b>${row.family ? `${row.family.icon} ${kingdomEscape(row.family.short)}` : kingdomEscape(row.id)}</b>
+        <small>Lv ${Math.min(row.best, need)} / ${need}${met ? ' ✓' : ''}</small>
+        ${kingdomBar(Math.min(row.best, need), need)}
+      </span>`;
+    }).join('')}</div>
+    <div class="between kp-hybrid-foot">
+      <span class="kp-chip">${kingdomEscape(hybrid.requirement)}</span>
+      ${ready ? '<button class="btn btn-sm btn-primary" type="button" data-kp-breed>🧬 Breed in the Nursery</button>' : ''}
+    </div>
+  </article>`;
 }
 
 function kingdomQuestHTML(group) {
@@ -857,6 +1005,21 @@ function kingdomGoalsHTML() {
   }).join('');
 }
 
+function kingdomNextHTML() {
+  const next = kingdomNextUnlock();
+  if (!next) {
+    return `<div class="kp-next is-done">
+      <span class="kp-next-icon">🏆</span>
+      <span class="kp-next-copy"><small>Next sky road</small><b>The Celestial Network is whole</b><em>Every family, chart, chapter and structure is open.</em></span>
+    </div>`;
+  }
+  return `<div class="kp-next" style="--kp-accent:${next.accent}">
+    <span class="kp-next-icon">${next.icon}</span>
+    <span class="kp-next-copy"><small>Next sky road</small><b>${kingdomEscape(next.title)}</b><em>${kingdomEscape(next.note)}</em></span>
+    <button class="btn btn-sm btn-soft" type="button" data-kp-goto="${next.tab}">Open</button>
+  </div>`;
+}
+
 function kingdomHeroHTML() {
   const rank = kingdomRank();
   const score = kingdomScore();
@@ -875,6 +1038,7 @@ function kingdomHeroHTML() {
       <span><b>${kingdomChapterCount()}/10</b><small>chapters</small></span>
       <span><b>${kingdomStructureCount()}/9</b><small>structures</small></span>
     </div>
+    ${kingdomNextHTML()}
     <div class="kp-wallet">${kingdomWallet().map((row) => `<span title="${kingdomEscape(row.note)}"><i>${row.icon}</i><b>${Math.max(0, row.value).toLocaleString()}</b><small>${kingdomEscape(row.label)}</small></span>`).join('')}</div>
   </section>`;
 }
@@ -884,11 +1048,42 @@ function kingdomTabsHTML(active) {
     ['families', '🐾', 'Families'], ['eggs', '🥚', 'Eggs'], ['bloodlines', '🧬', 'Bloodlines'],
     ['constellations', '🌌', 'Sky Charts'], ['kingdom', '🏰', 'Kingdom'], ['story', '📖', 'Story'],
   ];
-  return `<nav class="kp-tabs" role="tablist" aria-label="Sprite Puffle Kingdom sections">${tabs.map(([key, icon, label]) =>
-    `<button type="button" role="tab" aria-selected="${key === active}" class="${key === active ? 'on' : ''}" data-kp-tab="${key}"><span>${icon}</span>${label}</button>`).join('')}</nav>`;
+  return `<nav class="kp-tabs" role="tablist" aria-label="Sprite Puffle Kingdom sections">${tabs.map(([key, icon, label]) => {
+    const on = key === active;
+    return `<button type="button" role="tab" id="kp-tab-${key}" aria-controls="kp-panel" aria-selected="${on}" tabindex="${on ? 0 : -1}" class="${on ? 'on' : ''}" data-kp-tab="${key}"><span>${icon}</span>${label}</button>`;
+  }).join('')}</nav>`;
 }
 
-function kingdomPanelHTML(tab) {
+function kingdomStoryTabsHTML(active) {
+  return `<nav class="kp-subtabs" role="tablist" aria-label="Story sections">${SPRITE_KINGDOM_STORY_TABS.map(({ key, icon, label }) => {
+    const on = key === active;
+    return `<button type="button" role="tab" id="kp-story-tab-${key}" aria-controls="kp-story-panel" aria-selected="${on}" tabindex="${on ? 0 : -1}" class="${on ? 'on' : ''}" data-kp-story="${key}"><span>${icon}</span>${label}</button>`;
+  }).join('')}</nav>`;
+}
+
+function kingdomStoryBodyHTML(sub) {
+  if (sub === 'quests') {
+    const done = SPRITE_KINGDOM_QUESTS.filter((quest) => kingdomQuestProgress(quest).done).length;
+    return `<div class="kp-section-head"><h3>Quests</h3><p>Main quests advance the chapters. Daily, weekly, family, constellation and royal quests keep the kingdom moving — ${done} of ${SPRITE_KINGDOM_QUESTS.length} complete.</p></div>
+      <div class="kp-quests">${['Main', 'Daily', 'Weekly', 'Family', 'Constellation', 'Royal'].map(kingdomQuestHTML).join('')}</div>`;
+  }
+  if (sub === 'courts') {
+    return `<div class="kp-section-head"><h3>Seasonal courts</h3><p>Each season brings an exclusive Puffle line to the Kingdom. One court is live at a time.</p></div>
+      <div class="kp-events">${kingdomEventsHTML()}</div>`;
+  }
+  if (sub === 'cosmetics') {
+    return `<div class="kp-section-head"><h3>Cosmetics</h3><p>Pure customization. No cosmetic changes a stat, a hatch rate or a quest reward.</p></div>
+      <div class="kp-cosmetics">${kingdomCosmeticsHTML()}</div>`;
+  }
+  if (sub === 'goals') {
+    const done = SPRITE_KINGDOM_GOALS.filter((goal) => Number(goal.progress()) >= Math.max(1, Number(goal.total()) || 1)).length;
+    return `<div class="kp-section-head"><h3>Ultimate goals</h3><p>The long collection — ${done} of ${SPRITE_KINGDOM_GOALS.length} complete. Every goal reads the save you already have.</p></div>
+      <div class="kp-goals">${kingdomGoalsHTML()}</div>`;
+  }
+  return `<div class="kp-subhead"><b>Story chapters</b><span>${kingdomChapterCount()}/10 unlocked</span></div>${kingdomChapterHTML()}`;
+}
+
+function kingdomPanelHTML(tab, story = 'chapters') {
   if (tab === 'eggs') {
     return `<div class="kp-section-head"><h3>Constellation eggs</h3><p>Every family egg is a real type egg in the Nest. The Kingdom shell art is the constellation treatment; hatching buys the family's egg and sends it to your nest.</p></div>
       <div class="kp-eggs">${SPRITE_KINGDOM_FAMILIES.map(kingdomEggCard).join('')}</div>
@@ -899,11 +1094,7 @@ function kingdomPanelHTML(tab) {
     return `<div class="kp-section-head"><h3>Bloodlines</h3><p>${found} of ${SPRITE_KINGDOM_BLOODLINES.length} bloodlines awakened. Bloodlines pass through generations and add sparkle, trails, flames, orbiting stars or celestial powers.</p></div>
       <div class="kp-bloodlines">${SPRITE_KINGDOM_BLOODLINES.map(kingdomBloodlineCard).join('')}</div>
       <div class="kp-section-head"><h3>Secret hybrids</h3><p>These recipes are also registered as breeding pairs in the Hollow, so the existing Nursery can discover them.</p></div>
-      <div class="kp-hybrids">${SPRITE_KINGDOM_HYBRIDS.map((hybrid) => `<article class="kp-hybrid" style="--kp-accent:${hybrid.colors[0]};--kp-accent2:${hybrid.colors[1]}">
-        <div class="between"><h3>${hybrid.icon} ${kingdomEscape(hybrid.name)}</h3><span class="kp-chip">${hybrid.parents.map((id) => kingdomEscape((kingdomFamilyFor(id) || {}).short || id)).join(' + ')}</span></div>
-        <p>${kingdomEscape(hybrid.blurb)}</p>
-        <span class="kp-chip">${kingdomEscape(hybrid.requirement)}</span>
-      </article>`).join('')}</div>`;
+      <div class="kp-hybrids">${SPRITE_KINGDOM_HYBRIDS.map(kingdomHybridCard).join('')}</div>`;
   }
   if (tab === 'constellations') {
     /* Two constellation systems ship side by side: these seven Kingdom sky
@@ -929,18 +1120,10 @@ function kingdomPanelHTML(tab) {
       </div>`;
   }
   if (tab === 'story') {
+    const sub = SPRITE_KINGDOM_STORY_TABS.some((row) => row.key === story) ? story : 'chapters';
     return `<div class="kp-story-intro"><div class="kp-kicker">The Great Stardrift</div><h3>The night the sky broke</h3><p>Long ago the Great Celestial Network joined every island of Sprite Hollow. A disaster called the Great Stardrift shattered the constellations, scattered the floating islands and swallowed the ancient bloodlines. A Divine Egg has fallen into your hands. Restore the network, one family at a time.</p></div>
-      <div class="kp-subhead"><b>Story chapters</b><span>${kingdomChapterCount()}/10 unlocked</span></div>
-      ${kingdomChapterHTML()}
-      <div class="kp-section-head"><h3>Quests</h3><p>Main quests advance the chapters. Daily, weekly, family, constellation and royal quests keep the kingdom moving.</p></div>
-      <div class="kp-quests">${['Main', 'Daily', 'Weekly', 'Family', 'Constellation', 'Royal'].map(kingdomQuestHTML).join('')}</div>
-      <div class="kp-section-head"><h3>Seasonal courts</h3><p>Each season brings an exclusive Puffle line to the Kingdom.</p></div>
-      <div class="kp-events">${kingdomEventsHTML()}</div>
-      <div class="kp-section-head"><h3>Cosmetics</h3><p>Pure customization. No cosmetic changes a stat, a hatch rate or a quest reward.</p></div>
-      <div class="kp-cosmetics">${kingdomCosmeticsHTML()}</div>
-      <div class="kp-section-head"><h3>Ultimate goals</h3><p>The long collection. Every goal reads the save you already have.</p></div>
-      <div class="kp-goals">${kingdomGoalsHTML()}</div>
-    `;
+      ${kingdomStoryTabsHTML(sub)}
+      <div class="kp-story-panel" id="kp-story-panel" role="tabpanel" tabindex="0" aria-labelledby="kp-story-tab-${sub}" data-kp-storypanel>${kingdomStoryBodyHTML(sub)}</div>`;
   }
   return `<div class="kp-section-head"><h3>Seven constellation families</h3><p>Each family grows through Hatchling, Child, Teen, Adult, Elder and Royal Form. Their real eggs live in the Nest, and their levels unlock bloodlines, chapters and sky roads.</p></div>
     <div class="kp-families">${SPRITE_KINGDOM_FAMILIES.map(kingdomFamilyCard).join('')}</div>
@@ -953,8 +1136,8 @@ function kingdomPanelHTML(tab) {
     }).join('')}</div>`;
 }
 
-function kingdomSheetBody(tab = 'families') {
-  return `<div class="kp-shell">${kingdomHeroHTML()}${kingdomTabsHTML(tab)}<div class="kp-panel" data-kp-panel>${kingdomPanelHTML(tab)}</div></div>`;
+function kingdomSheetBody(tab = 'families', story = 'chapters') {
+  return `<div class="kp-shell">${kingdomHeroHTML()}${kingdomTabsHTML(tab)}<div class="kp-panel" id="kp-panel" role="tabpanel" tabindex="0" aria-labelledby="kp-tab-${tab}" data-kp-panel>${kingdomPanelHTML(tab, story)}</div></div>`;
 }
 
 function kingdomHatchFamily(id, onDone) {
@@ -983,45 +1166,83 @@ function kingdomHatchFamily(id, onDone) {
   buy();
 }
 
-function openSpriteKingdom(tab = 'families') {
+function openSpriteKingdom(tab = 'families', story = 'chapters') {
   if (typeof openSheet !== 'function') return null;
   let active = ['families', 'eggs', 'bloodlines', 'constellations', 'kingdom', 'story'].includes(tab) ? tab : 'families';
+  /* The Story rail keeps its last section while the sheet is open. */
+  let storySub = SPRITE_KINGDOM_STORY_TABS.some((row) => row.key === story) ? story : 'chapters';
   const { overlay, close } = openSheet({
     /* Singleton hub: a second tap replaces the sheet instead of stacking one. */
     key: 'kingdom',
     title: '🌌 Sprite Puffle Kingdom',
     sub: 'Seven families · constellation eggs · bloodlines · floating kingdom',
-    body: kingdomSheetBody(active),
+    body: kingdomSheetBody(active, storySub),
     onMount: (overlay) => {
       /* The sheet stops bubbling clicks before they reach the overlay, so the
          delegated listener belongs on the sheet itself. */
       const root = overlay.querySelector('.sheet') || overlay;
+      const reveal = () => {
+        const panel = root.querySelector('[data-kp-panel]');
+        if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
+      };
       const paint = () => {
         const panel = root.querySelector('[data-kp-panel]');
-        if (panel) panel.innerHTML = kingdomPanelHTML(active);
+        if (panel) {
+          panel.innerHTML = kingdomPanelHTML(active, storySub);
+          panel.setAttribute('aria-labelledby', `kp-tab-${active}`);
+        }
         root.querySelectorAll('[data-kp-tab]').forEach((button) => {
           const on = button.dataset.kpTab === active;
           button.classList.toggle('on', on);
           button.setAttribute('aria-selected', on ? 'true' : 'false');
+          /* One tab in the tab order: the active one, as the tablist pattern asks. */
+          button.setAttribute('tabindex', on ? '0' : '-1');
         });
       };
+      /* One path for every navigation: the outer rail, the Story rail and the
+         hero's jump all change state, repaint and hold the scroll. */
+      const select = (tab, sub) => {
+        if (tab) active = tab;
+        if (sub) storySub = sub;
+        paint();
+        reveal();
+      };
+      /* The tablist pattern expects arrow keys, Home and End to walk the tabs. */
+      root.addEventListener('keydown', (event) => {
+        const focus = document.activeElement;
+        if (!focus) return;
+        /* The Story rail is a second tablist, so arrows walk whichever rail
+           holds the focus. */
+        const rail = focus.closest('[data-kp-story]') ? '[data-kp-story]' : '[data-kp-tab]';
+        const tabs = Array.from(root.querySelectorAll(rail));
+        const index = tabs.indexOf(focus);
+        if (index < 0) return;
+        let target = null;
+        if (event.key === 'ArrowRight') target = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') target = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') target = 0;
+        else if (event.key === 'End') target = tabs.length - 1;
+        if (target === null) return;
+        event.preventDefault();
+        tabs[target].focus();
+        tabs[target].click();
+      });
       root.addEventListener('click', (event) => {
         const tabButton = event.target.closest('[data-kp-tab]');
-        if (tabButton) {
-          active = tabButton.dataset.kpTab;
+        const storyButton = event.target.closest('[data-kp-story]');
+        const jump = event.target.closest('[data-kp-goto]');
+        if (tabButton || storyButton || jump) {
           if (typeof Sfx !== 'undefined' && Sfx.click) Sfx.click();
-          paint();
-          const panel = root.querySelector('[data-kp-panel]');
-          if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
+          if (tabButton) select(tabButton.dataset.kpTab);
+          else if (storyButton) select(null, storyButton.dataset.kpStory);
+          else select(jump.dataset.kpGoto);
           return;
         }
-        const atlasButton = event.target.closest('[data-kp-atlas]');
-        if (atlasButton) {
+        const breed = event.target.closest('[data-kp-breed]');
+        if (breed) {
           if (typeof Sfx !== 'undefined' && Sfx.click) Sfx.click();
           close();
-          setTimeout(() => {
-            if (typeof openConstellationAtlas === 'function') openConstellationAtlas();
-          }, 160);
+          if (typeof App !== 'undefined' && App.go) App.go('nest');
           return;
         }
         const openSprite = event.target.closest('[data-kp-open]');
@@ -1032,6 +1253,15 @@ function openSpriteKingdom(tab = 'families') {
           setTimeout(() => {
             if (typeof App !== 'undefined' && App.openDetail) App.openDetail(id);
           }, 40);
+          return;
+        }
+        const atlasButton = event.target.closest('[data-kp-atlas]');
+        if (atlasButton) {
+          if (typeof Sfx !== 'undefined' && Sfx.click) Sfx.click();
+          close();
+          setTimeout(() => {
+            if (typeof openConstellationAtlas === 'function') openConstellationAtlas();
+          }, 160);
           return;
         }
         const nestButton = event.target.closest('[data-kp-nest]');
@@ -1059,6 +1289,7 @@ function openSpriteKingdom(tab = 'families') {
 if (typeof window !== 'undefined') {
   window.SPRITE_KINGDOM = {
     palette: SPRITE_KINGDOM_PALETTE,
+    storyTabs: SPRITE_KINGDOM_STORY_TABS,
     forms: SPRITE_KINGDOM_FORMS,
     families: SPRITE_KINGDOM_FAMILIES,
     bloodlines: SPRITE_KINGDOM_BLOODLINES,
@@ -1071,6 +1302,12 @@ if (typeof window !== 'undefined') {
     events: SPRITE_KINGDOM_EVENTS,
     cosmetics: SPRITE_KINGDOM_COSMETICS,
     goals: SPRITE_KINGDOM_GOALS,
+    /* Read helpers the hub already uses, exposed so a caller (and the suite)
+       reads progress through the same functions the cards render from. */
+    structureTier: kingdomStructureTier,
+    structureGate: kingdomStructureGate,
+    hybridStatus: kingdomHybridStatus,
+    eggPrice: kingdomEggPrice,
     progress: () => ({
       score: kingdomScore(), rank: kingdomRank(), families: kingdomFamiliesMet(),
       constellations: kingdomChartedCount(), bloodlines: kingdomBloodlineCount(),

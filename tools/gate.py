@@ -79,6 +79,38 @@ SUITE_TIMEOUTS = {"legwear_tier": 960}
 # has to print, so a deleted or renamed guard shows up in the release
 # summary instead of disappearing with it.
 REQUIRED_CHECKS = {
+    # The hub's hybrid table and the Nursery's HYBRID_NAMES are two hand-written
+    # copies of the same recipes; this suite compares them live.
+    "kingdom_hybrids": [
+        "the Kingdom hybrid table loads with the hub",
+        "every Kingdom hybrid names two real families",
+        "every Kingdom hybrid is registered in HYBRID_NAMES",
+        "the registered hybrid name matches the hub name",
+        "no two Kingdom hybrids claim the same species pair",
+    ],
+    # The hub is the widest surface in the game; these are the guards that keep
+    # its numbers, tiers, readiness and purchases honest.
+    "sprite_kingdom": [
+        "the Kingdom route loads its tables",
+        "the hub exposes the read helpers it renders from",
+        "the hub reads the seeded save, not its own table",
+        "the hero counts match the progress function",
+        "the score is the sum of its five published weights",
+        "the panel is a tabpanel labelled by the active tab",
+        "an arrow key walks the tablist and paints its panel",
+        "the sky charts panel names its own seven and links the atlas",
+        "every structure reports a tier, and a locked one reports none",
+        "each structure lights exactly the tiers it has reached",
+        "every structure has three distinct, widening tier gates",
+        "the Royal Castle climbs its three rungs instead of jumping to the last",
+        "every Kingdom hybrid reports readiness from both parent levels",
+        "the hero always names the nearest locked door",
+        "hatching a family egg buys the real Nest egg and charges Stardust",
+        "the Story tab splits into one section per system",
+        "each Story section paints only its own panel",
+        "the Story rail walks with the arrow keys",
+        "exactly one seasonal court is live, whatever the month",
+    ],
     "native_breed_index": [
         "the wiki breed index renders the shared native row list",
         "every native breed has a wiki article link",

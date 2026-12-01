@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Kingdom hybrids test</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Kingdom hybrids',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        coins: 300,
+        hollowName: 'Hybrid Test',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        activeId: 'hybrid-pip',
+        sprites: [{
+          id: 'hybrid-pip',
+          name: 'Pip',
+          element: 'bloom',
+          stage: 'baby',
+          breed: 'puff',
+          level: 5,
+          xp: 0,
+          gen: 0,
+          hatch: 100,
+          bond: 20,
+          born: Date.now() - 86400000,
+          needs: { hunger: 70, energy: 70, joy: 70, clean: 70 },
+          diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+          atHome: false,
+        }],
+      },
+      script: 'kingdom-hybrids.test.js',
+      run: 'runKingdomHybridsTest',
+    });
+  </script>
+</body>
+</html>

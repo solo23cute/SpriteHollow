@@ -50,9 +50,11 @@ LUMI_RUNTIME_ART = {'assets/lumi/art/puffle-elemental-atlas.png'}
 LUMI_ART_SKIP = {'assets/lumi/sheet-contact.png', 'assets/lumi/preview.png'}
 # Source art the runtime never requests either. The title screen loads the icon
 # sheet (void-crystal-icons.svg); these painted sheets are the masters it was
-# cut from, and together they cost 0.9 MiB of the upload budget.
+# cut from, and together they cost 0.9 MiB of the upload budget. The preview page
+# beside them exists only to look at those masters, so it stays out with them.
 DEV_ART_SKIP = {'assets/void-crystal/void-crystal-sheet-1024.png',
-                'assets/void-crystal/void-crystal-sheet-2048.png'}
+                'assets/void-crystal/void-crystal-sheet-2048.png',
+                'assets/void-crystal/preview.html'}
 KIT_PACK_FLAG = '<script>window.LUMI_KIT_PACK=false;</script>\n'
 # The deployer refuses anything above 10 MiB, and a build that only fails at the
 # upload wastes a round trip. Stop at a budget that leaves room for a retry.
