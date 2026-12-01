@@ -7400,7 +7400,6 @@ const SPECIES_FAMILY_GROUPS = [
     label: "Rainbow",
     species: [
       "evo_prismatic",
-      "pa_special_prism_puffle",
       "pc_onicorn",
       "pc_paradise",
       "pc_prism_dragon",
@@ -9160,6 +9159,19 @@ const SPECIES_FAMILY_GROUPS = [
       "rf_guardian_elder",
       "rf_scholar",
       "rf_scholar_elder",
+    ],
+  },
+  {
+    id: "rainbow-conservatory",
+    label: "Rainbow Conservatory",
+    source: 'The Rainbow Conservatory is the six Prism families that carry every colour at once. Each one is a native breed with its own rarity band, egg ladder and collection card.',
+    species: [
+      "sp_prismpuffle",
+      "sp_prismmuffle",
+      "sp_prismruffle",
+      "sp_prismfamie",
+      "sp_prismharvest",
+      "sp_prismdragon",
     ],
   },
   {

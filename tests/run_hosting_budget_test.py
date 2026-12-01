@@ -70,7 +70,8 @@ def main():
 
     boot = files.get('src/boot/core.min.js.gz', 0)
     add('the boot bundle stays inside its weight budget', 0 < boot <= BOOT_BUDGET,
-        '%.2f MiB of %.2f MiB' % (boot / 1048576.0, BOOT_BUDGET / 1048576.0))
+        '%.2f MiB of %.2f MiB · %s B headroom' % (
+            boot / 1048576.0, BOOT_BUDGET / 1048576.0, format(BOOT_BUDGET - boot, ',')))
 
     info = {}
     path = os.path.join(PUBLISH, 'build.json')

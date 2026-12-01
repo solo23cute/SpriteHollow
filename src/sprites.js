@@ -4635,6 +4635,38 @@ function pufflePortraitMarkup(sprite, behind = '', over = '') {
   return `<svg class="ap-puffle-art" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><g transform="${PUFFLE_PORTRAIT_FRAME}">${behind}${inner}${over}</g></svg>`;
 }
 
+/* Optional hero ornaments belong to the sprite art, not to one guide's DOM.
+   Keeping them in the SVG means a Collection card, a portrait or a future
+   encounter draws the same crown, halo, shards and psi mark. */
+function spriteOrnamentMarkup(sprite, c) {
+  const ornaments = sprite && Array.isArray(sprite.ornaments) ? sprite.ornaments : [];
+  if (!ornaments.length) return { behind: '', over: '' };
+  const has = (key) => ornaments.includes(key);
+  const halo = has('halo')
+    ? `<ellipse class="sprite-ornament sprite-ornament-halo" cx="60" cy="37" rx="42" ry="11" fill="none" stroke="${c.accent}" stroke-width="2.4" opacity=".9" style="filter:drop-shadow(0 0 3px ${c.accent})"/>`
+    : '';
+  const shardL = has('shard-l')
+    ? `<path class="sprite-ornament sprite-ornament-shard sprite-ornament-shard-l" d="M8 55l9 3-2 21-8-3Z" fill="${c.accent}" fill-opacity=".72" stroke="${c.light}" stroke-width="1" transform="rotate(-14 12 68)" style="filter:drop-shadow(0 0 3px ${c.accent})"/>`
+    : '';
+  const shardR = has('shard-r')
+    ? `<path class="sprite-ornament sprite-ornament-shard sprite-ornament-shard-r" d="M112 55l-9 3 2 21 8-3Z" fill="${c.accent}" fill-opacity=".72" stroke="${c.light}" stroke-width="1" transform="rotate(14 108 68)" style="filter:drop-shadow(0 0 3px ${c.accent})"/>`
+    : '';
+  const crown = has('crown')
+    ? `<g class="sprite-ornament sprite-ornament-crown" transform="translate(36 -2) scale(1.1)" style="filter:drop-shadow(0 0 3px ${c.accent})">
+        <path d="M6 24l-3-16 10 8 9-14 9 14 10-8-3 16Z" fill="${c.body}" stroke="${c.accent}" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M22 4l2.6 6.4L31 12l-6.4 1.6L22 22l-2.6-8.4L13 12l6.4-1.6Z" fill="${c.light}" opacity=".9"/>
+        <circle cx="22" cy="2" r="1.8" fill="${c.accent}"/>
+      </g>`
+    : '';
+  const psi = has('psi')
+    ? `<text class="sprite-ornament sprite-ornament-psi" x="104" y="26" text-anchor="middle" font-size="18" font-weight="800" fill="${c.accent}" style="filter:drop-shadow(0 0 3px ${c.accent})">ψ</text>`
+    : '';
+  return {
+    behind: `<g class="sprite-ornaments sprite-ornaments-behind" pointer-events="none">${halo}${shardL}${shardR}</g>`,
+    over: `<g class="sprite-ornaments sprite-ornaments-over" pointer-events="none">${crown}${psi}</g>`,
+  };
+}
+
 function spriteSVG(sprite, opts = {}) {
   /* Pets wearing a Lumi sheet skin animate straight from the pack's frame
      indices; everything else uses the flat 2D starlit vector art. */
@@ -4865,6 +4897,7 @@ function spriteSVG(sprite, opts = {}) {
   const sideNose = `<ellipse cx="88" cy="70.5" rx="2.6" ry="1.9" fill="${c.deep}" opacity=".55"/>`;
   const starlitFx = typeof starlitSparkleMarkup === 'function' ? starlitSparkleMarkup(sprite) : '';
   const shade = typeof starlitShadeMarkup === 'function' ? starlitShadeMarkup(sprite, c, body, clipId) : '';
+  const ornaments = spriteOrnamentMarkup(sprite, c);
   const motion = spriteMotionFor(sprite, expr);
   const anim = spriteAnimProfile(sprite, expr, opts.anim);
   /* A still render is a list thumbnail: it never switches state, so it carries
@@ -4909,6 +4942,7 @@ function spriteSVG(sprite, opts = {}) {
     <ellipse cx="60" cy="104" rx="${['highadult', 'elder', 'ancient', 'sensei'].includes(stage) ? 31 : 25}" ry="5" fill="#000" opacity=".22"/>
     <g transform="translate(60 70) scale(${scale}) translate(-60 -70)">
       ${isSleeping ? `<g transform="rotate(-6 60 70)">` : '<g>'}
+      ${ornaments.behind}
       ${aura}
       ${wings}
       ${styleArt ? styleArt.back : ''}
@@ -4958,6 +4992,7 @@ function spriteSVG(sprite, opts = {}) {
       ${customOutfitMarkup(sprite, c, clipId)}
       ${hatMarkup(sprite.hat || 'none', c)}
       ${accessory}
+      ${ornaments.over}
       ${sparkle}
       ${starlitFx}
       </g>
@@ -5126,24 +5161,31 @@ function spriteTraits(sprite) {
     : null;
   /* Each Sprite Puffle family carries its own ear and eye shape, so families
      read as different creatures before colour. Player picks still win. */
-  const familyFace = sprite && typeof window !== 'undefined' && window.SPRITE_PUFFLE_FACES
-    ? window.SPRITE_PUFFLE_FACES[sprite.element] || null
-    : null;
+  /* A named hero can keep a family face while using another element's palette.
+     Brainiac is a Sprite Puffle in body and face, but cosmic in palette, so the
+     face lookup follows faceKey rather than the cosmetic element. */
+  const faceKey = sprite && typeof sprite.faceKey === 'string' ? sprite.faceKey : null;
+  const familyFaces = typeof window !== 'undefined' ? window.SPRITE_PUFFLE_FACES : null;
+  /* A known faceKey wins; an unknown one falls back to the element rather than
+     dropping the family face or silently replacing the breed's ear bias. */
+  const faceLookup = faceKey && familyFaces && familyFaces[faceKey] ? faceKey : (sprite && sprite.element);
+  const familyFace = sprite && familyFaces ? familyFaces[faceLookup] || null : null;
+  const faceIsPinned = !!(faceKey && familyFace && faceLookup === faceKey);
   const familyEar = familyFace && EAR_STYLES[familyFace.ear] ? familyFace.ear : null;
   const familyEye = familyFace && EYE_STYLES[familyFace.eye] ? familyFace.eye : null;
   /* A sample with no style of its own still carries its species' iris, so the
      codex card and the detail sheet show the same eye colour. */
   const familyVariant = familyFace && !puffleVariant
-    ? ((typeof ELEMENTS !== 'undefined' && ELEMENTS[sprite.element] && ELEMENTS[sprite.element].puffleStyle
+    ? ((typeof ELEMENTS !== 'undefined' && ELEMENTS[faceLookup] && ELEMENTS[faceLookup].puffleStyle
       && typeof window !== 'undefined' && window.LUMI_PUFFLE_VARIANTS)
-      ? window.LUMI_PUFFLE_VARIANTS[ELEMENTS[sprite.element].puffleStyle] : null)
+      ? window.LUMI_PUFFLE_VARIANTS[ELEMENTS[faceLookup].puffleStyle] : null)
     : puffleVariant;
   const familyIris = familyFace && familyVariant && /^#[0-9a-f]{6}$/i.test(String(familyVariant.iris || ''))
     ? familyVariant.iris : null;
-  /* The family eye is a bias, not a lock: two in three keep the signature and
-     the rest roll their own, so a family reads as one face without its puffles
-     becoming clones. Ears stay the family signature. */
-  const keepsFamilyEye = !!familyEye && (seed >>> 9) % 3 !== 0;
+  /* The family eye is normally a bias, not a lock: two in three keep the
+     signature and the rest roll their own, so a family reads as one face
+     without its puffles becoming clones. A named hero with faceKey locks it. */
+  const keepsFamilyEye = !!familyEye && (faceIsPinned || (seed >>> 9) % 3 !== 0);
   /* Skills are family-flavoured: the roll picks from this family's pool, so a
      Frost Puffle never turns up with an Ember Dash. Unknown families fall back
      to the whole table, which keeps gene-lab species working. */
@@ -5166,7 +5208,7 @@ function spriteTraits(sprite) {
       || (puffleVariant && (puffleVariant.classic || (sprite && (String(sprite.breed || '').startsWith('cp_penguin_') || sprite.breed === 'cp_puffle'))) && puffleVariant.iris)
       || TRAIT_IRISES[seed % TRAIT_IRISES.length],
     eyeStyle: chosenEyes || (keepsFamilyEye ? familyEye : null) || eyes[(seed >>> 3) % eyes.length],
-    ears: earBias[breed] || familyEar || 'round',
+    ears: faceIsPinned ? (familyEar || 'round') : (earBias[breed] || familyEar || 'round'),
     head: 'breed',
     mouth: chosenMouth || TRAIT_MOUTHS[(seed >>> 5) % TRAIT_MOUTHS.length],
     ability: skillPool[(seed >>> 13) % skillPool.length],

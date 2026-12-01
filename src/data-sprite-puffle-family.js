@@ -6865,6 +6865,74 @@ SPRITE_PUFFLE_FAMILY.forEach((row) => {
   row.helper = order.helper;
 });
 
+/* The six Rainbow Conservatory families are real native breeds: registered,
+   priced, banded and collectable like every other Puffle. They are appended
+   after the generated-variant pass so they do not grow dusk/sibling coats. */
+const prismFamilyRow = (key, name, icon, rarity, stars, price, style, gene, traits, locked, lore, habitats) => ({
+  key, element: key, name, short: name, icon, tier: rarity, collectionTier: 'rainbow', rarity,
+  rarityLabel: rarity.replace(/(^|_)([a-z])/g, (_, gap, letter) => `${gap ? ' ' : ''}${letter.toUpperCase()}`),
+  stars, eggRarity: rarity, puffleElement: 'Prism', habitatLabel: 'Rainbow Conservatory',
+  habitats, likes: 'Star Pop', price, titan: `${name} Sovereign`, color: style.primary, style,
+  personality: ['🌈 Chromatic', '✨ Radiant', '🪞 Reflective', '💫 Curious'],
+  lore,
+  stats: { fluffiness: 92, cuddliness: 90, magic: 96, joy: 92, luck: 94 },
+  gene,
+  traits: traits.map((trait, index) => ({ name: trait[0], icon: trait[1], level: [1, 5, 12, 20][index], bond: [0, 10, 30, 60][index] })),
+  locked: locked.map((trait, index) => ({ name: trait[0], icon: trait[1], level: [30, 45][index], bond: [0, 90][index] })),
+});
+
+const PRISM_FAMILY_ROWS = [
+  prismFamilyRow('sp_prismpuffle', 'Prism Puffle', '🌈', 'legendary', 5, 480,
+    { primary: '#F0ABFC', secondary: '#A5F3FC', belly: '#FFF7FF', ear: '#E9D5FF', iris: '#67E8F9', eyeShadow: '#4C1D95', leaf: '#F0ABFC', leafGlow: '#FCE7F3', pads: '#DDD6FE', gold: '#FDE68A' },
+    { name: 'Spectrum Purr', icon: '🌈', desc: 'Games pay +5 coins and gifts arrive 15% sooner.', effect: { gameCoins: 5, giftSpeed: 1.15 } },
+    [['Prism Pounce', '🐾'], ['Color Catch', '🎨'], ['Aurora Heart', '💗'], ['Rainbow Trail', '🌈']],
+    [['Spectrum Split', '🔮'], ['Prism Crown', '👑']],
+    'A cloud-soft Puffle whose coat keeps every colour it has ever been petted in. It purrs in chords and leaves a faint rainbow where it sleeps.',
+    ['prismcaverns', 'celestial']),
+  prismFamilyRow('sp_prismmuffle', 'Prism Muffle', '🧣', 'legendary', 5, 480,
+    { primary: '#C4B5FD', secondary: '#FDE68A', belly: '#FBFAFF', ear: '#DDD6FE', iris: '#F0ABFC', eyeShadow: '#312E81', leaf: '#A78BFA', leafGlow: '#F5F3FF', pads: '#E9D5FF', gold: '#FDE68A' },
+    { name: 'Halo Chime', icon: '🔔', desc: 'Tasks pay +5 coins and XP gains +12%.', effect: { taskCoins: 5, xp: 1.12 } },
+    [['Iris Weave', '🧵'], ['Opal Guard', '🛡️'], ['Spectrum Song', '🎶'], ['Halo Hum', '🔔']],
+    [['Chime Crown', '👑'], ['Prism Veil', '🌌']],
+    'A Muffle that wears a clan scarf woven from light. Its chime changes colour with the weather, and other Muffles use it as a calendar.',
+    ['prismcaverns', 'aurora']),
+  prismFamilyRow('sp_prismruffle', 'Prism Ruffle', '👑', 'epic', 4, 420,
+    { primary: '#FDE68A', secondary: '#F9A8D4', belly: '#FFFDF5', ear: '#FDE68A', iris: '#C4B5FD', eyeShadow: '#78350F', leaf: '#F9A8D4', leafGlow: '#FFF1F2', pads: '#FBCFE8', gold: '#FDE68A' },
+    { name: 'Prism Court', icon: '👑', desc: 'Night games pay +6 coins and bond builds 10% faster.', effect: { nightCoins: 6, bondMod: 1.1 } },
+    [['Rainbow Rush', '🌈'], ['Opal Shield', '🛡️'], ['Crown of Colors', '👑'], ['Courtly Bow', '🎀']],
+    [['Stained-Glass Crown', '👑'], ['Prism Decree', '📜']],
+    'The Ruffle court’s living stained-glass window. It holds court at dawn, when the light makes its crown argue with itself.',
+    ['prismcaverns', 'celestial']),
+  prismFamilyRow('sp_prismfamie', 'Prism Famie', '🧠', 'secret', 7, 900,
+    { primary: '#7DD3FC', secondary: '#C4B5FD', belly: '#F8FBFF', ear: '#BAE6FD', iris: '#F0ABFC', eyeShadow: '#0C4A6E', leaf: '#A5F3FC', leafGlow: '#E0F2FE', pads: '#DDD6FE', gold: '#FEF3C7' },
+    { name: 'Omnicolor Archive', icon: '📚', desc: 'XP gains +16% and gifts arrive 20% sooner.', effect: { xp: 1.16, giftSpeed: 1.2 } },
+    [['Spectrum Study', '📖'], ['Prism Recall', '🧠'], ['Infinite Hue', '♾️'], ['Archive Beam', '📚']],
+    [['Living Index', '🗂️'], ['Infinite Prism', '💠']],
+    'A Famie that catalogues every colour in the Hollow and insists no two are the same. Its notes are readable only in direct rainbow light.',
+    ['prismcaverns', 'starlit']),
+  prismFamilyRow('sp_prismharvest', 'Prism Harvest', '🍇', 'rare', 3, 380,
+    { primary: '#86EFAC', secondary: '#FDE047', belly: '#F7FFF9', ear: '#BBF7D0', iris: '#F0ABFC', eyeShadow: '#14532D', leaf: '#4ADE80', leafGlow: '#DCFCE7', pads: '#FDE68A', gold: '#FDE047' },
+    { name: 'Chromatic Harvest', icon: '🍇', desc: 'Harvest chores pay +6 coins and hunger fades 12% slower.', effect: { taskCoins: 6, hungerMod: 0.88 } },
+    [['Rainbow Root', '🌱'], ['Opal Bloom', '🌸'], ['Spectrum Seed', '🌰'], ['Garden Prism', '🍇']],
+    [['Prism Harvest', '🌈'], ['Orchard Crown', '👑']],
+    'A garden spirit that grows one fruit in every colour of the rainbow. The fruit is real; the colours are still being argued about by the garden.',
+    ['prismcaverns', 'grove']),
+  prismFamilyRow('sp_prismdragon', 'Prism Dragon', '🐉', 'divine', 10, 1500,
+    { primary: '#FB7185', secondary: '#67E8F9', belly: '#FFF7F9', ear: '#FDA4AF', iris: '#FDE047', eyeShadow: '#4C0519', leaf: '#67E8F9', leafGlow: '#CFFAFE', pads: '#FECDD3', gold: '#FDE047' },
+    { name: 'Spectrum Breath', icon: '🐉', desc: 'Games pay +8 coins, XP gains +16% and night games pay +4.', effect: { gameCoins: 8, xp: 1.16, nightCoins: 4 } },
+    [['Rainbow Rend', '🐉'], ['Prism Hatch', '🥚'], ['Aurora Wing', '🪽'], ['Dragon Court', '👑']],
+    [['Spectrum Roar', '📣'], ['Prism Emperor', '👑']],
+    'The first dragon to hatch from a rainbow egg and the only one that remembers which colour came first. It refuses to answer.',
+    ['prismcaverns', 'emberpeak']),
+];
+SPRITE_PUFFLE_FAMILY.push(...PRISM_FAMILY_ROWS);
+PRISM_FAMILY_ROWS.forEach((row) => {
+  const canonical = PUFFLE_ELEMENT_CANONICAL[String(row.puffleElement || '').toLowerCase()];
+  if (!canonical) return;
+  SPRITE_FAMILY_ELEMENT_ALIASES[row.element] = canonical;
+  if (typeof ELEMENT_FRAME_ALIASES !== 'undefined') ELEMENT_FRAME_ALIASES[row.element] = canonical;
+});
+
 /* The family's signature headpieces. Pinning them keeps every breed readable
    even where the shared name rules would pick a neighbouring motif. */
 const SPRITE_PUFFLE_FAMILY_MOTIFS = {
@@ -7109,6 +7177,11 @@ const SPRITE_PUFFLE_FAMILY_MOTIFS = {
   sp_singularity_dusk: 'moon',
 
 };
+
+Object.assign(SPRITE_PUFFLE_FAMILY_MOTIFS, {
+  sp_prismpuffle: 'rainbow', sp_prismmuffle: 'halo', sp_prismruffle: 'crown',
+  sp_prismfamie: 'star', sp_prismharvest: 'leaf', sp_prismdragon: 'dragoncrest',
+});
 
 /* A generated dusk twin keeps the chart motif of the base it was derived from;
    the twin is the same family seen after dark, not a new shape. */
@@ -7514,6 +7587,12 @@ window.SPRITE_PUFFLE_FACES = {
   sp_storm: { ear: 'antenna', eye: 'sparkle' },
   sp_dream: { ear: 'floppy', eye: 'sleepy' },
   sp_rainbow: { ear: 'petal', eye: 'galaxy' },
+  sp_prismpuffle: { ear: 'petal', eye: 'galaxy' },
+  sp_prismmuffle: { ear: 'frill', eye: 'sparkle' },
+  sp_prismruffle: { ear: 'curl', eye: 'ring' },
+  sp_prismfamie: { ear: 'tuft', eye: 'star' },
+  sp_prismharvest: { ear: 'leaf', eye: 'dot' },
+  sp_prismdragon: { ear: 'horn', eye: 'flame' },
   sp_ancient: { ear: 'deer', eye: 'ring' },
   sp_minimiku: { ear: 'bunny', eye: 'star' },
   sp_squiplash: { ear: 'frill', eye: 'wink' },

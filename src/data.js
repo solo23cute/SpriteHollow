@@ -3452,6 +3452,11 @@ const EGG_TIERS = {
   angelegg: { id: 'angelegg', name: 'Halo Egg', price: 145, emoji: '😇', desc: 'Light leaks out of the seams. Hatches an angel species.', mutation: 0.46, gen: 2, pool: 'angel' },
   dragonegg: { id: 'dragonegg', name: 'Wyrm Egg', price: 165, emoji: '🐉', desc: 'Scales under the shell. Hatches a dragon species.', mutation: 0.48, gen: 2, pool: 'dragon' },
   grimwild: { id: 'grimwild', name: 'Grim Egg', price: 195, emoji: '💀', desc: 'A shell that does not rattle, it knocks. Always Legendary or Mythic.', mutation: 0.55, gen: 2, pool: 'mythic' },
+  /* Rainbow Conservatory shelves. Each one pins a representative Prism line,
+     so the six families are obtainable as real eggs instead of catalog rows. */
+  rainbowladder: { id: 'rainbowladder', name: 'Rainbow Ladder Egg', price: 360, emoji: '🌈', desc: 'All six Prism families share this shell. Every tier of the ladder is inside.', mutation: 0.55, gen: 3, pool: 'prism' },
+  elementladder: { id: 'elementladder', name: 'Element Ladder Egg', price: 300, emoji: '💠', desc: 'Hatches a Prism Puffle, Muffle or Ruffle — the elemental half of the Conservatory.', mutation: 0.5, gen: 2, pool: 'prismElement' },
+  dragonladder: { id: 'dragonladder', name: 'Dragon Ladder Egg', price: 420, emoji: '🐉', desc: 'Hatches a Prism Famie, Harvest or Dragon — the dragon half of the Conservatory.', mutation: 0.55, gen: 3, pool: 'prismDragon' },
 };
 const EGG_KEYS = Object.keys(EGG_TIERS);
 
@@ -3832,6 +3837,31 @@ function rollPufflenomEggElement() {
   return chance(0.65) ? pick(mythic) : pick(legendary);
 }
 
+/* The Rainbow Conservatory shelves read the live Prism rows. Element and
+   dragon are representative halves of the same six-family line. */
+const PRISM_CONSERVATORY_KEYS = ['sp_prismpuffle', 'sp_prismmuffle', 'sp_prismruffle', 'sp_prismfamie', 'sp_prismharvest', 'sp_prismdragon'];
+function prismEggPool() {
+  const pool = PRISM_CONSERVATORY_KEYS.filter((key) => ELEMENTS[key]);
+  return pool.length ? pool : MYTHIC_EGG_POOL;
+}
+function prismElementEggPool() {
+  const pool = ['sp_prismpuffle', 'sp_prismmuffle', 'sp_prismruffle'].filter((key) => ELEMENTS[key]);
+  return pool.length ? pool : prismEggPool();
+}
+function prismDragonEggPool() {
+  const pool = ['sp_prismfamie', 'sp_prismharvest', 'sp_prismdragon'].filter((key) => ELEMENTS[key]);
+  return pool.length ? pool : prismEggPool();
+}
+function rollPrismEggElement() {
+  return pick(prismEggPool());
+}
+function rollPrismElementEggElement() {
+  return pick(prismElementEggPool());
+}
+function rollPrismDragonEggElement() {
+  return pick(prismDragonEggPool());
+}
+
 /* The Monthly Challenge Egg rotates its theme on the first of each month.
    Every listed key is filtered against today's live roster, so a holiday that
    is not loaded yet cannot leave the pool empty. */
@@ -3866,7 +3896,7 @@ function rollMonthlyEggElement(date = new Date()) {
 }
 
 /* The pool values that name a shelf instead of an element. */
-const EGG_NAMED_POOLS = ['wild', 'mythic', 'puffle', 'pufflenom', 'monthly'];
+const EGG_NAMED_POOLS = ['wild', 'mythic', 'puffle', 'pufflenom', 'monthly', 'prism', 'prismElement', 'prismDragon'];
 
 /* Resolve a shell's `pool` once, in the file that owns the tables. `wild` and
    an element key have no table: wild is the open roll, and an element shell
@@ -3881,6 +3911,9 @@ function eggDrawFor(tierId, date = new Date()) {
   if (shelf === 'mythic') return { tier, shelf, table: MYTHIC_EGG_POOL, element: null };
   if (shelf === 'puffle') return { tier, shelf, table: puffleEggPool(), element: null };
   if (shelf === 'pufflenom') return { tier, shelf, table: pufflenomEggPool(), element: null };
+  if (shelf === 'prism') return { tier, shelf, table: prismEggPool(), element: null };
+  if (shelf === 'prismElement') return { tier, shelf, table: prismElementEggPool(), element: null };
+  if (shelf === 'prismDragon') return { tier, shelf, table: prismDragonEggPool(), element: null };
   if (shelf === 'monthly') return { tier, shelf, table: monthlyEggPool(date), element: null };
   if (ELEMENTS[shelf]) return { tier, shelf, table: null, element: shelf };
   return null;
@@ -3891,6 +3924,9 @@ function rollEggDraw(draw, date = new Date()) {
   if (draw.shelf === 'mythic') return { element: rollMythicEggElement(), rarityBoost: 0 };
   if (draw.shelf === 'puffle') return { element: rollPuffleEggElement(), rarityBoost: 0 };
   if (draw.shelf === 'pufflenom') return { element: rollPufflenomEggElement(), rarityBoost: 0 };
+  if (draw.shelf === 'prism') return { element: rollPrismEggElement(), rarityBoost: 0 };
+  if (draw.shelf === 'prismElement') return { element: rollPrismElementEggElement(), rarityBoost: 0 };
+  if (draw.shelf === 'prismDragon') return { element: rollPrismDragonEggElement(), rarityBoost: 0 };
   if (draw.shelf === 'monthly') {
     const element = rollMonthlyEggElement(date);
     const rank = RARITY_TIER_ORDER.indexOf(typeEggRarity(element));

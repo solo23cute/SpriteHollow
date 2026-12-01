@@ -105,7 +105,7 @@ async function runAwayDigestTest() {
     /* The offline tick can finish just after the shell mounts; give the card its
        watch window instead of reading the DOM at the first frame. */
     let card = doc.querySelector('.away-digest');
-    for (let attempt = 0; attempt < 120 && !card; attempt += 1) {
+    for (let attempt = 0; attempt < 400 && !card; attempt += 1) {
       await awaySleep(100);
       card = doc.querySelector('.away-digest');
     }

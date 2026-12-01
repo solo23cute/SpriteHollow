@@ -87,6 +87,8 @@ Written art direction lives in `assets/lumi/art/`, one brief per subject, beside
 
 ## 4.9.78 Care payouts and companion skills, gear rung upgrades and hatch pity
 
+- **Release build**: `versionName 4.9.78` / `versionCode 206`; the release APK is 101,131,057 bytes with SHA-256 `cd51c0667971f5fd06a4ec3b7fef1e6b97e4a38c4e5bc582e803fb660fefdc80`.
+
 ## 4.9.77 Steal a Sprite and loader-fixture puffles, plus a hosted web build
 
 - **Release build**: `versionName 4.9.77` / `versionCode 205`; the release APK is 102,104,026 bytes with SHA-256 `c1783614f12e7639ac621b234e792cdf47bcb4943a079ce92da4cd1081330854`.

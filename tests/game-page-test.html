@@ -25,6 +25,22 @@
         script: 'codex-family-search.test.js',
         run: 'runCodexFamilySearchTest',
       },
+      'codex-guides': {
+        label: 'Codex guides render regression',
+        viewport: { width: 390, height: 844 },
+        ready: 'typeof App !== "undefined" && typeof openWikiGuide === "function"',
+        seed: {
+          ...baseSeed,
+          sprites: [{
+            id: 'codex-guides', name: 'Pip', element: 'normal', stage: 'baby',
+            level: 3, hatch: 100, born: 1, atHome: false,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+          }],
+          activeId: 'codex-guides',
+        },
+        script: 'codex-guides.test.js',
+        run: 'runCodexGuidesTest',
+      },
       'legwear-tier-measurement': {
         label: 'legwear tier measurement QA',
         ready: 'typeof App !== \"undefined\" && typeof spriteSVG === \"function\" && typeof spriteDetailTierForWidth === \"function\"',
