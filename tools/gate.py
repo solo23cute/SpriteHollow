@@ -79,6 +79,17 @@ SUITE_TIMEOUTS = {"legwear_tier": 960}
 # has to print, so a deleted or renamed guard shows up in the release
 # summary instead of disappearing with it.
 REQUIRED_CHECKS = {
+    "asset_stamps": [
+        "the shipped page carries current stamps",
+        "a stale stamp fails the check",
+        "writing repairs the stamp to the shipped one",
+        "the boot tag is the bundle digest it ships",
+    ],
+    "bundle_report": [
+        "every recorded bundle size matches its file",
+        "an over-budget payload fails the guard",
+        "the report ranks the heaviest modules",
+    ],
     # The hub's hybrid table and the Nursery's HYBRID_NAMES are two hand-written
     # copies of the same recipes; this suite compares them live.
     "kingdom_hybrids": [

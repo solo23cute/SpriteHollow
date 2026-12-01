@@ -7,6 +7,15 @@ Bash is Git Bash on Windows. Work inside this folder; the game is a WebView app
 
 - `python tools/boot-bundle.py` after any `src/` change, then
   `python tools/boot-bundle.py --check` — it fails if the bundle is stale.
+- `python tools/stamp-assets.py --write` after editing any CSS/JS that
+  `index.html` links, then `--check`. Every `?v=` is a content digest the service
+  worker caches forever, so a stale stamp serves old bytes; a hand-written
+  release number keeps its number and gains the digest. Do not hand-bump them.
+- `python tools/bundle-report.py` prints what the boot weighs per bundle and per
+  module and fails over its gzipped budget. It is the cheap way to see what a
+  change added before the full gate.
+- `python tools/gate-trend.py before.json after.json` compares two
+  `gate.py --report` files: newly failing, missing, and materially slower suites.
 - `python tools/gate.py` must pass. `python tools/gate.py --only <suite>` runs one
   suite while iterating; `check_registry` proves every required check name is
   still printed by its suite, so a renamed check fails loudly.
