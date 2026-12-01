@@ -43,8 +43,19 @@ def required_checks():
 
 
 def printed_names(path):
+    """The names a suite prints, whether it quotes them with ' or ".
+
+    The old pattern stopped at the first apostrophe, so a check whose copy
+    contains one ("the hub's status words...") could not be registered: the
+    registry reported a check as missing while the suite printed it. Quoting is
+    the author's choice, so both forms count and an escaped quote is unescaped.
+    """
     text = path.read_text(encoding='utf-8', errors='replace')
-    return set(re.findall(r"(?:add|check)\(\s*'([^']+)'", text))
+    names = set()
+    for match in re.finditer(r"(?:add|check)\(\s*(?:\"([^\"]+)\"|'((?:[^'\\]|\\.)+)')", text):
+        raw = match.group(1) if match.group(1) is not None else match.group(2).replace("\\'", "'")
+        names.add(raw)
+    return names
 
 
 def page_scripts(runner_text):

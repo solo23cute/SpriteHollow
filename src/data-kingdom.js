@@ -800,6 +800,20 @@ function kingdomStarsArt(constellation) {
   </svg>`;
 }
 
+/* One hatch button for both cards. The hub used to offer an enabled primary
+ * "Hatch egg · 1,200" at 300 Stardust: the action refused with a generic
+ * toast and the card never said what was missing. Disable it and name the
+ * gap, so the price reads as a price and not as a broken button. */
+function kingdomHatchButton(family, price, label) {
+  const short = price ? Math.max(0, price - kingdomCoins()) : 0;
+  const attrs = !price
+    ? ' disabled title="This egg is not sold in the Nest yet"'
+    : short
+      ? ` disabled title="Need ${short.toLocaleString()} more Stardust" aria-label="${label} - need ${short.toLocaleString()} more Stardust"`
+      : '';
+  return `<button class="btn btn-sm btn-primary" type="button" data-kp-hatch="${family.id}"${attrs}>${label}</button>`;
+}
+
 function kingdomFamilyCard(family) {
   const best = kingdomFamilyBest(family);
   const eggs = kingdomFamilyEggs(family).length;
@@ -823,7 +837,7 @@ function kingdomFamilyCard(family) {
         <div>
           <div class="kp-kicker">${family.tierLabel} · ${kingdomEscape(family.theme)}</div>
           <h3>${family.icon} ${kingdomEscape(family.name)}</h3>
-          <p class="kp-base">Anchored to ${kingdomEscape(family.baseName)} · ${met ? `${hatched} hatched${eggs ? ` · ${eggs} egg${eggs === 1 ? '' : 's'}` : ''}` : 'not met yet'}</p>
+          <p class="kp-base">Anchored to ${kingdomEscape(family.baseName)} · ${met ? `${hatched} hatched${eggs ? ` · ${eggs} egg${eggs === 1 ? '' : 's'}` : ''}` : kingdomLabel('kp.status.notMet', 'not met yet')}</p>
         </div>
       </div>
       <span class="kp-tier" style="--kp-tier:${family.accent}">${family.egg.rarity}</span>
@@ -848,9 +862,7 @@ function kingdomFamilyCard(family) {
         ${lead
           ? `<button class="btn btn-sm btn-soft" type="button" data-kp-open="${lead.id}" title="Open ${leadName}" aria-label="Open ${leadName}">👀 Open</button>`
           : `<button class="btn btn-sm btn-soft" type="button" data-kp-nest="${family.id}" aria-label="Open the Nest to hatch one">🥚 Nest</button>`}
-        <button class="btn btn-sm btn-primary" type="button" data-kp-hatch="${family.id}"${price ? '' : ' disabled'}>
-          🥚 ${met ? 'Hatch another' : 'Hatch egg'}${price ? ` · ${price.toLocaleString()}` : ''}
-        </button>
+        ${kingdomHatchButton(family, price, `🥚 ${met ? 'Hatch another' : 'Hatch egg'}${price ? ` · ${price.toLocaleString()}` : ''}`)}
       </span>
     </div>
   </article>`;
@@ -873,8 +885,8 @@ function kingdomEggCard(family) {
         <div><dt>Source</dt><dd>${kingdomEscape(egg.source)}</dd></div>
       </dl>
       <div class="between kp-egg-actions">
-        <span class="kp-chip">${met ? '✅ Family met' : '🌱 Waiting for its Keeper'} · ${kingdomCoins() >= price && price ? 'affordable' : `${price ? price.toLocaleString() : '—'} Stardust`}</span>
-        <button class="btn btn-sm btn-primary" type="button" data-kp-hatch="${family.id}"${price ? '' : ' disabled'}>Hatch in the Nest</button>
+        <span class="kp-chip">${met ? '✅ Family met' : '🌱 Waiting for its Keeper'} · ${!price ? 'not sold in the Nest yet' : kingdomCoins() >= price ? 'affordable' : `need ${(price - kingdomCoins()).toLocaleString()} more Stardust`}</span>
+        ${kingdomHatchButton(family, price, 'Hatch in the Nest')}
       </div>
     </div>
   </article>`;
@@ -885,7 +897,7 @@ function kingdomBloodlineCard(line) {
   const best = family ? kingdomFamilyBest(family) : 0;
   const found = kingdomBloodlineFound(line.key);
   return `<article class="kp-bloodline${found ? ' is-found' : ''}" style="--kp-accent:${line.accent}">
-    <div class="between"><h3>${line.icon} ${kingdomEscape(line.name)}</h3><span class="kp-tier" style="--kp-tier:${line.accent}">${found ? 'Found' : 'Dormant'}</span></div>
+    <div class="between"><h3>${line.icon} ${kingdomEscape(line.name)}</h3><span class="kp-tier" style="--kp-tier:${line.accent}">${found ? kingdomLabel('kp.status.found', 'Found') : kingdomLabel('kp.status.dormant', 'Dormant')}</span></div>
     <p class="kp-lore">${kingdomEscape(line.lore)}</p>
     <div class="kp-family-meter"><div class="between"><span class="kp-label">${family ? kingdomEscape(family.name) : 'Family'} bond</span><b>${best} / ${line.level}</b></div>${kingdomBar(best, line.level)}</div>
     <div class="kp-fact"><span>Power</span><b>${kingdomEscape(line.effect)}</b></div>
@@ -899,7 +911,7 @@ function kingdomConstellationCard(constellation) {
   const best = family ? kingdomFamilyBest(family) : 0;
   return `<article class="kp-constellation${open ? ' is-open' : ''}" style="--kp-accent:${constellation.accent}">
     <div class="kp-constellation-art">${kingdomStarsArt(constellation)}</div>
-    <div class="between"><h3>${constellation.icon} ${kingdomEscape(constellation.name)}</h3><span class="kp-tier" style="--kp-tier:${constellation.accent}">${open ? 'Charted' : 'Uncharted'}</span></div>
+    <div class="between"><h3>${constellation.icon} ${kingdomEscape(constellation.name)}</h3><span class="kp-tier" style="--kp-tier:${constellation.accent}">${open ? kingdomLabel('kp.status.charted', 'Charted') : kingdomLabel('kp.status.uncharted', 'Uncharted')}</span></div>
     <p class="kp-base">${kingdomEscape(constellation.theme)}${family ? ` · ${kingdomEscape(family.name)}` : ''}</p>
     <p class="kp-lore">${kingdomEscape(constellation.lore)}</p>
     <div class="kp-family-meter"><div class="between"><span class="kp-label">Family level</span><b>${best} / ${constellation.level}</b></div>${kingdomBar(best, constellation.level)}</div>
@@ -913,7 +925,7 @@ function kingdomRegionHTML() {
     return `<div class="kp-row${open ? ' is-open' : ''}" style="--kp-accent:${region.accent}">
       <span class="kp-row-icon">${open ? region.icon : '🔒'}</span>
       <span class="kp-row-copy"><b>${kingdomEscape(region.name)}</b><small>${kingdomEscape(region.blurb)}</small></span>
-      <span class="kp-chip">${open ? 'Open' : kingdomEscape(region.unlock)}</span>
+      <span class="kp-chip">${open ? kingdomLabel('kp.status.open', 'Open') : kingdomEscape(region.unlock)}</span>
     </div>`;
   }).join('');
 }
@@ -933,7 +945,7 @@ function kingdomStructuresHTML() {
 function kingdomHybridCard(hybrid) {
   const { need, rows, ready } = kingdomHybridStatus(hybrid);
   return `<article class="kp-hybrid${ready ? ' is-ready' : ''}" style="--kp-accent:${hybrid.colors[0]};--kp-accent2:${hybrid.colors[1]}" data-kp-hybrid="${hybrid.id}">
-    <div class="between"><h3>${hybrid.icon} ${kingdomEscape(hybrid.name)}</h3><span class="kp-tier" style="--kp-tier:${hybrid.colors[0]}">${ready ? 'Ready' : 'Breeding'}</span></div>
+    <div class="between"><h3>${hybrid.icon} ${kingdomEscape(hybrid.name)}</h3><span class="kp-tier" style="--kp-tier:${hybrid.colors[0]}">${ready ? kingdomLabel('kp.status.ready', 'Ready') : kingdomLabel('kp.status.breeding', 'Breeding')}</span></div>
     <p>${kingdomEscape(hybrid.blurb)}</p>
     <div class="kp-hybrid-parents">${rows.map((row) => {
       const met = !!row.family && row.best >= need;
@@ -948,6 +960,15 @@ function kingdomHybridCard(hybrid) {
       ${ready ? '<button class="btn btn-sm btn-primary" type="button" data-kp-breed>🧬 Breed in the Nursery</button>' : ''}
     </div>
   </article>`;
+}
+
+/* A second hand-written group list hid any group added to the table and drew
+ * an empty "0/0 complete" block for any it named that had no quests. */
+function kingdomQuestGroups() {
+  return SPRITE_KINGDOM_QUESTS.reduce((groups, quest) => {
+    if (!quest.group || groups.includes(quest.group)) return groups;
+    return groups.concat(quest.group);
+  }, []);
 }
 
 function kingdomQuestHTML(group) {
@@ -969,7 +990,7 @@ function kingdomChapterHTML() {
     const open = kingdomChapterOpen(chapter);
     return `<li class="${open ? 'is-open' : ''}">
       <span class="kp-chapter-dot">${open ? chapter.icon : chapter.n}</span>
-      <span class="kp-chapter-copy"><b>Chapter ${chapter.n} · ${kingdomEscape(chapter.title)}</b><small>${kingdomEscape(chapter.blurb)}</small><em>${open ? 'Unlocked' : kingdomEscape(chapter.requirement)} · ${kingdomEscape(chapter.unlock)}</em></span>
+      <span class="kp-chapter-copy"><b>Chapter ${chapter.n} · ${kingdomEscape(chapter.title)}</b><small>${kingdomEscape(chapter.blurb)}</small><em>${open ? kingdomLabel('kp.status.unlocked', 'Unlocked') : kingdomEscape(chapter.requirement)} · ${kingdomEscape(chapter.unlock)}</em></span>
     </li>`;
   }).join('')}</ol>`;
 }
@@ -979,7 +1000,7 @@ function kingdomEventsHTML() {
   return SPRITE_KINGDOM_EVENTS.map((event) => {
     const live = event.months.includes(month);
     return `<div class="kp-event${live ? ' is-live' : ''}" style="--kp-accent:${event.accent}">
-      <div class="between"><b>${event.icon} ${kingdomEscape(event.name)}</b><span class="kp-chip">${live ? 'Live now' : 'Out of season'}</span></div>
+      <div class="between"><b>${event.icon} ${kingdomEscape(event.name)}</b><span class="kp-chip">${live ? kingdomLabel('kp.status.live', 'Live now') : kingdomLabel('kp.status.offSeason', 'Out of season')}</span></div>
       <p>${kingdomEscape(event.blurb)}</p>
       <span class="kp-chip">${event.icon} ${kingdomEscape(event.exclusive)}</span>
     </div>`;
@@ -1031,16 +1052,27 @@ function kingdomHeroHTML() {
       <span class="kp-rank">${rank.icon} ${kingdomEscape(rank.name)}</span>
     </div>
     <div class="kp-hero-meter"><div class="between"><span>${kingdomEscape(rank.blurb)}</span><b>${score}%</b></div>${kingdomBar(score, 100)}</div>
+    /* Denominators read the tables: a family, chart, chapter or structure
+       added to the data used to leave the hero quietly wrong. */
     <div class="kp-hero-stats">
-      <span><b>${kingdomFamiliesMet()}/7</b><small>families met</small></span>
-      <span><b>${kingdomChartedCount()}/7</b><small>constellations</small></span>
-      <span><b>${kingdomBloodlineCount()}/5</b><small>bloodlines</small></span>
-      <span><b>${kingdomChapterCount()}/10</b><small>chapters</small></span>
-      <span><b>${kingdomStructureCount()}/9</b><small>structures</small></span>
+      <span><b>${kingdomFamiliesMet()}/${SPRITE_KINGDOM_FAMILIES.length}</b><small>families met</small></span>
+      <span><b>${kingdomChartedCount()}/${SPRITE_KINGDOM_CONSTELLATIONS.length}</b><small>constellations</small></span>
+      <span><b>${kingdomBloodlineCount()}/${SPRITE_KINGDOM_BLOODLINES.length}</b><small>bloodlines</small></span>
+      <span><b>${kingdomChapterCount()}/${SPRITE_KINGDOM_CHAPTERS.length}</b><small>chapters</small></span>
+      <span><b>${kingdomStructureCount()}/${SPRITE_KINGDOM_STRUCTURES.length}</b><small>structures</small></span>
     </div>
     ${kingdomNextHTML()}
     <div class="kp-wallet">${kingdomWallet().map((row) => `<span title="${kingdomEscape(row.note)}"><i>${row.icon}</i><b>${Math.max(0, row.value).toLocaleString()}</b><small>${kingdomEscape(row.label)}</small></span>`).join('')}</div>
   </section>`;
+}
+
+/* The hub's rails follow the app's language setting (en/es/fr), like the bottom
+ * nav and the tour. A route loaded outside the app has no translator, so the
+ * authored English label is the fallback rather than a raw key. */
+function kingdomLabel(key, fallback) {
+  if (typeof t !== 'function') return fallback;
+  const text = t(key);
+  return text === key ? fallback : text;
 }
 
 function kingdomTabsHTML(active) {
@@ -1050,14 +1082,14 @@ function kingdomTabsHTML(active) {
   ];
   return `<nav class="kp-tabs" role="tablist" aria-label="Sprite Puffle Kingdom sections">${tabs.map(([key, icon, label]) => {
     const on = key === active;
-    return `<button type="button" role="tab" id="kp-tab-${key}" aria-controls="kp-panel" aria-selected="${on}" tabindex="${on ? 0 : -1}" class="${on ? 'on' : ''}" data-kp-tab="${key}"><span>${icon}</span>${label}</button>`;
+    return `<button type="button" role="tab" id="kp-tab-${key}" aria-controls="kp-panel" aria-selected="${on}" tabindex="${on ? 0 : -1}" class="${on ? 'on' : ''}" data-kp-tab="${key}"><span>${icon}</span>${kingdomLabel(`kp.tab.${key}`, label)}</button>`;
   }).join('')}</nav>`;
 }
 
 function kingdomStoryTabsHTML(active) {
   return `<nav class="kp-subtabs" role="tablist" aria-label="Story sections">${SPRITE_KINGDOM_STORY_TABS.map(({ key, icon, label }) => {
     const on = key === active;
-    return `<button type="button" role="tab" id="kp-story-tab-${key}" aria-controls="kp-story-panel" aria-selected="${on}" tabindex="${on ? 0 : -1}" class="${on ? 'on' : ''}" data-kp-story="${key}"><span>${icon}</span>${label}</button>`;
+    return `<button type="button" role="tab" id="kp-story-tab-${key}" aria-controls="kp-story-panel" aria-selected="${on}" tabindex="${on ? 0 : -1}" class="${on ? 'on' : ''}" data-kp-story="${key}"><span>${icon}</span>${kingdomLabel(`kp.story.${key}`, label)}</button>`;
   }).join('')}</nav>`;
 }
 
@@ -1065,7 +1097,7 @@ function kingdomStoryBodyHTML(sub) {
   if (sub === 'quests') {
     const done = SPRITE_KINGDOM_QUESTS.filter((quest) => kingdomQuestProgress(quest).done).length;
     return `<div class="kp-section-head"><h3>Quests</h3><p>Main quests advance the chapters. Daily, weekly, family, constellation and royal quests keep the kingdom moving — ${done} of ${SPRITE_KINGDOM_QUESTS.length} complete.</p></div>
-      <div class="kp-quests">${['Main', 'Daily', 'Weekly', 'Family', 'Constellation', 'Royal'].map(kingdomQuestHTML).join('')}</div>`;
+      <div class="kp-quests">${kingdomQuestGroups().map(kingdomQuestHTML).join('')}</div>`;
   }
   if (sub === 'courts') {
     return `<div class="kp-section-head"><h3>Seasonal courts</h3><p>Each season brings an exclusive Puffle line to the Kingdom. One court is live at a time.</p></div>
@@ -1148,6 +1180,14 @@ function kingdomHatchFamily(id, onDone) {
     if (typeof toast === 'function') toast('That egg is not in the Nest yet.', '🥚');
     return;
   }
+  /* The action's own refusal says "Not enough coins"; the hub can say how
+   * many, before it spends a confirmation dialog asking for something
+   * impossible. */
+  const short = price - kingdomCoins();
+  if (short > 0) {
+    if (typeof toast === 'function') toast(`Need ${short.toLocaleString()} more Stardust for that egg.`, '✨');
+    return;
+  }
   const buy = () => {
     const result = Actions.buyTypeEgg(family.base);
     if (!result || !result.ok) return;
@@ -1166,11 +1206,19 @@ function kingdomHatchFamily(id, onDone) {
   buy();
 }
 
-function openSpriteKingdom(tab = 'families', story = 'chapters') {
+/* Session memory for the hub. Both entry points (the Home card and the
+ * Collection) open it with no arguments, so without this every visit
+ * restarts on Families even if the player was reading Sky Charts. It is
+ * deliberately session-scoped: the save schema is untouched. */
+let kingdomLastView = { tab: 'families', story: 'chapters' };
+
+function openSpriteKingdom(tab = null, story = null) {
   if (typeof openSheet !== 'function') return null;
-  let active = ['families', 'eggs', 'bloodlines', 'constellations', 'kingdom', 'story'].includes(tab) ? tab : 'families';
+  const tabKeys = ['families', 'eggs', 'bloodlines', 'constellations', 'kingdom', 'story'];
+  let active = tabKeys.includes(tab) ? tab : kingdomLastView.tab;
   /* The Story rail keeps its last section while the sheet is open. */
-  let storySub = SPRITE_KINGDOM_STORY_TABS.some((row) => row.key === story) ? story : 'chapters';
+  let storySub = SPRITE_KINGDOM_STORY_TABS.some((row) => row.key === story) ? story : kingdomLastView.story;
+  kingdomLastView = { tab: active, story: storySub };
   const { overlay, close } = openSheet({
     /* Singleton hub: a second tap replaces the sheet instead of stacking one. */
     key: 'kingdom',
@@ -1204,6 +1252,7 @@ function openSpriteKingdom(tab = 'families', story = 'chapters') {
       const select = (tab, sub) => {
         if (tab) active = tab;
         if (sub) storySub = sub;
+        kingdomLastView = { tab: active, story: storySub };
         paint();
         reveal();
       };
@@ -1304,6 +1353,8 @@ if (typeof window !== 'undefined') {
     goals: SPRITE_KINGDOM_GOALS,
     /* Read helpers the hub already uses, exposed so a caller (and the suite)
        reads progress through the same functions the cards render from. */
+    lastView: () => Object.assign({}, kingdomLastView),
+    questGroups: kingdomQuestGroups,
     structureTier: kingdomStructureTier,
     structureGate: kingdomStructureGate,
     hybridStatus: kingdomHybridStatus,

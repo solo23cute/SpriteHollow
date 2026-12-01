@@ -110,6 +110,12 @@ REQUIRED_CHECKS = {
         "each Story section paints only its own panel",
         "the Story rail walks with the arrow keys",
         "exactly one seasonal court is live, whatever the month",
+        "the hub rails follow the app language",
+        "the hub's status words follow the app language",
+        "the hub reopens on the tab it was left on",
+        "every quest group is drawn once with every quest",
+        "the hero counts its tables, not fixed numbers",
+        "an egg you cannot afford is disabled and names the shortfall",
     ],
     "native_breed_index": [
         "the wiki breed index renders the shared native row list",

@@ -228,6 +228,77 @@ async function runSpriteKingdomTest() {
       live.length === 1 && document.querySelectorAll('.kp-event').length === hub.events.length,
       `${live.length} live of ${document.querySelectorAll('.kp-event').length}`);
 
+    /* The hub is a room, not a page: both entry points open it with no
+       arguments, so closing it and coming back should land on the same tab. */
+    document.querySelector('[data-kp-tab="constellations"]').click();
+    await waitFor(() => document.querySelector('[data-kp-panel] .kp-constellation'));
+    if (typeof closeAllOverlays === 'function') closeAllOverlays();
+    await waitFor(() => !document.querySelector('[data-kp-panel]'));
+    openSpriteKingdom();
+    const remembered = await waitFor(() => document.querySelector('[data-kp-tab="constellations"][aria-selected="true"]'));
+    add('the hub reopens on the tab it was left on',
+      !!remembered, remembered ? 'constellations' : 'opened on another tab');
+
+    openSpriteKingdom('story', 'quests');
+    await waitFor(() => document.querySelector('.kp-quest'));
+    const drawn = document.querySelectorAll('.kp-quest').length;
+    const emptyGroups = [...document.querySelectorAll('.kp-quest-group')]
+      .filter((group) => group.querySelectorAll('.kp-quest').length === 0).length;
+    add('every quest group is drawn once with every quest',
+      drawn === hub.quests.length && emptyGroups === 0,
+      `${drawn}/${hub.quests.length} quests · ${emptyGroups} empty groups`);
+
+    const heroCounts = [...document.querySelectorAll('.kp-hero-stats b')].map((node) => node.textContent.trim());
+    const heroTotals = [hub.families, hub.constellations, hub.bloodlines, hub.chapters, hub.structures]
+      .map((table) => '/' + table.length);
+    add('the hero counts its tables, not fixed numbers',
+      heroCounts.length === heroTotals.length
+      && heroCounts.every((value, index) => value.endsWith(heroTotals[index])),
+      heroCounts.join(' '));
+
+    /* A price the player cannot pay used to stay an enabled primary button that
+       the action then refused with a generic toast. */
+    const wallet = state.coins;
+    try {
+      state.coins = 0;
+      openSpriteKingdom('families');
+      const hatchButton = await waitFor(() => document.querySelector('[data-kp-family] [data-kp-hatch]'));
+      add('an egg you cannot afford is disabled and names the shortfall',
+        !!hatchButton && hatchButton.disabled && /more Stardust/.test(hatchButton.getAttribute('title') || ''),
+        hatchButton ? hatchButton.getAttribute('title') : 'no hatch button');
+    } finally {
+      state.coins = wallet;
+    }
+
+    // The hub's rails are copy like the bottom nav's, so they follow the same
+    // language setting instead of shipping English into every locale.
+    const language = state.theme && state.theme.language;
+    try {
+      state.theme.language = 'es';
+      openSpriteKingdom('story', 'chapters');
+      const spanishTab = await waitFor(() => {
+        const node = document.querySelector('[data-kp-tab="story"]');
+        return node && node.textContent.includes('Historia') ? node : null;
+      });
+      const spanishRail = document.querySelector('[data-kp-story="chapters"]');
+      add('the hub rails follow the app language',
+        !!spanishTab && !spanishTab.textContent.includes('Story')
+        && !!spanishRail && spanishRail.textContent.includes('Capítulos'),
+        `${spanishTab ? spanishTab.textContent.trim() : 'no tab'} / ${spanishRail ? spanishRail.textContent.trim() : 'no rail'}`);
+
+      /* Status words are copy too: a Spanish hub that says "Dormant" is only
+         half translated. */
+      openSpriteKingdom('bloodlines');
+      const spanishStatus = await waitFor(() => {
+        const labels = [...document.querySelectorAll('.kp-bloodline .kp-tier')].map((node) => node.textContent.trim());
+        return labels.length && labels.every((label) => label === 'Encontrada' || label === 'Latente') ? labels : null;
+      });
+      add("the hub's status words follow the app language",
+        !!spanishStatus, spanishStatus ? [...new Set(spanishStatus)].join(' / ') : 'english status left');
+    } finally {
+      state.theme.language = language;
+    }
+
     if (typeof closeAllOverlays === 'function') closeAllOverlays();
   } catch (err) {
     add('Sprite Kingdom test crashed', false, err && err.stack ? err.stack : err);
