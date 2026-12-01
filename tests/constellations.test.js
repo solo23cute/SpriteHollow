@@ -6,7 +6,19 @@ async function runConstellationsTest() {
   const checks = [];
   const add = (name, ok, detail = '') => checks.push({ name, ok: !!ok, detail: String(detail || '') });
   const loadFixture = async (name) => {
-    const response = await fetch(`/tests/fixtures/constellations/${name}`, { cache: 'no-store' });
+    /* The fixtures come from the suite's own local server under gate load, where
+       a connection can drop without the fixture being wrong. One retry keeps a
+       transport hiccup from failing a suite that never ran its checks; an HTTP
+       error still fails immediately. */
+    const url = `/tests/fixtures/constellations/${name}`;
+    let response = null;
+    for (let attempt = 0; attempt < 2 && !response; attempt += 1) {
+      try {
+        response = await fetch(url, { cache: 'no-store' });
+      } catch (err) {
+        if (attempt === 1) throw err;
+      }
+    }
     if (!response.ok) throw new Error(`could not load ${name}: HTTP ${response.status}`);
     return response.json();
   };

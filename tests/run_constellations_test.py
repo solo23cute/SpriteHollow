@@ -47,13 +47,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Server(socketserver.ThreadingTCPServer):
+    """One thread per request.
+
+    The page fetches its fixture saves over this socket while the browser may also
+    be opening the report POST; a single-threaded server stalls the second
+    connection, and the suite dies with "Failed to fetch" before it asserts
+    anything (seen once in a full parallel gate run).
+    """
+
+    daemon_threads = True
+    allow_reuse_address = True
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8134)
     parser.add_argument('--timeout', type=float, default=120)
     args = parser.parse_args()
 
-    with socketserver.TCPServer(('127.0.0.1', args.port), Handler) as httpd:
+    with Server(('127.0.0.1', args.port), Handler) as httpd:
         def serve():
             try:
                 httpd.serve_forever()
