@@ -1111,6 +1111,43 @@ html[data-frame-motion="still"] .dock-group::after { animation: none; opacity: c
 }
 .care-btn.care-auto .cb-ico { color: #241a3e; background: linear-gradient(160deg, #ffe6a3, #ffc857); }
 .care-btn.care-more { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* The care and play dock and the All-care page wear the Spirit hub's mint
+   (#74ffc8 on its #081816 night panel), so the two halves of caring for a
+   Puffle read as the same room instead of two different palettes. */
+.hollow-quick-care, .care-dock {
+  --care-mint: #74ffc8;
+  --care-mint-soft: #a1ffe6;
+  --care-mint-blue: #6ecdfe;
+  --care-night: #081816;
+  --care-ink: #edfff9;
+  --care-muted: #8fb8aa;
+  --care-line: rgba(161, 255, 230, .22);
+}
+.hollow-quick-care .care-btn,
+.care-dock .care-btn {
+  background: linear-gradient(180deg, rgba(18, 48, 42, .94), rgba(8, 24, 22, .96));
+  border-color: var(--care-line);
+  color: var(--care-ink);
+}
+.hollow-quick-care .care-btn .cb-ico { color: var(--care-mint); background: linear-gradient(160deg, rgba(116, 255, 200, .3), rgba(110, 205, 254, .2)); border-color: rgba(161, 255, 230, .34); }
+.hollow-quick-care .care-btn.care-more .cb-ico { background: linear-gradient(160deg, rgba(110, 205, 254, .28), rgba(116, 255, 200, .22)); }
+.hollow-quick-care .care-btn:focus-visible,
+.care-dock .care-btn:focus-visible { outline: 2px solid color-mix(in srgb, var(--care-mint) 65%, transparent); outline-offset: 2px; }
+/* The Hollow dock gains a mint rail so it reads as part of the Hollow rather
+   than two buttons floating over the scene. */
+.hollow-quick-care::before {
+  content: "";
+  position: absolute; inset: -5px -5px -6px; z-index: -1; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(11, 35, 30, .72), rgba(6, 18, 16, .82));
+  border: 1px solid var(--care-line);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .36), inset 0 1px 0 rgba(161, 255, 230, .12);
+}
+
+/* The All-care sheet: same mint room, so the page matches its dock. */
+.sheet.is-care-page { background: linear-gradient(180deg, #0d2620, #061512); }
+.sheet.is-care-page .sub { color: var(--care-muted, #8fb8aa); }
+.sheet.is-care-page .care-dock { background: linear-gradient(180deg, rgba(15, 42, 36, .94), rgba(7, 22, 20, .96)); }
 /* The Hollow's quick row: Play and the door to the Care sheet's full dock,
    which now owns auto care too. */
 .hollow-quick-care { position: relative; z-index: 3; flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0 12px; }
@@ -5353,7 +5390,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     max-width: none;
     display: grid;
     grid-template-columns: minmax(0, 1.7fr) minmax(340px, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
+    /* The dock is the last rung of the right column: the summary fills row 2 and
+       the care and play row sits under it, level with the stage's bottom edge. */
+    grid-template-rows: auto minmax(0, 1fr) auto;
     align-content: start;
     gap: 12px 18px;
   }
@@ -5362,7 +5401,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   #screen.is-hollow .stage { min-height: 320px; }
   #screen.is-hollow .hollow-summary {
     grid-column: 2;
-    grid-row: 3;
+    grid-row: 2;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -5375,8 +5414,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   }
   .hollow-quick-care {
     grid-column: 2;
-    grid-row: 2;
-    align-self: start;
+    grid-row: 3;
+    align-self: end;
     margin: 0;
   }
 }

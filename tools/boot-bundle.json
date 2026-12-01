@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-01T17:17:58.783116+00:00",
+  "generated_at": "2026-12-01T22:15:37.575621+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1287,9 +1287,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6028099,
-      "sha256": "ce12116ba59b20a67ad3c391987e53b66d6117448f498a91e4ad8b5f365e2d43",
-      "version": "ce12116ba5"
+      "bytes": 6028162,
+      "sha256": "73649e9f1992bddc90d424b479ab91e3af5b48cc1444acc0da4ba493493aa416",
+      "version": "73649e9f19"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1548,7 +1548,7 @@
     "src/screens/bonds.js?v=75": "6d5f336d2742d9f00d2e6567b8a6e4d685fc42e552e2cd3737beaf31a60c399f",
     "src/screens/care.js?v=1": "74d0e34190c1d3a9d29aa9f14ffb2f1a244548b07f0a43d1237ae81ab92bfe76",
     "src/screens/hatch-codex.js?v=1": "27bde81f68c26a604b59cf5baef72491af22a2d99d5dc2b0f7b019f19945deb2",
-    "src/screens/hollow.js?v=4.9.60": "64bd85a5588c7d2a1f8ec2a2d4c0dfe8a0d747621a5b1de38cb0b40dccb8290f",
+    "src/screens/hollow.js?v=4.9.60": "f2d92576aa1e6707a2e89f7e53f13879f9aaf33e2ee7472a98691dcc00afa634",
     "src/screens/sickbay.js?v=1": "4a77fc1bab57fa6104ca5664852b4e4267bda7cdc00c69ff012c2da34c36590f",
     "src/data-ability-paths.js?v=2": "aa5c3d95d3d75422ae6545986731c99d6b03aa8c8fffbea8d2e52c34c53c80b1",
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",

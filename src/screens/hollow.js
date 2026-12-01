@@ -1293,6 +1293,9 @@ function openCarePage() {
       : 'Food, rest, joy and clean, plus every care, grooming and play action on one page.',
     body: careDockMarkup({ page: true }),
     onMount: (overlay) => {
+      /* The care page wears the Spirit hub's mint, same as the Hollow's
+         care and play dock. */
+      overlay.querySelector('.sheet')?.classList.add('is-care-page');
       bindCareDock(overlay);
       /* The page is a menu: picking an action hands off to its own sheet, so
          close this one first instead of stacking two overlays. */
