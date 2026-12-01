@@ -44,6 +44,7 @@ val webAssetRootFiles = listOf(
     "styles-arcade.css",
     "styles-hollow-home.css",
     "styles-spirit-ui.css",
+    "styles-kingdom.css",
     "manifest.webmanifest",
     "icon.png",
     "favicon.ico"

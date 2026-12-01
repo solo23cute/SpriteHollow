@@ -856,7 +856,7 @@ FAIL no OVERALL verdict: the run ended before its summary
 # --changed: a path whose change can move any suite. The shell every page boots,
 # the harness, the clock and the gate itself.
 SHARED_PATHS = (
-    "index.html", "styles.css", "styles-arcade.css", "styles-hollow-home.css", "styles-spirit-ui.css",
+    "index.html", "styles.css", "styles-arcade.css", "styles-hollow-home.css", "styles-spirit-ui.css", "styles-kingdom.css",
     "manifest.webmanifest", "src/boot/", "assets/title-screen/",
     "tools/boot-bundle", "tools/gate.py", "tools/js-parse.py",
     "tests/run_page_test.py", "tests/game-harness.js", "tests/test-clock.js",

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-01T06:35:15.551757+00:00",
+  "generated_at": "2026-12-01T16:38:26.388385+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -27,6 +27,9 @@
     "duel": [
       "src/data-duel-decks.js?v=1",
       "src/screens/duel.js?v=1"
+    ],
+    "kingdom": [
+      "src/data-kingdom.js?v=1"
     ]
   },
   "scripts": [
@@ -1275,14 +1278,18 @@
     {
       "src": "src/wiki-rainbow.js?v=1",
       "tag": "<script src=\"src/wiki-rainbow.js?v=1\"></script>"
+    },
+    {
+      "src": "src/data-kingdom.js?v=1",
+      "tag": "<script src=\"src/data-kingdom.js?v=1\"></script>"
     }
   ],
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6018896,
-      "sha256": "be8e4458155462f7f2c9c1b5224ae84d8cb2853ad573983a4df27a4db0ec9869",
-      "version": "be8e445815"
+      "bytes": 6019247,
+      "sha256": "6e95941450781f3977d6038501135a75ac9357f0e3c53f71188ac732402be890",
+      "version": "6e95941450"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1301,6 +1308,12 @@
       "bytes": 8065,
       "sha256": "4c34eb1cae6c6ccafdbe7f79ab96f49518facde41793c19256cb077e73f612c2",
       "version": "4c34eb1cae"
+    },
+    "kingdom": {
+      "path": "src/boot/route-kingdom.min.js",
+      "bytes": 57074,
+      "sha256": "c6e4a9e38dea2d3b800b546e857c09b53894e46ac5cb06efea097a7d49a546c2",
+      "version": "c6e4a9e38d"
     }
   },
   "sources": {
@@ -1309,7 +1322,7 @@
     "src/diagnostics.js?v=1": "6ac1bd4764eab25337ffc41f68365aee302eac858511df0737b5bb01d538c6ee",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "7b462c452671a1bb5c6121a9d2d8e36c14b279e0a1f46e20588d2d496ff436ed",
-    "src/data.js?v=4.9.94": "24ec4b69109a7bf1970b7e47335a4b617b86500c11767e1a246b997644f214d0",
+    "src/data.js?v=4.9.94": "d31937bfa733caa6b227b8764141ae16925ffe8ef1c6275fbbe5e4d36a06b29b",
     "src/data-progression.js?v=1": "ef20c2f45a328a598be69618add4643c8755a18cb8064c2985175c9a39bce8b9",
     "src/data-long-game.js?v=1": "ee0f12a8c0970c41260dd27e7f9899944bbc1f9225b66647e70a0cd2877d3863",
     "src/data-care-system.js?v=1": "4db6d2ae7901e92bbb260875531876db3a65f4f2c45813011a513bf96dc41277",
@@ -1615,6 +1628,7 @@
     "src/data-harvest.js?v=1": "cd2dc70633cfad294388127fd048f608a2707cd40f2de718974edd8824133b5a",
     "src/wiki-harvest.js?v=1": "50224a5a0d8636d361dc8ba21a2fcb8e03628e104a711b1104cb26b42cb0a98a",
     "src/data-rainbow.js?v=1": "599bb3e886130d33d52ab1ad3a28ce1ae77385b88f5e40eb8d07ba9c91adf34d",
-    "src/wiki-rainbow.js?v=1": "a01077e3974de455abc84c50d372b0b88d5b6f6c7cc61c11f4ab546d2f8a5c3a"
+    "src/wiki-rainbow.js?v=1": "a01077e3974de455abc84c50d372b0b88d5b6f6c7cc61c11f4ab546d2f8a5c3a",
+    "src/data-kingdom.js?v=1": "3f0e82a2c48ae17f7e13bae4bd1f392e2a65959adf7442681ff2186d01044373"
   }
 }

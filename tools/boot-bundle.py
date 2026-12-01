@@ -69,6 +69,9 @@ CODEX_ROUTE = ('src/screens/wiki.js', 'src/screens/roster.js',
 # The Duel Hall is opened only from its stub, so its houses and screen can load
 # on demand instead of spending the boot budget on every first paint.
 DUEL_ROUTE = ('src/screens/duel.js', 'src/data-duel-decks.js')
+# The Kingdom hub is a large optional panel opened from Home or Collection, so
+# it loads on first use instead of spending the boot budget on every paint.
+KINGDOM_ROUTE = ('src/data-kingdom.js',)
 
 SCRIPT_TAG = re.compile(r'<script src="([^"]+)"[^>]*></script>')
 # Loaded on demand by cloud sign-in, never by index.html; they are not part of
@@ -87,6 +90,8 @@ def classify(src):
         return 'codex'
     if src in DUEL_ROUTE:
         return 'duel'
+    if src in KINGDOM_ROUTE:
+        return 'kingdom'
     return None
 
 
@@ -333,7 +338,7 @@ def bundle(parts, texts, hoist, stub_first=False):
 
 def build():
     scripts = load_sources()
-    routes = {'codex': [], 'studio': [], 'duel': []}
+    routes = {'codex': [], 'studio': [], 'duel': [], 'kingdom': []}
     core = []
     for entry in scripts:
         src = entry['src']

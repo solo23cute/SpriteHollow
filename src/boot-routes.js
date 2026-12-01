@@ -48,4 +48,5 @@
   if (typeof window.openWikiArticle !== 'function') stub('openWikiArticle', 'codex');
   if (typeof window.openStudioSheet !== 'function') stub('openStudioSheet', 'studio');
   if (typeof window.openDuelHall !== 'function') stub('openDuelHall', 'duel');
+  if (typeof window.openSpriteKingdom !== 'function') stub('openSpriteKingdom', 'kingdom');
 })();

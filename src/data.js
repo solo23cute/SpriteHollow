@@ -1557,6 +1557,11 @@ const pairKey = (a, b) => [a, b].sort().join('+');
 /* Hybrid element names for every pair of elements. */
 const HYBRID_NAMES = {
   'ember+tide': 'Steam',
+  /* Sprite Puffle Kingdom secret hybrids. Declared here, in the core table,
+     because breeding must find them before the optional Kingdom hub loads. */
+  'sp_forest+sp_sprite': 'Sky Blossom',
+  'sp_dream+sp_rainbow': 'Galaxy Dream',
+  'sp_dream+sp_phoenix': 'Sunlight Oracle',
   'ember+gale': 'Smoke',
   'bloom+ember': 'Ash',
   'ember+volt': 'Plasma',
@@ -3955,6 +3960,7 @@ const BRAND = Object.freeze({ accent: '#7c5cff', accent2: '#5ce1e6', gold: '#ffd
 
 const THEMES = {
   prism: { name: 'Prism', accent: BRAND.accent, accent2: BRAND.accent2, bg: '#0b0a16', bg2: '#14112b', text: '#f4f1ff', muted: '#a49ec4', swatch: ['#7c5cff', '#5ce1e6'] },
+  kingdom: { name: 'Sprite Kingdom', accent: '#22D3EE', accent2: '#8B5CF6', bg: '#0d0a24', bg2: '#1b1740', text: '#f7fbff', muted: '#b9b2dc', swatch: ['#22D3EE', '#EC4899'] },
   bloom: { name: 'Bloom', accent: '#4ade80', accent2: '#a3e635', bg: '#07130d', bg2: '#0e2017', text: '#f0fff6', muted: '#94b8a4', swatch: ['#34d399', '#a3e635'] },
   candy: { name: 'Candy', accent: '#ff6bc1', accent2: '#ffb86b', bg: '#160b18', bg2: '#25102a', text: '#fff4fb', muted: '#c29bb9', swatch: ['#ff6bc1', '#ffb86b'] },
   tide: { name: 'Tide', accent: '#38bdf8', accent2: '#2dd4bf', bg: '#04111a', bg2: '#08202e', text: '#effbff', muted: '#8fb3c4', swatch: ['#38bdf8', '#2dd4bf'] },

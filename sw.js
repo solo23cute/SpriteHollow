@@ -29,6 +29,7 @@ const SHELL = [
   'styles-arcade.css',
   'styles-hollow-home.css',
   'styles-spirit-ui.css',
+  'styles-kingdom.css',
   'src/boot-detail.css',
   'src/boot/core.min.js',
   'assets/title-screen/title-screen.css',

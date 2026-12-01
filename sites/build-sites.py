@@ -41,13 +41,18 @@ ROOT_FILES = {'index.html', 'atlas.html', 'wiki.html', 'native-breeds.html',
               'manifest.webmanifest', 'sw.js', 'icon.png', 'favicon.ico'}
 PAGE_FILES = ('index.html', 'atlas.html', 'wiki.html', 'native-breeds.html',
               'guides.html', 'eggs.html', 'puffles.html')
-CSS = {'styles.css', 'styles-arcade.css', 'styles-hollow-home.css', 'styles-spirit-ui.css'}
+CSS = {'styles.css', 'styles-arcade.css', 'styles-hollow-home.css', 'styles-spirit-ui.css', 'styles-kingdom.css'}
 SRC_KEEP_FILES = {'src/boot-detail.css', 'src/lumi-hi.js'}
 # Runtime art below assets/lumi that the hosted game loads.
 LUMI_RUNTIME_ART = {'assets/lumi/art/puffle-elemental-atlas.png'}
 # Art-tool output a browser never opens. `preview.png` is the packer's contact
 # preview; the game loads the atlas and per-form art, never this sheet.
 LUMI_ART_SKIP = {'assets/lumi/sheet-contact.png', 'assets/lumi/preview.png'}
+# Source art the runtime never requests either. The title screen loads the icon
+# sheet (void-crystal-icons.svg); these painted sheets are the masters it was
+# cut from, and together they cost 0.9 MiB of the upload budget.
+DEV_ART_SKIP = {'assets/void-crystal/void-crystal-sheet-1024.png',
+                'assets/void-crystal/void-crystal-sheet-2048.png'}
 KIT_PACK_FLAG = '<script>window.LUMI_KIT_PACK=false;</script>\n'
 # The deployer refuses anything above 10 MiB, and a build that only fails at the
 # upload wastes a round trip. Stop at a budget that leaves room for a retry.
@@ -66,7 +71,7 @@ def included(rel):
         return False
     if rel.startswith('freebuff/'):
         return True
-    if rel in LUMI_ART_SKIP:
+    if rel in LUMI_ART_SKIP or rel in DEV_ART_SKIP:
         return False
     if rel.startswith('assets/lumi/'):
         # Runtime data files live at the root of assets/lumi and the painted
