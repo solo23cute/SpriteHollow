@@ -7906,6 +7906,12 @@ body.reduce-motion .tier-egg-card.animated-rarity { animation: none !important; 
 .flight-step { display:flex; gap:10px; align-items:flex-start; padding:9px 10px; border-radius:14px; border:1px solid rgba(255,255,255,.09); background:rgba(255,255,255,.03); }
 .flight-step.is-now { border-color:rgba(255,209,102,.5); background:rgba(255,209,102,.07); }
 .flight-step.is-done { opacity:.72; }
+.flight-next { display:grid; gap:7px; margin-top:14px; padding:12px 13px; border-radius:16px; border:1px solid rgba(139,233,255,.28); background:linear-gradient(180deg,rgba(139,233,255,.08),rgba(255,209,102,.05)); }
+.flight-next > p { margin:0; font-size:11px; line-height:1.5; color:var(--muted,#98a3b3); }
+.flight-next-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:6px; margin:2px 0 4px; }
+.flight-next-card { padding:8px 9px; border-radius:12px; border:1px solid rgba(255,255,255,.09); background:rgba(255,255,255,.035); }
+.flight-next-card b { display:block; font-size:11.5px; line-height:1.3; }
+.flight-next-card span { display:block; margin-top:3px; font-size:10.5px; line-height:1.45; color:var(--muted,#98a3b3); }
 .flight-step .fs-mark { width:22px; height:22px; flex:0 0 22px; display:grid; place-items:center; border-radius:50%; font-size:11px; font-weight:800; background:rgba(255,255,255,.10); }
 .flight-step.is-done .fs-mark { background:rgba(255,209,102,.22); color:var(--gold,var(--gold)); }
 .flight-step .fs-body { display:grid; gap:2px; }

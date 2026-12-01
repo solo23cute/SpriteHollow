@@ -144,6 +144,24 @@ function flightRewardHTML(progress) {
   </div>`;
 }
 
+/* The short tutorial hands off to the wider game here. Every entry is a real
+   system, and the handbook has the full chapter for each one. */
+function flightNextStopsHTML() {
+  const stops = typeof FirstFlight !== 'undefined' && Array.isArray(FirstFlight.NEXT_STOPS)
+    ? FirstFlight.NEXT_STOPS
+    : [];
+  if (!stops.length) return '';
+  return `<div class="flight-next">
+    <div class="between"><b>✨ After First Flight</b><span class="tiny muted">what comes next</span></div>
+    <p>These systems are in the Hollow now. Open the tour handbook for a guided card on each one.</p>
+    <div class="flight-next-grid">${stops.map((stop) => `<div class="flight-next-card">
+      <b>${stop.icon} ${esc(stop.title)}</b>
+      <span>${esc(stop.text)}</span>
+    </div>`).join('')}</div>
+    <button class="btn btn-soft btn-block btn-sm" type="button" data-flight-tour>📖 Open the tour handbook</button>
+  </div>`;
+}
+
 /* `guide` opens the same sheet from the induction tour, which runs after a
    replay too. A replay can no longer be eligible, so the guide shows every
    step and drops the skip/claim-only affordances instead of refusing to open. */
@@ -155,12 +173,13 @@ function openFlightSheet({ guide = false } = {}) {
   const locked = progress.steps.length - revealed.length;
   const body = `
     <div class="flight-head">
-      <p class="flight-sub">${guide ? 'The guided first session, all seven steps. The Hollow card keeps your place.' : 'Your first session, one step at a time. Steps unlock as you finish them.'}</p>
+      <p class="flight-sub">${guide ? `The guided first session, all ${progress.total} steps. The Hollow card keeps your place.` : 'Your first session, one step at a time. Steps unlock as you finish them.'}</p>
       ${flightRailHTML(progress)}
     </div>
     <div class="flight-steps">${revealed.map((step) => flightStepRowHTML(step, progress)).join('')}</div>
     ${locked > 0 ? `<p class="flight-locked">${locked} more step${locked === 1 ? '' : 's'} unlock as you go.</p>` : ''}
     ${progress.done && progress.visible ? flightRewardHTML(progress) : ''}
+    ${guide || progress.done ? flightNextStopsHTML() : ''}
     <div class="between" style="margin-top:12px">
       <div class="row" style="gap:6px;flex-wrap:wrap">
         ${guide ? '' : `<button class="btn btn-ghost btn-sm" data-flight-skip ${progress.done ? 'hidden' : ''}>Skip First Flight</button>
@@ -185,6 +204,12 @@ function openFlightSheet({ guide = false } = {}) {
         openFirstFlightFunnel();
       });
       root.querySelector('[data-flight-claim]')?.addEventListener('click', () => claimFlight(close));
+      root.querySelector('[data-flight-tour]')?.addEventListener('click', () => {
+        close();
+        setTimeout(() => {
+          if (typeof openTourHandbook === 'function') openTourHandbook();
+        }, 160);
+      });
       root.querySelectorAll('[data-flight-step-go]').forEach((button) => {
         const step = revealed.find((entry) => entry.id === button.dataset.flightStepGo);
         button.addEventListener('click', () => goToFlightStep(step, close));

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-01T16:38:26.388385+00:00",
+  "generated_at": "2026-12-01T17:17:58.783116+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1287,9 +1287,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6019247,
-      "sha256": "6e95941450781f3977d6038501135a75ac9357f0e3c53f71188ac732402be890",
-      "version": "6e95941450"
+      "bytes": 6028099,
+      "sha256": "ce12116ba59b20a67ad3c391987e53b66d6117448f498a91e4ad8b5f365e2d43",
+      "version": "ce12116ba5"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1462,9 +1462,9 @@
     "src/constellation-routes.js?v=3": "305ad2b91594125e3d59a550409ea159888a415309efe6c92818c7064a49badf",
     "src/constellation-panels.js?v=2": "e757ab3adb3509804e33bb39ef976bfaca8cce3495935ffad9e2fae59097c818",
     "src/data-first-flight.js?v=1": "0fedc27866305c358807c07d5230f15ff5b02b89eced15d7fd180e2d6d7900ee",
-    "src/first-flight.js?v=1": "0c0d7116a36afe72369769868759f0ffe84c7a2c2e5dc2d74a796b56501dd766",
+    "src/first-flight.js?v=1": "1888e83757408fd9b9e3e11b28d50c1a0dc217e9083809663f0cbac88c2e0fc6",
     "src/first-flight-funnel.js?v=1": "d6a486cb1403ec98a9ce57524ff967f275ace3e263f1d55464fa9c2be4b6d078",
-    "src/first-flight-panels.js?v=2": "1504cf699fa60eada2be6d5dcd3a9a79f9c27c66462ca6ec8ecf42a50fe6f82c",
+    "src/first-flight-panels.js?v=2": "51740f5978cfc3d3d59b679e26824425744907ebe5dcf6adb1f56de5c4e8ec4c",
     "src/second-flight.js?v=1": "3a56ed8491a4a95bf611b2b6cc4804028cabfd8e17a86670e3b8319c855d6f58",
     "src/second-flight-panels.js?v=1": "3ae56aadfb72460ffd4547955fa617165a54a2cc61712684ce96c40669600bba",
     "src/hollow-compass-search.js?v=1": "f4d5771f60c7d708319769da1cbd381369b96f2d76ea8ca55567e8c91b1709d2",
@@ -1554,7 +1554,7 @@
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
     "src/data-personality.js?v=5": "83797190ffb72ba0e0907c44494410b88f3ed596fe4d7cbb3f648c82fb33489c",
     "src/collection-goals.js?v=1": "21b81e90e684396229c3577d0e030acffe050593cd28b76df8b00abccabf7fea",
-    "src/screens/collection.js?v=137": "12c70452eb343b68facfb98af0815f1d7fbdac0eb2a01184bd7d15399717f4a1",
+    "src/screens/collection.js?v=137": "3139e5a7532f36e3263f0edaba73b7542eb06c6fbac58300c1d466002171bae5",
     "src/screens/ascension.js?v=1": "533c2bedb582df6ba6fa449670c402d6e25b16d21455b773135b7ed81cfdea71",
     "src/screens/tiers.js?v=1": "f4f73562e7d922b65d9fc1b71b34b1b288d8099cd1614aa270d27533b6b567a2",
     "src/world-systems.js?v=1": "ed422742f78734ab1ebf233da250ee655b7034163bc17884d447db9ca99ce4e1",
@@ -1579,7 +1579,7 @@
     "src/screens/bedroom.js": "b235cccc4fc6f45f7bcc0b3b7eee10082c3f4c560f56c7c3039f390c2161e6ee",
     "src/screens/homes.js?v=4.10.5": "75d0cdba38e879b572eac690caa786b838347d5a18070d5bde9a1b582399a2a6",
     "src/screens/senthome.js?v=4.11.8": "8e8bc6bb582f73051c6a7a8b0e448aa8c9feda79c038c210fb07a2e681fdd367",
-    "src/screens/home.js?v=2026.11.19": "4ec0d10ec80dbd58e0873bff3bf5bf6c866ac37bcb6e54f9d3502c919ab0d653",
+    "src/screens/home.js?v=2026.11.19": "12853aedbef7af7eda00bc0713a488a46a79194e09a7296301faee39c2f4eddc",
     "src/screens/furniture.js?v=1.2.1": "f39c0db209e681b6ce3a405e064ad53b76c8719818d6e5b32579d8d092fd6580",
     "src/screens/market.js?v=1": "ffa9c3846dc802a4ae749e1309e7371aa5924e83183ef5f10320740871db933c",
     "src/screens/quests.js?v=2026.11.14": "2833df08844602a5d65d1aacd3c3b2d477a04aeac9c97b41f8dd9623d1324fe2",
@@ -1606,7 +1606,7 @@
     "src/wiki-multiverse.js": "d48df9f30b55d8e31f2e26486430984be673405039678111b78be356fda43536",
     "src/wiki-rarity-ladder.js": "1cb5129ceb0800d2856b14664d591f8fc7d85ee1ca41bc5ee42ed3744eacdbf1",
     "src/screens/breeding.js?v=84": "992d5efc4db0deff18f0625561d36e621fe2a89f97fca669d3e626304edbd8ab",
-    "src/screens/tour.js?v=2026.11.16": "fe3c3de7d3db5f9cfde28f00863fe2b81409b03b79851f7b2bca0d4db5b4997c",
+    "src/screens/tour.js?v=2026.11.16": "6c09b658416477f8f21d9d350b7d02eec488ab42e7a18ed965a3a69b63f61a93",
     "src/data-rarity-economy.js?v=8": "01361cf0d2940a7d2e134317762a3825fdf262253abf31a55b990df11d2dbabb",
     "src/data-species-families.js?v=9": "4ac78ad57929e3a6553cd353828f18c31919fb62c50a8a496183495bab8c94d5",
     "src/data-pocket-registrar.js": "37fb52bb0cd19ccbfc1952e73969d3621f341b42e7eb08ed990c880b8fe2389f",

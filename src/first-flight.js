@@ -50,9 +50,24 @@ const MERGE_LEVEL = 3;
     }),
     Object.freeze({
       id: 'hatch_fusion', index: 6, title: 'Meet your fusion',
-      blurb: 'Hatch the egg your first fusion made. Your first flight ends with a new friend.',
+      blurb: 'Hatch the egg your first fusion made. Your first flight ends with a new friend, and the tour handbook picks up from there.',
       cta: 'Hatch the fusion egg', target: 'hatch',
     }),
+  ]);
+
+  /* The tutorial's seven steps stay short. This is the hand-off list the guide
+     prints after them, so a new keeper can see what the Hollow added without
+     turning the first session into a wall of instructions. */
+  const NEXT_STOPS = Object.freeze([
+    Object.freeze({ icon: '🃏', title: 'Duel Hall', text: 'Claim a free house deck daily and duel best of three at every rarity.' }),
+    Object.freeze({ icon: '🫶', title: 'Care codex', text: 'Fourteen care states, twelve affection ranks and nine companion skills from bond 10 to 100.' }),
+    Object.freeze({ icon: '🎯', title: 'Hatch pity', text: 'Saved guarantees at 15 Rare, 50 Epic, 150 Legendary and 500 Mythic band eggs.' }),
+    Object.freeze({ icon: '🪄', title: 'Named shells', text: 'Every tier egg wears the next named shell you are missing; the Nest lists each roster.' }),
+    Object.freeze({ icon: '⬆️', title: 'Gear rungs', text: 'Care drops gear. Three copies of one piece climb it one rung in Collection.' }),
+    Object.freeze({ icon: '🌈', title: 'Rainbow Conservatory', text: 'Six Prism families, three shelves and all 125 rarity bands in one live guide.' }),
+    Object.freeze({ icon: '🌱', title: 'Harvest Garden', text: '28 free fruit-and-vegetable Sprite Puffles, six dragons and a Keeper stipend. Codex-only for now.' }),
+    Object.freeze({ icon: '🧠', title: 'Famies dossier', text: 'The six-tier Famies ladder and Brainiac, shown beside a live Sprite Puffle.' }),
+    Object.freeze({ icon: '🏨', title: 'Away digest', text: 'See what changed while you were gone, including hotel coins and a one-tap repair.' }),
   ]);
 
   function num(value) {
@@ -179,6 +194,7 @@ const MERGE_LEVEL = 3;
     GIFT_EGG_HATCH,
     MERGE_LEVEL,
     STEPS,
+    NEXT_STOPS,
     REWARD,
     mergePair,
     gateOrder,

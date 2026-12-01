@@ -348,6 +348,7 @@ function collectionScreen(root) {
     <div class="screen-head">
       <div><div class="eyebrow">Your collection</div><h1>Sprites</h1><p data-count></p></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-soft" data-open-kingdom>🌌 Kingdom</button>
         <button class="btn btn-sm btn-soft" data-goto-roster>🧭 Roster</button>
         <button class="btn btn-sm btn-soft" data-goto-foods>🍱 Food guide</button>
         <button class="btn btn-sm btn-soft" data-goto-nest>${icon('nest')} Nest</button>
@@ -403,6 +404,10 @@ function collectionScreen(root) {
   };
   root.querySelector('[data-goto-nest]').onclick = () => App.go('nest');
   root.querySelector('[data-goto-foods]').onclick = () => App.go('foods');
+  root.querySelector('[data-open-kingdom]').onclick = () => {
+    if (typeof openSpriteKingdom === 'function') openSpriteKingdom();
+    else App.go('codex');
+  };
   /* Three native species share this one Collection, and each keeps its own
      clan table. This strip is the only place that says, at a glance, how much
      of a kingdom you have met and which sheet to open next. */

@@ -14,24 +14,28 @@ const TOUR_STEPS = [
   {
     key: 'care', icon: '🥾', kicker: 'CARE & TRAIL WALKS',
     title: 'Care first, then go wandering',
-    text: 'Care is the daily loop: Feed, Play, Walk, Rub Belly, Throw Ball, Play Catch, Bathe, Nap, Bed, and Talk. Belly rubs build Joy and bond. Throw Ball and Play Catch open a five-catch fetch game that pays coins, XP, bond, and fills the Care Package meter. Bed opens the bedroom sheet for tuck-ins and the dream journal. Walk takes your active sprite outside to Jog, Run, and every route, while Activities has Slam Dunk and Goal Kick. Needs fade in real time, so check the four bars before a long activity.',
+    text: 'Care is the daily loop: Feed, Play, Walk, Rub Belly, Throw Ball, Play Catch, Bathe, Nap, Bed, and Talk. Belly rubs build Joy and bond. Throw Ball and Play Catch open a five-catch fetch game that pays coins, XP, bond, and fills the Care Package meter. Bed opens the bedroom sheet for tuck-ins and the dream journal. Walk takes your active sprite outside to Jog, Run, and every route, while Activities has Slam Dunk and Goal Kick. Needs fade in real time, so check the four bars before a long activity. The Care codex turns the same numbers into a fourteen-state care ladder and nine companion skills, and its streak milestones pay as they climb.',
     points: [
       'Tap Walk, choose a trail, then tap glowing pawprints. Coins and gift tokens add extra steps; puddles trip you.',
       'Every walk, jog, or run pays coins and XP, restores Joy, and gives extra bond. Every third outing opens a Trail Gift with bonus coins and a snack.',
       'Hollow Stroll and Sunrise Jog are open immediately. Moonlit Stroll unlocks at 3 walks, Wind Sprint at 5, and Summit Scramble at 8.',
       'Slam Dunk and Goal Kick are in Activities: leap toward the rim and tap SLAM, or kick past the sliding keeper, and earn a guaranteed pantry food plus a sport gift every two games.',
       'Outings spend a little Food and Rest. Feed a snack and tuck in for a nap afterward; petting and talking are free.',
+      'Care states climb from Neglected to Hollowbonded, adding +2% to +40% XP; the Happy rung also adds a coin to every care action. The companion ladder starts at bond 10 and unlocks Auto Gather, Auto Harvest, Auto Fishing, Combat Assist, Healing Support and an Ultimate at bond 100 — every learned skill really pays coins or XP.',
+      'Care streak milestones land at days 1, 3, 7, 14, 30, 60, 100, 180, 365 and 1,000, moving from snacks to a 25,000-coin rung.',
     ],
     tip: 'If a need is under 20, care for it before moving. Jog and Run are faster and pay more; both sports pay food and build toward gifts.',
   },
   {
     key: 'nest', icon: '🥚', kicker: 'THE NEST',
     title: 'Warm, hatch, and merge',
-    text: 'Open the Nest to hatch, merge, or visit the Secret Vault. Tap an egg to warm it until the shell cracks, then hatch the baby into your collection. Type eggs always hatch one chosen species, while wild eggs roll a random element. The Vault button shows every unlocked secret and its possible children.',
+    text: 'Open the Nest to hatch, merge, or visit the Secret Vault. Tap an egg to warm it until the shell cracks, then hatch the baby into your collection. Type eggs always hatch one chosen species, while wild eggs roll a random element. The Vault button shows every unlocked secret and its possible children. Every rank band also sells a roster of named shells — the egg you buy wears the next shell you are missing — and tier-shelf eggs keep saved pity counters.',
     points: [
       'Merge two level 3 or higher sprites to blend elements, colours, patterns, and personality into a new egg.',
       'Merging costs 70 coins plus 25 per parent generation, and both parents rest for 60 seconds.',
       'Retired sprites are valid parents, and any two types can merge. Open the Vault to see combinations and preview a child with any species.',
+      'Named shells are cosmetic labels on a real tier egg, not a separate egg. The Nest wears the next shell you are missing, and the Shell rosters button lists every name in a band.',
+      'Pity is saved per band: Rare at 15 eggs, Epic at 50, Legendary at 150 and Mythic at 500. A band or better clears the lower counters, and the hatch card shows every countdown.',
     ],
     tip: 'Start with a 45-coin Wild Egg, or save for a type egg when you want an exact species.',
   },
@@ -44,6 +48,7 @@ const TOUR_STEPS = [
       'Open a sprite to see a NEXT EVOLUTION card with its next stage, required level, XP left, and progress.',
       `At level 10, twelve points in one diet path or one World Kitchen cuisine unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms, including all ${CP_PUFFLE_TYPE_COUNT} classic Club Penguin puffle colours and ${CP_PUFFLE_CREATURE_COUNT} Puffle Creatures.`,
       'The Bond Codex lists all six bond ranks, their passive bonuses, every stage, every diet evolution, and every World Kitchen form.',
+      'The Companion Codex card on a grown sprite fills 23 fields: profile, age, tier, ascension, rarity, elements, personality, stats, combat, care, routine, housing, breeding, market value, collection record and endgame.',
       'The Gender Codex explains the ♀ / ♂ / ⚲ roll, and the Breeder Codex lists every named hybrid and parent type.',
       'Retirement unlocks at Elderly level 100. A Rebirth Meal at level 1,000 returns them to an egg with permanent rebirth bonuses.',
     ],
@@ -52,9 +57,10 @@ const TOUR_STEPS = [
   {
     key: 'collection', icon: '📚', kicker: 'COLLECTION & FOOD',
     title: 'Every species and every snack',
-    text: 'Collection holds every species you have met, and Types is the full encyclopedia with type eggs, rarity, genes, and Titans. Food and Snacks lists the market, pantry, snacks, and every diet effect.',
+    text: 'Collection holds every species you have met, and Types is the full encyclopedia with type eggs, rarity, genes, and Titans. Food and Snacks lists the market, pantry, snacks, and every diet effect. Gear drops from care, and three copies of the same piece climb it one rung in Collection.',
     points: [
       'Buy food in the market, then feed it from the pantry to raise needs and build a diet path.',
+      'Open a sprite’s GEAR card to wear a piece for its ATK, DEF and SPD bonus. Combine three copies of one piece with the ⬆ button to climb to the next rung; the plan names the exact item you will get.',
       'The World Kitchen, Anime Kitchen, and Trainer pantry are all searchable guides.',
       'Ten candy items add Sugar. At three Sugar, the sprite transforms into a candy species.',
       `A ${DISNEY_TOTAL}-character Disney collection spans Mickey, classics, princesses, Pixar, villains, and modern favorites in the Wiki.`,
@@ -228,9 +234,10 @@ const TOUR_STEPS = [
   {
     key: 'ready', icon: '🏁', kicker: 'READY',
     title: 'That is the whole Hollow',
-    text: 'That is the whole Hollow. Hatch a sprite, keep their needs happy, take them walking or to the sports court, rub a belly or play fetch, play the games, visit the Vault, check in daily, and fill the encyclopedia. The Wiki holds every rule and every species file if you forget a detail.',
+    text: 'That is the whole Hollow. Hatch a sprite, keep their needs happy, take them walking or to the sports court, rub a belly or play fetch, play the games, visit the Vault, check in daily, and fill the encyclopedia. Duel at the Hall, grow the Codex’s Rainbow and Harvest guides, and raise a companion through the care ladder. The Wiki holds every rule and every species file if you forget a detail.',
     points: [
       'Start with the care dock in the Hollow, a Wild Egg in the Nest, or a trail walk from the Walk button.',
+      'Newer systems have their own cards: Duel Hall, ability paths, status effects, the Care codex, gear rungs, named shells and pity, the Rainbow Conservatory, the Harvest Garden and the Famies dossier.',
       'The induction tour can be replayed from Studio at any time.',
     ],
     tip: 'Finishing this step awards the first secret and opens the rest of the Secret Vault clues.',
@@ -358,6 +365,18 @@ const TOUR_EXTRA_STEPS = [
     tip: 'Open Play → Arcade, pick a card, and the controls are always written under the board.',
   },
   {
+    key: 'duelhall', icon: '🃏', kicker: 'DUEL HALL',
+    title: 'A daily deck, six houses, best of three',
+    text: 'The Duel Hall is the golden card table beside the Hollow duels. Claim one free house deck each day, then duel any collected house at any rarity tier. Four houses are public — Gilded Choir, Ember Forge, Frost Lattice and Tide Choir — and two are secret: Hollow Lanterns and Clockwork Choir. A deck is a house worn at a tier, so every collected house can be duelled at every rank.',
+    points: [
+      'Open it from the 🃏 Duel Hall chip in the Hollow or the Duel Hall card in Play. The daily draw is seeded, so a reload cannot reroll it; a duplicate is announced.',
+      'Each hand holds all three elements. Ember beats Frost, Frost beats Tide, Tide beats Ember; same element, higher power wins. The opponent only reads the cards you have already played.',
+      'The tier picker restyles the hand at every rarity, and the five table colours are cosmetic. Best of three decides the bout.',
+      'Collect all six houses for the full table. The two secret houses can appear in a daily draw like the public four.',
+    ],
+    tip: 'Play your least useful element early to hide your favourite, then answer the opponent’s read with its counter.',
+  },
+  {
     key: 'fortnite', icon: '🪂', kicker: 'FORTNITE ACROSS ALL CHAPTERS',
     title: 'Five chapters, one family',
     text: `The Fortnite Legacy roster carries ${FORTNITE_LEGACY_TOTAL} headliners from Chapter 1 through Chapter 5 and the current pass. Every one has original vector art built from its palette, plus a gene, Titan, and type egg.`,
@@ -428,12 +447,14 @@ const TOUR_EXTRA_STEPS = [
    the steps they already describe. */
 const TOUR_EXTRAS_STEP = {
   key: 'dailyextras', icon: '🎡', kicker: 'DAILY EXTRAS & KEEPING SAFE',
-  title: 'Wheel, clinic, photos and safe saves',
-  text: 'A few systems sit beside the daily care loop and each one pays or protects something you already use.',
+      title: 'Wheel, clinic, away report and safe saves',
+    text: 'A few systems sit beside the daily care loop: the wheel, the clinic, photo mode, the away report and the save tools. Each one pays or protects something you already use.',
   points: [
     'Daily Wheel: one free spin a day plus two bonus spins that cost coins. Every prize is coins.',
     'Sick bay: a neglected sprite can catch a cold. Three medicine doses or one clinic visit settle it, and the thermometer and medicine marker show what is wrong.',
     'Coin bank: your wallet lives outside the save, so earned coins survive a reset or a rebuilt Hollow.',
+    'Away digest: after fifteen minutes away, one card reports what each sprite lost, any care streak that broke, hotel coins tucked away, coins earned and eggs ready to hatch. Its one-tap repair feeds the worst-off sprite.',
+    'At-home coins: sprites resting in a house or at the hotel keep tucking away a few coins while you are gone. The away digest reports the total, and the coins wait in Home for you to collect.',
     'Photo Mode: open a puffle’s family sheet and tap 📸 Photo to pose it against a scene and frame, then save the portrait.',
     'Save tools: Studio → Hollow slots holds separate saves, and Save backup &amp; restore gives you a save code, a downloaded file and the 📲 New phone handoff.',
   ],
@@ -450,9 +471,10 @@ const TOUR_EXTRAS_STEP = {
 TOUR_STEPS.push({
   key: 'tutorial', icon: '🕊️', kicker: 'YOUR FIRST FLIGHT',
   title: 'Start the guided tutorial',
-  text: 'First Flight is the guided tutorial that walks you from your starter egg to your first fusion. It reads your save, so every step you finish stays finished.',
+  text: 'First Flight is the guided tutorial that walks you from your starter egg to your first fusion. It reads your save, so every step you finish stays finished. Its guide also lists what comes after: the Duel Hall, companion skills, gear rungs, named shells and hatch pity, the Rainbow Conservatory, the Harvest Garden and the Famies dossier.',
   points: [
     'Hatch your starter, say hello with any care action, then take the free gift egg and hatch your second sprite.',
+    'Open the tour handbook from the flight guide or Studio whenever you want the full chapter on any system.',
     'Raise both to level 3: task and game awards share XP with your merge partner. Your first merge has its fee waived and a hybrid guaranteed.',
     'The Hollow card keeps your place, and the Nest shows the completion card after your first fusion.',
     'Finish First Flight for its coin and snack reward.',
@@ -485,6 +507,7 @@ const TOUR_TOPIC_STEPS = [
       'The care dock also has Brush Hair, Brush Teeth, Floss, Mouthwash and the Spa Game, so quick grooming is always one tap away.',
       'Room service serves hotel-only meals, drinks and treats. Fluff & Dry, Pawdicure and the other spa services cost coins.',
       'Every hotel care moment fills a care-token track. Every third moment pays coins, XP and a hotel meal.',
+      'Sprites left at home or checked into the hotel tuck away coins while you are away; the away digest reports the total, and Home holds the coins until you collect them.',
       'Brush & Bliss is the hotel spa minigame: polish hair and teeth, earn a care bonus, and bring home a hotel treat or drink.',
     ],
     tip: 'The lobby, guest switching and meter checks are free. Grooming also keeps a sprite looking and feeling their best.',
@@ -526,6 +549,19 @@ const TOUR_TOPIC_STEPS = [
     tip: 'Open Wiki → Native families, or the strip at the top of Collection, whenever you want the whole kingdom at a glance.',
   },
   {
+    key: 'codexguides', icon: '🌈', kicker: 'NEW CODEX GUIDES',
+    title: 'Rainbow, Harvest and the Famies dossier',
+    text: `Three Codex guides collect the newest families. The Rainbow Egg Conservatory reads the live collection: six playable Prism families, the Rainbow, Element and Dragon shelves, and every rarity band with its named shells and species. The Harvest Garden holds ${typeof HARVEST_SPECIES !== 'undefined' ? HARVEST_SPECIES.length : 28} fruit-and-vegetable Sprite Puffles across six tiers, nine elements, ${typeof HARVEST_SPECIES !== 'undefined' ? HARVEST_SPECIES.filter((sp) => sp.dragon).length : 6} dragons and a rainbow mythic, plus 22 familiars, a Keeper stipend and five ascension steps. The Famies dossier covers the six-tier Famies ladder and Brainiac, the wingless Ultimate shown beside a live Sprite Puffle.`,
+    points: [
+      'Open the Wiki and search for Rainbow Egg Conservatory, Harvest Garden or Famies & Brainiac. The Conservatory and Famies guides are live pages, not a second catalog.',
+      'The Conservatory’s three shelves are real eggs: Rainbow Ladder draws all six Prism families, Element Ladder draws Puffle/Muffle/Ruffle, and Dragon Ladder draws Famie/Harvest/Dragon.',
+      'The Harvest Garden is Codex-only for now: its species are not in the egg bands, habitat pools or breeding tables yet. Every seed is free, and tiers open at Keeper levels 1, 10, 25, 50, 75 and 100.',
+      'The garden pays a stipend of 30 coins for every Keeper level, claimed in the guide. Ascension after Mythic level 100 uses Eternal Seeds and Garden relics, never gold.',
+      'Famies climb Common, Rare, Epic, Legendary, Mythical and Ultimate, with Brainiac at the top. Its dossier includes the omnicolor cycle, aura frames and a side-by-side with the live Sprite Puffle.',
+    ],
+    tip: 'The Harvest dragons and familiars are documented in the guide, not sold in the Nest. Treat the garden as a preview of what is coming.',
+  },
+  {
     key: 'settings', icon: '⚙️', kicker: 'SETTINGS, SAVES & ACCESSIBILITY',
     title: 'Tune the Hollow and keep it safe',
     text: 'Studio is also the settings room. Scroll below the paint tools for sound, music, weather and summon volumes, voice choice, language, closed captions and motion. Lower down are the save tools: Hollow slots, save backup and restore, New phone handoff, Hollow Health and support diagnostics.',
@@ -556,13 +592,13 @@ const TOUR_CHAPTERS = [
   },
   {
     key: 'explore', icon: '🎮', label: 'Explore & play',
-    desc: 'Trails, games, arcade challenges, duels, biomes and district quests.',
-    keys: ['biomes', 'games', 'arcade', 'minigames', 'duels', 'paths', 'status', 'districts', 'today'],
+    desc: 'Trails, games, arcade challenges, duels, the Duel Hall, biomes and district quests.',
+    keys: ['biomes', 'games', 'arcade', 'minigames', 'duels', 'duelhall', 'paths', 'status', 'districts', 'today'],
   },
   {
     key: 'discover', icon: '🔐', label: 'Discover',
-    desc: 'Legends, native families, secrets, favorites, the Codex and every screen size.',
-    keys: ['heroes', 'fortnite', 'nativefamilies', 'secrets', 'favorites', 'screen'],
+    desc: 'Legends, native families, the new Codex guides, secrets, favorites and every screen size.',
+    keys: ['heroes', 'fortnite', 'nativefamilies', 'codexguides', 'secrets', 'favorites', 'screen'],
   },
   {
     key: 'make', icon: '🎨', label: 'Make it yours',
@@ -571,7 +607,7 @@ const TOUR_CHAPTERS = [
   },
   {
     key: 'daily', icon: '📅', label: 'Daily & safe',
-    desc: 'Wheel, clinic, coin bank, saves, settings and First Flight.',
+    desc: 'Wheel, clinic, away report, coin bank, saves, settings and First Flight.',
     keys: ['dailyextras', 'settings', 'ready', 'tutorial'],
   },
 ];
