@@ -44,8 +44,16 @@ DEFAULT_PAGES = ['index.html']
 NUMBERED = re.compile(r'^(?P<base>\d+(?:\.\d+)*)(?:-(?P<hash>[0-9a-f]{10}))?$')
 
 
+# Line endings are a checkout policy, not content. Hash the LF form so one
+# committed stamp is correct on a Windows checkout (autocrlf hands the file back
+# as CRLF) and on a Linux one. Without this, every asset whose repository form
+# is LF reads stale in any fresh clone that checks it out as CRLF.
+CRLF = bytes([13, 10])
+LF = bytes([10])
+
+
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()[:10]
+    return hashlib.sha256(path.read_bytes().replace(CRLF, LF)).hexdigest()[:10]
 
 
 def wanted_stamp(current, content_hash):

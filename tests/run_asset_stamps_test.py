@@ -13,6 +13,7 @@ alone already match their bundles' digests.
 """
 
 import hashlib
+import importlib.util
 import re
 import subprocess
 import sys
@@ -37,8 +38,12 @@ def run(*args):
     return proc.returncode, (proc.stdout or '') + (proc.stderr or '')
 
 
+CRLF = bytes([13, 10])
+LF = bytes([10])
+
+
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()[:10]
+    return hashlib.sha256(path.read_bytes().replace(CRLF, LF)).hexdigest()[:10]
 
 
 def main():
@@ -78,6 +83,23 @@ def main():
         check('a release number keeps its number and gains the digest',
               bool(numbered) and numbered.group(2) == digest(ROOT / 'styles.css'),
               numbered.group(0) if numbered else 'no numbered stamp')
+
+        # A checkout policy must not change a stamp: the repository holds LF and
+        # a Windows checkout hands the file back as CRLF.
+        spec = importlib.util.spec_from_file_location('stamp_assets', TOOL)
+        stamp_assets = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(stamp_assets)
+        lf_probe = PROBE.parent / 'stamp-lf.css'
+        crlf_probe = PROBE.parent / 'stamp-crlf.css'
+        lf_probe.write_bytes(b'a{}' + LF)
+        crlf_probe.write_bytes(b'a{}' + CRLF)
+        try:
+            same = stamp_assets.digest(lf_probe) == stamp_assets.digest(crlf_probe)
+        finally:
+            lf_probe.unlink(missing_ok=True)
+            crlf_probe.unlink(missing_ok=True)
+        check('a stamp does not depend on line endings', same,
+              'LF and CRLF agree' if same else 'LF and CRLF disagree')
 
         core = re.search(r'src="src/boot/core\.min\.js\?v=([0-9a-f]+)"', page)
         check('the boot tag is the bundle digest it ships',

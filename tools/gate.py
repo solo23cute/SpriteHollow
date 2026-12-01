@@ -84,6 +84,7 @@ REQUIRED_CHECKS = {
         "a stale stamp fails the check",
         "writing repairs the stamp to the shipped one",
         "the boot tag is the bundle digest it ships",
+        "a stamp does not depend on line endings",
     ],
     "bundle_report": [
         "every recorded bundle size matches its file",
