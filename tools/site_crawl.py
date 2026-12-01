@@ -48,7 +48,7 @@ class SiteState(NamedTuple):
     def served(self):
         """The origin this build should name until the canonical domain answers.
 
-        `live: false` means www.spritehollowsgame.com does not serve this build
+        `live: false` means www.spriteshollowsgames.com does not serve this build
         yet, so every URL a crawler follows - canonical, share card, sitemap -
         names the platform host that does answer. Naming the dead domain instead
         sends a crawler to consolidate the page onto a host it cannot reach,

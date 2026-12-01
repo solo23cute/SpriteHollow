@@ -324,7 +324,7 @@ async function runAtlasPageTest() {
       detailNames.every((name) => {
         const page = guidePages[name];
         const id = name.replace(/^guide-/, '').replace(/\.html$/, '');
-        return page.includes(`rel="canonical" href="https://www.spritehollowsgame.com/guide-${id}"`)
+        return page.includes(`rel="canonical" href="https://www.spriteshollowsgames.com/guide-${id}"`)
           && page.includes('name="twitter:title"')
           && page.includes('name="twitter:description"');
       }),

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-01T04:32:54.084106+00:00",
+  "generated_at": "2026-12-01T06:35:15.551757+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1280,9 +1280,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6018892,
-      "sha256": "f9733d86eb47c0e07268c70253bee9b0cac98a5b56d413e76196b69cb9b27505",
-      "version": "f9733d86eb"
+      "bytes": 6018896,
+      "sha256": "be8e4458155462f7f2c9c1b5224ae84d8cb2853ad573983a4df27a4db0ec9869",
+      "version": "be8e445815"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1472,7 +1472,7 @@
     "src/sickness-data.js?v=1": "f9270a5d4d02faa220216fc569589d9824493a609bfcdd274b08c8c63a44c319",
     "src/game-scores.js?v=1": "e65c669189f79636fb223ea15ac82a2882fb0ce751e2f50e353dda0cbab589d6",
     "src/away-digest.js?v=1": "0b79df514feb469d9c7da178ed8e0fa78966178142f96b92657c28a9d5748c1d",
-    "src/data-farwild.js?v=1": "d2c21a816e1d16174b45a7615993323a4d15cb92b1af5c8800b870f8a17f0b88",
+    "src/data-farwild.js?v=1": "b0d1c40476798c6cb740bffa95658e122ba3af4c190dc4ee46f9264bbab1eb99",
     "src/data-ascension.js?v=1": "b4c91de7c4ef7d802165f91fbd3dfbd5fe19648cac49c007a40ba249d86220f3",
     "src/data-tiers.js?v=1": "479bdd55275f060838d612fcceb87e0b832ffdb6839cb98b345713e872be4eb2",
     "src/data-band-table.js?v=1": "e5259c8faef37c8c4fb37a1c5f37ed863284e9fdbe2c66f267c753f74ad6fbe2",
@@ -1545,7 +1545,7 @@
     "src/screens/ascension.js?v=1": "533c2bedb582df6ba6fa449670c402d6e25b16d21455b773135b7ed81cfdea71",
     "src/screens/tiers.js?v=1": "f4f73562e7d922b65d9fc1b71b34b1b288d8099cd1614aa270d27533b6b567a2",
     "src/world-systems.js?v=1": "ed422742f78734ab1ebf233da250ee655b7034163bc17884d447db9ca99ce4e1",
-    "src/world-engine.js?v=1": "941167a3861e2fa30304ab46a66a382504da2fab77bc1a3449620826d4162512",
+    "src/world-engine.js?v=1": "5571c6dd7574cc1f6040d75a1549836593b13a37fbeb51a262f3bf9173900552",
     "src/screens/world-engine.js?v=1": "9185637bd1771424faeeb66cff4395836454211cba095b215250cd9b69afb699",
     "src/screens/band-table.js?v=1": "35530736d5d4b9453f6939b5fa8f0b1e0d12a009f5c37927b536792a7cce672e",
     "src/screens/foods.js?v=30": "2fead7758ef560cf5339418a66865dd2d999fe555f68f4561406cf2ffebcd444",

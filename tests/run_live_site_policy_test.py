@@ -4,7 +4,7 @@
 `tools/check-live-site.py` decides what it should *expect* a host to serve:
 the worker's own `/api/version` policy wins, and `site.json`'s `live` switch is
 the fallback when that route cannot answer. That fallback is the one that keeps
-the platform production host indexable while `www.spritehollowsgame.com` is
+the platform production host indexable while `www.spriteshollowsgames.com` is
 still dead - noindexing it would leave the game with nowhere to be found - and
 it is invisible in a run against a healthy deploy, because the policy answers
 first.
@@ -31,11 +31,11 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOOL = ROOT / 'tools' / 'check-live-site.py'
 
-CANONICAL = 'https://www.spritehollowsgame.com'
+CANONICAL = 'https://www.spriteshollowsgames.com'
 BOOT_PAGE = '<script src="src/boot/core.min.js?v=abc123"></script>'
 BOOT_PAGE_OTHER = '<script src="src/boot/core.min.js?v=def456"></script>'
-CANONICAL_HTTP = 'http://www.spritehollowsgame.com'
-CANONICAL_UPPER = 'https://WWW.SPRITEHOLLOWSGAME.COM'
+CANONICAL_HTTP = 'http://www.spriteshollowsgames.com'
+CANONICAL_UPPER = 'https://WWW.SPRITESHOLLOWSGAMES.COM'
 PREVIEW = 'https://site-1e7fbfddc3fe4a85b8c0cdfc33949d55.freebuff.page'
 PREVIEW_HTTP = 'http://site-1e7fbfddc3fe4a85b8c0cdfc33949d55.freebuff.page'
 PREVIEW_UPPER = 'https://SITE-1E7FBFDDC3FE4A85B8C0CDFC33949D55.FREEBUFF.PAGE'

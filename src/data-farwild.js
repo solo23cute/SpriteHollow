@@ -43,7 +43,7 @@ const FARWILD_HIVE_XP = 3;
 const FARWILD_HIVE_FOOD = 'nectar';
 const FARWILD_BOSS_COINS = 60;
 const FARWILD_BOSS_XP = 40;
-const FARWILD_SHARE_URL = 'https://www.spritehollowsgame.com';
+const FARWILD_SHARE_URL = 'https://www.spriteshollowsgames.com';
 const FARWILD_CODEX_REWARDS = [
   { at: 8, coins: 20, xp: 12, label: 'First contact' },
   { at: 20, coins: 40, xp: 24, label: 'Field notes' },

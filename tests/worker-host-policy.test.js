@@ -84,7 +84,7 @@
     const fallback404 = await variant(source, [['const SPA_FALLBACK_404 = false;', 'const SPA_FALLBACK_404 = true;']]);
 
     const productionHost = (source.match(/const PLATFORM_PRODUCTION_HOST = '([^']+)'/) || [])[1] || '';
-    const CANONICAL = 'https://www.spritehollowsgame.com';
+    const CANONICAL = 'https://www.spriteshollowsgames.com';
     const PREVIEW = 'https://site-1e7fbfddc3fe4a85b8c0cdfc33949d55.freebuff.page';
     const PRODUCTION = productionHost ? `https://${productionHost}` : '';
     const PAGE = { headers: { accept: 'text/html,application/xhtml+xml' } };
@@ -105,7 +105,7 @@
     /* Every duplicate host gets the same treatment: noindex, and a Link header
        naming the canonical, so a crawler consolidates on the one home. */
     const duplicateMisses = [];
-    for (const [label, host] of [['the preview host', PREVIEW], ['the apex host', 'https://spritehollowsgame.com']]) {
+    for (const [label, host] of [['the preview host', PREVIEW], ['the apex host', 'https://spriteshollowsgames.com']]) {
       const answer = await call(shipped, `${host}/`, PAGE);
       if (answer.status !== 200 || robots(answer) !== 'noindex') {
         duplicateMisses.push(`${label} ${answer.status} ${robots(answer) || 'no robots header'}`);
@@ -137,7 +137,7 @@
     const policy = report.policy || {};
     add('the version route reports the policy this deploy enforces',
       response.status === 200 && policy.role === 'production' && policy.robots === 'index'
-        && policy.canonicalHost === 'www.spritehollowsgame.com'
+        && policy.canonicalHost === 'www.spriteshollowsgames.com'
         && policy.canonicalLive === false
         && policy.spaFallback404 === false && report.stamp === 'teststamp',
       `${policy.role || 'no role'} · ${policy.robots || 'no robots'}`);
@@ -174,7 +174,7 @@
       response.headers.get('strict-transport-security') === 'max-age=31536000',
       response.headers.get('strict-transport-security') || 'no strict-transport-security');
 
-    response = await call(shipped, 'http://www.spritehollowsgame.com/atlas?ref=1', PAGE);
+    response = await call(shipped, 'http://www.spriteshollowsgames.com/atlas?ref=1', PAGE);
     add('an http page moves to the same https URL',
       response.status === 301 && response.headers.get('location') === `${CANONICAL}/atlas?ref=1`,
       `${response.status} ${response.headers.get('location') || 'no location'}`);

@@ -122,7 +122,7 @@ const BOOT_CACHE_BARE = 'public, max-age=300, must-revalidate';
    misconfiguration, not a setting.
    SPA_FALLBACK_404 is the later decision for an unknown HTML path: until nothing
    links in, the shell keeps deep links alive unindexed. */
-const CANONICAL_HOST = 'www.spritehollowsgame.com';
+const CANONICAL_HOST = 'www.spriteshollowsgames.com';
 /* Sites' production host for this site until the custom domain is live; a
    re-created site gets a new one (sites_list shows it). */
 const PLATFORM_PRODUCTION_HOST = 'site-b27f08f2cd0f4ae483a884cc28a79d74.freebuff.page';

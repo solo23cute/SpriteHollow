@@ -2,17 +2,19 @@
 """Keep every canonical URL in the repo pointing at one origin.
 
 `site.json` holds the origin the game is actually served from, and it is the
-only place that origin is written down. `index.html` has to carry it seven times
+one configured source for it. `index.html` has to carry it seven times
 (canonical, og:url, og:image, twitter:image, and the JSON-LD url, image and
-publisher) and the worker needs the bare host for its redirect and noindex
-policy. This rewrites all of those from that one file, or reports the drift. `robots.txt` and `sitemap.xml` are not
-carriers: the build generates both from `site.json` (see tools/site_crawl.py).
+publisher), the atlas page and two in-game share strings carry it, and the
+worker needs the bare host for its redirect and noindex policy. This rewrites
+all of those from that one file, or reports the drift. `robots.txt` and
+`sitemap.xml` are not carriers: the build generates both from `site.json` (see
+tools/site_crawl.py).
 
     python tools/site-origin.py            # check; exit 1 when a file disagrees
     python tools/site-origin.py --write    # stamp every carrier from site.json
 
-A URL under a host that is neither the canonical origin nor a local one is
-drift too: a page cannot claim two homes at once.
+A second host on the project's own domain, or another Sites deployment host,
+is drift too: a page cannot claim two homes at once.
 """
 
 import argparse
@@ -33,11 +35,15 @@ CARRIERS = [
     # The atlas page hard-codes absolute share URLs, because a link preview is
     # built by a crawler that never runs the page.
     ('src/atlas-page.js', r"const ATLAS_ORIGIN = '(https://[^']+)'"),
+    # These two strings are copied into player-facing share text, so they must
+    # follow the canonical origin even though they are not page metadata.
+    ('src/data-farwild.js', r"const FARWILD_SHARE_URL = '(https://[^']+)'"),
+    ('src/world-engine.js', r"Sprite Hollow · (https://[^']+)'"),
     # The worker needs a bare host, not a URL, for its redirect and noindex check.
     ('sites/worker.js', r"const CANONICAL_HOST = '(?:https?://)?([^'/]+)"),
 ]
 # Prose that names the deployment; checked, but left for a human to reword.
-PROSE = ['README.md', 'store/PLAY-UPLOAD.md']
+PROSE = ['README.md', 'store/PLAY-UPLOAD.md', 'docs/release-runbook.md']
 
 SELF_URL = re.compile(r'https?://([a-z0-9.-]+)', re.IGNORECASE)
 
@@ -61,17 +67,28 @@ def current_origin(text, pattern):
     return match.group(1) if match else ''
 
 
+def project_domain(wanted_host):
+    """The project's own registrable domain, without a leading `www` label."""
+    return wanted_host.split('.', 1)[-1]
+
+
 def other_hosts(text, wanted_host):
     hosts = {host.lower() for host in SELF_URL.findall(text)}
     hosts.discard(wanted_host)
-    return sorted(host for host in hosts if host.endswith(('.freebuff.page', '.spritehollowsgame.com')))
+    domain = project_domain(wanted_host)
+    return sorted(host for host in hosts
+                  if host == domain
+                  or host.endswith('.freebuff.page')
+                  or host.endswith('.' + domain))
 
 
 def foreign_hosts(text, wanted_host):
     """Hosts on the project's own domain that are not the canonical origin; a
     deployment doc may still name the preview environment, but it may not send
     anyone to a sibling domain this game does not serve from."""
-    return [host for host in other_hosts(text, wanted_host) if host.endswith('.spritehollowsgame.com')]
+    domain = project_domain(wanted_host)
+    return [host for host in other_hosts(text, wanted_host)
+            if host == domain or host.endswith('.' + domain)]
 
 
 def main(argv=None):
@@ -90,7 +107,8 @@ def main(argv=None):
             print(f'FAIL  {name} is missing')
             failures += 1
             continue
-        text = path.read_text(encoding='utf-8')
+        with path.open(encoding='utf-8', newline='') as fh:
+            text = fh.read()
         found = current_origin(text, pattern)
         if args.write:
             if not found:

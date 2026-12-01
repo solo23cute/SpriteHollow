@@ -12,7 +12,7 @@ This file lists what has actually gone wrong, in the order the script can hit it
 
 ## The pre-live canonical switch
 
-Until `www.spritehollowsgame.com` answers, `site.json` keeps `live: false` and
+Until `www.spriteshollowsgames.com` answers, `site.json` keeps `live: false` and
 names the platform production host in `preLiveOrigin`. The build then stamps the
 canonical, share cards, `sitemap.xml` and `robots.txt` with that host: a crawler
 or a link preview sent to a domain that does not resolve loses the page even

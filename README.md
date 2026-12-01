@@ -2,19 +2,20 @@
 
 The same `index.html` build runs in a browser, as an installable PWA, and in the Android APK. The public web copy is https://solo23cute.github.io/SpriteHollow-web/, published from the separate `SpriteHollow-web` artifact repository so the private source history stays private.
 
-The game's website is **www.spritehollowsgame.com**, served by the production
-deployment on Freebuff Sites; until that domain's DNS serves this build, the
-deployment URL below is the copy that answers:
+The game's website is **www.spriteshollowsgames.com**, deployed on Freebuff
+Sites; until that domain's DNS serves this build, the deployment URL below is
+the copy that answers:
 https://site-b27f08f2cd0f4ae483a884cc28a79d74.freebuff.page/
-`site.json` is the only place that origin is written down. `index.html`'s
-canonical link, share cards and JSON-LD and the worker's host policy take it
-from there (`python tools/site-origin.py --write`; `--check` reports a file that
-disagrees), and each build generates `robots.txt` and `sitemap.xml` from it and
-the pages that build ships - no hand-kept copy of either. The preview environment keeps the same build at
+`site.json` is the source of truth for the canonical origin. `index.html`'s
+canonical link, share cards and JSON-LD, the atlas share URLs, the in-game share
+strings and the worker's host policy are stamped from it
+(`python tools/site-origin.py --write`; run it without `--write` to report a
+file that disagrees), and each build generates `robots.txt` and `sitemap.xml`
+from it and the pages that build ships - no hand-kept copy of either. The preview environment keeps the same build at
 https://site-1e7fbfddc3fe4a85b8c0cdfc33949d55.freebuff.page/ for checking a
 deploy before it goes to production, and is the host the worker tells crawlers
-to ignore. Point `site.json` at a different domain only once its DNS serves this
-build.
+to ignore. Set `site.json`'s `live` switch to true only once that domain's DNS
+serves this build.
 That host caps an upload at 10 MiB, so `python sites/build-sites.py` stages a
 smaller tree in `sites/site-publish` (boot bundle, runtime data and the assets
 the game fetches, including the painted puffle atlas; the development frame-sheet

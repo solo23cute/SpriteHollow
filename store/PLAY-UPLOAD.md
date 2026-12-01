@@ -52,7 +52,7 @@ can be rotated.
   with no debug overlay or placeholder text.
 - **Category**: Game → Casual. **Tags**: simulation, collection.
 - **Contact email** and **website**: the support address you monitor, then the
-  canonical origin from `site.json` (`https://www.spritehollowsgame.com/`). A
+  canonical origin from `site.json` (`https://www.spriteshollowsgames.com/`). A
   deployment URL belongs here only while that domain's DNS still points
   elsewhere.
 

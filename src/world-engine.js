@@ -690,7 +690,7 @@ function worldEngineProfileText(profile) {
     lines.push('', 'World records at this tier:');
     profile.records.forEach((record) => lines.push(`- ${record.categoryLabel}: ${record.name} — ${record.subtitle}`));
   }
-  lines.push('', 'Sprite Hollow · https://www.spritehollowsgame.com');
+  lines.push('', 'Sprite Hollow · https://www.spriteshollowsgames.com');
   return lines.join('\n');
 }
 

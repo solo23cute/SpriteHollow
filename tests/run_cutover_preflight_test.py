@@ -19,8 +19,8 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOOL = ROOT / 'tools' / 'preflight-cutover.py'
-CANONICAL = 'https://www.spritehollowsgame.com'
-CANONICAL_HOST = 'www.spritehollowsgame.com'
+CANONICAL = 'https://www.spriteshollowsgames.com'
+CANONICAL_HOST = 'www.spriteshollowsgames.com'
 PRE_LIVE = 'https://site-b27f08f2cd0f4ae483a884cc28a79d74.freebuff.page'
 PRE_LIVE_HOST = 'site-b27f08f2cd0f4ae483a884cc28a79d74.freebuff.page'
 

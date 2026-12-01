@@ -7,7 +7,7 @@ sitemap that still names yesterday's host, an og:image a crawler fetches and
 gets a 404. This asks the live host for all of it and compares it with the local
 build, so a deploy is graded by what it actually serves.
 
-    python tools/check-live-site.py https://www.spritehollowsgame.com
+    python tools/check-live-site.py https://www.spriteshollowsgames.com
     python tools/check-live-site.py example.com --build sites/site-publish
 
 A host that is not the canonical host has to say so: search engines must not
@@ -357,7 +357,7 @@ def main(argv=None):
     except (AttributeError, ValueError):
         pass
     parser = argparse.ArgumentParser(description='Grade a deployed host against the hosting build.')
-    parser.add_argument('url', help='Host or URL to grade, e.g. https://www.spritehollowsgame.com')
+    parser.add_argument('url', help='Host or URL to grade, e.g. https://www.spriteshollowsgames.com')
     parser.add_argument('--build', default=str(DEFAULT_BUILD), help='Local hosting build to compare against.')
     parser.add_argument('--timeout', type=float, default=15.0, help='Per-request timeout in seconds.')
     args = parser.parse_args(argv)

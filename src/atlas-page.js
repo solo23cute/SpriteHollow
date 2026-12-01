@@ -13,7 +13,7 @@
 /* Share cards need absolute URLs, and a link preview is built by a crawler that
    never runs this page. The origin is rewritten from site.json by
    tools/site-origin.py, the same way the shell's head is. */
-const ATLAS_ORIGIN = 'https://www.spritehollowsgame.com';
+const ATLAS_ORIGIN = 'https://www.spriteshollowsgames.com';
 const ATLAS_CARD = ATLAS_ORIGIN + '/assets/brand/atlas-card-1200x630.png';
 const ATLAS_DESCRIPTION = "Every rarity tier in Sprite Hollow with its breeds, tier egg price and egg band, plus every mutation and growth stage. Generated from the game's own tables.";
 const WIKI_DESCRIPTION = "The Sprite Hollow wiki hub: one A-Z native breed index, the complete rarity atlas, egg bands, mutations and growth stages, all generated from the game's tables.";
