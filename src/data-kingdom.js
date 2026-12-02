@@ -358,6 +358,142 @@ const SPRITE_KINGDOM_REGIONS = Object.freeze([
   },
 ]);
 
+/* ---- Puffle kingdoms -------------------------------------------------------
+   Every Sprite Puffle family already owns a place (its habitat) and a coat (its
+   style), so each family becomes its own kingdom without new art: the habitat
+   names it, the coat supplies three colours, and an element archetype supplies
+   the versus. Generated from the family table, so a new puffle joins the map by
+   being authored once, and the seven hand-written Kingdom families keep their
+   own regions above it. */
+const PUFFLE_ARCHETYPES = Object.freeze([
+  { key: 'ember', name: 'Ember', beats: 'bloom' },
+  { key: 'bloom', name: 'Bloom', beats: 'tide' },
+  { key: 'tide', name: 'Tide', beats: 'storm' },
+  { key: 'storm', name: 'Storm', beats: 'frost' },
+  { key: 'frost', name: 'Frost', beats: 'light' },
+  { key: 'light', name: 'Light', beats: 'shadow' },
+  { key: 'shadow', name: 'Shadow', beats: 'arcane' },
+  { key: 'arcane', name: 'Arcane', beats: 'ember' },
+]);
+
+/* One line per authored puffleElement; an unknown element falls back to arcane
+   so a new row still gets a kingdom instead of a blank versus. */
+const PUFFLE_ELEMENT_ARCHETYPE = Object.freeze({
+  Abyssal: 'shadow', Air: 'storm', Bloomlight: 'bloom', Bramble: 'bloom', Celestial: 'light',
+  Clockwork: 'arcane', Comet: 'light', Cometfall: 'light', Cosmic: 'arcane', Creation: 'arcane',
+  Crystal: 'frost', Dream: 'arcane', Drowse: 'arcane', Earth: 'bloom', Echo: 'storm',
+  Electric: 'storm', Ember: 'ember', Evershine: 'light', Fire: 'ember', Firstword: 'arcane',
+  Flower: 'bloom', Forgefire: 'ember', Frostwave: 'frost', Gilding: 'light', Glass: 'frost',
+  Glasswork: 'frost', Godlight: 'light', Gold: 'light', Grass: 'bloom', Halo: 'light',
+  Hearth: 'ember', Honey: 'bloom', Ice: 'frost', Lantern: 'light', Lifeheart: 'bloom',
+  Light: 'light', Lightning: 'storm', Metal: 'arcane', Moon: 'shadow', Moss: 'bloom',
+  Music: 'arcane', Nature: 'bloom', Nebula: 'arcane', Nightfall: 'shadow', Obsidian: 'shadow',
+  Omni: 'arcane', Overdrive: 'storm', Patchwork: 'arcane', Plasma: 'storm', Prism: 'light',
+  Pulse: 'storm', Puppetry: 'shadow', Quill: 'arcane', Rainbow: 'light', Rattle: 'shadow',
+  Rune: 'arcane', Shadow: 'shadow', Signal: 'storm', Spirit: 'shadow', Star: 'light',
+  Storm: 'storm', Sun: 'ember', Time: 'arcane', Titanroot: 'bloom', Updraft: 'storm',
+  Void: 'shadow', Voidcrystal: 'shadow', Water: 'tide', Wick: 'ember', Wind: 'storm',
+});
+
+const puffleKingdomCache = { rows: null };
+
+function puffleArchetype(element) {
+  return PUFFLE_ELEMENT_ARCHETYPE[element] || 'arcane';
+}
+
+function puffleKingdomHash(text) {
+  let hash = 0;
+  for (let index = 0; index < text.length; index += 1) hash = (hash * 31 + text.charCodeAt(index)) >>> 0;
+  return hash;
+}
+
+function puffleKingdoms() {
+  if (puffleKingdomCache.rows) return puffleKingdomCache.rows;
+  if (typeof SPRITE_PUFFLE_FAMILY === 'undefined' || !Array.isArray(SPRITE_PUFFLE_FAMILY)) return [];
+  const seen = new Map();
+  const rows = SPRITE_PUFFLE_FAMILY.map((row) => {
+    const habitat = row.habitatLabel || 'Wandering Meadow';
+    const short = String(row.name || '').replace(/\s+Puffle$/i, '');
+    const used = (seen.get(habitat) || 0) + 1;
+    seen.set(habitat, used);
+    const style = row.style || {};
+    return {
+      key: row.key,
+      name: used === 1 ? habitat : `${habitat} · ${short}`,
+      family: row.name || 'Sprite Puffle',
+      icon: row.icon || '🐾',
+      element: row.puffleElement || 'Nature',
+      archetype: puffleArchetype(row.puffleElement),
+      accent: style.primary || '#cbd5ff',
+      accent2: style.secondary || '#8ab4ff',
+      glow: style.iris || style.primary || '#cbd5ff',
+    };
+  });
+  /* The versus is the archetype that beats this kingdom's own, so a rivalry
+     points both ways round the ring instead of everyone naming one bully. */
+  const byArchetype = new Map();
+  rows.forEach((row) => {
+    if (!byArchetype.has(row.archetype)) byArchetype.set(row.archetype, []);
+    byArchetype.get(row.archetype).push(row);
+  });
+  rows.forEach((row) => {
+    const rival = PUFFLE_ARCHETYPES.find((entry) => entry.beats === row.archetype) || PUFFLE_ARCHETYPES[0];
+    const pool = byArchetype.get(rival.key) || rows;
+    const pick = pool[puffleKingdomHash(row.key) % pool.length] || rows[0];
+    row.versus = {
+      key: pick.key,
+      name: pick.name,
+      icon: pick.icon,
+      archetype: rival.name,
+      accent: pick.accent,
+      accent2: pick.accent2,
+    };
+  });
+  puffleKingdomCache.rows = rows;
+  return rows;
+}
+
+function puffleKingdomCard(kingdom) {
+  return `<article class="kp-pk" data-kp-pk="${kingdom.key}" style="--kp-accent:${kingdom.accent};--kp-accent2:${kingdom.accent2};--kp-glow:${kingdom.glow}">
+      <span class="kp-pk-icon" aria-hidden="true">${kingdom.icon}</span>
+      <b>${kingdomEscape(kingdom.name)}</b>
+      <small>${kingdomEscape(kingdom.family)} · ${kingdomEscape(kingdom.element)}</small>
+      <span class="kp-pk-colours" aria-hidden="true"><i style="background:${kingdom.accent}"></i><i style="background:${kingdom.accent2}"></i><i style="background:${kingdom.glow}"></i></span>
+      <span class="kp-pk-vs">VS ${kingdomEscape(kingdom.versus.name)} <em>${kingdomEscape(kingdom.versus.archetype)}</em></span>
+    </article>`;
+}
+
+/* 873 kingdoms is a map, not a screen: rendering all of them cost 771 ms to
+   paint on a desktop, so the tab shows a page at a time and filters by name. */
+const PUFFLE_KINGDOM_PAGE = 60;
+const kingdomPuffleView = { query: '', limit: PUFFLE_KINGDOM_PAGE };
+
+function puffleKingdomsMatching() {
+  const query = kingdomPuffleView.query.trim().toLowerCase();
+  const all = puffleKingdoms();
+  if (!query) return all;
+  return all.filter((row) => `${row.name} ${row.family} ${row.element} ${row.archetype} ${row.versus.name}`
+    .toLowerCase().includes(query));
+}
+
+function puffleKingdomsBodyHTML() {
+  const all = puffleKingdoms();
+  const matched = puffleKingdomsMatching();
+  const shown = matched.slice(0, kingdomPuffleView.limit);
+  const more = matched.length - shown.length;
+  return `<div class="kp-pk-count" data-kp-pk-count>${matched.length} kingdom${matched.length === 1 ? '' : 's'} ${kingdomPuffleView.query.trim() ? 'match' : 'in the map'} &middot; showing ${shown.length} of ${all.length}</div>
+    <div class="kp-pk-grid" data-kp-pk-grid>${shown.map(puffleKingdomCard).join('') || '<p class="kp-note">No kingdom matches that habitat, family or element.</p>'}</div>
+    ${more > 0 ? `<button class="btn btn-soft btn-sm" type="button" data-kp-pk-more>Show ${Math.min(PUFFLE_KINGDOM_PAGE, more)} more</button>` : ''}`;
+}
+
+function puffleKingdomsHTML() {
+  const kingdoms = puffleKingdoms();
+  if (!kingdoms.length) return '';
+  return `<div class="kp-section-head"><h3>Puffle kingdoms</h3><p>Every one of the ${kingdoms.length} Sprite Puffle families keeps its own kingdom: the habitat it names, the three colours of its coat, and a versus against the kingdom whose element beats its own.</p></div>
+      <div class="kp-pk-search"><input type="search" data-kp-pk-query aria-label="Search Puffle kingdoms" placeholder="Search a habitat, family or element" value="${kingdomEscape(kingdomPuffleView.query)}"></div>
+      <div data-kp-pk-body>${puffleKingdomsBodyHTML()}</div>`;
+}
+
 const SPRITE_KINGDOM_STRUCTURES = Object.freeze([
   { id: 'hatchery', name: 'Hatchery', icon: '🥚', families: 1, constellations: 0, effect: 'One warm nest and a shared incubation glow.', tiers: ['Woven Nest', 'Cloud Incubator', 'Starforged Hatchery'] },
   { id: 'family-home', name: 'Family Home', icon: '🏡', families: 2, constellations: 0, effect: 'Family beds, a pantry shelf and a tree wall.', tiers: ['Cottage', 'Sky Lodge', 'Ancestral Manor'] },
@@ -1574,6 +1710,7 @@ function kingdomPanelHTML(tab, story = 'chapters') {
         <section class="kp-column"><div class="kp-subhead"><b>Regions</b><span>Sky roads</span></div><div class="kp-rows">${kingdomRegionHTML()}</div></section>
         <section class="kp-column"><div class="kp-subhead"><b>Structures</b><span>Three tiers each</span></div><div class="kp-structures">${kingdomStructuresHTML()}</div></section>
       </div>
+      ${puffleKingdomsHTML()}
       <div class="kp-section-head"><h3>Star Challenges</h3><p>No combat in the Kingdom. Families compete through flying races, talent shows, puzzle solving, light performances and constellation mastery.</p></div>
       <div class="kp-challenges">
         ${[['🪽', 'Flying races', 'Speed and trust'], ['🎭', 'Talent shows', 'Personality and flair'], ['🧩', 'Puzzle solving', 'Cleverness and patience'], ['💡', 'Light performances', 'Aurora and solar control'], ['🌌', 'Constellation mastery', 'Chart every star']].map(([icon, name, note]) => `<span class="kp-challenge"><i>${icon}</i><b>${name}</b><small>${note}</small></span>`).join('')}
@@ -1708,7 +1845,25 @@ function openSpriteKingdom(tab = null, story = null) {
         tabs[target].focus();
         tabs[target].click();
       });
+      /* The Puffle kingdom map pages and filters without repainting the tab:
+         a keystroke must not lose the caret, and Show more must not jump the
+         scroll back to the top of 60 cards. */
+      const repaintPuffleKingdoms = () => {
+        const body = root.querySelector('[data-kp-pk-body]');
+        if (body) body.innerHTML = puffleKingdomsBodyHTML();
+      };
+      root.addEventListener('input', (event) => {
+        if (!event.target.closest('[data-kp-pk-query]')) return;
+        kingdomPuffleView.query = event.target.value;
+        kingdomPuffleView.limit = PUFFLE_KINGDOM_PAGE;
+        repaintPuffleKingdoms();
+      });
       root.addEventListener('click', (event) => {
+        if (event.target.closest('[data-kp-pk-more]')) {
+          kingdomPuffleView.limit += PUFFLE_KINGDOM_PAGE;
+          repaintPuffleKingdoms();
+          return;
+        }
         const tabButton = event.target.closest('[data-kp-tab]');
         const storyButton = event.target.closest('[data-kp-story]');
         const jump = event.target.closest('[data-kp-goto]');

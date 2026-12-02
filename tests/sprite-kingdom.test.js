@@ -49,6 +49,45 @@ async function runSpriteKingdomTest() {
     const shell = await waitFor(() => document.querySelector('.kp-shell'));
     add('the hub opens on the families panel', !!shell, shell ? 'sheet mounted' : 'no sheet');
 
+
+    /* Every Sprite Puffle family keeps its own kingdom, generated from the row:
+       habitat name, coat colours and a versus that resolves to another kingdom.
+       This is the map the hub shows under the floating kingdom tab. */
+    const puffleKingdomsRows = puffleKingdoms();
+    const puffleFamilyCount = SPRITE_PUFFLE_FAMILY.length;
+    const puffleKingdomByKey = new Map(puffleKingdomsRows.map((row) => [row.key, row]));
+    const puffleNames = new Set(puffleKingdomsRows.map((row) => row.name));
+    const puffleHexOk = puffleKingdomsRows.every((row) => [row.accent, row.accent2, row.glow]
+      .every((colour) => /^#[0-9a-f]{6}$/i.test(String(colour))));
+    const puffleVersusOk = puffleKingdomsRows.every((row) => row.versus
+      && row.versus.key !== row.key && puffleKingdomByKey.has(row.versus.key));
+    add('every Puffle family keeps its own kingdom',
+      puffleKingdomsRows.length === puffleFamilyCount
+      && puffleNames.size === puffleFamilyCount
+      && puffleHexOk && puffleVersusOk,
+      `${puffleKingdomsRows.length} kingdoms · ${puffleNames.size} names · ${puffleVersusOk ? 'every versus resolves' : 'broken versus'}`);
+
+    add('a Puffle kingdom versus is stable across calls',
+      JSON.stringify(puffleKingdoms().map((row) => row.versus.key))
+      === JSON.stringify(puffleKingdomsRows.map((row) => row.versus.key)),
+      `${puffleKingdomsRows.filter((row) => row.versus.archetype).length} rivalries`);
+
+    const puffleKingdomPanel = kingdomPanelHTML('kingdom');
+    const pageCards = (puffleKingdomPanel.match(/data-kp-pk="/g) || []).length;
+    add('the floating kingdom tab pages every Puffle kingdom',
+      pageCards === 60 && puffleFamilyCount > pageCards
+      && new RegExp(`${puffleFamilyCount} Sprite Puffle families`).test(puffleKingdomPanel)
+      && /data-kp-pk-more/.test(puffleKingdomPanel),
+      `${pageCards} cards of ${puffleFamilyCount}, more button ${/data-kp-pk-more/.test(puffleKingdomPanel) ? 'lit' : 'missing'}`);
+
+    kingdomPuffleView.query = 'mosslight';
+    const puffleSearch = puffleKingdomsBodyHTML();
+    kingdomPuffleView.query = '';
+    const searchCards = (puffleSearch.match(/data-kp-pk="/g) || []).length;
+    add('the Puffle kingdom search narrows the map',
+      searchCards > 0 && searchCards < 60 && /Mosslight/i.test(puffleSearch),
+      `${searchCards} cards for mosslight`);
+
     const heroStats = [...document.querySelectorAll('.kp-hero-stats b')].map((node) => node.textContent.trim());
     const expected = [
       `${progress.families}/7`, `${progress.constellations}/7`,

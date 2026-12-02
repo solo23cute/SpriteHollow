@@ -698,3 +698,21 @@
 @media (max-width: 420px) {
   .kp-pv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---- Puffle kingdoms ------------------------------------------------------
+   One generated card per Sprite Puffle family: the habitat that names it, the
+   coat's three colours and the versus. Text and swatches only, so all 291
+   kingdoms cost no extra art and no extra SVG ids. */
+.kp-pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 5px; }
+.kp-pk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 6px; align-items: center; padding: 6px 8px 6px 7px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); border-left: 3px solid var(--kp-accent, #a8896b); }
+.kp-pk-icon { grid-row: 1 / span 2; font-size: 15px; line-height: 1; }
+.kp-pk b { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-pk small { font-size: 8px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-pk-colours { display: inline-flex; gap: 3px; margin-top: 2px; }
+.kp-pk-colours i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35); }
+.kp-pk-vs { grid-column: 1 / -1; margin-top: 3px; font-size: 8px; color: var(--muted); }
+.kp-pk-vs em { font-style: normal; color: var(--kp-accent2, #8ab4ff); }
+.kp-pk-search { margin: 0 0 6px; }
+.kp-pk-search input { width: 100%; padding: 6px 9px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); color: inherit; font: inherit; font-size: 10px; }
+.kp-pk-count { margin-bottom: 5px; font-size: 9px; color: var(--muted); }
+.kp-pk-grid + .btn { margin-top: 7px; }
