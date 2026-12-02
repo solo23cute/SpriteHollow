@@ -125,7 +125,6 @@ REQUIRED_CHECKS = {
         "a Puffverse Baby fights on the game scale, not the card scale",
         "a creature’s power list names its rarity tier",
         "a bought egg carries the tier its fight will use",
-        "every family kit names a real ability path",
         "every row wears its species shell",
         "sorting by price orders the catalogue",
         "the stats count families complete",

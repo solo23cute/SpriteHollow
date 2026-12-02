@@ -73,18 +73,18 @@ const PUFFVERSE_REGIONS = [
 /* Nine tiers, in ascending rarity, with the exact population the spec gives.
    `rule` is the colour law the tier's species obey. */
 const PUFFVERSE_TIERS = [
-  /* `price` is Stardust for one egg of that tier; `egg` is the shell it is sold
-     in. Rulers carry their own crown price (see PUFFVERSE_RULERS), which
-     overrides the tier, so #1000 is priced once, in one place. */
-  { key: 'common', name: 'Common', stars: 1, population: 400, accent: '#a8896b', rule: 'Earth colours', price: 45, egg: 'common' },
-  { key: 'uncommon', name: 'Uncommon', stars: 2, population: 250, accent: '#7fb069', rule: 'Nature colours', price: 70, egg: 'clover' },
-  { key: 'rare', name: 'Rare', stars: 3, population: 150, accent: '#5aa9e6', rule: 'Crystal colours', price: 135, egg: 'prism' },
-  { key: 'epic', name: 'Epic', stars: 4, population: 100, accent: '#a06cd5', rule: 'Neon colours', price: 210, egg: 'opal' },
-  { key: 'legendary', name: 'Legendary', stars: 5, population: 60, accent: '#ef6f6c', rule: 'Elemental glow', price: 320, egg: 'mythic' },
-  { key: 'mythic', name: 'Mythic', stars: 6, population: 25, accent: '#f4b942', rule: 'Rainbow colours', price: 480, egg: 'mythic' },
-  { key: 'ancient', name: 'Ancient', stars: 7, population: 10, accent: '#4dd0e1', rule: 'Galaxy colours', price: 700, egg: 'mythic' },
-  { key: 'cosmic', name: 'Cosmic', stars: 8, population: 4, accent: '#8ab4ff', rule: 'Living light', price: 950, egg: 'mythic' },
-  { key: 'creator', name: 'Creator', stars: 9, population: 1, accent: '#ffffff', rule: 'Constantly shifting colours', price: 2500, egg: 'mythic' },
+  /* `price` is Stardust for one egg of that tier and `egg` is the shell it is
+     sold in. Crowns are not sold at all (see PUFFVERSE_RULERS), so their entry
+     price is zero and no tier price applies to them. */
+  { key: 'common', name: 'Common', stars: 1, population: 400, rule: 'Earth colours', price: 45, egg: 'common' },
+  { key: 'uncommon', name: 'Uncommon', stars: 2, population: 250, rule: 'Nature colours', price: 70, egg: 'clover' },
+  { key: 'rare', name: 'Rare', stars: 3, population: 150, rule: 'Crystal colours', price: 135, egg: 'prism' },
+  { key: 'epic', name: 'Epic', stars: 4, population: 100, rule: 'Neon colours', price: 210, egg: 'opal' },
+  { key: 'legendary', name: 'Legendary', stars: 5, population: 60, rule: 'Elemental glow', price: 320, egg: 'mythic' },
+  { key: 'mythic', name: 'Mythic', stars: 6, population: 25, rule: 'Rainbow colours', price: 480, egg: 'mythic' },
+  { key: 'ancient', name: 'Ancient', stars: 7, population: 10, rule: 'Galaxy colours', price: 700, egg: 'mythic' },
+  { key: 'cosmic', name: 'Cosmic', stars: 8, population: 4, rule: 'Living light', price: 950, egg: 'mythic' },
+  { key: 'creator', name: 'Creator', stars: 9, population: 1, rule: 'Constantly shifting colours', price: 2500, egg: 'mythic' },
 ];
 
 /* The growth ladder from the spec. A tier decides how far a species may climb:
@@ -99,7 +99,7 @@ const PUFFVERSE_FORMS = [
   { key: 'mythic', name: 'Mythic', level: 2500, note: 'Only a few of these exist' },
 ];
 
-/* 25 families. `element` is a real key in ELEMENTS, so the art exists; the two
+/* 26 families. `element` is a real key in ELEMENTS, so the art exists; the
    families that share one share a palette, not a species. */
 const PUFFVERSE_FAMILIES = [
   { key: 'celestuff', name: 'Celestuff', icon: '✨', region: 'cosmic-crown', element: 'radiant', accent: '#cbd5ff', accent2: '#8ab4ff', trait: 'charts the sky from a nest of starlight', roots: ['Star', 'Moon', 'Comet', 'Nebula', 'Sol'] },
@@ -150,20 +150,21 @@ const PUFFVERSE_RULERS = {
   1000: { name: 'Infinity Puff', family: 'infinity', court: 'Nexus Dimension', need: 12, power: 'Copies any power from the other 999 species; its colour never settles.' },
 };
 
-/* Rarity is not a coat: every tier opens more active slots and hands over a
-   passive of its own. The numbers live in the core stat module, so a card and
-   a duel cannot disagree about what a tier is worth; this table keeps only the
-   words a tier adds to a row. */
+/* One table per concept: a tier is a row here, not four maps keyed by the same
+   nine words. It carries everything a tier says about a creature - its slots
+   and words, the title it earns at Ascended, and how much light it sheds in
+   the list. The numbers stay in the core stat module, so this table can never
+   disagree with a duel about what a tier is worth. */
 const PUFFVERSE_RARITY = {
-  common: { slots: 1, passive: '+2% resource gathering', ultimate: 'Element burst I' },
-  uncommon: { slots: 2, passive: '+5% gathering, +5% experience', ultimate: null },
-  rare: { slots: 2, passive: '+10% magic find, +10% bond growth', ultimate: null },
-  epic: { slots: 2, passive: 'Double jump aura, bonus loot', ultimate: null },
-  legendary: { slots: 3, passive: 'Nearby allies gain its buffs', ultimate: 'Elemental transformation' },
-  mythic: { slots: 4, passive: 'Alters the terrain nearby', ultimate: 'Terrain awakening' },
-  ancient: { slots: 4, passive: 'Leaves a trail the Hollow remembers', ultimate: 'Ancient awakening' },
-  cosmic: { slots: 5, passive: 'Bends weather and gravity a little', ultimate: 'Cosmic ascension' },
-  creator: { slots: 5, passive: 'Reality-tier effects: weather, portals, hidden places', ultimate: 'World ability' },
+  common: { slots: 1, motes: 0, title: 'Keeper of the Hearth', passive: '+2% resource gathering', ultimate: 'Element burst I' },
+  uncommon: { slots: 2, motes: 2, title: 'Warden of the Green', passive: '+5% gathering, +5% experience', ultimate: null },
+  rare: { slots: 2, motes: 3, title: 'Shardbearer', passive: '+10% magic find, +10% bond growth', ultimate: null },
+  epic: { slots: 2, motes: 4, title: 'Neon Oracle', passive: 'Double jump aura, bonus loot', ultimate: null },
+  legendary: { slots: 3, motes: 5, title: 'Elemental Sovereign', passive: 'Nearby allies gain its buffs', ultimate: 'Elemental transformation' },
+  mythic: { slots: 4, motes: 6, title: 'Terrain Whisperer', passive: 'Alters the terrain nearby', ultimate: 'Terrain awakening' },
+  ancient: { slots: 4, motes: 8, title: 'Walker of Old Roads', passive: 'Leaves a trail the Hollow remembers', ultimate: 'Ancient awakening' },
+  cosmic: { slots: 5, motes: 10, title: 'Skybender', passive: 'Bends weather and gravity a little', ultimate: 'Cosmic ascension' },
+  creator: { slots: 5, motes: 12, title: 'Architect of Hollows', passive: 'Reality-tier effects: weather, portals, hidden places', ultimate: 'World ability' },
 };
 function puffverseRarity(tierKey) {
   const key = PUFFVERSE_RARITY[tierKey] ? tierKey : 'common';
@@ -172,6 +173,8 @@ function puffverseRarity(tierKey) {
     key,
     modifier: Number(PUFFVERSE_TIER_MODIFIER[key]) || 0,
     slots: row.slots,
+    motes: row.motes,
+    title: row.title,
     passive: row.passive,
     ultimate: row.ultimate,
   };
@@ -184,6 +187,10 @@ function puffverseRarity(tierKey) {
    creature its combat identity (Fire is DPS, Ice is control, Nature heals).
    The spine is the stat module's, so a slot and a stat block cannot disagree
    about what "Ascended" means. */
+/* Canonical ability names, one vocabulary per slot. A family list may name an
+   upgrade of an existing slot (Fire's Flame Dash / Fireball / Inferno Field /
+   Phoenix Nova hang off A2 / A1 / A3 and the ultimate) but never a second base
+   ability: the design doc records the mapping, and combat code reads this table. */
 const PUFFVERSE_KITS = {
   fire: { name: 'Fire', icon: '🔥', role: 'DPS',
     passive: ['Warm Spark', '+5% fire damage'],
@@ -246,20 +253,6 @@ const PUFFVERSE_FAMILY_KIT = {
   time: 'cosmic', space: 'cosmic', royal: 'divine', chaos: 'shadow', infinity: 'divine',
   winterfire: 'winterfire',
 };
-
-/* Where each kit would fight if abilities ever fire: the battle layer's own
-   path keys, checked against ABILITY_PATHS by the suite. A contract, not a
-   feature - nothing reads it in a duel yet. */
-const PUFFVERSE_KIT_PATHS = {
-  fire: 'fire', ice: 'ice', winterfire: 'ice', nature: 'nature', water: 'water',
-  wind: 'wind', lightning: 'electric', crystal: 'crystal', cosmic: 'light',
-  shadow: 'shadow', spirit: 'light', divine: 'light',
-};
-
-function puffverseKitPath(familyKey) {
-  const kit = PUFFVERSE_FAMILY_KIT[familyKey];
-  return kit ? (PUFFVERSE_KIT_PATHS[kit] || null) : null;
-}
 
 /* One kit, resolved to slots that each name the form that unlocks them. */
 function puffverseKit(familyKey) {
@@ -450,18 +443,11 @@ function puffverseCanOwn(entry) {
   return !!entry && puffverseCanOwnSpecies(entry.id, puffverseOwned());
 }
 
-/* How much light a tier gives off in the list: a Common sits still, a Creator
-   sheds motes. One table, one renderer - the row never invents its own glow. */
-const PUFFVERSE_TIER_FX = {
-  common: 0, uncommon: 2, rare: 3, epic: 4, legendary: 5,
-  mythic: 6, ancient: 8, cosmic: 10, creator: 12,
-};
-
 /* Motes are laid out from the species' own hash, so a row's drift is stable
    across repaints and two rows never shimmer in lockstep. The count is the
    rarity's; the CSS owns the motion and hides all of it under reduced motion. */
 function puffverseMotesHTML(entry) {
-  const motes = Number(PUFFVERSE_TIER_FX[entry && entry.tier]) || 0;
+  const motes = puffverseRarity(entry && entry.tier).motes;
   if (!motes) return '';
   const specks = [];
   for (let index = 0; index < motes; index += 1) {
@@ -475,24 +461,12 @@ function puffverseMotesHTML(entry) {
 }
 
 /* Ascension owns expression, not numbers. The tier already sets the budget, so
-   the top of a line earns a title rather than a second multiplier; the mount
-   is the only channel allowed to touch stats (through spriteTraitMods), which
-   is why nothing here returns a number. */
-const PUFFVERSE_ASCENSION_TITLES = {
-  common: 'Keeper of the Hearth',
-  uncommon: 'Warden of the Green',
-  rare: 'Shardbearer',
-  epic: 'Neon Oracle',
-  legendary: 'Elemental Sovereign',
-  mythic: 'Terrain Whisperer',
-  ancient: 'Walker of Old Roads',
-  cosmic: 'Skybender',
-  creator: 'Architect of Hollows',
-};
-
+   the top of a line earns the title its rarity row names rather than a second
+   multiplier; the mount is the only channel allowed to touch stats (through
+   spriteTraitMods), which is why nothing here returns a number. */
 function puffverseAscensionTrait(tierKey) {
-  const key = PUFFVERSE_ASCENSION_TITLES[tierKey] ? tierKey : 'common';
-  return { key, title: PUFFVERSE_ASCENSION_TITLES[key], channel: 'text' };
+  const rarity = puffverseRarity(tierKey);
+  return { key: rarity.key, title: rarity.title, channel: 'text' };
 }
 
 /* How many of each species the Hollow holds, read from the sprites so there
@@ -585,7 +559,6 @@ if (typeof window !== 'undefined') {
     canOwn: puffverseCanOwn,
     court: puffverseCourt,
     owned: puffverseOwned,
-    fx: PUFFVERSE_TIER_FX,
     motes: puffverseMotesHTML,
     ascensionTrait: puffverseAscensionTrait,
     catalog: puffverseCatalog,
@@ -593,7 +566,6 @@ if (typeof window !== 'undefined') {
     matches: puffverseMatches,
     kit: puffverseKit,
     rarity: puffverseRarity,
-    kitPath: puffverseKitPath,
     stats: puffverseStatBlock,
     kits: PUFFVERSE_KITS,
   };

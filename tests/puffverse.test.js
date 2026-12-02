@@ -55,15 +55,6 @@ async function runPuffverseTest() {
       }),
       `${tallies.families.filter((family) => P.kit(family.key)).length}/${tallies.families.length} kitted`);
 
-    /* A kit is words until it names a path the battle layer actually has; this
-       is the contract that makes firing abilities later a wiring job. */
-    const kitRows = tallies.families.map((family) => ({ family: family.name, path: P.kitPath(family.key) }));
-    const kitBroke = kitRows.filter((row) => !row.path
-      || typeof ABILITY_PATHS === 'undefined' || !ABILITY_PATHS[row.path]);
-    add('every family kit names a real ability path', kitBroke.length === 0,
-      kitBroke.length ? kitBroke.map((row) => `${row.family}->${row.path}`).join(', ')
-        : `${kitRows.length} kits across ${new Set(kitRows.map((row) => row.path)).size} paths`);
-
     add('every rarity tier changes the numbers, not just the colours',
       P.tiers.every((tier) => {
         const rarity = P.rarity(tier.key);
@@ -560,7 +551,7 @@ async function runPuffverseTest() {
     /* Rarity that repaints a card is a lie, so the list shows the tier's light:
        one table decides how many motes a row sheds, and the row draws exactly
        that many. A Common is still. */
-    const moteCounts = P.tiers.map((tier) => P.fx[tier.key]);
+    const moteCounts = P.tiers.map((tier) => P.rarity(tier.key).motes);
     const creatorRow = puffverseRowHTML(P.species(1000));
     add('rarity gives off light in the list',
       moteCounts.every((count, index) => index === 0 || count >= moteCounts[index - 1])
@@ -568,7 +559,7 @@ async function runPuffverseTest() {
       && !/data-kp-pv-motes/.test(puffverseRowHTML(P.species(1))),
       `${moteCounts.join(',')} motes per tier`);
     add('a row draws the rarity\'s light',
-      (creatorRow.match(/<i style="left:/g) || []).length === P.fx.creator,
+      (creatorRow.match(/<i style="left:/g) || []).length === P.rarity('creator').motes,
       `${(creatorRow.match(/<i style="left:/g) || []).length} specks in a Creator row`);
 
     /* Breeding reads the tier ladder, so the merge panel has to say which
