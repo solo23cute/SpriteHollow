@@ -50,10 +50,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 class Server(socketserver.ThreadingTCPServer):
     """One thread per request.
 
-    The page fetches its fixture saves over this socket while the browser may also
-    be opening the report POST; a single-threaded server stalls the second
-    connection, and the suite dies with "Failed to fetch" before it asserts
-    anything (seen once in a full parallel gate run).
+    One page can ask for several fixture saves while it also posts its report,
+    and a single-threaded accept loop serves those one at a time: the queued
+    request waits behind whichever connection is being handled and can time out
+    as "Failed to fetch" before the suite asserts anything. That is the failure
+    a retry in the loader used to paper over; serving each request on its own
+    thread removes the queue instead.
     """
 
     daemon_threads = True
