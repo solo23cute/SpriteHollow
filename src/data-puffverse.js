@@ -127,6 +127,11 @@ const PUFFVERSE_FAMILIES = [
   { key: 'royal', name: 'Royal', icon: '👑', region: 'sky-kingdom', element: 'crown', accent: '#ffd75e', accent2: '#fff6c9', trait: 'holds court over a very small kingdom', roots: ['Regal', 'Crown', 'Scepter', 'Throne', 'Baron'] },
   { key: 'chaos', name: 'Chaos', icon: '🌀', region: 'nexus-dimension', element: 'punk', accent: '#ff7ad9', accent2: '#7fffe1', trait: 'does the one thing nobody predicted', roots: ['Chaos', 'Jumble', 'Ruckus', 'Fizz', 'Mayhem'] },
   { key: 'infinity', name: 'Infinity', icon: '♾️', region: 'nexus-dimension', element: 'radiant', accent: '#ffffff', accent2: '#8ab4ff', trait: 'holds every colour at once', roots: ['Omega', 'Aeon', 'Eon', 'Endless', 'Boundless'] },
+  /* Two elements in one coat: the fur is frost, the core is ember. The element
+     stays `frost` because every sprite is drawn from one element; the hybrid
+     reads from the palette instead, which is what the row and the portrait
+     actually show. */
+  { key: 'winterfire', name: 'Winterfire', icon: '❄️🔥', region: 'crystal-tundra', element: 'frost', accent: '#a8ecff', accent2: '#ff9d4d', trait: 'burns cold and freezes warm', roots: ['Winter', 'Frost', 'Cinder', 'Chill', 'Sleet'] },
 ];
 
 /* A family's position decides where its endings start, so neighbouring IDs do
@@ -141,6 +146,136 @@ const PUFFVERSE_RULERS = {
   999: { name: 'Chronofloof', family: 'time', court: 'Time Citadel', price: 1500, power: 'Walks any hour it likes, including ones that never happened.' },
   1000: { name: 'Infinity Puff', family: 'infinity', court: 'Nexus Dimension', price: 2500, power: 'Copies any power from the other 999 species; its colour never settles.' },
 };
+
+/* Rarity is not a coat. Every tier raises the same five stats the game already
+   fights with, opens more active slots and hands over a passive of its own.
+   The base row is Common; each tier scales it by its own modifier, so a table
+   can never disagree with a number printed on a card. */
+const PUFFVERSE_STAT_STAGES = ['baby', 'sprite', 'midadult', 'elder', 'apex'];
+const PUFFVERSE_STAT_BASE = {
+  baby: [25, 5, 4, 5, 6],
+  sprite: [45, 9, 7, 8, 8],
+  midadult: [75, 14, 10, 12, 10],
+  elder: [95, 18, 12, 16, 11],
+  apex: [120, 22, 15, 20, 12],
+};
+
+/* modifier is a percentage over the Common row; slots is how many actives the
+   tier opens; ultimate is what its top slot does, when it has one. */
+const PUFFVERSE_RARITY = {
+  common: { modifier: 0, slots: 1, passive: '+2% resource gathering', ultimate: 'Element burst I' },
+  uncommon: { modifier: 15, slots: 2, passive: '+5% gathering, +5% experience', ultimate: null },
+  rare: { modifier: 35, slots: 2, passive: '+10% magic find, +10% bond growth', ultimate: null },
+  epic: { modifier: 60, slots: 2, passive: 'Double jump aura, bonus loot', ultimate: null },
+  legendary: { modifier: 90, slots: 3, passive: 'Nearby allies gain its buffs', ultimate: 'Elemental transformation' },
+  mythic: { modifier: 130, slots: 4, passive: 'Alters the terrain nearby', ultimate: 'Terrain awakening' },
+  ancient: { modifier: 160, slots: 4, passive: 'Leaves a trail the Hollow remembers', ultimate: 'Ancient awakening' },
+  cosmic: { modifier: 180, slots: 5, passive: 'Bends weather and gravity a little', ultimate: 'Cosmic ascension' },
+  creator: { modifier: 200, slots: 5, passive: 'Reality-tier effects: weather, portals, hidden places', ultimate: 'World ability' },
+};
+
+function puffverseRarity(tierKey) {
+  const row = PUFFVERSE_RARITY[tierKey] || PUFFVERSE_RARITY.common;
+  return { key: tierKey, modifier: row.modifier, slots: row.slots, passive: row.passive, ultimate: row.ultimate };
+}
+
+/* The five stats the battle layer already reads, at any form of any tier. */
+function puffverseStatBlock(tierKey, stageKey = 'baby') {
+  const base = PUFFVERSE_STAT_BASE[stageKey] || PUFFVERSE_STAT_BASE.baby;
+  const rarity = PUFFVERSE_RARITY[tierKey] || PUFFVERSE_RARITY.common;
+  const scale = 1 + rarity.modifier / 100;
+  const [hp, atk, mag, def, spd] = base.map((value) => Math.round(value * scale));
+  return { hp, atk, mag, def, spd };
+}
+
+/* Six allowed slots per family, unlocked by the five-form spine: the passive
+   and the first ability at Baby, then one per form, and the ultimate at
+   Ascended. Kits hang off the family rather than the species - 1,000 generated
+   species cannot each hold a hand-written kit, and the family is what gives a
+   creature its combat identity (Fire is DPS, Ice is control, Nature heals). */
+const PUFFVERSE_KIT_STAGES = ['baby', 'sprite', 'midadult', 'elder', 'apex'];
+const PUFFVERSE_KITS = {
+  fire: { name: 'Fire', icon: '🔥', role: 'DPS',
+    passive: ['Warm Spark', '+5% fire damage'],
+    slots: [['Ember Toss', 'Small fire projectile'], ['Flame Roll', 'Dash attack'], ['Fire Ring', 'Damages nearby enemies'], ['Burning Trail', 'Leaves fire behind']],
+    ultimate: ['Inferno Burst', 'Massive explosion'] },
+  ice: { name: 'Ice', icon: '❄️', role: 'Control',
+    passive: ['Frost Fur', 'Resists fire damage'],
+    slots: [['Ice Pebble', 'Ice projectile'], ['Frost Shield', 'Protective barrier'], ['Snow Drift', 'Slows enemies'], ['Ice Spikes', 'Ground trap']],
+    ultimate: ['Blizzard Call', 'Summons a snowstorm'] },
+  winterfire: { name: 'Winterfire', icon: '❄️🔥', role: 'Hybrid',
+    passive: ['Frostflame', 'Fire and ice both gain power'],
+    slots: [['Blue Flame', 'Frost damage'], ['Frozen Sparks', 'Slows attackers'], ['Flame Blizzard', 'Area attack'], ['Crystal Fire', 'Piercing attack']],
+    ultimate: ['Frostfire Dominion', 'Elemental storm'] },
+  nature: { name: 'Nature', icon: '🌿', role: 'Healer',
+    passive: ['Natural Growth', 'Stronger healing'],
+    slots: [['Seed Shot', 'Nature projectile'], ['Healing Dew', 'Team heal'], ['Vine Grab', 'Roots enemies'], ['Bloom Burst', 'Area heal']],
+    ultimate: ['Forest Awakening', 'Summons giant flowers'] },
+  water: { name: 'Water', icon: '🌊', role: 'Support',
+    passive: ['Ocean Blessing', 'Faster healing'],
+    slots: [['Bubble Shot', 'Water projectile'], ['Healing Wave', 'Team recovery'], ['Coral Shield', 'Damage absorption'], ['Sea Burst', 'Knockback']],
+    ultimate: ['Tidal Bloom', 'Ocean explosion'] },
+  wind: { name: 'Wind', icon: '🌪️', role: 'Mobility',
+    passive: ['Light Weight', 'Increased speed'],
+    slots: [['Wind Puff', 'Knockback'], ['Air Dash', 'Quick movement'], ['Gust Wall', 'Blocks projectiles'], ['Tornado Spin', 'Area attack']],
+    ultimate: ['Hurricane Dance', 'Large cyclone'] },
+  lightning: { name: 'Lightning', icon: '⚡', role: 'Burst',
+    passive: ['Static Charge', 'Bonus critical chance'],
+    slots: [['Spark Shot', 'Electric projectile'], ['Shock Burst', 'Area stun'], ['Chain Lightning', 'Hits several targets'], ['Thunder Dash', 'Speed attack']],
+    ultimate: ['Lightning Storm', 'Sky attack'] },
+  crystal: { name: 'Crystal', icon: '💎', role: 'Defence',
+    passive: ['Gem Body', 'Extra defence'],
+    slots: [['Crystal Shard', 'Projectile'], ['Reflective Shield', 'Reflects damage'], ['Gem Burst', 'Explosion'], ['Crystal Wall', 'Creates terrain']],
+    ultimate: ['Crystal Cathedral', 'Battlefield-wide buff'] },
+  cosmic: { name: 'Cosmic', icon: '🌌', role: 'Utility',
+    passive: ['Star Blessing', 'Increased XP'],
+    slots: [['Star Bolt', 'Magic projectile'], ['Moon Shield', 'Damage protection'], ['Comet Strike', 'Falling star'], ['Galaxy Pulse', 'Area cosmic damage']],
+    ultimate: ['Celestial Ascension', 'Star-powered form'] },
+  shadow: { name: 'Shadow', icon: '🌙', role: 'Assassin',
+    passive: ['Darkness Feed', 'Gains power in shadow'],
+    slots: [['Void Orb', 'Shadow projectile'], ['Shadow Step', 'Teleport'], ['Abyss Flame', 'Damage field'], ['Rift Tear', 'Opens a small rift']],
+    ultimate: ['Void Sovereign', 'Shadow transformation'] },
+  seasonal: { name: 'Seasonal', icon: '🍂', role: 'Adaptive',
+    passive: ['Season Shift', 'Bonus follows the season'],
+    slots: [['Nature Pulse', 'Seasonal burst'], ['Weather Touch', 'Changes the field'], ['Year Cycle', 'Rotates its bonus'], ['Bloom Festival', 'Spring heal']],
+    ultimate: ['Complete Wheel', 'All four seasons at once'] },
+  spirit: { name: 'Spirit', icon: '👻', role: 'Summoner',
+    passive: ['Ethereal Form', 'Passes through hazards'],
+    slots: [['Spirit Bolt', 'Ghost attack'], ['Soul Shield', 'Protection'], ['Wisp Swarm', 'Summons wisps'], ['Guardian Spirit', 'Summons a protector']],
+    ultimate: ['Hollow Deity Form', 'Spirit transformation'] },
+  divine: { name: 'Divine', icon: '🌈', role: 'Endgame',
+    passive: ['Infinite Spark', 'Gradually gains power'],
+    slots: [['Galaxy Burst', 'Cosmic attack'], ['Reality Shift', 'Random beneficial effect'], ['Infinity Gate', 'Portal creation'], ['Timeline Echo', 'Repeats the last skill']],
+    ultimate: ['Infinite Horizon', 'Alters the battlefield'] },
+};
+
+/* Which kit a catalogue family fights with. Families without a hand-written
+   kit borrow the one that matches what they are: a Desert family defends like
+   Crystal, a Tech family bursts like Lightning, a Dragon family burns. */
+const PUFFVERSE_FAMILY_KIT = {
+  celestuff: 'cosmic', bloom: 'nature', volt: 'lightning', frost: 'ice', ember: 'fire',
+  dream: 'cosmic', void: 'shadow', tidal: 'water', candy: 'nature', sky: 'wind',
+  crystal: 'crystal', jungle: 'nature', desert: 'crystal', storm: 'wind', music: 'lightning',
+  tech: 'lightning', spirit: 'spirit', dino: 'nature', dragon: 'fire', aurora: 'cosmic',
+  time: 'cosmic', space: 'cosmic', royal: 'divine', chaos: 'shadow', infinity: 'divine',
+  winterfire: 'winterfire',
+};
+
+/* One kit, resolved to slots that each name the form that unlocks them. */
+function puffverseKit(familyKey) {
+  const key = PUFFVERSE_FAMILY_KIT[familyKey] || '';
+  const kit = PUFFVERSE_KITS[key];
+  if (!kit) return null;
+  return {
+    key,
+    name: kit.name,
+    icon: kit.icon,
+    role: kit.role,
+    passive: { name: kit.passive[0], effect: kit.passive[1], stage: PUFFVERSE_KIT_STAGES[0] },
+    slots: kit.slots.map((slot, index) => ({ name: slot[0], effect: slot[1], stage: PUFFVERSE_KIT_STAGES[index] })),
+    ultimate: { name: kit.ultimate[0], effect: kit.ultimate[1], stage: PUFFVERSE_KIT_STAGES[4] },
+  };
+}
 
 const PUFFVERSE_LORE_TAIL = [
   'Keepers say it hums when the sky is about to change.',
@@ -351,6 +486,8 @@ function puffverseMatches(options = {}) {
 
 /* The tables are canon: freeze them so no screen can edit the catalog. */
 [PUFFVERSE_REGIONS, PUFFVERSE_TIERS, PUFFVERSE_FAMILIES, PUFFVERSE_FORMS,
+  Object.values(PUFFVERSE_KITS),
+  PUFFVERSE_STAT_BASE, Object.values(PUFFVERSE_RARITY),
   PUFFVERSE_NAME_ENDS, PUFFVERSE_NAME_MIDS, PUFFVERSE_NAME_BRIDGES].forEach((table) => Object.freeze(table));
 Object.values(PUFFVERSE_RULERS).forEach((ruler) => Object.freeze(ruler));
 
@@ -367,5 +504,9 @@ if (typeof window !== 'undefined') {
     catalog: puffverseCatalog,
     tallies: puffverseTallies,
     matches: puffverseMatches,
+    kit: puffverseKit,
+    rarity: puffverseRarity,
+    stats: puffverseStatBlock,
+    kits: PUFFVERSE_KITS,
   };
 }

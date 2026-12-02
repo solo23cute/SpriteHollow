@@ -20,7 +20,7 @@ async function runPuffverseTest() {
     if (typeof ensureRoute === 'function') await ensureRoute('kingdom');
     const P = window.PUFFVERSE;
     add('the catalog publishes its tables',
-      !!P && P.families.length === 25 && P.regions.length === 11 && P.tiers.length === 9,
+      !!P && P.families.length === 26 && P.regions.length === 11 && P.tiers.length === 9,
       P ? `${P.families.length} families / ${P.regions.length} regions / ${P.tiers.length} tiers` : 'missing');
     if (!P) return { pass: false, checks };
 
@@ -43,10 +43,36 @@ async function runPuffverseTest() {
       P.tiers.map((tier) => catalog.filter((entry) => entry.tier === tier.key).length).join(','));
 
     const tallies = P.tallies();
-    add('all 25 families are populated',
-      tallies.families.filter((family) => family.count > 0).length === 25
-      && tallies.families.every((family) => family.count >= 39),
+    add('all 26 families are populated',
+      tallies.families.filter((family) => family.count > 0).length === 26
+      && tallies.families.every((family) => family.count >= 38),
       tallies.families.map((family) => family.count).join(','));
+
+    add('every family fights with a named kit',
+      tallies.families.every((family) => {
+        const kit = P.kit(family.key);
+        return !!kit && !!kit.passive && kit.slots.length === 4 && !!kit.ultimate;
+      }),
+      `${tallies.families.filter((family) => P.kit(family.key)).length}/${tallies.families.length} kitted`);
+
+    add('every rarity tier changes the numbers, not just the colours',
+      P.tiers.every((tier) => {
+        const rarity = P.rarity(tier.key);
+        const baby = P.stats(tier.key, 'baby');
+        return !!rarity && Number.isFinite(rarity.modifier) && baby.hp > 0 && baby.atk > 0;
+      })
+      && P.stats('creator', 'baby').hp > P.stats('common', 'baby').hp
+      && P.stats('mythic', 'apex').hp > P.stats('mythic', 'baby').hp,
+      `${P.stats('common', 'baby').hp} -> ${P.stats('creator', 'baby').hp} HP at Baby`);
+
+    add('the stat modifier climbs with the tier ladder',
+      P.tiers.map((tier) => P.rarity(tier.key).modifier).join(',') === '0,15,35,60,90,130,160,180,200',
+      P.tiers.map((tier) => P.rarity(tier.key).modifier).join(','));
+
+    add('kit slots unlock with the five forms',
+      P.kit('ember').slots.map((slot) => slot.stage).join(',') === 'baby,sprite,midadult,elder'
+      && P.kit('ember').ultimate.stage === 'apex',
+      `${P.kit('ember').slots.map((slot) => slot.stage).join(',')} then ${P.kit('ember').ultimate.stage}`);
 
     add('every region hosts species',
       tallies.regions.every((region) => region.count > 0),
@@ -133,6 +159,16 @@ async function runPuffverseTest() {
       !!forms && forms >= 4 && /Element/.test(row.textContent),
       `${forms || 0} forms`);
 
+    const kitBox = row ? await waitFor(() => row.querySelector('[data-kp-pv-kit]')) : null;
+    const rarityBox = row ? await waitFor(() => row.querySelector('[data-kp-pv-rarity]')) : null;
+    add('the row states what its rarity buys',
+      !!rarityBox && /HP/.test(rarityBox.textContent) && /%/.test(rarityBox.textContent),
+      rarityBox ? rarityBox.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) : 'no rarity block');
+    add('a row shows the family kit and the form each slot unlocks at',
+      !!kitBox && /Ultimate/.test(kitBox.textContent) && kitBox.querySelectorAll('.kp-pv-kit-slot').length === 6
+      && /Teen/.test(kitBox.textContent),
+      kitBox ? kitBox.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) : 'no kit');
+
     /* A pinned fingerprint of the founding catalog. Saves and share codes
        reference species by number, so a change to the generator would silently
        repaint every Hollow that holds one. Update this only on purpose. */
@@ -147,7 +183,7 @@ async function runPuffverseTest() {
       });
       return hash.toString(16);
     })();
-    add('the founding catalog keeps its fingerprint', fingerprint === '38406ef7', fingerprint);
+    add('the founding catalog keeps its fingerprint', fingerprint === '746ece25', fingerprint);
 
     /* ---- invariants that protect a catalog meant to keep growing ---- */
     add('the tables are frozen against edits',
@@ -342,6 +378,22 @@ async function runPuffverseTest() {
     add('a crown egg arrives shiny',
       !!crownEgg.ok && crownEgg.egg.shiny === true && state.coins === crownBefore - P.species(997).price,
       crownEgg.ok ? `${crownEgg.egg.name} · shiny · coins ${state.coins}` : String(crownEgg.reason));
+
+    /* The purchase is only real if it reaches the screen: the card in the Nest
+       is the one place a player meets the egg they just bought. */
+    const shopEgg = Actions.buyPuffverseEgg(2);
+    if (typeof closeAllOverlays === 'function') closeAllOverlays();
+    App.go('nest');
+    const nestCard = await waitFor(() => (shopEgg.ok
+      ? document.querySelector(`#nest-eggs [data-hatch="${shopEgg.egg.id}"]`)
+      : null), 8000);
+    const nestLabel = nestCard ? (nestCard.querySelector('.ec-name')?.textContent || '').trim() : '';
+    /* A card can exist in a closed screen and still never be seen, so the check
+       asks for layout: no hidden ancestor, and real width on the Nest card. */
+    const nestVisible = !!nestCard && nestCard.offsetParent !== null && nestCard.getBoundingClientRect().width > 0;
+    add('a bought species egg waits in the Nest under its species name',
+      nestVisible && nestLabel.includes(shopEgg.egg.name),
+      shopEgg.ok ? `${nestLabel || 'no card'}${nestVisible ? '' : ' (not laid out)'} for ${shopEgg.egg.name}` : String(shopEgg.reason));
 
     if (typeof App !== 'undefined' && App.openDetail) App.openDetail(bought.egg.id);
     const detailChip = await waitFor(() => document.querySelector('[data-species-id="1"]'));

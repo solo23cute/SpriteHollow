@@ -1151,6 +1151,37 @@ function puffverseFormHTML(form) {
   return `<span class="kp-pv-form"><b>${kingdomEscape(form.name)}</b><small>Lv ${form.level}${stageLabel ? ` &middot; ${kingdomEscape(stageLabel)}` : ''}</small></span>`;
 }
 
+/* The family's kit, in the order a keeper meets it: every slot names the form
+   that unlocks it, so the row reads as a progression and not a stat block. */
+function puffverseKitHTML(entry) {
+  const kit = PUFFVERSE.kit(entry.family);
+  if (!kit) return '';
+  const stageName = (stage) => (typeof STAGE_LABELS === 'object' && STAGE_LABELS[stage]) || stage;
+  const slot = (name, text, stage) => `<div class="kp-pv-kit-slot"><b>${name}</b> ${kingdomEscape(text)}<em>${kingdomEscape(stageName(stage))}</em></div>`;
+  const moves = kit.slots.map((move, index) => slot(`A${index + 1}`, `${move.name} · ${move.effect}`, move.stage)).join('');
+  return `<div class="kp-pv-kit" data-kp-pv-kit="${kit.key}">
+      <div class="kp-pv-kit-head">${kit.icon} ${kingdomEscape(kit.name)} kit <span>${kingdomEscape(kit.role)}</span></div>
+      ${slot('Passive', `${kit.passive.name} · ${kit.passive.effect}`, kit.passive.stage)}${moves}${slot('Ultimate', `${kit.ultimate.name} · ${kit.ultimate.effect}`, kit.ultimate.stage)}
+    </div>`;
+}
+
+/* What the tier actually buys: the stat line at both ends of the ladder, the
+   passive it hands over and the slots it opens. Rarity that only repaints a
+   card is a lie, so the row states the numbers. */
+function puffverseRarityHTML(entry) {
+  const rarity = PUFFVERSE.rarity(entry.tier);
+  const baby = PUFFVERSE.stats(entry.tier, 'baby');
+  const apex = PUFFVERSE.stats(entry.tier, 'apex');
+  const line = (label, text) => `<div class="kp-pv-rarity-line"><b>${label}</b> ${kingdomEscape(text)}</div>`;
+  const spread = (block) => `${block.hp} HP · ${block.atk} ATK · ${block.mag} MAG · ${block.def} DEF · ${block.spd} SPD`;
+  return `<div class="kp-pv-rarity" data-kp-pv-rarity="${entry.tier}">
+      <div class="kp-pv-rarity-head">Rarity <b>+${rarity.modifier}% stats</b> <span>${rarity.slots} active slot${rarity.slots === 1 ? '' : 's'}${rarity.ultimate ? ` · ${kingdomEscape(rarity.ultimate)}` : ''}</span></div>
+      ${line('Passive', rarity.passive)}
+      ${line('Baby', spread(baby))}
+      ${line('Ascended', spread(apex))}
+    </div>`;
+}
+
 function puffverseRowHTML(entry, owned = PUFFVERSE.owned()) {
   const forms = entry.forms.map(puffverseFormHTML).join('');
   const action = puffverseBuyHTML(entry, owned);
@@ -1176,6 +1207,8 @@ function puffverseRowHTML(entry, owned = PUFFVERSE.owned()) {
         <span>Egg <b>${entry.price ? `${entry.price.toLocaleString()} Stardust` : 'not sold'}</b></span>
       </div>
       <div class="kp-pv-forms">${forms}</div>
+      ${puffverseKitHTML(entry)}
+      ${puffverseRarityHTML(entry)}
       <div class="kp-pv-buyrow">${action}</div>
     </div>
   </details>`;

@@ -671,6 +671,18 @@
 .kp-pv-form { display: inline-flex; flex-direction: column; padding: 4px 7px; border-radius: 8px; background: rgba(255, 255, 255, .05); font-size: 8.5px; }
 .kp-pv-form b { font-size: 9px; }
 .kp-pv-form small { color: var(--muted); }
+.kp-pv-kit { margin-top: 6px; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .06); }
+.kp-pv-kit-head { display: flex; align-items: baseline; gap: 6px; font-size: 9px; font-weight: 700; }
+.kp-pv-kit-head span { font-size: 8px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.kp-pv-kit-slot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 2px 0; border-top: 1px solid rgba(255, 255, 255, .05); font-size: 8.5px; color: #ded9f5; }
+.kp-pv-kit-slot b { min-width: 46px; font-weight: 700; color: var(--muted); }
+.kp-pv-kit-slot em { margin-left: auto; font-size: 8px; font-style: normal; color: var(--muted); }
+.kp-pv-rarity { margin-top: 6px; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, .03); border: 1px dashed rgba(255, 255, 255, .09); }
+.kp-pv-rarity-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 9px; }
+.kp-pv-rarity-head b { color: #ffd7a1; }
+.kp-pv-rarity-head span { font-size: 8px; color: var(--muted); }
+.kp-pv-rarity-line { display: flex; gap: 6px; align-items: baseline; font-size: 8.5px; color: #ded9f5; padding: 1px 0; }
+.kp-pv-rarity-line b { min-width: 52px; font-weight: 700; color: var(--muted); }
 @media (max-width: 420px) {
   .kp-pv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
