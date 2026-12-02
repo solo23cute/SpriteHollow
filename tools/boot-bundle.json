@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-02T05:54:58.009144+00:00",
+  "generated_at": "2026-12-02T14:05:10.068778+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1292,15 +1292,15 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6032831,
-      "sha256": "1eb3a937ed5871d3e55258af6475f95e5b3eb95ab695d69a2498c780d55e9f43",
-      "version": "1eb3a937ed"
+      "bytes": 6041452,
+      "sha256": "00556616de106c1edbadc197f35d514ab3187b059bf13e1728cef2fa10aa4fbb",
+      "version": "00556616de"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
-      "bytes": 277192,
-      "sha256": "c1a11a5a55c832123113e0c85245f02fa1f965c1541dcfc03be7fcb768401b20",
-      "version": "c1a11a5a55"
+      "bytes": 277851,
+      "sha256": "ea5a5a65729d0084f53b828d201905e18936b485c57267438dccaf914a931002",
+      "version": "ea5a5a6572"
     },
     "studio": {
       "path": "src/boot/route-studio.min.js",
@@ -1316,9 +1316,9 @@
     },
     "kingdom": {
       "path": "src/boot/route-kingdom.min.js",
-      "bytes": 103590,
-      "sha256": "074dfc8cce518cf9a5445a85b00a6fd360704813c81db2ccd919db337470db86",
-      "version": "074dfc8cce"
+      "bytes": 108122,
+      "sha256": "70e50b0cd04db08e1737ae7e274f9fcea809390c0690f278246e2c2b73dd0f94",
+      "version": "70e50b0cd0"
     }
   },
   "sources": {
@@ -1420,7 +1420,7 @@
     "src/data-rarity.js?v=8": "19e9dc713e2dc1f8b6ef7e622911cf010eb9360ce9dec66a345bc3602d6cbc52",
     "src/data-puffle-archive.js?v=12": "edbb47e61ce70ac441f084290e1405d09c1da04e5d55c654983c9e16403877c6",
     "src/data-hybrids.js?v=7": "14b653053a40b82f41808cbf4639860e52e59b59f68e93a74449500f6a89103a",
-    "src/data-stats.js?v=12": "c1421f43a19440c8df3cd448e6486e8923ab06006088645209d82bdbb050e7bc",
+    "src/data-stats.js?v=12": "ebb8a31c24c82ca8468a300f50d89572844b7d98b2162882bbafabe16a58686e",
     "src/data-matchups.js?v=5": "0acb4664c5e4c79bd9747dbe4f17e616c43739ca397d93ba1c3e68d0abebe95a",
     "src/lumi-hi.js?v=1": "a36cfc741c23366e3eba6e6280e417f7cf266fe28408ce4b41f0cb04f59359c7",
     "src/lumi-assets.js?v=1": "fddbf9b461af1a6e42ec513d894967baaf23ec58f14c2170a130699c77a0982c",
@@ -1499,11 +1499,11 @@
     "src/data-companion-codex.js?v=1": "2770bf0b712f944b3864fc6818f7e15541364cc674839361bacc05c5591b45fa",
     "src/world-content.js?v=1": "a28acb1e3e11af1ddba1b2cd61ab3523d5ae4772289db00fb239a125fbbcc9dd",
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
-    "src/state.js?v=4.11.39": "3c26c47fb715b3b2dcc8720ee4f9999b43a634f8813b69f3b6317b7ea8febd55",
+    "src/state.js?v=4.11.39": "9f293e752d04e8f4917afc8f75d0d581d90327d88d2ec2ab65d6cbf6a9fb52e8",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
-    "src/companion-codex.js?v=1": "97ddc9b3f37ba4a823e956852abfc61ded8fd74b42fa2d2cd1cdc68789ca4d20",
-    "src/living-world.js?v=1": "5738c2069cb9bdbec33f2db527cda1ab2ef7ab9344c193c4137d17cabd720ea1",
+    "src/companion-codex.js?v=1": "834deaba38347efbeb0304841b779cf9bbd128ac9820f3b1140e8579be7a538e",
+    "src/living-world.js?v=1": "e243e83f13690e6c34441783966ab1fdf87f84ababf9aff33d7d510429e3fde4",
     "src/quest-system.js?v=1": "f80daea3a41a917a40a334f06ca575b93c30201ff2ae753a1c8e6ea09ee77fce",
     "src/markets.js?v=1": "d23ff58ea5b708f60baec0032bd0bdc1ca31fe283346a8dd82208f2a9c465b8d",
     "src/farwild.js?v=1": "46720ba275c1ff06a6e1b188298483092150e8ad455370523d31214ff5adbda2",
@@ -1568,7 +1568,7 @@
     "src/screens/band-table.js?v=1": "35530736d5d4b9453f6939b5fa8f0b1e0d12a009f5c37927b536792a7cce672e",
     "src/screens/foods.js?v=30": "2fead7758ef560cf5339418a66865dd2d999fe555f68f4561406cf2ffebcd444",
     "src/nest-batch.js?v=1": "4d2cc0af1665d1ace6556cce6cc838af8bf19d00a80b499e29858fc0ed7241c2",
-    "src/screens/nest.js?v=4.9.65.46": "f31ae748810521226760a1946d04c6f4184001456e02e49ccd917d80509086c6",
+    "src/screens/nest.js?v=4.9.65.46": "7fdd0bf0eb18bc7c0f0bd96f9eba7182fbf111f794389f4d43374efc5360151c",
     "src/screens/summon.js?v=15": "0bc6363d24508d8cf56497e2a0424bfdaf8c31e2d906ada816af7b4142d773a1",
     "src/daily-wheel.js?v=1": "05d98d58d53876b30b9fce50f54c1cc0100a9566fb87195ffd4d62bd110d8a49",
     "src/data-duel-decks.js?v=1": "15e11afc75e4662741170a65c7b9f194e62c376b6ac79fb1ee33284f9e10a991",
@@ -1602,7 +1602,7 @@
     "src/eternal-harmony-card.js?v=4": "b7330a9b0e74bcdbe78025c2d58c63ce2b3902f91bf63fdebc52b2a41a674fd0",
     "src/screens/wardrobe.js?v=27": "74b6a65140db8f623a8b5b9869e78a86ae68f5b87b397922d3e99b1e0fd694e6",
     "src/screens/wiki.js?v=2026.11.32": "25bc32fcc7f5440001b54798ff1b0eb0fb1827b443ac0e0780363ccd2a266145",
-    "src/screens/roster.js?v=73": "89dab8d2c53684794e80a86a4d9a5b4884b0e563394bf939841a029c00f6c580",
+    "src/screens/roster.js?v=73": "5f9928f48aa7e29a4ea216361596fa94b26c4f02ec2de89f381c8358f4920b44",
     "src/wiki-catalog.js": "a5775f5b3fb8947f118ec8c5e0026beaf7311c920ebf229535f45a423a139b93",
     "src/wiki-extras.js?v=2026.11.16": "1583068626cf4e35757ab95fb82dc63488c1730d10a7df2608a2bb1bebae44ed",
     "src/wiki-expansion2.js": "8ccce3e60773911df59d71da5fd6a9cf798d53a96b883fbe578cc7e5ce9cacdf",
@@ -1634,7 +1634,7 @@
     "src/wiki-harvest.js?v=1": "50224a5a0d8636d361dc8ba21a2fcb8e03628e104a711b1104cb26b42cb0a98a",
     "src/data-rainbow.js?v=1": "599bb3e886130d33d52ab1ad3a28ce1ae77385b88f5e40eb8d07ba9c91adf34d",
     "src/wiki-rainbow.js?v=1": "a01077e3974de455abc84c50d372b0b88d5b6f6c7cc61c11f4ab546d2f8a5c3a",
-    "src/data-puffverse.js?v=1": "bb8dfca9ec43ca15bf71026b1cf8cda2508a424d1fe315f54fb4342fc9d99139",
-    "src/data-kingdom.js?v=1": "809ff064b9cfa01114b87bcc9d3e49ae11983747aa87793531ffbd79a4c5eedc"
+    "src/data-puffverse.js?v=1": "e4d4a7c42bbefc91efa3210acecd81515968fc2b7ad12360f327bc2c527c1ee0",
+    "src/data-kingdom.js?v=1": "ddff9975077991235eefb0515dd91e20565bb0adc1847b9a5ab5fe2f0577ec97"
   }
 }

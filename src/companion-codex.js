@@ -133,7 +133,7 @@ function companionCodexRowsFor(s) {
   const stats = typeof tierStats === 'function'
     ? tierStats(s.id || 'companion', info.age?.key || 'baby', info.rank?.rarity?.key || 'common')
     : { rows: [] };
-  const battle = typeof puffleStatsFor === 'function' ? puffleStatsFor(s.element, 0) : null;
+  const battle = typeof puffleBattleProfile === 'function' ? puffleBattleProfile(s) : null;
   const battleFamily = typeof puffleFamilyOf === 'function' ? puffleFamilyOf(s.element) : (s.element || 'unknown');
   const battlePower = battle && typeof pufflePower === 'function' ? pufflePower(battle) : 0;
   const powers = typeof spritePowers === 'function' ? spritePowers(s) : [];

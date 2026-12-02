@@ -248,6 +248,26 @@ function mergeWhyHTML(res, why) {
   </section>`;
 }
 
+/* `cosmic` -> `Cosmic`, for the odds chips. */
+function puffverseTierLabel(key) {
+  return String(key || '').replace(/^./, (letter) => letter.toUpperCase());
+}
+
+/* The merge panel quotes the odds the merge will actually use. Two catalogue
+   eggs breed inside the tier ladder, so the panel has to name the tiers that
+   can come out - otherwise the rule is invisible exactly where a player
+   commits to it. Everything else keeps the old "new breed" chip. */
+function mergeOddsChipsHTML(a, b, odds) {
+  const bred = typeof window.puffverseBreedOdds === 'function' ? window.puffverseBreedOdds(a, b) : null;
+  if (!bred) {
+    return `<span class="chip">🐣 New breed</span><span class="chip chip-shine">✨ ${odds.shine}% shiny</span>`;
+  }
+  const tiers = bred.same
+    ? `${puffverseTierLabel(bred.better)} × ${puffverseTierLabel(bred.lesser)}`
+    : `${bred.chance}% ${puffverseTierLabel(bred.better)} · ${100 - bred.chance}% ${puffverseTierLabel(bred.lesser)}`;
+  return `<span class="chip">🧬 ${tiers}</span><span class="chip chip-shine">✨ ${odds.shine}% shiny</span>`;
+}
+
 function nestScreen(root) {
   loadTypeFamilyRows();
   const picked = { a: null, b: null };
@@ -720,7 +740,7 @@ function nestScreen(root) {
       else mergeNote = `Cost ${cost} coins · parents rest 60s`;
     }
     const mergeChips = bothEggs
-      ? `<span class="chip">🐣 New breed</span><span class="chip chip-shine">✨ ${odds.shine}% shiny</span>`
+      ? mergeOddsChipsHTML(a, b, odds)
       : `<span class="chip">🐣 ${odds.twin}% twins</span><span class="chip">✦ ${odds.combo}% special combo</span><span class="chip chip-shine">✨ ${odds.shine}% shiny</span>`;
     const mergeHelp = bothEggs
       ? 'Both shells are consumed. The new puffle hatches instantly with a breed neither parent has.'
@@ -1890,7 +1910,7 @@ function nestScreen(root) {
           <div class="between" style="margin-top:6px"><span class="tiny muted">Personality</span><span class="small">${PERSONALITIES[child.personality]?.name}</span></div>
           <div class="between" style="margin-top:6px"><span class="tiny muted">Look</span><span class="small">${PATTERNS[child.pattern]?.name} · ${ACCESSORIES[child.accessory]?.name}</span></div>
           ${special ? `<div class="between" style="margin-top:6px"><span class="tiny muted">Combo power</span><span class="small">${special.power.icon} ${special.power.name}</span></div>` : ''}
-          <div class="between" style="margin-top:6px"><span class="tiny muted">Nursery odds</span><span class="small">${eggMerge ? `${res.odds.shine}% shiny` : `${res.odds.twin}% twins · ${res.odds.combo}% combo · ${res.odds.shine}% shiny`}</span></div>
+          <div class="between" style="margin-top:6px"><span class="tiny muted">Nursery odds</span><span class="small">${eggMerge ? `${res.odds.shine}% shiny${child.speciesTier ? ` · ${puffverseTierLabel(child.speciesTier)} tier` : ''}` : `${res.odds.twin}% twins · ${res.odds.combo}% combo · ${res.odds.shine}% shiny`}</span></div>
           <div class="between" style="margin-top:6px"><span class="tiny muted">Merge cost</span><span class="small"><b>${waived ? 'Free · First Flight' : `${cost} 🪙`}</b></span></div>
         </div>
         <div class="actions" style="display:flex;gap:8px;margin-top:12px">

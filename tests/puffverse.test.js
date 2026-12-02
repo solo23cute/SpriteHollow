@@ -55,6 +55,15 @@ async function runPuffverseTest() {
       }),
       `${tallies.families.filter((family) => P.kit(family.key)).length}/${tallies.families.length} kitted`);
 
+    /* A kit is words until it names a path the battle layer actually has; this
+       is the contract that makes firing abilities later a wiring job. */
+    const kitRows = tallies.families.map((family) => ({ family: family.name, path: P.kitPath(family.key) }));
+    const kitBroke = kitRows.filter((row) => !row.path
+      || typeof ABILITY_PATHS === 'undefined' || !ABILITY_PATHS[row.path]);
+    add('every family kit names a real ability path', kitBroke.length === 0,
+      kitBroke.length ? kitBroke.map((row) => `${row.family}->${row.path}`).join(', ')
+        : `${kitRows.length} kits across ${new Set(kitRows.map((row) => row.path)).size} paths`);
+
     add('every rarity tier changes the numbers, not just the colours',
       P.tiers.every((tier) => {
         const rarity = P.rarity(tier.key);
@@ -69,10 +78,138 @@ async function runPuffverseTest() {
       P.tiers.map((tier) => P.rarity(tier.key).modifier).join(',') === '0,15,35,60,90,130,160,180,200',
       P.tiers.map((tier) => P.rarity(tier.key).modifier).join(','));
 
+    /* The card's numbers have to be the fight's numbers: a duel reads the same
+       tier and form, through the core stat module, not the lazy catalogue. */
+    const pvCommonBaby = puffleBattleProfile({ element: 'ember', stage: 'baby', level: 1, speciesId: 5, speciesTier: 'common' });
+    const pvCreatorBaby = puffleBattleProfile({ element: 'ember', stage: 'baby', level: 1, speciesId: 1000, speciesTier: 'creator' });
+    const pvCreatorApex = puffleBattleProfile({ element: 'ember', stage: 'apex', level: 1, speciesId: 1000, speciesTier: 'creator' });
+    const gameCommonBudget = Object.values(PUFFLE_RARITY_STATS.common).reduce((sum, value) => sum + value, 0);
+    add('a catalogue sprite fights on its own tier',
+      pvCreatorBaby.total > pvCommonBaby.total * 2,
+      `${pvCommonBaby.total} -> ${pvCreatorBaby.total} total`);
+    add('the form a sprite wears lifts the fight',
+      pvCreatorApex.total > pvCreatorBaby.total,
+      `${pvCreatorBaby.total} -> ${pvCreatorApex.total} total`);
+    add('a Puffverse Baby fights on the game scale, not the card scale',
+      Math.abs(pvCommonBaby.total - gameCommonBudget) <= 6,
+      `${pvCommonBaby.total} vs game ${gameCommonBudget}`);
+
+    /* The 9x5 fight matrix. Two orders have to hold: every form beats the form
+       below it, and every tier beats the tier below it at the same form. The
+       two axes are deliberately not ranked against each other - growing a
+       Common to its Apex out-fights a fresh Creator - so the check pins the
+       orders that matter and prints the crossover instead of forbidding it. */
+    const pvLadder = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'ancient', 'cosmic', 'creator'];
+    const pvForms = ['baby', 'sprite', 'midadult', 'elder', 'apex'];
+    const pvMatrix = pvLadder.map((tier) => pvForms.map((form) => puffverseCombatStats(tier, form).total));
+    const formsClimb = pvMatrix.every((row) => row.every((value, index) => index === 0 || value > row[index - 1]));
+    const tiersClimb = pvForms.map((_, column) => pvMatrix.map((row) => row[column]))
+      .every((column) => column.every((value, index) => index === 0 || value > column[index - 1]));
+    add('every form lifts the fight and every tier lifts the form',
+      formsClimb && tiersClimb,
+      `${pvMatrix[0][0]} (common baby) -> ${pvMatrix[0][4]} (common apex) -> ${pvMatrix[8][4]} (creator apex)`);
+
+    /* Breeding reads the same ladder, so the core's copy of the bands and the
+       family elements can never drift away from the catalogue's own tables. */
+    add('the core breed bands match the catalogue populations',
+      pvLadder.map((tier) => puffverseTierRange(tier).count).join(',') === P.tiers.map((tier) => tier.population).join(','),
+      pvLadder.map((tier) => puffverseTierRange(tier).count).join(','));
+    add('the core family elements match the catalogue',
+      PUFFVERSE_FAMILY_ELEMENTS.length === P.families.length
+      && P.families.every((family, index) => family.element === PUFFVERSE_FAMILY_ELEMENTS[index]),
+      `${PUFFVERSE_FAMILY_ELEMENTS.length} elements`);
+
+    /* A child may inherit the better parent's tier or the lesser one, never a
+       rung above both - otherwise a 70-coin merge would undercut a 2,500-coin
+       crown. Every pair, at the edges of the roll. */
+    const breaches = pvLadder.flatMap((a, i) => pvLadder.map((b, j) => [a, b, i, j]))
+      .filter(([a, b, i, j]) => [0.01, 0.25, 0.79, 0.8, 0.99]
+        .some((roll) => pvLadder.indexOf(puffverseBreedTier(a, b, roll)) > Math.max(i, j)));
+    add('a breed never out-ranks its better parent', breaches.length === 0,
+      breaches.length ? breaches.map(([a, b]) => `${a}x${b}`).join(', ') : `${pvLadder.length ** 2} pairs held`);
+
+    const bredSamples = [0, 0.13, 0.37, 0.5, 0.77, 0.99].map((roll) => puffverseBreedRoll(
+      { speciesId: 10, speciesTier: 'common' },
+      { speciesId: 900, speciesTier: 'cosmic' },
+      0.1, roll, {}));
+    add('a bred child is a real species in a tier its parents reached',
+      bredSamples.every((bred) => !!bred && P.species(bred.id).tier === bred.tier
+        && pvLadder.indexOf(bred.tier) <= pvLadder.indexOf('cosmic')),
+      bredSamples.map((bred) => (bred ? `${bred.number} ${bred.tier}` : 'null')).join(', '));
+
+    /* The Creator band holds one ID, so "Creator x Creator" has no second
+       species to land on once the crown is already at court. */
+    const crownHeld = puffverseBreedRoll(
+      { speciesId: 1000, speciesTier: 'creator' },
+      { speciesId: 1000, speciesTier: 'creator' }, 0.1, 0.5, { 1000: 1 });
+    const crownFree = puffverseBreedRoll(
+      { speciesId: 1000, speciesTier: 'creator' },
+      { speciesId: 1000, speciesTier: 'creator' }, 0.1, 0.5, {});
+    add('a crown already at court cannot be bred twice',
+      crownHeld === null && !!crownFree && crownFree.id === 1000 && crownFree.tier === 'creator',
+      crownHeld === null ? 'refused once held' : 'bred a second crown');
+
+    /* The merge itself has to use the rule, not just expose it: two catalog
+       eggs breed a child that carries a species, its tier and its element. */
+    const bredChild = buildChild(
+      { element: 'ember', breed: 'puff', stage: 'egg', palette: 'native', pattern: 'plain', speciesId: 2, speciesTier: 'common' },
+      { element: 'ember', breed: 'puff', stage: 'egg', palette: 'native', pattern: 'plain', speciesId: 2, speciesTier: 'common' },
+      true);
+    add('an egg merge breeds a catalog species',
+      !!bredChild.speciesId && bredChild.speciesTier === P.species(bredChild.speciesId).tier,
+      bredChild.speciesId ? `${bredChild.speciesId} ${bredChild.speciesTier}` : 'no species');
+    add('a bred species wears its own family element',
+      !!bredChild.speciesId && bredChild.element === P.species(bredChild.speciesId).element,
+      `${bredChild.element} vs ${bredChild.speciesId ? P.species(bredChild.speciesId).element : 'none'}`);
+
+    /* The tier has to reach the creature, not just the catalogue row: the power
+       list is what the detail card, the codex and the spirit page all show. */
+    const tieredSprite = { id: 'tier-card', element: 'radiant', stage: 'baby', speciesId: 1000, speciesTier: 'creator' };
+    const tierPower = spritePowers(tieredSprite).find((power) => power.kind === 'Tier');
+    const plainPower = spritePowers({ id: 'plain-card', element: 'ember', stage: 'baby' }).find((power) => power.kind === 'Tier');
+    add('a creature’s power list names its rarity tier',
+      !!tierPower && /Creator/.test(tierPower.name)
+      && tierPower.desc.includes(String(puffverseCombatStats('creator', 'baby').total))
+      && !plainPower,
+      tierPower ? `${tierPower.name} · ${tierPower.desc}` : 'no tier row');
+
+    /* The tier is saved as a cache, so a save written before it existed - or one
+       that lost the field - must still fight at its species' tier. */
+    const lapsed = puffleBattleProfile({ element: 'ember', stage: 'baby', level: 1, speciesId: 1000 });
+    add('a saved species without its tier still fights on it',
+      lapsed.tier === 'creator' && lapsed.total === pvCreatorBaby.total,
+      `${lapsed.tier || 'no tier'} · ${lapsed.total} vs ${pvCreatorBaby.total}`);
+
+    /* Every surface that describes a fight reads the same profile: the living
+       world's Combat row used to quote an element budget while the duel read
+       the species' stat block. */
+    const cosmicCheck = { id: 'roster-check', element: 'ember', stage: 'teen', level: 30, speciesId: 998 };
+    const cosmicFight = puffleBattleProfile(cosmicCheck);
+    const combatRow = (typeof livingConnectionsFor === 'function' ? livingConnectionsFor(cosmicCheck) : [])
+      .find((row) => row.key === 'combat');
+    const elementOnly = Math.round(pufflePower(puffleStatsFor('ember', 1)));
+    const cosmicPower = Math.round(pufflePower(cosmicFight));
+    add('the living world quotes the fight, not the element',
+      !!combatRow && combatRow.value.includes(String(cosmicPower)) && cosmicPower !== elementOnly,
+      combatRow ? `${combatRow.value} (element-only ${elementOnly})` : 'no combat row');
+
     add('kit slots unlock with the five forms',
       P.kit('ember').slots.map((slot) => slot.stage).join(',') === 'baby,sprite,midadult,elder'
       && P.kit('ember').ultimate.stage === 'apex',
       `${P.kit('ember').slots.map((slot) => slot.stage).join(',')} then ${P.kit('ember').ultimate.stage}`);
+
+    /* One spine, and no kit nobody can reach: the catalogue used to carry a
+       Seasonal kit with no Seasonal family, and a second copy of the five-form
+       list for kits alone. Both are the kind of dead table that grows back. */
+    const spine = PUFFVERSE_STAT_STAGE_KEYS;
+    const kitReport = tallies.families.map((family) => P.kit(family.key));
+    add('every kit is reachable and shares one form spine',
+      Object.keys(P.kits).every((kitKey) => kitReport.some((kit) => kit && kit.key === kitKey))
+      && kitReport.every((kit) => kit
+        && kit.passive.stage === spine[0]
+        && kit.slots.map((slot) => slot.stage).join(',') === spine.slice(0, 4).join(',')
+        && kit.ultimate.stage === spine[spine.length - 1]),
+      `${Object.keys(P.kits).length} kits, ${kitReport.length} families`);
 
     add('every region hosts species',
       tallies.regions.every((region) => region.count > 0),
@@ -119,10 +256,11 @@ async function runPuffverseTest() {
       !!shell && rulerCards === 4 && rows === 40,
       `${rulerCards} rulers · ${rows} rows`);
 
-    add('the crown cards are buyable too',
+    add('the crown cards offer a court claim',
       [...document.querySelectorAll('.kp-pv-ruler')]
-        .every((card) => card.querySelector('[data-kp-pv-buy], .kp-pv-owned')),
-      '4 crown cards');
+        .every((card) => card.querySelector('[data-kp-pv-court], .kp-pv-owned'))
+      && !document.querySelector('.kp-pv-ruler [data-kp-pv-buy]'),
+      '4 crown cards, none on the shelf');
 
     document.querySelector('[data-kp-pv-tier="creator"]').click();
     const creator = await waitFor(() => {
@@ -223,13 +361,19 @@ async function runPuffverseTest() {
       && normalizeSprite({ speciesId: 'enamel' }).speciesId === null,
       'kept 1, dropped 99999 and junk');
 
-    add('every species in the catalog has a price',
-      catalog.every((entry) => entry.price > 0 && PUFFVERSE.hatchable(entry)),
-      `${catalog.filter((entry) => PUFFVERSE.hatchable(entry)).length} of ${catalog.length} sellable`);
+    const sellable = catalog.filter((entry) => !entry.ruler);
+    const crowns = catalog.filter((entry) => entry.ruler);
+    add('every ordinary species has a Stardust price',
+      sellable.every((entry) => entry.price > 0 && PUFFVERSE.hatchable(entry))
+      && crowns.every((entry) => entry.price === 0 && !PUFFVERSE.hatchable(entry)),
+      `${sellable.length} sellable · ${crowns.length} crowns off the shelf`);
 
-    add('a crown species costs its own price',
-      P.species(1000).price === 2500 && P.species(997).price === 1200 && P.species(1).price === 45,
-      `#1000 ${P.species(1000).price} · #0997 ${P.species(997).price} · #0001 ${P.species(1).price}`);
+    add('a crown answers to its court, not the shelf',
+      P.species(1000).price === 0 && P.species(997).price === 0
+      && P.court(P.species(997)).need > 0
+      && P.court(P.species(1000)).need > P.court(P.species(997)).need
+      && P.court(P.species(1)) === null,
+      `#0997 needs ${P.court(P.species(997)).need} ${P.court(P.species(997)).familyName} · #1000 needs ${P.court(P.species(1000)).need}`);
 
     const first = P.species(1);
     add('the egg carries its species element and rarity weight',
@@ -248,11 +392,37 @@ async function runPuffverseTest() {
 
     state.coins = 3000;
     const creatorBefore = state.coins;
-    const crown = Actions.buyPuffverseEgg(1000);
-    add('the Creator can be hatched like any other species',
-      !!crown.ok && crown.egg.speciesId === 1000 && state.coins === creatorBefore - 2500
-      && crown.egg.rarityBoost === Math.min(RARITY_BOOST_MAX, P.species(1000).stars - 1),
-      crown.ok ? `${crown.egg.name} · rarity +${crown.egg.rarityBoost} · ${state.coins} Stardust left` : String(crown.reason));
+    const creatorBought = Actions.buyPuffverseEgg(1000);
+    add('a crown cannot be bought with Stardust',
+      creatorBought.ok === false && creatorBought.reason === 'locked' && state.coins === creatorBefore,
+      `${creatorBought.reason} · coins ${state.coins}`);
+
+    const creatorCourt = Actions.claimCrown(1000);
+    add('a crown is claimed only when its court is kept',
+      creatorCourt.ok === false && creatorCourt.reason === 'court'
+      && creatorCourt.need > 0 && creatorCourt.have < creatorCourt.need
+      && state.coins === creatorBefore,
+      `${creatorCourt.have}/${creatorCourt.need} court · coins ${state.coins}`);
+
+    /* Seed the court the way a player would: distinct species of the ruler's
+       own family. No Stardust changes hands. */
+    const infinity = P.species(1000);
+    catalog.filter((entry) => entry.family === infinity.family && !entry.ruler)
+      .slice(0, P.court(infinity).need)
+      .forEach((entry) => state.sprites.push(makeSprite({
+        element: entry.element, stage: 'egg', speciesId: entry.id, speciesTier: entry.tier,
+      })));
+    const earned = Actions.claimCrown(1000);
+    add('a kept court earns the crown, free of Stardust',
+      !!earned.ok && earned.egg.speciesId === 1000 && earned.egg.shiny === true
+      && earned.egg.rarityBoost === Math.min(RARITY_BOOST_MAX, infinity.stars - 1)
+      && state.coins === creatorBefore,
+      earned.ok ? `${earned.egg.name} · shiny · coins ${state.coins}` : String(earned.reason));
+
+    const earnedAgain = Actions.claimCrown(1000);
+    add('a court ruler cannot be claimed twice',
+      earnedAgain.ok === false && earnedAgain.reason === 'unique',
+      String(earnedAgain.reason));
 
     state.coins = 10;
     const broke = Actions.buyPuffverseEgg(2);
@@ -372,12 +542,131 @@ async function runPuffverseTest() {
       !!luckyRow && !PUFFVERSE.owned()[Number(luckyRow.dataset.kpPv)],
       luckyRow ? luckyRow.querySelector('.kp-pv-name').textContent : 'no jump');
 
+    /* Auroruff's court has not been kept, so the crown is still out of reach -
+       and no amount of Stardust changes that. */
     state.coins = 2000;
     const crownBefore = state.coins;
-    const crownEgg = Actions.buyPuffverseEgg(997);
-    add('a crown egg arrives shiny',
-      !!crownEgg.ok && crownEgg.egg.shiny === true && state.coins === crownBefore - P.species(997).price,
-      crownEgg.ok ? `${crownEgg.egg.name} · shiny · coins ${state.coins}` : String(crownEgg.reason));
+    const uncourted = Actions.claimCrown(997);
+    add('a crown without its court is refused',
+      uncourted.ok === false && uncourted.reason === 'court'
+      && uncourted.need > 0 && uncourted.have < uncourted.need
+      && state.coins === crownBefore,
+      `${uncourted.have}/${uncourted.need} Aurora court · coins ${state.coins}`);
+
+    const portrait = document.querySelector('.kp-pv-row [data-kp-pv-portrait] svg');
+    add('every row wears its species shell', !!portrait,
+      portrait ? `${document.querySelectorAll('.kp-pv-row [data-kp-pv-portrait] svg').length} shells drawn` : 'no art');
+
+    /* Rarity that repaints a card is a lie, so the list shows the tier's light:
+       one table decides how many motes a row sheds, and the row draws exactly
+       that many. A Common is still. */
+    const moteCounts = P.tiers.map((tier) => P.fx[tier.key]);
+    const creatorRow = puffverseRowHTML(P.species(1000));
+    add('rarity gives off light in the list',
+      moteCounts.every((count, index) => index === 0 || count >= moteCounts[index - 1])
+      && /data-kp-pv-motes="12"/.test(creatorRow)
+      && !/data-kp-pv-motes/.test(puffverseRowHTML(P.species(1))),
+      `${moteCounts.join(',')} motes per tier`);
+    add('a row draws the rarity\'s light',
+      (creatorRow.match(/<i style="left:/g) || []).length === P.fx.creator,
+      `${(creatorRow.match(/<i style="left:/g) || []).length} specks in a Creator row`);
+
+    /* Breeding reads the tier ladder, so the merge panel has to say which
+       tiers are reachable before a player spends two shells on it. */
+    const commonEgg = { id: 'bred-a', element: 'ember', breed: 'puff', stage: 'egg', speciesId: 2, speciesTier: 'common' };
+    const cosmicEgg = { id: 'bred-b', element: 'ember', breed: 'puff', stage: 'egg', speciesId: 900, speciesTier: 'cosmic' };
+    const bredOdds = puffverseBreedOdds(commonEgg, cosmicEgg);
+    add('breeding odds name both reachable tiers',
+      !!bredOdds && bredOdds.better === 'cosmic' && bredOdds.lesser === 'common'
+      && bredOdds.chance === 80 && bredOdds.same === false,
+      bredOdds ? `${bredOdds.chance}% ${bredOdds.better} · ${100 - bredOdds.chance}% ${bredOdds.lesser}` : 'no odds');
+    const oddsChips = typeof mergeOddsChipsHTML === 'function'
+      ? mergeOddsChipsHTML(commonEgg, cosmicEgg, { shine: 20 }) : '';
+    add('the merge panel quotes the breeding odds',
+      /80% Cosmic/.test(oddsChips) && /20% Common/.test(oddsChips),
+      oddsChips || 'no renderer');
+    add('a merge of two plain eggs still says new breed',
+      typeof mergeOddsChipsHTML === 'function'
+      && /New breed/.test(mergeOddsChipsHTML(
+        { stage: 'egg', element: 'ember' }, { stage: 'egg', element: 'tide' }, { shine: 20 })),
+      'no species parent');
+
+    /* Ascension is a title, not a second multiplier: every tier earns one and
+       the row names it at Ascended, where the player actually reads it. */
+    add('every tier earns a title at Ascended',
+      P.tiers.every((tier) => {
+        const trait = P.ascensionTrait(tier.key);
+        return !!trait && trait.channel === 'text' && !!trait.title;
+      }) && new Set(P.tiers.map((tier) => P.ascensionTrait(tier.key).title)).size === P.tiers.length,
+      P.tiers.map((tier) => P.ascensionTrait(tier.key).title).join(' · '));
+    add('the row names the title its tier earns',
+      /Architect of Hollows/.test(creatorRow),
+      'Creator row');
+
+    /* The old note said a Cosmic and a Creator both clamp to one game rarity.
+       The ladder is ~200 rungs, so they do not: the boost steps differ and the
+       card can show both. This pins the fact instead of the worry. */
+    add('no catalogue tier is clamped onto the same game rung',
+      RARITY_BOOST_MAX >= 8
+      && P.tiers.every((tier) => tier.stars - 1 <= RARITY_BOOST_MAX)
+      && P.tiers[7].stars !== P.tiers[8].stars,
+      `top boost ${P.tiers[8].stars - 1} of ${RARITY_BOOST_MAX}`);
+
+    /* "Find me one" left the list pinned to a single species; sorting needs
+       the whole catalogue back. */
+    queryBox('');
+    await waitFor(() => document.querySelectorAll('.kp-pv-row').length === 40);
+
+    const sortSelect = document.querySelector('[data-kp-pv-sort]');
+    if (sortSelect) {
+      sortSelect.value = 'price';
+      sortSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      const priced = await waitFor(() => {
+        const rows = [...document.querySelectorAll('.kp-pv-row')].slice(0, 6);
+        return rows.length === 6 ? rows : null;
+      });
+      const prices = priced ? priced.map((node) => P.species(Number(node.dataset.kpPv)).price) : [];
+      add('sorting by price orders the catalogue',
+        prices.length === 6 && prices.every((price, index) => index === 0 || price >= prices[index - 1]),
+        prices.join(' '));
+      const back = document.querySelector('[data-kp-pv-sort]');
+      back.value = 'number';
+      back.dispatchEvent(new Event('change', { bubbles: true }));
+      await waitFor(() => document.querySelectorAll('.kp-pv-row').length === 40);
+    } else {
+      add('sorting by price orders the catalogue', false, 'no sort control');
+    }
+
+    const statsText = document.querySelector('[data-kp-pv-stats]').textContent;
+    const keptByFamily = Object.keys(PUFFVERSE.owned()).reduce((rows, id) => {
+      const entry = P.species(Number(id));
+      if (entry) rows[entry.family] = (rows[entry.family] || 0) + 1;
+      return rows;
+    }, {});
+    const completeFamilies = P.tallies().families.filter((family) => family.count > 0 && (keptByFamily[family.key] || 0) >= family.count).length;
+    add('the stats count families complete',
+      /families complete/.test(statsText) && statsText.includes(`${completeFamilies}/26`),
+      `${completeFamilies}/26 in the panel`);
+
+    /* Two of one species is allowed - breeding needs them - and the row has to
+       say so, or a player cannot tell a duplicate from a single. */
+    state.coins = Math.max(Number(state.coins) || 0, 400);
+    Actions.buyPuffverseEgg(2);
+    Actions.buyPuffverseEgg(2);
+    const keptTotal2 = PUFFVERSE.owned()[2];
+    queryBox('#0002');
+    const twiceRow = await waitFor(() => {
+      const rows = [...document.querySelectorAll('.kp-pv-row')];
+      return rows.length === 1 ? rows[0] : null;
+    });
+    /* The badge must match the count, not a literal: earlier passes in this
+       run may already have hatched one. */
+    const badge = twiceRow ? (twiceRow.querySelector('.kp-pv-kept')?.textContent || '') : '';
+    add('a species kept twice says so',
+      keptTotal2 > 1 && badge.includes(`×${keptTotal2}`),
+      badge || 'no badge');
+    queryBox('');
+    await waitFor(() => document.querySelectorAll('.kp-pv-row').length === 40);
 
     /* The purchase is only real if it reaches the screen: the card in the Nest
        is the one place a player meets the egg they just bought. */
@@ -391,6 +680,18 @@ async function runPuffverseTest() {
     /* A card can exist in a closed screen and still never be seen, so the check
        asks for layout: no hidden ancestor, and real width on the Nest card. */
     const nestVisible = !!nestCard && nestCard.offsetParent !== null && nestCard.getBoundingClientRect().width > 0;
+    add('a bought egg carries the tier its fight will use',
+      shopEgg.ok && shopEgg.egg.speciesTier === PUFFVERSE.species(2).tier,
+      shopEgg.ok ? `${shopEgg.egg.speciesTier} for #0002` : String(shopEgg.reason));
+
+    /* The saved tier is a cache: if a rebalance ever changes a species' tier,
+       this fails loudly instead of letting the two disagree quietly. */
+    const speciesPuffles = state.sprites.filter((sprite) => sprite.speciesId);
+    const drifted = speciesPuffles.filter((sprite) => puffleBattleProfile(sprite).tier !== P.species(Number(sprite.speciesId)).tier);
+    add('every kept species fights on the tier the catalogue names',
+      speciesPuffles.length > 0 && drifted.length === 0,
+      `${speciesPuffles.length} species puffles, ${drifted.length} drifted`);
+
     add('a bought species egg waits in the Nest under its species name',
       nestVisible && nestLabel.includes(shopEgg.egg.name),
       shopEgg.ok ? `${nestLabel || 'no card'}${nestVisible ? '' : ' (not laid out)'} for ${shopEgg.egg.name}` : String(shopEgg.reason));

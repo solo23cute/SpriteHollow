@@ -45,6 +45,184 @@ const PUFFLE_FAMILY_STATS = {
   classic: { hp: 150, atk: 110, def: 130, mag: 110, spd: 120 },
 };
 
+/* The Puffverse's own ladder, in the numbers its catalogue prints. It lives
+   here - on the core boot path - rather than in the lazy kingdom route, because
+   the duel maths has to read it without pulling a whole screen in. A Common row
+   is the base and every tier scales it, so a card and a fight read one table. */
+const PUFFVERSE_STAT_STAGE_KEYS = ['baby', 'sprite', 'midadult', 'elder', 'apex'];
+const PUFFVERSE_STAT_BASE = {
+  baby: [25, 5, 4, 5, 6],
+  sprite: [45, 9, 7, 8, 8],
+  midadult: [75, 14, 10, 12, 10],
+  elder: [95, 18, 12, 16, 11],
+  apex: [120, 22, 15, 20, 12],
+};
+const PUFFVERSE_TIER_MODIFIER = {
+  common: 0, uncommon: 15, rare: 35, epic: 60, legendary: 90,
+  mythic: 130, ancient: 160, cosmic: 180, creator: 200,
+};
+/* The 14 real stages fold onto the five printed forms, floor first: a Toddler is
+   still a Baby, a Sensei is an Elder, and an Omni has reached Ascended. */
+const PUFFVERSE_STAGE_FORMS = {
+  baby: 'baby', toddler: 'baby', child: 'baby', juvenile: 'baby',
+  sprite: 'sprite', youngadult: 'sprite',
+  midadult: 'midadult', highadult: 'midadult',
+  elder: 'elder', ancient: 'elder', sensei: 'elder',
+  apex: 'apex', omni: 'apex', celestial: 'apex',
+};
+
+function puffverseStatBlock(tierKey, stageKey = 'baby') {
+  const form = PUFFVERSE_STAGE_FORMS[stageKey] || 'baby';
+  const base = PUFFVERSE_STAT_BASE[form] || PUFFVERSE_STAT_BASE.baby;
+  const modifier = Number(PUFFVERSE_TIER_MODIFIER[tierKey]) || 0;
+  const scale = 1 + modifier / 100;
+  const [hp, atk, mag, def, spd] = base.map((value) => Math.round(value * scale));
+  return { hp, atk, mag, def, spd };
+}
+
+/* The catalogue's numbers are small on purpose (a Baby is 25 HP); a duel cannot
+   run on that band. One anchor fixes it: a Common Baby Puffverse sprite is worth
+   exactly the game's own Common budget, so tiers and forms scale from a known
+   point instead of an invented multiplier. */
+/* Computed on use rather than at load: puffleStatTotal is declared further down
+   this file, and a top-level call would read PUFFLE_STAT_KEYS before it exists. */
+function puffverseCombatAnchor() {
+  return puffleStatTotal(PUFFLE_RARITY_STATS.common) / puffleStatTotal(puffverseStatBlock('common', 'baby'));
+}
+
+function puffverseCombatStats(tierKey, stageKey = 'baby') {
+  const block = puffverseStatBlock(tierKey, stageKey);
+  const anchor = puffverseCombatAnchor();
+  const stats = {};
+  PUFFLE_STAT_KEYS.forEach((key) => {
+    stats[key] = Math.max(1, Math.round((Number(block[key]) || 0) * anchor));
+  });
+  const form = PUFFVERSE_STAGE_FORMS[stageKey] || 'baby';
+  return { ...stats, total: puffleStatTotal(stats), tier: tierKey, form, band: 'puffverse' };
+}
+
+/* ---------------- breeding ----------------
+   An egg merge is the Hollow's breeding bench: two shells in, one baby out.
+   Rarity decides what that baby can be. The rule is a ceiling, not a bonus -
+   a child inherits the better parent's tier or the lesser one, never a rung
+   neither parent reached - so the catalogue's price ladder stays the only way
+   to buy your way up it. Inside the tier the species is drawn from the band
+   that tier owns (400 Commons, 250 Uncommons ... one Creator), and a crown
+   already holding court is skipped rather than duplicated. */
+const PUFFVERSE_TIER_LADDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'ancient', 'cosmic', 'creator'];
+/* Founding populations, in ladder order. The catalogue is the authority; this
+   copy is what lets a merge pick a species on the core boot path, and the
+   suite fails if the two ever disagree. */
+const PUFFVERSE_TIER_BANDS = [400, 250, 150, 100, 60, 25, 10, 4, 1];
+/* The four crowns are the last four IDs: one creature each, not a stock. */
+const PUFFVERSE_COURT_FIRST = 997;
+/* Family -> element, in catalogue order, so a species number alone can name the
+   element its child is drawn with. Checked against the catalogue by the suite. */
+const PUFFVERSE_FAMILY_ELEMENTS = ['radiant', 'bloom', 'volt', 'frost', 'ember', 'dream', 'shadow', 'tide', 'candy', 'cloud', 'crystal', 'frog', 'earth', 'gale', 'jazz', 'megaman', 'ghost', 'klombo', 'dragon', 'aura', 'zeropoint', 'normal', 'crown', 'punk', 'radiant', 'frost'];
+
+function puffverseTierIndexFor(tierKey) {
+  const index = PUFFVERSE_TIER_LADDER.indexOf(String(tierKey || ''));
+  return index < 0 ? 0 : index;
+}
+
+/* The ID band a tier owns in the founding 1,000, so a breed can pick a real
+   species without loading the lazy catalogue. */
+function puffverseTierRange(tierKey) {
+  const index = puffverseTierIndexFor(tierKey);
+  let first = 1;
+  for (let step = 0; step < index; step += 1) first += PUFFVERSE_TIER_BANDS[step];
+  return {
+    tier: PUFFVERSE_TIER_LADDER[index],
+    index,
+    first,
+    last: first + PUFFVERSE_TIER_BANDS[index] - 1,
+    count: PUFFVERSE_TIER_BANDS[index],
+  };
+}
+
+/* The tier a species number belongs to. Frontier numbers past #1000 cycle
+   through the same ladder, exactly as the catalogue generates them. */
+function puffverseTierForId(id) {
+  const number = Math.floor(Number(id) || 0);
+  if (number < 1) return null;
+  if (number > 1000) return PUFFVERSE_TIER_LADDER[(number - 1001) % PUFFVERSE_TIER_LADDER.length];
+  for (let index = 0; index < PUFFVERSE_TIER_LADDER.length; index += 1) {
+    const band = puffverseTierRange(PUFFVERSE_TIER_LADDER[index]);
+    if (number <= band.last) return band.tier;
+  }
+  return PUFFVERSE_TIER_LADDER[PUFFVERSE_TIER_LADDER.length - 1];
+}
+
+/* A child's tier: the better parent's most of the time, the lesser one's
+   otherwise. Same pair, same roll, same child - so a preview can say it. */
+function puffverseBreedTier(tierA, tierB, roll = 0.5) {
+  const a = puffverseTierIndexFor(tierA);
+  const b = puffverseTierIndexFor(tierB);
+  const value = Math.max(0, Math.min(0.999999, Number(roll) || 0));
+  return PUFFVERSE_TIER_LADDER[value < 0.8 ? Math.max(a, b) : Math.min(a, b)];
+}
+
+/* Can this number be kept again? Crowns are one of each; everything else can be
+   bought or bred as often as the Nest has room for. One predicate, so the shop
+   and the breeding bench can never disagree about what is unique. */
+function puffverseCanOwnSpecies(id, owned = null) {
+  const number = Math.floor(Number(id) || 0);
+  if (number < PUFFVERSE_COURT_FIRST) return true;
+  const counts = owned && typeof owned === 'object' ? owned : {};
+  return !counts[number];
+}
+
+/* The tier a sprite fights at, from its saved tier or, failing that, from the
+   species number alone - no catalogue needed. */
+function puffverseSpeciesTierOf(sprite) {
+  if (!sprite || typeof sprite !== 'object') return null;
+  const saved = String(sprite.speciesTier || '');
+  if (PUFFVERSE_TIER_LADDER.indexOf(saved) >= 0) return saved;
+  return sprite.speciesId ? puffverseTierForId(sprite.speciesId) : null;
+}
+
+/* The table the merge panel shows before a player commits: which tiers can
+   come out of these two shells, and how often each. Null when a parent is not
+   a catalogue creature, because then the catalogue has no say. */
+function puffverseBreedOdds(parentA, parentB) {
+  const tierA = puffverseSpeciesTierOf(parentA);
+  const tierB = puffverseSpeciesTierOf(parentB);
+  if (!tierA || !tierB) return null;
+  const a = puffverseTierIndexFor(tierA);
+  const b = puffverseTierIndexFor(tierB);
+  return {
+    better: PUFFVERSE_TIER_LADDER[Math.max(a, b)],
+    lesser: PUFFVERSE_TIER_LADDER[Math.min(a, b)],
+    chance: 80,
+    same: a === b,
+  };
+}
+
+/* Two catalog parents -> one catalog child, or null when the roll cannot land
+   (the only species of that tier is a crown already at court). `tierRoll`
+   picks the tier, `speciesRoll` picks the species inside its band. */
+function puffverseBreedRoll(parentA, parentB, tierRoll = 0.5, speciesRoll = 0.5, owned = null) {
+  const tierA = puffverseSpeciesTierOf(parentA);
+  const tierB = puffverseSpeciesTierOf(parentB);
+  if (!tierA || !tierB) return null;
+  const tier = puffverseBreedTier(tierA, tierB, tierRoll);
+  const band = puffverseTierRange(tier);
+  const start = Math.floor((Number(speciesRoll) || 0) * band.count) % band.count;
+  /* Walk the band from the rolled slot, so a crown already at court is stepped
+     over instead of blocking the whole litter. */
+  for (let step = 0; step < band.count; step += 1) {
+    const id = band.first + ((start + step) % band.count);
+    if (!puffverseCanOwnSpecies(id, owned)) continue;
+    return {
+      id,
+      number: '#' + String(id).padStart(4, '0'),
+      tier,
+      element: PUFFVERSE_FAMILY_ELEMENTS[(id - 1) % PUFFVERSE_FAMILY_ELEMENTS.length],
+    };
+  }
+  return null;
+}
+
 const PUFFLE_STAT_KEYS = ['hp', 'atk', 'def', 'mag', 'spd'];
 const PUFFLE_STAT_LABELS = { hp: 'HP', atk: 'Attack', def: 'Defense', mag: 'Magic', spd: 'Speed' };
 
@@ -123,11 +301,25 @@ window.puffleBattleProfile = function puffleBattleProfile(target) {
   const stage = typeof target === 'string' ? 'baby' : ((target && target.stage) || 'baby');
   const level = typeof target === 'string' ? 1 : Math.max(1, Number(target && target.level) || 1);
   const form = typeof window.puffleEvolutionStageIndex === 'function' ? window.puffleEvolutionStageIndex(stage) : 0;
-  const stats = puffleStatsFor(elementKey, Math.min(3, form));
+  /* A sprite minted from the Puffverse carries the tier it was bought at, so its
+     own catalogue sets the budget and the form it is wearing scales it - the
+     element chain is only a fallback for everything else. */
+  let speciesTier = target && typeof target === 'object' ? String(target.speciesTier || '') : '';
+  /* The saved tier is a cache, and saves written before it existed carry only
+     the number. The catalogue regenerates a species from its number, so a
+     lapsed field is recoverable whenever the lazy route happens to be loaded. */
+  if (!speciesTier && target && typeof target === 'object' && target.speciesId
+    && typeof PUFFVERSE !== 'undefined' && PUFFVERSE && typeof PUFFVERSE.species === 'function') {
+    const entry = PUFFVERSE.species(Number(target.speciesId));
+    if (entry) speciesTier = entry.tier;
+  }
+  const stats = (speciesTier && PUFFVERSE_TIER_MODIFIER[speciesTier] !== undefined)
+    ? puffverseCombatStats(speciesTier, stage)
+    : puffleStatsFor(elementKey, Math.min(3, form));
   /* Level lifts a creature's own numbers, but gently and with a ceiling, so a
      level-57 pet and a level-1000 pet stay in the same fight. */
   const scale = Math.min(5, 1 + Math.min(level, 10000) / 300);
-  const profile = { element: elementKey, level, tier: stats.tier, family: typeof window.puffleFamilyOf === 'function' ? window.puffleFamilyOf(elementKey) : null };
+  const profile = { element: elementKey, level, tier: stats.tier, form: stats.form || null, family: typeof window.puffleFamilyOf === 'function' ? window.puffleFamilyOf(elementKey) : null };
   PUFFLE_STAT_KEYS.forEach((key) => { profile[key] = Math.round(stats[key] * scale); });
   /* Personality and rolled skills fight here: Brave hits harder and crits more,
      Gentle soaks more, Playful dodges, Keen Eye nudges the odds. */
@@ -223,6 +415,16 @@ window.PUFFLE_RARITY_STATS = PUFFLE_RARITY_STATS;
 window.PUFFLE_FAMILY_STATS = PUFFLE_FAMILY_STATS;
 window.PUFFLE_SIGNATURE_STATS = PUFFLE_SIGNATURE_STATS;
 window.puffleStatsFor = puffleStatsFor;
+window.puffverseStatBlock = puffverseStatBlock;
+window.puffverseCombatStats = puffverseCombatStats;
+window.PUFFVERSE_TIER_MODIFIER = PUFFVERSE_TIER_MODIFIER;
+window.PUFFVERSE_TIER_LADDER = PUFFVERSE_TIER_LADDER;
+window.puffverseTierRange = puffverseTierRange;
+window.puffverseTierForId = puffverseTierForId;
+window.puffverseBreedTier = puffverseBreedTier;
+window.puffverseBreedOdds = puffverseBreedOdds;
+window.puffverseBreedRoll = puffverseBreedRoll;
+window.puffverseCanOwnSpecies = puffverseCanOwnSpecies;
 
 /* A compact block for the Codex sheet: one bar per stat, scaled to the top of
    the Ultra Secret budget so a Common and a boss can be compared at a glance. */

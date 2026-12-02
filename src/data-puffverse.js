@@ -139,61 +139,51 @@ const PUFFVERSE_FAMILIES = [
 const PUFFVERSE_FAMILY_ORDER = new Map(PUFFVERSE_FAMILIES.map((family, index) => [family.key, index]));
 
 /* The four cosmic rulers are canon, not generated: their IDs, names, families,
-   courts, powers and the crown price each one costs to hatch. */
+   courts and powers. They are not sold - `need` is the court condition, the
+   number of distinct species from the ruler's own family the Nest must keep
+   before the crown will answer. A crown is earned, and the Creator asks for
+   more of its court than the other three. */
 const PUFFVERSE_RULERS = {
-  997: { name: 'Auroruff', family: 'aurora', court: 'Aurora Peaks', price: 1200, power: 'Controls every colour the sky can hold.' },
-  998: { name: 'Eclipsebun', family: 'void', court: 'Eclipse Citadel', price: 1200, power: 'Balances light and darkness without choosing a side.' },
-  999: { name: 'Chronofloof', family: 'time', court: 'Time Citadel', price: 1500, power: 'Walks any hour it likes, including ones that never happened.' },
-  1000: { name: 'Infinity Puff', family: 'infinity', court: 'Nexus Dimension', price: 2500, power: 'Copies any power from the other 999 species; its colour never settles.' },
+  997: { name: 'Auroruff', family: 'aurora', court: 'Aurora Peaks', need: 8, power: 'Controls every colour the sky can hold.' },
+  998: { name: 'Eclipsebun', family: 'void', court: 'Eclipse Citadel', need: 8, power: 'Balances light and darkness without choosing a side.' },
+  999: { name: 'Chronofloof', family: 'time', court: 'Time Citadel', need: 8, power: 'Walks any hour it likes, including ones that never happened.' },
+  1000: { name: 'Infinity Puff', family: 'infinity', court: 'Nexus Dimension', need: 12, power: 'Copies any power from the other 999 species; its colour never settles.' },
 };
 
-/* Rarity is not a coat. Every tier raises the same five stats the game already
-   fights with, opens more active slots and hands over a passive of its own.
-   The base row is Common; each tier scales it by its own modifier, so a table
-   can never disagree with a number printed on a card. */
-const PUFFVERSE_STAT_STAGES = ['baby', 'sprite', 'midadult', 'elder', 'apex'];
-const PUFFVERSE_STAT_BASE = {
-  baby: [25, 5, 4, 5, 6],
-  sprite: [45, 9, 7, 8, 8],
-  midadult: [75, 14, 10, 12, 10],
-  elder: [95, 18, 12, 16, 11],
-  apex: [120, 22, 15, 20, 12],
-};
-
-/* modifier is a percentage over the Common row; slots is how many actives the
-   tier opens; ultimate is what its top slot does, when it has one. */
+/* Rarity is not a coat: every tier opens more active slots and hands over a
+   passive of its own. The numbers live in the core stat module, so a card and
+   a duel cannot disagree about what a tier is worth; this table keeps only the
+   words a tier adds to a row. */
 const PUFFVERSE_RARITY = {
-  common: { modifier: 0, slots: 1, passive: '+2% resource gathering', ultimate: 'Element burst I' },
-  uncommon: { modifier: 15, slots: 2, passive: '+5% gathering, +5% experience', ultimate: null },
-  rare: { modifier: 35, slots: 2, passive: '+10% magic find, +10% bond growth', ultimate: null },
-  epic: { modifier: 60, slots: 2, passive: 'Double jump aura, bonus loot', ultimate: null },
-  legendary: { modifier: 90, slots: 3, passive: 'Nearby allies gain its buffs', ultimate: 'Elemental transformation' },
-  mythic: { modifier: 130, slots: 4, passive: 'Alters the terrain nearby', ultimate: 'Terrain awakening' },
-  ancient: { modifier: 160, slots: 4, passive: 'Leaves a trail the Hollow remembers', ultimate: 'Ancient awakening' },
-  cosmic: { modifier: 180, slots: 5, passive: 'Bends weather and gravity a little', ultimate: 'Cosmic ascension' },
-  creator: { modifier: 200, slots: 5, passive: 'Reality-tier effects: weather, portals, hidden places', ultimate: 'World ability' },
+  common: { slots: 1, passive: '+2% resource gathering', ultimate: 'Element burst I' },
+  uncommon: { slots: 2, passive: '+5% gathering, +5% experience', ultimate: null },
+  rare: { slots: 2, passive: '+10% magic find, +10% bond growth', ultimate: null },
+  epic: { slots: 2, passive: 'Double jump aura, bonus loot', ultimate: null },
+  legendary: { slots: 3, passive: 'Nearby allies gain its buffs', ultimate: 'Elemental transformation' },
+  mythic: { slots: 4, passive: 'Alters the terrain nearby', ultimate: 'Terrain awakening' },
+  ancient: { slots: 4, passive: 'Leaves a trail the Hollow remembers', ultimate: 'Ancient awakening' },
+  cosmic: { slots: 5, passive: 'Bends weather and gravity a little', ultimate: 'Cosmic ascension' },
+  creator: { slots: 5, passive: 'Reality-tier effects: weather, portals, hidden places', ultimate: 'World ability' },
 };
-
 function puffverseRarity(tierKey) {
-  const row = PUFFVERSE_RARITY[tierKey] || PUFFVERSE_RARITY.common;
-  return { key: tierKey, modifier: row.modifier, slots: row.slots, passive: row.passive, ultimate: row.ultimate };
-}
-
-/* The five stats the battle layer already reads, at any form of any tier. */
-function puffverseStatBlock(tierKey, stageKey = 'baby') {
-  const base = PUFFVERSE_STAT_BASE[stageKey] || PUFFVERSE_STAT_BASE.baby;
-  const rarity = PUFFVERSE_RARITY[tierKey] || PUFFVERSE_RARITY.common;
-  const scale = 1 + rarity.modifier / 100;
-  const [hp, atk, mag, def, spd] = base.map((value) => Math.round(value * scale));
-  return { hp, atk, mag, def, spd };
+  const key = PUFFVERSE_RARITY[tierKey] ? tierKey : 'common';
+  const row = PUFFVERSE_RARITY[key];
+  return {
+    key,
+    modifier: Number(PUFFVERSE_TIER_MODIFIER[key]) || 0,
+    slots: row.slots,
+    passive: row.passive,
+    ultimate: row.ultimate,
+  };
 }
 
 /* Six allowed slots per family, unlocked by the five-form spine: the passive
    and the first ability at Baby, then one per form, and the ultimate at
    Ascended. Kits hang off the family rather than the species - 1,000 generated
    species cannot each hold a hand-written kit, and the family is what gives a
-   creature its combat identity (Fire is DPS, Ice is control, Nature heals). */
-const PUFFVERSE_KIT_STAGES = ['baby', 'sprite', 'midadult', 'elder', 'apex'];
+   creature its combat identity (Fire is DPS, Ice is control, Nature heals).
+   The spine is the stat module's, so a slot and a stat block cannot disagree
+   about what "Ascended" means. */
 const PUFFVERSE_KITS = {
   fire: { name: 'Fire', icon: '🔥', role: 'DPS',
     passive: ['Warm Spark', '+5% fire damage'],
@@ -235,10 +225,6 @@ const PUFFVERSE_KITS = {
     passive: ['Darkness Feed', 'Gains power in shadow'],
     slots: [['Void Orb', 'Shadow projectile'], ['Shadow Step', 'Teleport'], ['Abyss Flame', 'Damage field'], ['Rift Tear', 'Opens a small rift']],
     ultimate: ['Void Sovereign', 'Shadow transformation'] },
-  seasonal: { name: 'Seasonal', icon: '🍂', role: 'Adaptive',
-    passive: ['Season Shift', 'Bonus follows the season'],
-    slots: [['Nature Pulse', 'Seasonal burst'], ['Weather Touch', 'Changes the field'], ['Year Cycle', 'Rotates its bonus'], ['Bloom Festival', 'Spring heal']],
-    ultimate: ['Complete Wheel', 'All four seasons at once'] },
   spirit: { name: 'Spirit', icon: '👻', role: 'Summoner',
     passive: ['Ethereal Form', 'Passes through hazards'],
     slots: [['Spirit Bolt', 'Ghost attack'], ['Soul Shield', 'Protection'], ['Wisp Swarm', 'Summons wisps'], ['Guardian Spirit', 'Summons a protector']],
@@ -261,19 +247,36 @@ const PUFFVERSE_FAMILY_KIT = {
   winterfire: 'winterfire',
 };
 
+/* Where each kit would fight if abilities ever fire: the battle layer's own
+   path keys, checked against ABILITY_PATHS by the suite. A contract, not a
+   feature - nothing reads it in a duel yet. */
+const PUFFVERSE_KIT_PATHS = {
+  fire: 'fire', ice: 'ice', winterfire: 'ice', nature: 'nature', water: 'water',
+  wind: 'wind', lightning: 'electric', crystal: 'crystal', cosmic: 'light',
+  shadow: 'shadow', spirit: 'light', divine: 'light',
+};
+
+function puffverseKitPath(familyKey) {
+  const kit = PUFFVERSE_FAMILY_KIT[familyKey];
+  return kit ? (PUFFVERSE_KIT_PATHS[kit] || null) : null;
+}
+
 /* One kit, resolved to slots that each name the form that unlocks them. */
 function puffverseKit(familyKey) {
   const key = PUFFVERSE_FAMILY_KIT[familyKey] || '';
   const kit = PUFFVERSE_KITS[key];
   if (!kit) return null;
+  const spine = PUFFVERSE_STAT_STAGE_KEYS;
+  const [passiveName, passiveEffect] = kit.passive;
+  const [ultimateName, ultimateEffect] = kit.ultimate;
   return {
     key,
     name: kit.name,
     icon: kit.icon,
     role: kit.role,
-    passive: { name: kit.passive[0], effect: kit.passive[1], stage: PUFFVERSE_KIT_STAGES[0] },
-    slots: kit.slots.map((slot, index) => ({ name: slot[0], effect: slot[1], stage: PUFFVERSE_KIT_STAGES[index] })),
-    ultimate: { name: kit.ultimate[0], effect: kit.ultimate[1], stage: PUFFVERSE_KIT_STAGES[4] },
+    passive: { name: passiveName, effect: passiveEffect, stage: spine[0] },
+    slots: kit.slots.map(([name, effect], index) => ({ name, effect, stage: spine[index] })),
+    ultimate: { name: ultimateName, effect: ultimateEffect, stage: spine[spine.length - 1] },
   };
 }
 
@@ -344,7 +347,9 @@ function puffverseEntry(id, name) {
   return {
     id,
     number: puffverseNumber(id),
-    price: ruler ? (ruler.price || 0) : (tier.price || 0),
+    /* Crowns carry no Stardust price: `hatchable` is what the shop asks, and
+       a crown has to be claimed at court instead. */
+    price: ruler ? 0 : (tier.price || 0),
     eggTier: tier.egg || 'common',
     name,
     family: family.key,
@@ -407,10 +412,87 @@ function puffverseEnsure(limit) {
   return PUFFVERSE_CATALOG;
 }
 
-/* Every species with a price is sellable, crowns included. A species with no
-   price is refused rather than given away. */
+/* Every ordinary species with a price is sellable. A species with no price is
+   refused by the shop; crowns are refused there by design and claimed at court. */
 function puffverseHatchable(entry) {
   return !!entry && Number(entry.price) > 0;
+}
+
+/* Standing at a crown's court: how many distinct species of the ruler's own
+   family the Nest keeps. Read from the sprites every time, so there is no
+   second counter to drift, and only the crown itself asks the question. */
+function puffverseCourt(entry) {
+  if (!entry || !entry.ruler) return null;
+  const ruler = PUFFVERSE_RULERS[entry.id] || {};
+  const family = PUFFVERSE_FAMILIES.find((row) => row.key === entry.family);
+  const need = Math.max(0, Number(ruler.need) || 0);
+  const owned = puffverseOwned();
+  const have = Object.keys(owned).reduce((count, key) => {
+    const id = Math.floor(Number(key) || 0);
+    if (id < 1 || id > PUFFVERSE_MAX) return count;
+    const species = puffverseSpecies(id);
+    return species && species.family === entry.family ? count + 1 : count;
+  }, 0);
+  return {
+    need,
+    have,
+    met: have >= need,
+    family: entry.family,
+    familyName: family ? family.name : entry.familyName,
+  };
+}
+
+/* The one ownership rule, shared by the shop and the breeding bench: a crown
+   is a single creature, everything else can be kept again. The predicate
+   itself lives on the core stat module so a merge can ask it without pulling
+   this whole catalogue in. */
+function puffverseCanOwn(entry) {
+  return !!entry && puffverseCanOwnSpecies(entry.id, puffverseOwned());
+}
+
+/* How much light a tier gives off in the list: a Common sits still, a Creator
+   sheds motes. One table, one renderer - the row never invents its own glow. */
+const PUFFVERSE_TIER_FX = {
+  common: 0, uncommon: 2, rare: 3, epic: 4, legendary: 5,
+  mythic: 6, ancient: 8, cosmic: 10, creator: 12,
+};
+
+/* Motes are laid out from the species' own hash, so a row's drift is stable
+   across repaints and two rows never shimmer in lockstep. The count is the
+   rarity's; the CSS owns the motion and hides all of it under reduced motion. */
+function puffverseMotesHTML(entry) {
+  const motes = Number(PUFFVERSE_TIER_FX[entry && entry.tier]) || 0;
+  if (!motes) return '';
+  const specks = [];
+  for (let index = 0; index < motes; index += 1) {
+    const seed = puffverseHash(entry.id, 41 + index);
+    const left = 4 + (seed % 92);
+    const delay = ((seed >>> 8) % 280) / 100;
+    const drift = ((seed >>> 16) % 11) - 5;
+    specks.push(`<i style="left:${left}%;animation-delay:${delay.toFixed(2)}s;--kp-mote-drift:${drift}px"></i>`);
+  }
+  return `<span class="kp-pv-motes" aria-hidden="true" data-kp-pv-motes="${motes}">${specks.join('')}</span>`;
+}
+
+/* Ascension owns expression, not numbers. The tier already sets the budget, so
+   the top of a line earns a title rather than a second multiplier; the mount
+   is the only channel allowed to touch stats (through spriteTraitMods), which
+   is why nothing here returns a number. */
+const PUFFVERSE_ASCENSION_TITLES = {
+  common: 'Keeper of the Hearth',
+  uncommon: 'Warden of the Green',
+  rare: 'Shardbearer',
+  epic: 'Neon Oracle',
+  legendary: 'Elemental Sovereign',
+  mythic: 'Terrain Whisperer',
+  ancient: 'Walker of Old Roads',
+  cosmic: 'Skybender',
+  creator: 'Architect of Hollows',
+};
+
+function puffverseAscensionTrait(tierKey) {
+  const key = PUFFVERSE_ASCENSION_TITLES[tierKey] ? tierKey : 'common';
+  return { key, title: PUFFVERSE_ASCENSION_TITLES[key], channel: 'text' };
 }
 
 /* How many of each species the Hollow holds, read from the sprites so there
@@ -487,7 +569,7 @@ function puffverseMatches(options = {}) {
 /* The tables are canon: freeze them so no screen can edit the catalog. */
 [PUFFVERSE_REGIONS, PUFFVERSE_TIERS, PUFFVERSE_FAMILIES, PUFFVERSE_FORMS,
   Object.values(PUFFVERSE_KITS),
-  PUFFVERSE_STAT_BASE, Object.values(PUFFVERSE_RARITY),
+  Object.values(PUFFVERSE_RARITY),
   PUFFVERSE_NAME_ENDS, PUFFVERSE_NAME_MIDS, PUFFVERSE_NAME_BRIDGES].forEach((table) => Object.freeze(table));
 Object.values(PUFFVERSE_RULERS).forEach((ruler) => Object.freeze(ruler));
 
@@ -500,12 +582,18 @@ if (typeof window !== 'undefined') {
     forms: PUFFVERSE_FORMS,
     species: puffverseSpecies,
     hatchable: puffverseHatchable,
+    canOwn: puffverseCanOwn,
+    court: puffverseCourt,
     owned: puffverseOwned,
+    fx: PUFFVERSE_TIER_FX,
+    motes: puffverseMotesHTML,
+    ascensionTrait: puffverseAscensionTrait,
     catalog: puffverseCatalog,
     tallies: puffverseTallies,
     matches: puffverseMatches,
     kit: puffverseKit,
     rarity: puffverseRarity,
+    kitPath: puffverseKitPath,
     stats: puffverseStatBlock,
     kits: PUFFVERSE_KITS,
   };

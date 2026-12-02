@@ -229,8 +229,22 @@ function rosterScreen(root) {
   const showProgress = root.querySelector('[data-roster-show-progress]');
   const ladderBox = root.querySelector('[data-roster-ladder]');
 
+  /* Ownership is per element because the roster lists elements, but a Puffverse
+     species is a creature in its own right: a thousand of them would otherwise
+     all tick the same eleven tabs. The distinct species ride beside the set as
+     a second count, so a tab can report both. */
   function ownedSet() {
-    return new Set(state.sprites.map((sprite) => sprite.element));
+    const set = new Set(state.sprites.map((sprite) => sprite.element));
+    set.species = state.sprites.reduce((rows, sprite) => {
+      if (!sprite.speciesId) return rows;
+      rows[sprite.element] = rows[sprite.element] || new Set();
+      rows[sprite.element].add(Number(sprite.speciesId));
+      return rows;
+    }, {});
+    return set;
+  }
+  function speciesIn(keys, owned) {
+    return keys.reduce((count, key) => count + ((owned.species && owned.species[key]) ? owned.species[key].size : 0), 0);
   }
 
   function currentTab() {
@@ -245,6 +259,10 @@ function rosterScreen(root) {
   function cardHTML(tab, key, owned) {
     const el = ELEMENTS[key];
     const power = GENE_POWERS[key] || { icon: '✨', name: 'Classic gene' };
+    /* The same score the duel's own profile gives this element, so the roster
+       and the arena cannot quote two different strengths for one creature. */
+    const fightPower = typeof pufflePower === 'function' && typeof puffleStatsFor === 'function'
+      ? Math.round(pufflePower(puffleStatsFor(key, 1))) : null;
     const active = state.sprites.find((sprite) => sprite.id === state.activeId)?.element === key;
     const sample = {
       id: `roster-${key}`, element: key, breed: 'puff', stage: 'sprite',
@@ -252,7 +270,7 @@ function rosterScreen(root) {
     };
     return `<button class="roster-card ${owned ? 'is-owned' : ''} ${active ? 'is-active' : ''}" data-roster-key="${key}" style="--rc:${el.primary}" aria-label="${esc(el.name)}${owned ? ', owned' : ''}">
       <span class="rc-art">${spriteSVG(sample, { expr: 'happy', still: true })}</span>
-      <span class="rc-copy"><b>${esc(el.name)}</b><span class="rc-meta">${esc(tab.subtitle(el))}</span><span class="rc-gene">${power.icon} ${esc(power.name)}</span></span>
+      <span class="rc-copy"><b>${esc(el.name)}</b><span class="rc-meta">${esc(tab.subtitle(el))}${fightPower === null ? '' : ` &middot; ${fightPower.toLocaleString()} power`}</span><span class="rc-gene">${power.icon} ${esc(power.name)}</span></span>
       ${owned ? '<span class="rc-state">✓ owned</span>' : ''}
     </button>`;
   }
@@ -279,7 +297,7 @@ function rosterScreen(root) {
       const itemOwned = item.keys.filter((key) => owned.has(key)).length;
       return `<button class="roster-tab ${index === activeTab ? 'on' : ''}" data-roster-tab="${index}" role="tab" aria-selected="${index === activeTab}">
         <span class="rt-icon">${item.icon}</span>
-        <span class="rt-copy"><b>${item.label}</b><span>${itemOwned} / ${item.total} owned</span></span>
+        <span class="rt-copy"><b>${item.label}</b><span>${itemOwned} / ${item.total} owned${speciesIn(item.keys, owned) ? ` &middot; ${speciesIn(item.keys, owned)} species` : ''}</span></span>
       </button>`;
     }).join('');
 

@@ -1120,7 +1120,7 @@ function kingdomStoryBodyHTML(sub) {
    A seventh hub tab over src/data-puffverse.js. The catalog is 1,000 entries
    generated from their IDs, so the panel never carries 1,000 rows of copy: it
    filters, then renders only the page you are looking at. */
-const puffverseView = { tier: 'all', region: 'all', family: 'all', query: '', kept: false, limit: 40 };
+const puffverseView = { tier: 'all', region: 'all', family: 'all', query: '', kept: false, sort: 'number', limit: 40 };
 
 function puffverseReady() {
   return typeof PUFFVERSE !== 'undefined' && Array.isArray(PUFFVERSE.families);
@@ -1130,11 +1130,25 @@ function puffverseStars(entry) {
   return `<span class="kp-pv-stars" aria-label="${entry.stars} of 9 stars">${'\u2605'.repeat(entry.stars)}</span>`;
 }
 
+/* A crown answers to its court, not the purse: the card says how much of the
+   ruler's family is kept, and only offers the claim once the court is full. */
+function puffverseCourtHTML(entry) {
+  const court = PUFFVERSE.court(entry);
+  if (!court) return '';
+  const label = court.met ? 'Claim crown' : `Court &middot; ${court.have}/${court.need}`;
+  const title = court.met
+    ? `${entry.name} will hold court here`
+    : `Keep ${court.need} ${court.familyName} species to call ${entry.name} to court (${court.have}/${court.need})`;
+  return `<button class="btn ${court.met ? 'btn-primary' : 'btn-soft'} btn-sm" type="button" data-kp-pv-court="${entry.id}"${court.met ? '' : ' disabled'} title="${kingdomEscape(title)}">${label}</button>`;
+}
+
 /* One action per species, shared by the list rows and the crown cards: what you
-   already hold, an egg you can buy, or a note that it has no price. */
+   already hold, a court to keep, an egg you can buy, or a note that it has no
+   price. */
 function puffverseBuyHTML(entry, owned) {
   const kept = owned[entry.id] || 0;
   if (kept) return `<span class="kp-pv-owned">In the Nest${kept > 1 ? ` &times;${kept}` : ''}</span>`;
+  if (entry.ruler) return puffverseCourtHTML(entry);
   if (!PUFFVERSE.hatchable(entry)) return '<span class="kp-chip">Event only</span>';
   const short = Math.max(0, entry.price - kingdomCoins());
   if (short) {
@@ -1145,9 +1159,15 @@ function puffverseBuyHTML(entry, owned) {
 
 /* The catalogue's rungs are the game's own stage thresholds (1/10/25/100/500/
    2500), so each form names the stage the sprite will actually become. */
+/* The HUD's own name for a stage key, in one place: the form rung and the kit
+   slot both have to print it, and neither should carry its own guard. */
+function puffverseStageLabel(stage) {
+  return (typeof STAGE_LABELS === 'object' && STAGE_LABELS[stage]) || stage || '';
+}
+
 function puffverseFormHTML(form) {
   const stage = typeof stageForLevel === 'function' ? stageForLevel(form.level) : '';
-  const stageLabel = stage && typeof STAGE_LABELS !== 'undefined' ? STAGE_LABELS[stage] : '';
+  const stageLabel = puffverseStageLabel(stage);
   return `<span class="kp-pv-form"><b>${kingdomEscape(form.name)}</b><small>Lv ${form.level}${stageLabel ? ` &middot; ${kingdomEscape(stageLabel)}` : ''}</small></span>`;
 }
 
@@ -1156,8 +1176,7 @@ function puffverseFormHTML(form) {
 function puffverseKitHTML(entry) {
   const kit = PUFFVERSE.kit(entry.family);
   if (!kit) return '';
-  const stageName = (stage) => (typeof STAGE_LABELS === 'object' && STAGE_LABELS[stage]) || stage;
-  const slot = (name, text, stage) => `<div class="kp-pv-kit-slot"><b>${name}</b> ${kingdomEscape(text)}<em>${kingdomEscape(stageName(stage))}</em></div>`;
+  const slot = (name, text, stage) => `<div class="kp-pv-kit-slot"><b>${name}</b> ${kingdomEscape(text)}<em>${kingdomEscape(puffverseStageLabel(stage))}</em></div>`;
   const moves = kit.slots.map((move, index) => slot(`A${index + 1}`, `${move.name} · ${move.effect}`, move.stage)).join('');
   return `<div class="kp-pv-kit" data-kp-pv-kit="${kit.key}">
       <div class="kp-pv-kit-head">${kit.icon} ${kingdomEscape(kit.name)} kit <span>${kingdomEscape(kit.role)}</span></div>
@@ -1178,8 +1197,47 @@ function puffverseRarityHTML(entry) {
       <div class="kp-pv-rarity-head">Rarity <b>+${rarity.modifier}% stats</b> <span>${rarity.slots} active slot${rarity.slots === 1 ? '' : 's'}${rarity.ultimate ? ` · ${kingdomEscape(rarity.ultimate)}` : ''}</span></div>
       ${line('Passive', rarity.passive)}
       ${line('Baby', spread(baby))}
-      ${line('Ascended', spread(apex))}
+      ${line('Ascended', `${spread(apex)} · ${PUFFVERSE.ascensionTrait(entry.tier).title}`)}
     </div>`;
+}
+
+/* How much of each family the Nest already holds: one pass, shared by the
+   filter list and the completion meter so they cannot disagree. */
+function puffverseKeptByFamily() {
+  return Object.keys(PUFFVERSE.owned()).reduce((rows, id) => {
+    const entry = PUFFVERSE.species(Number(id));
+    if (entry) rows[entry.family] = (rows[entry.family] || 0) + 1;
+    return rows;
+  }, {});
+}
+
+/* A row's portrait is the species' own egg shell, drawn by the art the Nest
+   already ships: no new drawing, and the catalogue stops being a colour bar.
+   Cached per species, because a page shows 40 rows and every keystroke repaints. */
+const puffversePortraitCache = new Map();
+function puffversePortraitHTML(entry) {
+  if (typeof eggSVG !== 'function') return '';
+  let svg = puffversePortraitCache.get(entry.id);
+  if (svg === undefined) {
+    svg = eggSVG({
+      id: `pv-${entry.id}`,
+      element: entry.element,
+      palette: entry.palette,
+      rarityBoost: Math.max(0, Number(entry.stars) - 1),
+      hatch: 0,
+    }, { progress: 0 });
+    puffversePortraitCache.set(entry.id, svg);
+  }
+  return `<span class="kp-pv-portrait" aria-hidden="true" data-kp-pv-portrait="${entry.id}">${svg}</span>`;
+}
+
+/* One comparator per order; catalog order is the fallback so a stable list is
+   never an accident of the sort. */
+function puffverseSortCompare(sort) {
+  if (sort === 'price') return (a, b) => a.price - b.price || a.id - b.id;
+  if (sort === 'stars') return (a, b) => b.stars - a.stars || a.id - b.id;
+  if (sort === 'name') return (a, b) => a.name.localeCompare(b.name) || a.id - b.id;
+  return null;
 }
 
 function puffverseRowHTML(entry, owned = PUFFVERSE.owned()) {
@@ -1187,13 +1245,14 @@ function puffverseRowHTML(entry, owned = PUFFVERSE.owned()) {
   const action = puffverseBuyHTML(entry, owned);
   return `<details class="kp-pv-row" data-kp-pv="${entry.id}" style="--kp-accent:${entry.palette.primary};--kp-accent2:${entry.palette.secondary}">
     <summary>
-      <span class="kp-pv-swatch" aria-hidden="true"></span>
+      ${puffversePortraitHTML(entry)}
+      ${PUFFVERSE.motes(entry)}
       <span class="kp-pv-num">${entry.number}</span>
       <span class="kp-pv-name">${kingdomEscape(entry.name)}</span>
       <button type="button" class="kp-pv-chipbtn" data-kp-pv-family-chip="${entry.family}" title="Show only ${kingdomEscape(entry.familyName)}">${entry.familyIcon} ${kingdomEscape(entry.familyName)}</button>
       ${puffverseStars(entry)}
       <button type="button" class="kp-pv-chipbtn kp-pv-region" data-kp-pv-region-chip="${entry.region}" title="Show only ${kingdomEscape(entry.regionName)}">${entry.regionIcon} ${kingdomEscape(entry.regionName)}</button>
-      ${owned[entry.id] ? '<span class="kp-pv-kept" title="In the Nest">&#10003;</span>' : ''}
+      ${owned[entry.id] ? `<span class="kp-pv-kept" title="In the Nest">&#10003;${owned[entry.id] > 1 ? ` &times;${owned[entry.id]}` : ''}</span>` : ''}
     </summary>
     <div class="kp-pv-body">
       <p class="kp-lore">${kingdomEscape(entry.lore)}</p>
@@ -1219,7 +1278,9 @@ function puffverseListHTML() {
   const matched = PUFFVERSE.matches(puffverseView);
   /* "Kept only" is a lens on the same filter, not another query: the catalogue
      doubles as the dex, and the count says how much of it is in the Nest. */
-  const rows = puffverseView.kept ? matched.filter((entry) => owned[entry.id]) : matched;
+  const rows = puffverseView.kept ? matched.filter((entry) => owned[entry.id]) : matched.slice();
+  const compare = puffverseSortCompare(puffverseView.sort);
+  if (compare) rows.sort(compare);
   const shown = rows.slice(0, puffverseView.limit);
   const more = rows.length - shown.length;
   const keptTotal = Object.keys(owned).length;
@@ -1245,11 +1306,7 @@ function puffverseFiltersHTML() {
   /* Each family option carries how much of it is already in the Nest, so the
      filter doubles as a progress list. */
   /* One pass over what the Nest holds, not one scan per family. */
-  const keptByFamily = Object.keys(PUFFVERSE.owned()).reduce((rows, id) => {
-    const entry = PUFFVERSE.species(Number(id));
-    if (entry) rows[entry.family] = (rows[entry.family] || 0) + 1;
-    return rows;
-  }, {});
+  const keptByFamily = puffverseKeptByFamily();
   const families = [`<option value="all">All ${tallies.families.length} families</option>`]
     .concat(tallies.families.map((family) => {
       const kept = keptByFamily[family.key] || 0;
@@ -1262,6 +1319,7 @@ function puffverseFiltersHTML() {
       <input type="search" data-kp-pv-query aria-label="Search species by name or number" placeholder="Search name or #id" value="${kingdomEscape(puffverseView.query)}">
       <select data-kp-pv-region aria-label="Filter by region">${regions}</select>
       <select data-kp-pv-family aria-label="Filter by grand family">${families}</select>
+      <select data-kp-pv-sort aria-label="Sort species">${[['number', 'Catalog order'], ['price', 'Cheapest first'], ['stars', 'Rarest first'], ['name', 'A to Z']].map(([value, label]) => `<option value="${value}"${(puffverseView.sort || 'number') === value ? ' selected' : ''}>${label}</option>`).join('')}</select>
       <button class="btn btn-soft btn-sm" type="button" data-kp-pv-lucky title="Jump to a species you have not kept yet">${kingdomEscape(kingdomLabel('kp.pv.lucky', 'Find me one'))}</button>
     </div>
   </div>`;
@@ -1271,11 +1329,14 @@ function puffverseStatsHTML() {
   const tallies = PUFFVERSE.tallies();
   const owned = PUFFVERSE.owned();
   const species = Object.keys(owned).length;
+  const keptByFamily = puffverseKeptByFamily();
+  const complete = tallies.families.filter((family) => family.count > 0 && (keptByFamily[family.key] || 0) >= family.count).length;
   return `<div class="kp-pv-stats" data-kp-pv-stats>
       <span><b>${tallies.total}</b><small>founding species</small></span>
       <span><b>${tallies.families.length}</b><small>grand families</small></span>
       <span><b>${tallies.regions.length}</b><small>regions</small></span>
       <span><b>${species}</b><small>in your Nest</small></span>
+      <span><b>${complete}/${tallies.families.length}</b><small>families complete</small></span>
     </div>`;
 }
 
@@ -1285,11 +1346,11 @@ function kingdomPuffverseHTML() {
   }
   const rulers = [997, 998, 999, 1000].map((id) => PUFFVERSE.species(id));
   const owned = PUFFVERSE.owned();
-  return `<div class="kp-section-head"><h3>The Puffverse</h3><p>${PUFFVERSE.founding} founding species across 25 grand families and 11 regions, from the Cosmic Crown to the Nexus Dimension. Every entry is minted from its number, so the same #id is the same creature on every device - and every one of them, crowns included, can be hatched straight from this page.</p></div>
+  return `<div class="kp-section-head"><h3>The Puffverse</h3><p>${PUFFVERSE.founding} founding species across ${PUFFVERSE.tallies().families.length} grand families and ${PUFFVERSE.tallies().regions.length} regions, from the Cosmic Crown to the Nexus Dimension. Every entry is minted from its number, so the same #id is the same creature on every device. Every ordinary species can be hatched straight from this page; the four crowns are not sold at all - they hold court, and answer once you keep enough of their own family.</p></div>
     ${puffverseStatsHTML()}
     <div class="kp-subhead"><b>Four cosmic rulers</b><span>#0997 - #1000</span></div>
     <div class="kp-pv-rulers">${rulers.map((entry) => `<article class="kp-pv-ruler" style="--kp-accent:${entry.palette.primary};--kp-accent2:${entry.palette.secondary}">
-      <span class="kp-pv-swatch" aria-hidden="true"></span>
+      ${puffversePortraitHTML(entry)}
       <span class="kp-pv-num">${entry.number}</span>
       <b>${kingdomEscape(entry.name)}</b>
       <small>${entry.familyIcon} ${kingdomEscape(entry.familyName)} &middot; ${entry.tierName}</small>
@@ -1312,11 +1373,24 @@ function wirePuffverse(panel) {
   panel.dataset.kpPvWired = '1';
   /* Repaints the results and the counts together: buying an egg changes the
      Stardust line and the "in your Nest" tally, not just the row. */
+  /* The crown cards sit above the results, and anything that changes the Nest
+     can change a court: buying the last missing family species has to turn a
+     "Court 11/12" into a claim, not leave the button stale until the tab is
+     reopened. */
+  const repaintCrowns = () => {
+    panel.querySelectorAll('.kp-pv-ruler').forEach((card) => {
+      const action = card.querySelector('[data-kp-pv-court]') || card.querySelector('[data-kp-pv-buy]');
+      const id = Number(action && action.dataset ? (action.dataset.kpPvCourt || action.dataset.kpPvBuy) : 0);
+      const row = card.querySelector('.kp-pv-buyrow');
+      if (row && id) row.innerHTML = puffverseBuyHTML(PUFFVERSE.species(id), PUFFVERSE.owned());
+    });
+  };
   const repaint = () => {
     const results = panel.querySelector('[data-kp-pv-results]');
     if (results) results.innerHTML = puffverseListHTML();
     const stats = panel.querySelector('[data-kp-pv-stats]');
     if (stats) stats.outerHTML = puffverseStatsHTML();
+    repaintCrowns();
     panel.querySelectorAll('[data-kp-pv-tier]').forEach((button) => {
       const on = button.dataset.kpPvTier === puffverseView.tier;
       button.classList.toggle('on', on);
@@ -1366,6 +1440,17 @@ function wirePuffverse(panel) {
       }
       return;
     }
+    const court = event.target.closest('[data-kp-pv-court]');
+    if (court) {
+      if (typeof Actions === 'undefined' || !Actions.claimCrown) return;
+      const res = Actions.claimCrown(Number(court.dataset.kpPvCourt));
+      if (!res || !res.ok) return;
+      if (typeof toast === 'function') toast(`${res.egg.name} has taken the court.`, '\u{1F451}');
+      const hero = document.querySelector('.kp-hero');
+      if (hero) hero.outerHTML = kingdomHeroHTML();
+      repaint();
+      return;
+    }
     const buy = event.target.closest('[data-kp-pv-buy]');
     if (buy) {
       if (typeof Actions === 'undefined' || !Actions.buyPuffverseEgg) return;
@@ -1388,6 +1473,10 @@ function wirePuffverse(panel) {
     reset({ query: event.target.value });
   });
   panel.addEventListener('change', (event) => {
+    if (event.target.matches('[data-kp-pv-sort]')) {
+      reset({ sort: event.target.value });
+      return;
+    }
     if (event.target.matches('[data-kp-pv-region]')) {
       reset({ region: event.target.value });
       return;

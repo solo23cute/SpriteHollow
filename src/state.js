@@ -495,6 +495,9 @@ function normalizeSprite(raw) {
     speciesId: Number.isFinite(Number(s.speciesId)) && Number(s.speciesId) >= 1 && Number(s.speciesId) <= 10000
       ? Math.floor(Number(s.speciesId))
       : null,
+    /* The catalogue tier the species was bought at. Stored beside the id so the
+       duel maths can size the fight without loading the kingdom route. */
+    speciesTier: typeof s.speciesTier === 'string' && s.speciesTier.length <= 16 ? s.speciesTier : null,
     name: cleanSpriteName(s.name) || null,
     element: elementKey,
     hybrid: s.hybrid || null,
@@ -2110,6 +2113,25 @@ function spritePowers(s) {
   if (form) list.push({ kind: 'Evolution', ...form.power });
   const finish = finishOf(s);
   if (finish) list.push({ kind: 'Finish', name: `${finish.name} finish`, icon: finish.icon, desc: finish.bonus });
+  /* A catalogue creature says what its rarity is worth wherever its powers are
+     listed - detail card, codex, spirit page - not only on the catalogue row.
+     The block is the same one the duel reads, so the two cannot quote two
+     numbers for one creature. */
+  if (s && s.speciesId && s.stage !== 'egg' && typeof window.puffverseCombatStats === 'function') {
+    const saved = String(s.speciesTier || '');
+    const tierKey = typeof PUFFVERSE_TIER_MODIFIER !== 'undefined' && PUFFVERSE_TIER_MODIFIER[saved] !== undefined
+      ? saved
+      : (typeof window.puffverseTierForId === 'function' ? window.puffverseTierForId(s.speciesId) : null);
+    if (tierKey) {
+      const block = window.puffverseCombatStats(tierKey, s.stage || 'baby');
+      list.push({
+        kind: 'Tier',
+        name: `${tierKey.charAt(0).toUpperCase()}${tierKey.slice(1)} \u00b7 ${block.form}`,
+        icon: '\u25C8',
+        desc: `${block.total} base power \u00b7 +${PUFFVERSE_TIER_MODIFIER[tierKey] || 0}% stats`,
+      });
+    }
+  }
   return list;
 }
 function dietInfo(s) {
@@ -3083,6 +3105,27 @@ function buildChild(a, b, eggMerge = false, why = null) {
     ...newborn,
   });
   child.name = null;
+  /* Two catalog parents breed a catalog child. The tier draw is the core
+     ceiling rule, and the species comes from that tier's band, so a bred
+     puffle's card, its fight and its catalogue number all agree. Counts are
+     read from the living Nest, not from the lazy route, so a crown already at
+     court is skipped even when the Kingdom has never been opened. */
+  if (eggMerge) {
+    const keptCounts = state.sprites.reduce((rows, sprite) => {
+      if (sprite && sprite.speciesId) rows[sprite.speciesId] = (rows[sprite.speciesId] || 0) + 1;
+      return rows;
+    }, {});
+    const bred = typeof window.puffverseBreedRoll === 'function'
+      ? window.puffverseBreedRoll(a, b, Math.random(), Math.random(), keptCounts)
+      : null;
+    if (bred) {
+      child.speciesId = bred.id;
+      child.speciesTier = bred.tier;
+      /* The species names the element: a Winterfire child is drawn as frost,
+         whatever the parents' own elements rolled. */
+      if (typeof ELEMENTS !== 'undefined' && ELEMENTS[bred.element]) child.element = bred.element;
+    }
+  }
   if (guaranteedHybrid) child.firstFlightGuaranteed = true;
   if (child.hybrid && typeof window.hybridRarityFor === 'function') {
     const hybridInfo = window.hybridRarityFor(child.hybrid);
@@ -3121,6 +3164,7 @@ function makeSprite(opts = {}) {
     speciesId: Number.isFinite(Number(opts.speciesId)) && Number(opts.speciesId) >= 1
       ? Math.floor(Number(opts.speciesId))
       : null,
+    speciesTier: typeof opts.speciesTier === 'string' && opts.speciesTier.length <= 16 ? opts.speciesTier : null,
     name: opts.name || null,
     eggLabel: opts.eggLabel || null,
     element,
@@ -4992,6 +5036,13 @@ const Actions = {
     if (typeof PUFFVERSE === 'undefined' || typeof rollEgg !== 'function') return { ok: false, reason: 'missing' };
     const entry = PUFFVERSE.species(speciesId);
     if (!PUFFVERSE.hatchable(entry)) return { ok: false, reason: 'locked' };
+    /* A court ruler is one creature, not a stock: the catalogue names four of
+       them, and the stat curve tops out here, so a second copy is refused
+       rather than silently sold. */
+    if (!PUFFVERSE.canOwn(entry)) {
+      toast(`${entry.name} already holds court in your Nest.`, '👑');
+      return { ok: false, reason: 'unique', price: Number(entry.price) || 0 };
+    }
     const price = Number(entry.price) || 0;
     if (state.coins < price) {
       toast(`Need ${(price - state.coins).toLocaleString()} more Stardust for ${entry.name}.`, '✨');
@@ -5008,6 +5059,7 @@ const Actions = {
       rarityBoost: Math.max(0, Math.min(ceiling, Number(entry.stars) - 1)),
     });
     egg.speciesId = entry.id;
+    egg.speciesTier = entry.tier;
     egg.name = entry.name;
     /* A crown costs 1,200-2,500 Stardust, so it arrives visibly above its tier.
        rollEgg builds from a fixed option list and drops unknown keys, so the
@@ -5016,6 +5068,40 @@ const Actions = {
     state.sprites.push(egg);
     commit('puffverseEgg', { speciesId: entry.id, price });
     return { ok: true, egg, price };
+  },
+  /* A crown is won, not bought. The four rulers left the Stardust shelf; the
+     only way to one is to keep its court - enough distinct species of the
+     ruler's own family. The claim is free, one of each, and still refuses a
+     second copy, so the court is a gate rather than a price. */
+  claimCrown(speciesId) {
+    if (typeof PUFFVERSE === 'undefined' || typeof rollEgg !== 'function') return { ok: false, reason: 'missing' };
+    const entry = PUFFVERSE.species(speciesId);
+    if (!entry || !entry.ruler) return { ok: false, reason: 'not-court' };
+    if (!PUFFVERSE.canOwn(entry)) {
+      toast(`${entry.name} already holds court in your Nest.`, '👑');
+      return { ok: false, reason: 'unique' };
+    }
+    const court = PUFFVERSE.court(entry);
+    if (!court || !court.met) {
+      const need = court ? court.need : 0;
+      const have = court ? court.have : 0;
+      toast(`${entry.name} is not holding court yet \u2014 keep ${need} ${court ? court.familyName : 'court'} species (${have}/${need}).`, '\u{1F3DB}\uFE0F');
+      return { ok: false, reason: 'court', need, have };
+    }
+    const egg = rollEgg(entry.eggTier || 'mythic', {
+      element: entry.element,
+      eggLabel: entry.name,
+      speciesId: entry.id,
+      rarityBoost: Math.max(0, Math.min(typeof RARITY_BOOST_MAX === 'number' ? RARITY_BOOST_MAX : 0, Number(entry.stars) - 1)),
+    });
+    egg.speciesId = entry.id;
+    egg.speciesTier = entry.tier;
+    egg.name = entry.name;
+    /* A crown arrives visibly above its court. */
+    egg.shiny = true;
+    state.sprites.push(egg);
+    commit('courtCrown', { speciesId: entry.id });
+    return { ok: true, egg, court };
   },
   buyTypeEgg(elementKey, rankKey) {
     const ranked = typeof TYPE_EGG_APEX_PREMIUM !== 'undefined' && !!TYPE_EGG_APEX_PREMIUM[rankKey];

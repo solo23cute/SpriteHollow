@@ -305,8 +305,11 @@ function livingConnectionsFor(s) {
   const soul = livingSoulBondFor(s);
   const family = livingFamilyFor(s);
   const region = typeof worldRecordFor === 'function' ? worldRecordFor('region', tier) : null;
-  const power = typeof puffleStatsFor === 'function' && typeof pufflePower === 'function'
-    ? Math.round(pufflePower(puffleStatsFor(s.element, 0))) : tier;
+  /* The duel's own profile: the Combat row describes a fight, so it must not
+     quote an element budget while that fight uses a species' stat block. */
+  const fightProfile = typeof puffleBattleProfile === 'function' ? puffleBattleProfile(s) : null;
+  const power = fightProfile && typeof pufflePower === 'function'
+    ? Math.round(pufflePower(fightProfile)) : tier;
   const values = {
     combat: `Power ${power.toLocaleString()} · ${info?.rank?.label || 'Mortal'}`,
     care: `Care ${Math.round((typeof careScoreOf === 'function' ? careScoreOf(stats) : 0) * 100)}/100`,

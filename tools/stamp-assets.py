@@ -58,6 +58,11 @@ def digest(path):
 
 def wanted_stamp(current, content_hash):
     """Keep a release number, maintain the digest that follows it."""
+    # A digest of ten digits is indistinguishable from a release number by
+    # shape, so trust the bytes first: an exact digest is already correct and
+    # must not gain a second copy of itself.
+    if current and current == content_hash:
+        return current
     numbered = NUMBERED.match(current or '')
     if numbered:
         return '%s-%s' % (numbered.group('base'), content_hash)
