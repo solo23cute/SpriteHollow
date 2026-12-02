@@ -103,6 +103,21 @@ async function runPuffverseTest() {
       && swatchPortrait !== spritePortrait,
       `${swatchPortrait.length} chars of egg`);
 
+    /* The prototype is a list, not a special case: every family named there
+       draws sprites and a family that is not named still draws its egg, so a
+       second prototype family is one word, not a branch. */
+    const prototypeRows = P.families.map((family) => {
+      const entry = catalog.find((row) => row.family === family.key);
+      return {
+        key: family.key,
+        draws: /data-kp-pv-portrait-art="sprite"/.test(puffversePortraitHTML(entry)),
+        listed: PUFFVERSE_PORTRAIT_FAMILIES.includes(family.key),
+      };
+    });
+    add('the portrait prototype draws exactly the families it lists',
+      prototypeRows.every((row) => row.draws === row.listed),
+      `${prototypeRows.filter((row) => row.listed).map((row) => row.key).join(' + ')} of ${prototypeRows.length} families`);
+
     /* Before inlining forty of them: the clip, gradient and star ids are all
        derived from the portrait sprite's own id, so a page of forty must not
        repeat a single one. */
@@ -312,6 +327,18 @@ async function runPuffverseTest() {
     add('the hub lists the catalog and filters it',
       !!shell && rulerCards === 4 && rows === 40,
       `${rulerCards} rulers · ${rows} rows`);
+
+    /* The mode chip and a row's portrait are different controls. The portrait
+       sits in the row's summary, so a tap on it has to open the row; sharing
+       the chip's attribute made every portrait tap flip the whole list. */
+    const modeChip = document.querySelector('[data-kp-pv-portrait-mode]');
+    const prototypeRow = [...document.querySelectorAll('.kp-pv-row')]
+      .find((node) => node.querySelector('[data-kp-pv-portrait-art="sprite"]'));
+    if (prototypeRow) prototypeRow.querySelector('.kp-pv-portrait').click();
+    add('a row portrait opens its row instead of flipping the mode',
+      !!prototypeRow && prototypeRow.open === true
+      && modeChip.getAttribute('aria-pressed') === 'false',
+      prototypeRow ? `#${prototypeRow.dataset.kpPv} open · mode ${modeChip.textContent.trim()}` : 'no prototype row');
 
     add('the crown cards offer a court claim',
       [...document.querySelectorAll('.kp-pv-ruler')]

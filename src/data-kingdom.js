@@ -1364,7 +1364,7 @@ function puffverseFiltersHTML() {
     })).join('');
   const keptOn = !!puffverseView.kept;
   return `<div class="kp-pv-filters" data-kp-pv-filters>
-    <div class="kp-pv-tiers" role="group" aria-label="Filter by rarity tier">${chips}<button type="button" class="kp-pv-tier${keptOn ? ' on' : ''}" data-kp-pv-kept aria-pressed="${keptOn}">${kingdomEscape(kingdomLabel('kp.pv.kept', 'Kept only'))}</button><button type="button" class="kp-pv-tier${puffverseView.portrait === 'swatch' ? ' on' : ''}" data-kp-pv-portrait aria-pressed="${puffverseView.portrait === 'swatch'}" title="Swap the prototype family's sprite portrait for the egg swatch">${puffverseView.portrait === 'swatch' ? 'Swatch' : 'Sprite'}</button></div>
+    <div class="kp-pv-tiers" role="group" aria-label="Filter by rarity tier">${chips}<button type="button" class="kp-pv-tier${keptOn ? ' on' : ''}" data-kp-pv-kept aria-pressed="${keptOn}">${kingdomEscape(kingdomLabel('kp.pv.kept', 'Kept only'))}</button><button type="button" class="kp-pv-tier${puffverseView.portrait === 'swatch' ? ' on' : ''}" data-kp-pv-portrait-mode aria-pressed="${puffverseView.portrait === 'swatch'}" title="Swap the prototype family's sprite portrait for the egg swatch">${puffverseView.portrait === 'swatch' ? 'Swatch' : 'Sprite'}</button></div>
     <div class="kp-pv-controls">
       <input type="search" data-kp-pv-query aria-label="Search species by name or number" placeholder="Search name or #id" value="${kingdomEscape(puffverseView.query)}">
       <select data-kp-pv-region aria-label="Filter by region">${regions}</select>
@@ -1464,7 +1464,10 @@ function wirePuffverse(panel) {
       reset({ tier: tier.dataset.kpPvTier });
       return;
     }
-    if (event.target.closest('[data-kp-pv-portrait]')) {
+    /* The mode chip's own attribute, not the one every portrait carries: a
+       portrait sits inside the row's summary, so matching it here turned a tap
+       meant to open the row into a flip of the whole list. */
+    if (event.target.closest('[data-kp-pv-portrait-mode]')) {
       reset({ portrait: puffverseView.portrait === 'swatch' ? 'sprite' : 'swatch' }, true);
       return;
     }
