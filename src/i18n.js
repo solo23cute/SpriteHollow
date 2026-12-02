@@ -11,7 +11,7 @@ const I18N_LANGUAGE_ORDER = ['en', 'es', 'fr'];
 const I18N = {
   en: {
     'tab.hollow': 'Home', 'tab.collection': 'Sprites', 'tab.codex': 'Types', 'tab.nest': 'Nest',
-    'kp.tab.families': 'Families', 'kp.tab.eggs': 'Eggs', 'kp.tab.bloodlines': 'Bloodlines', 'kp.tab.constellations': 'Sky Charts', 'kp.tab.kingdom': 'Kingdom', 'kp.tab.story': 'Story', 'kp.tab.puffverse': 'Puffverse',
+    'kp.tab.families': 'Families', 'kp.tab.eggs': 'Eggs', 'kp.tab.bloodlines': 'Bloodlines', 'kp.tab.constellations': 'Sky Charts', 'kp.tab.kingdom': 'Kingdom', 'kp.tab.story': 'Story', 'kp.tab.puffverse': 'Puffverse', 'kp.pv.tier.common': 'Common', 'kp.pv.tier.uncommon': 'Uncommon', 'kp.pv.tier.rare': 'Rare', 'kp.pv.tier.epic': 'Epic', 'kp.pv.tier.legendary': 'Legendary', 'kp.pv.tier.mythic': 'Mythic', 'kp.pv.tier.ancient': 'Ancient', 'kp.pv.tier.cosmic': 'Cosmic', 'kp.pv.tier.creator': 'Creator', 'kp.pv.tier.all': 'All', 'kp.pv.kept': 'Kept only', 'kp.pv.lucky': 'Find me one',
     'kp.story.chapters': 'Chapters', 'kp.story.quests': 'Quests', 'kp.story.courts': 'Courts', 'kp.story.cosmetics': 'Cosmetics', 'kp.story.goals': 'Goals',
     'kp.status.notMet': 'not met yet', 'kp.status.found': 'Found', 'kp.status.dormant': 'Dormant', 'kp.status.charted': 'Charted', 'kp.status.uncharted': 'Uncharted', 'kp.status.live': 'Live now', 'kp.status.offSeason': 'Out of season', 'kp.status.unlocked': 'Unlocked', 'kp.status.ready': 'Ready', 'kp.status.breeding': 'Breeding', 'kp.status.open': 'Open',
     'tab.play': 'Play', 'tab.today': 'Today', 'tab.settings': 'Settings',
@@ -67,7 +67,7 @@ const I18N = {
   },
   es: {
     'tab.hollow': 'Hogar', 'tab.collection': 'Sprites', 'tab.codex': 'Tipos', 'tab.nest': 'Nido',
-    'kp.tab.families': 'Familias', 'kp.tab.eggs': 'Huevos', 'kp.tab.bloodlines': 'Linajes', 'kp.tab.constellations': 'Cartas del cielo', 'kp.tab.kingdom': 'Reino', 'kp.tab.story': 'Historia', 'kp.tab.puffverse': 'Puffverso',
+    'kp.tab.families': 'Familias', 'kp.tab.eggs': 'Huevos', 'kp.tab.bloodlines': 'Linajes', 'kp.tab.constellations': 'Cartas del cielo', 'kp.tab.kingdom': 'Reino', 'kp.tab.story': 'Historia', 'kp.tab.puffverse': 'Puffverso', 'kp.pv.tier.common': 'Común', 'kp.pv.tier.uncommon': 'Poco común', 'kp.pv.tier.rare': 'Raro', 'kp.pv.tier.epic': 'Épico', 'kp.pv.tier.legendary': 'Legendario', 'kp.pv.tier.mythic': 'Mítico', 'kp.pv.tier.ancient': 'Ancestral', 'kp.pv.tier.cosmic': 'Cósmico', 'kp.pv.tier.creator': 'Creador', 'kp.pv.tier.all': 'Todos', 'kp.pv.kept': 'Solo guardados', 'kp.pv.lucky': 'Búscame uno',
     'kp.story.chapters': 'Capítulos', 'kp.story.quests': 'Misiones', 'kp.story.courts': 'Cortes', 'kp.story.cosmetics': 'Cosmética', 'kp.story.goals': 'Objetivos',
     'kp.status.notMet': 'aún sin encontrar', 'kp.status.found': 'Encontrada', 'kp.status.dormant': 'Latente', 'kp.status.charted': 'Trazada', 'kp.status.uncharted': 'Sin trazar', 'kp.status.live': 'En vivo', 'kp.status.offSeason': 'Fuera de temporada', 'kp.status.unlocked': 'Desbloqueado', 'kp.status.ready': 'Listo', 'kp.status.breeding': 'Criando', 'kp.status.open': 'Abierto',
     'tab.play': 'Jugar', 'tab.today': 'Hoy', 'tab.settings': 'Ajustes',
@@ -118,7 +118,7 @@ const I18N = {
   },
   fr: {
     'tab.hollow': 'Foyer', 'tab.collection': 'Sprites', 'tab.codex': 'Types', 'tab.nest': 'Nid',
-    'kp.tab.families': 'Familles', 'kp.tab.eggs': 'Œufs', 'kp.tab.bloodlines': 'Lignées', 'kp.tab.constellations': 'Cartes du ciel', 'kp.tab.kingdom': 'Royaume', 'kp.tab.story': 'Histoire', 'kp.tab.puffverse': 'Puffvers',
+    'kp.tab.families': 'Familles', 'kp.tab.eggs': 'Œufs', 'kp.tab.bloodlines': 'Lignées', 'kp.tab.constellations': 'Cartes du ciel', 'kp.tab.kingdom': 'Royaume', 'kp.tab.story': 'Histoire', 'kp.tab.puffverse': 'Puffvers', 'kp.pv.tier.common': 'Commun', 'kp.pv.tier.uncommon': 'Peu commun', 'kp.pv.tier.rare': 'Rare', 'kp.pv.tier.epic': 'Épique', 'kp.pv.tier.legendary': 'Légendaire', 'kp.pv.tier.mythic': 'Mythique', 'kp.pv.tier.ancient': 'Ancien', 'kp.pv.tier.cosmic': 'Cosmique', 'kp.pv.tier.creator': 'Créateur', 'kp.pv.tier.all': 'Tous', 'kp.pv.kept': 'Seulement gardés', 'kp.pv.lucky': 'Trouve-m’en un',
     'kp.story.chapters': 'Chapitres', 'kp.story.quests': 'Quêtes', 'kp.story.courts': 'Cours', 'kp.story.cosmetics': 'Cosmétiques', 'kp.story.goals': 'Objectifs',
     'kp.status.notMet': 'pas encore trouvé', 'kp.status.found': 'Trouvée', 'kp.status.dormant': 'Dormante', 'kp.status.charted': 'Tracée', 'kp.status.uncharted': 'Non tracée', 'kp.status.live': 'En cours', 'kp.status.offSeason': 'Hors saison', 'kp.status.unlocked': 'Débloqué', 'kp.status.ready': 'Prêt', 'kp.status.breeding': 'En élevage', 'kp.status.open': 'Ouvert',
     'tab.play': 'Jouer', 'tab.today': 'Aujourd’hui', 'tab.settings': 'Réglages',

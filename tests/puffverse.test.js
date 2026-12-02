@@ -93,6 +93,11 @@ async function runPuffverseTest() {
       !!shell && rulerCards === 4 && rows === 40,
       `${rulerCards} rulers · ${rows} rows`);
 
+    add('the crown cards are buyable too',
+      [...document.querySelectorAll('.kp-pv-ruler')]
+        .every((card) => card.querySelector('[data-kp-pv-buy], .kp-pv-owned')),
+      '4 crown cards');
+
     document.querySelector('[data-kp-pv-tier="creator"]').click();
     const creator = await waitFor(() => {
       const row = document.querySelector('.kp-pv-row');
@@ -121,12 +126,227 @@ async function runPuffverseTest() {
     add('the panel reaches a frontier species by number',
       !!minted, minted ? minted.querySelector('.kp-pv-name').textContent : 'no row');
 
-    const row = found || document.querySelector('.kp-pv-row');
-    row.open = true;
-    const forms = await waitFor(() => row.querySelectorAll('.kp-pv-form').length);
+    const row = found;
+    if (row) row.open = true;
+    const forms = row ? await waitFor(() => row.querySelectorAll('.kp-pv-form').length) : 0;
     add('a row expands into its ladder and facts',
       !!forms && forms >= 4 && /Element/.test(row.textContent),
       `${forms || 0} forms`);
+
+    /* A pinned fingerprint of the founding catalog. Saves and share codes
+       reference species by number, so a change to the generator would silently
+       repaint every Hollow that holds one. Update this only on purpose. */
+    const fingerprint = (() => {
+      let hash = 2166136261;
+      catalog.forEach((entry) => {
+        const text = `${entry.id}|${entry.number}|${entry.name}|${entry.element}|${entry.tier}`;
+        for (let i = 0; i < text.length; i += 1) {
+          hash ^= text.charCodeAt(i);
+          hash = Math.imul(hash, 16777619) >>> 0;
+        }
+      });
+      return hash.toString(16);
+    })();
+    add('the founding catalog keeps its fingerprint', fingerprint === '38406ef7', fingerprint);
+
+    /* ---- invariants that protect a catalog meant to keep growing ---- */
+    add('the tables are frozen against edits',
+      Object.isFrozen(P.tiers) && Object.isFrozen(P.families) && Object.isFrozen(P.regions),
+      'frozen');
+
+    add('every colour is a six-digit hex',
+      catalog.every((entry) => ['primary', 'secondary']
+        .every((key) => /^#[0-9a-f]{6}$/i.test(String(entry.palette[key] || '')))),
+      'all palettes valid');
+
+    add('form ladders climb in level',
+      catalog.every((entry) => entry.forms.every((form, index, all) => index === 0 || form.level > all[index - 1].level)),
+      'strictly ascending');
+
+    add('the nine tiers keep nine colour laws',
+      new Set(P.tiers.map((tier) => tier.rule)).size === 9,
+      'distinct');
+
+    add('tier names are registered for translation',
+      typeof t === 'function'
+      && P.tiers.every((tier) => t(`kp.pv.tier.${tier.key}`) !== `kp.pv.tier.${tier.key}`),
+      typeof t === 'function' ? P.tiers.map((tier) => t(`kp.pv.tier.${tier.key}`)).slice(0, 3).join('/') : 'no translator');
+
+    /* ---- hatching ---- */
+    state.coins = Math.max(Number(state.coins) || 0, 600);
+    const before = state.coins;
+    const bought = Actions.buyPuffverseEgg(1);
+    add('hatching a catalog egg spends Stardust and tags the sprite',
+      !!bought.ok && bought.egg.speciesId === 1 && bought.egg.name === P.species(1).name
+      && state.coins === before - P.species(1).price,
+      bought.ok ? `${bought.egg.name} · ${before} -> ${state.coins}` : String(bought.reason));
+
+    add('a species identity survives a save round-trip',
+      normalizeSprite({ ...bought.egg }).speciesId === 1
+      && normalizeSprite({ speciesId: 99999 }).speciesId === null
+      && normalizeSprite({ speciesId: 'enamel' }).speciesId === null,
+      'kept 1, dropped 99999 and junk');
+
+    add('every species in the catalog has a price',
+      catalog.every((entry) => entry.price > 0 && PUFFVERSE.hatchable(entry)),
+      `${catalog.filter((entry) => PUFFVERSE.hatchable(entry)).length} of ${catalog.length} sellable`);
+
+    add('a crown species costs its own price',
+      P.species(1000).price === 2500 && P.species(997).price === 1200 && P.species(1).price === 45,
+      `#1000 ${P.species(1000).price} · #0997 ${P.species(997).price} · #0001 ${P.species(1).price}`);
+
+    const first = P.species(1);
+    add('the egg carries its species element and rarity weight',
+      bought.egg.element === first.element
+      && bought.egg.eggLabel === first.name
+      && bought.egg.rarityBoost === Math.min(RARITY_BOOST_MAX, first.stars - 1),
+      `${bought.egg.element} · rarity +${bought.egg.rarityBoost}`);
+
+    bought.egg.hatch = 100;
+    const hatched = Actions.hatchEgg(bought.egg.id);
+    add('the hatched sprite keeps its species name and element',
+      !!hatched.ok && bought.egg.stage === 'baby'
+      && bought.egg.name === first.name && bought.egg.element === first.element
+      && bought.egg.speciesId === 1,
+      hatched.ok ? `${bought.egg.name} · ${bought.egg.stage}` : String(hatched.reason));
+
+    state.coins = 3000;
+    const creatorBefore = state.coins;
+    const crown = Actions.buyPuffverseEgg(1000);
+    add('the Creator can be hatched like any other species',
+      !!crown.ok && crown.egg.speciesId === 1000 && state.coins === creatorBefore - 2500
+      && crown.egg.rarityBoost === Math.min(RARITY_BOOST_MAX, P.species(1000).stars - 1),
+      crown.ok ? `${crown.egg.name} · rarity +${crown.egg.rarityBoost} · ${state.coins} Stardust left` : String(crown.reason));
+
+    state.coins = 10;
+    const broke = Actions.buyPuffverseEgg(2);
+    add('a short purse refuses without charging',
+      broke.ok === false && broke.reason === 'coins' && state.coins === 10,
+      String(broke.reason));
+    state.coins = Math.max(Number(state.coins) || 0, 600);
+
+    input.value = '#0001';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const ownedRow = await waitFor(() => {
+      const only = document.querySelectorAll('.kp-pv-row');
+      return only.length === 1 && only[0].textContent.includes('In the Nest') ? only[0] : null;
+    });
+    add('the row you own says so', !!ownedRow, ownedRow ? 'In the Nest' : 'no badge');
+
+    /* Tab switches rebuild the panel markup, so every later interaction has to
+       re-query its node instead of reusing one found before the switch. */
+    const queryBox = (value) => {
+      const box = document.querySelector('[data-kp-pv-query]');
+      if (!box) return;
+      box.value = value;
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    /* paint() re-wires the panel on every tab switch, so leaving and coming back
+       twice is exactly what used to stack the Hatch handler. */
+    queryBox('');
+    state.coins = Math.max(Number(state.coins) || 0, 600);
+    const eggsBefore = state.sprites.length;
+    for (let pass = 0; pass < 2; pass += 1) {
+      document.querySelector('[data-kp-tab="families"]').click();
+      await waitFor(() => !document.querySelector('.kp-pv-row'));
+      document.querySelector('[data-kp-tab="puffverse"]').click();
+      await waitFor(() => document.querySelector('.kp-pv-row'));
+    }
+    const buyButton = await waitFor(() => document.querySelector('[data-kp-pv-buy]:not([disabled])'));
+    if (buyButton) buyButton.click();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    add('re-entering the tab does not stack hatch handlers',
+      state.sprites.length === eggsBefore + 1,
+      `${state.sprites.length - eggsBefore} egg(s) for one tap`);
+
+    const firstFamily = P.tallies().families[0];
+    const select = await waitFor(() => document.querySelector('[data-kp-pv-family]'));
+    select.value = firstFamily.key;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    const familyRows = await waitFor(() => {
+      const list = [...document.querySelectorAll('.kp-pv-row')];
+      return list.length === Math.min(40, firstFamily.count) ? list : null;
+    });
+    add('the family filter narrows to one family',
+      !!familyRows && familyRows.every((node) => node.textContent.includes(firstFamily.name)),
+      familyRows ? `${familyRows.length} rows of ${firstFamily.count}` : 'no rows');
+
+    /* ---- the catalogue as a dex ---- */
+    const familyReset = document.querySelector('[data-kp-pv-family]');
+    familyReset.value = 'all';
+    familyReset.dispatchEvent(new Event('change', { bubbles: true }));
+    await waitFor(() => document.querySelectorAll('.kp-pv-row').length === 40);
+
+    const ownedCount = Object.keys(PUFFVERSE.owned()).length;
+    document.querySelector('[data-kp-pv-kept]').click();
+    const keptRows = await waitFor(() => {
+      const list = [...document.querySelectorAll('.kp-pv-row')];
+      return list.length === Math.min(40, ownedCount) ? list : null;
+    });
+    add('the kept lens shows only what is in the Nest',
+      !!keptRows && /kept/.test(document.querySelector('[data-kp-pv-count]').textContent),
+      keptRows ? `${keptRows.length} of ${ownedCount} kept` : 'no lens');
+    document.querySelector('[data-kp-pv-kept]').click();
+    await waitFor(() => document.querySelectorAll('.kp-pv-row').length === 40);
+
+    const stageRow = await waitFor(() => document.querySelector('.kp-pv-row'));
+    add('every rung names the stage the game uses',
+      !!stageRow
+      && stageRow.textContent.includes(STAGE_LABELS[stageForLevel(25)])
+      && stageRow.textContent.includes(STAGE_LABELS[stageForLevel(100)]),
+      `${STAGE_LABELS[stageForLevel(25)]} / ${STAGE_LABELS[stageForLevel(100)]}`);
+
+    const familyChip = await waitFor(() => document.querySelector('[data-kp-pv-family-chip]'));
+    const chipFamily = familyChip.dataset.kpPvFamilyChip;
+    familyChip.click();
+    const chipFamilyRows = await waitFor(() => {
+      const list = [...document.querySelectorAll('.kp-pv-row')];
+      return list.length && list.every((node) => node.querySelector(`[data-kp-pv-family-chip="${chipFamily}"]`)) ? list : null;
+    });
+    add('a family chip narrows the catalogue',
+      !!chipFamilyRows && document.querySelector('[data-kp-pv-family]').value === chipFamily,
+      chipFamilyRows ? `${chipFamilyRows.length} rows` : 'no rows');
+
+    const regionChip = await waitFor(() => document.querySelector('[data-kp-pv-region-chip]'));
+    const chipRegion = regionChip.dataset.kpPvRegionChip;
+    regionChip.click();
+    const chipRegionRows = await waitFor(() => {
+      const list = [...document.querySelectorAll('.kp-pv-row')];
+      return list.length && list.every((node) => node.querySelector(`[data-kp-pv-region-chip="${chipRegion}"]`)) ? list : null;
+    });
+    add('a region chip narrows the catalogue',
+      !!chipRegionRows && document.querySelector('[data-kp-pv-region]').value === chipRegion,
+      chipRegionRows ? `${chipRegionRows.length} rows` : 'no rows');
+
+    const regionReset = document.querySelector('[data-kp-pv-region]');
+    regionReset.value = 'all';
+    regionReset.dispatchEvent(new Event('change', { bubbles: true }));
+    const familyAgain = document.querySelector('[data-kp-pv-family]');
+    familyAgain.value = 'all';
+    familyAgain.dispatchEvent(new Event('change', { bubbles: true }));
+    await waitFor(() => document.querySelectorAll('.kp-pv-row').length === 40);
+
+    document.querySelector('[data-kp-pv-lucky]').click();
+    const luckyRow = await waitFor(() => {
+      const list = [...document.querySelectorAll('.kp-pv-row')];
+      return list.length === 1 ? list[0] : null;
+    });
+    add('find me one lands on a species you do not keep',
+      !!luckyRow && !PUFFVERSE.owned()[Number(luckyRow.dataset.kpPv)],
+      luckyRow ? luckyRow.querySelector('.kp-pv-name').textContent : 'no jump');
+
+    state.coins = 2000;
+    const crownBefore = state.coins;
+    const crownEgg = Actions.buyPuffverseEgg(997);
+    add('a crown egg arrives shiny',
+      !!crownEgg.ok && crownEgg.egg.shiny === true && state.coins === crownBefore - P.species(997).price,
+      crownEgg.ok ? `${crownEgg.egg.name} · shiny · coins ${state.coins}` : String(crownEgg.reason));
+
+    if (typeof App !== 'undefined' && App.openDetail) App.openDetail(bought.egg.id);
+    const detailChip = await waitFor(() => document.querySelector('[data-species-id="1"]'));
+    add('the detail card names the species', !!detailChip,
+      detailChip ? detailChip.textContent.trim() : 'no chip');
   } catch (err) {
     add('Puffverse test crashed', false, err && err.stack ? err.stack : err);
   }

@@ -1025,6 +1025,11 @@ function openSpriteDetail(id) {
   const readyDiet = diet.filter((d) => d.points >= d.need);
   const cuisine = cuisineInfo(s);
   const readyCuisine = cuisine.filter((d) => d.points >= d.need);
+  /* A sprite minted from the Puffverse names its catalogue entry. The catalog
+     rides the lazy kingdom route, so the number always resolves on its own and
+     the family is added only when that route happens to be loaded. */
+  const speciesEntry = s.speciesId && typeof PUFFVERSE !== 'undefined' ? PUFFVERSE.species(s.speciesId) : null;
+  const speciesId = s.speciesId ? '#' + String(s.speciesId).padStart(4, '0') : '';
   const evo = stageEvolutionInfo(s);
   const growth = typeof hatchGrowthStageFor === 'function' ? hatchGrowthStageFor(s.level, s.stage) : null;
   const ascendedFrame = !evo.egg && (evo.final || s.level >= MAX_LEVEL);
@@ -1053,6 +1058,7 @@ function openSpriteDetail(id) {
         ${growth ? `<span class="chip" data-growth-tier="${growth.tier}" title="Growth tier ${growth.tier} · ${esc(growth.name)} — ${esc(growth.notes)}">${growth.icon} Tier ${growth.tier} · ${esc(growth.name)}</span>` : ''}
         <span class="chip gender-chip" style="color:${genderOf(s).color}" title="${esc(genderOf(s).blurb)}">${genderOf(s).symbol} ${esc(genderOf(s).name)}</span>
         <span class="chip"${hybridInfo ? ` style="border-color:${hybridInfo.tier.color}" title="${esc(hybridInfo.species.look)}"` : ''}>${hybridInfo ? `${hybridInfo.tier.icon} ${esc(hybridInfo.tier.name)}` : s.hybrid ? 'Hybrid' : ELEMENTS[s.element].name}</span>
+        ${s.speciesId ? `<span class="chip" data-species-id="${s.speciesId}" title="Minted from the Puffverse catalog">${esc(speciesId)}${speciesEntry ? ` &middot; ${esc(speciesEntry.familyName)}` : ''}</span>` : ''}
         <span class="chip">${SIZES[s.size]?.name || 'Standard'}</span>
         ${weight ? `<span class="chip" data-sprite-weight="${weight.lb.toFixed(1)}" title="Breed base ${weight.baseLb.toFixed(1)} lb · ${esc(weight.stageName)} · ${esc(weight.sizeName)}">⚖️ ${weight.lb.toFixed(1)} lb</span>` : ''}
         <span class="chip">Gen ${(s.gen || 0) + 1}</span>

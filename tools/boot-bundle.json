@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-02T00:18:58.190082+00:00",
+  "generated_at": "2026-12-02T03:20:21.471459+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1292,9 +1292,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6030262,
-      "sha256": "6995a27b852c84a9f8078b3b722e2b1b0bb8b698160e1d9d24cd92430e1baa7c",
-      "version": "6995a27b85"
+      "bytes": 6032831,
+      "sha256": "1eb3a937ed5871d3e55258af6475f95e5b3eb95ab695d69a2498c780d55e9f43",
+      "version": "1eb3a937ed"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1316,9 +1316,9 @@
     },
     "kingdom": {
       "path": "src/boot/route-kingdom.min.js",
-      "bytes": 89279,
-      "sha256": "a742fac0cb267fe7324778118b2180f96d06064862ced1751feb6230b9356bb7",
-      "version": "a742fac0cb"
+      "bytes": 95125,
+      "sha256": "965128e2b8d3e595f6765bb2817fed720b722190f513a2fa29ca0b6c474d9d75",
+      "version": "965128e2b8"
     }
   },
   "sources": {
@@ -1461,7 +1461,7 @@
     "src/keeper-ui.js?v=1": "c87965636bf8360dfa6040176e55ff5d9569436073a066dffcf5d1f9a2639a96",
     "src/photo-mode.js?v=4": "faa9a826812dbdb2e5e570da55e2ca5e6cb4c5d0921c0b12cf5e3b1b1d54f14b",
     "src/puffle-master-sheet.js?v=1": "2fe89d7d351c32cf27d3dd2b170ee4ccee037966061d5dec2f3ced1239112904",
-    "src/i18n.js?v=70": "059f7cb7ae3503e0a32f1089fb1314ec45f1300369946868eb8811de1e62f9ab",
+    "src/i18n.js?v=70": "fc76e1a3bbf80604d602c594b194999fcdee998abf25a3bf611a1d677877b64d",
     "src/gene-lab.js?v=1": "a5ad918cb0c3641fdad10d0a11fad9e02df6b3f14b327b53c7cbc7fa33e87126",
     "src/constellations.js?v=3": "3147af51e6719f16aecfd8096530a381cc6791fd8a7bd9b40957708121962dbc",
     "src/constellation-routes.js?v=3": "305ad2b91594125e3d59a550409ea159888a415309efe6c92818c7064a49badf",
@@ -1499,7 +1499,7 @@
     "src/data-companion-codex.js?v=1": "2770bf0b712f944b3864fc6818f7e15541364cc674839361bacc05c5591b45fa",
     "src/world-content.js?v=1": "a28acb1e3e11af1ddba1b2cd61ab3523d5ae4772289db00fb239a125fbbcc9dd",
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
-    "src/state.js?v=4.11.39": "f492813c731061d2dea5991684db687df691c2e757bb990beaddaa4e1f480e25",
+    "src/state.js?v=4.11.39": "3c26c47fb715b3b2dcc8720ee4f9999b43a634f8813b69f3b6317b7ea8febd55",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
     "src/companion-codex.js?v=1": "97ddc9b3f37ba4a823e956852abfc61ded8fd74b42fa2d2cd1cdc68789ca4d20",
@@ -1559,7 +1559,7 @@
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
     "src/data-personality.js?v=5": "83797190ffb72ba0e0907c44494410b88f3ed596fe4d7cbb3f648c82fb33489c",
     "src/collection-goals.js?v=1": "21b81e90e684396229c3577d0e030acffe050593cd28b76df8b00abccabf7fea",
-    "src/screens/collection.js?v=137": "3139e5a7532f36e3263f0edaba73b7542eb06c6fbac58300c1d466002171bae5",
+    "src/screens/collection.js?v=137": "b006914c8d784a39f3a954f9a1ae090e833fda1625f4c85b707d22370df45658",
     "src/screens/ascension.js?v=1": "533c2bedb582df6ba6fa449670c402d6e25b16d21455b773135b7ed81cfdea71",
     "src/screens/tiers.js?v=1": "f4f73562e7d922b65d9fc1b71b34b1b288d8099cd1614aa270d27533b6b567a2",
     "src/world-systems.js?v=1": "ed422742f78734ab1ebf233da250ee655b7034163bc17884d447db9ca99ce4e1",
@@ -1634,7 +1634,7 @@
     "src/wiki-harvest.js?v=1": "50224a5a0d8636d361dc8ba21a2fcb8e03628e104a711b1104cb26b42cb0a98a",
     "src/data-rainbow.js?v=1": "599bb3e886130d33d52ab1ad3a28ce1ae77385b88f5e40eb8d07ba9c91adf34d",
     "src/wiki-rainbow.js?v=1": "a01077e3974de455abc84c50d372b0b88d5b6f6c7cc61c11f4ab546d2f8a5c3a",
-    "src/data-puffverse.js?v=1": "0e29d816216d1a0fb7903ac1d6eca821af334497242f7b7a61a61397229c70ab",
-    "src/data-kingdom.js?v=1": "22c2036a3eafd22ad8cf6fb341cbfba6382dfc2aa4e772882ebd091170719d5f"
+    "src/data-puffverse.js?v=1": "0170b73782fb00da1339e1591935b8b08dac05023df6e0ff7e6ae6fb9e924dff",
+    "src/data-kingdom.js?v=1": "8a71652a8cde9e26fef97c85774e08403379c31f6aca34ade47bfd6e507c588b"
   }
 }

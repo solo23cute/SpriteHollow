@@ -14,9 +14,8 @@
  *     and the colour rule each tier follows;
  *   - the 11 regions are the world map, and each family calls one home.
  *
- * Names are coined root+ending pairs from the family's own syllables. The
- * builder fills the catalog in ID order and keeps a used-name set, so a
- * collision advances the next combination instead of duplicating a name.
+ * Names are coined from the family's own syllables in a fixed order, one
+ * sequence per family, so the catalog is stable and no name repeats.
  */
 
 const PUFFVERSE_FOUNDING = 1000;
@@ -24,23 +23,37 @@ const PUFFVERSE_FOUNDING = 1000;
    past this cap is refused loudly rather than built. */
 const PUFFVERSE_MAX = PUFFVERSE_FOUNDING + 9000;
 const PUFFVERSE_NAME_ENDS = ['puff', 'fluff', 'nib', 'oodle', 'ibble', 'mallow', 'bun', 'whisk', 'tail', 'bee'];
-/* Past the founding set the syllable pairs run out; a middle syllable opens
-   400 combinations per family, so frontier names stay words (Eonrimallow)
-   instead of carrying a serial number. */
-const PUFFVERSE_NAME_MIDS = ['l', 'r', 'n', 'v', 'z', 'k', 'm', 'd'];
+/* A bridge is only needed once a family has spent all 50 root x end pairs, and
+   only between two consonants: a vowel-ending root takes a consonant
+   (Omegalpuff), a consonant-ending root a vowel (Starapuff), and a
+   vowel-initial ending needs none at all (Endlessoodle). Ten of each open 400
+   clean names per family, which covers every species the #10000 cap can mint. */
+const PUFFVERSE_NAME_MIDS = ['l', 'r', 'n', 'v', 'z', 'k', 'm', 'd', 'g', 'b'];
+const PUFFVERSE_NAME_BRIDGES = ['a', 'e', 'i', 'o', 'u', 'ya', 'wa', 'ia', 'yo', 'we'];
 
-/* Frontier names enumerate every root x mid x end combination for a family
-   (5 x 8 x 10 = 400) before any letter suffix is needed, so 9,000 frontier
-   species all read as words. */
-function puffverseFrontierName(family, ordinal) {
+/* Coin the family's `ordinal`-th name: root x end pairs first, then a consonant
+   between root and end, then a letter suffix. Enumerating per family rather
+   than per ID is what keeps names distinct and short - 40 species cannot
+   exhaust 50 pairs, so every founding name is two clean syllables (Starpuff)
+   and the frontier continues where the founding set stopped (Omegalpuff). */
+function puffverseCoinedName(family, ordinal) {
   const roots = family.roots;
-  const mids = PUFFVERSE_NAME_MIDS;
   const ends = PUFFVERSE_NAME_ENDS;
-  const root = roots[ordinal % roots.length];
-  const mid = mids[Math.floor(ordinal / roots.length) % mids.length];
-  const end = ends[Math.floor(ordinal / (roots.length * mids.length)) % ends.length];
-  const cycle = Math.floor(ordinal / (roots.length * mids.length * ends.length));
-  return root + mid + end + (cycle ? String.fromCharCode(97 + (cycle % 26)) : '');
+  const pairs = roots.length * ends.length;
+  /* Each family starts its endings at a different point, so IDs 25 apart (the
+     same ordinal in the family) do not all rhyme: without the shift, every
+     block of 25 species shares one ending (Moonwhisk, Petalwhisk, ...). */
+  const phase = PUFFVERSE_FAMILY_ORDER.get(family.key) || 0;
+  if (ordinal < pairs) {
+    return roots[ordinal % roots.length] + ends[(Math.floor(ordinal / roots.length) + phase) % ends.length];
+  }
+  const deep = ordinal - pairs;
+  const root = roots[deep % roots.length];
+  const end = ends[(Math.floor(deep / roots.length) + phase) % ends.length];
+  if (/^[aeiou]/i.test(end)) return root + end;
+  const pool = /[aeiou]$/i.test(root) ? PUFFVERSE_NAME_MIDS : PUFFVERSE_NAME_BRIDGES;
+  const bridge = pool[Math.floor(deep / (roots.length * ends.length)) % pool.length];
+  return root + bridge + end;
 }
 
 const PUFFVERSE_REGIONS = [
@@ -60,15 +73,18 @@ const PUFFVERSE_REGIONS = [
 /* Nine tiers, in ascending rarity, with the exact population the spec gives.
    `rule` is the colour law the tier's species obey. */
 const PUFFVERSE_TIERS = [
-  { key: 'common', name: 'Common', stars: 1, population: 400, accent: '#a8896b', rule: 'Earth colours' },
-  { key: 'uncommon', name: 'Uncommon', stars: 2, population: 250, accent: '#7fb069', rule: 'Nature colours' },
-  { key: 'rare', name: 'Rare', stars: 3, population: 150, accent: '#5aa9e6', rule: 'Crystal colours' },
-  { key: 'epic', name: 'Epic', stars: 4, population: 100, accent: '#a06cd5', rule: 'Neon colours' },
-  { key: 'legendary', name: 'Legendary', stars: 5, population: 60, accent: '#ef6f6c', rule: 'Elemental glow' },
-  { key: 'mythic', name: 'Mythic', stars: 6, population: 25, accent: '#f4b942', rule: 'Rainbow colours' },
-  { key: 'ancient', name: 'Ancient', stars: 7, population: 10, accent: '#4dd0e1', rule: 'Galaxy colours' },
-  { key: 'cosmic', name: 'Cosmic', stars: 8, population: 4, accent: '#8ab4ff', rule: 'Living light' },
-  { key: 'creator', name: 'Creator', stars: 9, population: 1, accent: '#ffffff', rule: 'Constantly shifting colours' },
+  /* `price` is Stardust for one egg of that tier; `egg` is the shell it is sold
+     in. Rulers carry their own crown price (see PUFFVERSE_RULERS), which
+     overrides the tier, so #1000 is priced once, in one place. */
+  { key: 'common', name: 'Common', stars: 1, population: 400, accent: '#a8896b', rule: 'Earth colours', price: 45, egg: 'common' },
+  { key: 'uncommon', name: 'Uncommon', stars: 2, population: 250, accent: '#7fb069', rule: 'Nature colours', price: 70, egg: 'clover' },
+  { key: 'rare', name: 'Rare', stars: 3, population: 150, accent: '#5aa9e6', rule: 'Crystal colours', price: 135, egg: 'prism' },
+  { key: 'epic', name: 'Epic', stars: 4, population: 100, accent: '#a06cd5', rule: 'Neon colours', price: 210, egg: 'opal' },
+  { key: 'legendary', name: 'Legendary', stars: 5, population: 60, accent: '#ef6f6c', rule: 'Elemental glow', price: 320, egg: 'mythic' },
+  { key: 'mythic', name: 'Mythic', stars: 6, population: 25, accent: '#f4b942', rule: 'Rainbow colours', price: 480, egg: 'mythic' },
+  { key: 'ancient', name: 'Ancient', stars: 7, population: 10, accent: '#4dd0e1', rule: 'Galaxy colours', price: 700, egg: 'mythic' },
+  { key: 'cosmic', name: 'Cosmic', stars: 8, population: 4, accent: '#8ab4ff', rule: 'Living light', price: 950, egg: 'mythic' },
+  { key: 'creator', name: 'Creator', stars: 9, population: 1, accent: '#ffffff', rule: 'Constantly shifting colours', price: 2500, egg: 'mythic' },
 ];
 
 /* The growth ladder from the spec. A tier decides how far a species may climb:
@@ -113,13 +129,17 @@ const PUFFVERSE_FAMILIES = [
   { key: 'infinity', name: 'Infinity', icon: '♾️', region: 'nexus-dimension', element: 'radiant', accent: '#ffffff', accent2: '#8ab4ff', trait: 'holds every colour at once', roots: ['Omega', 'Aeon', 'Eon', 'Endless', 'Boundless'] },
 ];
 
+/* A family's position decides where its endings start, so neighbouring IDs do
+   not share a syllable. */
+const PUFFVERSE_FAMILY_ORDER = new Map(PUFFVERSE_FAMILIES.map((family, index) => [family.key, index]));
+
 /* The four cosmic rulers are canon, not generated: their IDs, names, families,
-   courts and the power the spec gives each one. */
+   courts, powers and the crown price each one costs to hatch. */
 const PUFFVERSE_RULERS = {
-  997: { name: 'Auroruff', family: 'aurora', court: 'Aurora Peaks', power: 'Controls every colour the sky can hold.' },
-  998: { name: 'Eclipsebun', family: 'void', court: 'Eclipse Citadel', power: 'Balances light and darkness without choosing a side.' },
-  999: { name: 'Chronofloof', family: 'time', court: 'Time Citadel', power: 'Walks any hour it likes, including ones that never happened.' },
-  1000: { name: 'Infinity Puff', family: 'infinity', court: 'Nexus Dimension', power: 'Copies any power from the other 999 species; its colour never settles.' },
+  997: { name: 'Auroruff', family: 'aurora', court: 'Aurora Peaks', price: 1200, power: 'Controls every colour the sky can hold.' },
+  998: { name: 'Eclipsebun', family: 'void', court: 'Eclipse Citadel', price: 1200, power: 'Balances light and darkness without choosing a side.' },
+  999: { name: 'Chronofloof', family: 'time', court: 'Time Citadel', price: 1500, power: 'Walks any hour it likes, including ones that never happened.' },
+  1000: { name: 'Infinity Puff', family: 'infinity', court: 'Nexus Dimension', price: 2500, power: 'Copies any power from the other 999 species; its colour never settles.' },
 };
 
 const PUFFVERSE_LORE_TAIL = [
@@ -183,13 +203,14 @@ function puffverseEntry(id, name) {
   const ruler = PUFFVERSE_RULERS[id] || null;
   const seed = puffverseHash(id, 7);
   const forms = puffverseFormsFor(tierIndex).map((form) => ({ key: form.key, name: form.name, level: form.level }));
-  const glow = tierIndex >= 5 ? PUFFVERSE_FAMILIES[(id + tierIndex) % PUFFVERSE_FAMILIES.length].accent2 : family.accent2;
   const lore = ruler
     ? `${name} ${ruler.power} It holds court at the ${ruler.court}.`
     : `${name} ${family.trait} ${region.place}. ${PUFFVERSE_LORE_TAIL[seed % PUFFVERSE_LORE_TAIL.length]}`;
   return {
     id,
     number: puffverseNumber(id),
+    price: ruler ? (ruler.price || 0) : (tier.price || 0),
+    eggTier: tier.egg || 'common',
     name,
     family: family.key,
     familyName: family.name,
@@ -202,11 +223,7 @@ function puffverseEntry(id, name) {
     stars: tier.stars,
     tierRule: tier.rule,
     element: family.element,
-    palette: {
-      primary: family.accent,
-      secondary: family.accent2,
-      glow,
-    },
+    palette: { primary: family.accent, secondary: family.accent2 },
     stat: {
       power: Math.min(99, 12 + tierIndex * 9 + (seed % 9)),
       care: 1 + (puffverseHash(id, 11) % 5),
@@ -226,19 +243,9 @@ function puffverseEntry(id, name) {
    two players build the same names. */
 const PUFFVERSE_CATALOG = [];
 const PUFFVERSE_TAKEN = new Set(Object.values(PUFFVERSE_RULERS).map((ruler) => ruler.name));
-
-function puffverseNameFor(id, family, attempt) {
-  const ends = PUFFVERSE_NAME_ENDS;
-  const roots = family.roots;
-  const slot = (id - 1) * 7 + attempt * 13;
-  const root = roots[slot % roots.length];
-  const end = ends[(slot + attempt) % ends.length];
-  if (attempt === 0) return root + end;
-  if (attempt < 6) return root + end + ['', 'a', 'i', 'o', 'u', 'e'][attempt];
-  const mid = PUFFVERSE_NAME_MIDS[(attempt - 6) % PUFFVERSE_NAME_MIDS.length];
-  const cycle = Math.floor((attempt - 6) / PUFFVERSE_NAME_MIDS.length);
-  return root + mid + end + (cycle ? String.fromCharCode(97 + (cycle % 26)) : '');
-}
+/* How many names each family has coined, so the next species continues that
+   family's own sequence instead of restarting it. */
+const PUFFVERSE_FAMILY_MINTED = {};
 
 function puffverseEnsure(limit) {
   const target = Math.max(0, Math.floor(Number(limit) || 0));
@@ -248,22 +255,39 @@ function puffverseEnsure(limit) {
     const ruler = PUFFVERSE_RULERS[id];
     let name = ruler ? ruler.name : '';
     if (!name) {
-      const frontier = id > PUFFVERSE_FOUNDING;
+      const minted = PUFFVERSE_FAMILY_MINTED[family.key] || 0;
       for (let attempt = 0; attempt < 60; attempt += 1) {
-        const candidate = frontier
-          ? puffverseFrontierName(family, Math.floor((id - PUFFVERSE_FOUNDING - 1) / PUFFVERSE_FAMILIES.length) + attempt)
-          : puffverseNameFor(id, family, attempt);
+        const candidate = puffverseCoinedName(family, minted + attempt);
         if (!PUFFVERSE_TAKEN.has(candidate)) {
           name = candidate;
           break;
         }
       }
+      PUFFVERSE_FAMILY_MINTED[family.key] = minted + 1;
       if (!name) name = `${family.name}${puffverseNumber(id)}`;
     }
     PUFFVERSE_TAKEN.add(name);
     PUFFVERSE_CATALOG.push(puffverseEntry(id, name));
   }
   return PUFFVERSE_CATALOG;
+}
+
+/* Every species with a price is sellable, crowns included. A species with no
+   price is refused rather than given away. */
+function puffverseHatchable(entry) {
+  return !!entry && Number(entry.price) > 0;
+}
+
+/* How many of each species the Hollow holds, read from the sprites so there
+   is no second dex to keep in sync. */
+function puffverseOwned() {
+  const counts = {};
+  if (typeof state === 'undefined' || !Array.isArray(state.sprites)) return counts;
+  state.sprites.forEach((sprite) => {
+    const id = Math.floor(Number(sprite && sprite.speciesId) || 0);
+    if (id > 0) counts[id] = (counts[id] || 0) + 1;
+  });
+  return counts;
 }
 
 function puffverseSpecies(id) {
@@ -274,8 +298,11 @@ function puffverseSpecies(id) {
   return puffverseEnsure(index)[index - 1];
 }
 
+/* Always a snapshot: the backing array keeps growing as the frontier is minted,
+   and a caller that held a reference would silently see later species appear. */
 function puffverseCatalog(limit = PUFFVERSE_FOUNDING) {
-  return puffverseEnsure(limit).slice(0, Math.max(0, Math.floor(Number(limit) || 0)));
+  const size = Math.max(0, Math.floor(Number(limit) || 0));
+  return puffverseEnsure(size).slice(0, size);
 }
 
 let puffverseTallyCache = null;
@@ -303,23 +330,29 @@ function puffverseTallies() {
 function puffverseMatches(options = {}) {
   const tier = options.tier && options.tier !== 'all' ? String(options.tier) : '';
   const region = options.region && options.region !== 'all' ? String(options.region) : '';
+  const family = options.family && options.family !== 'all' ? String(options.family) : '';
   const raw = String(options.query || '').trim();
   const query = raw.toLowerCase();
+  const passes = (entry) => (!tier || entry.tier === tier)
+    && (!region || entry.region === region)
+    && (!family || entry.family === family);
   /* A #number past the founding set names a frontier species directly. */
   const frontierId = /^#?\d{1,5}$/.test(raw) ? Number(raw.replace('#', '')) : 0;
   if (frontierId > PUFFVERSE_FOUNDING && frontierId <= PUFFVERSE_MAX) {
     const entry = puffverseSpecies(frontierId);
-    if (tier && entry.tier !== tier) return [];
-    if (region && entry.region !== region) return [];
-    return [entry];
+    return passes(entry) ? [entry] : [];
   }
   return puffverseCatalog(PUFFVERSE_FOUNDING).filter((entry) => {
-    if (tier && entry.tier !== tier) return false;
-    if (region && entry.region !== region) return false;
+    if (!passes(entry)) return false;
     if (!query) return true;
     return entry.name.toLowerCase().includes(query) || entry.number.includes(query) || String(entry.id) === query.replace('#', '');
   });
 }
+
+/* The tables are canon: freeze them so no screen can edit the catalog. */
+[PUFFVERSE_REGIONS, PUFFVERSE_TIERS, PUFFVERSE_FAMILIES, PUFFVERSE_FORMS,
+  PUFFVERSE_NAME_ENDS, PUFFVERSE_NAME_MIDS, PUFFVERSE_NAME_BRIDGES].forEach((table) => Object.freeze(table));
+Object.values(PUFFVERSE_RULERS).forEach((ruler) => Object.freeze(ruler));
 
 if (typeof window !== 'undefined') {
   window.PUFFVERSE = {
@@ -328,15 +361,11 @@ if (typeof window !== 'undefined') {
     families: PUFFVERSE_FAMILIES,
     tiers: PUFFVERSE_TIERS,
     forms: PUFFVERSE_FORMS,
-    rulers: PUFFVERSE_RULERS,
-    number: puffverseNumber,
-    tierIndex: puffverseTierIndex,
     species: puffverseSpecies,
+    hatchable: puffverseHatchable,
+    owned: puffverseOwned,
     catalog: puffverseCatalog,
     tallies: puffverseTallies,
     matches: puffverseMatches,
   };
-  window.PUFFVERSE_FAMILIES = PUFFVERSE_FAMILIES;
-  window.PUFFVERSE_TIERS = PUFFVERSE_TIERS;
-  window.PUFFVERSE_REGIONS = PUFFVERSE_REGIONS;
 }

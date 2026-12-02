@@ -490,6 +490,11 @@ function normalizeSprite(raw) {
   const level = isMasterCheat ? MAX_LEVEL : clamp(Number(s.level) || 1, 1, MAX_LEVEL);
   const sprite = {
     id: s.id || uid('sp'),
+    /* Bounded numerically, not against PUFFVERSE: this runs while the save
+       loads, before the lazy kingdom route (and the catalog) exists. */
+    speciesId: Number.isFinite(Number(s.speciesId)) && Number(s.speciesId) >= 1 && Number(s.speciesId) <= 10000
+      ? Math.floor(Number(s.speciesId))
+      : null,
     name: cleanSpriteName(s.name) || null,
     element: elementKey,
     hybrid: s.hybrid || null,
@@ -3111,6 +3116,11 @@ function makeSprite(opts = {}) {
     : null;
   return {
     id: opts.id || uid('sp'),
+    /* The Puffverse species this sprite was minted from (#0001-#10000); the
+       catalog regenerates the whole creature from this number. */
+    speciesId: Number.isFinite(Number(opts.speciesId)) && Number(opts.speciesId) >= 1
+      ? Math.floor(Number(opts.speciesId))
+      : null,
     name: opts.name || null,
     eggLabel: opts.eggLabel || null,
     element,
@@ -4974,6 +4984,39 @@ const Actions = {
     return { ok: true, egg, tier: tierKey, boost, pity: state.eggPity, pityPaid: duePool.length ? due : null, price: meta.price };
   },
 
+  /* Buy a catalog species as a real egg. The species supplies the name, the
+     element and its rarity weight; the tier supplies the shell and the price.
+     A species' stars become rarityBoost, which is the rarity ladder every other
+     sprite in the Hollow is read against. */
+  buyPuffverseEgg(speciesId) {
+    if (typeof PUFFVERSE === 'undefined' || typeof rollEgg !== 'function') return { ok: false, reason: 'missing' };
+    const entry = PUFFVERSE.species(speciesId);
+    if (!PUFFVERSE.hatchable(entry)) return { ok: false, reason: 'locked' };
+    const price = Number(entry.price) || 0;
+    if (state.coins < price) {
+      toast(`Need ${(price - state.coins).toLocaleString()} more Stardust for ${entry.name}.`, '✨');
+      return { ok: false, reason: 'coins', price };
+    }
+    addCoinsRaw(-price);
+    /* rollEgg writes rarityBoost after makeSprite, so the ladder's ceiling has
+       to be applied here rather than relying on the sprite builder. */
+    const ceiling = typeof RARITY_BOOST_MAX === 'number' ? RARITY_BOOST_MAX : 0;
+    const egg = rollEgg(entry.eggTier || 'common', {
+      element: entry.element,
+      eggLabel: entry.name,
+      speciesId: entry.id,
+      rarityBoost: Math.max(0, Math.min(ceiling, Number(entry.stars) - 1)),
+    });
+    egg.speciesId = entry.id;
+    egg.name = entry.name;
+    /* A crown costs 1,200-2,500 Stardust, so it arrives visibly above its tier.
+       rollEgg builds from a fixed option list and drops unknown keys, so the
+       sparkle is set on the shell here; hatchEggRaw keeps a shiny egg shiny. */
+    if (entry.ruler) egg.shiny = true;
+    state.sprites.push(egg);
+    commit('puffverseEgg', { speciesId: entry.id, price });
+    return { ok: true, egg, price };
+  },
   buyTypeEgg(elementKey, rankKey) {
     const ranked = typeof TYPE_EGG_APEX_PREMIUM !== 'undefined' && !!TYPE_EGG_APEX_PREMIUM[rankKey];
     const price = ranked ? typeEggApexPrice(elementKey, rankKey) : TYPE_EGG_PRICE[elementKey];
