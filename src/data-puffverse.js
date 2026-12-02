@@ -150,6 +150,30 @@ const PUFFVERSE_RULERS = {
   1000: { name: 'Infinity Puff', family: 'infinity', court: 'Nexus Dimension', need: 12, power: 'Copies any power from the other 999 species; its colour never settles.' },
 };
 
+/* Ten families carry five hand-written forms from the design doc - the same
+   five-form spine the kits unlock on, one line per form. It hangs off the
+   family, because a family is what was authored; the catalogue still generates
+   each species' own rungs, so a species reads its family's forms beside them. */
+const PUFFVERSE_AUTHORED_FORM_NAMES = ['Baby', 'Teen', 'Adult', 'Elder', 'Ascended'];
+const PUFFVERSE_AUTHORED_FORMS = {
+  dream: ['Drowsy puff, starry yawn', 'Dream-mist trail, half-lidded', 'Sleep-sigil halo, drifting', 'Nightmare-ward mantle, moon bed', "Walks in other people's dreams"],
+  candy: ['Sugar-puff, gumdrop tail', 'Frosted stripes, candy horns', 'Sprinkle fluff, wrapper ruff', 'Gingerbread crown, syrup aura', 'Living confection, endless sweets'],
+  jungle: ['Leaf-wrapped puff', 'Vine bracelets, frog-green tips', 'Canopy mantle, parrot feathers', 'Temple markings, moss beard', 'Walking rainforest, rain follows'],
+  music: ['Humming puff, one-note tail', 'Bell ears, tapping paws', 'Clef markings, chord aura', "Conductor's mane, silent beat", 'Sings rooms into being'],
+  tech: ['Brass puff with a winding key', 'Gear nubs, lit lens eye', 'Clockwork plates, antenna tail', 'Steam-vent mantle, copper crown', 'Self-winding machine, runs the workshop'],
+  dino: ['Pebble-shell puff, tiny tail', 'First plates, blunt horn', 'Ridge plates, thumping tail', 'Bone crest, canyon stride', 'Gentle titan, footsteps like weather'],
+  time: ['Hourglass puff, sand inside', 'Clock-hand ears, ticking glow', 'Gear halo, seconds trailing', 'Pendulum core, ages in its fur', 'Lives a minute ahead of everyone'],
+  royal: ['Velvet puff, paper crown', 'Scepter tail, ermine trim', 'Crown jewels, throne-hum', 'Regal mantle, court of fluff', 'Crowned sovereign of a very small kingdom'],
+  chaos: ['Wobbly puff, colours arguing', 'Random sparks, mismatched eyes', 'Reality hiccups around it', 'Impossible geometry, rule-breaking aura', 'Does the one thing nobody predicted'],
+  space: ['Pebble with a thin ring', 'First orbit, comet tail', 'Ring system, vacuum hum', 'Nebula mantle, gravity well', 'Carries a small solar system'],
+};
+
+function puffverseFamilyForms(familyKey) {
+  const rows = PUFFVERSE_AUTHORED_FORMS[familyKey];
+  if (!rows) return null;
+  return rows.map((text, index) => ({ name: PUFFVERSE_AUTHORED_FORM_NAMES[index], text }));
+}
+
 /* One table per concept: a tier is a row here, not four maps keyed by the same
    nine words. It carries everything a tier says about a creature - its slots
    and words, the title it earns at Ascended, and how much light it sheds in
@@ -435,6 +459,19 @@ function puffverseCourt(entry) {
   };
 }
 
+/* Art that belongs to the species rather than to the keeper: Winterfire's
+   flame rim, snowflake markings and ember core. Pure from the id - no saved
+   field, no first-render state - and null for every other family, so a sprite
+   keeps whatever pattern its player chose. Reads the family rule directly, so
+   it never mints a catalogue entry to draw a fur. */
+function puffverseMarkingFor(sprite) {
+  if (!sprite || !sprite.speciesId) return null;
+  const id = Math.floor(Number(sprite.speciesId) || 0);
+  if (id < 1) return null;
+  const family = puffverseFamilyFor(id);
+  return family && family.key === 'winterfire' ? 'winterfire' : null;
+}
+
 /* The one ownership rule, shared by the shop and the breeding bench: a crown
    is a single creature, everything else can be kept again. The predicate
    itself lives on the core stat module so a merge can ask it without pulling
@@ -544,6 +581,7 @@ function puffverseMatches(options = {}) {
 [PUFFVERSE_REGIONS, PUFFVERSE_TIERS, PUFFVERSE_FAMILIES, PUFFVERSE_FORMS,
   Object.values(PUFFVERSE_KITS),
   Object.values(PUFFVERSE_RARITY),
+  Object.values(PUFFVERSE_AUTHORED_FORMS),
   PUFFVERSE_NAME_ENDS, PUFFVERSE_NAME_MIDS, PUFFVERSE_NAME_BRIDGES].forEach((table) => Object.freeze(table));
 Object.values(PUFFVERSE_RULERS).forEach((ruler) => Object.freeze(ruler));
 
@@ -565,6 +603,7 @@ if (typeof window !== 'undefined') {
     tallies: puffverseTallies,
     matches: puffverseMatches,
     kit: puffverseKit,
+    familyForms: puffverseFamilyForms,
     rarity: puffverseRarity,
     stats: puffverseStatBlock,
     kits: PUFFVERSE_KITS,

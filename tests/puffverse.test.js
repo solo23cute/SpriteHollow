@@ -55,6 +55,72 @@ async function runPuffverseTest() {
       }),
       `${tallies.families.filter((family) => P.kit(family.key)).length}/${tallies.families.length} kitted`);
 
+    /* Ten families carry hand-written forms from the design doc; every other
+       family is generated. A family is what was authored, so the forms hang
+       off it rather than off each species. */
+    const authored = ['dream', 'candy', 'jungle', 'music', 'tech', 'dino', 'time', 'royal', 'chaos', 'space'];
+    const authoredOk = authored.every((key) => {
+      const forms = P.familyForms(key);
+      return !!forms && forms.length === 5
+        && forms.every((form) => !!form.name && !!form.text)
+        && forms[0].name === 'Baby' && forms[4].name === 'Ascended';
+    });
+    add('ten authored families carry five forms each',
+      authoredOk
+      && authored.every((key) => P.families.some((family) => family.key === key))
+      && P.familyForms('bloom') === null,
+      `${authored.length} families × 5 forms · generated families have none`);
+
+    const dreamRow = puffverseRowHTML(P.species(6));
+    add('a family with authored forms shows them on its rows',
+      /data-kp-pv-family-forms="dream"/.test(dreamRow)
+      && /Dream-mist trail, half-lidded/.test(dreamRow)
+      && !/data-kp-pv-family-forms/.test(puffverseRowHTML(P.species(2))),
+      'dream row has them, bloom row does not');
+
+    /* Winterfire's coat is art, not a palette swap: a flame rim, snowflake
+       markings and an ember core, all pure from the species id. */
+    const wfSprite = { id: 'wf-art', speciesId: 26, element: 'frost', stage: 'baby', level: 1 };
+    const wfArt = spriteSVG(wfSprite);
+    const plainArt = spriteSVG({ ...wfSprite, speciesId: 1 });
+    /* Portrait prototype: one family draws the real sprite, cached per species,
+       with the egg swatch one toggle away. */
+    const wfEntry = catalog.find((entry) => entry.family === 'winterfire');
+    const spritePortrait = puffversePortraitHTML(wfEntry);
+    add('a prototype family draws a sprite portrait',
+      /data-kp-pv-portrait-art="sprite"/.test(spritePortrait)
+      && /<svg/.test(spritePortrait)
+      && /data-winterfire="1"/.test(spritePortrait)
+      && puffversePortraitHTML(wfEntry) === spritePortrait,
+      `${wfEntry.number} · ${spritePortrait.length} chars, cached`);
+
+    puffverseView.portrait = 'swatch';
+    const swatchPortrait = puffversePortraitHTML(wfEntry);
+    puffverseView.portrait = 'sprite';
+    add('the swatch is one toggle away',
+      !/data-kp-pv-portrait-art/.test(swatchPortrait)
+      && /<svg/.test(swatchPortrait)
+      && swatchPortrait !== spritePortrait,
+      `${swatchPortrait.length} chars of egg`);
+
+    /* Before inlining forty of them: the clip, gradient and star ids are all
+       derived from the portrait sprite's own id, so a page of forty must not
+       repeat a single one. */
+    const winterfireRows = catalog.filter((entry) => entry.family === 'winterfire');
+    const inlineIds = winterfireRows.map((entry) => puffversePortraitHTML(entry)).join('')
+      .match(/\sid="[^"]+"/g) || [];
+    const repeatedIds = inlineIds.filter((value, index) => inlineIds.indexOf(value) !== index);
+    add('inlined sprite portraits share no SVG ids',
+      inlineIds.length >= winterfireRows.length * 2 && repeatedIds.length === 0,
+      `${inlineIds.length} ids over ${winterfireRows.length} portraits, ${repeatedIds.length} duplicates`);
+
+    add('a Winterfire species wears its own markings',
+      /data-winterfire="1"/.test(wfArt)
+      && !/data-winterfire/.test(plainArt)
+      && !/data-winterfire/.test(spriteSVG({ ...wfSprite, speciesId: null }))
+      && spriteSVG(wfSprite) === wfArt,
+      `${wfArt.length} vs ${plainArt.length} chars (+${wfArt.length - plainArt.length}), identical across calls`);
+
     add('every rarity tier changes the numbers, not just the colours',
       P.tiers.every((tier) => {
         const rarity = P.rarity(tier.key);

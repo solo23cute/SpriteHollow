@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-02T14:55:58.645545+00:00",
+  "generated_at": "2026-12-02T15:48:48.178556+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1292,9 +1292,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6041452,
-      "sha256": "00556616de106c1edbadc197f35d514ab3187b059bf13e1728cef2fa10aa4fbb",
-      "version": "00556616de"
+      "bytes": 6042622,
+      "sha256": "6dd2232a55187f8f6453f920d21c8e32dae1350901c60db71d1094a26445a568",
+      "version": "6dd2232a55"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1316,9 +1316,9 @@
     },
     "kingdom": {
       "path": "src/boot/route-kingdom.min.js",
-      "bytes": 107488,
-      "sha256": "776f631ab866df935530ad58b447c49bbabd34352999f0cf75ac87a6c6726e8d",
-      "version": "776f631ab8"
+      "bytes": 111298,
+      "sha256": "0a5b2d2433b4cf9c199af3569f002c5117da4ef475bdfdfbc7b1137c040d98e9",
+      "version": "0a5b2d2433"
     }
   },
   "sources": {
@@ -1425,7 +1425,7 @@
     "src/lumi-hi.js?v=1": "a36cfc741c23366e3eba6e6280e417f7cf266fe28408ce4b41f0cb04f59359c7",
     "src/lumi-assets.js?v=1": "fddbf9b461af1a6e42ec513d894967baaf23ec58f14c2170a130699c77a0982c",
     "src/sprite-sheet.js?v=2026.11.22": "c05c24c49847feaed8d51bfce7ba8288e574eae3a06e695ca4e196374f43b231",
-    "src/sprites.js?v=5.4.64": "c2271722e8f1c18131376a14486724656255ee335b1588a389b90cddaf31140d",
+    "src/sprites.js?v=5.4.64": "3d40b8773817576c39d498651f3c237756de1efd0e5043d13f362099cbf41871",
     "src/family-atlas.js?v=4.9.67": "d19cecd2eacbbaccf51af27feda4aad28b0414f28cb9d09bcd51b7c6a36ed684",
     "src/sprite-abilities.js?v=1.1.0": "04981186386f5084d5a4b18115fe0131f16c1aac61eac8fac1c2aaa7fcec6e1d",
     "src/sprite-data.js?v=4.9.67": "a7178def463be8052576f680c70ea233f77ff59452f8ed31605436b3e82bb5eb",
@@ -1634,7 +1634,7 @@
     "src/wiki-harvest.js?v=1": "50224a5a0d8636d361dc8ba21a2fcb8e03628e104a711b1104cb26b42cb0a98a",
     "src/data-rainbow.js?v=1": "599bb3e886130d33d52ab1ad3a28ce1ae77385b88f5e40eb8d07ba9c91adf34d",
     "src/wiki-rainbow.js?v=1": "a01077e3974de455abc84c50d372b0b88d5b6f6c7cc61c11f4ab546d2f8a5c3a",
-    "src/data-puffverse.js?v=1": "827274814ae157a2154eed158be900b1670417fe1a85b029a6004da3875c9fd7",
-    "src/data-kingdom.js?v=1": "ddff9975077991235eefb0515dd91e20565bb0adc1847b9a5ab5fe2f0577ec97"
+    "src/data-puffverse.js?v=1": "e48d26b93b1ae09a62e72f9bdfad383b3b41204c9f91f471d6d949c3def3ff21",
+    "src/data-kingdom.js?v=1": "9a10bf234f76e8dbed8bcde909879b1f4bcad3d986637d0f14f2ceeb198ed023"
   }
 }

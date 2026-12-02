@@ -3170,7 +3170,30 @@ function backWearMarkup(style, c, breed, step, turn) {
 }
 
 function patternMarkup(sprite, c, clipId) {
-  const p = sprite.pattern || 'plain';
+  /* A catalogue species may own its markings outright (Winterfire). The rule
+     lives with the catalogue, so this module still knows nothing about
+     families; before that chunk loads, the keeper's own pattern applies. */
+  const owned = sprite.speciesId && typeof puffverseMarkingFor === 'function'
+    ? puffverseMarkingFor(sprite)
+    : null;
+  const p = owned || sprite.pattern || 'plain';
+  /* Flame rim, snowflake markings and an ember core: the hybrid reads without a
+     second element. Everything is clipped to the body, so the rim hugs the
+     silhouette and the core sits under the fur instead of on top of it. */
+  if (p === 'winterfire') {
+    const flake = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="${c.light}" stroke-width="1.7" stroke-linecap="round" fill="none" opacity=".9"><path d="M0-6v12M-5.2-3l10.4 6M-5.2 3l10.4-6"/><circle r="1.3" fill="${c.light}" stroke="none"/></g>`;
+    return `<g class="wf-marking" data-winterfire="1" pointer-events="none">
+      <g clip-path="url(#${clipId})">
+        <circle cx="60" cy="61" r="38" fill="none" stroke="${c.accent}" stroke-width="8" opacity=".5"/>
+        <path d="M30 34c1-9 6-11 5-18 5 4 6 8 5 13 2-5 5-8 8-9 0 8 4 10 5 16z" fill="${c.accent}" opacity=".8"/>
+        <path d="M72 30c2-8 7-10 6-16 4 3 5 7 4 11 2-4 4-6 6-7 1 7 4 9 5 14z" fill="${c.accent}" opacity=".65"/>
+        <ellipse cx="60" cy="82" rx="21" ry="16" fill="${c.accent}" opacity=".35"/>
+        <ellipse cx="60" cy="82" rx="12" ry="8.5" fill="${c.light}" opacity=".32"/>
+        <ellipse cx="60" cy="82" rx="6" ry="4.2" fill="#fff3d6" opacity=".55"/>
+      </g>
+      ${flake(38, 49, 1.5)}${flake(82, 59, 1.2)}${flake(50, 88, 1)}
+    </g>`;
+  }
   if (p === 'spots') {
     return `<g clip-path="url(#${clipId})" fill="${c.accent}" opacity=".4">
       <circle cx="36" cy="45" r="6"/><circle cx="87" cy="57" r="8"/><circle cx="47" cy="85" r="5"/>

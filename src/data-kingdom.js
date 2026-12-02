@@ -1120,7 +1120,7 @@ function kingdomStoryBodyHTML(sub) {
    A seventh hub tab over src/data-puffverse.js. The catalog is 1,000 entries
    generated from their IDs, so the panel never carries 1,000 rows of copy: it
    filters, then renders only the page you are looking at. */
-const puffverseView = { tier: 'all', region: 'all', family: 'all', query: '', kept: false, sort: 'number', limit: 40 };
+const puffverseView = { tier: 'all', region: 'all', family: 'all', query: '', kept: false, sort: 'number', limit: 40, portrait: 'sprite' };
 
 function puffverseReady() {
   return typeof PUFFVERSE !== 'undefined' && Array.isArray(PUFFVERSE.families);
@@ -1184,6 +1184,16 @@ function puffverseKitHTML(entry) {
     </div>`;
 }
 
+/* A few families carry five forms written by hand in the design doc. The rung
+   list above is the species' own growth; this is the family's, so it reads the
+   same for every species that inherits it. Generated families have none. */
+function puffverseFamilyFormsHTML(entry) {
+  const forms = PUFFVERSE.familyForms(entry.family);
+  if (!forms) return '';
+  const rows = forms.map((form) => `<span class="kp-pv-form"><b>${kingdomEscape(form.name)}</b><small>${kingdomEscape(form.text)}</small></span>`).join('');
+  return `<div class="kp-pv-forms kp-pv-family-forms" data-kp-pv-family-forms="${entry.family}">${rows}</div>`;
+}
+
 /* What the tier actually buys: the stat line at both ends of the ladder, the
    passive it hands over and the slots it opens. Rarity that only repaints a
    card is a lie, so the row states the numbers. */
@@ -1215,20 +1225,59 @@ function puffverseKeptByFamily() {
    already ships: no new drawing, and the catalogue stops being a colour bar.
    Cached per species, because a page shows 40 rows and every keystroke repaints. */
 const puffversePortraitCache = new Map();
+/* The sprite-portrait prototype: families listed here draw the real creature,
+   one prototype family at a time; everyone else keeps the egg. The filter bar's
+   Sprite/Swatch chip flips the whole list back, so the two are comparable. */
+const PUFFVERSE_PORTRAIT_FAMILIES = ['winterfire'];
+
+/* A portrait sprite is a pure function of the entry: its own id (the renderer's
+   clip and gradient ids are derived from it, so forty rows cannot collide), its
+   species id (so the species' own markings follow it) and the family's two-tone
+   palette. Nothing is saved and nothing is rolled. */
+function puffversePortraitSprite(entry) {
+  return {
+    id: `pv-s-${entry.id}`,
+    speciesId: entry.id,
+    element: entry.element,
+    stage: 'baby',
+    level: 1,
+    name: entry.name,
+    palette: 'custom',
+    custom: {
+      body: entry.palette.primary,
+      light: entry.palette.primary,
+      deep: entry.palette.secondary,
+      accent: entry.palette.secondary,
+      belly: entry.palette.primary,
+    },
+  };
+}
+
 function puffversePortraitHTML(entry) {
-  if (typeof eggSVG !== 'function') return '';
-  let svg = puffversePortraitCache.get(entry.id);
+  const asSprite = typeof spriteSVG === 'function'
+    && puffverseView.portrait !== 'swatch'
+    && PUFFVERSE_PORTRAIT_FAMILIES.includes(entry.family);
+  if (!asSprite && typeof eggSVG !== 'function') return '';
+  /* The mode is part of the key: flipping to the swatch must not read a sprite
+     out of the cache, or the toggle would look broken. */
+  const key = `${asSprite ? 's' : 'e'}-${entry.id}`;
+  let svg = puffversePortraitCache.get(key);
   if (svg === undefined) {
-    svg = eggSVG({
-      id: `pv-${entry.id}`,
-      element: entry.element,
-      palette: entry.palette,
-      rarityBoost: Math.max(0, Number(entry.stars) - 1),
-      hatch: 0,
-    }, { progress: 0 });
-    puffversePortraitCache.set(entry.id, svg);
+    /* vectorOnly keeps this on the parametric puffle art: the Lumi sheet path
+       returns a whole frame sheet (388 KB and ~87 ids per portrait) which is
+       neither cacheable nor safe to inline forty times. */
+    svg = asSprite
+      ? spriteSVG(puffversePortraitSprite(entry), { still: true, vectorOnly: true })
+      : eggSVG({
+        id: `pv-${entry.id}`,
+        element: entry.element,
+        palette: entry.palette,
+        rarityBoost: Math.max(0, Number(entry.stars) - 1),
+        hatch: 0,
+      }, { progress: 0 });
+    puffversePortraitCache.set(key, svg);
   }
-  return `<span class="kp-pv-portrait" aria-hidden="true" data-kp-pv-portrait="${entry.id}">${svg}</span>`;
+  return `<span class="kp-pv-portrait" aria-hidden="true" data-kp-pv-portrait="${entry.id}"${asSprite ? ' data-kp-pv-portrait-art="sprite"' : ''}>${svg}</span>`;
 }
 
 /* One comparator per order; catalog order is the fallback so a stable list is
@@ -1267,6 +1316,7 @@ function puffverseRowHTML(entry, owned = PUFFVERSE.owned()) {
       </div>
       <div class="kp-pv-forms">${forms}</div>
       ${puffverseKitHTML(entry)}
+      ${puffverseFamilyFormsHTML(entry)}
       ${puffverseRarityHTML(entry)}
       <div class="kp-pv-buyrow">${action}</div>
     </div>
@@ -1314,7 +1364,7 @@ function puffverseFiltersHTML() {
     })).join('');
   const keptOn = !!puffverseView.kept;
   return `<div class="kp-pv-filters" data-kp-pv-filters>
-    <div class="kp-pv-tiers" role="group" aria-label="Filter by rarity tier">${chips}<button type="button" class="kp-pv-tier${keptOn ? ' on' : ''}" data-kp-pv-kept aria-pressed="${keptOn}">${kingdomEscape(kingdomLabel('kp.pv.kept', 'Kept only'))}</button></div>
+    <div class="kp-pv-tiers" role="group" aria-label="Filter by rarity tier">${chips}<button type="button" class="kp-pv-tier${keptOn ? ' on' : ''}" data-kp-pv-kept aria-pressed="${keptOn}">${kingdomEscape(kingdomLabel('kp.pv.kept', 'Kept only'))}</button><button type="button" class="kp-pv-tier${puffverseView.portrait === 'swatch' ? ' on' : ''}" data-kp-pv-portrait aria-pressed="${puffverseView.portrait === 'swatch'}" title="Swap the prototype family's sprite portrait for the egg swatch">${puffverseView.portrait === 'swatch' ? 'Swatch' : 'Sprite'}</button></div>
     <div class="kp-pv-controls">
       <input type="search" data-kp-pv-query aria-label="Search species by name or number" placeholder="Search name or #id" value="${kingdomEscape(puffverseView.query)}">
       <select data-kp-pv-region aria-label="Filter by region">${regions}</select>
@@ -1412,6 +1462,10 @@ function wirePuffverse(panel) {
     const tier = event.target.closest('[data-kp-pv-tier]');
     if (tier) {
       reset({ tier: tier.dataset.kpPvTier });
+      return;
+    }
+    if (event.target.closest('[data-kp-pv-portrait]')) {
+      reset({ portrait: puffverseView.portrait === 'swatch' ? 'sprite' : 'swatch' }, true);
       return;
     }
     if (event.target.closest('[data-kp-pv-kept]')) {
