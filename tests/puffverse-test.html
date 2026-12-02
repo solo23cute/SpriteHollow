@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Puffverse test</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    /* One hatched sprite is enough: the Puffverse is data, and its hub tab reads
+       the tables rather than the save. */
+    runGamePage({
+      label: 'Puffverse',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        coins: 500,
+        hollowName: 'Puffverse Test',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        activeId: 'puffverse-cloud',
+        sprites: [
+          {
+            id: 'puffverse-cloud',
+            name: 'Nimbus',
+            element: 'sp_sprite',
+            stage: 'child',
+            breed: 'puff',
+            level: 12,
+            xp: 0,
+            gen: 2,
+            hatch: 100,
+            bond: 40,
+            born: Date.now() - 5 * 86400000,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 70 },
+            diet: { hearty: 0, sweet: 0, eerie: 0, wild: 0 },
+            atHome: true,
+          },
+        ],
+      },
+      script: 'puffverse.test.js',
+      run: 'runPuffverseTest',
+    });
+  </script>
+</body>
+</html>

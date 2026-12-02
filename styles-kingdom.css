@@ -623,3 +623,45 @@
   .kp-hero-glow { animation: none; }
   .kp-bar i { transition: none; }
 }
+
+/* ---- Puffverse -----------------------------------------------------------
+   A 1,000-species catalog lives in a hub tab, so the panel is a tool rather
+   than a wall: a rarity ribbon, four rulers, filters, and rows that expand. */
+.kp-pv-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.kp-pv-stats span { padding: 8px 6px; border-radius: 11px; text-align: center; background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .08); }
+.kp-pv-stats b { display: block; font-size: 14px; }
+.kp-pv-stats small { font-size: 8.5px; color: var(--muted); }
+.kp-pv-rulers { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
+.kp-pv-ruler { display: flex; flex-direction: column; gap: 2px; padding: 8px 9px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); }
+@supports (background: color-mix(in srgb, red 20%, transparent)) {
+  .kp-pv-ruler { background: linear-gradient(160deg, color-mix(in srgb, var(--kp-accent) 22%, transparent), rgba(255, 255, 255, .03)); border: 1px solid color-mix(in srgb, var(--kp-accent) 45%, transparent); }
+}
+.kp-pv-ruler b { font-size: 11.5px; }
+.kp-pv-ruler small { font-size: 8.5px; color: var(--muted); }
+.kp-pv-ruler p { margin: 2px 0 0; font-size: 8.5px; line-height: 1.45; color: #cfc9ee; }
+.kp-pv-filters { display: flex; flex-direction: column; gap: 6px; }
+.kp-pv-tiers { display: flex; flex-wrap: wrap; gap: 4px; }
+.kp-pv-tier { padding: 5px 8px; border-radius: 9px; font-size: 9px; font-weight: 700; color: var(--muted); background: rgba(255, 255, 255, .05); border: 1px solid transparent; }
+.kp-pv-tier small { opacity: .7; margin-left: 2px; }
+.kp-pv-tier.on { color: #fff; background: rgba(34, 211, 238, .18); border-color: rgba(34, 211, 238, .45); }
+.kp-pv-controls { display: flex; gap: 6px; }
+.kp-pv-controls input, .kp-pv-controls select { flex: 1 1 0; min-width: 0; padding: 7px 9px; border-radius: 10px; font-size: 10px; color: #fff; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); }
+.kp-pv-count { font-size: 8.5px; color: var(--muted); }
+.kp-pv-list { display: flex; flex-direction: column; gap: 4px; }
+.kp-pv-row { border-radius: 10px; background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .07); border-left: 3px solid var(--kp-accent); }
+.kp-pv-row summary { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px 8px; font-size: 10px; cursor: pointer; list-style: none; }
+.kp-pv-row summary::-webkit-details-marker { display: none; }
+.kp-pv-num { font-family: ui-monospace, monospace; font-size: 9px; color: var(--muted); }
+.kp-pv-name { font-weight: 700; }
+.kp-pv-stars { color: #ffd75e; letter-spacing: -1px; font-size: 9px; }
+.kp-pv-region { margin-left: auto; font-size: 8.5px; color: var(--muted); }
+.kp-pv-body { padding: 0 8px 8px; }
+.kp-pv-facts { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 8.5px; color: var(--muted); }
+.kp-pv-facts b { color: #e7e3ff; }
+.kp-pv-forms { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.kp-pv-form { display: inline-flex; flex-direction: column; padding: 4px 7px; border-radius: 8px; background: rgba(255, 255, 255, .05); font-size: 8.5px; }
+.kp-pv-form b { font-size: 9px; }
+.kp-pv-form small { color: var(--muted); }
+@media (max-width: 420px) {
+  .kp-pv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

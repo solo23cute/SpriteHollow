@@ -1079,6 +1079,7 @@ function kingdomTabsHTML(active) {
   const tabs = [
     ['families', '🐾', 'Families'], ['eggs', '🥚', 'Eggs'], ['bloodlines', '🧬', 'Bloodlines'],
     ['constellations', '🌌', 'Sky Charts'], ['kingdom', '🏰', 'Kingdom'], ['story', '📖', 'Story'],
+    ['puffverse', '🌍', 'Puffverse'],
   ];
   return `<nav class="kp-tabs" role="tablist" aria-label="Sprite Puffle Kingdom sections">${tabs.map(([key, icon, label]) => {
     const on = key === active;
@@ -1115,7 +1116,140 @@ function kingdomStoryBodyHTML(sub) {
   return `<div class="kp-subhead"><b>Story chapters</b><span>${kingdomChapterCount()}/10 unlocked</span></div>${kingdomChapterHTML()}`;
 }
 
+/* ---- Puffverse ------------------------------------------------------------
+   A seventh hub tab over src/data-puffverse.js. The catalog is 1,000 entries
+   generated from their IDs, so the panel never carries 1,000 rows of copy: it
+   filters, then renders only the page you are looking at. */
+const puffverseView = { tier: 'all', region: 'all', query: '', limit: 40 };
+
+function puffverseReady() {
+  return typeof PUFFVERSE !== 'undefined' && Array.isArray(PUFFVERSE.families);
+}
+
+function puffverseStars(entry) {
+  return `<span class="kp-pv-stars" aria-label="${entry.stars} of 9 stars">${'\u2605'.repeat(entry.stars)}</span>`;
+}
+
+function puffverseRowHTML(entry) {
+  const forms = entry.forms.map((form) => `<span class="kp-pv-form"><b>${kingdomEscape(form.name)}</b><small>Lv ${form.level}</small></span>`).join('');
+  return `<details class="kp-pv-row" data-kp-pv="${entry.id}" style="--kp-accent:${entry.palette.primary}">
+    <summary>
+      <span class="kp-pv-num">${entry.number}</span>
+      <span class="kp-pv-name">${kingdomEscape(entry.name)}</span>
+      <span class="kp-chip">${entry.familyIcon} ${kingdomEscape(entry.familyName)}</span>
+      ${puffverseStars(entry)}
+      <span class="kp-pv-region">${entry.regionIcon} ${kingdomEscape(entry.regionName)}</span>
+    </summary>
+    <div class="kp-pv-body">
+      <p class="kp-lore">${kingdomEscape(entry.lore)}</p>
+      <div class="kp-pv-facts">
+        <span>Element <b>${kingdomEscape(entry.element)}</b></span>
+        <span>Power <b>${entry.stat.power}</b></span>
+        <span>Care <b>${entry.stat.care}/5</b></span>
+        <span>Bond <b>${entry.stat.bond}/5</b></span>
+        <span>Shine <b>${entry.stat.shine}%</b></span>
+        <span>Colour law <b>${kingdomEscape(entry.tierRule)}</b></span>
+      </div>
+      <div class="kp-pv-forms">${forms}</div>
+    </div>
+  </details>`;
+}
+
+function puffverseListHTML() {
+  const rows = PUFFVERSE.matches(puffverseView);
+  const shown = rows.slice(0, puffverseView.limit);
+  const more = rows.length - shown.length;
+  return `<div class="kp-pv-count" data-kp-pv-count>${rows.length} species match · showing ${shown.length}</div>
+    <div class="kp-pv-list" data-kp-pv-list>${shown.map(puffverseRowHTML).join('') || '<p class="kp-note">No species match that filter. Try a name, a tier, or a #number up to #10000 to mint a frontier species.</p>'}</div>
+    ${more > 0 ? `<button class="btn btn-soft btn-sm" type="button" data-kp-pv-more>Show ${Math.min(40, more)} more</button>` : ''}`;
+}
+
+function puffverseFiltersHTML() {
+  const tallies = PUFFVERSE.tallies();
+  const tiers = [{ key: 'all', name: 'All', count: tallies.total }].concat(tallies.tiers);
+  const chips = tiers.map((tier) => {
+    const on = puffverseView.tier === tier.key;
+    return `<button type="button" class="kp-pv-tier${on ? ' on' : ''}" data-kp-pv-tier="${tier.key}" aria-pressed="${on}">${kingdomEscape(tier.name)} <small>${tier.count}</small></button>`;
+  }).join('');
+  const regions = [`<option value="all">All ${tallies.regions.length} regions</option>`]
+    .concat(tallies.regions.map((region) => `<option value="${region.key}"${puffverseView.region === region.key ? ' selected' : ''}>${kingdomEscape(region.name)} · ${region.count}</option>`))
+    .join('');
+  return `<div class="kp-pv-filters">
+    <div class="kp-pv-tiers" role="group" aria-label="Filter by rarity tier">${chips}</div>
+    <div class="kp-pv-controls">
+      <input type="search" data-kp-pv-query aria-label="Search species by name or number" placeholder="Search name or #id" value="${kingdomEscape(puffverseView.query)}">
+      <select data-kp-pv-region aria-label="Filter by region">${regions}</select>
+    </div>
+  </div>`;
+}
+
+function kingdomPuffverseHTML() {
+  if (!puffverseReady()) {
+    return '<div class="kp-note">The Puffverse catalog has not loaded yet. Reload the Hollow to try again.</div>';
+  }
+  const tallies = PUFFVERSE.tallies();
+  const rulers = [997, 998, 999, 1000].map((id) => PUFFVERSE.species(id));
+  return `<div class="kp-section-head"><h3>The Puffverse</h3><p>${PUFFVERSE.founding} founding species across 25 grand families and 11 regions, from the Cosmic Crown to the Nexus Dimension. Every entry is minted from its number, so the same #id is the same creature on every device - and the catalog keeps minting past #1000.</p></div>
+    <div class="kp-pv-stats">
+      <span><b>${tallies.total}</b><small>founding species</small></span>
+      <span><b>${tallies.families.length}</b><small>grand families</small></span>
+      <span><b>${tallies.regions.length}</b><small>regions</small></span>
+      <span><b>${tallies.tiers.length}</b><small>rarity tiers</small></span>
+    </div>
+    <div class="kp-subhead"><b>Four cosmic rulers</b><span>#0997 - #1000</span></div>
+    <div class="kp-pv-rulers">${rulers.map((entry) => `<article class="kp-pv-ruler" style="--kp-accent:${entry.palette.primary};--kp-accent2:${entry.palette.secondary}">
+      <span class="kp-pv-num">${entry.number}</span>
+      <b>${kingdomEscape(entry.name)}</b>
+      <small>${entry.familyIcon} ${kingdomEscape(entry.familyName)} · ${entry.tierName}</small>
+      <small>${entry.regionIcon} ${kingdomEscape(entry.court || entry.regionName)}</small>
+      <p>${kingdomEscape(entry.power || entry.lore)}</p>
+    </article>`).join('')}</div>
+    ${puffverseFiltersHTML()}
+    <div data-kp-pv-results>${puffverseListHTML()}</div>`;
+}
+
+/* Filters repaint only the results, so the search box keeps its focus and the
+   caret while you type. */
+function wirePuffverse(panel) {
+  if (!panel || !puffverseReady()) return;
+  const repaint = () => {
+    const host = panel.querySelector('[data-kp-pv-results]');
+    if (host) host.innerHTML = puffverseListHTML();
+    panel.querySelectorAll('[data-kp-pv-tier]').forEach((button) => {
+      const on = button.dataset.kpPvTier === puffverseView.tier;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  };
+  panel.addEventListener('click', (event) => {
+    const tier = event.target.closest('[data-kp-pv-tier]');
+    if (tier) {
+      puffverseView.tier = tier.dataset.kpPvTier;
+      puffverseView.limit = 40;
+      repaint();
+      return;
+    }
+    if (event.target.closest('[data-kp-pv-more]')) {
+      puffverseView.limit += 40;
+      repaint();
+    }
+  });
+  panel.addEventListener('input', (event) => {
+    if (!event.target.matches('[data-kp-pv-query]')) return;
+    puffverseView.query = event.target.value;
+    puffverseView.limit = 40;
+    repaint();
+  });
+  panel.addEventListener('change', (event) => {
+    if (!event.target.matches('[data-kp-pv-region]')) return;
+    puffverseView.region = event.target.value;
+    puffverseView.limit = 40;
+    repaint();
+  });
+}
+
 function kingdomPanelHTML(tab, story = 'chapters') {
+  if (tab === 'puffverse') return kingdomPuffverseHTML();
   if (tab === 'eggs') {
     return `<div class="kp-section-head"><h3>Constellation eggs</h3><p>Every family egg is a real type egg in the Nest. The Kingdom shell art is the constellation treatment; hatching buys the family's egg and sends it to your nest.</p></div>
       <div class="kp-eggs">${SPRITE_KINGDOM_FAMILIES.map(kingdomEggCard).join('')}</div>
@@ -1214,7 +1348,7 @@ let kingdomLastView = { tab: 'families', story: 'chapters' };
 
 function openSpriteKingdom(tab = null, story = null) {
   if (typeof openSheet !== 'function') return null;
-  const tabKeys = ['families', 'eggs', 'bloodlines', 'constellations', 'kingdom', 'story'];
+  const tabKeys = ['families', 'eggs', 'bloodlines', 'constellations', 'kingdom', 'story', 'puffverse'];
   let active = tabKeys.includes(tab) ? tab : kingdomLastView.tab;
   /* The Story rail keeps its last section while the sheet is open. */
   let storySub = SPRITE_KINGDOM_STORY_TABS.some((row) => row.key === story) ? story : kingdomLastView.story;
@@ -1238,6 +1372,7 @@ function openSpriteKingdom(tab = null, story = null) {
         if (panel) {
           panel.innerHTML = kingdomPanelHTML(active, storySub);
           panel.setAttribute('aria-labelledby', `kp-tab-${active}`);
+          if (active === 'puffverse') wirePuffverse(panel);
         }
         root.querySelectorAll('[data-kp-tab]').forEach((button) => {
           const on = button.dataset.kpTab === active;
@@ -1249,6 +1384,9 @@ function openSpriteKingdom(tab = null, story = null) {
       };
       /* One path for every navigation: the outer rail, the Story rail and the
          hero's jump all change state, repaint and hold the scroll. */
+      /* The sheet body was rendered before onMount ran, so a hub opened straight
+         on the Puffverse needs the same wiring paint() gives later switches. */
+      if (active === 'puffverse') wirePuffverse(root.querySelector('[data-kp-panel]'));
       const select = (tab, sub) => {
         if (tab) active = tab;
         if (sub) storySub = sub;
@@ -1374,5 +1512,6 @@ if (typeof window !== 'undefined') {
   window.kingdomQuestProgress = kingdomQuestProgress;
   window.kingdomSheetBody = kingdomSheetBody;
   window.kingdomHatchFamily = kingdomHatchFamily;
+  window.kingdomPuffverseHTML = kingdomPuffverseHTML;
   window.openSpriteKingdom = openSpriteKingdom;
 }

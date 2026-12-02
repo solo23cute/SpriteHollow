@@ -79,6 +79,16 @@ SUITE_TIMEOUTS = {"legwear_tier": 960}
 # has to print, so a deleted or renamed guard shows up in the release
 # summary instead of disappearing with it.
 REQUIRED_CHECKS = {
+    "puffverse": [
+        "the tier populations sum to the founding 1,000",
+        "no two species share a name",
+        "every species maps to a real game element",
+        "the four rulers close the catalog",
+        "the frontier keeps minting past #1000",
+        "an ID past the minted frontier is refused",
+        "the panel reaches a frontier species by number",
+        "the hub lists the catalog and filters it",
+    ],
     "asset_stamps": [
         "the shipped page carries current stamps",
         "a stale stamp fails the check",

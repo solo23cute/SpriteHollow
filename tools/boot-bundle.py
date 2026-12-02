@@ -71,7 +71,7 @@ CODEX_ROUTE = ('src/screens/wiki.js', 'src/screens/roster.js',
 DUEL_ROUTE = ('src/screens/duel.js', 'src/data-duel-decks.js')
 # The Kingdom hub is a large optional panel opened from Home or Collection, so
 # it loads on first use instead of spending the boot budget on every paint.
-KINGDOM_ROUTE = ('src/data-kingdom.js',)
+KINGDOM_ROUTE = ('src/data-puffverse.js', 'src/data-kingdom.js')
 
 SCRIPT_TAG = re.compile(r'<script src="([^"]+)"[^>]*></script>')
 # Loaded on demand by cloud sign-in, never by index.html; they are not part of
