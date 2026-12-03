@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sprite Hollow — The Everything Vault</title>
+<meta name="description" content="The Everything Vault: 10,000 secret vault puffles, 10,000 base and variant puffles and 10,000 worlds, with candy skulls, radioactive breeds and every tier.">
+<link rel="canonical" href="https://www.spriteshollowsgames.com/codex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sprite Hollow">
+<meta property="og:url" content="https://www.spriteshollowsgames.com/codex">
+<meta property="og:title" content="Sprite Hollow — The Everything Vault">
+<meta property="og:description" content="10,000 vault puffles, 10,000 base and variant puffles, 10,000 worlds, every tier and family, with candy skull and radioactive breeds.">
+<meta property="og:image" content="https://www.spriteshollowsgames.com/assets/brand/social-card-1200x630.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sprite Hollow — The Everything Vault">
+<meta name="twitter:description" content="10,000 vault puffles, 10,000 base and variant puffles, 10,000 worlds, every tier and family, with candy skull and radioactive breeds.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Sprite Hollow — The Everything Vault","description":"10,000 secret vault puffles, 10,000 base and variant puffles, 10,000 worlds and the families, eggs, powers and mutations that fill every tier.","isPartOf":{"@type":"WebSite","name":"Sprite Hollow","url":"https://www.spriteshollowsgames.com/"}}</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0304;
+    --bg-2: #14070a;
+    --panel: #1b0a0f;
+    --panel-2: #240d13;
+    --line: #4a1620;
+    --ink: #ffe9ea;
+    --muted: #c79aa2;
+    --red: #ff2b3d;
+    --red-deep: #8c0f1c;
+    --radio: #b6ff3d;
+    --candy: #ff5fa2;
+    --bone: #f6eadf;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(255, 43, 61, .28), transparent 60%),
+      radial-gradient(700px 420px at 92% 8%, rgba(182, 255, 61, .14), transparent 62%),
+      linear-gradient(180deg, #12050a, var(--bg) 45%, #080203);
+    color: var(--ink);
+    font: 15px/1.55 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(180deg, rgba(255, 43, 61, .05) 0 1px, transparent 1px 3px);
+    mix-blend-mode: screen;
+    opacity: .5;
+    animation: scan 7s linear infinite;
+  }
+  @keyframes scan { from { transform: translateY(0); } to { transform: translateY(3px); } }
+  a { color: var(--radio); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header, main, footer { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 36px; }
+  .brandline { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+  .brandline .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--radio); box-shadow: 0 0 12px var(--radio); animation: throb 1.6s ease-in-out infinite; }
+  @keyframes throb { 50% { transform: scale(1.45); opacity: .6; } }
+  h1 { margin: 8px 0 6px; font-size: clamp(28px, 5vw, 44px); letter-spacing: -.02em; line-height: 1.05; }
+  h1 em { font-style: normal; color: var(--red); text-shadow: 0 0 22px rgba(255, 43, 61, .55); }
+  h2 { margin: 0 0 8px; font-size: 19px; }
+  h3 { margin: 0 0 2px; font-size: 15px; }
+  .lede { color: var(--muted); max-width: 76ch; margin: 0 0 16px; }
+  .counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+  .counts li { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; }
+  .counts b { color: var(--radio); }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  nav a { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 13px; color: var(--ink); }
+  nav a:hover { border-color: var(--red); text-decoration: none; }
+  nav a[aria-current="page"] { border-color: var(--radio); color: var(--radio); }
+
+  /* Stage */
+  .stage {
+    margin: 20px 0 8px;
+    display: grid;
+    grid-template-columns: minmax(220px, 340px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: center;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background:
+      radial-gradient(420px 240px at 18% 50%, rgba(255, 43, 61, .3), transparent 70%),
+      radial-gradient(300px 200px at 84% 40%, rgba(182, 255, 61, .12), transparent 70%),
+      linear-gradient(180deg, var(--panel-2), #16070c);
+    box-shadow: inset 0 0 0 1px rgba(255, 43, 61, .1), 0 18px 50px rgba(0, 0, 0, .55);
+  }
+  .stage-art { position: relative; display: grid; place-items: center; min-height: 240px; }
+  .stage-art svg { width: 100%; max-width: 290px; height: auto; filter: drop-shadow(0 14px 40px rgba(255, 43, 61, .35)); }
+  .stage-art .halo {
+    position: absolute; inset: auto; width: 210px; height: 60px; bottom: 14px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(182, 255, 61, .35), transparent 72%);
+    filter: blur(6px);
+  }
+  .stage-art.bounce svg { animation: bounce .9s cubic-bezier(.2, .9, .2, 1) 2; }
+  .stage-art.bounce .halo { animation: bounceGlow .9s ease-out 2; }
+  @keyframes bounce { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-16px) scale(1.06) rotate(-3deg); } 60% { transform: translateY(2px) scale(.97) rotate(2deg); } }
+  @keyframes bounceGlow { 40% { opacity: 1; transform: scale(1.2); } }
+  .spark { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--radio); opacity: 0; box-shadow: 0 0 10px var(--radio); }
+  .stage-art.bounce .spark { animation: spark .9s ease-out 2; }
+  .stage-art.bounce .spark:nth-child(2) { animation-delay: .12s; }
+  .stage-art.bounce .spark:nth-child(3) { animation-delay: .24s; }
+  .stage-art.bounce .spark:nth-child(4) { animation-delay: .36s; }
+  @keyframes spark { 0% { opacity: 1; transform: translate(0, 0) scale(.6); } 100% { opacity: 0; transform: translate(var(--dx, 30px), var(--dy, -60px)) scale(1.4); } }
+
+  .stage-copy .tag { display: inline-flex; gap: 6px; align-items: center; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+  .stage-copy h2 { margin: 4px 0 2px; font-size: clamp(22px, 3.4vw, 30px); }
+  .stage-copy .stage-family { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .statgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 0 0 12px; font-size: 13px; }
+  .statgrid div { color: var(--muted); }
+  .statgrid b { color: var(--ink); font-weight: 600; }
+  .reaction { min-height: 1.5em; margin: 0 0 12px; color: var(--radio); font-size: 13.5px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 999px; padding: 9px 18px; border: 1px solid transparent;
+    background: var(--red); color: #26060a; font-weight: 700;
+    box-shadow: 0 0 0 1px rgba(255, 43, 61, .35), 0 8px 22px rgba(255, 43, 61, .28);
+    transition: transform .12s ease, filter .12s ease;
+  }
+  button:hover { filter: brightness(1.08); }
+  button:active { transform: translateY(1px) scale(.99); }
+  button.ghost { background: transparent; color: var(--ink); border-color: var(--line); box-shadow: none; font-weight: 600; }
+  button.ghost:hover { border-color: var(--radio); color: var(--radio); }
+  .stage-copy .bond { font-size: 12px; color: var(--muted); margin-left: 4px; }
+
+  /* tabs */
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 12px; }
+  .tab { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 13px; color: var(--ink); }
+  .tab[aria-selected="true"] { border-color: var(--red); background: linear-gradient(180deg, #3a0e17, #260a11); color: #fff; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 12px; }
+  .toolbar .meta { color: var(--muted); font-size: 13px; }
+  .search { display: flex; gap: 8px; align-items: center; }
+  input[type="search"] {
+    font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 999px; padding: 8px 14px; min-width: 220px;
+  }
+  input[type="search"]:focus { outline: 2px solid rgba(255, 43, 61, .5); outline-offset: 1px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .card {
+    position: relative; background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: 16px; padding: 12px 12px 11px; overflow: hidden;
+  }
+  .card::after { content: ""; position: absolute; inset: 0; border-radius: 16px; pointer-events: none; box-shadow: inset 0 0 30px rgba(255, 43, 61, .06); }
+  .card .thumb { display: grid; place-items: center; height: 118px; margin: -4px 0 8px; }
+  .card .thumb svg { width: 104px; height: 104px; }
+  .card .tier { display: inline-block; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; margin-bottom: 6px; }
+  .card .name { font-weight: 700; font-size: 14.5px; line-height: 1.25; }
+  .card .fam { color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
+  .card .lines { color: var(--muted); font-size: 12px; display: grid; gap: 2px; }
+  .card .lines b { color: var(--ink); font-weight: 600; }
+  .card .fav {
+    position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center; background: rgba(10, 3, 4, .6); border: 1px solid var(--line);
+    color: var(--muted); font-size: 14px; cursor: pointer; padding: 0; box-shadow: none; font-weight: 400;
+  }
+  .card .fav[aria-pressed="true"] { color: var(--red); border-color: var(--red); text-shadow: 0 0 10px var(--red); }
+
+  .pager { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin: 18px 0 6px; color: var(--muted); font-size: 13px; }
+  .pager button { padding: 7px 14px; font-weight: 600; }
+
+  .family-tier { margin: 26px 0 6px; }
+  .family-tier h3 { display: flex; align-items: center; gap: 10px; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; }
+  .family-tier h3 .swatch { width: 12px; height: 12px; border-radius: 3px; }
+  .family-tier p { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
+  .family-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .family {
+    background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--red);
+    border-radius: 12px; padding: 10px 12px;
+  }
+  .family b { display: block; font-size: 14px; }
+  .family span { color: var(--muted); font-size: 12px; }
+
+  footer { padding: 28px 20px 46px; color: var(--muted); font-size: 12.5px; }
+  footer .links { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+
+  @media (max-width: 780px) {
+    .stage { grid-template-columns: 1fr; }
+    .stage-art { min-height: 190px; }
+    .statgrid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body::before, .brandline .dot { animation: none; }
+    .stage-art.bounce svg, .stage-art.bounce .halo, .stage-art.bounce .spark { animation: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brandline"><span class="dot" aria-hidden="true"></span> Sprite Hollow · designed by the Vault</div>
+  <h1>The <em>Everything</em> Vault</h1>
+  <p class="lede">Ten thousand secret vault puffles, ten thousand base and variant puffles, ten thousand worlds — plus the families, eggs, forms, evolutions, weather, climates, biomes, kingdoms, colours, rainbow types, personalities, hybrids, powers, abilities, skills, genes and mutations behind them. Every record is minted from its own number, so the same card is always the same puffle.</p>
+  <ul class="counts">
+    <li><b id="count-vault">10,000</b> vault puffles</li>
+    <li><b id="count-base">10,000</b> base &amp; variants</li>
+    <li><b id="count-worlds">10,000</b> worlds</li>
+    <li><b id="count-eggs">10,000</b> eggs &amp; evolutions</li>
+    <li><b id="count-families">0</b> families across every tier</li>
+    <li><b>10</b> trait systems</li>
+  </ul>
+  <nav>
+    <a href="/">Play</a>
+    <a href="puffles.html">Puffle families</a>
+    <a href="atlas.html">Type atlas</a>
+    <a href="cosmos.html">Cosmos</a>
+    <a href="guides.html">Guides</a>
+    <a href="wiki.html">Wiki</a>
+    <a href="codex.html" aria-current="page">Everything Vault</a>
+  </nav>
+</header>
+
+<main>
+  <section class="stage" aria-label="Interact with a vault puffle">
+    <div class="stage-art" id="stage-art">
+      <span class="halo" aria-hidden="true"></span>
+      <span class="spark" style="--dx:-42px;--dy:-70px"></span>
+      <span class="spark" style="--dx:36px;--dy:-84px"></span>
+      <span class="spark" style="--dx:-58px;--dy:-34px"></span>
+      <span class="spark" style="--dx:52px;--dy:-40px"></span>
+    </div>
+    <div class="stage-copy">
+      <div class="tag"><span aria-hidden="true">☢</span> <span id="stage-tier">Vault</span> · <span id="stage-id">#00001</span></div>
+      <h2 id="stage-name">Loading the vault…</h2>
+      <p class="stage-family" id="stage-family">—</p>
+      <div class="statgrid">
+        <div>Colour <b id="stage-color">—</b></div>
+        <div>Rainbow type <b id="stage-rainbow">—</b></div>
+        <div>Personality <b id="stage-personality">—</b></div>
+        <div>Hybrid <b id="stage-hybrid">—</b></div>
+        <div>Power <b id="stage-power">—</b></div>
+        <div>Ability <b id="stage-ability">—</b></div>
+        <div>Skill <b id="stage-skill">—</b></div>
+        <div>Gene <b id="stage-gene">—</b></div>
+        <div>Mutation <b id="stage-mutation">—</b></div>
+        <div>Favorite <b id="stage-favorite">—</b></div>
+      </div>
+      <p class="reaction" id="stage-reaction">Press Interact to wake it up.</p>
+      <div class="actions">
+        <button id="interact" type="button">Interact</button>
+        <button id="stage-next" class="ghost" type="button">Summon another</button>
+        <span class="bond" id="stage-bond">Bond 0</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="The Everything Vault">
+    <button class="tab" role="tab" data-tab="vault" aria-selected="true" type="button">Secret vault · 10,000</button>
+    <button class="tab" role="tab" data-tab="base" aria-selected="false" type="button">Base &amp; variants · 10,000</button>
+    <button class="tab" role="tab" data-tab="worlds" aria-selected="false" type="button">Worlds · 10,000</button>
+    <button class="tab" role="tab" data-tab="eggs" aria-selected="false" type="button">Eggs &amp; evolution · 10,000</button>
+    <button class="tab" role="tab" data-tab="families" aria-selected="false" type="button">Families · every tier</button>
+  </div>
+
+  <div class="toolbar">
+    <span class="meta" id="tab-meta">—</span>
+    <div class="search">
+      <label for="filter" class="meta">Find</label>
+      <input id="filter" type="search" placeholder="name, family, trait…" autocomplete="off">
+    </div>
+  </div>
+
+  <section id="panel" aria-live="polite"></section>
+  <div class="pager" id="pager"></div>
+</main>
+
+<footer>
+  <div class="links">
+    <a href="/">Sprite Hollow</a>
+    <a href="puffles.html">Puffle families</a>
+    <a href="atlas.html">Type atlas</a>
+    <a href="cosmos.html">Cosmos</a>
+    <a href="guides.html">Guides</a>
+    <a href="wiki.html">Wiki</a>
+  </div>
+  <div>Ten thousand of everything, minted from its own number. Candy skull and radioactive breeds included.</div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- deterministic randomness ---------- */
+  function hash(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const pick = (rng, list) => list[Math.floor(rng() * list.length)];
+  const range = (rng, min, max) => min + Math.floor(rng() * (max - min + 1));
+  const cap = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+
+  /* ---------- vocabulary ---------- */
+  const TIERS = [
+    { name: 'Common', color: '#a7b4c6', rank: 1 },
+    { name: 'Uncommon', color: '#69d18b', rank: 2 },
+    { name: 'Rare', color: '#5aa9ff', rank: 3 },
+    { name: 'Very Rare', color: '#b98cff', rank: 4 },
+    { name: 'Epic', color: '#ff7bd5', rank: 5 },
+    { name: 'Legendary', color: '#ffd166', rank: 6 },
+    { name: 'Mythic', color: '#ff8a5c', rank: 7 },
+    { name: 'Celestial', color: '#7ff0ff', rank: 8 },
+    { name: 'Void', color: '#8f7bff', rank: 9 },
+    { name: 'Secret', color: '#f4f1ff', rank: 10 },
+    { name: 'Vault', color: '#ff2b3d', rank: 11 },
+    { name: 'Radioactive', color: '#b6ff3d', rank: 12 },
+    { name: 'Candy Skull', color: '#ff5fa2', rank: 13 },
+    { name: 'Chromatic', color: '#ffffff', rank: 14 }
+  ];
+  const TIER_BY_NAME = Object.fromEntries(TIERS.map((tier) => [tier.name, tier]));
+
+  const A = ['Glo', 'Rot', 'Vex', 'Nyx', 'Zap', 'Fizz', 'Crim', 'Ash', 'Ur', 'Mor', 'Skul', 'Cand', 'Vault', 'Hex',
+    'Rho', 'Tor', 'Volt', 'Grim', 'Lum', 'Sable', 'Ember', 'Frost', 'Neon', 'Quill', 'Thorn', 'Wisp', 'Bone', 'Dusk',
+    'Grav', 'Pyre', 'Cinder', 'Hush', 'Karn', 'Vel', 'Ooze', 'Prism', 'Sol', 'Murk', 'Zeph', 'Cobalt', 'Rust', 'Arc'];
+  const B = ['mire', 'gore', 'shade', 'spark', 'bone', 'bloom', 'glow', 'fang', 'moss', 'dusk', 'cinder', 'puff', 'hollow',
+    'spire', 'whisk', 'bramble', 'ember', 'static', 'shadow', 'haze', 'rot', 'marrow', 'ghoul', 'wraith', 'shard',
+    'fizz', 'drip', 'murmur', 'tallow', 'rust', 'velvet', 'hush', 'storm', 'blight', 'sugar', 'candy', 'skull', 'lantern'];
+  const C = ['ling', 'puff', 'let', 'ish', 'ion', 'ara', 'ux', 'ette', 'ix', 'ora', 'kin', 'maw', 'wisp', 'fin', 'tooth'];
+
+  const FAMILY_A = ['Ember', 'Rot', 'Candy', 'Vault', 'Bone', 'Neon', 'Cinder', 'Marrow', 'Sugar', 'Gloom', 'Prism', 'Static',
+    'Hush', 'Grav', 'Hex', 'Thorn', 'Zephyr', 'Cobalt', 'Ooze', 'Pyre', 'Frost', 'Dusk', 'Lumen', 'Rust', 'Murk', 'Arc'];
+  const FAMILY_B = ['kin', 'claw', 'bloom', 'maw', 'wings', 'whisk', 'bones', 'spark', 'veil', 'drift', 'swarm', 'choir',
+    'forge', 'garden', 'warren', 'court', 'pack', 'nest', 'hollow', 'lattice'];
+
+  /* Each colour carries the hue the card paints, so a "Radioactive Red" puffle
+     draws red instead of a hue rolled off its name. */
+  const COLORS = [
+    { name: 'Radioactive Red', hue: 0, sat: 88, light: 52 },
+    { name: 'Candy Floss', hue: 330, sat: 82, light: 74 },
+    { name: 'Crimson Static', hue: 348, sat: 76, light: 44 },
+    { name: 'Bone White', hue: 36, sat: 22, light: 86 },
+    { name: 'Molten Rose', hue: 340, sat: 68, light: 55 },
+    { name: 'Toxic Lime', hue: 84, sat: 86, light: 55 },
+    { name: 'Vault Violet', hue: 275, sat: 66, light: 55 },
+    { name: 'Rust Ember', hue: 22, sat: 72, light: 46 },
+    { name: 'Skull Ivory', hue: 45, sat: 30, light: 82 },
+    { name: 'Sugar Plum', hue: 300, sat: 55, light: 58 },
+    { name: 'Neon Marrow', hue: 96, sat: 92, light: 60 },
+    { name: 'Siren Pink', hue: 320, sat: 88, light: 66 },
+    { name: 'Ashen Coral', hue: 8, sat: 48, light: 62 },
+    { name: 'Glowworm Green', hue: 140, sat: 62, light: 52 },
+    { name: 'Cinder Orange', hue: 28, sat: 90, light: 54 },
+    { name: 'Frosted Cherry', hue: 352, sat: 70, light: 62 },
+    { name: 'Obsidian Red', hue: 356, sat: 52, light: 30 },
+    { name: 'Chrome Magenta', hue: 312, sat: 78, light: 58 }
+  ];
+
+  const RAINBOW = ['Radiant spectrum', 'Inverse rainbow', 'Blood prism', 'Candy arc', 'Half-spectrum',
+    'Radioactive refraction', 'Skull hologram', 'Double-rune rainbow', 'Noir rainbow', 'Chromatic bloom',
+    'Static spectrum', 'Ember arc'];
+
+  const PERSONALITIES = ['Feral but loyal', 'Sweetly morbid', 'Chronically curious', 'Sleepy nightshift', 'Dramatic',
+    'Overprotective', 'Chaotic good', 'Shy collector', 'Gremlin energy', 'Cosmic optimist', 'Grim romantic',
+    'Soft-spoken menace', 'Compulsive hoarder', 'Giggle-box', 'Stoic watcher', 'Doting caretaker', 'Void philosopher',
+    'Snack-motivated', 'Jealous of brooms', 'Professional napper', 'Tiny tyrant', 'Anxious perfectionist',
+    'Unbothered legend', 'Magnetic showoff', 'Quiet mischief', 'Gentle giant', 'Nervous greeter', 'Loud dreamer',
+    'Meticulous archivist', 'Radiant gossip', 'Bone-dry comedian', 'Clingy shadow', 'Frosty exterior', 'Warm hoarder',
+    'Restless explorer', 'Cuddly doomsayer', 'Sweet tooth tyrant', 'Night-light coward', 'Proud weirdo',
+    'Stubbornly hopeful'];
+
+  const POWERS = ['Marrow Bloom', 'Static Veil', 'Candy Petrify', 'Vault Lock', 'Rotcrown', 'Neon Howl', 'Gravemilk',
+    'Skull Lantern', 'Toxic Halo', 'Sugar Shard', 'Rad Pulse', 'Cinder Step', 'Hex Bloom', 'Bone Choir',
+    'Nocturne Wave', 'Prism Shed', 'Gloom Tide', 'Rust Fang', 'Void Lullaby', 'Ember Verdict', 'Frostbite Hymn',
+    'Chrome Mimic', 'Ooze Garden', 'Thorn Crown', 'Dusk Signal', 'Lumen Carve', 'Murk Mirror', 'Arc Snap',
+    'Grav Anchor', 'Sugar Storm', 'Skull Splitter', 'Radioactive Kiss'];
+
+  const ABILITIES = ['Phases through locks', 'Glows in the dark', 'Regrows a lost horn', 'Detects buried candy',
+    'Purrs at 40 Hz', 'Eats static', 'Leaves a warm trail', 'Mends bone flowers', 'Talks to weather',
+    'Copies a neighbour', 'Sheds glitter', 'Muffles sound', 'Heals on full moons', 'Tracks by heartbeat',
+    'Stores a spare eye', 'Turns fear into jam', 'Sorts loot by smell', 'Predicts small accidents',
+    'Ferments starlight', 'Radiates calm', 'Cracks geodes by humming', 'Digs perfect circles',
+    'Hibernates standing', 'Echo-locates through fog', 'Makes rain taste sweet', 'Warms cold hands',
+    'Untangles any knot', 'Finds lost buttons', 'Remembers every face', 'Counts falling stars', 'Sweats syrup'];
+
+  const SKILLS = ['Vault-cracking', 'Candy sculpting', 'Bone reading', 'Weather whistling', 'Night foraging',
+    'Static weaving', 'Gene splicing', 'Mutation naming', 'Egg whispering', 'Biome mapping', 'Kingdom law',
+    'Hybrid calming', 'Rainbow braiding', 'Skull painting', 'Rune carving', 'Fossil mending', 'Storm herding',
+    'Toxin cooking', 'Lullaby singing', 'Treasure sniffing', 'Trail blazing', 'Mimicry', 'Glow tending',
+    'Ghost bargaining', 'Garden grafting', 'Cloud shearing', 'Fear taming', 'Protein knitting', 'Map folding',
+    'Debt collecting'];
+
+  const MUTATIONS = ['Double halo', 'Extra eye', 'Marrow glow', 'Candy veins', 'Reverse fur', 'Radioactive halo',
+    'Bone antlers', 'Split tail', 'Mirror spots', 'Neon pupils', 'Gravity pockets', 'Frost seam',
+    'Twin hearts', 'Skull bloom', 'Static fur', 'Sugar crust', 'Void freckles', 'Molten spine',
+    'Ghost limb', 'Prism skin', 'Chromatic eye', 'Soft horns', 'Extra fluff', 'Cinder breath',
+    'Six toes', 'Hollow tail', 'Lantern belly', 'Star scar', 'Rot bloom', 'Mirror voice'];
+
+  const FAVORITES = ['Glowberry jam', 'Cinder toffee', 'Bone broth', 'Radioactive slush', 'Candy skulls (gummy)',
+    'Moonlit moss', 'Static soda', 'Ash bread', 'Frosted marrow', 'Sour prism drops', 'Warm gravel',
+    'Honeycomb coal', 'Vault dust', 'Toxic lollipop', 'Skull-shaped cookies', 'Neon nectar', 'Rust tea',
+    'Fizzy marrow', 'Sugar bones', 'Lantern fruit', 'Cinder popcorn', 'Ghost pepper candy', 'Iced marzipan',
+    'Chrome cherries'];
+
+  const BIOMES = ['Radiant Badlands', 'Candy Ossuary', 'Glowrot Marsh', 'Ashen Pines', 'Vaulted Caverns',
+    'Neon Reef', 'Bone Dunes', 'Frostbite Hollow', 'Sugar Crater', 'Static Tundra', 'Molten Terrace',
+    'Moonlit Boneyard', 'Prism Canyon', 'Rotting Orchard', 'Chrome Steppe', 'Lantern Forest', 'Grav Basin',
+    'Obsidian Shore', 'Toxic Greenhouse', 'Ashfall Plateau', 'Skull Reef', 'Ember Karst', 'Void Meadow',
+    'Cinder Savanna'];
+
+  const CLIMATES = ['Toxic temperate', 'Radiant arid', 'Polar glow', 'Candy monsoon', 'Volcanic haze',
+    'Static humid', 'Bone dry cold', 'Prism alpine', 'Void-tinged coastal', 'Ember continental',
+    'Frost-marrow', 'Lantern tropical'];
+
+  const SEASONS = ['Emberwake', 'Rotbloom', 'Hollowtide', 'Glowfall', 'Ashwinter', 'Candlemass', 'Long Dusk',
+    'Radiant Thaw'];
+
+  const WEATHER = ['Glitterfall', 'Bone drizzle', 'Static storm', 'Candy hail', 'Ash fog', 'Radiation rain',
+    'Lantern mist', 'Skull snow', 'Ember wind', 'Prism squall', 'Marrow sleet', 'Toxic rainbow',
+    'Neon thunder', 'Cinder flurry', 'Ghost dew', 'Sugar cyclone', 'Void haze', 'Frost bloom', 'Rot mist',
+    'Radioactive aurora'];
+
+  const KINGDOMS = ['The Ashen Court', 'Candy Crown Concord', 'Vaultkeepers', 'Bone Choir Synod', 'Neon Warrens',
+    'Rotmarch Barony', 'Prism Assembly', 'Static Hive', 'Lantern Guild', 'Hollow Throne', 'Ember Senate',
+    'Glowfen Freeholds'];
+
+  const WORLD_PARTS_A = ['Ash', 'Candy', 'Vault', 'Rot', 'Neon', 'Bone', 'Prism', 'Gloam', 'Ember', 'Static',
+    'Lantern', 'Frost', 'Murk', 'Chrome', 'Cinder', 'Sugar'];
+  const WORLD_PARTS_B = ['fall', 'reach', 'hollow', 'spire', 'march', 'wake', 'grave', 'bloom', 'veil', 'drift',
+    'cradle', 'threshold', 'expanse', 'warren', 'citadel', 'garden'];
+
+  const EGG_PARTS = ['Skull', 'Candy', 'Vault', 'Ember', 'Prism', 'Bone', 'Glow', 'Rot', 'Static', 'Hollow'];
+  const FORM_PARTS = ['Puffling', 'Skulking', 'Vaultling', 'Emberling', 'Prismling', 'Marrowe', 'Glowling', 'Rotling'];
+  const EVOLUTION_RANKS = ['Hatchling', 'Sprout', 'Stalker', 'Keeper', 'Ascendant', 'Vault Sovereign'];
+
+  /* ---------- families: every tier ---------- */
+  const FAMILIES_BY_TIER = new Map();
+  TIERS.forEach((tier, tierIndex) => {
+    const families = [];
+    for (let i = 0; i < 12; i++) {
+      const seed = hash('family|' + tier.name + '|' + i);
+      const rng = mulberry32(seed);
+      const name = pick(rng, FAMILY_A) + pick(rng, FAMILY_B);
+      families.push({
+        id: 'fam-' + tier.name.toLowerCase().replace(/[^a-z]+/g, '-') + '-' + i,
+        name: name,
+        tier: tier.name,
+        matriarch: pick(rng, A) + pick(rng, B),
+        members: range(rng, 24, 420),
+        diet: pick(rng, FAVORITES),
+        home: pick(rng, BIOMES),
+        rank: tier.rank * 1000 + i
+      });
+    }
+    FAMILIES_BY_TIER.set(tier.name, families);
+  });
+  const ALL_FAMILIES = [...FAMILIES_BY_TIER.values()].flat();
+  const familyForTier = (tier, rng) => {
+    const list = FAMILIES_BY_TIER.get(tier.name);
+    return list[Math.floor(rng() * list.length)];
+  };
+
+  /* ---------- records ---------- */
+  const TRAITS = { POWERS, ABILITIES, SKILLS, MUTATIONS, PERSONALITIES, COLORS, RAINBOW };
+
+  function buildPuffle(seedText) {
+    const rng = mulberry32(hash(seedText));
+    const tier = pick(rng, TIERS);
+    const family = familyForTier(tier, rng);
+    const name = pick(rng, A) + pick(rng, B);
+    return {
+      id: seedText,
+      name: name,
+      tier: tier,
+      family: family,
+      color: pick(rng, COLORS),
+      rainbow: pick(rng, RAINBOW),
+      personality: pick(rng, PERSONALITIES),
+      hybrid: pick(rng, FAMILY_A) + pick(rng, FAMILY_B) + ' × ' + pick(rng, FAMILY_A) + pick(rng, FAMILY_B),
+      power: pick(rng, POWERS),
+      ability: pick(rng, ABILITIES),
+      skill: pick(rng, SKILLS),
+      gene: 'G-' + Math.floor(rng() * 0xfffffff).toString(36).toUpperCase().padStart(6, '0'),
+      mutation: pick(rng, MUTATIONS),
+      favorite: pick(rng, FAVORITES),
+      candySkull: tier.name === 'Candy Skull' || rng() < 0.14,
+      radioactive: tier.name === 'Radioactive' || rng() < 0.16,
+      bond: range(rng, 0, 999)
+    };
+  }
+
+  function buildWorld(index) {
+    const rng = mulberry32(hash('world|' + index));
+    const name = pick(rng, WORLD_PARTS_A) + pick(rng, WORLD_PARTS_B);
+    const biome = pick(rng, BIOMES);
+    const climate = pick(rng, CLIMATES);
+    const season = pick(rng, SEASONS);
+    const weather = [pick(rng, WEATHER), pick(rng, WEATHER)].filter((v, i, a) => a.indexOf(v) === i);
+    const kingdom = pick(rng, KINGDOMS);
+    const tier = pick(rng, TIERS);
+    const family = familyForTier(tier, rng);
+    return {
+      id: 'world-' + String(index).padStart(5, '0'),
+      index: index,
+      name: 'The ' + name + ' ' + cap(pick(rng, ['Expanse', 'Reach', 'Wastes', 'Gardens', 'Spirals', 'Deeps'])),
+      biome: biome,
+      climate: climate,
+      season: season,
+      weather: weather.join(' + '),
+      kingdom: kingdom,
+      environment: tier.name + ' ' + biome.toLowerCase() + ' under ' + kingdom.toLowerCase(),
+      guardian: pick(rng, A) + pick(rng, B),
+      families: [family.name, familyForTier(pick(rng, TIERS), rng).name],
+      tier: tier,
+      egg: pick(rng, EGG_PARTS) + ' Egg',
+      form: pick(rng, FORM_PARTS),
+      evolution: [EVOLUTION_RANKS[0], EVOLUTION_RANKS[1], EVOLUTION_RANKS[2], pick(rng, EVOLUTION_RANKS.slice(3))].join(' → '),
+      power: pick(rng, POWERS)
+    };
+  }
+
+  function buildEgg(world) {
+    const rng = mulberry32(hash('egg|' + world.index));
+    return {
+      id: 'egg-' + String(world.index).padStart(5, '0'),
+      index: world.index,
+      name: world.egg + ' of ' + world.name.replace(/^The\s+/, ''),
+      world: world.name,
+      tier: world.tier,
+      form: world.form,
+      evolution: world.evolution,
+      hatch: range(rng, 1, 9) * 5 + ' min',
+      rarity: world.tier.name,
+      gene: 'E-' + Math.floor(rng() * 0xffffff).toString(36).toUpperCase().padStart(5, '0'),
+      mutation: pick(rng, MUTATIONS)
+    };
+  }
+
+  const VAULT = Array.from({ length: 10000 }, (_, i) => buildPuffle('vault|' + i));
+  const BASE = Array.from({ length: 10000 }, (_, i) => buildPuffle('base|' + i));
+  const WORLDS = Array.from({ length: 10000 }, (_, i) => buildWorld(i));
+  const EGGS = WORLDS.map(buildEgg);
+
+  /* ---------- art ---------- */
+  const BODY = 'M60 20c22 0 40 18 40 41s-18 41-40 41-40-18-40-41 18-41 40-41Z';
+  const shades = (hex, amount) => {
+    const value = hex.replace('#', '');
+    const num = parseInt(value.length === 3 ? value.split('').map((c) => c + c).join('') : value, 16);
+    const clamp = (n) => Math.max(0, Math.min(255, n));
+    const r = clamp(((num >> 16) & 255) + amount);
+    const g = clamp(((num >> 8) & 255) + amount);
+    const b = clamp((num & 255) + amount);
+    return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
+  };
+  const hueFor = (name) => {
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+    return h;
+  };
+
+  /* A ring of overlapping tufts, drawn behind the body: the same fluffy
+     silhouette the game's puffles wear, instead of a smooth ball. */
+  function fluffRing(cx, cy, radius, count, size, fill, stroke) {
+    let out = '';
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count;
+      const x = cx + Math.cos(angle) * radius;
+      const y = cy + Math.sin(angle) * radius * 0.97;
+      out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + size +
+        '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"/>';
+    }
+    return out;
+  }
+
+  function puffleArt(record, size) {
+    const hue = record.color.hue;
+    const body = 'hsl(' + hue + ', ' + record.color.sat + '%, ' + record.color.light + '%)';
+    const deep = 'hsl(' + ((hue + 14) % 360) + ', ' + Math.max(20, record.color.sat - 16) + '%, ' + Math.max(14, record.color.light - 26) + '%)';
+    const light = 'hsl(' + ((hue + 340) % 360) + ', ' + Math.min(96, record.color.sat + 12) + '%, ' + Math.min(92, record.color.light + 24) + '%)';
+    const glow = '#b6ff3d';
+    const id = 'p' + Math.abs(hash(record.id)) % 100000;
+    const candy = ['#ff5fa2', '#ffd166', '#7ff0ff', '#ff8a5c'];
+    const trim = candy[Math.abs(hash(record.name)) % candy.length];
+    return [
+      '<svg viewBox="0 0 120 120" width="' + size + '" height="' + size + '" role="img" aria-label="' + record.name + ', a fluffy candy skull puffle">',
+      '<defs><radialGradient id="g' + id + '" cx="42%" cy="34%" r="72%">',
+      '<stop offset="0" stop-color="' + light + '"/><stop offset=".62" stop-color="' + body + '"/>',
+      '<stop offset="1" stop-color="' + deep + '"/></radialGradient>',
+      '<filter id="f' + id + '" x="-40%" y="-40%" width="180%" height="180%">',
+      '<feGaussianBlur stdDeviation="3.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>',
+      '<ellipse cx="60" cy="110" rx="33" ry="5" fill="' + glow + '" opacity=".2"/>',
+      /* fluff silhouette: two ear tufts and a full ring of fur bumps */
+      '<g>' + fluffRing(34, 32, 11, 6, 6.4, body, deep) + fluffRing(86, 32, 11, 6, 6.4, body, deep) + '</g>',
+      '<g>' + fluffRing(60, 61, 38, 26, 7.2, body, deep) + '</g>',
+      '<path d="' + BODY + '" fill="url(#g' + id + ')" stroke="' + deep + '" stroke-width="2.6"/>',
+      /* sugar skull face: hollow sockets with candy rims, nose, teeth, blooms */
+      '<g><circle cx="45" cy="63" r="9" fill="#160509"/><circle cx="75" cy="63" r="9" fill="#160509"/>' +
+      '<circle cx="45" cy="63" r="11.4" fill="none" stroke="' + trim + '" stroke-width="1.7" opacity=".95"/>' +
+      '<circle cx="75" cy="63" r="11.4" fill="none" stroke="' + trim + '" stroke-width="1.7" opacity=".95"/>' +
+      '<circle cx="41.6" cy="59.6" r="1.7" fill="#fff" opacity=".85"/><circle cx="71.6" cy="59.6" r="1.7" fill="#fff" opacity=".85"/>' +
+      '<path d="M55 76h10l-2.6 7h-4.8z" fill="#160509"/>' +
+      '<path d="M47 88h26" stroke="#160509" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M51 85.5v6.5M57 85.5v7M63 85.5v7M69 85.5v6.5" stroke="' + trim + '" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M33 47c3-6 8-9 13-9" stroke="' + trim + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+      '<path d="M87 47c-3-6-8-9-13-9" stroke="' + trim + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="30" cy="73" r="3.4" fill="' + trim + '" opacity=".8"/><circle cx="90" cy="73" r="3.4" fill="' + trim + '" opacity=".8"/>' +
+      '<circle cx="60" cy="47" r="2.2" fill="' + trim + '" opacity=".9"/>' +
+      '<circle cx="52" cy="44" r="1.5" fill="' + trim + '" opacity=".7"/><circle cx="68" cy="44" r="1.5" fill="' + trim + '" opacity=".7"/></g>',
+      '<g filter="url(#f' + id + ')" fill="' + glow + '">' +
+      '<circle cx="24" cy="30" r="2.4"/><circle cx="98" cy="34" r="1.9"/><circle cx="28" cy="96" r="1.7"/>' +
+      '<path d="M94 90l2.6 6.2 6.2 2.6-6.2 2.6-2.6 6.2-2.6-6.2-6.2-2.6 6.2-2.6z" opacity=".85"/></g>',
+      '</svg>'
+    ].join('');
+  }
+
+  /* ---------- state ---------- */
+  const PAGE_SIZE = 48;
+  const state = { tab: 'vault', page: 0, filter: '', stage: 0, bond: 0 };
+  const favorites = new Set(readFavorites());
+  const panel = document.getElementById('panel');
+  const pager = document.getElementById('pager');
+  const meta = document.getElementById('tab-meta');
+  const filterInput = document.getElementById('filter');
+
+  function readFavorites() {
+    try {
+      const raw = window.localStorage.getItem('sh_everything_favorites');
+      return raw ? JSON.parse(raw) : [];
+    } catch (err) { return []; }
+  }
+  function writeFavorites() {
+    try { window.localStorage.setItem('sh_everything_favorites', JSON.stringify([...favorites])); } catch (err) { /* private mode */ }
+  }
+
+  const dataFor = (tab) => (tab === 'vault' ? VAULT : tab === 'base' ? BASE : tab === 'worlds' ? WORLDS : tab === 'eggs' ? EGGS : []);
+
+  function filtered(tab) {
+    const rows = dataFor(tab);
+    const needle = state.filter.trim().toLowerCase();
+    if (!needle) return rows;
+    return rows.filter((row) => JSON.stringify(row).toLowerCase().includes(needle));
+  }
+
+  const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+  function puffleCard(record) {
+    const fav = favorites.has(record.id);
+    return '<article class="card" data-id="' + record.id + '">' +
+      '<button class="fav" type="button" aria-pressed="' + (fav ? 'true' : 'false') + '" aria-label="Favorite ' + escape(record.name) + '" data-fav="' + record.id + '">' + (fav ? '♥' : '♡') + '</button>' +
+      '<div class="thumb">' + puffleArt(record, 104) + '</div>' +
+      '<span class="tier" style="color:' + record.tier.color + '">' + escape(record.tier.name) + '</span>' +
+      '<div class="name">' + escape(record.name) + '</div>' +
+      '<div class="fam">' + escape(record.family.name) + ' · ' + escape(record.color.name) + '</div>' +
+      '<div class="lines">' +
+      '<span>Power <b>' + escape(record.power) + '</b></span>' +
+      '<span>Personality <b>' + escape(record.personality) + '</b></span>' +
+      '<span>Gene <b>' + escape(record.gene) + '</b> · ' + escape(record.mutation) + '</span>' +
+      '</div></article>';
+  }
+
+  function worldCard(world) {
+    return '<article class="card">' +
+      '<span class="tier" style="color:' + world.tier.color + '">' + escape(world.tier.name) + '</span>' +
+      '<div class="name">' + escape(world.name) + '</div>' +
+      '<div class="fam">' + escape(world.biome) + ' · ' + escape(world.kingdom) + '</div>' +
+      '<div class="lines">' +
+      '<span>Climate <b>' + escape(world.climate) + '</b></span>' +
+      '<span>Season <b>' + escape(world.season) + '</b></span>' +
+      '<span>Weather <b>' + escape(world.weather) + '</b></span>' +
+      '<span>Guardian <b>' + escape(world.guardian) + '</b></span>' +
+      '<span>Families <b>' + world.families.map(escape).join(' · ') + '</b></span>' +
+      '</div></article>';
+  }
+
+  function eggCard(egg) {
+    return '<article class="card">' +
+      '<span class="tier" style="color:' + egg.tier.color + '">' + escape(egg.rarity) + '</span>' +
+      '<div class="name">' + escape(egg.name) + '</div>' +
+      '<div class="fam">' + escape(egg.world) + '</div>' +
+      '<div class="lines">' +
+      '<span>Form <b>' + escape(egg.form) + '</b></span>' +
+      '<span>Evolution <b>' + escape(egg.evolution) + '</b></span>' +
+      '<span>Hatch <b>' + escape(egg.hatch) + '</b></span>' +
+      '<span>Gene <b>' + escape(egg.gene) + '</b> · ' + escape(egg.mutation) + '</span>' +
+      '</div></article>';
+  }
+
+  function renderFamilies() {
+    meta.textContent = ALL_FAMILIES.length + ' families · 14 tiers · every rarity, Vault included';
+    panel.innerHTML = TIERS.map((tier) => {
+      const families = FAMILIES_BY_TIER.get(tier.name);
+      return '<section class="family-tier">' +
+        '<h3><span class="swatch" style="background:' + tier.color + '"></span><span style="color:' + tier.color + '">' + tier.name + '</span></h3>' +
+        '<p>' + families.length + ' families · ' + families.reduce((sum, family) => sum + family.members, 0).toLocaleString() + ' puffles</p>' +
+        '<div class="family-grid">' + families.map((family) =>
+          '<div class="family"><b>' + escape(family.name) + '</b><span>' + escape(family.matriarch) + ' · ' + family.members + ' members · ' + escape(family.home) + '</span></div>'
+        ).join('') + '</div></section>';
+    }).join('');
+    pager.innerHTML = '';
+  }
+
+  function renderPager(total, pageCount) {
+    if (pageCount <= 1) { pager.innerHTML = ''; return; }
+    pager.innerHTML = '<button class="ghost" type="button" data-page="' + Math.max(0, state.page - 1) + '"' + (state.page === 0 ? ' disabled' : '') + '>← Prev</button>' +
+      '<span>Page ' + (state.page + 1) + ' of ' + pageCount + ' · ' + total.toLocaleString() + ' records</span>' +
+      '<button class="ghost" type="button" data-page="' + Math.min(pageCount - 1, state.page + 1) + '"' + (state.page >= pageCount - 1 ? ' disabled' : '') + '>Next →</button>';
+  }
+
+  function render() {
+    if (state.tab === 'families') { renderFamilies(); return; }
+    const rows = filtered(state.tab);
+    const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    if (state.page > pageCount - 1) state.page = pageCount - 1;
+    const start = state.page * PAGE_SIZE;
+    const slice = rows.slice(start, start + PAGE_SIZE);
+    meta.textContent = rows.length.toLocaleString() + ' ' + (state.tab === 'worlds' ? 'worlds' : state.tab === 'eggs' ? 'eggs' : 'puffles') +
+      ' · showing ' + (rows.length ? start + 1 : 0) + '–' + (start + slice.length);
+    if (state.tab === 'worlds') panel.innerHTML = '<div class="grid">' + slice.map(worldCard).join('') + '</div>';
+    else if (state.tab === 'eggs') panel.innerHTML = '<div class="grid">' + slice.map(eggCard).join('') + '</div>';
+    else panel.innerHTML = '<div class="grid">' + slice.map(puffleCard).join('') + '</div>';
+    renderPager(rows.length, pageCount);
+  }
+
+  /* ---------- stage ---------- */
+  const stage = {
+    art: document.getElementById('stage-art'),
+    tier: document.getElementById('stage-tier'),
+    id: document.getElementById('stage-id'),
+    name: document.getElementById('stage-name'),
+    family: document.getElementById('stage-family'),
+    color: document.getElementById('stage-color'),
+    rainbow: document.getElementById('stage-rainbow'),
+    personality: document.getElementById('stage-personality'),
+    hybrid: document.getElementById('stage-hybrid'),
+    power: document.getElementById('stage-power'),
+    ability: document.getElementById('stage-ability'),
+    skill: document.getElementById('stage-skill'),
+    gene: document.getElementById('stage-gene'),
+    mutation: document.getElementById('stage-mutation'),
+    favorite: document.getElementById('stage-favorite'),
+    reaction: document.getElementById('stage-reaction'),
+    bond: document.getElementById('stage-bond')
+  };
+  const REACTIONS = ['It glows, delighted.', 'It rolls into a ball and hums.', 'It sneezes radioactive glitter.',
+    'It pretends not to care. It cares.', 'It offers you a candy skull.', 'It bonks the glass affectionately.',
+    'It vibrates at a frequency only moths hear.', 'It does a tiny, solemn bow.', 'It steals your cursor for a second.'];
+
+  function showStage(index) {
+    const record = VAULT[index];
+    state.stage = index;
+    stage.art.querySelectorAll('svg').forEach((svg) => svg.remove());
+    stage.art.insertAdjacentHTML('beforeend', puffleArt(record, 280));
+    stage.tier.textContent = record.tier.name;
+    stage.tier.style.color = record.tier.color;
+    stage.id.textContent = '#' + String(index + 1).padStart(5, '0');
+    stage.name.textContent = record.name;
+    stage.family.textContent = record.family.name + ' · ' + record.tier.name;
+    stage.color.textContent = record.color.name;
+    stage.rainbow.textContent = record.rainbow;
+    stage.personality.textContent = record.personality;
+    stage.hybrid.textContent = record.hybrid;
+    stage.power.textContent = record.power;
+    stage.ability.textContent = record.ability;
+    stage.skill.textContent = record.skill;
+    stage.gene.textContent = record.gene;
+    stage.mutation.textContent = record.mutation;
+    stage.favorite.textContent = record.favorite;
+    stage.bond.textContent = 'Bond ' + (state.bond + record.bond).toLocaleString();
+  }
+
+  document.getElementById('interact').addEventListener('click', () => {
+    stage.art.classList.remove('bounce');
+    void stage.art.offsetWidth;
+    stage.art.classList.add('bounce');
+    state.bond += range(mulberry32(hash('bond|' + state.stage + '|' + state.bond)), 3, 27);
+    const record = VAULT[state.stage];
+    stage.bond.textContent = 'Bond ' + (state.bond + record.bond).toLocaleString();
+    stage.reaction.textContent = REACTIONS[Math.floor(Math.random() * REACTIONS.length)];
+    window.setTimeout(() => stage.art.classList.remove('bounce'), 1900);
+  });
+
+  document.getElementById('stage-next').addEventListener('click', () => {
+    const next = Math.floor(Math.random() * VAULT.length);
+    state.bond = 0;
+    showStage(next);
+    stage.reaction.textContent = 'A new puffle steps onto the plate. Press Interact.';
+  });
+
+  /* ---------- tabs, search, pager, favorites ---------- */
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((other) => other.setAttribute('aria-selected', String(other === tab)));
+      state.tab = tab.dataset.tab;
+      state.page = 0;
+      render();
+    });
+  });
+
+  filterInput.addEventListener('input', () => {
+    state.filter = filterInput.value;
+    state.page = 0;
+    render();
+  });
+
+  panel.addEventListener('click', (event) => {
+    const fav = event.target.closest('[data-fav]');
+    if (!fav) return;
+    const id = fav.dataset.fav;
+    if (favorites.has(id)) favorites.delete(id); else favorites.add(id);
+    fav.setAttribute('aria-pressed', String(favorites.has(id)));
+    fav.textContent = favorites.has(id) ? '♥' : '♡';
+    writeFavorites();
+  });
+
+  pager.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-page]');
+    if (!button) return;
+    state.page = Number(button.dataset.page);
+    render();
+    window.scrollTo({ top: panel.getBoundingClientRect().top + window.scrollY - 24, behavior: 'smooth' });
+  });
+
+  document.getElementById('count-vault').textContent = VAULT.length.toLocaleString();
+  document.getElementById('count-base').textContent = BASE.length.toLocaleString();
+  document.getElementById('count-worlds').textContent = WORLDS.length.toLocaleString();
+  document.getElementById('count-eggs').textContent = EGGS.length.toLocaleString();
+  document.getElementById('count-families').textContent = ALL_FAMILIES.length.toLocaleString();
+
+  showStage(Math.floor(Math.random() * VAULT.length));
+  render();
+})();
+</script>
+</body>
+</html>

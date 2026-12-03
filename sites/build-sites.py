@@ -38,9 +38,9 @@ SRC = os.path.join(ROOT, 'sites', 'site-dist')
 DST = os.path.join(ROOT, 'sites', 'site-publish')
 ROOT_FILES = {'index.html', 'atlas.html', 'wiki.html', 'native-breeds.html',
               'guides.html', 'eggs.html', 'puffles.html', 'cosmos.html',
-              'manifest.webmanifest', 'sw.js', 'icon.png', 'favicon.ico'}
+              'codex.html', 'manifest.webmanifest', 'sw.js', 'icon.png', 'favicon.ico'}
 PAGE_FILES = ('index.html', 'atlas.html', 'wiki.html', 'native-breeds.html',
-              'guides.html', 'eggs.html', 'puffles.html', 'cosmos.html')
+             'guides.html', 'eggs.html', 'puffles.html', 'cosmos.html', 'codex.html')
 CSS = {'styles.css', 'styles-arcade.css', 'styles-hollow-home.css', 'styles-spirit-ui.css', 'styles-kingdom.css'}
 SRC_KEEP_FILES = {'src/boot-detail.css', 'src/lumi-hi.js'}
 # Runtime art below assets/lumi that the hosted game loads.
