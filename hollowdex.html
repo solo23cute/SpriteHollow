@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sprite Hollow — The Hollowdex</title>
-<meta name="description" content="The Hollowdex: 10,000,000 addressable Sprite Hollow Puffles across 77 families, ten evolution stages and twelve rarity tiers, with fusion and stage ladders.">
+<meta name="description" content="Ten million Sprite Puffles: 78 families, 15 tiers, 18 rarities, 20 classes, shiny variants, stats and the Frogadier, Radiated and Candy Skull ladders.">
 <link rel="canonical" href="https://www.spriteshollowsgames.com/hollowdex">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sprite Hollow">
 <meta property="og:url" content="https://www.spriteshollowsgames.com/hollowdex">
 <meta property="og:title" content="Sprite Hollow — The Hollowdex">
-<meta property="og:description" content="Ten million Puffles: 76 families, ten stages, twelve rarities, fusion and the named ladders of the Radiated and Candy Skull lines.">
+<meta property="og:description" content="Ten million Puffles: 78 families, fifteen tiers, eighteen rarities, shiny variants, stats and the Frogadier, Radiated and Candy Skull ladders.">
 <meta property="og:image" content="https://www.spriteshollowsgames.com/assets/brand/social-card-1200x630.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
@@ -53,7 +53,7 @@
   nav a { border: 1px solid var(--line); padding: 6px 11px; border-radius: 999px; font-size: 12.5px; color: var(--ink); background: var(--panel); }
   nav a[aria-current="page"] { border-color: var(--pink); color: var(--pink); }
 
-  .stage { display: grid; grid-template-columns: minmax(240px, 360px) minmax(0, 1fr); gap: 20px; align-items: center;
+  .stage { display: grid; grid-template-columns: minmax(240px, 360px) minmax(0, 1fr); gap: 20px; align-items: start;
     background: linear-gradient(180deg, var(--panel-2), #150819); border: 1px solid var(--line); border-radius: 22px; padding: 18px; }
   .art { position: relative; display: grid; place-items: center; min-height: 250px; min-width: 0; }
   .art svg { width: 100%; max-width: 300px; height: auto; filter: drop-shadow(0 14px 40px rgba(176, 107, 255, .35)); }
@@ -78,11 +78,17 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 5px 10px; font-size: 12px; color: var(--ink); cursor: pointer; }
   .chip[aria-pressed="true"] { border-color: var(--radio); color: var(--radio); }
-  .ladder { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; margin-top: 10px; }
+  .ladder { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 10px; }
   .ladder div { border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font-size: 12.5px; color: var(--muted); }
   .ladder b { color: var(--ink); display: block; font-size: 13px; }
   .ladder .now { border-color: var(--radio); }
   .ladder .now b { color: var(--radio); }
+  .statpanels { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .statpanel { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #140720; min-width: 0; }
+  .statpanel h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--violet); }
+  .statpanel dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 12.5px; }
+  .statpanel dt { color: var(--muted); overflow-wrap: anywhere; }
+  .statpanel dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
   .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
   .legend span b { color: var(--ink); }
   .fusion { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
@@ -103,14 +109,14 @@
 <header>
   <div class="brandline"><span class="dot" aria-hidden="true"></span> Sprite Hollow · designed by the Vault</div>
   <h1>The <em>Hollowdex</em></h1>
-  <p class="lede">Ten million addressable Puffles: every one round, fluffy, soft-bodied and family-friendly, minted from its own number. Seventy-seven families, ten evolution stages, twelve rarity tiers, fifteen particle effects and the named ladders of the Radiated and Candy Skull lines.</p>
+  <p class="lede">Ten million addressable Sprite Puffles: every one perfectly round, extremely fluffy, squishy, family-friendly and furred. Seventy-eight families, fifteen evolution tiers, eighteen rarities, twenty classes, shiny variants, full stat blocks and the named Frogadier, Radiated and Candy Skull ladders.</p>
   <ul class="counts">
     <li><b>10,000,000</b> Puffles</li>
-    <li><b id="count-families">77</b> families</li>
-    <li><b id="count-stages">10</b> stages</li>
-    <li><b id="count-rarities">12</b> rarities</li>
-    <li><b id="count-particles">15</b> particles</li>
-    <li><b id="count-regions">15</b> regions</li>
+    <li><b id="count-families">78</b> families</li>
+    <li><b id="count-stages">15</b> tiers</li>
+    <li><b id="count-rarities">18</b> rarities</li>
+    <li><b id="count-classes">20</b> classes</li>
+    <li><b id="count-elements">32</b> elements</li>
   </ul>
   <nav>
     <a href="/">Play</a>
@@ -125,18 +131,28 @@
   <section class="stage" aria-label="One Hollowdex Puffle">
     <div class="art" id="art"></div>
     <div class="copy">
-      <div class="tag"><span id="tag-number">#0000001</span> <span class="rarity" id="tag-rarity">Common</span> <span id="tag-stage">Baby</span></div>
+      <div class="tag"><span id="tag-number">#0000001</span> <span class="rarity" id="tag-rarity">Common</span> <span id="tag-stage">Baby</span> <span id="tag-class">Sprite Puffle</span></div>
       <h2 id="name">Loading…</h2>
       <p class="familyline" id="familyline">—</p>
       <div class="gridstats">
         <div>Family <b id="f-family">—</b></div>
-        <div>Stage <b id="f-stage">—</b></div>
+        <div>Class <b id="f-class">—</b></div>
+        <div>Tier <b id="f-stage">—</b></div>
         <div>Rarity <b id="f-rarity">—</b></div>
-        <div>Variant <b id="f-variant">—</b></div>
-        <div>Particle <b id="f-particle">—</b></div>
-        <div>Personality <b id="f-personality">—</b></div>
+        <div>Element <b id="f-element">—</b></div>
+        <div>Colour <b id="f-color">—</b></div>
+        <div>Shiny <b id="f-shiny">—</b></div>
         <div>Fur <b id="f-fur">—</b></div>
-        <div>Region <b id="f-region">—</b></div>
+        <div>Particle <b id="f-particle">—</b></div>
+        <div>Trail <b id="f-trail">—</b></div>
+        <div>Power <b id="f-power">—</b></div>
+        <div>Skill <b id="f-skill">—</b></div>
+        <div>World <b id="f-world">—</b></div>
+        <div>Kingdom <b id="f-kingdom">—</b></div>
+        <div>Realm <b id="f-realm">—</b></div>
+        <div>Biome <b id="f-biome">—</b></div>
+        <div>Weather <b id="f-weather">—</b></div>
+        <div>Rank <b id="f-rank">—</b></div>
         <div>Seed <b id="f-seed">—</b></div>
       </div>
       <div class="controls">
@@ -152,9 +168,15 @@
     </div>
   </section>
 
+  <section class="block" aria-label="Stats">
+    <h3>Stats</h3>
+    <p class="hint">Rolled from the number, scaled by rarity and tier. The same number always rolls the same block.</p>
+    <div class="statpanels" id="statpanels"></div>
+  </section>
+
   <section class="block">
-    <h3>Stage ladder</h3>
-    <p class="hint" id="ladder-hint">How this family grows from Baby to Hollowborn.</p>
+    <h3>Evolution ladder</h3>
+    <p class="hint" id="ladder-hint">How this family grows from Baby to Infinity Hollowborn.</p>
     <div class="ladder" id="ladder"></div>
   </section>
 
@@ -176,8 +198,8 @@
   </section>
 
   <section class="block">
-    <h3>The systems</h3>
-    <p class="hint">Every Puffle rolls these; the number fixes the roll.</p>
+    <h3>The catalogues</h3>
+    <p class="hint">Every Puffle rolls one entry from each table. The number fixes the roll.</p>
     <div class="legend" id="legend"></div>
   </section>
 </main>
@@ -188,83 +210,121 @@
 
   const TOTAL = 10000000;
 
-  const STAGES = ['Baby', 'Juvenile', 'Teen', 'Adult', 'Elder', 'Ancient', 'Ascended', 'Mythic', 'Celestial', 'Hollowborn'];
+  const STAGES = ['Baby', 'Youngling', 'Juvenile', 'Teen', 'Adult', 'Elite', 'Champion',
+    'Guardian', 'Hero', 'Ancient', 'Mythic', 'Celestial', 'Divine', 'Hollowborn', 'Infinity Hollowborn'];
 
   const RARITIES = [
-    { name: 'Common', weight: 3800, color: '#9aa0a6' },
-    { name: 'Uncommon', weight: 2400, color: '#7ee787' },
+    { name: 'Common', weight: 3000, color: '#9aa0a6' },
+    { name: 'Uncommon', weight: 2200, color: '#7ee787' },
     { name: 'Rare', weight: 1600, color: '#5fb0ff' },
-    { name: 'Epic', weight: 1000, color: '#b06bff' },
-    { name: 'Legendary', weight: 620, color: '#ffb347' },
-    { name: 'Mythic', weight: 320, color: '#ff5fa2' },
-    { name: 'Ancient', weight: 150, color: '#c9a227' },
-    { name: 'Celestial', weight: 70, color: '#7ff0ff' },
-    { name: 'Divine', weight: 26, color: '#fff3b0' },
-    { name: 'Hollowborn', weight: 9, color: '#b6ff3d' },
-    { name: 'Ultra Hollowborn', weight: 3, color: '#ff2b3d' },
+    { name: 'Super Rare', weight: 1200, color: '#4fd6c8' },
+    { name: 'Epic', weight: 900, color: '#b06bff' },
+    { name: 'Ultra Epic', weight: 620, color: '#d58cff' },
+    { name: 'Legendary', weight: 420, color: '#ffb347' },
+    { name: 'Mythic', weight: 280, color: '#ff5fa2' },
+    { name: 'Ancient', weight: 180, color: '#c9a227' },
+    { name: 'Primal', weight: 110, color: '#c98b4b' },
+    { name: 'Titan', weight: 64, color: '#ff7b54' },
+    { name: 'Celestial', weight: 36, color: '#7ff0ff' },
+    { name: 'Divine', weight: 18, color: '#fff3b0' },
+    { name: 'Godly', weight: 9, color: '#ffe066' },
+    { name: 'Eternal', weight: 4, color: '#9df5c0' },
+    { name: 'Hollowborn', weight: 2, color: '#b6ff3d' },
+    { name: 'Ultra Hollowborn', weight: 1, color: '#ff2b3d' },
     { name: 'Infinity Hollowborn', weight: 1, color: '#ffffff' }
   ];
 
-  /* 76 families. hue drives the body gradient; particle is the family default. */
-  const FAMILIES = [
-    ['Radiated', 110, 'nuclear'], ['Candy Skull', 320, 'candy'],
-    ['Ghost', 260, 'wisps'], ['Shadow', 275, 'smoke'],
-    ['Void', 285, 'runes'], ['Crystal', 190, 'shards'],
-    ['Rainbow', 45, 'rainbow'], ['Cloud', 205, 'snow'],
-    ['Marshmallow', 330, 'hearts'], ['Galaxy', 255, 'swirls'],
-    ['Nebula', 290, 'stars'], ['Dream', 215, 'wisps'],
-    ['Nightmare', 300, 'smoke'], ['Pumpkin', 25, 'flames'],
-    ['Skeleton', 40, 'runes'], ['Zombie', 95, 'smoke'],
-    ['Vampire', 345, 'smoke'], ['Werewolf', 30, 'petals'],
-    ['Dragon', 10, 'flames'], ['Phoenix', 18, 'flames'],
-    ['Fairy', 325, 'petals'], ['Mermaid', 175, 'shards'],
-    ['Pirate', 35, 'runes'], ['Knight', 220, 'shards'],
-    ['Wizard', 265, 'runes'], ['Samurai', 350, 'petals'],
-    ['Ninja', 240, 'smoke'], ['Robot', 200, 'runes'],
-    ['Steampunk', 32, 'flames'], ['Cyber', 165, 'runes'],
-    ['Alien', 130, 'swirls'], ['Mushroom', 8, 'petals'],
-    ['Flower', 340, 'petals'], ['Jungle', 120, 'petals'],
-    ['Ocean', 195, 'shards'], ['Mountain', 210, 'snow'],
-    ['Thunder', 55, 'sparks'], ['Storm', 230, 'snow'],
-    ['Tornado', 185, 'swirls'], ['Water', 200, 'shards'],
-    ['Fire', 15, 'flames'], ['Ice', 188, 'snow'],
-    ['Earth', 90, 'petals'], ['Metal', 215, 'shards'],
-    ['Gold', 48, 'fireflies'], ['Diamond', 180, 'shards'],
-    ['Ruby', 352, 'sparks'], ['Emerald', 145, 'petals'],
-    ['Sapphire', 225, 'shards'], ['Amethyst', 285, 'runes'],
-    ['Opal', 300, 'rainbow'], ['Prism', 50, 'rainbow'],
-    ['Candy', 330, 'candy'], ['Chocolate', 22, 'candy'],
-    ['Cupcake', 340, 'candy'], ['Cookie', 35, 'candy'],
-    ['Ice Cream', 315, 'snow'], ['Cotton Candy', 320, 'candy'],
-    ['Lollipop', 335, 'rainbow'], ['Donut', 350, 'candy'],
-    ['Jellybean', 300, 'candy'], ['Honey', 42, 'fireflies'],
-    ['Bee', 52, 'fireflies'], ['Butterfly', 310, 'petals'],
-    ['Fox', 20, 'petals'], ['Wolf', 250, 'snow'],
-    ['Cat', 40, 'hearts'], ['Dog', 30, 'hearts'],
-    ['Bear', 28, 'petals'], ['Rabbit', 345, 'hearts'],
-    ['Deer', 35, 'petals'], ['Owl', 265, 'stars'],
-    ['Penguin', 200, 'snow'], ['Dinosaur', 100, 'petals'],
-    ['Ancient Beast', 75, 'runes'], ['Cosmic Titan', 270, 'stars'],
-    ['Spirit Guardian', 175, 'wisps']
-  ].map(([name, hue, particle]) => ({ name, hue, particle, key: name.toLowerCase().replace(/\s+/g, '-') }));
+  const CLASSES = ['Sprite Puffles', 'Frogadier Sprite Puffles', 'Dragon Sprite Puffles',
+    'Ghost Sprite Puffles', 'Candy Sprite Puffles', 'Radiated Sprite Puffles',
+    'Crystal Sprite Puffles', 'Shadow Sprite Puffles', 'Spirit Sprite Puffles',
+    'Dream Sprite Puffles', 'Nightmare Sprite Puffles', 'Celestial Sprite Puffles',
+    'Void Sprite Puffles', 'Galaxy Sprite Puffles', 'Royal Sprite Puffles',
+    'Ancient Sprite Puffles', 'Titan Sprite Puffles', 'Elemental Sprite Puffles',
+    'Guardian Sprite Puffles', 'Legendary Sprite Puffles'];
+
+  const SHINIES = ['Classic Shiny', 'Rainbow Reactor Shiny', 'Uranium Shiny', 'Spirit Shiny',
+    'Candy Explosion Shiny', 'Crystal Reactor Shiny', 'Diamond Reactor Shiny', 'Shadow Reactor Shiny',
+    'Galaxy Reactor Shiny', 'Void Reactor Shiny', 'Celestial Reactor Shiny', 'Calavera Reactor Shiny',
+    'Royal Golden Shiny', 'Aurora Reactor Shiny', 'Eternal Reactor Shiny', 'Hollowborn Shiny',
+    'Infinity Hollowborn Shiny'];
+
+  const COLORS = ['Candy Pink', 'Bubblegum Pink', 'Rose Pink', 'Coral', 'Cherry Red', 'Ruby Red',
+    'Crimson', 'Orange', 'Tangerine', 'Gold', 'Sunshine Yellow', 'Lime Green', 'Toxic Green',
+    'Emerald Green', 'Mint Green', 'Aqua', 'Turquoise', 'Ocean Blue', 'Sky Blue', 'Sapphire Blue',
+    'Royal Blue', 'Amethyst Purple', 'Lavender', 'Violet', 'Magenta', 'White', 'Pearl White',
+    'Silver', 'Gray', 'Charcoal', 'Black', 'Shadow Black', 'Void Black', 'Rainbow', 'Prismatic',
+    'Galaxy', 'Nebula', 'Aurora'];
+
+  const ELEMENTS = ['Fire', 'Water', 'Earth', 'Wind', 'Ice', 'Electric', 'Nature', 'Poison',
+    'Radiation', 'Crystal', 'Metal', 'Light', 'Darkness', 'Shadow', 'Spirit', 'Dream',
+    'Nightmare', 'Void', 'Galaxy', 'Cosmic', 'Rainbow', 'Candy', 'Love', 'Sound', 'Time',
+    'Space', 'Gravity', 'Storm', 'Volcano', 'Ocean', 'Ancient', 'Celestial'];
+
+  const WORLDS = ['Sprite Hollow', 'Candy Kingdom', 'Radiation Wastes', 'Ghostwood',
+    'Crystal Empire', 'Rainbow Meadows', 'Dream Realm', 'Nightmare Realm', 'Aurora Sanctuary',
+    'Ancient Hollow', 'Spirit Marsh', 'Royal Kingdom', 'Galaxy Expanse', 'Shadow Lands',
+    'Frozen Kingdom', 'Volcanic Frontier', 'Ocean Realm', 'Titan Highlands', 'Prismatic Fields',
+    'Eternal Gardens', 'Celestial Kingdom', 'Void Dominion', 'Infinity Realm'];
+
+  const KINGDOMS = ['Candy Crown Kingdom', 'Reactor Kingdom', 'Frog King Kingdom', 'Crystal Kingdom',
+    'Spirit Kingdom', 'Royal Puffle Kingdom', 'Rainbow Kingdom', 'Celestial Kingdom',
+    'Dream Kingdom', 'Hollowborn Kingdom', 'Titan Kingdom', 'Void Kingdom', 'Infinity Kingdom'];
+
+  const REALMS = ['Realm of Dreams', 'Realm of Souls', 'Realm of Shadows', 'Realm of Stars',
+    'Realm of Candy', 'Realm of Radiation', 'Realm of Crystal Hearts', 'Realm of Ancient Spirits',
+    'Realm of Hollow Energy', 'Realm of Infinity'];
+
+  const BIOMES = ['Candy Marshes', 'Bubblegum Forest', 'Chocolate Mountains', 'Marshmallow Plains',
+    'Radiation Swamp', 'Crystal Caverns', 'Aurora Tundra', 'Dreaming Woods', 'Ghost Cemetery',
+    'Spirit Grove', 'Rainbow Jungle', 'Coral Oceans', 'Volcanic Islands', 'Ancient Ruins',
+    'Nebula Desert', 'Meteor Valley', 'Shadow Marshlands', 'Celestial Gardens', 'Void Rift',
+    'Infinity Springs'];
+
+  const WEATHER = ['Sunny', 'Cloudy', 'Rainy', 'Stormy', 'Thunderstorm', 'Snowstorm',
+    'Aurora Storm', 'Candy Rain', 'Chocolate Rain', 'Crystal Rain', 'Meteor Shower', 'Spirit Fog',
+    'Nuclear Storm', 'Rainbow Fog', 'Void Eclipse', 'Solar Eclipse', 'Moon Blossom Night',
+    'Celestial Shower', 'Infinity Storm'];
+
+  const POWERS = ['Healing', 'Teleportation', 'Time Manipulation', 'Flight', 'Levitation',
+    'Spirit Summoning', 'Crystal Generation', 'Candy Creation', 'Energy Blasts', 'Meteor Calling',
+    'Earth Shaping', 'Dream Walking', 'Void Warping', 'Radiation Control', 'Weather Control',
+    'Aurora Manipulation', 'Soul Blessing', 'Galaxy Beam', 'Rainbow Burst', 'Infinity Pulse'];
+
+  const SKILLS = ['Candy Blast', 'Nuclear Lollipop Burst', 'Bubblegum Barrage', 'Rainbow Leap',
+    'Crystal Slam', 'Spirit Howl', 'Void Splash', 'Galaxy Beam', 'Meteor Crush', 'Reactor Pulse',
+    'Toxic Taffy Slam', "Frog King's Jump", 'Aurora Wave', 'Hollow Strike', 'Infinity Nova'];
 
   const PARTICLES = {
-    nuclear: { label: 'Nuclear Sparks', glyph: '✦', color: '#b6ff3d' },
-    candy: { label: 'Candy Dust', glyph: '❥', color: '#ff9ec7' },
-    wisps: { label: 'Spirit Wisps', glyph: '❋', color: '#a6f0ff' },
-    smoke: { label: 'Shadow Smoke', glyph: '≋', color: '#9b7bb0' },
-    runes: { label: 'Floating Runes', glyph: 'ᛟ', color: '#c8a2ff' },
-    shards: { label: 'Crystal Shards', glyph: '◆', color: '#8fe9ff' },
-    rainbow: { label: 'Rainbow Trails', glyph: '❥', color: '#ffd166' },
-    snow: { label: 'Snowflakes', glyph: '❄', color: '#dff6ff' },
-    hearts: { label: 'Magic Hearts', glyph: '♡', color: '#ff8fc0' },
-    swirls: { label: 'Galaxy Swirls', glyph: '✺', color: '#b18cff' },
-    stars: { label: 'Falling Stars', glyph: '✧', color: '#fff3b0' },
-    flames: { label: 'Ghost Flames', glyph: '✶', color: '#ffb347' },
+    stars: { label: 'Stars', glyph: '✧', color: '#fff3b0' },
+    hearts: { label: 'Hearts', glyph: '♡', color: '#ff8fc0' },
+    candy: { label: 'Candy', glyph: '❥', color: '#ff9ec7' },
+    gummy: { label: 'Gummy Bears', glyph: '✦', color: '#ff7bd5' },
+    marshmallow: { label: 'Marshmallows', glyph: '○', color: '#fff1f8' },
+    crystal: { label: 'Crystal Dust', glyph: '◆', color: '#8fe9ff' },
     petals: { label: 'Flower Petals', glyph: '❀', color: '#ffb3d1' },
-    sparks: { label: 'Aurora Waves', glyph: '⚡', color: '#7ff0ff' },
-    fireflies: { label: 'Golden Fireflies', glyph: '•', color: '#ffd166' }
+    spiritflames: { label: 'Spirit Flames', glyph: '✶', color: '#a6f0ff' },
+    fireflies: { label: 'Fireflies', glyph: '•', color: '#ffd166' },
+    snow: { label: 'Snowflakes', glyph: '❄', color: '#dff6ff' },
+    rainbows: { label: 'Rainbows', glyph: '❥', color: '#ffd166' },
+    auroras: { label: 'Auroras', glyph: '⚡', color: '#7ff0ff' },
+    nebulas: { label: 'Nebulas', glyph: '✺', color: '#b18cff' },
+    lightning: { label: 'Lightning', glyph: 'ϟ', color: '#ffe066' },
+    meteors: { label: 'Meteor Sparks', glyph: '✷', color: '#ff9f5a' },
+    wisps: { label: 'Ghost Wisps', glyph: '❋', color: '#c9f7ff' },
+    confetti: { label: 'Candy Confetti', glyph: '❖', color: '#ffd166' },
+    frogs: { label: 'Frog Spirits', glyph: '☘', color: '#9dff8a' },
+    nuclear: { label: 'Nuclear Sparks', glyph: '☢', color: '#b6ff3d' },
+    infinity: { label: 'Infinity Fragments', glyph: '∞', color: '#ffffff' }
   };
+
+  const TRAILS = ['Candy Trail', 'Rainbow Trail', 'Crystal Trail', 'Galaxy Trail', 'Spirit Trail',
+    'Ghost Trail', 'Aurora Trail', 'Void Trail', 'Shadow Trail', 'Golden Trail', 'Reactor Trail',
+    'Infinity Trail', 'Prismatic Trail', 'Celestial Trail', 'Royal Trail'];
+
+  const RANKS = ['Champion', 'Legend', 'Mythic', 'Celestial', 'Divine', 'Ancient Titan',
+    'World Guardian', 'Realm Guardian', 'Kingdom Protector', 'Void Lord', 'Star Monarch',
+    'Candy Emperor', 'Reactor Emperor', 'Frog King Supreme', 'Infinity Hollowborn',
+    'Sprite Hollow Deity'];
 
   const PERSONALITIES = ['Playful', 'Brave', 'Timid', 'Curious', 'Wise', 'Hyper', 'Mischievous',
     'Royal', 'Gentle', 'Protective', 'Ancient', 'Chaotic', 'Loyal', 'Legendary'];
@@ -272,7 +332,47 @@
     'Rainbow Meadows', 'Shadow Marsh', 'Moonlight Valley', 'Nebula Peaks', 'Frozen Tundra',
     'Sunfire Volcano', 'Ancient Hollow', 'Celestial Gardens', 'Dream Realm', 'Void Dimension',
     'Infinity Sanctuary'];
-  const VARIANTS = ['Natural', 'Shiny', 'Corrupted', 'Blessed', 'Crystal', 'Seasonal', 'Event'];
+
+  const FUR_COATS = [
+    { key: 'scallop', label: 'Scallop fluff', rings: [{ r: 38, count: 26, size: 7 }] },
+    { key: 'cloud', label: 'Cloud curl', rings: [{ r: 40, count: 18, size: 8.8 }, { r: 34, count: 16, size: 7.4 }] },
+    { key: 'pompom', label: 'Pompom', rings: [{ r: 41, count: 34, size: 4.9 }, { r: 35, count: 28, size: 4.5 }] },
+    { key: 'wool', label: 'Sheep wool', rings: [{ r: 38, count: 30, size: 6.3 }, { r: 44, count: 14, size: 5.1 }] },
+    { key: 'shaggy', label: 'Shaggy', rings: [{ r: 38, count: 16, size: 9.2 }, { r: 43, count: 10, size: 6.2 }] },
+    { key: 'downy', label: 'Downy fuzz', rings: [{ r: 40, count: 44, size: 4.1 }] },
+    { key: 'bauble', label: 'Bauble curls', rings: [{ r: 39, count: 14, size: 9 }, { r: 45, count: 8, size: 5.8 }] },
+    { key: 'moss', label: 'Moss fluff', rings: [{ r: 39, count: 22, size: 7.6 }, { r: 44, count: 12, size: 5.5 }] }
+  ];
+
+  /* 78 families: the 77 of the original spec plus the Frogadier line. */
+  const FAMILIES = [
+    ['Radiated', 110, 'nuclear'], ['Candy Skull', 320, 'candy'], ['Frogadier', 140, 'frogs'],
+    ['Ghost', 260, 'wisps'], ['Shadow', 275, 'spiritflames'], ['Void', 285, 'infinity'],
+    ['Crystal', 190, 'crystal'], ['Rainbow', 45, 'rainbows'], ['Cloud', 205, 'snow'],
+    ['Marshmallow', 330, 'marshmallow'], ['Galaxy', 255, 'nebulas'], ['Nebula', 290, 'stars'],
+    ['Dream', 215, 'wisps'], ['Nightmare', 300, 'spiritflames'], ['Pumpkin', 25, 'spiritflames'],
+    ['Skeleton', 40, 'crystal'], ['Zombie', 95, 'confetti'], ['Vampire', 345, 'spiritflames'],
+    ['Werewolf', 30, 'petals'], ['Dragon', 10, 'meteors'], ['Phoenix', 18, 'spiritflames'],
+    ['Fairy', 325, 'petals'], ['Mermaid', 175, 'crystal'], ['Pirate', 35, 'stars'],
+    ['Knight', 220, 'crystal'], ['Wizard', 265, 'stars'], ['Samurai', 350, 'petals'],
+    ['Ninja', 240, 'wisps'], ['Robot', 200, 'lightning'], ['Steampunk', 32, 'meteors'],
+    ['Cyber', 165, 'lightning'], ['Alien', 130, 'nebulas'], ['Mushroom', 8, 'petals'],
+    ['Flower', 340, 'petals'], ['Jungle', 120, 'petals'], ['Ocean', 195, 'crystal'],
+    ['Mountain', 210, 'snow'], ['Thunder', 55, 'lightning'], ['Storm', 230, 'auroras'],
+    ['Tornado', 185, 'auroras'], ['Water', 200, 'crystal'], ['Fire', 15, 'spiritflames'],
+    ['Ice', 188, 'snow'], ['Earth', 90, 'petals'], ['Metal', 215, 'crystal'],
+    ['Gold', 48, 'fireflies'], ['Diamond', 180, 'crystal'], ['Ruby', 352, 'meteors'],
+    ['Emerald', 145, 'petals'], ['Sapphire', 225, 'crystal'], ['Amethyst', 285, 'stars'],
+    ['Opal', 300, 'rainbows'], ['Prism', 50, 'auroras'], ['Candy', 330, 'candy'],
+    ['Chocolate', 22, 'candy'], ['Cupcake', 340, 'confetti'], ['Cookie', 35, 'candy'],
+    ['Ice Cream', 315, 'snow'], ['Cotton Candy', 320, 'candy'], ['Lollipop', 335, 'rainbows'],
+    ['Donut', 350, 'confetti'], ['Jellybean', 300, 'candy'], ['Honey', 42, 'fireflies'],
+    ['Bee', 52, 'fireflies'], ['Butterfly', 310, 'petals'], ['Fox', 20, 'petals'],
+    ['Wolf', 250, 'snow'], ['Cat', 40, 'hearts'], ['Dog', 30, 'hearts'],
+    ['Bear', 28, 'petals'], ['Rabbit', 345, 'hearts'], ['Deer', 35, 'petals'],
+    ['Owl', 265, 'stars'], ['Penguin', 200, 'snow'], ['Dinosaur', 100, 'petals'],
+    ['Ancient Beast', 75, 'stars'], ['Cosmic Titan', 270, 'nebulas'], ['Spirit Guardian', 175, 'wisps']
+  ].map(([name, hue, particle]) => ({ name, hue, particle, key: name.toLowerCase().replace(/\s+/g, '-'), frog: name === 'Frogadier' }));
 
   const RADIATED_LADDER = ['Glow Pufflet', 'Toxic Pufflet', 'Gamma Pufflet', 'Nuclear Pufflet',
     'Atomic Pufflet', 'Rad Sprout', 'Radiant Core', 'Reactor Beast', 'Meltdown Emperor',
@@ -280,6 +380,10 @@
   const CANDY_LADDER = ['Sugar Pufflet', 'Marigold Pufflet', 'Cherry Calavera', 'Licorice Spirit',
     'Sweetbone Elder', 'Fiesta Guardian', 'Royal Calavera', 'Candy Emperor', 'Dulce De Muerte',
     'Celestial Skull Monarch', 'Hollowborn Candy Reaper'];
+  const FROG_LADDER = ['Candy Tadpuff', 'Froglet Puffle', 'Frogadier Sprite Puffle',
+    'Candy Reactor Hopper', 'Toxic Reactor Guardian', 'Royal Candy Frog King',
+    'Celestial Reactor Monarch', 'Hollowborn Nuclear Frog Emperor',
+    'Infinity Hollowborn Candy Reactor God'];
 
   const A = ['Glim', 'Puff', 'Squish', 'Marsh', 'Fizz', 'Nim', 'Bram', 'Wob', 'Tuf', 'Pip', 'Lum', 'Snug', 'Floof', 'Pom', 'Bib'];
   const B = ['ble', 'wick', 'mallow', 'drop', 'beam', 'fern', 'spark', 'nook', 'berry', 'doodle', 'fluff', 'whisk', 'bloom', 'shade', 'puff'];
@@ -304,27 +408,91 @@
     return RARITIES[0];
   }
 
+  /* Stats are rolled once per number and scaled by the rarity and tier ladders,
+     so a Divine Hollowborn reads stronger than a Common Baby of the same family. */
+  const CORE_STATS = ['Health', 'Attack', 'Magic', 'Defense', 'Resistance', 'Speed', 'Energy',
+    'Critical Chance', 'Critical Damage', 'Luck', 'Evasion', 'Accuracy', 'Healing Power', 'Shield Power'];
+  const SPECIAL_STATS = ['Fluffiness', 'Charm', 'Collector Score', 'Friendliness', 'Prestige',
+    'Soul Power', 'Mutation Level', 'Aura Power', 'Legend Potential', 'Companion Loyalty',
+    'Breeding Quality', 'Trading Value'];
+  const MUTATION_STATS = ['Radiation', 'Corruption', 'Divinity', 'Cosmic Energy', 'Dream Energy',
+    'Void Energy', 'Spirit Energy', 'Candy Energy', 'Crystal Energy', 'Hollow Energy'];
+
+  function rollStats(rng, rarityIndex, tierIndex) {
+    const power = 1 + rarityIndex * 0.42 + tierIndex * 0.3;
+    const core = {};
+    CORE_STATS.forEach((name, index) => {
+      const base = 8 + Math.floor(rng() * 24);
+      if (name === 'Critical Chance' || name === 'Evasion' || name === 'Accuracy') {
+        core[name] = Math.min(75, Math.round(2 + rng() * 10 + rarityIndex * 1.4)) + '%';
+      } else if (name === 'Critical Damage') {
+        core[name] = Math.round(120 + rng() * 40 + rarityIndex * 9) + '%';
+      } else if (name === 'Energy') {
+        core[name] = Math.round(40 + rng() * 30 + power * 18);
+      } else {
+        core[name] = Math.round(base + power * (index % 3 === 0 ? 24 : 16) + rng() * 18);
+      }
+    });
+    const special = {
+      Fluffiness: Math.min(100, Math.round(62 + rng() * 30 + rarityIndex * 0.5)),
+      Charm: Math.round(20 + rng() * 40 + rarityIndex * 3),
+      'Collector Score': Math.round((rarityIndex + 1) * 120 + tierIndex * 45 + rng() * 90),
+      Friendliness: Math.min(100, Math.round(55 + rng() * 40)),
+      Prestige: Math.round(10 + rarityIndex * 18 + tierIndex * 7 + rng() * 12),
+      'Soul Power': Math.round(15 + power * 22 + rng() * 20),
+      'Mutation Level': Math.round(1 + rarityIndex * 1.7 + rng() * 6),
+      'Aura Power': Math.round(12 + power * 19 + rng() * 16),
+      'Legend Potential': Math.min(100, Math.round(20 + rarityIndex * 3.4 + tierIndex * 1.6 + rng() * 8)),
+      'Companion Loyalty': Math.min(100, Math.round(45 + rng() * 35 + tierIndex * 1.2)),
+      'Breeding Quality': Math.round(30 + rarityIndex * 3 + rng() * 20),
+      'Trading Value': Math.round((rarityIndex + 1) * 240 + tierIndex * 90 + rng() * 200)
+    };
+    const mutation = {};
+    MUTATION_STATS.forEach((name) => {
+      mutation[name] = Math.round(4 + rng() * 60 + power * 9);
+    });
+    return { core, special, mutation };
+  }
+
+  const RARITY_RANK = new Map(RARITIES.map((r, i) => [r.name, i]));
+
   function recordFor(number) {
     const id = Math.min(TOTAL, Math.max(1, Math.floor(number) || 1));
-    const rng = mulberry32(hash('hollowdex|' + id));
+    const rng = mulberry32(hash('hollowdex-ultimate|' + id));
     const family = FAMILIES[(id - 1) % FAMILIES.length];
-    const stageIndex = Math.floor(rng() * STAGES.length);
+    const stageIndex = Math.floor(Math.pow(rng(), 1.35) * STAGES.length);
     const rarity = rollRarity(rng);
-    const variant = pick(rng, VARIANTS);
-    const particleKey = rng() < 0.72 ? family.particle : pick(rng, Object.keys(PARTICLES));
+    const rarityIndex = RARITY_RANK.get(rarity.name) ?? 0;
+    const clase = CLASSES[(id * 7 + Math.floor(rng() * 5)) % CLASSES.length];
+    const element = pick(rng, ELEMENTS);
+    const color = pick(rng, COLORS);
+    const shiny = rng() < 0.11 ? pick(rng, SHINIES) : null;
+    const particleKey = rng() < 0.7 ? family.particle : pick(rng, Object.keys(PARTICLES));
     const personality = pick(rng, PERSONALITIES);
     const region = pick(rng, REGIONS);
+    const world = pick(rng, WORLDS);
+    const kingdom = pick(rng, KINGDOMS);
+    const realm = pick(rng, REALMS);
+    const biome = pick(rng, BIOMES);
+    const weather = pick(rng, WEATHER);
+    const power = pick(rng, POWERS);
+    const skill = pick(rng, SKILLS);
+    const trail = pick(rng, TRAILS);
+    const rank = RANKS[Math.min(RANKS.length - 1, Math.floor((rarityIndex / (RARITIES.length - 1)) * (RANKS.length - 1)))];
     const hue = (family.hue + Math.floor(rng() * 50) - 25 + 360) % 360;
-    const fur = FUR_COATS[(id * 7 + Math.floor(rng() * FUR_COATS.length)) % FUR_COATS.length];
+    const fur = FUR_COATS[Math.floor(rng() * FUR_COATS.length)];
+    const stats = rollStats(rng, rarityIndex, stageIndex);
     const ladder = family.name === 'Radiated' ? RADIATED_LADDER
-      : family.name === 'Candy Skull' ? CANDY_LADDER : null;
+      : family.name === 'Candy Skull' ? CANDY_LADDER
+        : family.name === 'Frogadier' ? FROG_LADDER : null;
     const name = ladder
       ? ladder[Math.min(ladder.length - 1, Math.round((stageIndex / (STAGES.length - 1)) * (ladder.length - 1)))]
       : pick(rng, A) + pick(rng, B);
     return {
-      id, family, stage: STAGES[stageIndex], stageIndex, rarity, variant,
-      particle: { key: particleKey, ...PARTICLES[particleKey] },
-      personality, region, hue, name, fur
+      id, family, stage: STAGES[stageIndex], stageIndex, rarity, rarityIndex, clase,
+      element, color, shiny, fur, particle: { key: particleKey, ...PARTICLES[particleKey] },
+      personality, region, world, kingdom, realm, biome, weather, power, skill, trail, rank,
+      hue, stats, name
     };
   }
 
@@ -333,18 +501,10 @@
   /* ---------- art ---------- */
   const BODY = 'M60 20c22 0 40 18 40 41s-18 41-40 41-40-18-40-41 18-41 40-41Z';
 
-  /* Every Puffle here is round and furred, and the coat is part of the
-     silhouette: the rings below are drawn behind the body. */
-  const FUR_COATS = [
-    { key: 'scallop', label: 'Scallop fluff', rings: [{ r: 38, count: 26, size: 7 }] },
-    { key: 'cloud', label: 'Cloud curl', rings: [{ r: 40, count: 18, size: 8.8 }, { r: 34, count: 16, size: 7.4 }] },
-    { key: 'pompom', label: 'Pompom', rings: [{ r: 41, count: 34, size: 4.9 }, { r: 35, count: 28, size: 4.5 }] },
-    { key: 'wool', label: 'Sheep wool', rings: [{ r: 38, count: 30, size: 6.3 }, { r: 44, count: 14, size: 5.1 }] },
-    { key: 'shaggy', label: 'Shaggy', rings: [{ r: 38, count: 16, size: 9.2 }, { r: 43, count: 10, size: 6.2 }] },
-    { key: 'downy', label: 'Downy fuzz', rings: [{ r: 40, count: 44, size: 4.1 }] },
-    { key: 'bauble', label: 'Bauble curls', rings: [{ r: 39, count: 14, size: 9 }, { r: 45, count: 8, size: 5.8 }] },
-    { key: 'moss', label: 'Moss fluff', rings: [{ r: 39, count: 22, size: 7.6 }, { r: 44, count: 12, size: 5.5 }] }
-  ];
+  function furCoatMarkup(r, fill, stroke) {
+    const fur = r.fur || FUR_COATS[0];
+    return fur.rings.map((ring) => fluffRing(60, 61, ring.r, ring.count, ring.size, fill, stroke)).join('');
+  }
 
   function fluffRing(cx, cy, radius, count, size, fill, stroke) {
     let out = '';
@@ -357,11 +517,6 @@
     return out;
   }
 
-  function furCoatMarkup(r, fill, stroke) {
-    const fur = r.fur || FUR_COATS[0];
-    return fur.rings.map((ring) => fluffRing(60, 61, ring.r, ring.count, ring.size, fill, stroke)).join('');
-  }
-
   function art(r, size) {
     const hue = r.hue;
     const body = 'hsl(' + hue + ', 72%, 62%)';
@@ -370,7 +525,7 @@
     const iris = 'hsl(' + ((hue + 200) % 360) + ', 78%, 60%)';
     const irisDeep = 'hsl(' + ((hue + 208) % 360) + ', 78%, 42%)';
     const ink = '#241a33';
-    const rare = ['Hollowborn', 'Ultra Hollowborn', 'Infinity Hollowborn'].includes(r.rarity.name);
+    const rare = r.rarityIndex >= 15;
     const id = r.id;
     const eye = (cx) => '<ellipse cx="' + cx + '" cy="62" rx="9.4" ry="11" fill="' + ink + '"/>' +
       '<ellipse cx="' + cx + '" cy="64.4" rx="5.6" ry="6" fill="' + iris + '"/>' +
@@ -386,6 +541,15 @@
       ? '<ellipse cx="60" cy="86" rx="4.6" ry="5.4" fill="#2a1730"/><ellipse cx="60" cy="88.4" rx="2.6" ry="2.2" fill="' + iris + '" opacity=".8"/>'
       : '<path d="M50 84h20q-2 8-10 8t-10-8z" fill="#2a1730"/>' +
         '<path d="M53 85.5v6M58 85.5v6.5M63 85.5v6.5M68 85.5v6" stroke="' + iris + '" stroke-width="1.4" stroke-linecap="round"/>';
+    const frogBumps = r.family.frog
+      ? '<circle cx="40" cy="26" r="8" fill="' + light + '" stroke="' + deep + '" stroke-width="1.6"/>' +
+        '<circle cx="80" cy="26" r="8" fill="' + light + '" stroke="' + deep + '" stroke-width="1.6"/>' +
+        '<circle cx="40" cy="26" r="3.4" fill="' + ink + '"/><circle cx="80" cy="26" r="3.4" fill="' + ink + '"/>'
+      : '';
+    const shinyGlint = r.shiny
+      ? '<path d="M96 22l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4Z" fill="#fff" opacity=".9"/>' +
+        '<path d="M20 40l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6Z" fill="#fff" opacity=".7"/>'
+      : '';
     const particle = '<g class="particles" fill="' + r.particle.color + '">' +
       '<text x="18" y="34" font-size="11">' + r.particle.glyph + '</text>' +
       '<text x="96" y="30" font-size="9">' + r.particle.glyph + '</text>' +
@@ -396,9 +560,9 @@
       ? '<circle cx="60" cy="61" r="52" fill="none" stroke="' + r.rarity.color + '" stroke-width="1.6" opacity=".7"/>' +
         '<circle cx="60" cy="61" r="57" fill="none" stroke="' + r.rarity.color + '" stroke-width="1" opacity=".35"/>'
       : '';
-    const scale = 0.86 + r.stageIndex * 0.018;
+    const scale = 0.86 + r.stageIndex * 0.012;
     return '<svg viewBox="0 0 120 120" width="' + size + '" height="' + size + '" role="img" aria-label="' +
-      escape(r.name) + ', a round fluffy ' + escape(r.family.name) + ' Puffle">' +
+      escape(r.name) + ', a round fluffy ' + escape(r.family.name) + ' Puffle with a ' + escape(r.fur.label) + ' coat">' +
       '<defs><radialGradient id="g' + id + '" cx="42%" cy="34%" r="72%">' +
       '<stop offset="0" stop-color="' + light + '"/><stop offset=".62" stop-color="' + body + '"/>' +
       '<stop offset="1" stop-color="' + deep + '"/></radialGradient></defs>' +
@@ -407,16 +571,22 @@
       '<g>' + fluffRing(34, 32, 11, 6, 6.2, body, deep) + fluffRing(86, 32, 11, 6, 6.2, body, deep) + '</g>' +
       '<g>' + furCoatMarkup(r, body, deep) + '</g>' +
       '<path d="' + BODY + '" fill="url(#g' + id + ')" stroke="' + deep + '" stroke-width="2.4"/>' +
-      eye(45) + eye(75) + brows + mouth +
+      frogBumps + eye(45) + eye(75) + brows + mouth +
       '<circle cx="60" cy="74" r="2.2" fill="#2a1730"/>' +
       '<circle cx="30" cy="71" r="3" fill="' + iris + '" opacity=".55"/><circle cx="90" cy="71" r="3" fill="' + iris + '" opacity=".55"/>' +
-      '</g>' + particle + '</svg>';
+      '</g>' + shinyGlint + particle + '</svg>';
   }
 
   /* ---------- state ---------- */
-  const state = { number: 1, familyFilter: null };
+  const state = { number: 1 };
   const el = (id) => document.getElementById(id);
   const numbers = el('number');
+
+  function statPanel(title, stats) {
+    return '<div class="statpanel"><h4>' + escape(title) + '</h4><dl>' +
+      Object.keys(stats).map((key) => '<dt>' + escape(key) + '</dt><dd>' + escape(stats[key]) + '</dd>').join('') +
+      '</dl></div>';
+  }
 
   function paint(record) {
     state.number = record.id;
@@ -426,42 +596,59 @@
     el('tag-rarity').textContent = record.rarity.name;
     el('tag-rarity').style.color = record.rarity.color;
     el('tag-stage').textContent = record.stage;
+    el('tag-class').textContent = record.clase;
     el('name').textContent = record.name;
-    el('familyline').textContent = record.family.name + ' Puffle · ' + record.stage + ' · ' + record.rarity.name;
+    el('familyline').textContent = record.family.name + ' Puffle · ' + record.stage + ' · ' + record.rarity.name +
+      (record.shiny ? ' · ' + record.shiny : '');
     el('f-family').textContent = record.family.name;
+    el('f-class').textContent = record.clase;
     el('f-stage').textContent = record.stage;
     el('f-rarity').textContent = record.rarity.name;
-    el('f-variant').textContent = record.variant;
-    el('f-particle').textContent = record.particle.label;
-    el('f-personality').textContent = record.personality;
+    el('f-element').textContent = record.element;
+    el('f-color').textContent = record.color;
+    el('f-shiny').textContent = record.shiny || 'Not shiny';
     el('f-fur').textContent = record.fur.label;
-    el('f-region').textContent = record.region;
+    el('f-particle').textContent = record.particle.label;
+    el('f-trail').textContent = record.trail;
+    el('f-power').textContent = record.power;
+    el('f-skill').textContent = record.skill;
+    el('f-world').textContent = record.world;
+    el('f-kingdom').textContent = record.kingdom;
+    el('f-realm').textContent = record.realm;
+    el('f-biome').textContent = record.biome;
+    el('f-weather').textContent = record.weather;
+    el('f-rank').textContent = record.rank;
     el('f-seed').textContent = 'HD-' + String(record.id).padStart(7, '0');
+    el('statpanels').innerHTML = statPanel('Core stats', record.stats.core) +
+      statPanel('Special stats', record.stats.special) + statPanel('Mutation stats', record.stats.mutation);
     paintLadder(record);
     if (window.history && history.replaceState) history.replaceState(null, '', '#n' + record.id);
   }
 
   function paintLadder(record) {
     const ladder = record.family.name === 'Radiated' ? RADIATED_LADDER
-      : record.family.name === 'Candy Skull' ? CANDY_LADDER : null;
-    const names = ladder || STAGES;
+      : record.family.name === 'Candy Skull' ? CANDY_LADDER
+        : record.family.name === 'Frogadier' ? FROG_LADDER : null;
     el('ladder-hint').textContent = ladder
-      ? 'The named ' + record.family.name + ' ladder, stage for stage.'
-      : record.family.name + ' Puffles grow through the ten stages.';
-    el('ladder').innerHTML = names.map((name, index) => {
-      const active = ladder
-        ? index === Math.min(names.length - 1, Math.round((record.stageIndex / (STAGES.length - 1)) * (names.length - 1)))
-        : index === record.stageIndex;
-      return '<div class="' + (active ? 'now' : '') + '"><b>' + escape(name) + '</b>' +
-        (ladder ? 'Stage ' + (index + 1) : (STAGES[index] || '')) + '</div>';
-    }).join('');
+      ? 'The named ' + record.family.name + ' ladder, spread across the fifteen tiers.'
+      : record.family.name + ' Puffles grow through the fifteen tiers.';
+    if (ladder) {
+      const active = Math.min(ladder.length - 1, Math.round((record.stageIndex / (STAGES.length - 1)) * (ladder.length - 1)));
+      el('ladder').innerHTML = ladder.map((name, index) =>
+        '<div class="' + (index === active ? 'now' : '') + '"><b>' + escape(name) + '</b>' +
+        'around ' + STAGES[Math.min(STAGES.length - 1, Math.round((index / (ladder.length - 1)) * (STAGES.length - 1)))] + '</div>').join('');
+      return;
+    }
+    el('ladder').innerHTML = STAGES.map((name, index) =>
+      '<div class="' + (index === record.stageIndex ? 'now' : '') + '"><b>' + escape(name) + '</b>Tier ' + (index + 1) + ' of ' + STAGES.length + '</div>').join('');
   }
 
   function summon(number) {
     const record = recordFor(number);
     paint(record);
     el('reaction').textContent = '#' + String(record.id).padStart(7, '0') + ' — ' + record.name + ', a ' +
-      record.rarity.name + ' ' + record.stage.toLowerCase() + ' ' + record.family.name + ' Puffle from ' + record.region + '.';
+      record.rarity.name + ' ' + record.stage.toLowerCase() + ' ' + record.clase.replace(/s$/, '') +
+      ' from ' + record.world + (record.shiny ? ', ' + record.shiny : '') + '.';
     return record;
   }
 
@@ -469,17 +656,21 @@
   el('count-families').textContent = FAMILIES.length;
   el('count-stages').textContent = STAGES.length;
   el('count-rarities').textContent = RARITIES.length;
-  el('count-particles').textContent = Object.keys(PARTICLES).length;
-  el('count-regions').textContent = REGIONS.length;
+  el('count-classes').textContent = CLASSES.length;
+  el('count-elements').textContent = ELEMENTS.length;
 
   el('families').innerHTML = FAMILIES.map((family) =>
     '<button class="chip" type="button" data-family="' + family.key + '">' + escape(family.name) + '</button>').join('');
 
   el('legend').innerHTML =
+    CLASSES.map((name) => '<span><b>' + escape(name) + '</b></span>').join('') +
     RARITIES.map((rarity) => '<span><b style="color:' + rarity.color + '">' + escape(rarity.name) + '</b></span>').join('') +
+    ELEMENTS.map((name) => '<span>' + escape(name) + '</span>').join('') +
     Object.values(PARTICLES).map((particle) => '<span><b>' + particle.glyph + '</b> ' + escape(particle.label) + '</span>').join('') +
-    PERSONALITIES.map((name) => '<span><b>' + escape(name) + '</b></span>').join('') +
-    REGIONS.map((name) => '<span>' + escape(name) + '</span>').join('');
+    TRAILS.map((name) => '<span>' + escape(name) + '</span>').join('') +
+    POWERS.map((name) => '<span>' + escape(name) + '</span>').join('') +
+    SKILLS.map((name) => '<span>' + escape(name) + '</span>').join('') +
+    RANKS.map((name) => '<span><b>' + escape(name) + '</b></span>').join('');
 
   el('go').addEventListener('click', () => summon(Number(numbers.value) || 1));
   numbers.addEventListener('keydown', (event) => { if (event.key === 'Enter') summon(Number(numbers.value) || 1); });
@@ -517,8 +708,8 @@
     const parentB = recordFor(b);
     const inherited = [
       parentA.family.name === child.family.name ? 'family from ' + parentA.name : null,
-      parentB.personality === child.personality ? 'personality from ' + parentB.name : null,
-      parentA.variant === child.variant ? parentA.variant + ' variant held' : null
+      parentB.element === child.element ? 'element from ' + parentB.name : null,
+      parentA.fur.key === child.fur.key ? parentA.fur.label + ' coat held' : null
     ].filter(Boolean);
     el('fusion-out').innerHTML = 'Fusion of #' + String(parentA.id).padStart(7, '0') + ' and #' +
       String(parentB.id).padStart(7, '0') + ' → <b>#' + String(child.id).padStart(7, '0') + ' ' + escape(child.name) +

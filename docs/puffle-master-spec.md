@@ -1,97 +1,182 @@
-# Sprite Hollow — Puffle master spec
+# Sprite Hollow — Sprite Puffle master spec
 
-The canonical brief for the collectible Puffle line. Kept here so page, game and
-art generation all read one source.
+The canonical brief for the collectible Sprite Puffle line. The Hollowdex
+(`hollowdex.html`) implements it: 10,000,000 addressable Puffles, 78 families,
+15 tiers, 18 rarities, 20 classes and full stat blocks, all minted from the
+Puffle's number so the same number is always the same creature.
 
 ## The creature
 
-Over **10,000,000 unique collectible Puffles**. Every one is adorable, perfectly
-round, extremely fluffy, soft-bodied, with oversized expressive eyes, tiny paws,
-squishy cheeks, a fluffy tail and magical particle effects. Cuddly,
-collectible, mascot-quality, family-friendly — fantasy, spooky, celestial,
-candy, nature, elemental and mutant themes.
+Over **10,000,000 unique collectible Sprite Puffles**. Every one is perfectly
+round, extremely fluffy, adorably squishy, family-friendly, highly collectible,
+with soft magical fur, large sparkling eyes, tiny paws/feet/fins/wings/tails,
+animated particle effects, a unique personality, and lore plus an evolution
+path. **No Puffle is furless**: the old bare `smooth` coat now draws a short
+round coat, and every new sprite rolls a coat from the round ladder.
 
-## Evolution stages
+Art direction: ultra-cute fantasy, creature collector, mascot design, premium
+game art, whimsical, vibrant colours, magical lighting, no humans, no realism,
+round plush silhouettes, animated fantasy effects, cute spooky fantasy.
 
-Baby · Juvenile · Teen · Adult · Elder · Ancient · Ascended · Mythic ·
-Celestial · Hollowborn
+## Classes (20)
 
-## Rarity tiers
+Sprite Puffles · Frogadier Sprite Puffles · Dragon Sprite Puffles · Ghost Sprite
+Puffles · Candy Sprite Puffles · Radiated Sprite Puffles · Crystal Sprite
+Puffles · Shadow Sprite Puffles · Spirit Sprite Puffles · Dream Sprite Puffles ·
+Nightmare Sprite Puffles · Celestial Sprite Puffles · Void Sprite Puffles ·
+Galaxy Sprite Puffles · Royal Sprite Puffles · Ancient Sprite Puffles · Titan
+Sprite Puffles · Elemental Sprite Puffles · Guardian Sprite Puffles ·
+Legendary Sprite Puffles
 
-Common · Uncommon · Rare · Epic · Legendary · Mythic · Ancient · Celestial ·
-Divine · Hollowborn · Ultra Hollowborn · Infinity Hollowborn
+## Frogadier family ladder
 
-Every family has dozens of colour variants, particle effects, seasonal forms,
-shiny forms, corrupted forms, blessed forms, crystal forms and event-exclusive
-forms.
+Candy Tadpuff · Froglet Puffle · Frogadier Sprite Puffle · Candy Reactor Hopper ·
+Toxic Reactor Guardian · Royal Candy Frog King · Celestial Reactor Monarch ·
+Hollowborn Nuclear Frog Emperor · Infinity Hollowborn Candy Reactor God
 
-## Families
+Round fluffy frog body, candy crystal horns, radioactive candy markings, glowing
+slime aura, marshmallow fluff cheeks, cotton candy scarf, candy skull face paint,
+floating gummy companions, bright neon eyes, candy reactor core.
 
-Radiated, Candy Skull, Ghost, Shadow, Void, Crystal, Rainbow, Cloud,
-Marshmallow, Galaxy, Nebula, Dream, Nightmare, Pumpkin, Skeleton, Zombie,
-Vampire, Werewolf, Dragon, Phoenix, Fairy, Mermaid, Pirate, Knight, Wizard,
-Samurai, Ninja, Robot, Steampunk, Cyber, Alien, Mushroom, Flower, Jungle,
-Ocean, Mountain, Thunder, Storm, Tornado, Water, Fire, Ice, Earth, Metal, Gold,
-Diamond, Ruby, Emerald, Sapphire, Amethyst, Opal, Prism, Candy, Chocolate,
-Cupcake, Cookie, Ice Cream, Cotton Candy, Lollipop, Donut, Jellybean, Honey,
-Bee, Butterfly, Fox, Wolf, Cat, Dog, Bear, Rabbit, Deer, Owl, Penguin,
-Dinosaur, Ancient Beast, Cosmic Titan, Spirit Guardian.
+## Rarities (18)
 
-### Radiated ladder
+Common · Uncommon · Rare · Super Rare · Epic · Ultra Epic · Legendary · Mythic ·
+Ancient · Primal · Titan · Celestial · Divine · Godly · Eternal · Hollowborn ·
+Ultra Hollowborn · Infinity Hollowborn
 
-Glow Pufflet · Toxic Pufflet · Gamma Pufflet · Nuclear Pufflet · Atomic Pufflet ·
-Rad Sprout · Radiant Core · Reactor Beast · Meltdown Emperor · Radiated Titan ·
-Hollowborn Radiation Deity
+## Evolution tiers (15)
 
-Glowing green fur, uranium crystals, radioactive sparkles, floating energy
-rings, nuclear bloom flowers, aurora particle trails, mutated crystal horns,
-pulsing eyes.
+Baby · Youngling · Juvenile · Teen · Adult · Elite · Champion · Guardian · Hero ·
+Ancient · Mythic · Celestial · Divine · Hollowborn · Infinity Hollowborn
 
-### Candy Skull ladder
+## Shiny variants (17)
 
-Sugar Pufflet · Marigold Pufflet · Cherry Calavera · Licorice Spirit ·
-Sweetbone Elder · Fiesta Guardian · Royal Calavera · Candy Emperor ·
-Dulce De Muerte · Celestial Skull Monarch · Hollowborn Candy Reaper
+Classic Shiny · Rainbow Reactor Shiny · Uranium Shiny · Spirit Shiny · Candy
+Explosion Shiny · Crystal Reactor Shiny · Diamond Reactor Shiny · Shadow Reactor
+Shiny · Galaxy Reactor Shiny · Void Reactor Shiny · Celestial Reactor Shiny ·
+Calavera Reactor Shiny · Royal Golden Shiny · Aurora Reactor Shiny · Eternal
+Reactor Shiny · Hollowborn Shiny · Infinity Hollowborn Shiny
 
-Colourful skull face paint, glowing sugar markings, candy gemstones, marigold
-flower crowns, spirit butterflies, candy dust trails, floating candles, festival
-confetti.
+## Colour pools (38)
 
-## Systems
+Candy Pink · Bubblegum Pink · Rose Pink · Coral · Cherry Red · Ruby Red ·
+Crimson · Orange · Tangerine · Gold · Sunshine Yellow · Lime Green · Toxic
+Green · Emerald Green · Mint Green · Aqua · Turquoise · Ocean Blue · Sky Blue ·
+Sapphire Blue · Royal Blue · Amethyst Purple · Lavender · Violet · Magenta ·
+White · Pearl White · Silver · Gray · Charcoal · Black · Shadow Black · Void
+Black · Rainbow · Prismatic · Galaxy · Nebula · Aurora
 
-Breeding · Mutation · Evolution paths · Fusion · Pet levels · Personalities ·
-Talents · Classes · Professions · Ascensions · Blessings · Curses · Titles ·
-Relics · Skins.
+## Elements (32)
 
-## Personalities
+Fire · Water · Earth · Wind · Ice · Electric · Nature · Poison · Radiation ·
+Crystal · Metal · Light · Darkness · Shadow · Spirit · Dream · Nightmare · Void ·
+Galaxy · Cosmic · Rainbow · Candy · Love · Sound · Time · Space · Gravity ·
+Storm · Volcano · Ocean · Ancient · Celestial
 
-Playful · Brave · Timid · Curious · Wise · Hyper · Mischievous · Royal · Gentle ·
-Protective · Ancient · Chaotic · Loyal · Legendary
+## Stats (36)
 
-## Particle effects
+Core (14): Health · Attack · Magic · Defense · Resistance · Speed · Energy ·
+Critical Chance · Critical Damage · Luck · Evasion · Accuracy · Healing Power ·
+Shield Power
 
-Rainbow trails · Ghost flames · Nuclear sparks · Falling stars · Crystal shards ·
-Flower petals · Candy dust · Shadow smoke · Galaxy swirls · Golden fireflies ·
-Spirit wisps · Aurora waves · Floating runes · Magic hearts · Snowflakes
+Special (12): Fluffiness · Charm · Collector Score · Friendliness · Prestige ·
+Soul Power · Mutation Level · Aura Power · Legend Potential · Companion Loyalty ·
+Breeding Quality · Trading Value
 
-## Regions
+Mutation (10): Radiation · Corruption · Divinity · Cosmic Energy · Dream Energy ·
+Void Energy · Spirit Energy · Candy Energy · Crystal Energy · Hollow Energy
 
-Candy Crypts · Radiation Wastes · Ghostwood Forest · Crystal Caverns · Rainbow
-Meadows · Shadow Marsh · Moonlight Valley · Nebula Peaks · Frozen Tundra ·
-Sunfire Volcano · Ancient Hollow · Celestial Gardens · Dream Realm ·
-Void Dimension · Infinity Sanctuary
+Stats scale with the rarity and tier index, so a Divine Hollowborn reads stronger
+than a Common Baby of the same family.
 
-## Art direction
+## Candy Skull family ladder
 
-Ultra-cute, round and fluffy, high-detail fantasy mascot design, bright vibrant
-colours, collectible creature aesthetic, whimsical fantasy, family-friendly
-spooky charm, soft lighting, large sparkling eyes, premium game artwork, unique
-silhouettes, no humans, no realism. Every creature magical, lovable, highly
-collectible, worthy of being a favourite companion.
+Sugar Pufflet · Cherry Calavera · Sweetbone Puffle · Marigold Spirit ·
+Royal Calavera · Fiesta Guardian · Candy Spirit King · Celestial Skull Monarch ·
+Candy Reaper · Infinity Calavera Deity
+
+Sugar sparkles, candy confetti, glowing marigolds, spirit butterflies, floating
+candles, rainbow sugar dust.
+
+## Worlds (23)
+
+Sprite Hollow · Candy Kingdom · Radiation Wastes · Ghostwood · Crystal Empire ·
+Rainbow Meadows · Dream Realm · Nightmare Realm · Aurora Sanctuary · Ancient
+Hollow · Spirit Marsh · Royal Kingdom · Galaxy Expanse · Shadow Lands · Frozen
+Kingdom · Volcanic Frontier · Ocean Realm · Titan Highlands · Prismatic Fields ·
+Eternal Gardens · Celestial Kingdom · Void Dominion · Infinity Realm
+
+## Kingdoms (13)
+
+Candy Crown Kingdom · Reactor Kingdom · Frog King Kingdom · Crystal Kingdom ·
+Spirit Kingdom · Royal Puffle Kingdom · Rainbow Kingdom · Celestial Kingdom ·
+Dream Kingdom · Hollowborn Kingdom · Titan Kingdom · Void Kingdom ·
+Infinity Kingdom
+
+## Realms (10)
+
+Realm of Dreams · Realm of Souls · Realm of Shadows · Realm of Stars · Realm of
+Candy · Realm of Radiation · Realm of Crystal Hearts · Realm of Ancient Spirits ·
+Realm of Hollow Energy · Realm of Infinity
+
+## Biomes (20)
+
+Candy Marshes · Bubblegum Forest · Chocolate Mountains · Marshmallow Plains ·
+Radiation Swamp · Crystal Caverns · Aurora Tundra · Dreaming Woods ·
+Ghost Cemetery · Spirit Grove · Rainbow Jungle · Coral Oceans · Volcanic Islands ·
+Ancient Ruins · Nebula Desert · Meteor Valley · Shadow Marshlands ·
+Celestial Gardens · Void Rift · Infinity Springs
+
+## Weather (19)
+
+Sunny · Cloudy · Rainy · Stormy · Thunderstorm · Snowstorm · Aurora Storm ·
+Candy Rain · Chocolate Rain · Crystal Rain · Meteor Shower · Spirit Fog · Nuclear
+Storm · Rainbow Fog · Void Eclipse · Solar Eclipse · Moon Blossom Night ·
+Celestial Shower · Infinity Storm
+
+## Powers (20)
+
+Healing · Teleportation · Time Manipulation · Flight · Levitation · Spirit
+Summoning · Crystal Generation · Candy Creation · Energy Blasts · Meteor Calling ·
+Earth Shaping · Dream Walking · Void Warping · Radiation Control · Weather
+Control · Aurora Manipulation · Soul Blessing · Galaxy Beam · Rainbow Burst ·
+Infinity Pulse
+
+## Skills (15)
+
+Candy Blast · Nuclear Lollipop Burst · Bubblegum Barrage · Rainbow Leap ·
+Crystal Slam · Spirit Howl · Void Splash · Galaxy Beam · Meteor Crush · Reactor
+Pulse · Toxic Taffy Slam · Frog King's Jump · Aurora Wave · Hollow Strike ·
+Infinity Nova
+
+## Particles (20)
+
+Stars · Hearts · Candy · Gummy Bears · Marshmallows · Crystal Dust · Flower Petals
+· Spirit Flames · Fireflies · Snowflakes · Rainbows · Auroras · Nebulas ·
+Lightning · Meteor Sparks · Ghost Wisps · Candy Confetti · Frog Spirits · Nuclear
+Sparks · Infinity Fragments
+
+## Trails (15)
+
+Candy Trail · Rainbow Trail · Crystal Trail · Galaxy Trail · Spirit Trail ·
+Ghost Trail · Aurora Trail · Void Trail · Shadow Trail · Golden Trail · Reactor
+Trail · Infinity Trail · Prismatic Trail · Celestial Trail · Royal Trail
+
+## Endgame ranks (16)
+
+Champion · Legend · Mythic · Celestial · Divine · Ancient Titan · World Guardian ·
+Realm Guardian · Kingdom Protector · Void Lord · Star Monarch · Candy Emperor ·
+Reactor Emperor · Frog King Supreme · Infinity Hollowborn · Sprite Hollow Deity
+
+## Fur coats
+
+18 coats: puffle fluff, cloud curl, short tufts, silky, shaggy, curly bobble,
+speckled, plush, wavy, short round (the old `smooth` key), ultra fluff, dream
+nebula, round coat, pompom, sheep wool, downy fuzz, bauble curls, moss fluff.
+Each Puffle mints one coat and a coverage dial; none is bare.
 
 ## Generation rule
 
-Endless unique combinations from 10,000,000+ possible Puffles while preserving
-the signature round fluffy Sprite Hollow appearance: family × stage × rarity ×
-variant × particle × personality × region, minted from a deterministic seed so
-the same number is always the same Puffle.
+Family × tier × rarity × class × element × colour × shiny × coat × particle ×
+trail × power × skill × world × kingdom × realm × biome × weather × rank, minted
+from a deterministic seed so the same number is always the same Puffle.
