@@ -2013,9 +2013,20 @@ function openSpriteKingdom(tab = null, story = null) {
         const body = root.querySelector('[data-kp-pk-body]');
         if (body) body.innerHTML = puffleKingdomsBodyHTML();
       };
+      /* The find row lives in the panel header, above the body a repaint
+         rebuilds, so without this the button kept offering a find the action
+         would then refuse: the daily limit has to be visible before the press. */
+      const paintUniverseFind = () => {
+        const button = root.querySelector('[data-kp-pu-find]');
+        if (!button) return;
+        const found = puffleUniverseFoundToday();
+        button.disabled = found;
+        button.textContent = found ? '✓ Today\'s egg found' : '🎁 Find today\'s egg';
+      };
       const repaintPuffleUniverse = () => {
         const body = root.querySelector('[data-kp-pu-body]');
         if (body) body.innerHTML = puffleUniverseBodyHTML();
+        paintUniverseFind();
       };
       root.addEventListener('input', (event) => {
         if (event.target.closest('[data-kp-pk-query]')) {

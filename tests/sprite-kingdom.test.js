@@ -309,6 +309,38 @@ async function runSpriteKingdomTest() {
       state.coins = wallet;
     }
 
+    /* A claimed daily find must read as claimed before the next press; the row
+       sits above the body a repaint rebuilds, which is how it used to keep
+       offering a find that only refused with a toast. */
+    try {
+      openSpriteKingdom('kingdom');
+      const findButton = await waitFor(() => document.querySelector('[data-kp-pu-find]'));
+      if (findButton && !findButton.disabled) findButton.click();
+      await waitFor(() => {
+        const button = document.querySelector('[data-kp-pu-find]');
+        return button && button.disabled ? button : null;
+      }, 'claimed find button');
+      const claimed = document.querySelector('[data-kp-pu-find]');
+      add('the daily find shows its claimed state, not just a toast',
+        !!claimed && claimed.disabled && /Today's egg found/.test(claimed.textContent),
+        claimed ? claimed.textContent.trim() : 'missing');
+      if (typeof closeAllOverlays === 'function') closeAllOverlays();
+      /* Reopening the hub is the other half: the claim must be drawn before any
+         press, not only after one. Leaving the hub first forces a fresh paint
+         instead of reading the same button node back. */
+      App.go('hollow');
+      openSpriteKingdom('kingdom');
+      const reopened = await waitFor(() => {
+        const button = document.querySelector('[data-kp-pu-find]');
+        return button && button.disabled ? button : null;
+      }, 8000);
+      add('reopening the hub shows the claimed find without a press',
+        !!reopened && /Today's egg found/.test(reopened.textContent),
+        reopened ? reopened.textContent.trim() : 'find button missing');
+    } catch (err) {
+      add('the daily find check ran to completion', false, err && err.message ? err.message : String(err));
+    }
+
     // The hub's rails are copy like the bottom nav's, so they follow the same
     // language setting instead of shipping English into every locale.
     const language = state.theme && state.theme.language;

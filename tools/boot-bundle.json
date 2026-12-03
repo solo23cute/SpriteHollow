@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-03T11:08:34.824929+00:00",
+  "generated_at": "2026-12-03T11:40:04.457549+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1324,9 +1324,9 @@
     },
     "kingdom": {
       "path": "src/boot/route-kingdom.min.js",
-      "bytes": 131122,
-      "sha256": "58675c564dec35a6b65e47cf400b5040d71ba82f51cfb5a526332a89fa5d7986",
-      "version": "58675c564d"
+      "bytes": 131380,
+      "sha256": "32312d0f01bba932763951a76a308e5ab01ebaa986db47ea0923d35bfdf5d96e",
+      "version": "32312d0f01"
     }
   },
   "sources": {
@@ -1645,6 +1645,6 @@
     "src/data-puffverse.js?v=1": "544451289bde49117f6567a863e8503f761572e0b955880be81f0e011adcdf03",
     "src/data-puffle-universe.js?v=1": "b1199fc6a48b315edc62bad60d87a8b9ebae9c427bcba5f35aa034fbfb93c732",
     "src/data-puffle-cosmos.js?v=1": "fa1bbfc41ce4032d288f2f0a19e6f71394fa8a282c1380c90b7afbce12fc1b06",
-    "src/data-kingdom.js?v=1": "c593eea34bdd478ab1faaeb78784c8e67f92ab17d68193082304ddaf14dd2643"
+    "src/data-kingdom.js?v=1": "d3fa4bcbe8135bd946211d11c7d1ca7e3882ce3c2cb1ba079a0a751332d53a26"
   }
 }
