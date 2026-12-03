@@ -649,6 +649,10 @@
 .kp-pv-count { font-size: 8.5px; color: var(--muted); }
 .kp-pv-portrait { display: inline-flex; flex: none; width: 26px; height: 26px; }
 .kp-pv-portrait svg { display: block; width: 100%; height: 100%; }
+/* 26px is a silhouette: enough to spot a creature among eggs, not enough to
+   read a Winterfire marking. The open row spends the space on the same cached
+   SVG, scaled by CSS, so legibility costs no extra markup. */
+.kp-pv-row[open] summary .kp-pv-portrait { width: 56px; height: 56px; }
 .kp-pv-swatch { width: 18px; height: 18px; border-radius: 50%; flex: none; background: linear-gradient(140deg, var(--kp-accent, #a8896b), var(--kp-accent2, #7fb069)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
 .kp-pv-kept { color: #8fd07a; font-weight: 700; }
 .kp-pv-owned { padding: 4px 10px; border-radius: 999px; background: rgba(127, 176, 105, .16); color: #8fd07a; font-size: 11px; font-weight: 600; }
@@ -716,3 +720,70 @@
 .kp-pk-search input { width: 100%; padding: 6px 9px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); color: inherit; font: inherit; font-size: 10px; }
 .kp-pk-count { margin-bottom: 5px; font-size: 9px; color: var(--muted); }
 .kp-pk-grid + .btn { margin-top: 7px; }
+
+/* ---- Sprite Puffle Universe -----------------------------------------------
+   The 9,000-species layer: rarity bands as pills, then a dense card grid whose
+   page and search live in data-kingdom.js. Text only, so 9,000 species cost
+   nothing beyond the 24 cards on screen. */
+.kp-pu-bands { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.kp-pu-band { display: inline-flex; align-items: baseline; gap: 3px; padding: 3px 7px; border-radius: 999px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); font-size: 9px; }
+.kp-pu-band small { color: var(--muted); font-size: 8px; }
+.kp-pu-search { margin-bottom: 6px; }
+.kp-pu-search input { width: 100%; padding: 6px 9px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); color: inherit; font: inherit; font-size: 10px; }
+.kp-pu-count { margin-bottom: 5px; font-size: 9px; color: var(--muted); }
+.kp-pu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
+.kp-pu { display: grid; gap: 2px; padding: 7px 9px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); border-left: 3px solid var(--kp-accent, #a8896b); font-size: 9px; }
+.kp-pu-head { display: flex; align-items: baseline; gap: 5px; }
+.kp-pu-num { color: var(--muted); font-size: 8px; }
+.kp-pu-rarity { margin-left: auto; color: var(--kp-accent2, #8ab4ff); font-size: 8px; }
+.kp-pu small { color: var(--muted); font-size: 8.5px; }
+.kp-pu-evo { font-size: 8.5px; color: var(--kp-accent2, #8ab4ff); }
+.kp-pu-trial { font-size: 8px; color: var(--muted); }
+.kp-pu-grid + .btn { margin-top: 7px; }
+.kp-pu-eggs { margin: 0 0 6px; font-size: 8.5px; color: var(--muted); }
+.kp-pk-egg { grid-column: 1 / -1; font-size: 8px; color: var(--kp-accent2, #8ab4ff); }
+
+/* ---- The Millionfold Cosmos: its own rainbow page --------------------------
+   The one page that is allowed to be loud: an animated rainbow banner, a pulsing
+   rainbow edge on each bloodline card, and a stats row. All motion is decorative
+   and stops under reduced motion, and the rainbow is a gradient, not an image. */
+.kp-cosmos-hero { margin-bottom: 8px; padding: 12px 13px; border-radius: 14px; color: #171027; background: linear-gradient(120deg, #ff9ec4, var(--gold), #8fd98f, #8fe4f0, #b39dff, #ff9ec4); background-size: 300% 300%; animation: kp-cosmos-rainbow 16s linear infinite; }
+.kp-cosmos-hero h3 { margin: 2px 0 3px; font-size: 15px; }
+.kp-cosmos-hero p { margin: 0; font-size: 9.5px; line-height: 1.45; }
+.kp-cosmos-hero .kp-kicker { font-size: 8px; letter-spacing: .12em; text-transform: uppercase; opacity: .72; }
+@keyframes kp-cosmos-rainbow { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+.kp-cosmos-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 5px; margin-bottom: 8px; }
+.kp-cosmos-stats span { display: grid; gap: 1px; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); }
+.kp-cosmos-stats b { font-size: 11px; }
+.kp-cosmos-stats small { font-size: 8px; color: var(--muted); }
+.kp-cosmos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
+.kp-cosmos-card { display: grid; gap: 2px; padding: 8px 10px; border-radius: 11px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); animation: kp-cosmos-glow 9s ease-in-out infinite; }
+.kp-cosmos-card small { color: var(--muted); font-size: 8.5px; }
+.kp-cosmos-card .kp-lore { margin: 3px 0 0; font-size: 8px; color: var(--muted); }
+.kp-cosmos-head { display: flex; align-items: baseline; gap: 5px; }
+.kp-cosmos-head span { font-size: 8px; color: var(--muted); }
+@keyframes kp-cosmos-glow { 0%, 100% { box-shadow: inset 3px 0 0 #b39dff; } 50% { box-shadow: inset 3px 0 0 #8fe4f0; } }
+.kp-cosmos-worlds, .kp-cosmos-dishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 5px; }
+.kp-cosmos-world, .kp-cosmos-dish { display: grid; gap: 1px; padding: 6px 8px; border-radius: 9px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); font-size: 8.5px; }
+.kp-cosmos-world small, .kp-cosmos-dish small { color: var(--muted); font-size: 8px; }
+.kp-cosmos-world em { font-style: normal; font-size: 8px; color: var(--kp-accent2, #8ab4ff); }
+.kp-cosmos-power { padding: 9px 11px; border-radius: 11px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .1); font-size: 9px; }
+.kp-cosmos-power b { font-size: 11px; }
+.kp-cosmos-power small { display: block; color: var(--muted); font-size: 8px; }
+.kp-cosmos-power p { margin: 4px 0 0; font-size: 8.5px; color: var(--muted); }
+.kp-cosmos-tip { color: var(--kp-accent2, #8ab4ff) !important; }
+@media (prefers-reduced-motion: reduce) { .kp-cosmos-hero, .kp-cosmos-card { animation: none; } .kp-cosmos-card { box-shadow: inset 3px 0 0 #b39dff; } }
+@media (max-width: 420px) { .kp-cosmos-grid { grid-template-columns: 1fr; } }
+.kp-ages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; margin-bottom: 8px; }
+.kp-age { display: grid; gap: 1px; padding: 5px 7px; border-radius: 9px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); border-left: 3px solid var(--kp-accent2, #8ab4ff); font-size: 8px; }
+.kp-age b { font-size: 9px; }
+.kp-age small { color: var(--muted); font-size: 7.5px; }
+.kp-age em { font-style: normal; font-size: 8px; color: var(--kp-accent2, #8ab4ff); }
+.kp-age i { font-style: normal; font-size: 7.5px; color: var(--muted); }
+.kp-age.is-unique { border-left-color: var(--gold); background: linear-gradient(120deg, rgba(255, 215, 94, .14), rgba(255, 255, 255, .04)); }
+.kp-pu-hatch { margin-top: 6px; justify-self: start; font-size: 8px; }
+.kp-pu-find-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
+.kp-pu-find-row small { color: var(--muted); font-size: 8px; }
+.kp-pu-egg-line { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.kp-pu-shell { width: 12px; height: 14px; border-radius: 50% 50% 45% 45%; background: linear-gradient(135deg, var(--kp-s1), var(--kp-s2)); border: 1px solid rgba(255, 255, 255, .35); flex: none; }
+.kp-pu-kept { color: var(--accent); font-weight: 800; }

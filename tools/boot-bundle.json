@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-02T18:48:34.346465+00:00",
+  "generated_at": "2026-12-03T01:06:16.764499+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1285,6 +1285,10 @@
       "tag": "<script src=\"src/data-puffverse.js?v=1\"></script>"
     },
     {
+      "src": "src/data-puffle-universe.js?v=1",
+      "tag": "<script src=\"src/data-puffle-universe.js?v=1\"></script>"
+    },
+    {
       "src": "src/data-kingdom.js?v=1",
       "tag": "<script src=\"src/data-kingdom.js?v=1\"></script>"
     }
@@ -1292,9 +1296,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6042622,
-      "sha256": "6dd2232a55187f8f6453f920d21c8e32dae1350901c60db71d1094a26445a568",
-      "version": "6dd2232a55"
+      "bytes": 6074055,
+      "sha256": "c2d3d1a3840e4af6bbf6b211cf280e3d8820455948431b0574fb3548606a6528",
+      "version": "c2d3d1a384"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1316,9 +1320,9 @@
     },
     "kingdom": {
       "path": "src/boot/route-kingdom.min.js",
-      "bytes": 117371,
-      "sha256": "43cd25e4e94cafa16411973cf773e3de6a6c19e2756d814c83d9c0a9d2954870",
-      "version": "43cd25e4e9"
+      "bytes": 131789,
+      "sha256": "a8bec881d246e3014f52a7d4ebf6e79d164763d29210702370dc7497d70831ce",
+      "version": "a8bec881d2"
     }
   },
   "sources": {
@@ -1461,7 +1465,7 @@
     "src/keeper-ui.js?v=1": "c87965636bf8360dfa6040176e55ff5d9569436073a066dffcf5d1f9a2639a96",
     "src/photo-mode.js?v=4": "faa9a826812dbdb2e5e570da55e2ca5e6cb4c5d0921c0b12cf5e3b1b1d54f14b",
     "src/puffle-master-sheet.js?v=1": "2fe89d7d351c32cf27d3dd2b170ee4ccee037966061d5dec2f3ced1239112904",
-    "src/i18n.js?v=70": "fc76e1a3bbf80604d602c594b194999fcdee998abf25a3bf611a1d677877b64d",
+    "src/i18n.js?v=70": "d406a9ce758d0343801eb5d055aaab9aba11a2fffe540e26c6baeae1d472c634",
     "src/gene-lab.js?v=1": "a5ad918cb0c3641fdad10d0a11fad9e02df6b3f14b327b53c7cbc7fa33e87126",
     "src/constellations.js?v=3": "3147af51e6719f16aecfd8096530a381cc6791fd8a7bd9b40957708121962dbc",
     "src/constellation-routes.js?v=3": "305ad2b91594125e3d59a550409ea159888a415309efe6c92818c7064a49badf",
@@ -1499,7 +1503,7 @@
     "src/data-companion-codex.js?v=1": "2770bf0b712f944b3864fc6818f7e15541364cc674839361bacc05c5591b45fa",
     "src/world-content.js?v=1": "a28acb1e3e11af1ddba1b2cd61ab3523d5ae4772289db00fb239a125fbbcc9dd",
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
-    "src/state.js?v=4.11.39": "9f293e752d04e8f4917afc8f75d0d581d90327d88d2ec2ab65d6cbf6a9fb52e8",
+    "src/state.js?v=4.11.39": "674319cbb503a00e8bed479c590b8e477caedb2ea0d7c652ce442e95b11d9642",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
     "src/companion-codex.js?v=1": "834deaba38347efbeb0304841b779cf9bbd128ac9820f3b1140e8579be7a538e",
@@ -1634,7 +1638,8 @@
     "src/wiki-harvest.js?v=1": "50224a5a0d8636d361dc8ba21a2fcb8e03628e104a711b1104cb26b42cb0a98a",
     "src/data-rainbow.js?v=1": "599bb3e886130d33d52ab1ad3a28ce1ae77385b88f5e40eb8d07ba9c91adf34d",
     "src/wiki-rainbow.js?v=1": "a01077e3974de455abc84c50d372b0b88d5b6f6c7cc61c11f4ab546d2f8a5c3a",
-    "src/data-puffverse.js?v=1": "e48d26b93b1ae09a62e72f9bdfad383b3b41204c9f91f471d6d949c3def3ff21",
-    "src/data-kingdom.js?v=1": "4ec8925f3d9d4cce1f2ef3fc7cc70e6ffb57552955abcfbc500ecf63cb20c365"
+    "src/data-puffverse.js?v=1": "dc08b88a6b588f1b30d9e9b19bf00ca5d2b7e4c4653780b38c6b7798e2166b55",
+    "src/data-puffle-universe.js?v=1": "b0fcc493617699f96c31b80c12063694902771565a41c5ed31c8a9ba2ab2ea63",
+    "src/data-kingdom.js?v=1": "033345896f0a932a608b9eb24befb341b827943dd7bcbe2aa1dc0cfb37248907"
   }
 }

@@ -411,7 +411,7 @@ function puffleKingdoms() {
   if (puffleKingdomCache.rows) return puffleKingdomCache.rows;
   if (typeof SPRITE_PUFFLE_FAMILY === 'undefined' || !Array.isArray(SPRITE_PUFFLE_FAMILY)) return [];
   const seen = new Map();
-  const rows = SPRITE_PUFFLE_FAMILY.map((row) => {
+  const rows = SPRITE_PUFFLE_FAMILY.map((row, index) => {
     const habitat = row.habitatLabel || 'Wandering Meadow';
     const short = String(row.name || '').replace(/\s+Puffle$/i, '');
     const used = (seen.get(habitat) || 0) + 1;
@@ -427,6 +427,9 @@ function puffleKingdoms() {
       accent: style.primary || '#cbd5ff',
       accent2: style.secondary || '#8ab4ff',
       glow: style.iris || style.primary || '#cbd5ff',
+      /* Every kingdom hatches from an egg too: the Universe egg matrix gives
+         each one a class, a rarity band and a colour finish from its index. */
+      egg: typeof PUFFLE_UNIVERSE !== 'undefined' ? PUFFLE_UNIVERSE.kingdomEgg(index) : null,
     };
   });
   /* The versus is the archetype that beats this kingdom's own, so a rivalry
@@ -460,6 +463,7 @@ function puffleKingdomCard(kingdom) {
       <small>${kingdomEscape(kingdom.family)} · ${kingdomEscape(kingdom.element)}</small>
       <span class="kp-pk-colours" aria-hidden="true"><i style="background:${kingdom.accent}"></i><i style="background:${kingdom.accent2}"></i><i style="background:${kingdom.glow}"></i></span>
       <span class="kp-pk-vs">VS ${kingdomEscape(kingdom.versus.name)} <em>${kingdomEscape(kingdom.versus.archetype)}</em></span>
+      ${kingdom.egg ? `<span class="kp-pk-egg">🥚 ${kingdomEscape(kingdom.egg.name)} · ${kingdomEscape(kingdom.egg.colour)}</span>` : ''}
     </article>`;
 }
 
@@ -492,6 +496,84 @@ function puffleKingdomsHTML() {
   return `<div class="kp-section-head"><h3>Puffle kingdoms</h3><p>Every one of the ${kingdoms.length} Sprite Puffle families keeps its own kingdom: the habitat it names, the three colours of its coat, and a versus against the kingdom whose element beats its own.</p></div>
       <div class="kp-pk-search"><input type="search" data-kp-pk-query aria-label="Search Puffle kingdoms" placeholder="Search a habitat, family or element" value="${kingdomEscape(kingdomPuffleView.query)}"></div>
       <div data-kp-pk-body>${puffleKingdomsBodyHTML()}</div>`;
+}
+
+/* ---- Sprite Puffle Universe -----------------------------------------------
+   The 9,000-species world-building layer from data-puffle-universe.js, beside
+   the 873 kingdoms. It is its own generator, so the pinned Puffverse catalog
+   stays exactly as it was; only this section reads it. */
+const PUFFLE_UNIVERSE_PAGE = 24;
+const puffleUniverseView = { query: '', limit: PUFFLE_UNIVERSE_PAGE };
+
+function puffleUniverseMatches() {
+  if (typeof PUFFLE_UNIVERSE === 'undefined') return [];
+  const query = puffleUniverseView.query.trim().toLowerCase();
+  const all = PUFFLE_UNIVERSE.all();
+  if (!query) return all;
+  return all.filter((row) => `${row.name} ${row.number} ${row.family} ${row.rarityName} ${row.eggName} ${row.ability} ${row.kind} ${row.colour}`
+    .toLowerCase().includes(query));
+}
+
+/* How many of each universe species the Nest holds, read from the saved sprites
+   so a reload never shows a stale badge. */
+function puffleUniverseKept() {
+  const counts = new Map();
+  if (typeof state === 'undefined' || !Array.isArray(state.sprites)) return counts;
+  state.sprites.forEach((sprite) => {
+    if (sprite && sprite.universeId) counts.set(sprite.universeId, (counts.get(sprite.universeId) || 0) + 1);
+  });
+  return counts;
+}
+
+function puffleUniverseFoundToday() {
+  const day = new Date().toISOString().slice(0, 10);
+  return typeof state !== 'undefined' && Array.isArray(state.sprites)
+    && state.sprites.some((sprite) => sprite && sprite.found === day);
+}
+
+function puffleUniverseCard(row, kept = new Map()) {
+  const held = kept.get(row.id) || 0;
+  return `<article class="kp-pu" data-kp-pu="${row.id}" style="--kp-accent:${row.accent};--kp-accent2:${row.accent2}">
+      <div class="kp-pu-head"><span class="kp-pu-num">${row.number}</span><b>${kingdomEscape(row.name)}</b><span class="kp-pu-rarity">${kingdomEscape(row.rarityName)} · Tier ${row.tier}</span></div>
+      <small>${row.familyIcon} ${kingdomEscape(row.family)} · ${kingdomEscape(row.kind)}${row.hybridName ? ` (${kingdomEscape(row.hybridName)})` : ''}${held ? ` · <b class="kp-pu-kept">✓ in Nest${held > 1 ? ` ×${held}` : ''}</b>` : ''}</small>
+      <small class="kp-pu-egg-line"><span class="kp-pu-shell" style="--kp-s1:${row.shell};--kp-s2:${row.shell2}" aria-hidden="true"></span>${kingdomEscape(row.eggMark)} ${kingdomEscape(row.eggName)} · ${kingdomEscape(row.eggColour)}, egg tier ${row.eggTier}</small>
+      <small>${kingdomEscape(row.colour)} · ${kingdomEscape(row.ability)} · likes ${row.likes.map(kingdomEscape).join(', ')} · favourite ${kingdomEscape(row.favourite)}</small>
+      <span class="kp-pu-evo">${row.evolution.map((stage) => kingdomEscape(stage.name)).join(' → ')}</span>
+      <span class="kp-pu-trial">Trial of ${kingdomEscape(row.trial.site)}: ${row.trial.objectives.map(kingdomEscape).join(' · ')}</span>
+      <button class="btn btn-soft btn-sm kp-pu-hatch" type="button" data-kp-pu-hatch="${row.id}" aria-label="Buy the ${kingdomEscape(row.eggName)} to hatch ${kingdomEscape(row.name)}">🥚 ${kingdomEscape(row.eggName)} · ${PUFFLE_UNIVERSE.eggPrice(row.rarity).toLocaleString()} ✨</button>
+    </article>`;
+}
+
+function puffleUniverseBodyHTML() {
+  const matched = puffleUniverseMatches();
+  const shown = matched.slice(0, puffleUniverseView.limit);
+  const kept = puffleUniverseKept();
+  const more = matched.length - shown.length;
+  return `    <div class="kp-pu-count" data-kp-pu-count data-kp-pu-kept-total="${kept.size}">${matched.length.toLocaleString()} sprite puffle${matched.length === 1 ? '' : 's'} ${puffleUniverseView.query.trim() ? 'match' : 'in the universe'} &middot; showing ${shown.length.toLocaleString()} &middot; ${kept.size.toLocaleString()} in the Nest</div>
+    <div class="kp-pu-grid" data-kp-pu-grid>${shown.map((row) => puffleUniverseCard(row, kept)).join('') || '<p class="kp-note">No sprite puffle matches that name, family, rarity, egg or ability.</p>'}</div>
+    ${more > 0 ? `<button class="btn btn-soft btn-sm" type="button" data-kp-pu-more>Show ${Math.min(PUFFLE_UNIVERSE_PAGE, more)} more</button>` : ''}`;
+}
+
+function puffleUniverseHTML() {
+  if (typeof PUFFLE_UNIVERSE === 'undefined') return '';
+  const bands = PUFFLE_UNIVERSE.rarityCounts().map((band) => `<span class="kp-pu-band"><b>${kingdomEscape(band.name)}</b><small>${band.rate}%</small></span>`).join('');
+  return `<div class="kp-section-head"><h3>Sprite Puffle Universe</h3><p>${PUFFLE_UNIVERSE.total.toLocaleString()} sprite puffles across ${PUFFLE_UNIVERSE.families.length} families, ${PUFFLE_UNIVERSE.rarities.length} rarity bands and ${PUFFLE_UNIVERSE.tiers.length} tiers. Every one is minted from its number: family, breed, hybrid or tri-brid, egg, colour, ability, favourite food, five-stage evolution and its family's trial.</p></div>
+      <div class="kp-pu-bands" data-kp-pu-bands>${bands}</div>
+      <p class="kp-pu-eggs">${PUFFLE_UNIVERSE.eggs().length.toLocaleString()} egg variants: 10 classes × ${PUFFLE_UNIVERSE.rarities.length} rarities × ${PUFFLE_UNIVERSE.eggVariants.length} colour finishes. A family hatches the class its element names, at whatever band its species rolled, and each of the 873 Puffle kingdoms carries one of them.</p>
+      <div class="kp-section-head"><h3>The ${PUFFLE_UNIVERSE.ages.length} Puffle Ages</h3><p>From Spark at level 0 through the Millionth-Age Sovereigns and the secret evolutions to the one-of-a-kind First Puff. Beyond it the Ultra-Ascended ladder runs to The Last Puff at rank 9,000,024, each rank worth +1% luck, friendship, harvest, speed and an ability point.</p></div>
+      <div class="kp-ages" data-kp-ages>${PUFFLE_UNIVERSE.ages.map((age) => `<span class="kp-age${age.unique ? ' is-unique' : ''}" data-kp-age="${age.index}"><b>${age.index}. ${kingdomEscape(age.name)}</b><small>${kingdomEscape(age.band)} · ${kingdomEscape(age.group)}</small><em>${kingdomEscape(age.ability)}</em><i>${age.effects.map(kingdomEscape).join(' · ')}</i></span>`).join('')}</div>
+      <div class="kp-pu-search"><input type="search" data-kp-pu-query aria-label="Search sprite puffles" placeholder="Search a name, family, rarity, egg or ability" value="${kingdomEscape(puffleUniverseView.query)}"></div>
+      <div class="kp-pu-find-row"><button class="btn btn-soft btn-sm" type="button" data-kp-pu-find${puffleUniverseFoundToday() ? ' disabled' : ''}>${puffleUniverseFoundToday() ? '✓ Today\'s egg found' : '🎁 Find today\'s egg'}</button><small>One free universe egg a day, rolled at the spec's own rarity rates.</small></div>
+      <div data-kp-pu-body>${puffleUniverseBodyHTML()}</div>`;
+}
+
+function cosmosFamilyCard(row) {
+  return `<article class="kp-cosmos-card" data-kp-cosmos="${row.id}">
+      <div class="kp-cosmos-head"><span>${row.number}</span><b>${kingdomEscape(row.name)}</b></div>
+      <small>${kingdomEscape(row.element)} · ${kingdomEscape(row.personality)} · ${kingdomEscape(row.world)}, ${kingdomEscape(row.galaxy)}</small>
+      <small>Power ${kingdomEscape(row.power)} · likes ${row.likes.map(kingdomEscape).join(', ')} · dislikes ${row.dislikes.map(kingdomEscape).join(', ')}</small>
+      <p class="kp-lore">${kingdomEscape(row.lore)}</p>
+    </article>`;
 }
 
 const SPRITE_KINGDOM_STRUCTURES = Object.freeze([
@@ -1180,6 +1262,9 @@ function kingdomNextHTML() {
 function kingdomHeroHTML() {
   const rank = kingdomRank();
   const score = kingdomScore();
+  /* Denominators read the tables: a family, chart, chapter or structure added
+     to the data used to leave the hero quietly wrong. This comment lives here,
+     outside the template, because inside one it prints as visible text. */
   return `<section class="kp-hero">
     <div class="kp-hero-glow" aria-hidden="true"></div>
     <div class="kp-hero-top">
@@ -1188,8 +1273,6 @@ function kingdomHeroHTML() {
       <span class="kp-rank">${rank.icon} ${kingdomEscape(rank.name)}</span>
     </div>
     <div class="kp-hero-meter"><div class="between"><span>${kingdomEscape(rank.blurb)}</span><b>${score}%</b></div>${kingdomBar(score, 100)}</div>
-    /* Denominators read the tables: a family, chart, chapter or structure
-       added to the data used to leave the hero quietly wrong. */
     <div class="kp-hero-stats">
       <span><b>${kingdomFamiliesMet()}/${SPRITE_KINGDOM_FAMILIES.length}</b><small>families met</small></span>
       <span><b>${kingdomChartedCount()}/${SPRITE_KINGDOM_CONSTELLATIONS.length}</b><small>constellations</small></span>
@@ -1215,7 +1298,7 @@ function kingdomTabsHTML(active) {
   const tabs = [
     ['families', '🐾', 'Families'], ['eggs', '🥚', 'Eggs'], ['bloodlines', '🧬', 'Bloodlines'],
     ['constellations', '🌌', 'Sky Charts'], ['kingdom', '🏰', 'Kingdom'], ['story', '📖', 'Story'],
-    ['puffverse', '🌍', 'Puffverse'],
+    ['puffverse', '🌍', 'Puffverse'], ['cosmos', '🌈', 'Cosmos'],
   ];
   return `<nav class="kp-tabs" role="tablist" aria-label="Sprite Puffle Kingdom sections">${tabs.map(([key, icon, label]) => {
     const on = key === active;
@@ -1256,7 +1339,7 @@ function kingdomStoryBodyHTML(sub) {
    A seventh hub tab over src/data-puffverse.js. The catalog is 1,000 entries
    generated from their IDs, so the panel never carries 1,000 rows of copy: it
    filters, then renders only the page you are looking at. */
-const puffverseView = { tier: 'all', region: 'all', family: 'all', query: '', kept: false, sort: 'number', limit: 40, portrait: 'sprite' };
+const puffverseView = { tier: 'all', region: 'all', family: 'all', line: 'all', query: '', kept: false, sort: 'number', limit: 40, portrait: 'sprite' };
 
 function puffverseReady() {
   return typeof PUFFVERSE !== 'undefined' && Array.isArray(PUFFVERSE.families);
@@ -1361,18 +1444,26 @@ function puffverseKeptByFamily() {
    already ships: no new drawing, and the catalogue stops being a colour bar.
    Cached per species, because a page shows 40 rows and every keystroke repaints. */
 const puffversePortraitCache = new Map();
-/* The sprite-portrait prototype: families listed here draw the real creature,
-   one prototype family at a time; everyone else keeps the egg. The filter bar's
-   Sprite/Swatch chip flips the whole list back, so the two are comparable. */
-const PUFFVERSE_PORTRAIT_FAMILIES = ['winterfire'];
+/* A bounded cache, because one sprite portrait carries ~13.6 KB of markup: every
+   species a player filters through would otherwise stay resident for the rest
+   of the session. Two full family pages are ~76 entries, so the cap leaves room
+   for those and evicts the oldest beyond it. */
+const PUFFVERSE_PORTRAIT_CACHE_MAX = 120;
+/* The sprite-portrait prototype: families listed here draw the real creature
+   (Winterfire, then its warm half Ember); everyone else keeps the egg. The
+   filter bar's Sprite/Swatch chip flips the whole list back, so the two are
+   comparable. */
+const PUFFVERSE_PORTRAIT_FAMILIES = ['winterfire', 'ember'];
 
-/* A portrait sprite is a pure function of the entry: its own id (the renderer's
-   clip and gradient ids are derived from it, so forty rows cannot collide), its
-   species id (so the species' own markings follow it) and the family's two-tone
-   palette. Nothing is saved and nothing is rolled. */
-function puffversePortraitSprite(entry) {
+/* A portrait sprite is a pure function of the entry and the surface it is drawn
+   on: its own id (the renderer's clip and gradient ids are derived from it, so
+   forty rows cannot collide - and a species shown twice, as a row and as a
+   crown card, does not collide with itself), its species id (so the species'
+   own markings follow it) and the family's two-tone palette. Nothing is saved
+   and nothing is rolled. */
+function puffversePortraitSprite(entry, surface) {
   return {
-    id: `pv-s-${entry.id}`,
+    id: `pv-s-${surface}-${entry.id}`,
     speciesId: entry.id,
     element: entry.element,
     stage: 'baby',
@@ -1389,29 +1480,33 @@ function puffversePortraitSprite(entry) {
   };
 }
 
-function puffversePortraitHTML(entry) {
+function puffversePortraitHTML(entry, surface = 'row') {
   const asSprite = typeof spriteSVG === 'function'
     && puffverseView.portrait !== 'swatch'
     && PUFFVERSE_PORTRAIT_FAMILIES.includes(entry.family);
   if (!asSprite && typeof eggSVG !== 'function') return '';
-  /* The mode is part of the key: flipping to the swatch must not read a sprite
-     out of the cache, or the toggle would look broken. */
-  const key = `${asSprite ? 's' : 'e'}-${entry.id}`;
+  /* The mode and the surface are part of the key: flipping to the swatch must
+     not read a sprite out of the cache, and a crown card must not reuse the
+     row's markup with the row's ids in it. */
+  const key = `${surface}-${asSprite ? 's' : 'e'}-${entry.id}`;
   let svg = puffversePortraitCache.get(key);
   if (svg === undefined) {
     /* vectorOnly keeps this on the parametric puffle art: the Lumi sheet path
        returns a whole frame sheet (388 KB and ~87 ids per portrait) which is
        neither cacheable nor safe to inline forty times. */
     svg = asSprite
-      ? spriteSVG(puffversePortraitSprite(entry), { still: true, vectorOnly: true })
+      ? spriteSVG(puffversePortraitSprite(entry, surface), { still: true, vectorOnly: true })
       : eggSVG({
-        id: `pv-${entry.id}`,
+        id: `pv-${surface}-${entry.id}`,
         element: entry.element,
         palette: entry.palette,
         rarityBoost: Math.max(0, Number(entry.stars) - 1),
         hatch: 0,
       }, { progress: 0 });
     puffversePortraitCache.set(key, svg);
+    if (puffversePortraitCache.size > PUFFVERSE_PORTRAIT_CACHE_MAX) {
+      puffversePortraitCache.delete(puffversePortraitCache.keys().next().value);
+    }
   }
   return `<span class="kp-pv-portrait" aria-hidden="true" data-kp-pv-portrait="${entry.id}"${asSprite ? ' data-kp-pv-portrait-art="sprite"' : ''}>${svg}</span>`;
 }
@@ -1486,6 +1581,14 @@ function puffverseFiltersHTML() {
     const name = tier.key === 'all' ? tier.name : kingdomLabel(`kp.pv.tier.${tier.key}`, tier.name);
     return `<button type="button" class="kp-pv-tier${on ? ' on' : ''}" data-kp-pv-tier="${tier.key}" aria-pressed="${on}">${kingdomEscape(name)} <small>${tier.count}</small></button>`;
   }).join('');
+  /* The frontier's three lines. A line chip browses the 9,000-species frontier, so
+     the count on it is the frontier split, not a slice of the founding catalog. */
+  const lines = Array.isArray(PUFFVERSE.lines) ? PUFFVERSE.lines : [];
+  const perLine = lines.length ? Math.floor((Number(PUFFVERSE.frontier) || 0) / lines.length) : 0;
+  const lineChips = lines.map((line) => {
+    const on = puffverseView.line === line.key;
+    return `<button type="button" class="kp-pv-tier${on ? ' on' : ''}" data-kp-pv-line="${line.key}" aria-pressed="${on}" title="${kingdomEscape(line.note)}">${line.icon} ${kingdomEscape(line.name)} <small>${perLine.toLocaleString()}</small></button>`;
+  }).join('');
   const regions = [`<option value="all">All ${tallies.regions.length} regions</option>`]
     .concat(tallies.regions.map((region) => `<option value="${region.key}"${puffverseView.region === region.key ? ' selected' : ''}>${kingdomEscape(region.name)} &middot; ${region.count}</option>`))
     .join('');
@@ -1499,8 +1602,16 @@ function puffverseFiltersHTML() {
       return `<option value="${family.key}"${puffverseView.family === family.key ? ' selected' : ''}>${kingdomEscape(family.name)} &middot; ${family.count}${kept ? ` &middot; ${kept} kept` : ''}</option>`;
     })).join('');
   const keptOn = !!puffverseView.kept;
+  /* The chip names the mode it is in, and it is copy like the tier chips: a
+     translated hub that says "Swatch" is only half translated. */
+  const portraitMode = puffverseView.portrait === 'swatch';
+  const portraitLabel = portraitMode
+    ? kingdomLabel('kp.pv.swatch', 'Swatch')
+    : kingdomLabel('kp.pv.sprite', 'Sprite');
   return `<div class="kp-pv-filters" data-kp-pv-filters>
-    <div class="kp-pv-tiers" role="group" aria-label="Filter by rarity tier">${chips}<button type="button" class="kp-pv-tier${keptOn ? ' on' : ''}" data-kp-pv-kept aria-pressed="${keptOn}">${kingdomEscape(kingdomLabel('kp.pv.kept', 'Kept only'))}</button><button type="button" class="kp-pv-tier${puffverseView.portrait === 'swatch' ? ' on' : ''}" data-kp-pv-portrait-mode aria-pressed="${puffverseView.portrait === 'swatch'}" title="Swap the prototype family's sprite portrait for the egg swatch">${puffverseView.portrait === 'swatch' ? 'Swatch' : 'Sprite'}</button></div>
+    <div class="kp-pv-tiers" role="group" aria-label="Filter by rarity tier">${chips}</div>
+    <div class="kp-pv-tiers" role="group" aria-label="Filter by species line">${lineChips}</div>
+    <div class="kp-pv-tiers" role="group" aria-label="List actions"><button type="button" class="kp-pv-tier${keptOn ? ' on' : ''}" data-kp-pv-kept aria-pressed="${keptOn}">${kingdomEscape(kingdomLabel('kp.pv.kept', 'Kept only'))}</button><button type="button" class="kp-pv-tier${portraitMode ? ' on' : ''}" data-kp-pv-portrait-mode aria-pressed="${portraitMode}" title="Swap the prototype family's sprite portrait for the egg swatch">${kingdomEscape(portraitLabel)}</button></div>
     <div class="kp-pv-controls">
       <input type="search" data-kp-pv-query aria-label="Search species by name or number" placeholder="Search name or #id" value="${kingdomEscape(puffverseView.query)}">
       <select data-kp-pv-region aria-label="Filter by region">${regions}</select>
@@ -1519,6 +1630,7 @@ function puffverseStatsHTML() {
   const complete = tallies.families.filter((family) => family.count > 0 && (keptByFamily[family.key] || 0) >= family.count).length;
   return `<div class="kp-pv-stats" data-kp-pv-stats>
       <span><b>${tallies.total}</b><small>founding species</small></span>
+      <span><b>${(Number(PUFFVERSE.frontier) || 0).toLocaleString()}</b><small>frontier species</small></span>
       <span><b>${tallies.families.length}</b><small>grand families</small></span>
       <span><b>${tallies.regions.length}</b><small>regions</small></span>
       <span><b>${species}</b><small>in your Nest</small></span>
@@ -1536,7 +1648,7 @@ function kingdomPuffverseHTML() {
     ${puffverseStatsHTML()}
     <div class="kp-subhead"><b>Four cosmic rulers</b><span>#0997 - #1000</span></div>
     <div class="kp-pv-rulers">${rulers.map((entry) => `<article class="kp-pv-ruler" style="--kp-accent:${entry.palette.primary};--kp-accent2:${entry.palette.secondary}">
-      ${puffversePortraitHTML(entry)}
+      ${puffversePortraitHTML(entry, 'ruler')}
       <span class="kp-pv-num">${entry.number}</span>
       <b>${kingdomEscape(entry.name)}</b>
       <small>${entry.familyIcon} ${kingdomEscape(entry.familyName)} &middot; ${entry.tierName}</small>
@@ -1582,6 +1694,11 @@ function wirePuffverse(panel) {
       button.classList.toggle('on', on);
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    panel.querySelectorAll('[data-kp-pv-line]').forEach((button) => {
+      const on = button.dataset.kpPvLine === puffverseView.line;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
   };
   /* Chip clicks set filters that also live in the selects, so those paths
      rebuild the filter bar; typing and the selects already match the DOM. */
@@ -1595,6 +1712,14 @@ function wirePuffverse(panel) {
     repaint();
   };
   panel.addEventListener('click', (event) => {
+    /* A line chip is a lens on the frontier, so choosing one leaves the founding
+       catalog and choosing it again returns. */
+    const lineChip = event.target.closest('[data-kp-pv-line]');
+    if (lineChip) {
+      const key = lineChip.dataset.kpPvLine;
+      reset({ line: puffverseView.line === key ? 'all' : key }, true);
+      return;
+    }
     const tier = event.target.closest('[data-kp-pv-tier]');
     if (tier) {
       reset({ tier: tier.dataset.kpPvTier });
@@ -1627,6 +1752,7 @@ function wirePuffverse(panel) {
         tier: puffverseView.tier,
         region: puffverseView.region,
         family: puffverseView.family,
+        line: puffverseView.line,
       }).filter((entry) => !owned[entry.id]);
       if (pool.length) {
         reset({ kept: false, query: pool[Math.floor(Math.random() * pool.length)].number }, true);
@@ -1704,6 +1830,45 @@ function kingdomPanelHTML(tab, story = 'chapters') {
       <div class="kp-atlas-link"><span><b>${seeds ? `${seeds} collection constellations` : 'The collection constellations'}</b><small>Habitat families, fusion bloodlines and signature forms. They are charted by what your sprites own, and counted in the Collection atlas.</small></span><button class="btn btn-soft btn-sm" type="button" data-kp-atlas>🌠 Open the atlas</button></div>
       <div class="kp-constellations">${SPRITE_KINGDOM_CONSTELLATIONS.map(kingdomConstellationCard).join('')}</div>`;
   }
+  if (tab === 'cosmos') {
+    /* The million is a generator, not a table: this page shows six of the
+       1,000,000 bloodlines, four of the 10,000 worlds, four of the 400 dishes,
+       a fusion power and a favourite that rotates with the calendar. */
+    const cosmos = PUFFLE_UNIVERSE.cosmos;
+    const counts = cosmos.counts();
+    const families = [1, 2, 250000, 500000, 999999, 1000000].map((id) => cosmos.family(id));
+    const worlds = [1, 2, 3, 4].map((id) => cosmos.world(id));
+    const dishes = [1, 2, 3, 4].map((id) => cosmos.dish(id));
+    const fusion = cosmos.power(2, 5);
+    const today = cosmos.favourite(families[0].id, 0);
+    const tomorrow = cosmos.favourite(families[0].id, 1);
+    return `<div class="kp-cosmos-hero" data-kp-cosmos-hero>
+        <div class="kp-kicker">The Millionfold Cosmos</div>
+        <h3>🌌 ${counts.families.toLocaleString()} bloodlines</h3>
+        <p>Every family, kingdom and bloodline here is minted from its number — family, world, personality, powers, likes and lore. Nothing repeats, nothing is stored, and #1000000 is the same bloodline on every device.</p>
+      </div>
+      <div class="kp-cosmos-stats" data-kp-cosmos-stats>
+        <span><b>${counts.families.toLocaleString()}</b><small>families</small></span>
+        <span><b>${counts.bloodlines.toLocaleString()}</b><small>bloodlines</small></span>
+        <span><b>${counts.kingdoms.toLocaleString()}</b><small>kingdoms</small></span>
+        <span><b>${counts.worlds.toLocaleString()}</b><small>worlds</small></span>
+        <span><b>${counts.galaxies}</b><small>galaxies</small></span>
+        <span><b>${counts.dishes}</b><small>dishes</small></span>
+      </div>
+      <div class="kp-section-head"><h3>Six of the million</h3><p>#0000001, #0000002, #0250000, #0500000, #0999999 and the last one. Each carries an element, a personality, a home world, a power and its own lore.</p></div>
+      <div class="kp-cosmos-grid" data-kp-cosmos-grid>${families.map(cosmosFamilyCard).join('')}</div>
+      <div class="kp-section-head"><h3>Worlds, planets and galaxies</h3><p>${counts.worlds.toLocaleString()} worlds across ${counts.galaxies} galaxies, each with a meal, a drink and a snack of its own.</p></div>
+      <div class="kp-cosmos-worlds" data-kp-cosmos-worlds>${worlds.map((world) => `<span class="kp-cosmos-world"><b>${kingdomEscape(world.name)}</b><small>${kingdomEscape(world.galaxy)} · ${world.element}</small><em>${kingdomEscape(world.meal)} · ${kingdomEscape(world.drink)} · ${kingdomEscape(world.snack)}</em></span>`).join('')}</div>
+      <div class="kp-section-head"><h3>Food, drink and snacks</h3><p>Meals, drinks and snacks from the worlds these bloodlines keep.</p></div>
+      <div class="kp-cosmos-dishes" data-kp-cosmos-dishes>${dishes.map((dish) => `<span class="kp-cosmos-dish"><b>${kingdomEscape(dish.name)}</b><small>${kingdomEscape(dish.kind)} · ${kingdomEscape(dish.world)}</small></span>`).join('')}</div>
+      <div class="kp-section-head"><h3>Fusion powers and changing favourites</h3><p>Two families make a third power, and a favourite rotates with the calendar.</p></div>
+      <div class="kp-cosmos-power" data-kp-cosmos-power>
+        <b>${kingdomEscape(fusion.name)}</b>
+        <small>${kingdomEscape(fusion.of[0])} + ${kingdomEscape(fusion.of[1])} · ${kingdomEscape(fusion.kind)}</small>
+        <p>${kingdomEscape(fusion.lore)}</p>
+        <p class="kp-cosmos-tip">Today ${kingdomEscape(families[0].name)} craves ${kingdomEscape(today.dish)}; tomorrow it craves ${kingdomEscape(tomorrow.dish)}.</p>
+      </div>`;
+  }
   if (tab === 'kingdom') {
     return `<div class="kp-section-head"><h3>Floating kingdom</h3><p>${kingdomRegionCount()} of ${SPRITE_KINGDOM_REGIONS.length} regions open · ${kingdomStructureCount()} of ${SPRITE_KINGDOM_STRUCTURES.length} structures restored. Everything grows from families, charts and care you already have.</p></div>
       <div class="kp-columns">
@@ -1711,6 +1876,7 @@ function kingdomPanelHTML(tab, story = 'chapters') {
         <section class="kp-column"><div class="kp-subhead"><b>Structures</b><span>Three tiers each</span></div><div class="kp-structures">${kingdomStructuresHTML()}</div></section>
       </div>
       ${puffleKingdomsHTML()}
+      ${puffleUniverseHTML()}
       <div class="kp-section-head"><h3>Star Challenges</h3><p>No combat in the Kingdom. Families compete through flying races, talent shows, puzzle solving, light performances and constellation mastery.</p></div>
       <div class="kp-challenges">
         ${[['🪽', 'Flying races', 'Speed and trust'], ['🎭', 'Talent shows', 'Personality and flair'], ['🧩', 'Puzzle solving', 'Cleverness and patience'], ['💡', 'Light performances', 'Aurora and solar control'], ['🌌', 'Constellation mastery', 'Chart every star']].map(([icon, name, note]) => `<span class="kp-challenge"><i>${icon}</i><b>${name}</b><small>${note}</small></span>`).join('')}
@@ -1779,7 +1945,7 @@ let kingdomLastView = { tab: 'families', story: 'chapters' };
 
 function openSpriteKingdom(tab = null, story = null) {
   if (typeof openSheet !== 'function') return null;
-  const tabKeys = ['families', 'eggs', 'bloodlines', 'constellations', 'kingdom', 'story', 'puffverse'];
+  const tabKeys = ['families', 'eggs', 'bloodlines', 'constellations', 'kingdom', 'story', 'puffverse', 'cosmos'];
   let active = tabKeys.includes(tab) ? tab : kingdomLastView.tab;
   /* The Story rail keeps its last section while the sheet is open. */
   let storySub = SPRITE_KINGDOM_STORY_TABS.some((row) => row.key === story) ? story : kingdomLastView.story;
@@ -1852,16 +2018,52 @@ function openSpriteKingdom(tab = null, story = null) {
         const body = root.querySelector('[data-kp-pk-body]');
         if (body) body.innerHTML = puffleKingdomsBodyHTML();
       };
+      const repaintPuffleUniverse = () => {
+        const body = root.querySelector('[data-kp-pu-body]');
+        if (body) body.innerHTML = puffleUniverseBodyHTML();
+      };
       root.addEventListener('input', (event) => {
-        if (!event.target.closest('[data-kp-pk-query]')) return;
-        kingdomPuffleView.query = event.target.value;
-        kingdomPuffleView.limit = PUFFLE_KINGDOM_PAGE;
-        repaintPuffleKingdoms();
+        if (event.target.closest('[data-kp-pk-query]')) {
+          kingdomPuffleView.query = event.target.value;
+          kingdomPuffleView.limit = PUFFLE_KINGDOM_PAGE;
+          repaintPuffleKingdoms();
+          return;
+        }
+        if (event.target.closest('[data-kp-pu-query]')) {
+          puffleUniverseView.query = event.target.value;
+          puffleUniverseView.limit = PUFFLE_UNIVERSE_PAGE;
+          repaintPuffleUniverse();
+        }
       });
       root.addEventListener('click', (event) => {
         if (event.target.closest('[data-kp-pk-more]')) {
           kingdomPuffleView.limit += PUFFLE_KINGDOM_PAGE;
           repaintPuffleKingdoms();
+          return;
+        }
+        if (event.target.closest('[data-kp-pu-more]')) {
+          puffleUniverseView.limit += PUFFLE_UNIVERSE_PAGE;
+          repaintPuffleUniverse();
+          return;
+        }
+        const universeHatch = event.target.closest('[data-kp-pu-hatch]');
+        if (universeHatch) {
+          if (typeof Sfx !== 'undefined' && Sfx.click) Sfx.click();
+          const res = typeof Actions !== 'undefined' && Actions.buyUniverseEgg
+            ? Actions.buyUniverseEgg(Number(universeHatch.dataset.kpPuHatch))
+            : { ok: false, reason: 'missing' };
+          if (res.ok) toast(`${res.species.name}'s egg joined the Nest \u00b7 ${res.price.toLocaleString()} Stardust.`, '\ud83e\udd5a');
+          else if (res.reason === 'coins') toast('Not enough Stardust for that egg.', '\u2728');
+          repaintPuffleUniverse();
+          return;
+        }
+        if (event.target.closest('[data-kp-pu-find]')) {
+          const res = typeof Actions !== 'undefined' && Actions.findUniverseEgg
+            ? Actions.findUniverseEgg()
+            : { ok: false, reason: 'missing' };
+          if (res.ok) toast(`Found a ${res.species.eggName}: ${res.species.name}.`, '\ud83c\udf81');
+          else if (res.reason === 'found') toast("Today's find is already in the Nest.", '\ud83c\udf81');
+          repaintPuffleUniverse();
           return;
         }
         const tabButton = event.target.closest('[data-kp-tab]');
