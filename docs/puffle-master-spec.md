@@ -180,3 +180,23 @@ Each Puffle mints one coat and a coverage dial; none is bare.
 Family × tier × rarity × class × element × colour × shiny × coat × particle ×
 trail × power × skill × world × kingdom × realm × biome × weather × rank, minted
 from a deterministic seed so the same number is always the same Puffle.
+
+## The Hollowspike Infinity Monarch
+
+The one unique Puffle in the Hollowdex: the last number, **#10,000,000**, and
+its own showcase at `#monarch`. A giant round fluffy Hollowspike with rainbow
+nebula fur, crystal spikes, a titan horn crown, galaxy eyes, candy skull face
+paint, ghost wings, floating spirit lanterns and an aurora tail.
+
+- **18 tiers:** Tiny Hollow Pufflet → … → Hollowborn Monarch → Infinity
+  Hollowborn Monarch
+- **16 rarities:** Common → … → Ultra Hollowborn → Infinity Hollowborn
+- **31 colours**, shifting with weather, biome and mood
+- **30 elements**, all at once
+- **11 kingdoms ruled**, **12 worlds visited**, **18 biomes**, **17 weather
+  powers**, **16 powers**, **8 signature skills**, **14 particles**, **10 trails**
+- **Stats:** 999,999,999 HP; every core stat 999,999 or Infinite; Fluffiness
+  1,000/100; Charm, Luck and Collector Value without limit
+
+> When the sky fills with auroras, candy comets, ghost lanterns, and rainbow
+> stars at once, the Hollowspike Infinity Monarch has awakened.

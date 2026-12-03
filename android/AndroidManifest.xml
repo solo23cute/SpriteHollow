@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.spritehollow.game"
-    android:versionCode="210"
-    android:versionName="4.9.82">
+    android:versionCode="211"
+    android:versionName="4.9.83">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
 
