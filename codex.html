@@ -196,6 +196,28 @@
   .extra i { font-style: normal; text-transform: uppercase; letter-spacing: .1em; opacity: .6; }
   .stage-breed .extras { margin: 6px 0 0; }
 
+  /* Expressions: a slow blink, a floating emote, and the pat reaction. */
+  .puff-live { position: relative; display: inline-block; }
+  .face-eyes { animation: sh-blink var(--blink, 5.6s) infinite; transform-origin: 60px 63px; }
+  .floaty { animation: sh-emote 3.6s ease-in-out infinite; }
+  .puff-live.pat .face-eyes { animation: sh-pop .7s ease both; transform-origin: 60px 63px; }
+  .puff-live.pat::after {
+    content: '♡'; position: absolute; top: 4px; right: 18%; font-size: 22px; color: #ff8fc0;
+    text-shadow: 0 0 12px rgba(255, 95, 162, .8); animation: sh-heart 1.9s ease-out both;
+  }
+  .stage-art.hatching .puff-live { animation: sh-crack .9s ease-out both; }
+  .stage-art.hatching::after {
+    content: '🥚'; position: absolute; inset: auto 0 26% 0; text-align: center; font-size: 40px;
+    animation: sh-shell .9s ease-out both; pointer-events: none;
+  }
+  #hatch[aria-pressed="true"] { color: var(--radio); border-color: var(--radio); }
+  @keyframes sh-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  @keyframes sh-emote { 0% { opacity: 0; transform: translateY(7px) scale(.8); } 30% { opacity: .95; } 100% { opacity: 0; transform: translateY(-14px) scale(1.05); } }
+  @keyframes sh-pop { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 70% { transform: scale(.96); } 100% { transform: scale(1); } }
+  @keyframes sh-heart { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-44px) scale(1.15); } }
+  @keyframes sh-crack { 0% { transform: scale(.4) rotate(-9deg); opacity: 0; } 55% { transform: scale(1.1) rotate(3deg); opacity: 1; } 75% { transform: scale(.96) rotate(-1deg); } 100% { transform: scale(1) rotate(0); } }
+  @keyframes sh-shell { 0%, 40% { opacity: 1; transform: scale(1); } 41%, 100% { opacity: 0; transform: scale(1.2); } }
+
   /* Per-kit animation library. Every puffle sets its own --dur/--amp/--tilt. */
   @keyframes sh-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(calc(var(--amp, 3px) * -1)) scale(1.02); } }
   @keyframes sh-sway { 0%, 100% { transform: rotate(calc(var(--tilt, 3deg) * -1)) translateY(0); } 50% { transform: rotate(var(--tilt, 3deg)) translateY(calc(var(--amp, 3px) * -.6)); } }
@@ -270,6 +292,7 @@
     <li><b>10</b> trait systems</li>
     <li><b id="count-breeds">47</b> breeds · <b id="count-costumes">41</b> costume lines</li>
     <li><b id="count-markings">18</b> markings · <b id="count-sprites">159</b> sprite lines</li>
+    <li><b id="count-hatched">0</b> hatched from the vault</li>
   </ul>
   <nav>
     <a href="/">Play</a>
@@ -297,6 +320,8 @@
       <p class="stage-family" id="stage-family">—</p>
       <p class="stage-breed" id="stage-breed">—</p>
       <div class="statgrid">
+        <div>Mood <b id="stage-mood">—</b></div>
+        <div>Radiation <b id="stage-radio">—</b></div>
         <div>Colour <b id="stage-color">—</b></div>
         <div>Rainbow type <b id="stage-rainbow">—</b></div>
         <div>Personality <b id="stage-personality">—</b></div>
@@ -324,7 +349,8 @@
         <button class="state" type="button" data-state="clean" aria-pressed="false">Clean</button>
       </div>
       <div class="actions">
-        <button id="interact" type="button">Interact</button>
+        <button id="interact" type="button">Pat</button>
+        <button id="hatch" class="ghost" type="button">Hatch this puffle</button>
         <button id="stage-next" class="ghost" type="button">Summon another</button>
         <span class="bond" id="stage-bond">Bond 0</span>
       </div>
@@ -589,6 +615,29 @@
     { key: 'skull', quirk: 'eerie and calm', idle: 'pulse', sleep: 'hang', feed: 'slurp', play: 'dash', clean: 'shimmer' }
   ];
 
+  /* Every puffle wears an emotion. The eyes keep the app's puffle shape, and the
+     brows, mouth, blush and floating emote carry the rest of the expression. */
+  const EMOTIONS = [
+    { key: 'cheerful', label: 'Cheerful', eyes: 'open', mouth: 'grin', brows: 'cheerful', blush: 0.9, floaty: '✦', pat: 'joy' },
+    { key: 'sleepy', label: 'Sleepy', eyes: 'half', mouth: 'soft', brows: 'sleepy', blush: 0.5, floaty: 'z', pat: 'dozy' },
+    { key: 'smug', label: 'Smug', eyes: 'half', mouth: 'smirk', brows: 'smug', blush: 0.4, floaty: '✧', pat: 'wink' },
+    { key: 'curious', label: 'Curious', eyes: 'wide', mouth: 'o', brows: 'curious', blush: 0.6, floaty: '?', pat: 'sparkle' },
+    { key: 'grumpy', label: 'Grumpy', eyes: 'narrow', mouth: 'flat', brows: 'grumpy', blush: 0.2, floaty: '…', pat: 'softened' },
+    { key: 'shy', label: 'Shy', eyes: 'down', mouth: 'soft', brows: 'shy', blush: 1, floaty: '♡', pat: 'peek' },
+    { key: 'bold', label: 'Bold', eyes: 'open', mouth: 'grin', brows: 'bold', blush: 0.7, floaty: '⚡', pat: 'proud' },
+    { key: 'sweet', label: 'Sweet', eyes: 'love', mouth: 'smile', brows: 'sweet', blush: 1, floaty: '♡', pat: 'love' }
+  ];
+  /* What a puffle's face does after a pat, keyed off the emotion it started in. */
+  const PAT_FACES = {
+    joy: { label: 'Delighted', eyes: 'happy', mouth: 'beam', brows: 'cheerful', blush: 1, floaty: '♡' },
+    dozy: { label: 'Content', eyes: 'happy', mouth: 'soft', brows: 'sleepy', blush: 0.7, floaty: 'z' },
+    wink: { label: 'Pleased', eyes: 'wink', mouth: 'smirk', brows: 'smug', blush: 0.6, floaty: '✧' },
+    sparkle: { label: 'Astonished', eyes: 'wide', mouth: 'o', brows: 'curious', blush: 0.8, floaty: '✦' },
+    softened: { label: 'Melted', eyes: 'open', mouth: 'soft', brows: 'sweet', blush: 0.9, floaty: '♡' },
+    peek: { label: 'Peeking', eyes: 'wink', mouth: 'soft', brows: 'shy', blush: 1, floaty: '♡' },
+    proud: { label: 'Proud', eyes: 'narrow', mouth: 'grin', brows: 'bold', blush: 0.8, floaty: '⚡' },
+    love: { label: 'In love', eyes: 'love', mouth: 'beam', brows: 'sweet', blush: 1, floaty: '♡' }
+  };
   /* Tier coverage is round-robin over the full ladder, so every tier and every
      rarity in the game owns a slice of both 10,000 rosters. */
   function buildPuffle(seedText, index, tierOffset) {
@@ -601,6 +650,8 @@
     const costume = COSTUMES[(index * 13 + 5) % COSTUMES.length];
     const marking = MARKINGS[(index * 29 + 3) % MARKINGS.length];
     const sprite = SPRITES.length ? SPRITES[(index * 61 + 11) % SPRITES.length] : null;
+    const emotion = EMOTIONS[(index * 7 + 3) % EMOTIONS.length];
+    const rad = 1 + ((index * 3) % 5);
     const needs = {
       food: range(rng, 18, 96),
       rest: range(rng, 18, 96),
@@ -614,6 +665,8 @@
       tier: tier,
       family: family,
       breed: breed,
+      emotion: emotion,
+      rad: rad,
       costume: costume,
       marking: marking,
       sprite: sprite,
@@ -728,7 +781,95 @@
     return out;
   }
 
-  function puffleArt(record, size, state) {
+  const EYE_INK = '#1d1734';
+
+  function eyesFor(style, iris, irisDeep, trim) {
+    const glints = (cx) => '<circle cx="' + (cx + 3.4) + '" cy="58.6" r="3.1" fill="#fff"/>' +
+      '<circle cx="' + (cx - 2.6) + '" cy="69.4" r="1.4" fill="#fff" opacity=".6"/>';
+    const base = (cx) => '<ellipse cx="' + cx + '" cy="63" rx="9.6" ry="11.2" fill="' + EYE_INK +
+      '" stroke="' + trim + '" stroke-width="1.4" stroke-opacity=".55"/>';
+    const irisOf = (cx, rx, ry, dy) => '<ellipse cx="' + cx + '" cy="' + (65.4 + dy) + '" rx="' + rx + '" ry="' + ry +
+      '" fill="' + iris + '"/><ellipse cx="' + cx + '" cy="' + (67.4 + dy) + '" rx="' + (rx - 2.2) + '" ry="' + (ry - 2.8) +
+      '" fill="' + irisDeep + '" opacity=".75"/>';
+    const one = (cx) => {
+      if (style === 'happy') return '<path d="M' + (cx - 8) + ' 66q8-10 16 0" stroke="' + EYE_INK +
+        '" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+        '<path d="M' + (cx - 10) + ' 58l-3-2M' + (cx + 10) + ' 58l3-2" stroke="' + trim + '" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>';
+      if (style === 'half') return base(cx) + irisOf(cx, 5.8, 6.2, 1.4) +
+        '<rect x="' + (cx - 9.8) + '" y="51.6" width="19.6" height="10.4" rx="5" fill="' + EYE_INK + '"/>' + glints(cx);
+      if (style === 'wide') return base(cx) + irisOf(cx, 7.2, 7.6, 0) +
+        '<circle cx="' + cx + '" cy="66" r="2.4" fill="' + EYE_INK + '"/>' + glints(cx);
+      if (style === 'down') return base(cx) + irisOf(cx, 5.6, 6, 3) +
+        '<rect x="' + (cx - 9.8) + '" y="51.6" width="19.6" height="8.4" rx="4" fill="' + EYE_INK + '"/>' + glints(cx);
+      if (style === 'narrow') return '<ellipse cx="' + cx + '" cy="63" rx="9.6" ry="7.4" fill="' + EYE_INK +
+        '" stroke="' + trim + '" stroke-width="1.4" stroke-opacity=".55"/>' + irisOf(cx, 5.4, 4.6, 0) +
+        '<circle cx="' + (cx + 3) + '" cy="60" r="2.4" fill="#fff"/>';
+      if (style === 'wink') return '<path d="M' + (cx - 8) + ' 66q8-10 16 0" stroke="' + EYE_INK +
+        '" stroke-width="4" fill="none" stroke-linecap="round"/>';
+      if (style === 'love') return base(cx) +
+        '<path d="M' + cx + ' 60.4c-2.6-3.2-7-1.4-7 1.9 0 3.3 7 6.9 7 6.9s7-3.6 7-6.9c0-3.3-4.4-5.1-7-1.9Z" fill="' + iris +
+        '" stroke="' + irisDeep + '" stroke-width="1"/>' + glints(cx);
+      return base(cx) + irisOf(cx, 5.8, 6.2, 0) + glints(cx);
+    };
+    if (style === 'wink') return one(45) + one(75);
+    return one(45) + one(75);
+  }
+
+  function browsFor(style, trim) {
+    const stroke = ' stroke="' + trim + '" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85"';
+    if (style === 'grumpy') return '<path d="M32 46l15 5"' + stroke + '/><path d="M88 46l-15 5"' + stroke + '/>';
+    if (style === 'curious') return '<path d="M32 47q7-5 14-2"' + stroke + '/><path d="M74 42q7-4 14 2"' + stroke + '/>';
+    if (style === 'bold') return '<path d="M32 44q7-2 14 1"' + stroke + '/><path d="M88 44q-7-2-14 1"' + stroke + '/>';
+    if (style === 'shy') return '<path d="M33 48q7-3 13-1"' + stroke + '/><path d="M74 48q7-2 13 1"' + stroke + '/>';
+    if (style === 'sleepy') return '<path d="M33 47h13"' + stroke + '/><path d="M74 47h13"' + stroke + '/>';
+    if (style === 'smug') return '<path d="M33 45q7-2 13 2"' + stroke + '/><path d="M74 48q7-3 13 0"' + stroke + '/>';
+    if (style === 'sweet') return '<path d="M33 45q7-5 13-1"' + stroke + '/><path d="M74 44q6-4 13 0"' + stroke + '/>';
+    return '<path d="M32 46c4-4 10-4 14-1"' + stroke + '/><path d="M74 45c4-3 10-3 14 1"' + stroke + '/>';
+  }
+
+  function mouthFor(style, trim) {
+    const teeth = (count, y) => {
+      let out = '';
+      for (let i = 0; i < count; i++) {
+        const x = 51 + i * (18 / Math.max(1, count - 1));
+        out += '<path d="M' + x + ' ' + y + 'v6.5" stroke="' + trim + '" stroke-width="1.6" stroke-linecap="round"/>';
+      }
+      return out;
+    };
+    if (style === 'grin') return '<path d="M48 84h24q-2 9-12 9t-12-9z" fill="#160509"/>' + teeth(4, 85) +
+      '<path d="M43 82q3-2 6-1M77 82q-3-2-6-1" stroke="' + trim + '" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/>';
+    if (style === 'beam') return '<path d="M47 83h26q-3 11-13 11t-13-11z" fill="#160509"/>' + teeth(4, 85) +
+      '<circle cx="60" cy="93" r="2.6" fill="' + trim + '" opacity=".9"/>';
+    if (style === 'smirk') return '<path d="M49 84h22q-4 7-12 7-6 0-9-4z" fill="#160509"/>' + teeth(2, 86);
+    if (style === 'o') return '<ellipse cx="60" cy="87" rx="5.4" ry="6.4" fill="#160509"/>' +
+      '<ellipse cx="60" cy="89.6" rx="3" ry="2.6" fill="' + trim + '" opacity=".85"/>';
+    if (style === 'flat') return '<path d="M51 87h18" stroke="#160509" stroke-width="3" stroke-linecap="round"/>';
+    if (style === 'soft') return '<path d="M53 85q7 5 14 0" stroke="#160509" stroke-width="2.8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M59 89.4v3M61 89.4v3" stroke="' + trim + '" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>';
+    return '<path d="M47 88h26" stroke="#160509" stroke-width="3" stroke-linecap="round"/>' + teeth(4, 85.5);
+  }
+
+  function faceMarkup(record, mood, trim, iris, irisDeep, patting) {
+    const emot = record.emotion || EMOTIONS[0];
+    const patFace = patting ? PAT_FACES[emot.pat] : null;
+    const face = patFace || (mood === 'sleep'
+      ? { eyes: 'happy', mouth: 'soft', brows: 'sleepy', blush: 0.4, floaty: 'z' }
+      : emot);
+    const eyes = mood === 'sleep' ? eyesFor('happy', iris, irisDeep, trim) : eyesFor(face.eyes, iris, irisDeep, trim);
+    const mouth = mood === 'feed' ? mouthFor('beam', trim) : mouthFor(face.mouth, trim);
+    const floaty = face.floaty ? '<text class="floaty" x="96" y="36" font-size="13" fill="' + trim +
+      '" font-family="system-ui" opacity=".95">' + face.floaty + '</text>' : '';
+    return '<g class="face">' +
+      '<g class="face-eyes">' + eyes + '</g>' +
+      browsFor(mood === 'sleep' ? 'sleepy' : face.brows, trim) +
+      mouth +
+      '<circle cx="60" cy="76" r="2.4" fill="#160509"/>' +
+      '<circle cx="30" cy="73" r="' + (3.4 * (face.blush || 0)) + '" fill="' + trim + '" opacity=".8"/>' +
+      '<circle cx="90" cy="73" r="' + (3.4 * (face.blush || 0)) + '" fill="' + trim + '" opacity=".8"/>' +
+      floaty + '</g>';
+  }
+
+  function puffleArt(record, size, state, patting) {
     const mood = state || 'idle';
     const hue = record.color.hue;
     const body = 'hsl(' + hue + ', ' + record.color.sat + '%, ' + record.color.light + '%)';
@@ -756,32 +897,11 @@
       '<g>' + fluffRing(34, 32, 11, 6, 6.4, body, deep) + fluffRing(86, 32, 11, 6, 6.4, body, deep) + '</g>',
       '<g>' + fluffRing(60, 61, 38, 26, 7.2, body, deep) + '</g>',
       '<path d="' + BODY + '" fill="url(#g' + id + ')" stroke="' + deep + '" stroke-width="2.6"/>',
-      /* sugar skull face: hollow sockets with candy rims, nose, teeth, blooms;
-         sleep closes the sockets, feeding opens the jaw. */
-      mood === 'sleep' ? '<g><path d="M37 63q8 6 16 0" stroke="#1d1734" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
-        '<path d="M67 63q8 6 16 0" stroke="#1d1734" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
-        '<path d="M35 58l-3-2M85 58l3-2" stroke="' + trim + '" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>' +
-        '<path d="M55 78h10l-2.6 6h-4.8z" fill="#160509"/>' +
-        '<path d="M50 88h20" stroke="#160509" stroke-width="2.6" stroke-linecap="round"/>' +
-        '<path d="M54 85.5v5M60 85.5v5.5M66 85.5v5" stroke="' + trim + '" stroke-width="1.5" stroke-linecap="round"/>' +
-        '<text x="88" y="40" font-size="11" fill="' + trim + '" font-family="system-ui" opacity=".9">z</text>' +
-        '<text x="94" y="30" font-size="8" fill="' + trim + '" font-family="system-ui" opacity=".7">z</text></g>'
-        : '<g>' + [45, 75].map((cx) =>
-          '<ellipse cx="' + cx + '" cy="63" rx="9.6" ry="11.2" fill="#1d1734" stroke="' + trim + '" stroke-width="1.4" stroke-opacity=".55"/>' +
-          '<ellipse cx="' + cx + '" cy="65.4" rx="5.8" ry="6.2" fill="' + iris + '"/>' +
-          '<ellipse cx="' + cx + '" cy="67.4" rx="3.6" ry="3.4" fill="' + irisDeep + '" opacity=".75"/>' +
-          '<circle cx="' + (cx + 3.4) + '" cy="58.6" r="3.1" fill="#fff"/>' +
-          '<circle cx="' + (cx - 2.6) + '" cy="69.4" r="1.4" fill="#fff" opacity=".6"/>').join('') +
-      (mood === 'feed'
-        ? '<path d="M53 75h14l-3 9h-8z" fill="#160509"/><circle cx="60" cy="86" r="4" fill="' + trim + '"/>'
-        : '<path d="M55 76h10l-2.6 7h-4.8z" fill="#160509"/>') +
-      '<path d="M47 88h26" stroke="#160509" stroke-width="3" stroke-linecap="round"/>' +
-      '<path d="M51 85.5v6.5M57 85.5v7M63 85.5v7M69 85.5v6.5" stroke="' + trim + '" stroke-width="1.6" stroke-linecap="round"/>' +
-      '<path d="M33 47c3-6 8-9 13-9" stroke="' + trim + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
-      '<path d="M87 47c-3-6-8-9-13-9" stroke="' + trim + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="30" cy="73" r="3.4" fill="' + trim + '" opacity=".8"/><circle cx="90" cy="73" r="3.4" fill="' + trim + '" opacity=".8"/>' +
+      /* expression: the app's puffle eye, brows, mouth, blush and an emote;
+         sleep and feeding override it, and a pat swaps in the puffle's reaction. */
+      faceMarkup(record, mood, trim, iris, irisDeep, patting),
       '<circle cx="60" cy="47" r="2.2" fill="' + trim + '" opacity=".9"/>' +
-      '<circle cx="52" cy="44" r="1.5" fill="' + trim + '" opacity=".7"/><circle cx="68" cy="44" r="1.5" fill="' + trim + '" opacity=".7"/></g>',
+      '<circle cx="52" cy="44" r="1.5" fill="' + trim + '" opacity=".7"/><circle cx="68" cy="44" r="1.5" fill="' + trim + '" opacity=".7"/>',
       '<g filter="url(#f' + id + ')" fill="' + glow + '">' +
       '<circle cx="24" cy="30" r="2.4"/><circle cx="98" cy="34" r="1.9"/><circle cx="28" cy="96" r="1.7"/>' +
       '<path d="M94 90l2.6 6.2 6.2 2.6-6.2 2.6-2.6 6.2-2.6-6.2-6.2-2.6 6.2-2.6z" opacity=".85"/></g>',
@@ -847,6 +967,7 @@
       '<div class="lines">' +
       '<span>Power <b>' + escape(record.power) + '</b></span>' +
       '<span>Personality <b>' + escape(record.personality) + '</b></span>' +
+      '<span>Mood <b>' + escape(record.emotion.label) + '</b> · ☢ <b>' + record.rad + '</b></span>' +
       '<span>Wants <b>' + escape(record.wants.join(', ')) + '</b></span>' +
       '<span>Gene <b>' + escape(record.gene) + '</b> · ' + escape(record.mutation) + '</span>' +
       '</div></article>';
@@ -933,6 +1054,8 @@
     mutation: document.getElementById('stage-mutation'),
     favorite: document.getElementById('stage-favorite'),
     breed: document.getElementById('stage-breed'),
+    mood: document.getElementById('stage-mood'),
+    radio: document.getElementById('stage-radio'),
     wants: document.getElementById('stage-wants'),
     reaction: document.getElementById('stage-reaction'),
     bond: document.getElementById('stage-bond'),
@@ -958,7 +1081,7 @@
 
   const needsOf = (record) => record.needs;
 
-  function paintStage(record) {
+  function paintStage(record, patting) {
     const mood = state.mood;
     const style = record.kit[mood] || record.kit.idle;
     const dur = mood === 'sleep' ? record.motion.sleepDur
@@ -968,8 +1091,8 @@
     const previous = stage.art.querySelector('.puff-live');
     if (previous) previous.remove();
     stage.art.insertAdjacentHTML('beforeend',
-      '<div class="puff-live anim-' + style + '" style="--dur:' + dur + 's;--amp:' + record.motion.amp +
-      'px;--tilt:' + record.motion.tilt + 'deg">' + puffleArt(record, 280, mood) + '</div>');
+      '<div class="puff-live anim-' + style + (patting ? ' pat' : '') + '" style="--dur:' + dur + 's;--amp:' + record.motion.amp +
+      'px;--tilt:' + record.motion.tilt + 'deg">' + puffleArt(record, 280, mood, patting) + '</div>');
   }
 
   function paintNeeds(record) {
@@ -990,6 +1113,8 @@
     stage.family.textContent = record.family.name + ' · ' + record.tier.name + ' · ' + record.kit.quirk;
     stage.breed.innerHTML = (record.breed.icon ? escape(record.breed.icon) + ' ' : '') + escape(record.breed.name) +
       ' breed <span class="variant">' + escape(record.variant) + '</span>' + extraChips(record);
+    stage.mood.textContent = record.emotion.label;
+    stage.radio.textContent = '☢'.repeat(record.rad) + ' Lv ' + record.rad;
     stage.color.textContent = record.color.name;
     stage.rainbow.textContent = record.rainbow;
     stage.personality.textContent = record.personality;
@@ -1004,6 +1129,7 @@
     stage.bond.textContent = 'Bond ' + (state.bond + record.bond).toLocaleString();
     paintNeeds(record);
     paintStage(record);
+    paintHatched();
     document.querySelectorAll('.state').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.state === state.mood)));
   }
 
@@ -1026,16 +1152,69 @@
     });
   });
 
-  document.getElementById('interact').addEventListener('click', () => {
+  /* A pat answers in the puffle's own face: the reaction expression, a burst of
+     hearts, and a line that names the emotion it landed in. */
+  let patTimer = 0;
+  function pat() {
+    const record = VAULT[state.stage];
     stage.art.classList.remove('bounce');
     void stage.art.offsetWidth;
     stage.art.classList.add('bounce');
     state.bond += range(mulberry32(hash('bond|' + state.stage + '|' + state.bond)), 3, 27);
-    const record = VAULT[state.stage];
     stage.bond.textContent = 'Bond ' + (state.bond + record.bond).toLocaleString();
-    const lines = REACTIONS[state.mood] || REACTIONS.idle;
-    stage.reaction.textContent = lines[Math.floor(Math.random() * lines.length)];
+    const face = PAT_FACES[record.emotion.pat];
+    paintStage(record, true);
+    stage.reaction.textContent = record.name + ' feels ' + face.label.toLowerCase() + ' — ' +
+      PAT_LINES[record.emotion.pat][Math.floor(Math.random() * PAT_LINES[record.emotion.pat].length)];
+    window.clearTimeout(patTimer);
+    patTimer = window.setTimeout(() => paintStage(record), 2400);
     window.setTimeout(() => stage.art.classList.remove('bounce'), 1900);
+  }
+  const PAT_LINES = {
+    joy: ['it wriggles like a happy jelly.', 'it hums a note only it can hear.', 'its whole fluff poofs out.'],
+    dozy: ['it leans into your hand and stays there.', 'it yawns a tiny candy yawn.', 'it half-wakes, decides that is fine.'],
+    wink: ['it pretends it did not enjoy that.', 'it flicks one ear like a salute.', 'it checks its reflection. Still great.'],
+    sparkle: ['its eyes go wide and round.', 'it freezes, processing the kindness.', 'it stares like you invented hands.'],
+    softened: ['its grumpy brows forget to be grumpy.', 'it grumbles, then leans in anyway.', 'it pretends it was your idea.'],
+    peek: ['it peeks, then hides behind its own fluff.', 'it blushes so hard the trim glows.', 'it whispers something to its tail.'],
+    proud: ['it flexes a very small arm.', 'it poses like it won something.', 'it puffs up to a bigger circle.'],
+    love: ['it makes a sound like a kettle of joy.', 'it leaves a candy heart on the glass.', 'it follows your hand for one more pat.']
+  };
+
+  document.getElementById('interact').addEventListener('click', pat);
+
+  /* Hatching: a vault puffle can hatch here, egg shell and all, and stays
+     hatched in this browser. */
+  const hatched = new Set(readHatched());
+  function readHatched() {
+    try { return JSON.parse(window.localStorage.getItem('sh_vault_hatched') || '[]'); } catch (err) { return []; }
+  }
+  function writeHatched() {
+    try { window.localStorage.setItem('sh_vault_hatched', JSON.stringify([...hatched])); } catch (err) { /* private mode */ }
+  }
+  function paintHatched() {
+    document.getElementById('count-hatched').textContent = hatched.size.toLocaleString();
+    const record = VAULT[state.stage];
+    document.getElementById('hatch').textContent = hatched.has(record.id) ? 'Hatched ✓' : 'Hatch this puffle';
+    document.getElementById('hatch').setAttribute('aria-pressed', String(hatched.has(record.id)));
+  }
+  document.getElementById('hatch').addEventListener('click', () => {
+    const record = VAULT[state.stage];
+    if (hatched.has(record.id)) {
+      stage.reaction.textContent = record.name + ' already hatched from the vault and is ' + record.emotion.label.toLowerCase() + ' about it.';
+      return;
+    }
+    hatched.add(record.id);
+    writeHatched();
+    paintHatched();
+    stage.art.classList.remove('hatching');
+    void stage.art.offsetWidth;
+    stage.art.classList.add('hatching');
+    paintStage(record, true);
+    stage.reaction.textContent = 'The egg cracks — ' + record.name + ' hatches, ' + record.tier.name + ' and ' + record.emotion.label.toLowerCase() + '.';
+    window.clearTimeout(patTimer);
+    patTimer = window.setTimeout(() => stage.art.classList.remove('hatching'), 2200);
+    window.setTimeout(() => paintStage(record), 2400);
   });
 
   document.getElementById('stage-next').addEventListener('click', () => {
