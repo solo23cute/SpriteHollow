@@ -1205,18 +1205,14 @@ function lumiSkinMarkup(sprite, opts = {}) {
      explicitly set to a Lumi sheet. Every other sprite draws the round puffle
      vector body, so the whole roster shares one furry silhouette. */
   if (String(sprite.skin || '').indexOf('lumi:') !== 0) return null;
-  /* A hosted build that does not carry the kit sheets asks for no kit frames.
-     It does ship the master family sheet, so a Lumi skin there paints the
-     family pose: without this the skin silently fell back to the vector body
-     for every pet whose element has no row in the elemental atlas. */
-  if (typeof window !== 'undefined' && window.LUMI_KIT_PACK === false) {
-    if (typeof familyAtlasFrame === 'function'
-        && typeof familyAtlasAvailable === 'function' && familyAtlasAvailable()) {
-      const pose = typeof familyAtlasPoseFor === 'function' ? familyAtlasPoseFor(sprite) : null;
-      return familyAtlasFrame(sprite, pose);
-    }
-    return null;
-  }
+  /* A hosted build that does not carry the kit sheets has no frames to draw, so
+     the pet falls through to the shared round puffle body. It used to paint the
+     master family sheet here, which is a flat picture of a pose rather than a
+     body: a sprite whose element has no row in the elemental atlas (a secret
+     variant, for one) then read as a different creature from every other Sprite
+     Puffle, and on a card with no `.sprite-body` box around it as nothing at
+     all. Every surface draws the same round, fluffy puffle instead. */
+  if (typeof window !== 'undefined' && window.LUMI_KIT_PACK === false) return null;
   SPRITE_SHEET.startBlink();
   return SPRITE_SHEET.markup(sprite, opts);
 }

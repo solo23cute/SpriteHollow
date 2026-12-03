@@ -858,29 +858,6 @@ html.reduce-motion .switch::before { animation: none !important; }
 /* Family sheet frames: one 256px pose from the 2048x1024 PNG, cut by background
    position. Only used when the image actually loaded; the svg rule above stays
    the fallback. */
-/* A Lumi skin on the hosted build paints this frame on every surface that draws
-   a sprite body, not only the home stage. Outside `.sprite-body` it had no box,
-   so a secret puff whose element has no painted atlas row (Secretling) showed
-   as an empty outline on its Collection card. Give the frame its own square
-   before the stage rule layers the flip and bob on top. */
-.fa-frame {
-  display: block;
-  height: 100%;
-  min-height: 96px;
-  aspect-ratio: 1 / 1;
-  max-width: 100%;
-  background-image: url("freebuff/assets/sprite-hollow/sprite_hollow_master_atlas.png");
-  background-repeat: no-repeat;
-  background-size: 800% 900%;
-  background-position: calc(var(--fa-col, 0) * 100% / 7) 0%;
-  transform-origin: 50% 50%;
-}
-/* The detail sheet draws a 150px body; `height: 100%` has nothing to resolve
-   against in its auto-height hero, so name the size it shares with the svg. */
-.detail-hero .fa-frame {
-  width: 150px;
-  height: 150px;
-}
 .sprite-body .fa-frame {
   display: block;
   width: 100%;
