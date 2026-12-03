@@ -164,6 +164,14 @@
   .pager { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin: 18px 0 6px; color: var(--muted); font-size: 13px; }
   .pager button { padding: 7px 14px; font-weight: 600; }
 
+  .census { margin: 18px 0 10px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .census h3 { margin: 0 0 4px; font-size: 15px; letter-spacing: .05em; text-transform: uppercase; }
+  .census p { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
+  .census-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .census-grid div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; font-size: 12.5px; color: var(--muted); }
+  .census-grid b { color: var(--ink); font-weight: 600; }
+  .census-grid span { color: var(--radio); font-weight: 600; }
+
   .family-tier { margin: 26px 0 6px; }
   .family-tier h3 { display: flex; align-items: center; gap: 10px; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; }
   .family-tier h3 .swatch { width: 12px; height: 12px; border-radius: 3px; }
@@ -275,6 +283,10 @@
     .anim-doze, .anim-float, .anim-curl, .anim-hang, .anim-munch, .anim-nibble,
     .anim-slurp, .anim-hop, .anim-roll, .anim-dash, .anim-shimmer, .anim-sparkle,
     .anim-scrub { animation: none !important; }
+    /* Expressions and care still change; only the motion behind them stops. */
+    .face-eyes, .floaty, .puff-live.pat .face-eyes, .puff-live.pat::after,
+    .stage-art.hatching .puff-live, .stage-art.hatching::after { animation: none !important; }
+    .need em { transition: none; }
   }
 </style>
 </head>
@@ -351,6 +363,8 @@
       <div class="actions">
         <button id="interact" type="button">Pat</button>
         <button id="hatch" class="ghost" type="button">Hatch this puffle</button>
+        <button id="share" class="ghost" type="button">Copy link</button>
+        <button id="daily" class="ghost" type="button">Vault of the day</button>
         <button id="stage-next" class="ghost" type="button">Summon another</button>
         <span class="bond" id="stage-bond">Bond 0</span>
       </div>
@@ -369,7 +383,7 @@
     <span class="meta" id="tab-meta">—</span>
     <div class="search">
       <label for="filter" class="meta">Find</label>
-      <input id="filter" type="search" placeholder="name, family, trait…" autocomplete="off">
+      <input id="filter" type="search" placeholder="name, or mood:grumpy, breed:urchin…" autocomplete="off">
     </div>
   </div>
 
@@ -930,11 +944,35 @@
 
   const dataFor = (tab) => (tab === 'vault' ? VAULT : tab === 'base' ? BASE : tab === 'worlds' ? WORLDS : tab === 'eggs' ? EGGS : []);
 
+  /* Search takes plain words plus field tokens: mood:grumpy, breed:urchin,
+     costume:halo, marking:glitter, sprite:kirby, tier:void, rad:5, variant:golden. */
+  const FIELD_TOKENS = {
+    mood: (row) => row.emotion && (row.emotion.key + ' ' + row.emotion.label),
+    breed: (row) => row.breed && (row.breed.key + ' ' + row.breed.name),
+    costume: (row) => row.costume && row.costume.name,
+    marking: (row) => row.marking && row.marking.name,
+    sprite: (row) => row.sprite && row.sprite.name,
+    tier: (row) => row.tier && row.tier.name,
+    rad: (row) => row.rad != null ? 'r' + row.rad : '',
+    variant: (row) => row.variant
+  };
+
   function filtered(tab) {
     const rows = dataFor(tab);
     const needle = state.filter.trim().toLowerCase();
     if (!needle) return rows;
-    return rows.filter((row) => JSON.stringify(row).toLowerCase().includes(needle));
+    const words = [];
+    const tests = [];
+    needle.split(/\s+/).forEach((word) => {
+      const match = /^(mood|breed|costume|marking|sprite|tier|rad|variant):(.+)$/.exec(word);
+      if (match && FIELD_TOKENS[match[1]]) tests.push([match[1], match[2]]);
+      else words.push(word);
+    });
+    const text = words.join(' ');
+    return rows.filter((row) => {
+      if (text && !JSON.stringify(row).toLowerCase().includes(text)) return false;
+      return tests.every(([field, value]) => String(FIELD_TOKENS[field](row) || '').toLowerCase().includes(value));
+    });
   }
 
   const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -1002,7 +1040,19 @@
 
   function renderFamilies() {
     meta.textContent = ALL_FAMILIES.length + ' families · 14 tiers · every rarity, Vault included';
-    panel.innerHTML = TIERS.map((tier) => {
+    const censusCount = (test) => VAULT.filter(test).length.toLocaleString();
+    const census = '<section class="census">' +
+      '<h3>The vault census</h3>' +
+      '<p>Where all 10,000 vault puffles landed. Search any of these with a token like mood:grumpy.</p>' +
+      '<div class="census-grid">' +
+      EMOTIONS.map((emotion) => '<div><b>' + escape(emotion.label) + '</b><span>' +
+        censusCount((row) => row.emotion.key === emotion.key) + '</span></div>').join('') +
+      '</div>' +
+      '<div class="census-grid">' +
+      [1, 2, 3, 4, 5].map((level) => '<div><b>Radiation ' + '☢'.repeat(level) + '</b><span>' +
+        censusCount((row) => row.rad === level) + '</span></div>').join('') +
+      '</div></section>';
+    panel.innerHTML = census + TIERS.map((tier) => {
       const families = FAMILIES_BY_TIER.get(tier.name);
       return '<section class="family-tier">' +
         '<h3><span class="swatch" style="background:' + tier.color + '"></span><span style="color:' + tier.color + '">' + tier.name + '</span></h3>' +
@@ -1130,6 +1180,7 @@
     paintNeeds(record);
     paintStage(record);
     paintHatched();
+    if (window.history && history.replaceState) history.replaceState(null, '', '#p' + (index + 1));
     document.querySelectorAll('.state').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.state === state.mood)));
   }
 
@@ -1217,6 +1268,29 @@
     window.setTimeout(() => paintStage(record), 2400);
   });
 
+  /* A puffle is linkable: the URL carries its number, so a shared link opens
+     the same puffle on its stage. */
+  document.getElementById('share').addEventListener('click', () => {
+    const record = VAULT[state.stage];
+    const url = window.location.origin + window.location.pathname + '#p' + (state.stage + 1);
+    const done = () => { stage.reaction.textContent = 'Link to ' + record.name + ' copied — #' + String(state.stage + 1).padStart(5, '0') + '.'; };
+    stage.reaction.textContent = 'Link to ' + record.name + ': ' + url;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, () => window.prompt('Copy this link', url));
+    } else {
+      window.prompt('Copy this link', url);
+    }
+  });
+
+  document.getElementById('daily').addEventListener('click', () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const index = Math.abs(hash('vault-day|' + today)) % VAULT.length;
+    state.bond = 0;
+    state.mood = 'idle';
+    showStage(index);
+    stage.reaction.textContent = 'Vault of the day, ' + today + ': ' + VAULT[index].name + '.';
+  });
+
   document.getElementById('stage-next').addEventListener('click', () => {
     const next = Math.floor(Math.random() * VAULT.length);
     state.bond = 0;
@@ -1273,7 +1347,25 @@
   window.__everything = { VAULT: VAULT, BASE: BASE, WORLDS: WORLDS, EGGS: EGGS, TIERS: TIERS, BREEDS: BREEDS,
     COSTUMES: COSTUMES, MARKINGS: MARKINGS, SPRITES: SPRITES, VARIANTS: VARIANTS, KITS: ANIM_KITS };
 
-  showStage(Math.floor(Math.random() * VAULT.length));
+  /* #p03358 opens that puffle's stage; anything else summons a random one. */
+  function deepLinkIndex() {
+    const hash = /^#p(\d{1,5})$/.exec(window.location.hash || '');
+    const query = /[?&]p=(\d{1,5})/.exec(window.location.search || '');
+    const match = hash || query;
+    if (!match) return null;
+    const index = Number(match[1]) - 1;
+    return index >= 0 && index < VAULT.length ? index : null;
+  }
+  const opening = deepLinkIndex();
+  showStage(opening == null ? Math.floor(Math.random() * VAULT.length) : opening);
+  if (opening != null) stage.reaction.textContent = 'Opened from a shared link — say hello.';
+  window.addEventListener('hashchange', () => {
+    const linked = deepLinkIndex();
+    if (linked == null) return;
+    state.mood = 'idle';
+    showStage(linked);
+    stage.reaction.textContent = 'Opened from a shared link — say hello.';
+  });
   render();
 })();
 </script>
