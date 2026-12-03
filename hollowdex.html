@@ -120,6 +120,15 @@
     .stage { grid-template-columns: 1fr; }
     .art { min-height: 200px; }
   }
+  /* Living portraits: the Hollowdex sprites blink, chew and breathe the way
+     the game's puffles do. */
+  .hdx-eyes { animation: hdx-blink 5.4s infinite; transform-origin: 60px 63px; }
+  .hdx-mouth { animation: hdx-chew 3.8s ease-in-out infinite; transform-origin: 60px 86px; }
+  .hdx-fluff { animation: hdx-breathe 4.6s ease-in-out infinite; transform-origin: 60px 62px; }
+  @keyframes hdx-blink { 0%, 91%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
+  @keyframes hdx-chew { 0%, 100% { transform: scaleY(1); } 40% { transform: scaleY(.72); } 62% { transform: scaleY(1.12); } }
+  @keyframes hdx-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.018); } }
+
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
   }
@@ -654,6 +663,24 @@
     return out;
   }
 
+  function fluffRingDense(cx, cy, radius, count, size, fill, light, stroke, squash) {
+    let out = '';
+    const total = Math.max(8, Math.round(count * 2.2));
+    const tuft = size * 0.58;
+    for (let i = 0; i < total; i++) {
+      const angle = (Math.PI * 2 * i) / total;
+      const wobble = 1 + Math.sin(i * 2.3) * 0.08;
+      const x = cx + Math.cos(angle) * radius * wobble;
+      const y = cy + Math.sin(angle) * radius * (squash || 0.97) * wobble;
+      out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (tuft * (0.86 + (i % 3) * 0.1)).toFixed(2) +
+        '" fill="' + (i % 2 ? fill : light) + '" stroke="' + stroke + '" stroke-width="0.75" opacity="0.96"/>';
+    }
+    return out;
+  }
+
+  /* The same round, fluffy portrait the game draws: a ball of fur with a dense
+     tuft rim, a clipped coat inside the silhouette, big glinting eyes, a tiny
+     nose, blush and a mouth that chews on its own. */
   function art(r, size) {
     const hue = r.hue;
     const body = 'hsl(' + hue + ', 72%, 62%)';
@@ -663,25 +690,38 @@
     const irisDeep = 'hsl(' + ((hue + 208) % 360) + ', 78%, 42%)';
     const ink = '#241a33';
     const rare = r.rarityIndex >= 15;
-    const id = r.id;
-    const eye = (cx) => '<ellipse cx="' + cx + '" cy="62" rx="9.4" ry="11" fill="' + ink + '"/>' +
-      '<ellipse cx="' + cx + '" cy="64.4" rx="5.6" ry="6" fill="' + iris + '"/>' +
-      '<ellipse cx="' + cx + '" cy="66.6" rx="3.4" ry="3.2" fill="' + irisDeep + '" opacity=".8"/>' +
-      '<circle cx="' + (cx + 3.2) + '" cy="57.6" r="3" fill="#fff"/>' +
-      '<circle cx="' + (cx - 2.4) + '" cy="68.6" r="1.3" fill="#fff" opacity=".6"/>';
+    const uid = 'p' + r.id;
+    const fur = r.fur || FUR_COATS[0];
+    const tufts = fur.rings.map((ring) =>
+      fluffRingDense(60, 61, ring.r, ring.count, ring.size, body, light, deep)).join('');
+    const crown = fluffRingDense(60, 32, 13, 6, 6.6, light, body, deep, 0.9) +
+      fluffRingDense(60, 93, 12, 5, 6, body, light, deep, 0.8);
+    const scatter = [[40, 38, 5.6], [62, 32, 6], [80, 38, 5.4], [32, 56, 5],
+      [88, 56, 5], [34, 76, 5], [86, 76, 4.8], [44, 94, 5], [62, 99, 4.8],
+      [78, 94, 4.6], [48, 30, 4.4], [70, 28, 4.4]].map(([x, y, radius], i) =>
+      '<circle cx="' + x + '" cy="' + y + '" r="' + radius + '" fill="' + (i % 2 ? light : body) +
+      '" stroke="' + deep + '" stroke-width="0.7" opacity="0.3"/>').join('');
+    const eye = (cx) => '<ellipse cx="' + cx + '" cy="62" rx="9.4" ry="11" fill="' + ink +
+      '" stroke="' + deep + '" stroke-width="1" stroke-opacity=".35"/>' +
+      '<ellipse cx="' + cx + '" cy="65.8" rx="5.8" ry="6.2" fill="' + iris + '"/>' +
+      '<ellipse cx="' + cx + '" cy="68" rx="3.4" ry="3.2" fill="' + irisDeep + '" opacity=".78"/>' +
+      '<circle cx="' + (cx + 3.4) + '" cy="57.6" r="3.1" fill="#fff"/>' +
+      '<circle cx="' + (cx - 2.6) + '" cy="69.4" r="1.4" fill="#fff" opacity=".65"/>';
     const brows = {
       Playful: '<path d="M32 45c4-4 10-4 14-1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M74 44c4-3 10-3 14 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
       Brave: '<path d="M32 44q7-2 14 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M88 44q-7-2-14 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
       Timid: '<path d="M33 48q7-4 13-1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M74 48q7-3 13 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
     }[r.personality] || '<path d="M32 46c4-4 10-4 14-1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M74 45c4-3 10-3 14 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
     const mouth = r.stageIndex < 2
-      ? '<ellipse cx="60" cy="86" rx="4.6" ry="5.4" fill="#2a1730"/><ellipse cx="60" cy="88.4" rx="2.6" ry="2.2" fill="' + iris + '" opacity=".8"/>'
+      ? '<path d="M55 84h10q-1 7-5 7t-5-7z" fill="#2a1730"/>' +
+        '<ellipse cx="60" cy="88" rx="2.4" ry="1.9" fill="' + iris + '" opacity=".8"/>'
       : '<path d="M50 84h20q-2 8-10 8t-10-8z" fill="#2a1730"/>' +
-        '<path d="M53 85.5v6M58 85.5v6.5M63 85.5v6.5M68 85.5v6" stroke="' + iris + '" stroke-width="1.4" stroke-linecap="round"/>';
+        '<path d="M53 85.5v6M58 85.5v6.5M63 85.5v6.5M68 85.5v6" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".92"/>' +
+        '<ellipse cx="60" cy="90" rx="3.4" ry="1.8" fill="' + iris + '" opacity=".75"/>';
     const frogBumps = r.family.frog
-      ? '<circle cx="40" cy="26" r="8" fill="' + light + '" stroke="' + deep + '" stroke-width="1.6"/>' +
-        '<circle cx="80" cy="26" r="8" fill="' + light + '" stroke="' + deep + '" stroke-width="1.6"/>' +
-        '<circle cx="40" cy="26" r="3.4" fill="' + ink + '"/><circle cx="80" cy="26" r="3.4" fill="' + ink + '"/>'
+      ? '<circle cx="43" cy="30" r="6.4" fill="' + light + '" stroke="' + deep + '" stroke-width="1.4"/>' +
+        '<circle cx="77" cy="30" r="6.4" fill="' + light + '" stroke="' + deep + '" stroke-width="1.4"/>' +
+        '<circle cx="43" cy="30" r="2.4" fill="' + ink + '"/><circle cx="77" cy="30" r="2.4" fill="' + ink + '"/>'
       : '';
     const shinyGlint = r.shiny
       ? '<path d="M96 22l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4Z" fill="#fff" opacity=".9"/>' +
@@ -700,17 +740,22 @@
     const scale = 0.86 + r.stageIndex * 0.012;
     return '<svg viewBox="0 0 120 120" width="' + size + '" height="' + size + '" role="img" aria-label="' +
       escape(r.name) + ', a round fluffy ' + escape(r.family.name) + ' Puffle with a ' + escape(r.fur.label) + ' coat">' +
-      '<defs><radialGradient id="g' + id + '" cx="42%" cy="34%" r="72%">' +
+      '<defs><radialGradient id="g' + uid + '" cx="42%" cy="34%" r="72%">' +
       '<stop offset="0" stop-color="' + light + '"/><stop offset=".62" stop-color="' + body + '"/>' +
-      '<stop offset="1" stop-color="' + deep + '"/></radialGradient></defs>' +
+      '<stop offset="1" stop-color="' + deep + '"/></radialGradient>' +
+      '<clipPath id="clip' + uid + '"><path d="' + BODY + '"/></clipPath></defs>' +
       '<ellipse cx="60" cy="110" rx="32" ry="5" fill="' + r.particle.color + '" opacity=".18"/>' + aura +
-      '<g transform="translate(60 61) scale(' + scale.toFixed(3) + ') translate(-60 -61)">' +
+      '<g class="hdx-fluff" transform="translate(60 61) scale(' + scale.toFixed(3) + ') translate(-60 -61)">' +
       '<g>' + fluffRing(34, 32, 11, 6, 6.2, body, deep) + fluffRing(86, 32, 11, 6, 6.2, body, deep) + '</g>' +
-      '<g>' + furCoatMarkup(r, body, deep) + '</g>' +
-      '<path d="' + BODY + '" fill="url(#g' + id + ')" stroke="' + deep + '" stroke-width="2.4"/>' +
-      frogBumps + eye(45) + eye(75) + brows + mouth +
-      '<circle cx="60" cy="74" r="2.2" fill="#2a1730"/>' +
-      '<circle cx="30" cy="71" r="3" fill="' + iris + '" opacity=".55"/><circle cx="90" cy="71" r="3" fill="' + iris + '" opacity=".55"/>' +
+      '<g>' + tufts + '</g>' +
+      '<path d="' + BODY + '" fill="url(#g' + uid + ')" stroke="' + deep + '" stroke-width="2.2"/>' +
+      '<g clip-path="url(#clip' + uid + ')">' + scatter + '</g>' +
+      '<g>' + crown + '</g>' +
+      frogBumps +
+      '<g class="hdx-eyes">' + eye(45) + eye(75) + '</g>' + brows +
+      '<g class="hdx-mouth">' + mouth + '</g>' +
+      '<ellipse cx="60" cy="74.5" rx="2.4" ry="2" fill="' + ink + '" opacity=".9"/>' +
+      '<circle cx="31" cy="74" r="3.4" fill="' + iris + '" opacity=".5"/><circle cx="89" cy="74" r="3.4" fill="' + iris + '" opacity=".5"/>' +
       '</g>' + shinyGlint + particle + '</svg>';
   }
 
@@ -734,15 +779,16 @@
       return '<path d="M' + (x - w / 2) + ' ' + y + 'L' + x + ' ' + (y - h) + 'L' + (x + w / 2) + ' ' + y +
         'Z" fill="' + color + '" stroke="#2a1730" stroke-width="1.2" opacity=".95"/>';
     }).join('');
-    const fur = fluffRing(60, 63, 39, 30, 7.4, '#d9b3ff', '#6a2b8f') +
-      fluffRing(60, 63, 45, 16, 6.2, '#ffd166', '#8a4a1f');
+    const fur = fluffRingDense(60, 63, 41, 30, 7.4, '#e5c8ff', '#f3e3ff', '#6a2b8f') +
+      fluffRingDense(60, 63, 46, 16, 6.2, '#ffd166', '#ffe9b0', '#8a4a1f') +
+      fluffRingDense(60, 30, 16, 7, 7.4, '#ffe9b0', '#ffffff', '#8a4a1f', 0.9);
     return '<svg viewBox="0 0 120 130" width="' + size + '" height="' + size + '" role="img" aria-label="The Hollowspike Infinity Monarch, a giant round fluffy Puffle with crystal spikes, a titan crown and galaxy eyes">' +
       '<defs>' +
       '<linearGradient id="mbody" x1="0" y1="0" x2="1" y2="1">' +
       '<stop offset="0" stop-color="#ff9ec7"/><stop offset=".25" stop-color="#ffd166"/><stop offset=".5" stop-color="#b6ff3d"/>' +
       '<stop offset=".72" stop-color="#7ff0ff"/><stop offset=".88" stop-color="#b06bff"/><stop offset="1" stop-color="#ff5fa2"/>' +
       '</linearGradient>' +
-      '<radialGradient id="meye" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#2b0b4a"/><stop offset="1" stop-color="#05010c"/></radialGradient>' +
+      '<radialGradient id="meye" cx="42%" cy="34%" r="72%"><stop offset="0" stop-color="#ffd7ff"/><stop offset=".4" stop-color="#b06bff"/><stop offset=".78" stop-color="#4a2bd6"/><stop offset="1" stop-color="#140a34"/></radialGradient>' +
       '</defs>' +
       '<circle cx="60" cy="64" r="55" fill="#7ff0ff" opacity=".08"/>' +
       '<circle cx="60" cy="64" r="50" fill="none" stroke="#ffd166" stroke-width="1" opacity=".5"/>' +
@@ -752,12 +798,19 @@
       spikes +
       '<circle cx="60" cy="63" r="38" fill="url(#mbody)" stroke="#2a1730" stroke-width="2.4"/>' +
       '<path d="M33 47c8-5 18-5 26 0M61 47c8-5 18-5 26 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/>' +
-      '<ellipse cx="45" cy="62" rx="10" ry="12" fill="url(#meye)"/><ellipse cx="75" cy="62" rx="10" ry="12" fill="url(#meye)"/>' +
-      monarchStar(45, 62, 3.2, '#fff') + monarchStar(75, 62, 3.2, '#fff') +
-      '<circle cx="41" cy="58" r="1.5" fill="#7ff0ff"/><circle cx="79" cy="66" r="1.3" fill="#ffd166"/>' +
-      '<circle cx="49" cy="66" r="1.1" fill="#fff"/><circle cx="71" cy="58" r="1.1" fill="#fff"/>' +
+      '<g class="hdx-eyes">' +
+      '<ellipse cx="45" cy="62" rx="10" ry="12" fill="#1a0f24" stroke="#6a2b8f" stroke-width="1" stroke-opacity=".5"/>' +
+      '<ellipse cx="75" cy="62" rx="10" ry="12" fill="#1a0f24" stroke="#6a2b8f" stroke-width="1" stroke-opacity=".5"/>' +
+      '<ellipse cx="45" cy="66" rx="6.4" ry="7" fill="url(#meye)"/><ellipse cx="75" cy="66" rx="6.4" ry="7" fill="url(#meye)"/>' +
+      '<circle cx="48.4" cy="57.4" r="3.1" fill="#fff"/><circle cx="78.4" cy="57.4" r="3.1" fill="#fff"/>' +
+      '<circle cx="42.6" cy="69" r="1.4" fill="#fff" opacity=".65"/><circle cx="72.6" cy="69" r="1.4" fill="#fff" opacity=".65"/>' +
+      monarchStar(45, 65, 1.7, '#fff') + monarchStar(75, 64, 1.4, '#fff') +
+      '</g>' +
+      '<g class="hdx-mouth">' +
       '<path d="M46 84h28q-3 10-14 10t-14-10z" fill="#1a0f24"/>' +
       '<path d="M50 85v8M56 85v9M62 85v9M68 85v8" stroke="#ffd166" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<ellipse cx="60" cy="91" rx="4.2" ry="1.8" fill="#ff5fa2" opacity=".7"/>' +
+      '</g>' +
       '<circle cx="33" cy="78" r="2.6" fill="#ff5fa2" opacity=".8"/><circle cx="87" cy="78" r="2.6" fill="#7ff0ff" opacity=".8"/>' +
       '<circle cx="33" cy="52" r="1.8" fill="#b6ff3d" opacity=".8"/><circle cx="87" cy="52" r="1.8" fill="#ffd166" opacity=".8"/>' +
       '<path d="M42 28l6-16 6 10 6-18 6 18 6-10 6 16Z" fill="#ffd166" stroke="#8a4a1f" stroke-width="1.5"/>' +

@@ -132,8 +132,8 @@ echo "==> Linking APK shell"
   --java "$HERE/build/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 36 \
-  --version-code 211 \
-  --version-name 4.9.83 \
+  --version-code 212 \
+  --version-name 4.9.84 \
   "$HERE/build/res.zip"
 
 echo "==> Compiling Java (fallback shell: native Google sign-in disabled)"

@@ -212,6 +212,7 @@
   /* Expressions: a slow blink, a floating emote, and the pat reaction. */
   .puff-live { position: relative; display: inline-block; }
   .face-eyes { animation: sh-blink var(--blink, 5.6s) infinite; transform-origin: 60px 63px; }
+  .face-mouth { animation: sh-chew 3.8s ease-in-out infinite; transform-origin: 60px 86px; }
   .floaty { animation: sh-emote 3.6s ease-in-out infinite; }
   .puff-live.pat .face-eyes { animation: sh-pop .7s ease both; transform-origin: 60px 63px; }
   .puff-live.pat::after {
@@ -225,6 +226,7 @@
   }
   #hatch[aria-pressed="true"] { color: var(--radio); border-color: var(--radio); }
   @keyframes sh-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  @keyframes sh-chew { 0%, 100% { transform: scaleY(1); } 40% { transform: scaleY(.74); } 62% { transform: scaleY(1.1); } }
   @keyframes sh-emote { 0% { opacity: 0; transform: translateY(7px) scale(.8); } 30% { opacity: .95; } 100% { opacity: 0; transform: translateY(-14px) scale(1.05); } }
   @keyframes sh-pop { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 70% { transform: scale(.96); } 100% { transform: scale(1); } }
   @keyframes sh-heart { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-44px) scale(1.15); } }
@@ -809,9 +811,34 @@
 
   /* A ring of overlapping tufts, drawn behind the body: the same fluffy
      silhouette the game's puffles wear, instead of a smooth ball. */
-  function furCoatMarkup(record, fill, stroke) {
+  function furCoatMarkup(record, fill, stroke, light) {
     const fur = record.fur || FUR_COATS[0];
-    return fur.rings.map((ring) => fluffRing(60, 61, ring.r, ring.count, ring.size, fill, stroke)).join('');
+    return fur.rings.map((ring) => fluffRingDense(60, 61, ring.r, ring.count, ring.size, fill, light || fill, stroke)).join('');
+  }
+
+  /* The coat inside the silhouette: soft, low-contrast puffs so the body reads
+     as fur rather than a painted ball. */
+  function furTexture(fill, light, stroke) {
+    const spots = [[38, 38, 5.2], [60, 32, 5.6], [80, 38, 5], [32, 56, 4.6],
+      [88, 56, 4.6], [34, 76, 4.6], [86, 76, 4.4], [44, 92, 4.8], [62, 96, 4.6],
+      [78, 92, 4.4], [48, 30, 4.2], [70, 28, 4.2]];
+    return spots.map(([x, y, r], i) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' +
+      (i % 2 ? light : fill) + '" stroke="' + stroke + '" stroke-width="0.7" opacity="0.28"/>').join('');
+  }
+
+  function fluffRingDense(cx, cy, radius, count, size, fill, light, stroke) {
+    let out = '';
+    const total = Math.max(8, Math.round(count * 2.2));
+    const tuft = size * 0.58;
+    for (let i = 0; i < total; i++) {
+      const angle = (Math.PI * 2 * i) / total;
+      const wobble = 1 + Math.sin(i * 2.3) * 0.08;
+      const x = cx + Math.cos(angle) * radius * wobble;
+      const y = cy + Math.sin(angle) * radius * 0.97 * wobble;
+      out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (tuft * (0.86 + (i % 3) * 0.1)).toFixed(2) +
+        '" fill="' + (i % 2 ? fill : light) + '" stroke="' + stroke + '" stroke-width="0.75" opacity="0.96"/>';
+    }
+    return out;
   }
 
   function fluffRing(cx, cy, radius, count, size, fill, stroke) {
@@ -907,7 +934,7 @@
     return '<g class="face">' +
       '<g class="face-eyes">' + eyes + '</g>' +
       browsFor(mood === 'sleep' ? 'sleepy' : face.brows, trim) +
-      mouth +
+      '<g class="face-mouth">' + mouth + '</g>' +
       '<circle cx="60" cy="76" r="2.4" fill="#160509"/>' +
       '<circle cx="30" cy="73" r="' + (3.4 * (face.blush || 0)) + '" fill="' + trim + '" opacity=".8"/>' +
       '<circle cx="90" cy="73" r="' + (3.4 * (face.blush || 0)) + '" fill="' + trim + '" opacity=".8"/>' +
@@ -935,13 +962,15 @@
       '<defs><radialGradient id="g' + id + '" cx="42%" cy="34%" r="72%">',
       '<stop offset="0" stop-color="' + light + '"/><stop offset=".62" stop-color="' + body + '"/>',
       '<stop offset="1" stop-color="' + deep + '"/></radialGradient>',
+      '<clipPath id="c' + id + '"><path d="' + BODY + '"/></clipPath>',
       '<filter id="f' + id + '" x="-40%" y="-40%" width="180%" height="180%">',
       '<feGaussianBlur stdDeviation="3.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>',
       '<ellipse cx="60" cy="110" rx="33" ry="5" fill="' + glow + '" opacity=".2"/>',
       /* fluff silhouette: two ear tufts and a full ring of fur bumps */
       '<g>' + fluffRing(34, 32, 11, 6, 6.4, body, deep) + fluffRing(86, 32, 11, 6, 6.4, body, deep) + '</g>',
-      '<g>' + furCoatMarkup(record, body, deep) + '</g>',
+      '<g>' + furCoatMarkup(record, body, deep, light) + '</g>',
       '<path d="' + BODY + '" fill="url(#g' + id + ')" stroke="' + deep + '" stroke-width="2.6"/>',
+      '<g clip-path="url(#c' + id + ')">' + furTexture(body, light, deep) + '</g>',
       /* expression: the app's puffle eye, brows, mouth, blush and an emote;
          sleep and feeding override it, and a pat swaps in the puffle's reaction. */
       faceMarkup(record, mood, trim, iris, irisDeep, patting),
