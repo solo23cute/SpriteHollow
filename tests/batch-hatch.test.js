@@ -74,6 +74,36 @@ async function runBatchHatchTest() {
     document.querySelector('[data-batch-done]').click();
     await waitFor(() => !document.querySelector('[data-batch-summary]'), 'summary close');
     add('closing the summary returns to the Nest queue', !!document.querySelector('#nest-eggs'));
+
+    /* ---- a Sprite Puffle egg says what its hatchling will look like ------- */
+    /* Built here rather than from the universe module, which is a lazy Kingdom
+       route this screen must not need: the egg carries its own species stamp. */
+    const universeEgg = universeEggFor({
+      id: 1, name: 'Starflare', family: 'Star Nebula', element: 'bloom',
+      rarity: 'mythic', rarityName: 'Mythic',
+      eggName: 'Mythic Celestial Egg', eggTier: 'mythic', egg: 'celestial-mythic-0',
+      eggColour: 'Gold Classic', eggMark: '✦', tier: 6,
+    });
+    state.sprites.push(universeEgg);
+    App.go('hollow');
+    App.go('nest');
+    await waitFor(() => document.querySelector(`[data-hatch="${universeEgg.id}"]`), 'universe egg card');
+    const universeCard = document.querySelector(`[data-hatch="${universeEgg.id}"]`);
+    add('a universe egg card names the species it hatches',
+      universeCard.textContent.includes('Starflare') && universeCard.textContent.includes('Mythic'),
+      universeCard.textContent.replace(/\s+/g, ' ').trim().slice(0, 90));
+    add('a universe egg card says the hatchling wears the family look',
+      /Hatches Starflare · Mythic · Star Nebula look/.test(universeCard.textContent),
+      (universeCard.querySelector('.ec-universe') || {}).textContent);
+
+    universeCard.click();
+    await waitFor(() => document.querySelector('.modal [data-universe-note]'), 'universe hatch note');
+    const universeNote = document.querySelector('.modal [data-universe-note]').textContent.replace(/\s+/g, ' ').trim();
+    add('the hatch sheet says the name and rarity stay but the family look is worn',
+      /Starflare/.test(universeNote) && /Mythic/.test(universeNote)
+      && /keeps that name and rarity/.test(universeNote) && /Star Nebula kit/.test(universeNote),
+      universeNote.slice(0, 130));
+    closeAllOverlays();
   } catch (err) {
     add('the batch hatch test ran to completion', false, err && err.message ? err.message : String(err));
   }

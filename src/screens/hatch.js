@@ -80,6 +80,10 @@ function openHatchFlow(spriteId, opts = {}) {
         </button>
       </div>
       ${sprite.shiny ? '<div class="hatch-shiny" role="status">✨ Shiny egg · this hatch is guaranteed to sparkle</div>' : ''}
+      ${sprite.universeId ? `<div class="hatch-universe" role="note" data-universe-note>
+        <b>🌌 Sprite Puffle species egg</b>
+        <p>This shell hatches <b>${esc(sprite.universeName || displayName(sprite))}</b>, a ${esc(sprite.universeRarity || (typeof spriteRarity === 'function' ? spriteRarity(sprite).name : '') || 'species')} species. The hatchling keeps that name and rarity, but wears its family's element look${sprite.universeFamily ? ` — the ${esc(sprite.universeFamily)} kit` : ''}.</p>
+      </div>` : ''}
       <div class="bar" style="height:9px"><i style="width:${sprite.hatch}%;background:linear-gradient(90deg,var(--gold),#ff9f43)"></i></div>
       <div class="hatch-hint">${coldBlocked && !ready
         ? 'The shell is cold to the touch — it will not warm under this incubator.'

@@ -712,6 +712,7 @@ function normalizeSprite(raw) {
       : null,
     universeName: cleanSpriteName(s.universeName) || null,
     universeFamily: cleanSpriteName(s.universeFamily) || null,
+    universeRarity: typeof s.universeRarity === 'string' && s.universeRarity.length <= 24 ? s.universeRarity : null,
     universeCrest: Number.isFinite(Number(s.universeCrest)) && Number(s.universeCrest) >= 1 && Number(s.universeCrest) <= 300
       ? Math.floor(Number(s.universeCrest))
       : null,
@@ -3540,6 +3541,9 @@ function universeEggFor(species) {
   egg.universeId = species.id;
   egg.universeName = species.name;
   egg.universeFamily = species.family;
+  /* The species' own rarity band, which is not the type-egg ladder the shell
+     rolled on: the card and the hatch sheet promise the band the species keeps. */
+  egg.universeRarity = species.rarityName || species.rarity || null;
   egg.eggVariant = species.egg;
   egg.eggColour = species.eggColour;
   egg.eggMark = species.eggMark;

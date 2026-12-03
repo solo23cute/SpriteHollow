@@ -655,6 +655,7 @@ function nestScreen(root) {
       <div class="ec-name">${esc(displayName(e))}</div>
       ${e.shiny ? '<div class="ec-shiny" title="A shiny egg: this hatch is guaranteed to sparkle">✨ Shiny egg</div>' : ''}
       <div class="ec-sub">${ready ? 'Ready to hatch' : `Tap to warm · ${Math.round(e.hatch)}%`}</div>
+      ${e.universeId ? `<div class="ec-universe" role="note" title="A Sprite Puffle species egg. The hatchling keeps its species name and rarity, and wears its family's element look.">🌌 Hatches ${esc(e.universeName || displayName(e))} · ${esc(e.universeRarity || rarity.name || 'species')} · ${esc(e.universeFamily || 'family')} look</div>` : ''}
       ${shellNote}
       <div class="egg-progress"><i style="width:${e.hatch}%"></i></div>
     </button>`;
