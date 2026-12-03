@@ -1193,6 +1193,12 @@ function lumiSkinMarkup(sprite, opts = {}) {
     const custom = customSheetMarkup(sprite, opts);
     if (custom) { SPRITE_SHEET.startBlink(); return custom; }
   }
+  /* A hosted build does not carry the kit sheets or the painted puffle rows, so
+     every Lumi skin falls through to the shared round vector body. The painted
+     rows and the master family sheet were flat pictures of a pose: a pet whose
+     element had no atlas row read as a different creature, and on surfaces with
+     no `.sprite-body` box as nothing at all. One round, fluffy puffle instead. */
+  if (typeof window !== 'undefined' && window.LUMI_KIT_PACK === false) return null;
   /* Painted puffle rows give every element a different silhouette. Normal
      Sprite Puffles now draw the shared round vector body, so their family and
      breed colours still show without the outline drifting between elements.
@@ -1205,14 +1211,6 @@ function lumiSkinMarkup(sprite, opts = {}) {
      explicitly set to a Lumi sheet. Every other sprite draws the round puffle
      vector body, so the whole roster shares one furry silhouette. */
   if (String(sprite.skin || '').indexOf('lumi:') !== 0) return null;
-  /* A hosted build that does not carry the kit sheets has no frames to draw, so
-     the pet falls through to the shared round puffle body. It used to paint the
-     master family sheet here, which is a flat picture of a pose rather than a
-     body: a sprite whose element has no row in the elemental atlas (a secret
-     variant, for one) then read as a different creature from every other Sprite
-     Puffle, and on a card with no `.sprite-body` box around it as nothing at
-     all. Every surface draws the same round, fluffy puffle instead. */
-  if (typeof window !== 'undefined' && window.LUMI_KIT_PACK === false) return null;
   SPRITE_SHEET.startBlink();
   return SPRITE_SHEET.markup(sprite, opts);
 }
