@@ -42,7 +42,7 @@ ROOT_FILES = {'index.html', 'atlas.html', 'wiki.html', 'native-breeds.html',
 PAGE_FILES = ('index.html', 'atlas.html', 'wiki.html', 'native-breeds.html',
              'guides.html', 'eggs.html', 'puffles.html', 'cosmos.html', 'codex.html')
 CSS = {'styles.css', 'styles-arcade.css', 'styles-hollow-home.css', 'styles-spirit-ui.css', 'styles-kingdom.css'}
-SRC_KEEP_FILES = {'src/boot-detail.css', 'src/lumi-hi.js'}
+SRC_KEEP_FILES = {'src/boot-detail.css', 'src/lumi-hi.js', 'src/codex-breeds.js'}
 # Runtime art below assets/lumi that the hosted game loads.
 LUMI_RUNTIME_ART = {'assets/lumi/art/puffle-elemental-atlas.png'}
 # Art-tool output a browser never opens. `preview.png` is the packer's contact

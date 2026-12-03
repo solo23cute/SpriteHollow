@@ -176,6 +176,63 @@
   .family b { display: block; font-size: 14px; }
   .family span { color: var(--muted); font-size: 12px; }
 
+  .stage-breed { margin: -6px 0 8px; font-size: 12.5px; color: var(--radio); }
+  .stage-breed .variant { color: var(--candy); }
+  .needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 0 0 8px; font-size: 12.5px; }
+  .need { display: grid; grid-template-columns: 46px 1fr 34px; align-items: center; gap: 8px; color: var(--muted); }
+  .need i { display: block; height: 7px; border-radius: 999px; background: #2a0b12; border: 1px solid var(--line); overflow: hidden; }
+  .need em { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--radio)); border-radius: 999px; transition: width .45s ease; }
+  .need b { text-align: right; color: var(--ink); font-weight: 600; }
+  .wants { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); }
+  .wants b { color: var(--candy); font-weight: 600; }
+  .state-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .state { padding: 7px 13px; font-size: 12.5px; font-weight: 600; background: transparent; color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+  .state[aria-pressed="true"] { background: linear-gradient(180deg, #3a0e17, #260a11); border-color: var(--radio); color: var(--radio); box-shadow: 0 0 18px rgba(182, 255, 61, .18); }
+  .card .variant { display: inline-block; margin-left: 6px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: rgba(255, 95, 162, .12); color: var(--candy); border: 1px solid rgba(255, 95, 162, .35); vertical-align: 2px; }
+  .card .breedline { font-size: 11.5px; color: var(--radio); margin: 0 0 6px; opacity: .9; }
+
+  /* Per-kit animation library. Every puffle sets its own --dur/--amp/--tilt. */
+  @keyframes sh-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(calc(var(--amp, 3px) * -1)) scale(1.02); } }
+  @keyframes sh-sway { 0%, 100% { transform: rotate(calc(var(--tilt, 3deg) * -1)) translateY(0); } 50% { transform: rotate(var(--tilt, 3deg)) translateY(calc(var(--amp, 3px) * -.6)); } }
+  @keyframes sh-bob { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(calc(var(--amp, 3px) * -1.6)); } 70% { transform: translateY(calc(var(--amp, 3px) * -.2)); } }
+  @keyframes sh-drift { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 33% { transform: translate(calc(var(--amp, 3px) * .8), calc(var(--amp, 3px) * -1)) rotate(calc(var(--tilt, 3deg) * .5)); } 66% { transform: translate(calc(var(--amp, 3px) * -.7), calc(var(--amp, 3px) * -.4)) rotate(calc(var(--tilt, 3deg) * -.5)); } }
+  @keyframes sh-twitch { 0%, 82%, 100% { transform: translate(0, 0); } 86% { transform: translate(calc(var(--amp, 3px) * 1.2), 0); } 90% { transform: translate(calc(var(--amp, 3px) * -1), calc(var(--amp, 3px) * -.5)); } }
+  @keyframes sh-pulse { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(182, 255, 61, 0)); } 50% { transform: scale(1.03); filter: drop-shadow(0 0 14px rgba(182, 255, 61, .45)); } }
+  @keyframes sh-doze { 0%, 100% { transform: rotate(calc(var(--tilt, 3deg) * .8)) translateY(calc(var(--amp, 3px) * .6)); } 50% { transform: rotate(calc(var(--tilt, 3deg) * .4)) translateY(calc(var(--amp, 3px) * .9)); } }
+  @keyframes sh-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(calc(var(--amp, 3px) * -1.2)) rotate(2deg); } }
+  @keyframes sh-curl { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.05, .94) translateY(calc(var(--amp, 3px) * .5)); } }
+  @keyframes sh-hang { 0%, 100% { transform: translateY(calc(var(--amp, 3px) * .4)); } 50% { transform: translateY(calc(var(--amp, 3px) * .8)); } }
+  @keyframes sh-munch { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03, .95) translateY(1px); } }
+  @keyframes sh-nibble { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(calc(var(--amp, 3px) * -.6)); } 75% { transform: translateX(calc(var(--amp, 3px) * .6)); } }
+  @keyframes sh-slurp { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(.97, 1.05); } }
+  @keyframes sh-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(calc(var(--amp, 3px) * -2.2)) scale(.97, 1.04); } 55% { transform: translateY(0) scale(1.04, .95); } }
+  @keyframes sh-roll { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(calc(var(--tilt, 3deg) * 3)); } }
+  @keyframes sh-dash { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(calc(var(--amp, 3px) * 1.6)); } 40% { transform: translateX(calc(var(--amp, 3px) * -1.6)); } 60% { transform: translateX(calc(var(--amp, 3px) * 1.1)); } }
+  @keyframes sh-shimmer { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 95, 162, 0)); } 50% { filter: drop-shadow(0 0 16px rgba(255, 95, 162, .55)); } }
+  @keyframes sh-sparkle { 0%, 100% { filter: drop-shadow(0 0 6px rgba(182, 255, 61, .25)); transform: rotate(-2deg); } 50% { filter: drop-shadow(0 0 18px rgba(182, 255, 61, .6)); transform: rotate(2deg); } }
+  @keyframes sh-scrub { 0%, 100% { transform: scale(1); } 50% { transform: scale(.97) translateY(1px); } }
+  .anim-breathe { animation: sh-breathe var(--dur, 3s) ease-in-out infinite; }
+  .anim-sway { animation: sh-sway var(--dur, 3s) ease-in-out infinite; }
+  .anim-bob { animation: sh-bob var(--dur, 3s) ease-in-out infinite; }
+  .anim-drift { animation: sh-drift var(--dur, 3s) ease-in-out infinite; }
+  .anim-twitch { animation: sh-twitch var(--dur, 3s) linear infinite; }
+  .anim-pulse { animation: sh-pulse var(--dur, 3s) ease-in-out infinite; }
+  .anim-doze { animation: sh-doze var(--dur, 3s) ease-in-out infinite; }
+  .anim-float { animation: sh-float var(--dur, 3s) ease-in-out infinite; }
+  .anim-curl { animation: sh-curl var(--dur, 3s) ease-in-out infinite; }
+  .anim-hang { animation: sh-hang var(--dur, 3s) ease-in-out infinite; }
+  .anim-munch { animation: sh-munch var(--dur, .8s) ease-in-out infinite; }
+  .anim-nibble { animation: sh-nibble var(--dur, .8s) ease-in-out infinite; }
+  .anim-slurp { animation: sh-slurp var(--dur, .8s) ease-in-out infinite; }
+  .anim-hop { animation: sh-hop var(--dur, 1s) ease-in-out infinite; }
+  .anim-roll { animation: sh-roll var(--dur, 1s) ease-in-out infinite; }
+  .anim-dash { animation: sh-dash var(--dur, 1s) ease-in-out infinite; }
+  .anim-shimmer { animation: sh-shimmer var(--dur, 2.4s) ease-in-out infinite; }
+  .anim-sparkle { animation: sh-sparkle var(--dur, 2.4s) ease-in-out infinite; }
+  .anim-scrub { animation: sh-scrub var(--dur, 1.4s) ease-in-out infinite; }
+  .stage-art .puff-live { display: block; width: 100%; }
+  .card .thumb { transform-origin: 50% 78%; }
+
   footer { padding: 28px 20px 46px; color: var(--muted); font-size: 12.5px; }
   footer .links { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
 
@@ -187,6 +244,10 @@
   @media (prefers-reduced-motion: reduce) {
     body::before, .brandline .dot { animation: none; }
     .stage-art.bounce svg, .stage-art.bounce .halo, .stage-art.bounce .spark { animation: none; }
+    .anim-breathe, .anim-sway, .anim-bob, .anim-drift, .anim-twitch, .anim-pulse,
+    .anim-doze, .anim-float, .anim-curl, .anim-hang, .anim-munch, .anim-nibble,
+    .anim-slurp, .anim-hop, .anim-roll, .anim-dash, .anim-shimmer, .anim-sparkle,
+    .anim-scrub { animation: none !important; }
   }
 </style>
 </head>
@@ -202,6 +263,7 @@
     <li><b id="count-eggs">10,000</b> eggs &amp; evolutions</li>
     <li><b id="count-families">0</b> families across every tier</li>
     <li><b>10</b> trait systems</li>
+    <li><b id="count-breeds">197</b> breeds · <b id="variant-count">12</b> variants</li>
   </ul>
   <nav>
     <a href="/">Play</a>
@@ -227,6 +289,7 @@
       <div class="tag"><span aria-hidden="true">☢</span> <span id="stage-tier">Vault</span> · <span id="stage-id">#00001</span></div>
       <h2 id="stage-name">Loading the vault…</h2>
       <p class="stage-family" id="stage-family">—</p>
+      <p class="stage-breed" id="stage-breed">—</p>
       <div class="statgrid">
         <div>Colour <b id="stage-color">—</b></div>
         <div>Rainbow type <b id="stage-rainbow">—</b></div>
@@ -239,7 +302,21 @@
         <div>Mutation <b id="stage-mutation">—</b></div>
         <div>Favorite <b id="stage-favorite">—</b></div>
       </div>
-      <p class="reaction" id="stage-reaction">Press Interact to wake it up.</p>
+      <div class="needs" id="stage-needs">
+        <div class="need"><span>Food</span><i><em id="bar-food"></em></i><b id="need-food">—</b></div>
+        <div class="need"><span>Rest</span><i><em id="bar-rest"></em></i><b id="need-rest">—</b></div>
+        <div class="need"><span>Joy</span><i><em id="bar-joy"></em></i><b id="need-joy">—</b></div>
+        <div class="need"><span>Clean</span><i><em id="bar-clean"></em></i><b id="need-clean">—</b></div>
+      </div>
+      <p class="wants" id="stage-wants">—</p>
+      <p class="reaction" id="stage-reaction">Press Interact, or pick a care state below.</p>
+      <div class="state-row" role="group" aria-label="Care state">
+        <button class="state" type="button" data-state="idle" aria-pressed="true">Idle</button>
+        <button class="state" type="button" data-state="sleep" aria-pressed="false">Sleep</button>
+        <button class="state" type="button" data-state="feed" aria-pressed="false">Feed</button>
+        <button class="state" type="button" data-state="play" aria-pressed="false">Play</button>
+        <button class="state" type="button" data-state="clean" aria-pressed="false">Clean</button>
+      </div>
       <div class="actions">
         <button id="interact" type="button">Interact</button>
         <button id="stage-next" class="ghost" type="button">Summon another</button>
@@ -280,6 +357,7 @@
   <div>Ten thousand of everything, minted from its own number. Candy skull and radioactive breeds included.</div>
 </footer>
 
+<script src="src/codex-breeds.js"></script>
 <script>
 (function () {
   'use strict';
@@ -469,28 +547,80 @@
   /* ---------- records ---------- */
   const TRAITS = { POWERS, ABILITIES, SKILLS, MUTATIONS, PERSONALITIES, COLORS, RAINBOW };
 
-  function buildPuffle(seedText) {
+  /* Every breed and sprite line the game has ever had, shipped beside this page
+     by tools/build-codex-breeds. Fallback keeps the page working alone. */
+  const BREEDS = (typeof window !== 'undefined' && window.CODEX_BREEDS && window.CODEX_BREEDS.length)
+    ? window.CODEX_BREEDS
+    : [{ key: 'puff', name: 'Puff', icon: '●', perk: 'Bond grows 25% faster' }];
+
+  const VARIANTS = ['Standard', 'Golden', 'Gummy', 'Crystal', 'Radioactive', 'Candy Skull',
+    'Shadow', 'Rainbow', 'Prismatic', 'Hollow', 'Molten', 'Frosted'];
+
+  const WANTS = ['a midnight snack', 'a warm rock', 'a candy skull to chew', 'a storm to watch',
+    'a nap in the sun', 'a cool puddle', 'a quiet corner', 'a new friend', 'a shiny pebble',
+    'a bone-shaped biscuit', 'rain on the roof', 'a lullaby', 'a scratch behind the ear',
+    'a pile of leaves', 'a snowdrift', 'a lantern to sit by', 'a bowl of static',
+    'a sugar flower', 'a ghost story', 'a tiny hat'];
+
+  /* Family animation kits: the same care states, acted differently. A family
+     keeps its kit, each puffle keeps its own tempo on top of it. */
+  const ANIM_KITS = [
+    { key: 'ember', quirk: 'warm and restless', idle: 'breathe', sleep: 'doze', feed: 'munch', play: 'hop', clean: 'shimmer' },
+    { key: 'tide', quirk: 'slow and floaty', idle: 'sway', sleep: 'float', feed: 'slurp', play: 'roll', clean: 'sparkle' },
+    { key: 'bloom', quirk: 'gently rooted', idle: 'breathe', sleep: 'curl', feed: 'nibble', play: 'sway', clean: 'scrub' },
+    { key: 'volt', quirk: 'twitchy', idle: 'twitch', sleep: 'doze', feed: 'nibble', play: 'dash', clean: 'shimmer' },
+    { key: 'frost', quirk: 'still and cool', idle: 'drift', sleep: 'hang', feed: 'munch', play: 'hop', clean: 'sparkle' },
+    { key: 'void', quirk: 'drifting', idle: 'drift', sleep: 'float', feed: 'slurp', play: 'roll', clean: 'scrub' },
+    { key: 'candy', quirk: 'bouncy', idle: 'bob', sleep: 'curl', feed: 'munch', play: 'hop', clean: 'sparkle' },
+    { key: 'skull', quirk: 'eerie and calm', idle: 'pulse', sleep: 'hang', feed: 'slurp', play: 'dash', clean: 'shimmer' }
+  ];
+
+  /* Tier coverage is round-robin over the full ladder, so every tier and every
+     rarity in the game owns a slice of both 10,000 rosters. */
+  function buildPuffle(seedText, index, tierOffset) {
     const rng = mulberry32(hash(seedText));
-    const tier = pick(rng, TIERS);
+    const tier = TIERS[(index + (tierOffset || 0)) % TIERS.length];
     const family = familyForTier(tier, rng);
+    const kit = ANIM_KITS[family.rank % ANIM_KITS.length];
     const name = pick(rng, A) + pick(rng, B);
+    const breed = BREEDS[(index * 37) % BREEDS.length];
+    const needs = {
+      food: range(rng, 18, 96),
+      rest: range(rng, 18, 96),
+      joy: range(rng, 18, 96),
+      clean: range(rng, 18, 96)
+    };
     return {
       id: seedText,
+      index: index,
       name: name,
       tier: tier,
       family: family,
+      breed: breed,
+      variant: VARIANTS[(index * 11) % VARIANTS.length],
       color: pick(rng, COLORS),
       rainbow: pick(rng, RAINBOW),
       personality: pick(rng, PERSONALITIES),
       hybrid: pick(rng, FAMILY_A) + pick(rng, FAMILY_B) + ' × ' + pick(rng, FAMILY_A) + pick(rng, FAMILY_B),
       power: pick(rng, POWERS),
-      ability: pick(rng, ABILITIES),
+      ability: breed.perk || pick(rng, ABILITIES),
       skill: pick(rng, SKILLS),
       gene: 'G-' + Math.floor(rng() * 0xfffffff).toString(36).toUpperCase().padStart(6, '0'),
       mutation: pick(rng, MUTATIONS),
       favorite: pick(rng, FAVORITES),
-      candySkull: tier.name === 'Candy Skull' || rng() < 0.14,
-      radioactive: tier.name === 'Radioactive' || rng() < 0.16,
+      wants: [pick(rng, WANTS), pick(rng, WANTS)].filter((v, i, a) => a.indexOf(v) === i),
+      needs: needs,
+      kit: kit,
+      motion: {
+        idleDur: (2 + rng() * 2.2).toFixed(2),
+        sleepDur: (3.4 + rng() * 2.6).toFixed(2),
+        feedDur: (0.55 + rng() * 0.55).toFixed(2),
+        playDur: (0.8 + rng() * 0.9).toFixed(2),
+        amp: (2 + rng() * 4).toFixed(1),
+        tilt: (rng() * 10 - 5).toFixed(1)
+      },
+      candySkull: true,
+      radioactive: true,
       bond: range(rng, 0, 999)
     };
   }
@@ -542,8 +672,8 @@
     };
   }
 
-  const VAULT = Array.from({ length: 10000 }, (_, i) => buildPuffle('vault|' + i));
-  const BASE = Array.from({ length: 10000 }, (_, i) => buildPuffle('base|' + i));
+  const VAULT = Array.from({ length: 10000 }, (_, i) => buildPuffle('vault|' + i, i, 0));
+  const BASE = Array.from({ length: 10000 }, (_, i) => buildPuffle('base|' + i, i, 7));
   const WORLDS = Array.from({ length: 10000 }, (_, i) => buildWorld(i));
   const EGGS = WORLDS.map(buildEgg);
 
@@ -578,7 +708,8 @@
     return out;
   }
 
-  function puffleArt(record, size) {
+  function puffleArt(record, size, state) {
+    const mood = state || 'idle';
     const hue = record.color.hue;
     const body = 'hsl(' + hue + ', ' + record.color.sat + '%, ' + record.color.light + '%)';
     const deep = 'hsl(' + ((hue + 14) % 360) + ', ' + Math.max(20, record.color.sat - 16) + '%, ' + Math.max(14, record.color.light - 26) + '%)';
@@ -599,12 +730,22 @@
       '<g>' + fluffRing(34, 32, 11, 6, 6.4, body, deep) + fluffRing(86, 32, 11, 6, 6.4, body, deep) + '</g>',
       '<g>' + fluffRing(60, 61, 38, 26, 7.2, body, deep) + '</g>',
       '<path d="' + BODY + '" fill="url(#g' + id + ')" stroke="' + deep + '" stroke-width="2.6"/>',
-      /* sugar skull face: hollow sockets with candy rims, nose, teeth, blooms */
-      '<g><circle cx="45" cy="63" r="9" fill="#160509"/><circle cx="75" cy="63" r="9" fill="#160509"/>' +
+      /* sugar skull face: hollow sockets with candy rims, nose, teeth, blooms;
+         sleep closes the sockets, feeding opens the jaw. */
+      mood === 'sleep' ? '<g><path d="M37 63q8 6 16 0" stroke="#160509" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+        '<path d="M67 63q8 6 16 0" stroke="#160509" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+        '<path d="M55 78h10l-2.6 6h-4.8z" fill="#160509"/>' +
+        '<path d="M50 88h20" stroke="#160509" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<path d="M54 85.5v5M60 85.5v5.5M66 85.5v5" stroke="' + trim + '" stroke-width="1.5" stroke-linecap="round"/>' +
+        '<text x="88" y="40" font-size="11" fill="' + trim + '" font-family="system-ui" opacity=".9">z</text>' +
+        '<text x="94" y="30" font-size="8" fill="' + trim + '" font-family="system-ui" opacity=".7">z</text></g>'
+        : '<g><circle cx="45" cy="63" r="9" fill="#160509"/><circle cx="75" cy="63" r="9" fill="#160509"/>' +
       '<circle cx="45" cy="63" r="11.4" fill="none" stroke="' + trim + '" stroke-width="1.7" opacity=".95"/>' +
       '<circle cx="75" cy="63" r="11.4" fill="none" stroke="' + trim + '" stroke-width="1.7" opacity=".95"/>' +
       '<circle cx="41.6" cy="59.6" r="1.7" fill="#fff" opacity=".85"/><circle cx="71.6" cy="59.6" r="1.7" fill="#fff" opacity=".85"/>' +
-      '<path d="M55 76h10l-2.6 7h-4.8z" fill="#160509"/>' +
+      (mood === 'feed'
+        ? '<path d="M53 75h14l-3 9h-8z" fill="#160509"/><circle cx="60" cy="86" r="4" fill="' + trim + '"/>'
+        : '<path d="M55 76h10l-2.6 7h-4.8z" fill="#160509"/>') +
       '<path d="M47 88h26" stroke="#160509" stroke-width="3" stroke-linecap="round"/>' +
       '<path d="M51 85.5v6.5M57 85.5v7M63 85.5v7M69 85.5v6.5" stroke="' + trim + '" stroke-width="1.6" stroke-linecap="round"/>' +
       '<path d="M33 47c3-6 8-9 13-9" stroke="' + trim + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
@@ -621,7 +762,7 @@
 
   /* ---------- state ---------- */
   const PAGE_SIZE = 48;
-  const state = { tab: 'vault', page: 0, filter: '', stage: 0, bond: 0 };
+  const state = { tab: 'vault', page: 0, filter: '', stage: 0, bond: 0, mood: 'idle' };
   const favorites = new Set(readFavorites());
   const panel = document.getElementById('panel');
   const pager = document.getElementById('pager');
@@ -653,13 +794,17 @@
     const fav = favorites.has(record.id);
     return '<article class="card" data-id="' + record.id + '">' +
       '<button class="fav" type="button" aria-pressed="' + (fav ? 'true' : 'false') + '" aria-label="Favorite ' + escape(record.name) + '" data-fav="' + record.id + '">' + (fav ? '♥' : '♡') + '</button>' +
-      '<div class="thumb">' + puffleArt(record, 104) + '</div>' +
+      '<div class="thumb anim-' + record.kit.idle + '" style="--dur:' + record.motion.idleDur + 's;--amp:' + record.motion.amp + 'px;--tilt:' + record.motion.tilt + 'deg">' +
+      puffleArt(record, 104) + '</div>' +
       '<span class="tier" style="color:' + record.tier.color + '">' + escape(record.tier.name) + '</span>' +
+      '<span class="variant">' + escape(record.variant) + '</span>' +
       '<div class="name">' + escape(record.name) + '</div>' +
       '<div class="fam">' + escape(record.family.name) + ' · ' + escape(record.color.name) + '</div>' +
+      '<div class="breedline">' + (record.breed.icon ? escape(record.breed.icon) + ' ' : '') + escape(record.breed.name) + ' breed</div>' +
       '<div class="lines">' +
       '<span>Power <b>' + escape(record.power) + '</b></span>' +
       '<span>Personality <b>' + escape(record.personality) + '</b></span>' +
+      '<span>Wants <b>' + escape(record.wants.join(', ')) + '</b></span>' +
       '<span>Gene <b>' + escape(record.gene) + '</b> · ' + escape(record.mutation) + '</span>' +
       '</div></article>';
   }
@@ -744,23 +889,64 @@
     gene: document.getElementById('stage-gene'),
     mutation: document.getElementById('stage-mutation'),
     favorite: document.getElementById('stage-favorite'),
+    breed: document.getElementById('stage-breed'),
+    wants: document.getElementById('stage-wants'),
     reaction: document.getElementById('stage-reaction'),
-    bond: document.getElementById('stage-bond')
+    bond: document.getElementById('stage-bond'),
+    needs: {
+      food: document.getElementById('need-food'), rest: document.getElementById('need-rest'),
+      joy: document.getElementById('need-joy'), clean: document.getElementById('need-clean')
+    },
+    bars: {
+      food: document.getElementById('bar-food'), rest: document.getElementById('bar-rest'),
+      joy: document.getElementById('bar-joy'), clean: document.getElementById('bar-clean')
+    }
   };
-  const REACTIONS = ['It glows, delighted.', 'It rolls into a ball and hums.', 'It sneezes radioactive glitter.',
-    'It pretends not to care. It cares.', 'It offers you a candy skull.', 'It bonks the glass affectionately.',
-    'It vibrates at a frequency only moths hear.', 'It does a tiny, solemn bow.', 'It steals your cursor for a second.'];
+  const REACTIONS = {
+    idle: ['It glows, delighted.', 'It rolls into a ball and hums.', 'It pretends not to care. It cares.',
+      'It bonks the glass affectionately.', 'It steals your cursor for a second.'],
+    sleep: ['It snores in radioactive green.', 'It dreams of a candy orchard.', 'It curls tighter and mumbles.'],
+    feed: ['It chews with enormous concentration.', 'It licks the plate clean.', 'It buries the last bite for later.'],
+    play: ['It bounces until the floor complains.', 'It chases its own sparkles.', 'It wins a game only it knows the rules of.'],
+    clean: ['It shines like a sugared skull.', 'It shakes glitter everywhere.', 'It polishes its own teeth.'],
+    next: ['A new puffle steps onto the plate.', 'The vault hands you another one.', 'A fresh skull puffle floats in.']
+  };
+  const NEED_LABELS = { food: 'Hunger', rest: 'Rest', joy: 'Joy', clean: 'Clean' };
+
+  const needsOf = (record) => record.needs;
+
+  function paintStage(record) {
+    const mood = state.mood;
+    const style = record.kit[mood] || record.kit.idle;
+    const dur = mood === 'sleep' ? record.motion.sleepDur
+      : mood === 'feed' ? record.motion.feedDur
+        : mood === 'play' ? record.motion.playDur
+          : record.motion.idleDur;
+    const previous = stage.art.querySelector('.puff-live');
+    if (previous) previous.remove();
+    stage.art.insertAdjacentHTML('beforeend',
+      '<div class="puff-live anim-' + style + '" style="--dur:' + dur + 's;--amp:' + record.motion.amp +
+      'px;--tilt:' + record.motion.tilt + 'deg">' + puffleArt(record, 280, mood) + '</div>');
+  }
+
+  function paintNeeds(record) {
+    const needs = needsOf(record);
+    Object.keys(stage.needs).forEach((key) => {
+      stage.needs[key].textContent = needs[key];
+      stage.bars[key].style.width = Math.max(0, Math.min(100, needs[key])) + '%';
+    });
+  }
 
   function showStage(index) {
     const record = VAULT[index];
     state.stage = index;
-    stage.art.querySelectorAll('svg').forEach((svg) => svg.remove());
-    stage.art.insertAdjacentHTML('beforeend', puffleArt(record, 280));
     stage.tier.textContent = record.tier.name;
     stage.tier.style.color = record.tier.color;
     stage.id.textContent = '#' + String(index + 1).padStart(5, '0');
     stage.name.textContent = record.name;
-    stage.family.textContent = record.family.name + ' · ' + record.tier.name;
+    stage.family.textContent = record.family.name + ' · ' + record.tier.name + ' · ' + record.kit.quirk;
+    stage.breed.innerHTML = (record.breed.icon ? escape(record.breed.icon) + ' ' : '') + escape(record.breed.name) +
+      ' breed <span class="variant">' + escape(record.variant) + '</span>';
     stage.color.textContent = record.color.name;
     stage.rainbow.textContent = record.rainbow;
     stage.personality.textContent = record.personality;
@@ -771,8 +957,31 @@
     stage.gene.textContent = record.gene;
     stage.mutation.textContent = record.mutation;
     stage.favorite.textContent = record.favorite;
+    stage.wants.innerHTML = 'Wants <b>' + escape(record.wants.join(' · ')) + '</b> · favourite ' + escape(record.favorite);
     stage.bond.textContent = 'Bond ' + (state.bond + record.bond).toLocaleString();
+    paintNeeds(record);
+    paintStage(record);
+    document.querySelectorAll('.state').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.state === state.mood)));
   }
+
+  /* Each care state changes the animation, the face, and the need it answers. */
+  document.querySelectorAll('.state').forEach((button) => {
+    button.addEventListener('click', () => {
+      state.mood = button.dataset.state;
+      const record = VAULT[state.stage];
+      const needs = needsOf(record);
+      if (state.mood === 'feed') needs.food = Math.min(100, needs.food + 26);
+      if (state.mood === 'sleep') needs.rest = Math.min(100, needs.rest + 28);
+      if (state.mood === 'play') needs.joy = Math.min(100, needs.joy + 24);
+      if (state.mood === 'clean') needs.clean = Math.min(100, needs.clean + 26);
+      if (state.mood !== 'idle') needs.food = Math.max(0, needs.food - 1);
+      document.querySelectorAll('.state').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+      paintStage(record);
+      paintNeeds(record);
+      const lines = REACTIONS[state.mood] || REACTIONS.idle;
+      stage.reaction.textContent = lines[Math.floor(Math.random() * lines.length)];
+    });
+  });
 
   document.getElementById('interact').addEventListener('click', () => {
     stage.art.classList.remove('bounce');
@@ -781,15 +990,17 @@
     state.bond += range(mulberry32(hash('bond|' + state.stage + '|' + state.bond)), 3, 27);
     const record = VAULT[state.stage];
     stage.bond.textContent = 'Bond ' + (state.bond + record.bond).toLocaleString();
-    stage.reaction.textContent = REACTIONS[Math.floor(Math.random() * REACTIONS.length)];
+    const lines = REACTIONS[state.mood] || REACTIONS.idle;
+    stage.reaction.textContent = lines[Math.floor(Math.random() * lines.length)];
     window.setTimeout(() => stage.art.classList.remove('bounce'), 1900);
   });
 
   document.getElementById('stage-next').addEventListener('click', () => {
     const next = Math.floor(Math.random() * VAULT.length);
     state.bond = 0;
+    state.mood = 'idle';
     showStage(next);
-    stage.reaction.textContent = 'A new puffle steps onto the plate. Press Interact.';
+    stage.reaction.textContent = REACTIONS.next[Math.floor(Math.random() * REACTIONS.next.length)];
   });
 
   /* ---------- tabs, search, pager, favorites ---------- */
@@ -831,10 +1042,13 @@
   document.getElementById('count-worlds').textContent = WORLDS.length.toLocaleString();
   document.getElementById('count-eggs').textContent = EGGS.length.toLocaleString();
   document.getElementById('count-families').textContent = ALL_FAMILIES.length.toLocaleString();
+  document.getElementById('count-breeds').textContent = BREEDS.length.toLocaleString();
+  document.getElementById('variant-count').textContent = VARIANTS.length;
+
+  /* Handy for the page's own smoke checks and for anyone poking at the data. */
+  window.__everything = { VAULT: VAULT, BASE: BASE, WORLDS: WORLDS, EGGS: EGGS, TIERS: TIERS, BREEDS: BREEDS, VARIANTS: VARIANTS, KITS: ANIM_KITS };
 
   showStage(Math.floor(Math.random() * VAULT.length));
   render();
 })();
 </script>
-</body>
-</html>
