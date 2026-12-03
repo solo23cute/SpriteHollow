@@ -29,7 +29,7 @@ val webAssetsStamp = layout.buildDirectory.file("generated/web-assets-source.sha
 
 /* Keep this in step with the files syncWebAssets copies and the trimming it
    performs. A revision bump invalidates an otherwise matching staged tree. */
-val webAssetSyncRevision = "sprite-hollow-web-assets-v2"
+val webAssetSyncRevision = "sprite-hollow-web-assets-v3"
 /* Build metadata for the brand audit, excluded from the bundle and the stamp. */
 val brandMetadata = setOf(
     "assets/brand/manifest.json",
@@ -41,6 +41,8 @@ val webAssetRootFiles = listOf(
     "wiki.html",
     "native-breeds.html",
     "cosmos.html",
+    "codex.html",
+    "hollowdex.html",
     "styles.css",
     "styles-arcade.css",
     "styles-hollow-home.css",
@@ -126,6 +128,9 @@ val syncWebAssets by tasks.registering(Sync::class) {
     }
     from(repoRoot.resolve("src/boot")) { into("src/boot") }
     from(repoRoot.resolve("src/lumi-hi.js")) { into("src") }
+    /* The Everything Vault page loads its breed and cosmetic tables as a plain
+       script, so that one src module ships beside the bundles. */
+    from(repoRoot.resolve("src/codex-breeds.js")) { into("src") }
     /* Shipped art and atlas data live in assets/; the WebView only loads files
        under www/, so the folder is mirrored there like android/build.sh does. */
     if (repoRoot.resolve("assets").isDirectory) {
@@ -355,8 +360,8 @@ android {
         applicationId = "com.spritehollow.game"
         minSdk = 26
         targetSdk = 36
-        versionCode = 206
-        versionName = "4.9.78"
+        versionCode = 207
+        versionName = "4.9.79"
     }
 
     compileOptions {

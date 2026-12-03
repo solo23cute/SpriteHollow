@@ -28,6 +28,7 @@ RUNTIME = [
     'puffles.html',
     'cosmos.html',
     'codex.html',
+    'hollowdex.html',
     *[path.name for path in ROOT.glob('guide-*.html')],
     'styles.css',
     'styles-arcade.css',

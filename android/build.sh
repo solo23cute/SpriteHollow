@@ -80,12 +80,12 @@ fi
  echo "==> Copying web game into assets"
 rm -rf "$HERE/assets/www"
 mkdir -p "$HERE/assets/www"
-cp "$ROOT/index.html" "$ROOT/atlas.html" "$ROOT/wiki.html" "$ROOT/native-breeds.html" "$ROOT/cosmos.html" "$ROOT/styles.css" "$ROOT/styles-arcade.css" "$ROOT/styles-hollow-home.css" "$ROOT/styles-spirit-ui.css" "$ROOT/styles-kingdom.css" "$ROOT/manifest.webmanifest" "$ROOT/icon.png" "$ROOT/favicon.ico" "$HERE/assets/www/"
+cp "$ROOT/index.html" "$ROOT/atlas.html" "$ROOT/wiki.html" "$ROOT/native-breeds.html" "$ROOT/cosmos.html" "$ROOT/codex.html" "$ROOT/hollowdex.html" "$ROOT/styles.css" "$ROOT/styles-arcade.css" "$ROOT/styles-hollow-home.css" "$ROOT/styles-spirit-ui.css" "$ROOT/styles-kingdom.css" "$ROOT/manifest.webmanifest" "$ROOT/icon.png" "$ROOT/favicon.ico" "$HERE/assets/www/"
 # The boot bundles already contain every module minified; staging the raw
 # sources as well put ~1.7 MiB of duplicates in the APK. Keep boot/ and the
 # lumi-hi stub the packaging step rewrites, mirroring syncWebAssets.
 cp -R "$ROOT/src" "$HERE/assets/www/src"
-find "$HERE/assets/www/src" -name '*.js' ! -path '*/src/boot/*' ! -name 'lumi-hi.js' -delete
+find "$HERE/assets/www/src" -name '*.js' ! -path '*/src/boot/*' ! -name 'lumi-hi.js' ! -name 'codex-breeds.js' -delete
 # Shipped art and atlas data live in assets/; the WebView can only load files
 # inside www/, so the same folder is copied under it.
 if [ -d "$ROOT/assets" ]; then
@@ -132,8 +132,8 @@ echo "==> Linking APK shell"
   --java "$HERE/build/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 36 \
-  --version-code 206 \
-  --version-name 4.9.78 \
+  --version-code 207 \
+  --version-name 4.9.79 \
   "$HERE/build/res.zip"
 
 echo "==> Compiling Java (fallback shell: native Google sign-in disabled)"

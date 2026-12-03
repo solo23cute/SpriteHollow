@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sprite Hollow — The Hollowdex</title>
+<meta name="description" content="The Hollowdex: 10,000,000 addressable Sprite Hollow Puffles across 77 families, ten evolution stages and twelve rarity tiers, with fusion and stage ladders.">
+<link rel="canonical" href="https://www.spriteshollowsgames.com/hollowdex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sprite Hollow">
+<meta property="og:url" content="https://www.spriteshollowsgames.com/hollowdex">
+<meta property="og:title" content="Sprite Hollow — The Hollowdex">
+<meta property="og:description" content="Ten million Puffles: 76 families, ten stages, twelve rarities, fusion and the named ladders of the Radiated and Candy Skull lines.">
+<meta property="og:image" content="https://www.spriteshollowsgames.com/assets/brand/social-card-1200x630.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #07030a;
+    --panel: #170a1d;
+    --panel-2: #22102b;
+    --line: #451b52;
+    --ink: #ffeaf6;
+    --muted: #c39ac9;
+    --pink: #ff5fa2;
+    --violet: #b06bff;
+    --radio: #b6ff3d;
+    --candy: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      radial-gradient(900px 520px at 10% -10%, rgba(176, 107, 255, .26), transparent 60%),
+      radial-gradient(760px 440px at 92% 6%, rgba(255, 95, 162, .18), transparent 64%),
+      linear-gradient(180deg, var(--bg), #0d0512 60%, #08030c);
+    color: var(--ink);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 18px 16px 60px;
+  }
+  body > * { max-width: 1040px; margin-inline: auto; }
+  a { color: var(--pink); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header .brandline { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  header .brandline .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--radio); box-shadow: 0 0 12px var(--radio); }
+  h1 { font-size: clamp(28px, 6vw, 44px); line-height: 1.05; margin: 10px 0 8px; letter-spacing: -.02em; }
+  h1 em { color: var(--pink); font-style: normal; }
+  .lede { color: var(--muted); max-width: 70ch; margin: 0 0 12px; }
+  ul.counts { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  ul.counts li { border: 1px solid var(--line); background: var(--panel); padding: 6px 11px; border-radius: 999px; font-size: 12px; color: var(--muted); }
+  ul.counts b { color: var(--radio); }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+  nav a { border: 1px solid var(--line); padding: 6px 11px; border-radius: 999px; font-size: 12.5px; color: var(--ink); background: var(--panel); }
+  nav a[aria-current="page"] { border-color: var(--pink); color: var(--pink); }
+
+  .stage { display: grid; grid-template-columns: minmax(240px, 360px) minmax(0, 1fr); gap: 20px; align-items: center;
+    background: linear-gradient(180deg, var(--panel-2), #150819); border: 1px solid var(--line); border-radius: 22px; padding: 18px; }
+  .art { position: relative; display: grid; place-items: center; min-height: 250px; min-width: 0; }
+  .art svg { width: 100%; max-width: 300px; height: auto; filter: drop-shadow(0 14px 40px rgba(176, 107, 255, .35)); }
+  .copy { min-width: 0; }
+  .tag { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--violet); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .rarity { border: 1px solid currentColor; border-radius: 999px; padding: 2px 8px; font-size: 10.5px; }
+  h2 { margin: 6px 0 2px; font-size: clamp(22px, 3.6vw, 32px); }
+  .familyline { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  .gridstats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; font-size: 12.5px; color: var(--muted); }
+  .gridstats b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; align-items: center; }
+  button, input { font: inherit; }
+  button { background: linear-gradient(180deg, #6a1a8c, #4a0f66); border: 1px solid var(--pink); color: #fff; border-radius: 10px; padding: 8px 13px; font-weight: 700; cursor: pointer; }
+  button.ghost { background: transparent; border-color: var(--line); color: var(--ink); font-weight: 600; }
+  input[type="number"], input[type="search"] { background: #12061a; border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 8px 10px; }
+  input[type="number"] { width: 9.5em; }
+  .reaction { min-height: 1.4em; color: var(--candy); font-size: 13px; margin: 10px 0 0; overflow-wrap: anywhere; }
+
+  section.block { margin: 22px 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+  section.block h3 { margin: 0 0 4px; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; }
+  section.block p.hint { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 5px 10px; font-size: 12px; color: var(--ink); cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: var(--radio); color: var(--radio); }
+  .ladder { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; margin-top: 10px; }
+  .ladder div { border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font-size: 12.5px; color: var(--muted); }
+  .ladder b { color: var(--ink); display: block; font-size: 13px; }
+  .ladder .now { border-color: var(--radio); }
+  .ladder .now b { color: var(--radio); }
+  .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+  .legend span b { color: var(--ink); }
+  .fusion { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .fusion label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+  .fusion-out { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .fusion-out b { color: var(--candy); }
+
+  @media (max-width: 780px) {
+    .stage { grid-template-columns: 1fr; }
+    .art { min-height: 200px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brandline"><span class="dot" aria-hidden="true"></span> Sprite Hollow · designed by the Vault</div>
+  <h1>The <em>Hollowdex</em></h1>
+  <p class="lede">Ten million addressable Puffles: every one round, fluffy, soft-bodied and family-friendly, minted from its own number. Seventy-seven families, ten evolution stages, twelve rarity tiers, fifteen particle effects and the named ladders of the Radiated and Candy Skull lines.</p>
+  <ul class="counts">
+    <li><b>10,000,000</b> Puffles</li>
+    <li><b id="count-families">77</b> families</li>
+    <li><b id="count-stages">10</b> stages</li>
+    <li><b id="count-rarities">12</b> rarities</li>
+    <li><b id="count-particles">15</b> particles</li>
+    <li><b id="count-regions">15</b> regions</li>
+  </ul>
+  <nav>
+    <a href="/">Play</a>
+    <a href="puffles.html">Puffle families</a>
+    <a href="codex.html">Everything Vault</a>
+    <a href="hollowdex.html" aria-current="page">Hollowdex</a>
+    <a href="wiki.html">Wiki</a>
+  </nav>
+</header>
+
+<main>
+  <section class="stage" aria-label="One Hollowdex Puffle">
+    <div class="art" id="art"></div>
+    <div class="copy">
+      <div class="tag"><span id="tag-number">#0000001</span> <span class="rarity" id="tag-rarity">Common</span> <span id="tag-stage">Baby</span></div>
+      <h2 id="name">Loading…</h2>
+      <p class="familyline" id="familyline">—</p>
+      <div class="gridstats">
+        <div>Family <b id="f-family">—</b></div>
+        <div>Stage <b id="f-stage">—</b></div>
+        <div>Rarity <b id="f-rarity">—</b></div>
+        <div>Variant <b id="f-variant">—</b></div>
+        <div>Particle <b id="f-particle">—</b></div>
+        <div>Personality <b id="f-personality">—</b></div>
+        <div>Region <b id="f-region">—</b></div>
+        <div>Seed <b id="f-seed">—</b></div>
+      </div>
+      <div class="controls">
+        <label class="sr-only" for="number">Puffle number</label>
+        <input id="number" type="number" min="1" max="10000000" step="1" value="1" aria-label="Puffle number">
+        <button id="go" type="button">Summon</button>
+        <button id="random" class="ghost" type="button">Random</button>
+        <button id="prev" class="ghost" type="button">← Prev</button>
+        <button id="next" class="ghost" type="button">Next →</button>
+        <button id="link" class="ghost" type="button">Copy link</button>
+      </div>
+      <p class="reaction" id="reaction">Every number is a Puffle. Type one, or press Random.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h3>Stage ladder</h3>
+    <p class="hint" id="ladder-hint">How this family grows from Baby to Hollowborn.</p>
+    <div class="ladder" id="ladder"></div>
+  </section>
+
+  <section class="block">
+    <h3>Families</h3>
+    <p class="hint">Pick a family to summon a Puffle from it and see its full ladder.</p>
+    <div class="chips" id="families"></div>
+  </section>
+
+  <section class="block">
+    <h3>Fusion</h3>
+    <p class="hint">Two numbers in, one Puffle out. The child is deterministic: the same pair always fuses to the same Puffle.</p>
+    <div class="fusion">
+      <label>Parent A <input id="parent-a" type="number" min="1" max="10000000" value="1"></label>
+      <label>Parent B <input id="parent-b" type="number" min="1" max="10000000" value="2"></label>
+      <button id="fuse" type="button">Fuse</button>
+    </div>
+    <p class="fusion-out" id="fusion-out">—</p>
+  </section>
+
+  <section class="block">
+    <h3>The systems</h3>
+    <p class="hint">Every Puffle rolls these; the number fixes the roll.</p>
+    <div class="legend" id="legend"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const TOTAL = 10000000;
+
+  const STAGES = ['Baby', 'Juvenile', 'Teen', 'Adult', 'Elder', 'Ancient', 'Ascended', 'Mythic', 'Celestial', 'Hollowborn'];
+
+  const RARITIES = [
+    { name: 'Common', weight: 3800, color: '#9aa0a6' },
+    { name: 'Uncommon', weight: 2400, color: '#7ee787' },
+    { name: 'Rare', weight: 1600, color: '#5fb0ff' },
+    { name: 'Epic', weight: 1000, color: '#b06bff' },
+    { name: 'Legendary', weight: 620, color: '#ffb347' },
+    { name: 'Mythic', weight: 320, color: '#ff5fa2' },
+    { name: 'Ancient', weight: 150, color: '#c9a227' },
+    { name: 'Celestial', weight: 70, color: '#7ff0ff' },
+    { name: 'Divine', weight: 26, color: '#fff3b0' },
+    { name: 'Hollowborn', weight: 9, color: '#b6ff3d' },
+    { name: 'Ultra Hollowborn', weight: 3, color: '#ff2b3d' },
+    { name: 'Infinity Hollowborn', weight: 1, color: '#ffffff' }
+  ];
+
+  /* 76 families. hue drives the body gradient; particle is the family default. */
+  const FAMILIES = [
+    ['Radiated', 110, 'nuclear'], ['Candy Skull', 320, 'candy'],
+    ['Ghost', 260, 'wisps'], ['Shadow', 275, 'smoke'],
+    ['Void', 285, 'runes'], ['Crystal', 190, 'shards'],
+    ['Rainbow', 45, 'rainbow'], ['Cloud', 205, 'snow'],
+    ['Marshmallow', 330, 'hearts'], ['Galaxy', 255, 'swirls'],
+    ['Nebula', 290, 'stars'], ['Dream', 215, 'wisps'],
+    ['Nightmare', 300, 'smoke'], ['Pumpkin', 25, 'flames'],
+    ['Skeleton', 40, 'runes'], ['Zombie', 95, 'smoke'],
+    ['Vampire', 345, 'smoke'], ['Werewolf', 30, 'petals'],
+    ['Dragon', 10, 'flames'], ['Phoenix', 18, 'flames'],
+    ['Fairy', 325, 'petals'], ['Mermaid', 175, 'shards'],
+    ['Pirate', 35, 'runes'], ['Knight', 220, 'shards'],
+    ['Wizard', 265, 'runes'], ['Samurai', 350, 'petals'],
+    ['Ninja', 240, 'smoke'], ['Robot', 200, 'runes'],
+    ['Steampunk', 32, 'flames'], ['Cyber', 165, 'runes'],
+    ['Alien', 130, 'swirls'], ['Mushroom', 8, 'petals'],
+    ['Flower', 340, 'petals'], ['Jungle', 120, 'petals'],
+    ['Ocean', 195, 'shards'], ['Mountain', 210, 'snow'],
+    ['Thunder', 55, 'sparks'], ['Storm', 230, 'snow'],
+    ['Tornado', 185, 'swirls'], ['Water', 200, 'shards'],
+    ['Fire', 15, 'flames'], ['Ice', 188, 'snow'],
+    ['Earth', 90, 'petals'], ['Metal', 215, 'shards'],
+    ['Gold', 48, 'fireflies'], ['Diamond', 180, 'shards'],
+    ['Ruby', 352, 'sparks'], ['Emerald', 145, 'petals'],
+    ['Sapphire', 225, 'shards'], ['Amethyst', 285, 'runes'],
+    ['Opal', 300, 'rainbow'], ['Prism', 50, 'rainbow'],
+    ['Candy', 330, 'candy'], ['Chocolate', 22, 'candy'],
+    ['Cupcake', 340, 'candy'], ['Cookie', 35, 'candy'],
+    ['Ice Cream', 315, 'snow'], ['Cotton Candy', 320, 'candy'],
+    ['Lollipop', 335, 'rainbow'], ['Donut', 350, 'candy'],
+    ['Jellybean', 300, 'candy'], ['Honey', 42, 'fireflies'],
+    ['Bee', 52, 'fireflies'], ['Butterfly', 310, 'petals'],
+    ['Fox', 20, 'petals'], ['Wolf', 250, 'snow'],
+    ['Cat', 40, 'hearts'], ['Dog', 30, 'hearts'],
+    ['Bear', 28, 'petals'], ['Rabbit', 345, 'hearts'],
+    ['Deer', 35, 'petals'], ['Owl', 265, 'stars'],
+    ['Penguin', 200, 'snow'], ['Dinosaur', 100, 'petals'],
+    ['Ancient Beast', 75, 'runes'], ['Cosmic Titan', 270, 'stars'],
+    ['Spirit Guardian', 175, 'wisps']
+  ].map(([name, hue, particle]) => ({ name, hue, particle, key: name.toLowerCase().replace(/\s+/g, '-') }));
+
+  const PARTICLES = {
+    nuclear: { label: 'Nuclear Sparks', glyph: '✦', color: '#b6ff3d' },
+    candy: { label: 'Candy Dust', glyph: '❥', color: '#ff9ec7' },
+    wisps: { label: 'Spirit Wisps', glyph: '❋', color: '#a6f0ff' },
+    smoke: { label: 'Shadow Smoke', glyph: '≋', color: '#9b7bb0' },
+    runes: { label: 'Floating Runes', glyph: 'ᛟ', color: '#c8a2ff' },
+    shards: { label: 'Crystal Shards', glyph: '◆', color: '#8fe9ff' },
+    rainbow: { label: 'Rainbow Trails', glyph: '❥', color: '#ffd166' },
+    snow: { label: 'Snowflakes', glyph: '❄', color: '#dff6ff' },
+    hearts: { label: 'Magic Hearts', glyph: '♡', color: '#ff8fc0' },
+    swirls: { label: 'Galaxy Swirls', glyph: '✺', color: '#b18cff' },
+    stars: { label: 'Falling Stars', glyph: '✧', color: '#fff3b0' },
+    flames: { label: 'Ghost Flames', glyph: '✶', color: '#ffb347' },
+    petals: { label: 'Flower Petals', glyph: '❀', color: '#ffb3d1' },
+    sparks: { label: 'Aurora Waves', glyph: '⚡', color: '#7ff0ff' },
+    fireflies: { label: 'Golden Fireflies', glyph: '•', color: '#ffd166' }
+  };
+
+  const PERSONALITIES = ['Playful', 'Brave', 'Timid', 'Curious', 'Wise', 'Hyper', 'Mischievous',
+    'Royal', 'Gentle', 'Protective', 'Ancient', 'Chaotic', 'Loyal', 'Legendary'];
+  const REGIONS = ['Candy Crypts', 'Radiation Wastes', 'Ghostwood Forest', 'Crystal Caverns',
+    'Rainbow Meadows', 'Shadow Marsh', 'Moonlight Valley', 'Nebula Peaks', 'Frozen Tundra',
+    'Sunfire Volcano', 'Ancient Hollow', 'Celestial Gardens', 'Dream Realm', 'Void Dimension',
+    'Infinity Sanctuary'];
+  const VARIANTS = ['Natural', 'Shiny', 'Corrupted', 'Blessed', 'Crystal', 'Seasonal', 'Event'];
+
+  const RADIATED_LADDER = ['Glow Pufflet', 'Toxic Pufflet', 'Gamma Pufflet', 'Nuclear Pufflet',
+    'Atomic Pufflet', 'Rad Sprout', 'Radiant Core', 'Reactor Beast', 'Meltdown Emperor',
+    'Radiated Titan', 'Hollowborn Radiation Deity'];
+  const CANDY_LADDER = ['Sugar Pufflet', 'Marigold Pufflet', 'Cherry Calavera', 'Licorice Spirit',
+    'Sweetbone Elder', 'Fiesta Guardian', 'Royal Calavera', 'Candy Emperor', 'Dulce De Muerte',
+    'Celestial Skull Monarch', 'Hollowborn Candy Reaper'];
+
+  const A = ['Glim', 'Puff', 'Squish', 'Marsh', 'Fizz', 'Nim', 'Bram', 'Wob', 'Tuf', 'Pip', 'Lum', 'Snug', 'Floof', 'Pom', 'Bib'];
+  const B = ['ble', 'wick', 'mallow', 'drop', 'beam', 'fern', 'spark', 'nook', 'berry', 'doodle', 'fluff', 'whisk', 'bloom', 'shade', 'puff'];
+
+  const mulberry32 = (a) => () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const hash = (text) => {
+    let h = 2166136261;
+    for (let i = 0; i < String(text).length; i++) { h ^= String(text).charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  };
+  const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
+
+  const RARITY_TOTAL = RARITIES.reduce((sum, r) => sum + r.weight, 0);
+  function rollRarity(rng) {
+    let ticket = rng() * RARITY_TOTAL;
+    for (const rarity of RARITIES) { ticket -= rarity.weight; if (ticket <= 0) return rarity; }
+    return RARITIES[0];
+  }
+
+  function recordFor(number) {
+    const id = Math.min(TOTAL, Math.max(1, Math.floor(number) || 1));
+    const rng = mulberry32(hash('hollowdex|' + id));
+    const family = FAMILIES[(id - 1) % FAMILIES.length];
+    const stageIndex = Math.floor(rng() * STAGES.length);
+    const rarity = rollRarity(rng);
+    const variant = pick(rng, VARIANTS);
+    const particleKey = rng() < 0.72 ? family.particle : pick(rng, Object.keys(PARTICLES));
+    const personality = pick(rng, PERSONALITIES);
+    const region = pick(rng, REGIONS);
+    const hue = (family.hue + Math.floor(rng() * 50) - 25 + 360) % 360;
+    const ladder = family.name === 'Radiated' ? RADIATED_LADDER
+      : family.name === 'Candy Skull' ? CANDY_LADDER : null;
+    const name = ladder
+      ? ladder[Math.min(ladder.length - 1, Math.round((stageIndex / (STAGES.length - 1)) * (ladder.length - 1)))]
+      : pick(rng, A) + pick(rng, B);
+    return {
+      id, family, stage: STAGES[stageIndex], stageIndex, rarity, variant,
+      particle: { key: particleKey, ...PARTICLES[particleKey] },
+      personality, region, hue, name
+    };
+  }
+
+  const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+  /* ---------- art ---------- */
+  const BODY = 'M60 20c22 0 40 18 40 41s-18 41-40 41-40-18-40-41 18-41 40-41Z';
+
+  function fluffRing(cx, cy, radius, count, size, fill, stroke) {
+    let out = '';
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count;
+      out += '<circle cx="' + (cx + Math.cos(angle) * radius).toFixed(1) + '" cy="' +
+        (cy + Math.sin(angle) * radius * 0.97).toFixed(1) + '" r="' + size + '" fill="' + fill +
+        '" stroke="' + stroke + '" stroke-width="1.4"/>';
+    }
+    return out;
+  }
+
+  function art(r, size) {
+    const hue = r.hue;
+    const body = 'hsl(' + hue + ', 72%, 62%)';
+    const light = 'hsl(' + ((hue + 18) % 360) + ', 84%, 76%)';
+    const deep = 'hsl(' + ((hue + 20) % 360) + ', 58%, 34%)';
+    const iris = 'hsl(' + ((hue + 200) % 360) + ', 78%, 60%)';
+    const irisDeep = 'hsl(' + ((hue + 208) % 360) + ', 78%, 42%)';
+    const ink = '#241a33';
+    const rare = ['Hollowborn', 'Ultra Hollowborn', 'Infinity Hollowborn'].includes(r.rarity.name);
+    const id = r.id;
+    const eye = (cx) => '<ellipse cx="' + cx + '" cy="62" rx="9.4" ry="11" fill="' + ink + '"/>' +
+      '<ellipse cx="' + cx + '" cy="64.4" rx="5.6" ry="6" fill="' + iris + '"/>' +
+      '<ellipse cx="' + cx + '" cy="66.6" rx="3.4" ry="3.2" fill="' + irisDeep + '" opacity=".8"/>' +
+      '<circle cx="' + (cx + 3.2) + '" cy="57.6" r="3" fill="#fff"/>' +
+      '<circle cx="' + (cx - 2.4) + '" cy="68.6" r="1.3" fill="#fff" opacity=".6"/>';
+    const brows = {
+      Playful: '<path d="M32 45c4-4 10-4 14-1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M74 44c4-3 10-3 14 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+      Brave: '<path d="M32 44q7-2 14 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M88 44q-7-2-14 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
+      Timid: '<path d="M33 48q7-4 13-1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M74 48q7-3 13 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
+    }[r.personality] || '<path d="M32 46c4-4 10-4 14-1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M74 45c4-3 10-3 14 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+    const mouth = r.stageIndex < 2
+      ? '<ellipse cx="60" cy="86" rx="4.6" ry="5.4" fill="#2a1730"/><ellipse cx="60" cy="88.4" rx="2.6" ry="2.2" fill="' + iris + '" opacity=".8"/>'
+      : '<path d="M50 84h20q-2 8-10 8t-10-8z" fill="#2a1730"/>' +
+        '<path d="M53 85.5v6M58 85.5v6.5M63 85.5v6.5M68 85.5v6" stroke="' + iris + '" stroke-width="1.4" stroke-linecap="round"/>';
+    const particle = '<g class="particles" fill="' + r.particle.color + '">' +
+      '<text x="18" y="34" font-size="11">' + r.particle.glyph + '</text>' +
+      '<text x="96" y="30" font-size="9">' + r.particle.glyph + '</text>' +
+      '<text x="24" y="94" font-size="9">' + r.particle.glyph + '</text>' +
+      '<text x="94" y="88" font-size="12">' + r.particle.glyph + '</text>' +
+      '<text x="60" y="14" font-size="9">' + r.particle.glyph + '</text></g>';
+    const aura = rare
+      ? '<circle cx="60" cy="61" r="52" fill="none" stroke="' + r.rarity.color + '" stroke-width="1.6" opacity=".7"/>' +
+        '<circle cx="60" cy="61" r="57" fill="none" stroke="' + r.rarity.color + '" stroke-width="1" opacity=".35"/>'
+      : '';
+    const scale = 0.86 + r.stageIndex * 0.018;
+    return '<svg viewBox="0 0 120 120" width="' + size + '" height="' + size + '" role="img" aria-label="' +
+      escape(r.name) + ', a round fluffy ' + escape(r.family.name) + ' Puffle">' +
+      '<defs><radialGradient id="g' + id + '" cx="42%" cy="34%" r="72%">' +
+      '<stop offset="0" stop-color="' + light + '"/><stop offset=".62" stop-color="' + body + '"/>' +
+      '<stop offset="1" stop-color="' + deep + '"/></radialGradient></defs>' +
+      '<ellipse cx="60" cy="110" rx="32" ry="5" fill="' + r.particle.color + '" opacity=".18"/>' + aura +
+      '<g transform="translate(60 61) scale(' + scale.toFixed(3) + ') translate(-60 -61)">' +
+      '<g>' + fluffRing(34, 32, 11, 6, 6.2, body, deep) + fluffRing(86, 32, 11, 6, 6.2, body, deep) + '</g>' +
+      '<g>' + fluffRing(60, 61, 38, 26, 7, body, deep) + '</g>' +
+      '<path d="' + BODY + '" fill="url(#g' + id + ')" stroke="' + deep + '" stroke-width="2.4"/>' +
+      eye(45) + eye(75) + brows + mouth +
+      '<circle cx="60" cy="74" r="2.2" fill="#2a1730"/>' +
+      '<circle cx="30" cy="71" r="3" fill="' + iris + '" opacity=".55"/><circle cx="90" cy="71" r="3" fill="' + iris + '" opacity=".55"/>' +
+      '</g>' + particle + '</svg>';
+  }
+
+  /* ---------- state ---------- */
+  const state = { number: 1, familyFilter: null };
+  const el = (id) => document.getElementById(id);
+  const numbers = el('number');
+
+  function paint(record) {
+    state.number = record.id;
+    numbers.value = record.id;
+    el('art').innerHTML = art(record, 300);
+    el('tag-number').textContent = '#' + String(record.id).padStart(7, '0');
+    el('tag-rarity').textContent = record.rarity.name;
+    el('tag-rarity').style.color = record.rarity.color;
+    el('tag-stage').textContent = record.stage;
+    el('name').textContent = record.name;
+    el('familyline').textContent = record.family.name + ' Puffle · ' + record.stage + ' · ' + record.rarity.name;
+    el('f-family').textContent = record.family.name;
+    el('f-stage').textContent = record.stage;
+    el('f-rarity').textContent = record.rarity.name;
+    el('f-variant').textContent = record.variant;
+    el('f-particle').textContent = record.particle.label;
+    el('f-personality').textContent = record.personality;
+    el('f-region').textContent = record.region;
+    el('f-seed').textContent = 'HD-' + String(record.id).padStart(7, '0');
+    paintLadder(record);
+    if (window.history && history.replaceState) history.replaceState(null, '', '#n' + record.id);
+  }
+
+  function paintLadder(record) {
+    const ladder = record.family.name === 'Radiated' ? RADIATED_LADDER
+      : record.family.name === 'Candy Skull' ? CANDY_LADDER : null;
+    const names = ladder || STAGES;
+    el('ladder-hint').textContent = ladder
+      ? 'The named ' + record.family.name + ' ladder, stage for stage.'
+      : record.family.name + ' Puffles grow through the ten stages.';
+    el('ladder').innerHTML = names.map((name, index) => {
+      const active = ladder
+        ? index === Math.min(names.length - 1, Math.round((record.stageIndex / (STAGES.length - 1)) * (names.length - 1)))
+        : index === record.stageIndex;
+      return '<div class="' + (active ? 'now' : '') + '"><b>' + escape(name) + '</b>' +
+        (ladder ? 'Stage ' + (index + 1) : (STAGES[index] || '')) + '</div>';
+    }).join('');
+  }
+
+  function summon(number) {
+    const record = recordFor(number);
+    paint(record);
+    el('reaction').textContent = '#' + String(record.id).padStart(7, '0') + ' — ' + record.name + ', a ' +
+      record.rarity.name + ' ' + record.stage.toLowerCase() + ' ' + record.family.name + ' Puffle from ' + record.region + '.';
+    return record;
+  }
+
+  /* ---------- wiring ---------- */
+  el('count-families').textContent = FAMILIES.length;
+  el('count-stages').textContent = STAGES.length;
+  el('count-rarities').textContent = RARITIES.length;
+  el('count-particles').textContent = Object.keys(PARTICLES).length;
+  el('count-regions').textContent = REGIONS.length;
+
+  el('families').innerHTML = FAMILIES.map((family) =>
+    '<button class="chip" type="button" data-family="' + family.key + '">' + escape(family.name) + '</button>').join('');
+
+  el('legend').innerHTML =
+    RARITIES.map((rarity) => '<span><b style="color:' + rarity.color + '">' + escape(rarity.name) + '</b></span>').join('') +
+    Object.values(PARTICLES).map((particle) => '<span><b>' + particle.glyph + '</b> ' + escape(particle.label) + '</span>').join('') +
+    PERSONALITIES.map((name) => '<span><b>' + escape(name) + '</b></span>').join('') +
+    REGIONS.map((name) => '<span>' + escape(name) + '</span>').join('');
+
+  el('go').addEventListener('click', () => summon(Number(numbers.value) || 1));
+  numbers.addEventListener('keydown', (event) => { if (event.key === 'Enter') summon(Number(numbers.value) || 1); });
+  el('random').addEventListener('click', () => summon(1 + Math.floor(Math.random() * TOTAL)));
+  el('prev').addEventListener('click', () => summon(state.number > 1 ? state.number - 1 : TOTAL));
+  el('next').addEventListener('click', () => summon(state.number < TOTAL ? state.number + 1 : 1));
+  el('link').addEventListener('click', () => {
+    const url = location.origin + location.pathname + '#n' + state.number;
+    el('reaction').textContent = 'Link to #' + String(state.number).padStart(7, '0') + ': ' + url;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(() => {});
+  });
+
+  el('families').addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-family]');
+    if (!chip) return;
+    const family = FAMILIES.find((row) => row.key === chip.dataset.family);
+    document.querySelectorAll('#families .chip').forEach((other) => other.setAttribute('aria-pressed', String(other === chip)));
+    const record = summon(1 + (hash('family|' + family.key + '|' + state.number) % TOTAL));
+    el('reaction').textContent = 'From the ' + family.name + ' line: ' + record.name + ' — ' + record.rarity.name + ', ' + record.stage + '.';
+  });
+
+  /* Fusion: the pair is the seed, so the child never changes. */
+  function fuse(a, b) {
+    const left = Math.min(TOTAL, Math.max(1, Math.floor(a) || 1));
+    const right = Math.min(TOTAL, Math.max(1, Math.floor(b) || 1));
+    const mixed = (Math.imul(left, 73856093) ^ Math.imul(right, 19349663)) >>> 0;
+    return 1 + (mixed % TOTAL);
+  }
+  el('fuse').addEventListener('click', () => {
+    const a = Number(el('parent-a').value) || 1;
+    const b = Number(el('parent-b').value) || 2;
+    const childNumber = fuse(a, b);
+    const child = recordFor(childNumber);
+    const parentA = recordFor(a);
+    const parentB = recordFor(b);
+    const inherited = [
+      parentA.family.name === child.family.name ? 'family from ' + parentA.name : null,
+      parentB.personality === child.personality ? 'personality from ' + parentB.name : null,
+      parentA.variant === child.variant ? parentA.variant + ' variant held' : null
+    ].filter(Boolean);
+    el('fusion-out').innerHTML = 'Fusion of #' + String(parentA.id).padStart(7, '0') + ' and #' +
+      String(parentB.id).padStart(7, '0') + ' → <b>#' + String(child.id).padStart(7, '0') + ' ' + escape(child.name) +
+      '</b> (' + child.rarity.name + ' ' + child.stage + ' ' + child.family.name + ')' +
+      (inherited.length ? ' · ' + escape(inherited.join(' · ')) : ' · a fresh mix of both lines');
+    summon(childNumber);
+  });
+
+  function deepLink() {
+    const match = /^#n(\d{1,8})$/.exec(location.hash || '');
+    return match ? Number(match[1]) : null;
+  }
+  window.addEventListener('hashchange', () => { const linked = deepLink(); if (linked) summon(linked); });
+
+  const opened = deepLink();
+  summon(opened || 1);
+  if (opened) el('reaction').textContent = 'Opened from a shared link: #' + String(opened).padStart(7, '0') + '.';
+})();
+</script>
+</body>
+</html>
