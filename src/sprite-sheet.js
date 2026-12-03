@@ -1182,37 +1182,15 @@ function lumiPuffleAtlasMarkup(sprite, opts = {}) {
 function lumiSkinMarkup(sprite, opts = {}) {
   if (typeof SPRITE_SHEET === 'undefined') return null;
   if (!sprite) return null;
-  /* Floofs are the round fluffball breed: a painted sheet (or an elemental
-     atlas row) swaps their circle for a spiky silhouette, so they keep the
-     shared round puffle body instead. */
-  if (sprite.breed === 'floof') return null;
   /* Unhatched eggs keep their egg art; the Lumi body starts at the hatchling. */
   if (sprite.stage === 'egg' && String(sprite.skin || '').indexOf('lumi:') !== 0) return null;
-  /* Customized pets draw their own sheet so every chosen part shows. */
-  if (customSheetRequired(sprite)) {
-    const custom = customSheetMarkup(sprite, opts);
-    if (custom) { SPRITE_SHEET.startBlink(); return custom; }
-  }
-  /* A hosted build does not carry the kit sheets or the painted puffle rows, so
-     every Lumi skin falls through to the shared round vector body. The painted
-     rows and the master family sheet were flat pictures of a pose: a pet whose
-     element had no atlas row read as a different creature, and on surfaces with
-     no `.sprite-body` box as nothing at all. One round, fluffy puffle instead. */
-  if (typeof window !== 'undefined' && window.LUMI_KIT_PACK === false) return null;
-  /* Painted puffle rows give every element a different silhouette. Normal
-     Sprite Puffles now draw the shared round vector body, so their family and
-     breed colours still show without the outline drifting between elements.
-     The painted row stays available for an explicitly chosen Lumi skin. */
-  if (String(sprite.skin || '').indexOf('lumi:') === 0 && lumiPuffleAtlasRowFor(sprite) >= 0) {
-    const atlas = lumiPuffleAtlasMarkup(sprite, opts);
-    if (atlas) return atlas;
-  }
-  /* The painted atlas is now opt-in: a pet wears it only when its skin is
-     explicitly set to a Lumi sheet. Every other sprite draws the round puffle
-     vector body, so the whole roster shares one furry silhouette. */
-  if (String(sprite.skin || '').indexOf('lumi:') !== 0) return null;
-  SPRITE_SHEET.startBlink();
-  return SPRITE_SHEET.markup(sprite, opts);
+  /* Every build, the APK included, draws the one round, fluffy puffle body.
+     The painted kit sheets, the family poses and the elemental atlas rows were
+     flat pictures of a pose: a pet whose element had no atlas row read as a
+     different creature, and on a surface with no `.sprite-body` box as nothing
+     at all. Chosen parts (eyes, mouth, iris, accessory) are drawn by the vector
+     body itself, so nothing a player picked goes missing. */
+  return null;
 }
 
 

@@ -75,9 +75,13 @@ def main():
     # contract, are graded from worker responses by worker_host_policy, not by
     # matching this text.
 
+    # The packed copy is the artifact that ships, whatever compressor produced
+    # it: the staged tree has to carry the .gz and no unpacked core.min.js.
+    plain_boot = os.path.join(ROOT, 'sites', 'site-publish', 'src', 'boot', 'core.min.js')
     add('the hosting build still ships only the packed copy',
-        'GzipFile' in build and 'os.remove(source)' in build and "'core.min.js'" in build,
-        'pack_boot()')
+        os.path.isfile(PACKED) and not os.path.exists(plain_boot),
+        'staged %d KiB packed, unpacked %s' % (os.path.getsize(PACKED) // 1024 if os.path.isfile(PACKED) else 0,
+                                              'present' if os.path.exists(plain_boot) else 'absent'))
 
     # The boot URL is immutable for a year, so the hash in index.html and the
     # bytes it names have to agree: a mismatch means a URL is serving two builds.

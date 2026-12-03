@@ -327,39 +327,32 @@ async function runCpCreatureArtTest() {
     add('every species that hides the shared ears draws its own above the brow', bareEars.length === 0,
       hitList(bareEars, `${CP_CREATURE_OWN_EARS.length} species draw above the brow`));
 
-    /* A species' own mouth stands for every expression, so the shared mouth has
-       to stay out of the face in all of them — and the species' own face has to
-       change with the mood, or sleep and eating leave it smiling. An expression
-       added later that re-enables the shared mouth fails here instead of
-       shipping a second mouth. */
+    /* With one silhouette the shared face is the only face, so every species has
+       to draw it in every mood — a missing or frozen mouth is the failure a
+       species-specific face used to hide. The painted creature art still has to
+       change with the mood for the art tool, which is checked beside it. */
+    const faceOf = (type, expr) => {
+      const svg = spriteSVG({
+        id: `mouth-${type}`, element: 'cp_puffle', breed: 'cp_puffle', stage,
+        form: `pc_${type}`, puffleVariant: `pc_${type}`, fur: 'puffle',
+      }, { expr, still: true });
+      const group = svg.match(/<g class="sprite-mouth">([\s\S]*?)<\/g>/);
+      return group ? group[1].trim() : '';
+    };
     const mouthHits = [];
     const expressions = ['idle', 'sleep', 'eat', 'happy', 'love', 'sad', 'grump', 'dirty'];
-    CP_CREATURE_OWN_MOUTH.forEach((type) => {
-      const faces = expressions.map((expr) => puffleCreatureFormMarkup(type, 'front', null, expr));
-      expressions.forEach((expr, index) => {
-        const svg = spriteSVG({
-          id: `mouth-${type}`, element: 'cp_puffle', breed: 'cp_puffle', stage,
-          form: `pc_${type}`, puffleVariant: `pc_${type}`, fur: 'puffle',
-        }, { expr, still: true });
-        const group = svg.match(/<g class="sprite-mouth">([\s\S]*?)<\/g>/);
-        if (!group || group[1].trim() !== '') mouthHits.push(`${type}/${expr}: shared mouth`);
-        if (!svg.includes(faces[index])) mouthHits.push(`${type}/${expr}: species face missing`);
-      });
+    types.forEach((type) => {
+      const faces = expressions.map((expr) => faceOf(type, expr));
+      if (faces.some((face) => !face)) mouthHits.push(`${type}: missing shared face`);
       /* happy and love share one open mouth, so eight moods yield seven faces. */
       const distinct = new Set(faces).size;
       if (distinct < 7) mouthHits.push(`${type}: ${distinct} faces for ${expressions.length} moods`);
     });
-    const control = ['idle', 'sad'].map((expr) => {
-      const svg = spriteSVG({
-        id: 'mouth-cat', element: 'cp_puffle', breed: 'cp_puffle', stage,
-        form: 'pc_cat', puffleVariant: 'pc_cat', fur: 'puffle',
-      }, { expr, still: true });
-      const group = svg.match(/<g class="sprite-mouth">([\s\S]*?)<\/g>/);
-      return group ? group[1].trim() : '';
-    });
-    if (!control[0] || !control[1] || control[0] === control[1]) mouthHits.push('control: expression mouths lost');
-    add('an own-mouth species draws its own face for every expression', mouthHits.length === 0,
-      hitList(mouthHits, '8 expressions x 6 species, control keeps its faces'));
+    const paintedFaces = CP_CREATURE_OWN_MOUTH.map((type) => new Set(
+      expressions.map((expr) => puffleCreatureFormMarkup(type, 'front', null, expr))).size);
+    if (paintedFaces.some((count) => count < 7)) mouthHits.push(`painted faces froze: ${paintedFaces.join(',')}`);
+    add('every species draws the shared face for every expression', mouthHits.length === 0,
+      hitList(mouthHits, `${types.length} species x ${expressions.length} moods, shared face drawn`));
 
   } catch (err) {
     add('Puffle Creature art gate completed', false, err && err.stack ? err.stack : String(err));

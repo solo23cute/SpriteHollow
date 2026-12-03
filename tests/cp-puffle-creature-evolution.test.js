@@ -130,14 +130,24 @@ async function runCpPuffleCreatureEvolutionTest() {
         const paths = (front.match(/ d="([^"]+)"/g) || []).length;
         return (front.match(/scale\(-1 1\)/g) || []).length === 2 && paths <= 7;
       })());
-    add('a species with its own ears does not also wear the crown ears',
-      (() => {
-        const art = (type) => String(spriteSVG({ id: `ears-${type}`, element: 'cp_puffle', breed: 'cp_puffle', stage: 'baby', form: `pc_${type}` }));
-        const crown = 'scale(1.14 1) translate(-60 -44)';
-        const own = CP_CREATURE_OWN_EARS.every((type) => !art(type).includes(crown));
-        return own && art('dragon').includes(crown);
-      })(), CP_CREATURE_OWN_EARS.join(', '));
-    add('a species that draws its own mouth hides the shared puffle mouth',
+    /* Every species wears the same round puffle head now: no species ears on
+       top of the shared ones, no crown ears, and the shared mouth is the only
+       mouth. The species art is still drawn by the painted art tool, which the
+       colourway checks below cover. */
+    const roundHeadHits = [];
+    const roundBodyPath = typeof PUFFLE_BODY_PATH === 'string'
+      ? PUFFLE_BODY_PATH
+      : 'M60 20c22 0 40 18 40 41s-18 41-40 41-40-18-40-41 18-41 40-41Z';
+    [...new Set([...CP_CREATURE_OWN_EARS, ...CP_CREATURE_OWN_MOUTH, 'cat', 'dragon'])].forEach((type) => {
+      const svg = String(spriteSVG({ id: `ears-${type}`, element: 'cp_puffle', breed: 'cp_puffle', stage: 'baby', form: `pc_${type}` }));
+      if (!svg.includes(roundBodyPath)) roundHeadHits.push(`${type}: body path`);
+      /* The one shared ear pair, drawn once by the round head itself. */
+      const earPairs = (svg.match(/scale\(1\.14 1\) translate\(-60 -44\)/g) || []).length;
+      if (earPairs !== 1) roundHeadHits.push(`${type}: ${earPairs} ear pairs`);
+    });
+    add('every species wears the one round head and ear pair', roundHeadHits.length === 0,
+      roundHeadHits.slice(0, 8).join(' | ') || `${CP_CREATURE_OWN_EARS.length} own-ear species share it`);
+    add('every species draws the shared puffle mouth',
       (() => {
         /* A chosen mouth makes the shared mark deterministic, so the group can
            be read directly instead of guessing which style rolled. */
@@ -146,7 +156,8 @@ async function runCpPuffleCreatureEvolutionTest() {
           const group = svg.match(/<g class="sprite-mouth">([\s\S]*?)<\/g>/);
           return group ? group[1].trim() : 'missing';
         };
-        return CP_CREATURE_OWN_MOUTH.every((type) => mouthOf(type) === '') && mouthOf('cat').includes('ellipse');
+        const types = [...new Set([...CP_CREATURE_OWN_MOUTH, 'cat'])];
+        return types.every((type) => mouthOf(type).includes('ellipse'));
       })(), CP_CREATURE_OWN_MOUTH.join(', '));
     add('a colourway repaints the unicorn mane as well as the body',
       (() => {

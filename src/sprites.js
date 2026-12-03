@@ -4716,34 +4716,27 @@ function spriteSVG(sprite, opts = {}) {
   const backStep = Number(opts.backStep);
   const backTurn = Number(opts.backTurn);
   const faceOff = !!opts.noFace || view === 'back';
-  /* The hosted build draws the whole roster as one round, fluffy Sprite Puffle:
-     no breed silhouette, species plate or creature head changes the shape. The
-     native build keeps its per-breed art and its art gates. */
-  const roundAll = typeof window !== 'undefined' && window.LUMI_KIT_PACK === false;
-  /* A creature that draws its own mouth keeps the shared one off its face. */
-  const creature = cpCreatureSpeciesOf(sprite);
-  const creatureOwnMouth = !roundAll && CP_CREATURE_OWN_MOUTH.includes(creature);
-  const creatureOwnEars = !roundAll && CP_CREATURE_OWN_EARS.includes(creature);
+  /* One silhouette for the whole roster, on every build: no breed shape,
+     species plate or creature head changes the outline. */
+  const creatureOwnMouth = false;
+  const creatureOwnEars = false;
 
   /* Face and skill are rolled once per sprite from id + breed + gene. */
   const traits = spriteTraits(sprite);
   const eyeStyle = sprite.eyes && sprite.eyes !== 'breed' ? sprite.eyes : traits.eyeStyle;
   const eyes = eyeMarkup(expr, baby, delay, eyeStyle, c);
-  /* Species wear the atlas silhouette: round fluff and no element foliage. */
-  const speciesBreed = sprite && typeof BREEDS !== 'undefined' ? BREEDS[sprite.breed] : null;
-  const speciesArt = !roundAll && !!(speciesBreed && speciesBreed.speciesPalette && speciesBreed.speciesPalette !== 'native');
   /* A chosen mouth belongs to the face, so it stays on every expression
      instead of only the idle one (sleep and love keep their own faces). */
   const customMouth = !!(sprite && sprite.mouth && sprite.mouth !== 'breed');
   const styledMouth = (expr === 'idle' || (customMouth && expr !== 'sleep' && expr !== 'love')) ? mouthStyleMarkup(traits.mouth) : '';
-  const mouth = creatureOwnMouth ? '' : (styledMouth || mouthMarkup(expr));
-  const features = roundAll || speciesArt ? '' : elementFeature(sprite, c);
-  const breed = roundAll ? '' : breedMarkup(sprite, c);
-  const arms = roundAll ? armMarkup('nub', c) : (speciesArt ? '' : armMarkup(sprite.arms || 'nub', c));
-  const legs = roundAll ? legMarkup('breed', 'puff', c) : legMarkup(sprite.legs || 'breed', sprite.breed, c);
+  const mouth = styledMouth || mouthMarkup(expr);
+  const features = '';
+  const breed = '';
+  const arms = armMarkup('nub', c);
+  const legs = legMarkup('breed', 'puff', c);
   const accessory = accessoryMarkup(sprite.accessory || 'none', c);
   const aura = typeof spriteAuraMarkup === 'function' ? spriteAuraMarkup(sprite, c) : '';
-  const body = roundAll ? PUFFLE_BODY_PATH : bodyPathFor(sprite);
+  const body = PUFFLE_BODY_PATH;
   /* Starlit look: feathered wings, fur tufts, a curled crest, tall glossy eyes,
      heart pads and sparkles, so every sprite wears the master-atlas style. */
   const winged = typeof starlitHasWings === 'function' ? starlitHasWings(sprite) : true;
@@ -4932,10 +4925,8 @@ function spriteSVG(sprite, opts = {}) {
      hundred rows would otherwise hold three extra groups and a style attribute
      per row for motion nobody sees. */
   const stillArt = !!opts.still;
-  const earStyle = sprite.ears && sprite.ears !== 'breed' ? sprite.ears : traits.ears;
-  const ears = roundAll ? earMarkup('round', c) : (speciesArt || creatureOwnEars ? '' : earMarkup(earStyle, c));
-  const headStyle = sprite.head && sprite.head !== 'breed' ? sprite.head : traits.head;
-  const head = roundAll ? HEAD_SHAPES.breed : (HEAD_SHAPES[headStyle] || HEAD_SHAPES.breed);
+  const ears = earMarkup('round', c);
+  const head = HEAD_SHAPES.breed;
   const headDrop = Number(head.dy) || 0;
   const headTransform = head.sx === 1 && head.sy === 1 && !headDrop ? '' : `translate(60 ${72 + headDrop}) scale(${head.sx} ${head.sy}) translate(-60 -72)`;
 

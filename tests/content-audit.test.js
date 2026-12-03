@@ -420,16 +420,16 @@ function runContentAudit() {
     });
     add('every finish has a visible overlay', missingFinishArt.length === 0, summarize(missingFinishArt));
 
-    /* A named variant's signature art already contains its matching finish
-       motif. Every species using that variantStyle must draw the signature
-       exactly once, with no generic finish layer, while an ordinary species
-       carrying the same finish still gets the generic overlay. */
+    /* One round body means the generic finish layer is the only finish layer:
+       every species using a named variantStyle must draw that variant's finish
+       motif exactly once, on its own palette, with no second copy from a
+       signature pose. */
     const signatureFinishes = [
-      ['hacker', 'M29 42h62l-4 17H33Z', 'variant-hacker'],
-      ['cheat', 'M14 40h92', 'variant-cheat'],
-      ['hunter', '<circle cx="60" cy="62" r="38"', 'variant-hunter'],
-      ['fortune', 'cx="95" cy="38" r="11"', 'variant-fortune'],
-      ['trick', 'M18 30l5 8 8-4', 'trick-signature'],
+      ['hacker', 'M29 42h62l-4 17H33Z'],
+      ['cheat', 'M14 40h92'],
+      ['hunter', '<circle cx="60" cy="62" r="38"'],
+      ['fortune', 'cx="95" cy="38" r="11"'],
+      ['trick', 'M18 30l5 8 8-4'],
     ];
     const occurrences = (text, needle) => String(text).split(needle).length - 1;
     const variantSamples = (key) => Object.keys(ELEMENTS)
@@ -444,7 +444,7 @@ function runContentAudit() {
         };
       });
     const badSignatureFinishes = [];
-    signatureFinishes.forEach(([key, marker, signatureClass]) => {
+    signatureFinishes.forEach(([key, marker]) => {
       const samples = variantSamples(key);
       if (!samples.length) {
         badSignatureFinishes.push(`${key} (no species)`);
@@ -453,10 +453,11 @@ function runContentAudit() {
       const plain = String(typeof spriteSVG === 'function'
         ? spriteSVG({ id: `audit-plain-${key}`, element: 'bloom', breed: 'puff', stage: 'baby', variant: key, level: 1, bond: 10, accessory: 'none', born: 0 })
         : '');
-      if (!plain.includes(marker)) badSignatureFinishes.push(`${key} (plain finish missing)`);
+      if (occurrences(plain, marker) !== 1) badSignatureFinishes.push(`${key} (plain finish ${occurrences(plain, marker)}x)`);
       samples.forEach((sample) => {
-        if (occurrences(sample.svg, signatureClass) !== 1) badSignatureFinishes.push(`${key}/${sample.element} (signature count)`);
-        if (sample.svg.includes(marker)) badSignatureFinishes.push(`${key}/${sample.element} (finish drawn twice)`);
+        const drawn = occurrences(sample.svg, marker);
+        if (drawn !== 1) badSignatureFinishes.push(`${key}/${sample.element} (finish drawn ${drawn}x)`);
+        if (sample.svg.includes(`variant-${key}`)) badSignatureFinishes.push(`${key}/${sample.element} (signature pose still drawing)`);
         if (sample.body !== FINISHES[key].body) badSignatureFinishes.push(`${key}/${sample.element} (finish palette missing)`);
       });
     });

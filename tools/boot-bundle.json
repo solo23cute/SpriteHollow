@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-03T17:28:44.842293+00:00",
+  "generated_at": "2026-12-03T18:03:08.099439+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,9 +1300,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6089428,
-      "sha256": "6c2f6a4b02247e38b6269b97c8bc69cd00d186b9d027ae32e50bf4e10302cc34",
-      "version": "6c2f6a4b02"
+      "bytes": 6088010,
+      "sha256": "f2431f66cec9b9f5b2d39478f8bbedd897aba171152731512414def59dbf79d9",
+      "version": "f2431f66ce"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1432,8 +1432,8 @@
     "src/data-matchups.js?v=5": "0acb4664c5e4c79bd9747dbe4f17e616c43739ca397d93ba1c3e68d0abebe95a",
     "src/lumi-hi.js?v=1": "a36cfc741c23366e3eba6e6280e417f7cf266fe28408ce4b41f0cb04f59359c7",
     "src/lumi-assets.js?v=1": "fddbf9b461af1a6e42ec513d894967baaf23ec58f14c2170a130699c77a0982c",
-    "src/sprite-sheet.js?v=2026.11.22": "34320185149ae006a03bc8c99ecce28e1fc40c7fb55d4ed6f743116ad4bba878",
-    "src/sprites.js?v=5.4.64": "34266e2d82620b58e0756e4c33913734cce9fa818675cb5083807de281ccdd8b",
+    "src/sprite-sheet.js?v=2026.11.22": "9254f4a95db4d6b47529f3be08ddb6c22061148572b55a2445f204b4bac33d26",
+    "src/sprites.js?v=5.4.64": "917eda3d06f07224aca3051b478da9e3e85bdbdb466cfc49ec30a20ff51b42aa",
     "src/family-atlas.js?v=4.9.67": "d19cecd2eacbbaccf51af27feda4aad28b0414f28cb9d09bcd51b7c6a36ed684",
     "src/sprite-abilities.js?v=1.1.0": "04981186386f5084d5a4b18115fe0131f16c1aac61eac8fac1c2aaa7fcec6e1d",
     "src/sprite-data.js?v=4.9.67": "a7178def463be8052576f680c70ea233f77ff59452f8ed31605436b3e82bb5eb",
