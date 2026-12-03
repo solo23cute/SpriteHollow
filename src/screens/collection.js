@@ -300,7 +300,7 @@ function universeProgressHTML() {
   return `<div class="card universe-progress" data-universe-progress-card style="padding:11px;margin-bottom:10px">
     <div class="between"><b style="font-size:12px">Sprite Puffle Universe</b><span class="chip">${progress.owned.toLocaleString()} / ${progress.total.toLocaleString()} species</span></div>
     <div class="ub-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.owned}" aria-label="Universe species collected"><span style="width:${pct}%"></span></div>
-    <p class="tiny muted" style="margin:6px 0 0">${progress.familiesComplete} / ${PUFFLE_UNIVERSE.families.length} families complete · ${progress.familiesStarted} started · ${pct}% of the universe</p>
+    <p class="tiny muted" style="margin:6px 0 0">${progress.familiesComplete} / ${PUFFLE_UNIVERSE.families.length} families complete · ${progress.crests || 0} sigils earned · ${progress.familiesStarted} started · ${pct}% of the universe</p>
   </div>`;
 }
 

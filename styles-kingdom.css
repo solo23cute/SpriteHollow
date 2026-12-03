@@ -760,5 +760,16 @@
 .kp-pu-egg-line { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .kp-pu-shell { width: 12px; height: 14px; border-radius: 50% 50% 45% 45%; background: linear-gradient(135deg, var(--kp-s1), var(--kp-s2)); border: 1px solid rgba(255, 255, 255, .35); flex: none; }
 .kp-pu-kept { color: var(--accent); font-weight: 800; }
+.kp-sigil { display: block; flex: none; }
+.kp-pu-crest { display: inline-flex; vertical-align: middle; margin-left: 4px; }
+.kp-sigil-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.kp-sigil-cell { display: grid; justify-items: center; gap: 2px; padding: 7px 4px; border-radius: 11px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .09); font-size: 8px; text-align: center; }
+.kp-sigil-cell small { color: var(--muted); font-size: 8px; line-height: 1.25; }
+.kp-sigil-more { align-content: center; font-size: 12px; font-weight: 800; color: var(--muted); }
+.kp-reveal { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 4px 2px; }
+.kp-reveal b { font-size: 15px; }
+.kp-reveal small { color: var(--muted); font-size: 9px; }
+.kp-reveal .kp-lore { margin: 4px 0 6px; font-size: 9px; color: var(--muted); }
+.kp-reveal-shell { width: 34px; height: 40px; }
 .ub-bar { height: 7px; border-radius: 6px; background: rgba(255, 255, 255, .08); overflow: hidden; margin-top: 8px; }
 .ub-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }

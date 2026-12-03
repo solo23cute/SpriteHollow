@@ -693,6 +693,26 @@ function normalizeSprite(raw) {
     retired: isMasterCheat ? false : !!s.retired,
     retiredAt: isMasterCheat ? 0 : Number(s.retiredAt) || 0,
     eggLabel: s.eggLabel || null,
+    /* The Sprite Puffle Universe keeps its identity in the save. Completion, the
+       duplicate guard, the daily find and the family crests all read these, so
+       dropping them on load reset a player's collection on every reload. Bounded
+       numerically here, not against PUFFLE_UNIVERSE: this runs before the lazy
+       kingdom route that carries that module. */
+    universeId: Number.isFinite(Number(s.universeId)) && Number(s.universeId) >= 1 && Number(s.universeId) <= 9000
+      ? Math.floor(Number(s.universeId))
+      : null,
+    universeName: cleanSpriteName(s.universeName) || null,
+    universeFamily: cleanSpriteName(s.universeFamily) || null,
+    universeCrest: Number.isFinite(Number(s.universeCrest)) && Number(s.universeCrest) >= 1 && Number(s.universeCrest) <= 300
+      ? Math.floor(Number(s.universeCrest))
+      : null,
+    /* The day this egg was the free find, so a reload cannot farm it again. */
+    found: /^\d{4}-\d{2}-\d{2}$/.test(String(s.found || '')) ? String(s.found) : null,
+    /* The shell's printed class, colour and finish, so an egg still looks like
+       itself after a reload instead of falling back to the default shell. */
+    eggVariant: typeof s.eggVariant === 'string' && s.eggVariant.length <= 24 ? s.eggVariant : null,
+    eggColour: typeof s.eggColour === 'string' && s.eggColour.length <= 32 ? s.eggColour : null,
+    eggMark: typeof s.eggMark === 'string' && s.eggMark.length <= 8 ? s.eggMark : null,
     rebirths: Math.max(0, Number(s.rebirths) || 0),
     atHome: !!s.atHome,
     homeSince: Number(s.homeSince) || 0,
@@ -3444,6 +3464,22 @@ function warmEggRaw(s, amount) {
   return { ok: true, hatch: s.hatch, readyNow };
 }
 
+/* The family trial's payoff: the Core in Stardust and the Sigil, paid the first
+   time a family's whole 30-species row is in the Nest. The crest is stamped on
+   the hatchling that completed the row, so the payout is recorded in the save
+   itself and cannot repeat after a reload. */
+function universeFamilyCore(s) {
+  if (!s || !s.universeId) return null;
+  if (typeof PUFFLE_UNIVERSE === 'undefined' || typeof PUFFLE_UNIVERSE.familyProgress !== 'function') return null;
+  const family = PUFFLE_UNIVERSE.family(s.universeId);
+  if (!family) return null;
+  const earned = typeof PUFFLE_UNIVERSE.crests === 'function' ? PUFFLE_UNIVERSE.crests() : new Set();
+  if (earned.has(family.id)) return null;
+  const progress = PUFFLE_UNIVERSE.familyProgress(family.id);
+  if (!progress || progress.owned < progress.total) return null;
+  return { familyId: family.id, family, coins: 900 };
+}
+
 function hatchEggRaw(s) {
   if (!s || s.stage !== 'egg' || s.hatch < 100) return { ok: false, reason: 'not-ready' };
   const pendingXp = Math.max(0, Number(s.pendingXp) || 0);
@@ -3470,7 +3506,16 @@ function hatchEggRaw(s) {
   state.stats.hatches += 1;
   /* The first thing a hatchling says, in its own role voice. */
   const firstWords = typeof window.puffleVoiceLine === 'function' ? window.puffleVoiceLine(s, 'hatch') : null;
-  return { ok: true, sprite: s, newShine: !wasShiny && !!s.shiny, firstWords };
+  /* A Sprite Puffle family pays its trial on the hatch that completes its row. */
+  const familyCore = universeFamilyCore(s);
+  if (familyCore) {
+    addCoinsRaw(familyCore.coins);
+    s.universeCrest = familyCore.familyId;
+    if (typeof toast === 'function') {
+      toast(`🛡️ ${familyCore.family.name} Sigil earned · ${familyCore.coins.toLocaleString()} Stardust core.`, '🛡️');
+    }
+  }
+  return { ok: true, sprite: s, newShine: !wasShiny && !!s.shiny, firstWords, familyCore };
 }
 
 /* One builder for every universe egg, so the shelf and the daily find cannot
@@ -5140,6 +5185,41 @@ const Actions = {
     }
     addCoinsRaw(-price);
     const egg = universeEggFor(species);
+    state.sprites.push(egg);
+    commit('buyEgg', { spriteId: egg.id, tier: species.rarity });
+    return { ok: true, egg, price, species };
+  },
+
+  /* The collection route: a cheap egg that always carries a species the Nest
+     does not hold yet, weighted to families already started so a pull tends to
+     finish a row instead of scattering. The pick comes from the unheld set, so a
+     duplicate is impossible by construction. */
+  buyUnchartedEgg(options = {}) {
+    if (typeof PUFFLE_UNIVERSE === 'undefined' || typeof rollEgg !== 'function') return { ok: false, reason: 'missing' };
+    const price = Number(PUFFLE_UNIVERSE.unchartedPrice) || 600;
+    if (state.coins < price) {
+      toast(`Need ${(price - state.coins).toLocaleString()} more Stardust for an uncharted egg.`, '✨');
+      return { ok: false, reason: 'coins', price };
+    }
+    const held = PUFFLE_UNIVERSE.held();
+    const all = PUFFLE_UNIVERSE.all();
+    const unheld = all.filter((row) => !held.has(row.id));
+    if (!unheld.length) {
+      toast('Every species in the universe is already in your Nest.', '🌌');
+      return { ok: false, reason: 'complete' };
+    }
+    const started = new Set();
+    held.forEach((count, id) => {
+      const family = PUFFLE_UNIVERSE.family(id);
+      if (family) started.add(family.id);
+    });
+    const preferred = unheld.filter((row) => started.has(row.familyId));
+    const pool = preferred.length ? preferred : unheld;
+    const roll = Number.isFinite(Number(options.roll)) ? Math.abs(Number(options.roll)) % 1 : Math.random();
+    const species = pool[Math.floor(roll * pool.length) % pool.length];
+    addCoinsRaw(-price);
+    const egg = universeEggFor(species);
+    egg.uncharted = true;
     state.sprites.push(egg);
     commit('buyEgg', { spriteId: egg.id, tier: species.rarity });
     return { ok: true, egg, price, species };

@@ -450,6 +450,7 @@ function puffleUniverseProgress() {
     total: PUFFLE_UNIVERSE_TOTAL,
     familiesStarted: perFamily.size,
     familiesComplete: [...perFamily.values()].filter((count) => count >= 30).length,
+    crests: puffleUniverseCrests().size,
   };
 }
 
@@ -462,6 +463,52 @@ function puffleUniverseFamilyProgress(familyId) {
   return { owned, total: 30 };
 }
 
+/* ---- Family sigils and the 30/30 trial -------------------------------------
+   A family's trial pays a Core and a Sigil. The Core is Stardust, paid once
+   when the family's 30th species hatches (state.js owns the hatch, so it
+   decides the payout). The Sigil is drawn here from the family's own number
+   and palette: no art file, and the same crest on every device. */
+
+function puffleUniverseSigilEscape(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function puffleUniverseSigil(familyId, size = 44) {
+  const family = puffleUniverseFamily(familyId);
+  const n = Math.max(1, Math.floor(Number(familyId) || 1));
+  /* Six to ten rays, so neighbouring families never read as one crest. */
+  const rays = 6 + (n % 5);
+  const points = [];
+  for (let i = 0; i < rays * 2; i += 1) {
+    const angle = (Math.PI * i) / rays - Math.PI / 2;
+    const radius = i % 2 === 0 ? 17 : 10.5;
+    points.push(`${(22 + Math.cos(angle) * radius).toFixed(1)},${(22 + Math.sin(angle) * radius).toFixed(1)}`);
+  }
+  const px = Math.max(16, Math.min(160, Math.round(Number(size) || 44)));
+  return `<svg class="kp-sigil" viewBox="0 0 44 44" width="${px}" height="${px}" role="img" aria-label="${puffleUniverseSigilEscape(family.name)} sigil" data-kp-sigil="${n}">`
+    + `<circle cx="22" cy="22" r="21" fill="none" stroke="${family.accent}" stroke-width="2.4"/>`
+    + `<polygon points="${points.join(' ')}" fill="${family.accent2}" stroke="${family.accent}" stroke-width="1.2"/>`
+    + `<circle cx="22" cy="22" r="4.2" fill="${family.accent}"/>`
+    + `</svg>`;
+}
+
+/* Sigils are read from the hatchlings that earned them, so a crest survives
+   the save with its sprite instead of in a second store that could drift. */
+function puffleUniverseCrests() {
+  const crests = new Set();
+  if (typeof state === 'undefined' || !Array.isArray(state.sprites)) return crests;
+  state.sprites.forEach((sprite) => {
+    const id = Math.floor(Number(sprite && sprite.universeCrest)) || 0;
+    if (id >= 1 && id <= PUFFLE_UNIVERSE_FAMILY_COUNT) crests.add(id);
+  });
+  return crests;
+}
+
+/* The collection route's price, printed on its button and charged by the
+   action from this one number. */
+const PUFFLE_UNIVERSE_UNCHARTED_PRICE = 600;
 if (typeof window !== 'undefined') {
   window.PUFFLE_UNIVERSE = {
     total: PUFFLE_UNIVERSE_TOTAL,
@@ -486,5 +533,8 @@ if (typeof window !== 'undefined') {
     held: puffleUniverseHeld,
     progress: puffleUniverseProgress,
     familyProgress: puffleUniverseFamilyProgress,
+    sigil: puffleUniverseSigil,
+    crests: puffleUniverseCrests,
+    unchartedPrice: PUFFLE_UNIVERSE_UNCHARTED_PRICE,
   };
 }

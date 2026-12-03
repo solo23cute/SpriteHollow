@@ -525,6 +525,54 @@ async function runPuffverseTest() {
       && (typeof atlasUniverseSectionHTML !== 'function' || atlasUniverseSectionHTML().includes('data-universe-families')),
       'collection · codex · atlas');
 
+    /* ---- the save keeps the universe, its crest and the daily find -------- */
+    const savedUniverse = normalizeSprite({ universeId: 4321, found: '2026-12-03', eggVariant: 'Iridescent', universeCrest: 12 });
+    add('a universe identity, its crest and the daily find survive a reload',
+      savedUniverse.universeId === 4321 && savedUniverse.found === '2026-12-03'
+      && savedUniverse.eggVariant === 'Iridescent' && savedUniverse.universeCrest === 12
+      && normalizeSprite({ universeId: 9001 }).universeId === null
+      && normalizeSprite({ universeCrest: 301 }).universeCrest === null
+      && normalizeSprite({ found: 'yesterday' }).found === null,
+      'kept #4321 · dropped 9001, crest 301 and junk');
+
+    /* ---- a family's 30/30 trial pays its Core and stamps its Sigil -------- */
+    const sigil = PUFFLE_UNIVERSE.sigil(1);
+    add('every family draws its own stable sigil',
+      /^<svg/.test(sigil) && sigil === PUFFLE_UNIVERSE.sigil(1)
+      && sigil !== PUFFLE_UNIVERSE.sigil(2) && /data-kp-sigil="1"/.test(sigil),
+      'family 1 vs family 2');
+
+    /* A family's 30 species are every 300th id: 1, 301, 601 … 8701. */
+    for (let slot = 0; slot < 30; slot += 1) {
+      const id = 1 + 300 * slot;
+      if (!PUFFLE_UNIVERSE.held().has(id)) state.sprites.push(universeEggFor(PUFFLE_UNIVERSE.species(id)));
+    }
+    const familyEgg = state.sprites.find((s) => s.stage === 'egg' && s.universeId
+      && PUFFLE_UNIVERSE.family(s.universeId).id === 1);
+    if (familyEgg) familyEgg.hatch = 100;
+    const coreBefore = state.coins;
+    const crestHatch = familyEgg ? Actions.hatchEgg(familyEgg.id) : { ok: false };
+    add('a completed family pays its Core and stamps its Sigil',
+      crestHatch.ok === true && PUFFLE_UNIVERSE.crests().has(1)
+      && U.progress().crests >= 1 && state.coins >= coreBefore + 900
+      && state.sprites.some((s) => s.universeCrest === 1),
+      crestHatch.ok ? `crest 1 · +${state.coins - coreBefore} Stardust` : String(crestHatch.reason));
+
+    const crestPanel = kingdomPanelHTML('kingdom');
+    add('the hub shows earned sigils and offers the uncharted egg',
+      /data-kp-sigils/.test(crestPanel) && /data-kp-pu-uncharted/.test(crestPanel),
+      'sigil row · uncharted pull');
+
+    /* ---- the collection route: never a duplicate -------------------------- */
+    state.coins = Math.max(Number(state.coins) || 0, PUFFLE_UNIVERSE.unchartedPrice);
+    const heldBeforePull = PUFFLE_UNIVERSE.held();
+    const uncharted = Actions.buyUnchartedEgg({ roll: 0.37 });
+    add('the uncharted egg always carries a species the Nest does not hold',
+      uncharted.ok === true && !!uncharted.species && !heldBeforePull.has(uncharted.species.id)
+      && uncharted.price === PUFFLE_UNIVERSE.unchartedPrice
+      && PUFFLE_UNIVERSE.held().has(uncharted.species.id),
+      uncharted.ok ? `${uncharted.species.number} ${uncharted.species.name} · ${uncharted.price} Stardust` : String(uncharted.reason));
+
     const kingdomRows = puffleKingdoms();
     const kingdomWithEgg = kingdomRows.filter((kingdom) => kingdom.egg && kingdom.egg.name && kingdom.egg.shell);
     add('every Puffle kingdom carries an egg',

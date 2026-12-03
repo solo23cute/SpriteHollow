@@ -528,10 +528,10 @@ function puffleUniverseFoundToday() {
     && state.sprites.some((sprite) => sprite && sprite.found === day);
 }
 
-function puffleUniverseCard(row, kept = new Map()) {
+function puffleUniverseCard(row, kept = new Map(), crests = new Set()) {
   const held = kept.get(row.id) || 0;
   return `<article class="kp-pu" data-kp-pu="${row.id}" style="--kp-accent:${row.accent};--kp-accent2:${row.accent2}">
-      <div class="kp-pu-head"><span class="kp-pu-num">${row.number}</span><b>${kingdomEscape(row.name)}</b><span class="kp-pu-rarity">${kingdomEscape(row.rarityName)} · Tier ${row.tier}</span></div>
+      <div class="kp-pu-head"><span class="kp-pu-num">${row.number}</span><b>${kingdomEscape(row.name)}</b><span class="kp-pu-rarity">${kingdomEscape(row.rarityName)} · Tier ${row.tier}</span>${crests.has(row.familyId) ? ` <span class="kp-pu-crest" title="${kingdomEscape(row.family)} sigil">${PUFFLE_UNIVERSE.sigil(row.familyId, 14)}</span>` : ''}</div>
       <small>${row.familyIcon} ${kingdomEscape(row.family)} · ${kingdomEscape(row.kind)}${row.hybridName ? ` (${kingdomEscape(row.hybridName)})` : ''}${held ? ` · <b class="kp-pu-kept">✓ in Nest${held > 1 ? ` ×${held}` : ''}</b>` : ''}</small>
       <small class="kp-pu-egg-line"><span class="kp-pu-shell" style="--kp-s1:${row.shell};--kp-s2:${row.shell2}" aria-hidden="true"></span>${kingdomEscape(row.eggMark)} ${kingdomEscape(row.eggName)} · ${kingdomEscape(row.eggColour)}, egg tier ${row.eggTier}</small>
       <small>${kingdomEscape(row.colour)} · ${kingdomEscape(row.ability)} · likes ${row.likes.map(kingdomEscape).join(', ')} · favourite ${kingdomEscape(row.favourite)}</small>
@@ -545,16 +545,52 @@ function puffleUniverseBodyHTML() {
   const matched = puffleUniverseMatches();
   const shown = matched.slice(0, puffleUniverseView.limit);
   const kept = puffleUniverseKept();
+  const crests = typeof PUFFLE_UNIVERSE.crests === 'function' ? PUFFLE_UNIVERSE.crests() : new Set();
   const more = matched.length - shown.length;
   return `    <div class="kp-pu-count" data-kp-pu-count>${matched.length.toLocaleString()} sprite puffle${matched.length === 1 ? '' : 's'} ${puffleUniverseView.query.trim() ? 'match' : 'in the universe'} &middot; showing ${shown.length.toLocaleString()} &middot; ${kept.size.toLocaleString()} in the Nest</div>
-    <div class="kp-pu-grid" data-kp-pu-grid>${shown.map((row) => puffleUniverseCard(row, kept)).join('') || '<p class="kp-note">No sprite puffle matches that name, family, rarity, egg or ability.</p>'}</div>
+    <div class="kp-pu-grid" data-kp-pu-grid>${shown.map((row) => puffleUniverseCard(row, kept, crests)).join('') || '<p class="kp-note">No sprite puffle matches that name, family, rarity, egg or ability.</p>'}</div>
     ${more > 0 ? `<button class="btn btn-soft btn-sm" type="button" data-kp-pu-more>Show ${Math.min(PUFFLE_UNIVERSE_PAGE, more)} more</button>` : ''}`;
+}
+
+/* The find and the uncharted pull are the two surprises left in the universe,
+   so they get a card that names what arrived rather than a line in the toast
+   tray. The species is read from the action's own result, never re-rolled. */
+function puffleUniverseRevealSheet(res, source) {
+  if (typeof openSheet !== 'function' || !res || !res.species) return;
+  const row = res.species;
+  let sheet = null;
+  sheet = openSheet({
+    key: 'universe-reveal',
+    title: source === 'uncharted' ? '🎲 Uncharted egg' : "🎁 Today's find",
+    sub: `${row.number} · ${row.rarityName} · ${row.family}`,
+    body: `<div class="kp-reveal" data-kp-pu-reveal="${row.id}" style="--kp-accent:${row.accent};--kp-accent2:${row.accent2}">
+      <span class="kp-pu-shell kp-reveal-shell" style="--kp-s1:${row.shell};--kp-s2:${row.shell2}" aria-hidden="true"></span>
+      <b>${kingdomEscape(row.name)}</b>
+      <small>${kingdomEscape(row.eggMark)} ${kingdomEscape(row.eggName)} · ${kingdomEscape(row.eggColour)}</small>
+      <small>${kingdomEscape(row.element)} · ${kingdomEscape(row.ability)} · ${kingdomEscape(row.colour)}</small>
+      <p class="kp-lore">${kingdomEscape(row.lore)}</p>
+      <button class="btn btn-soft btn-sm" type="button" data-kp-pu-nest>Open the Nest to hatch it</button>
+    </div>`,
+    onMount: (overlay) => {
+      const go = overlay.querySelector('[data-kp-pu-nest]');
+      if (!go) return;
+      go.addEventListener('click', () => {
+        if (sheet && typeof sheet.close === 'function') sheet.close();
+        if (typeof App !== 'undefined' && typeof App.go === 'function') App.go('nest');
+      });
+    },
+  });
 }
 
 function puffleUniverseHTML() {
   if (typeof PUFFLE_UNIVERSE === 'undefined') return '';
   const cosmos = typeof PUFFLE_COSMOS !== 'undefined' ? PUFFLE_COSMOS : null;
   const cosmosCounts = cosmos ? cosmos.counts() : null;
+  const crests = typeof PUFFLE_UNIVERSE.crests === 'function' ? PUFFLE_UNIVERSE.crests() : new Set();
+  const sigilRow = crests.size
+    ? `<div class="kp-section-head"><h3>Family sigils</h3><p>${crests.size} of ${PUFFLE_UNIVERSE.families.length} families finished. A family pays its Core, 900 Stardust and the crest below, the first time its whole 30-species row is in your Nest.</p></div>
+      <div class="kp-sigil-row" data-kp-sigils>${[...crests].slice(0, 12).map((id) => { const family = PUFFLE_UNIVERSE.family(id); return `<span class="kp-sigil-cell">${PUFFLE_UNIVERSE.sigil(id, 34)}<small>${kingdomEscape(family.name)}</small></span>`; }).join('')}${crests.size > 12 ? `<span class="kp-sigil-cell kp-sigil-more">+${crests.size - 12}</span>` : ''}</div>`
+    : '';
   const cosmosLine = cosmos
     ? `<div class="kp-section-head"><h3>The ${cosmos.ages.length} Puffle Ages</h3><p>From Spark at level 0 through the Millionth-Age Sovereigns and the secret evolutions to the one-of-a-kind First Puff. Beyond it the Ultra-Ascended ladder runs to The Last Puff at rank 9,000,024, each rank worth +1% luck, friendship, harvest, speed and an ability point.</p></div>
       <div class="kp-atlas-link"><span><b>The Millionfold Cosmos</b><small>${cosmosCounts.families.toLocaleString()} bloodlines, ${cosmosCounts.worlds.toLocaleString()} worlds and ${cosmosCounts.dishes} dishes, plus the whole age ladder.</small></span><a class="btn btn-soft btn-sm" href="cosmos.html">🌌 Open the cosmos page</a></div>`
@@ -564,11 +600,13 @@ function puffleUniverseHTML() {
       <div class="kp-pu-bands" data-kp-pu-bands>${bands}</div>
       <p class="kp-pu-eggs">${PUFFLE_UNIVERSE.eggs().length.toLocaleString()} egg variants: 10 classes × ${PUFFLE_UNIVERSE.rarities.length} rarities × ${PUFFLE_UNIVERSE.eggVariants.length} colour finishes. A family hatches the class its element names, at whatever band its species rolled, and each of the 873 Puffle kingdoms carries one of them.</p>
       ${cosmosLine}
+      ${sigilRow}
       <div class="kp-pu-search"><input type="search" data-kp-pu-query aria-label="Search sprite puffles" placeholder="Search a name, family, rarity, egg or ability" value="${kingdomEscape(puffleUniverseView.query)}"></div>
       ${(() => {
         const found = puffleUniverseFoundToday();
         return `<div class="kp-pu-find-row"><button class="btn btn-soft btn-sm" type="button" data-kp-pu-find${found ? ' disabled' : ''}>${found ? '✓ Today\'s egg found' : '🎁 Find today\'s egg'}</button><small>One free universe egg a day, rolled at the spec's own rarity rates.</small></div>`;
       })()}
+      <div class="kp-pu-find-row"><button class="btn btn-soft btn-sm" type="button" data-kp-pu-uncharted>🎲 Uncharted egg · ${(PUFFLE_UNIVERSE.unchartedPrice || 600).toLocaleString()} ✨</button><small>Always a species you do not hold yet; families you have started come first.</small></div>
       <div data-kp-pu-body>${puffleUniverseBodyHTML()}</div>`;
 }
 
@@ -2024,8 +2062,17 @@ function openSpriteKingdom(tab = null, story = null) {
           const res = typeof Actions !== 'undefined' && Actions.findUniverseEgg
             ? Actions.findUniverseEgg()
             : { ok: false, reason: 'missing' };
-          if (res.ok) toast(`Found a ${res.species.eggName}: ${res.species.name}.`, '\ud83c\udf81');
+          if (res.ok) puffleUniverseRevealSheet(res, 'find');
           else if (res.reason === 'found') toast("Today's find is already in the Nest.", '\ud83c\udf81');
+          repaintPuffleUniverse();
+          return;
+        }
+        if (event.target.closest('[data-kp-pu-uncharted]')) {
+          const res = typeof Actions !== 'undefined' && Actions.buyUnchartedEgg
+            ? Actions.buyUnchartedEgg()
+            : { ok: false, reason: 'missing' };
+          if (res.ok) puffleUniverseRevealSheet(res, 'uncharted');
+          else if (res.reason === 'complete') toast('Every universe species is already in your Nest.', '🌌');
           repaintPuffleUniverse();
           return;
         }
