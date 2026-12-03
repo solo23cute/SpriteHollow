@@ -678,14 +678,92 @@
     return out;
   }
 
-  /* The same round, fluffy portrait the game draws: a ball of fur with a dense
-     tuft rim, a clipped coat inside the silhouette, big glinting eyes, a tiny
-     nose, blush and a mouth that chews on its own. */
+  /* A pom-pom coat: two neat rows of small round bobbles, no heavy outlines, so
+     the silhouette stays clean and huggable instead of lumpy. */
+  function pomRing(cx, cy, radius, total, size, fill, light, shade) {
+    let out = '';
+    for (let i = 0; i < total; i++) {
+      const angle = (Math.PI * 2 * i) / total + 0.12;
+      const x = cx + Math.cos(angle) * radius;
+      const y = cy + Math.sin(angle) * radius * 0.97;
+      const r = size * (0.9 + (i % 3) * 0.07);
+      out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(2) + '" fill="' +
+        (i % 2 ? fill : light) + '" opacity="0.98"/>' +
+        '<circle cx="' + (x - r * 0.26).toFixed(1) + '" cy="' + (y + r * 0.3).toFixed(1) + '" r="' + (r * 0.62).toFixed(2) +
+        '" fill="' + shade + '" opacity="0.16"/>';
+    }
+    return out;
+  }
+
+  /* Breed ears and extras: every family stays a round Puffle, but a wolf wears
+     wolf ears, a rabbit long ears, a bee antennae, a fairy wings. */
+  const EARS = {
+    werewolf: 'pointed', wolf: 'pointed', cat: 'pointed', fox: 'pointed', dog: 'floppy', bear: 'round', rabbit: 'long',
+    deer: 'antler', owl: 'tuft', dragon: 'horn', dinosaur: 'horn', bee: 'antenna',
+    butterfly: 'wing', fairy: 'wing', mermaid: 'fin', ocean: 'fin', water: 'fin',
+    mushroom: 'cap', flower: 'petal', 'spirit-guardian': 'wing', 'cosmic-titan': 'horn',
+    'ancient-beast': 'horn', penguin: 'none'
+  };
+
+  function familyTraits(r, body, light, deep, ink) {
+    const kind = EARS[r.family.key] || 'none';
+    if (kind === 'none') return '';
+    const mirror = (markup) => markup + '<g transform="translate(60 0) scale(-1 1) translate(-60 0)">' + markup + '</g>';
+    const inner = 'hsl(' + r.hue + ', 84%, 82%)';
+    if (kind === 'pointed') {
+      return mirror('<path d="M28 40 34 12c8 4 14 12 16 22Z" fill="' + body + '" stroke="' + deep + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<path d="M33 34 36 19c5 3 9 8 10 14Z" fill="' + inner + '" opacity=".85"/>');
+    }
+    if (kind === 'round') {
+      return mirror('<circle cx="33" cy="29" r="10.5" fill="' + body + '" stroke="' + deep + '" stroke-width="1.6"/>' +
+        '<circle cx="33" cy="29" r="5.6" fill="' + inner + '" opacity=".9"/>');
+    }
+    if (kind === 'long') {
+      return mirror('<ellipse cx="40" cy="14" rx="6.4" ry="16" fill="' + body + '" stroke="' + deep + '" stroke-width="1.6" transform="rotate(-10 40 14)"/>' +
+        '<ellipse cx="40" cy="15" rx="3" ry="11" fill="' + inner + '" opacity=".85" transform="rotate(-10 40 15)"/>');
+    }
+    if (kind === 'floppy') {
+      return mirror('<ellipse cx="30" cy="40" rx="8" ry="13" fill="' + body + '" stroke="' + deep + '" stroke-width="1.6" transform="rotate(18 30 40)"/>' +
+        '<ellipse cx="31" cy="42" rx="4" ry="8" fill="' + inner + '" opacity=".8" transform="rotate(18 31 42)"/>');
+    }
+    if (kind === 'antler') {
+      return mirror('<path d="M40 26 38 12M38 18l-5-4M39 15l5-4" stroke="' + deep + '" stroke-width="3" fill="none" stroke-linecap="round"/>');
+    }
+    if (kind === 'horn') {
+      return mirror('<path d="M38 30 42 12l6 16Z" fill="' + light + '" stroke="' + deep + '" stroke-width="1.4" stroke-linejoin="round"/>');
+    }
+    if (kind === 'tuft') {
+      return mirror('<path d="M32 32c1-9 6-13 10-15-1 6 1 11 4 15Z" fill="' + body + '" stroke="' + deep + '" stroke-width="1.4" stroke-linejoin="round"/>');
+    }
+    if (kind === 'antenna') {
+      return mirror('<path d="M44 30c-4-8-7-12-11-16" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="33" cy="13" r="4.2" fill="' + light + '" stroke="' + deep + '" stroke-width="1.2"/>');
+    }
+    if (kind === 'wing') {
+      return '<g opacity=".5"><ellipse cx="20" cy="58" rx="13" ry="19" fill="' + light + '" transform="rotate(-18 20 58)"/>' +
+        '<ellipse cx="100" cy="58" rx="13" ry="19" fill="' + light + '" transform="rotate(18 100 58)"/></g>';
+    }
+    if (kind === 'fin') {
+      return '<path d="M60 20c4-8 10-8 14 0Z" fill="' + light + '" stroke="' + deep + '" stroke-width="1.4"/>';
+    }
+    if (kind === 'cap') {
+      return '<path d="M30 38c0-18 14-26 30-26s30 8 30 26Z" fill="' + deep + '" opacity=".85"/>' +
+        '<circle cx="46" cy="34" r="3.4" fill="' + light + '"/><circle cx="72" cy="30" r="2.6" fill="' + light + '"/>';
+    }
+    if (kind === 'petal') {
+      return '<g opacity=".9">' + [0, 60, 120, 180, 240, 300].map((deg) =>
+        '<ellipse cx="60" cy="18" rx="5.4" ry="9.4" fill="' + light + '" transform="rotate(' + deg + ' 60 30)"/>').join('') + '</g>';
+    }
+    return '';
+  }
+
+  /* The same round, fluffy portrait the game draws: a pom-pom ball with big
+     glinting eyes, a tiny nose, blush and a mouth that chews on its own. */
   function art(r, size) {
     const hue = r.hue;
-    const body = 'hsl(' + hue + ', 72%, 62%)';
-    const light = 'hsl(' + ((hue + 18) % 360) + ', 84%, 76%)';
-    const deep = 'hsl(' + ((hue + 20) % 360) + ', 58%, 34%)';
+    const body = 'hsl(' + hue + ', 72%, 64%)';
+    const light = 'hsl(' + ((hue + 18) % 360) + ', 86%, 78%)';
+    const deep = 'hsl(' + ((hue + 20) % 360) + ', 58%, 40%)';
     const iris = 'hsl(' + ((hue + 200) % 360) + ', 78%, 60%)';
     const irisDeep = 'hsl(' + ((hue + 208) % 360) + ', 78%, 42%)';
     const ink = '#241a33';
@@ -693,16 +771,17 @@
     const uid = 'p' + r.id;
     const fur = r.fur || FUR_COATS[0];
     const tufts = fur.rings.map((ring) =>
-      fluffRingDense(60, 61, ring.r, ring.count, ring.size, body, light, deep)).join('');
-    const crown = fluffRingDense(60, 32, 13, 6, 6.6, light, body, deep, 0.9) +
-      fluffRingDense(60, 93, 12, 5, 6, body, light, deep, 0.8);
-    const scatter = [[40, 38, 5.6], [62, 32, 6], [80, 38, 5.4], [32, 56, 5],
-      [88, 56, 5], [34, 76, 5], [86, 76, 4.8], [44, 94, 5], [62, 99, 4.8],
-      [78, 94, 4.6], [48, 30, 4.4], [70, 28, 4.4]].map(([x, y, radius], i) =>
+      pomRing(60, 61, ring.r, Math.round(ring.count * 1.5), ring.size * 0.62, body, light, deep)).join('');
+    const crown = pomRing(60, 36, 13, 10, 4.6, light, '#fff', deep) +
+      pomRing(60, 91, 12, 8, 4.2, body, light, deep);
+    const traits = familyTraits(r, body, light, deep, ink);
+    const scatter = [[40, 38, 5.4], [62, 32, 5.8], [80, 38, 5.2], [32, 56, 4.8],
+      [88, 56, 4.8], [34, 76, 4.8], [86, 76, 4.6], [44, 94, 4.8], [62, 99, 4.6],
+      [78, 94, 4.4]].map(([x, y, radius], i) =>
       '<circle cx="' + x + '" cy="' + y + '" r="' + radius + '" fill="' + (i % 2 ? light : body) +
-      '" stroke="' + deep + '" stroke-width="0.7" opacity="0.3"/>').join('');
+      '" opacity="0.22"/>').join('');
     const eye = (cx) => '<ellipse cx="' + cx + '" cy="62" rx="9.4" ry="11" fill="' + ink +
-      '" stroke="' + deep + '" stroke-width="1" stroke-opacity=".35"/>' +
+      '" stroke="' + deep + '" stroke-width="0.8" stroke-opacity=".22"/>' +
       '<ellipse cx="' + cx + '" cy="65.8" rx="5.8" ry="6.2" fill="' + iris + '"/>' +
       '<ellipse cx="' + cx + '" cy="68" rx="3.4" ry="3.2" fill="' + irisDeep + '" opacity=".78"/>' +
       '<circle cx="' + (cx + 3.4) + '" cy="57.6" r="3.1" fill="#fff"/>' +
@@ -746,9 +825,9 @@
       '<clipPath id="clip' + uid + '"><path d="' + BODY + '"/></clipPath></defs>' +
       '<ellipse cx="60" cy="110" rx="32" ry="5" fill="' + r.particle.color + '" opacity=".18"/>' + aura +
       '<g class="hdx-fluff" transform="translate(60 61) scale(' + scale.toFixed(3) + ') translate(-60 -61)">' +
-      '<g>' + fluffRing(34, 32, 11, 6, 6.2, body, deep) + fluffRing(86, 32, 11, 6, 6.2, body, deep) + '</g>' +
       '<g>' + tufts + '</g>' +
-      '<path d="' + BODY + '" fill="url(#g' + uid + ')" stroke="' + deep + '" stroke-width="2.2"/>' +
+      '<path d="' + BODY + '" fill="url(#g' + uid + ')" stroke="' + deep + '" stroke-width="2"/>' +
+      traits +
       '<g clip-path="url(#clip' + uid + ')">' + scatter + '</g>' +
       '<g>' + crown + '</g>' +
       frogBumps +
@@ -759,8 +838,6 @@
       '</g>' + shinyGlint + particle + '</svg>';
   }
 
-  /* The Monarch's portrait: rainbow nebula fur, crystal spikes, titan crown,
-     galaxy eyes, candy skull paint, ghost wings and floating spirit lanterns. */
   function monarchStar(x, y, r, fill) {
     return '<path d="M' + x + ' ' + (y - r) + 'l' + (r * 0.34) + ' ' + (r * 0.76) + ' ' +
       (r * 0.76) + ' ' + (r * 0.26) + '-' + (r * 0.76) + ' ' + (r * 0.26) + '-' + (r * 0.34) + ' ' + (r * 0.76) +
@@ -768,57 +845,64 @@
       'Z" fill="' + fill + '"/>';
   }
 
+  /* The Monarch: a giant round pom-pom Puffle with soft candy spike tufts, a
+     small gold crown, a galaxy iris and the standard animated face. */
   function monarchArt(size) {
-    const spikes = [-70, -50, -30, -10, 10, 30, 50, 70].map((deg, index) => {
+    const pastel = ['#ff9ecb', '#ffcf7a', '#bdf58a', '#8fdcff', '#c7a6ff'];
+    const deepPastel = ['#e0669f', '#d99a45', '#8fbf4f', '#5fa8c4', '#9670c9'];
+    /* Spike tufts made of fur: each spike is a stack of soft bobbles that
+       tapers to a rounded tip, so it reads as a fluffy tuft, not a shard. */
+    const spikes = [-165, -140, -115, -90, -65, -40, -15, 10].map((deg, index) => {
       const a = (deg * Math.PI) / 180;
-      const x = 60 + Math.cos(a) * 49;
-      const y = 62 + Math.sin(a) * 49;
-      const h = index % 2 ? 17 : 23;
-      const w = index % 2 ? 6 : 7.4;
-      const color = ['#ff5fa2', '#ffd166', '#7ff0ff', '#b6ff3d'][index % 4];
-      return '<path d="M' + (x - w / 2) + ' ' + y + 'L' + x + ' ' + (y - h) + 'L' + (x + w / 2) + ' ' + y +
-        'Z" fill="' + color + '" stroke="#2a1730" stroke-width="1.2" opacity=".95"/>';
+      const bx = 60 + Math.cos(a) * 37;
+      const by = 63 + Math.sin(a) * 37;
+      const len = index % 2 ? 22 : 27;
+      const base = index % 2 ? 8.4 : 9.6;
+      const fill = pastel[index % pastel.length];
+      const tip = '#fff6fb';
+      let tuft = '';
+      for (let k = 0; k < 4; k++) {
+        const step = k / 3;
+        const r = base * (1 - step * 0.62);
+        const x = bx + Math.cos(a) * len * step;
+        const y = by + Math.sin(a) * len * step;
+        tuft += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(2) + '" fill="' +
+          (k === 3 ? tip : k === 2 ? fill : pastel[(index + k) % pastel.length]) + '" opacity=".97"/>' +
+          '<circle cx="' + (x - r * 0.28).toFixed(1) + '" cy="' + (y - r * 0.3).toFixed(1) + '" r="' + (r * 0.34).toFixed(2) +
+          '" fill="#fff" opacity=".5"/>';
+      }
+      return tuft;
     }).join('');
-    const fur = fluffRingDense(60, 63, 41, 30, 7.4, '#e5c8ff', '#f3e3ff', '#6a2b8f') +
-      fluffRingDense(60, 63, 46, 16, 6.2, '#ffd166', '#ffe9b0', '#8a4a1f') +
-      fluffRingDense(60, 30, 16, 7, 7.4, '#ffe9b0', '#ffffff', '#8a4a1f', 0.9);
-    return '<svg viewBox="0 0 120 130" width="' + size + '" height="' + size + '" role="img" aria-label="The Hollowspike Infinity Monarch, a giant round fluffy Puffle with crystal spikes, a titan crown and galaxy eyes">' +
+    const fur = pomRing(60, 63, 39, 30, 5.2, '#ffd6ea', '#fff4fb', '#e08bb0') +
+      pomRing(60, 63, 45, 22, 4.4, '#d8f6ff', '#ffffff', '#8fc4d8') +
+      pomRing(60, 34, 15, 12, 4.6, '#fff0c9', '#ffffff', '#d8b26a');
+    const eye = (cx) => '<ellipse cx="' + cx + '" cy="63" rx="9.6" ry="11.2" fill="#241a33" stroke="#6a2b8f" stroke-width=".9" stroke-opacity=".25"/>' +
+      '<ellipse cx="' + cx + '" cy="66.6" rx="6" ry="6.4" fill="url(#meye)"/>' +
+      '<ellipse cx="' + cx + '" cy="69" rx="3.2" ry="2.8" fill="#2b0b4a" opacity=".55"/>' +
+      '<circle cx="' + (cx + 3.4) + '" cy="58.6" r="3.1" fill="#fff"/>' +
+      '<circle cx="' + (cx - 2.6) + '" cy="70.6" r="1.4" fill="#fff" opacity=".7"/>' +
+      monarchStar(cx - 1.6, 66.6, 1.3, '#fff');
+    return '<svg viewBox="0 0 120 130" width="' + size + '" height="' + size + '" role="img" aria-label="The Hollowspike Infinity Monarch, a giant round fluffy Puffle with soft candy spike tufts, a gold crown and a galaxy iris">' +
       '<defs>' +
       '<linearGradient id="mbody" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0" stop-color="#ff9ec7"/><stop offset=".25" stop-color="#ffd166"/><stop offset=".5" stop-color="#b6ff3d"/>' +
-      '<stop offset=".72" stop-color="#7ff0ff"/><stop offset=".88" stop-color="#b06bff"/><stop offset="1" stop-color="#ff5fa2"/>' +
+      '<stop offset="0" stop-color="#ffa8d4"/><stop offset=".5" stop-color="#b7f7c2"/><stop offset="1" stop-color="#a9ddff"/>' +
       '</linearGradient>' +
-      '<radialGradient id="meye" cx="42%" cy="34%" r="72%"><stop offset="0" stop-color="#ffd7ff"/><stop offset=".4" stop-color="#b06bff"/><stop offset=".78" stop-color="#4a2bd6"/><stop offset="1" stop-color="#140a34"/></radialGradient>' +
+      '<radialGradient id="meye" cx="42%" cy="34%" r="72%"><stop offset="0" stop-color="#ffd7ff"/><stop offset=".4" stop-color="#b06bff"/><stop offset=".8" stop-color="#3f22b8"/><stop offset="1" stop-color="#140a34"/></radialGradient>' +
       '</defs>' +
-      '<circle cx="60" cy="64" r="55" fill="#7ff0ff" opacity=".08"/>' +
-      '<circle cx="60" cy="64" r="50" fill="none" stroke="#ffd166" stroke-width="1" opacity=".5"/>' +
-      '<g opacity=".55"><path d="M22 70C6 48 8 22 26 12c-4 18 2 34 14 44Z" fill="#b6ff3d"/>' +
-      '<path d="M98 70C114 48 112 22 94 12c4 18-2 34-14 44Z" fill="#7ff0ff"/></g>' +
+      '<circle cx="60" cy="64" r="54" fill="#ffe9f6" opacity=".7"/>' +
       '<g>' + fur + '</g>' +
-      spikes +
-      '<circle cx="60" cy="63" r="38" fill="url(#mbody)" stroke="#2a1730" stroke-width="2.4"/>' +
-      '<path d="M33 47c8-5 18-5 26 0M61 47c8-5 18-5 26 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/>' +
-      '<g class="hdx-eyes">' +
-      '<ellipse cx="45" cy="62" rx="10" ry="12" fill="#1a0f24" stroke="#6a2b8f" stroke-width="1" stroke-opacity=".5"/>' +
-      '<ellipse cx="75" cy="62" rx="10" ry="12" fill="#1a0f24" stroke="#6a2b8f" stroke-width="1" stroke-opacity=".5"/>' +
-      '<ellipse cx="45" cy="66" rx="6.4" ry="7" fill="url(#meye)"/><ellipse cx="75" cy="66" rx="6.4" ry="7" fill="url(#meye)"/>' +
-      '<circle cx="48.4" cy="57.4" r="3.1" fill="#fff"/><circle cx="78.4" cy="57.4" r="3.1" fill="#fff"/>' +
-      '<circle cx="42.6" cy="69" r="1.4" fill="#fff" opacity=".65"/><circle cx="72.6" cy="69" r="1.4" fill="#fff" opacity=".65"/>' +
-      monarchStar(45, 65, 1.7, '#fff') + monarchStar(75, 64, 1.4, '#fff') +
-      '</g>' +
+      '<g>' + spikes + '</g>' +
+      '<circle cx="60" cy="63" r="38" fill="url(#mbody)" stroke="#c58fae" stroke-width="1.8"/>' +
+      '<path d="M34 48c8-6 18-6 26 0M61 48c8-6 18-6 26 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>' +
+      '<g class="hdx-eyes">' + eye(45) + eye(75) + '</g>' +
       '<g class="hdx-mouth">' +
-      '<path d="M46 84h28q-3 10-14 10t-14-10z" fill="#1a0f24"/>' +
-      '<path d="M50 85v8M56 85v9M62 85v9M68 85v8" stroke="#ffd166" stroke-width="1.6" stroke-linecap="round"/>' +
-      '<ellipse cx="60" cy="91" rx="4.2" ry="1.8" fill="#ff5fa2" opacity=".7"/>' +
+      '<path d="M46 84h28q-3 10-14 10t-14-10z" fill="#3a1430"/>' +
+      '<path d="M50 85v8M56 85v9M62 85v9M68 85v8" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".95"/>' +
+      '<ellipse cx="60" cy="91" rx="4.2" ry="1.8" fill="#ff8fc0" opacity=".85"/>' +
       '</g>' +
-      '<circle cx="33" cy="78" r="2.6" fill="#ff5fa2" opacity=".8"/><circle cx="87" cy="78" r="2.6" fill="#7ff0ff" opacity=".8"/>' +
-      '<circle cx="33" cy="52" r="1.8" fill="#b6ff3d" opacity=".8"/><circle cx="87" cy="52" r="1.8" fill="#ffd166" opacity=".8"/>' +
-      '<path d="M42 28l6-16 6 10 6-18 6 18 6-10 6 16Z" fill="#ffd166" stroke="#8a4a1f" stroke-width="1.5"/>' +
-      '<circle cx="60" cy="14" r="2.6" fill="#ff5fa2"/><circle cx="48" cy="18" r="1.8" fill="#7ff0ff"/><circle cx="72" cy="18" r="1.8" fill="#b6ff3d"/>' +
-      '<g opacity=".9"><circle cx="18" cy="40" r="3.4" fill="#ffd166"/><circle cx="102" cy="44" r="3" fill="#ff8fc0"/><circle cx="16" cy="92" r="2.6" fill="#7ff0ff"/><circle cx="104" cy="94" r="2.8" fill="#b6ff3d"/></g>' +
-      '<g fill="#c9f7ff" opacity=".75"><path d="M26 100c2-6 6-9 6-13 3 5 5 9 3 13Z"/><path d="M88 102c2-6 6-9 6-13 3 5 5 9 3 13Z"/></g>' +
-      '<g fill="#fff" opacity=".85">' + monarchStar(20, 66, 2.6, '#fff') + monarchStar(100, 70, 2.2, '#fff') +
-      monarchStar(60, 5, 2, '#fff') + '</g>' +
+      '<path d="M41 28l4-15 6 9 9-16 9 16 6-9 4 15Z" fill="#ffcc4d" stroke="#d99a24" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<circle cx="60" cy="13" r="2.6" fill="#ff8fc0"/><circle cx="46" cy="18" r="1.8" fill="#8fe6ff"/><circle cx="74" cy="18" r="1.8" fill="#b6ff8a"/>' +
+      '<g opacity=".9">' + monarchStar(18, 44, 2.6, '#fff') + monarchStar(102, 48, 2.2, '#fff') + monarchStar(24, 92, 2, '#fff') + '</g>' +
       '</svg>';
   }
 
@@ -980,7 +1064,15 @@
     if (!chip) return;
     const family = FAMILIES.find((row) => row.key === chip.dataset.family);
     document.querySelectorAll('#families .chip').forEach((other) => other.setAttribute('aria-pressed', String(other === chip)));
-    const record = summon(1 + (hash('family|' + family.key + '|' + state.number) % TOTAL));
+    /* Walk the Hollowdex from a seeded start until the number really is of
+       this family, so the chip delivers the line it names. */
+    let id = 1 + (hash('family|' + family.key + '|' + state.number) % TOTAL);
+    let record = recordFor(id);
+    for (let tries = 0; tries < 4000 && record.family.key !== family.key; tries++) {
+      id = (id % TOTAL) + 1;
+      record = recordFor(id);
+    }
+    summon(id);
     el('reaction').textContent = 'From the ' + family.name + ' line: ' + record.name + ' — ' + record.rarity.name + ', ' + record.stage + '.';
   });
 
