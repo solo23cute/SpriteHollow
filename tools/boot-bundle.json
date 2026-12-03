@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-03T11:40:04.457549+00:00",
+  "generated_at": "2026-12-03T12:23:39.026414+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,9 +1300,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6085588,
-      "sha256": "9df4cf58cb8314232464214cc3bb505ce052afd770534c25f95d884490e95249",
-      "version": "9df4cf58cb"
+      "bytes": 6084992,
+      "sha256": "7d18095f107ee53661cee6f6c2273ef37f63764c11abd9223d8c8128ac40cf80",
+      "version": "7d18095f10"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1507,7 +1507,7 @@
     "src/data-companion-codex.js?v=1": "2770bf0b712f944b3864fc6818f7e15541364cc674839361bacc05c5591b45fa",
     "src/world-content.js?v=1": "a28acb1e3e11af1ddba1b2cd61ab3523d5ae4772289db00fb239a125fbbcc9dd",
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
-    "src/state.js?v=4.11.39": "555abfca3d52e193ab34b6f64550d8e7445bb7d432ba53810287b4a02b4bb471",
+    "src/state.js?v=4.11.39": "16f2c143733c9414eb8d7b164343460baf0d813f19995acde4e05cc361a5eb51",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
     "src/companion-codex.js?v=1": "834deaba38347efbeb0304841b779cf9bbd128ac9820f3b1140e8579be7a538e",

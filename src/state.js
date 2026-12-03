@@ -718,11 +718,7 @@ function normalizeSprite(raw) {
       : null,
     /* The day this egg was the free find, so a reload cannot farm it again. */
     found: /^\d{4}-\d{2}-\d{2}$/.test(String(s.found || '')) ? String(s.found) : null,
-    /* The shell's printed class, colour and finish, so an egg still looks like
-       itself after a reload instead of falling back to the default shell. */
-    eggVariant: typeof s.eggVariant === 'string' && s.eggVariant.length <= 24 ? s.eggVariant : null,
-    eggColour: typeof s.eggColour === 'string' && s.eggColour.length <= 32 ? s.eggColour : null,
-    eggMark: typeof s.eggMark === 'string' && s.eggMark.length <= 8 ? s.eggMark : null,
+
     rebirths: Math.max(0, Number(s.rebirths) || 0),
     atHome: !!s.atHome,
     homeSince: Number(s.homeSince) || 0,
@@ -3528,6 +3524,24 @@ function hatchEggRaw(s) {
   return { ok: true, sprite: s, newShine: !wasShiny && !!s.shiny, firstWords, familyCore };
 }
 
+/* The one shortfall message a Stardust shelf gives. It names what was being
+   bought, because "not enough" alone is useless in a shop this wide. */
+function shortOnStardust(price, what) {
+  if (state.coins >= price) return null;
+  toast(`Need ${(price - state.coins).toLocaleString()} more Stardust for ${what}.`, '✨');
+  return { ok: false, reason: 'coins', price };
+}
+
+/* Every egg shelf ends the same way: file the egg, record the purchase, and
+   let the caller keep its own price and wording. One checkout means a free egg
+   and a paid one cannot drift in what they save. */
+function deliverEgg(egg, price = 0) {
+  if (price) addCoinsRaw(-price);
+  state.sprites.push(egg);
+  commit('buyEgg', { spriteId: egg.id });
+  return egg;
+}
+
 /* One builder for every universe egg, so the shelf and the daily find cannot
    drift: the shell, the rarity boost and the species stamp are decided here,
    and each caller adds only its own source-specific fields. */
@@ -3544,9 +3558,6 @@ function universeEggFor(species) {
   /* The species' own rarity band, which is not the type-egg ladder the shell
      rolled on: the card and the hatch sheet promise the band the species keeps. */
   egg.universeRarity = species.rarityName || species.rarity || null;
-  egg.eggVariant = species.egg;
-  egg.eggColour = species.eggColour;
-  egg.eggMark = species.eggMark;
   egg.name = species.name;
   return egg;
 }
@@ -4985,14 +4996,11 @@ const Actions = {
       Sfx.error();
       return { ok: false, reason: 'coins' };
     }
-    addCoinsRaw(-tier.price);
     const roll = rollEggDraw(draw);
     const egg = rollEgg(tierId, roll.element
       ? { element: roll.element, eggLabel: tier.name, rarityBoost: roll.rarityBoost }
       : {});
-    state.sprites.push(egg);
-    commit('buyEgg', { spriteId: egg.id });
-    return { ok: true, egg, price: tier.price };
+    return { ok: true, egg: deliverEgg(egg, tier.price), price: tier.price };
   },
 
   /* A windowed band can only sell 32 species a day, so the one you want could be
@@ -5177,7 +5185,7 @@ const Actions = {
      it was named for instead of a random breed from the band. The species is a
      name and a family, not new art: the hatchling wears its family's element. */
   buyUniverseEgg(speciesId, options = {}) {
-    if (typeof PUFFLE_UNIVERSE === 'undefined' || typeof rollEgg !== 'function') return { ok: false, reason: 'missing' };
+    if (typeof PUFFLE_UNIVERSE === 'undefined') return { ok: false, reason: 'missing' };
     const species = PUFFLE_UNIVERSE.species(speciesId);
     if (!species) return { ok: false, reason: 'missing' };
     const meta = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[species.rarity] : null;
@@ -5187,20 +5195,14 @@ const Actions = {
     /* A second copy is allowed (breeding wants pairs) but never silent: the
        first tap reports what is already in the Nest and asks for a
        confirmation, so a stray tap cannot spend the Stardust. */
-    const held = PUFFLE_UNIVERSE.held ? (PUFFLE_UNIVERSE.held().get(species.id) || 0) : 0;
+    const held = PUFFLE_UNIVERSE.held().get(species.id) || 0;
     if (held && !options.confirm) {
       toast(`${species.name} is already in your Nest${held > 1 ? ` ×${held}` : ''} — tap again to hatch another.`, '🥚');
       return { ok: false, reason: 'held', held, price };
     }
-    if (state.coins < price) {
-      toast(`Need ${(price - state.coins).toLocaleString()} more Stardust for the ${species.eggName}.`, '✨');
-      return { ok: false, reason: 'coins', price };
-    }
-    addCoinsRaw(-price);
-    const egg = universeEggFor(species);
-    state.sprites.push(egg);
-    commit('buyEgg', { spriteId: egg.id, tier: species.rarity });
-    return { ok: true, egg, price, species };
+    const short = shortOnStardust(price, `the ${species.eggName}`);
+    if (short) return short;
+    return { ok: true, egg: deliverEgg(universeEggFor(species), price), price, species };
   },
 
   /* The collection route: a cheap egg that always carries a species the Nest
@@ -5208,12 +5210,10 @@ const Actions = {
      finish a row instead of scattering. The pick comes from the unheld set, so a
      duplicate is impossible by construction. */
   buyUnchartedEgg(options = {}) {
-    if (typeof PUFFLE_UNIVERSE === 'undefined' || typeof rollEgg !== 'function') return { ok: false, reason: 'missing' };
+    if (typeof PUFFLE_UNIVERSE === 'undefined') return { ok: false, reason: 'missing' };
     const price = Number(PUFFLE_UNIVERSE.unchartedPrice) || 600;
-    if (state.coins < price) {
-      toast(`Need ${(price - state.coins).toLocaleString()} more Stardust for an uncharted egg.`, '✨');
-      return { ok: false, reason: 'coins', price };
-    }
+    const short = shortOnStardust(price, 'an uncharted egg');
+    if (short) return short;
     const held = PUFFLE_UNIVERSE.held();
     const all = PUFFLE_UNIVERSE.all();
     const unheld = all.filter((row) => !held.has(row.id));
@@ -5230,12 +5230,7 @@ const Actions = {
     const pool = preferred.length ? preferred : unheld;
     const roll = Number.isFinite(Number(options.roll)) ? Math.abs(Number(options.roll)) % 1 : Math.random();
     const species = pool[Math.floor(roll * pool.length) % pool.length];
-    addCoinsRaw(-price);
-    const egg = universeEggFor(species);
-    egg.uncharted = true;
-    state.sprites.push(egg);
-    commit('buyEgg', { spriteId: egg.id, tier: species.rarity });
-    return { ok: true, egg, price, species };
+    return { ok: true, egg: deliverEgg(universeEggFor(species), price), price, species };
   },
 
   /* The find half of the shelf: one free universe egg a day, rolled on the
@@ -5243,7 +5238,7 @@ const Actions = {
      world. The day is stored, not the egg, and the roll is seeded from it, so a
      reload cannot farm the same find twice. */
   findUniverseEgg() {
-    if (typeof PUFFLE_UNIVERSE === 'undefined' || typeof rollEgg !== 'function') return { ok: false, reason: 'missing' };
+    if (typeof PUFFLE_UNIVERSE === 'undefined') return { ok: false, reason: 'missing' };
     const day = new Date().toISOString().slice(0, 10);
     /* The gate lives on the eggs themselves: sprites are saved in full, so a
        reload cannot hand out a second find, and hatching yesterday's egg does
@@ -5257,9 +5252,7 @@ const Actions = {
     const species = pool[(roll >>> 3) % pool.length] || all[bandIndex % all.length];
     const egg = universeEggFor(species);
     egg.found = day;
-    state.sprites.push(egg);
-    commit('buyEgg', { spriteId: egg.id, tier: species.rarity });
-    return { ok: true, egg, species, day };
+    return { ok: true, egg: deliverEgg(egg), species };
   },
 
   /* A crown is won, not bought. The four rulers left the Stardust shelf; the

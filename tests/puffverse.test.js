@@ -426,7 +426,8 @@ async function runPuffverseTest() {
     const coinsBefore = state.coins;
     const boughtEgg = Actions.buyUniverseEgg(1);
     add('buying a universe egg puts that exact shell in the Nest',
-      boughtEgg.ok && boughtEgg.egg.universeId === 1 && boughtEgg.egg.eggVariant === shelfSpecies.egg
+      boughtEgg.ok && boughtEgg.egg.universeId === 1 && boughtEgg.egg.name === shelfSpecies.name
+      && boughtEgg.egg.universeRarity === shelfSpecies.rarityName
       && state.coins === coinsBefore - TIER_EGG_META[shelfSpecies.rarity].price,
       boughtEgg.ok ? `${boughtEgg.egg.eggLabel} for ${boughtEgg.price}` : String(boughtEgg.reason));
     if (boughtEgg.ok) boughtEgg.egg.hatch = 100;
@@ -527,14 +528,19 @@ async function runPuffverseTest() {
       'collection · codex · atlas');
 
     /* ---- the save keeps the universe, its crest and the daily find -------- */
-    const savedUniverse = normalizeSprite({ universeId: 4321, found: '2026-12-03', eggVariant: 'Iridescent', universeCrest: 12 });
-    add('a universe identity, its crest and the daily find survive a reload',
-      savedUniverse.universeId === 4321 && savedUniverse.found === '2026-12-03'
-      && savedUniverse.eggVariant === 'Iridescent' && savedUniverse.universeCrest === 12
+    const savedUniverse = normalizeSprite({
+      universeId: 4321, universeName: 'Starflare', universeFamily: 'Star Nebula',
+      universeRarity: 'Mythic', universeCrest: 12, found: '2026-12-03',
+    });
+    add('every universe field the game writes survives a reload',
+      savedUniverse.universeId === 4321 && savedUniverse.universeName === 'Starflare'
+      && savedUniverse.universeFamily === 'Star Nebula' && savedUniverse.universeRarity === 'Mythic'
+      && savedUniverse.universeCrest === 12 && savedUniverse.found === '2026-12-03'
       && normalizeSprite({ universeId: 9001 }).universeId === null
       && normalizeSprite({ universeCrest: 301 }).universeCrest === null
-      && normalizeSprite({ found: 'yesterday' }).found === null,
-      'kept #4321 · dropped 9001, crest 301 and junk');
+      && normalizeSprite({ found: 'yesterday' }).found === null
+      && normalizeSprite({ universeRarity: 'x'.repeat(40) }).universeRarity === null,
+      'id, name, family, rarity, crest and the find date');
 
     /* ---- a family's 30/30 trial pays its Core and stamps its Sigil -------- */
     const sigil = PUFFLE_UNIVERSE.sigil(1);
