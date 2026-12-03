@@ -76,6 +76,22 @@ async function runGamePayoutCopyTest() {
       && guideBody.includes('God 150,000'),
       guideBody.includes('Rarity play payouts') ? 'found' : 'no rarity section');
 
+    /* The growth guides print the ladder too: they have to reach the numbered
+       stages now that the cap is 500,000,000, not stop at 1,000. */
+    const growthGuide = typeof WIKI_GUIDES !== 'undefined' ? WIKI_GUIDES.find((guide) => guide.id === 'growth') : null;
+    const growthBody = growthGuide ? growthGuide.body() : '';
+    check('the Wiki growth guide climbs past the named stages',
+      growthBody.includes(`level ${MAX_LEVEL.toLocaleString()}`)
+        && growthBody.includes(STAGE_LADDER_TOTAL.toLocaleString())
+        && !/Sensei is the final/.test(growthBody),
+      growthBody.includes('numbered stages') ? 'numbered ladder' : 'no ladder');
+
+    const rebirthGuide = typeof WIKI_GUIDES !== 'undefined' ? WIKI_GUIDES.find((guide) => guide.id === 'rebirth') : null;
+    const rebirthBody = rebirthGuide ? rebirthGuide.body() : '';
+    check('the Wiki rebirth guide reads the live MAX level',
+      rebirthBody.includes(MAX_LEVEL.toLocaleString()) && !/level 1,000/.test(rebirthBody),
+      rebirthBody.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 90));
+
     return { pass: checks.every((entry) => entry.ok), checks };
   } catch (err) {
     check('game payout copy test ran', false, err && err.message ? err.message : String(err));

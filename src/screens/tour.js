@@ -41,8 +41,8 @@ const TOUR_STEPS = [
   },
   {
     key: 'growth', icon: '💛', kicker: 'SPRITES & GROWTH',
-    title: 'Raise them to level 1,000',
-    text: `Everything you do together grants XP. Feeding, games, chats, baths, naps, trails, and petting all count, and matching the habitat multiplies the gain. Sprites grow through the ${STAGE_ORDER.length} age tiers from Baby at level 1 to Sensei at level 1,000.`,
+    title: `Raise them to level ${MAX_LEVEL.toLocaleString()}`,
+    text: `Everything you do together grants XP. Feeding, games, chats, baths, naps, trails, and petting all count, and matching the habitat multiplies the gain. Sprites grow through ${stageLadderSummary()}.`,
     points: [
       'Feeding builds the Hearty, Sweet, Eerie, and Wild diet affinities. World Kitchen dishes also build their region’s cuisine.',
       'Open a sprite to see a NEXT EVOLUTION card with its next stage, required level, XP left, and progress.',
@@ -50,7 +50,7 @@ const TOUR_STEPS = [
       'The Bond Codex lists all six bond ranks, their passive bonuses, every stage, every diet evolution, and every World Kitchen form.',
       'The Companion Codex card on a grown sprite fills 23 fields: profile, age, tier, ascension, rarity, elements, personality, stats, combat, care, routine, housing, breeding, market value, collection record and endgame.',
       'The Gender Codex explains the ♀ / ♂ / ⚲ roll, and the Breeder Codex lists every named hybrid and parent type.',
-      'Retirement unlocks at Elderly level 100. A Rebirth Meal at level 1,000 returns them to an egg with permanent rebirth bonuses.',
+      `Retirement unlocks at Elderly level 100. A Rebirth Meal at level ${MAX_LEVEL.toLocaleString()} returns them to an egg with permanent rebirth bonuses.`,
     ],
     tip: 'Retired sprites still count for Vault progress and can merge. A Rebirth Meal starts their next life with permanent bonuses.',
   },
@@ -194,7 +194,7 @@ const TOUR_STEPS = [
     text: `${SECRET_SPECIES.length} secret sprites are not sold in the Nest. Open the Vault from the Nest to see every unlocked keeper, its parent types, named hybrids, and a possible-child preview. Milestone doors, twelve monthly keepers, and eight twice-weekly relays are tracked there. Exotic guardians are different: they can hatch from their type eggs. A further ${SECRET_VARIANT_BASE_KEYS.length.toLocaleString()} Secret variants are purchasable type eggs; they do not need a Vault door.`,
     points: [
       'Finish this tour to earn the first secret, the Hollow Guide.',
-      'Reach level 1,000, visit all eighteen biomes, reach 100 bond, hatch 25 eggs, and decode the Master name for the rest.',
+      `Reach level ${MAX_LEVEL.toLocaleString()}, visit all eighteen biomes, reach 100 bond, hatch 25 eggs, and decode the Master name for the rest.`,
       'Open the Vault during a monthly or Monday–Wednesday / Thursday–Sunday window, then claim the keeper before it rotates.',
       'Retired sprites still count for Vault progress and can be used as merge parents.',
       `Secret variants are a separate purchasable family (${SECRET_VARIANT_BASE_KEYS.length.toLocaleString()} forms), not additional Vault doors.`,
@@ -254,7 +254,7 @@ function tourLiveStep() {
     icon: '🥋',
     kicker: 'EVOLUTION & CODEX',
     title: `${STAGE_ORDER.length} age tiers, ${ELEMENT_KEYS.length.toLocaleString()} sprites`,
-    text: `Every sprite grows through ${tiers}. Crossing an age tier opens an evolution screen with the new stage, its bonus, and the full ladder, and the same screen appears when a diet path unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms. The final tier is Sensei at level 1,000; retirement unlocks at Elderly level 100.`,
+    text: `Every sprite grows through ${tiers}. Crossing an age tier opens an evolution screen with the new stage, its bonus, and the full ladder, and the same screen appears when a diet path unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms. The ladder is ${stageLadderSummary()}; retirement unlocks at Elderly level 100.`,
     points: [
       `${waves.length} collection waves are live, and the Codex, Wiki, and this tour rebuild their counts from the same data whenever new sprites are added.`,
       ...waves.slice(0, 7).map((wave) => `${wave.icon} ${wave.label} · ${wave.count()}`),
@@ -264,13 +264,6 @@ function tourLiveStep() {
     tip: 'Open Codex → Type encyclopedia for the full list, or Wiki → Collection waves for live counts per wave.',
   };
 }
-
-(function syncTourGrowth() {
-  const step = TOUR_STEPS.find((item) => item.kicker === 'SPRITES & GROWTH');
-  if (!step) return;
-  step.title = `Raise them to level ${MAX_LEVEL.toLocaleString()}`;
-  step.text = step.text.replace(/Sprites grow through[^.]*\./, `Sprites grow through ${STAGE_ORDER.map((stage) => `${STAGE_LABELS[stage]} at level ${STAGE_LEVEL[stage]}`).join(', ')}.`);
-})();
 
 TOUR_STEPS.splice(Math.max(0, TOUR_STEPS.length - 1), 0, tourLiveStep());
 

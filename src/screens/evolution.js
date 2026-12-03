@@ -23,7 +23,7 @@ function stageBonusLine(stage) {
     highadult: 'A high adult: experienced, calm, and full of stories.',
     elder: 'An elderly sprite: bigger art, calmer needs, and a wise bond.',
     ancient: 'An ancient form: rarer sparkle and stronger presence.',
-    sensei: 'A Sensei — the final age tier at level 1,000. Retirement unlocks at Elderly level 100.',
+    sensei: `A Sensei at level ${STAGE_LEVEL.sensei.toLocaleString()} — the named ladder still climbs through ${STAGE_LABELS.apex} (${STAGE_LEVEL.apex.toLocaleString()}), ${STAGE_LABELS.omni} (${STAGE_LEVEL.omni.toLocaleString()}) and ${STAGE_LABELS.celestial} (${STAGE_LEVEL.celestial.toLocaleString()}) before the numbered stages begin. Retirement unlocks at Elderly level 100.`,
   }[stage] || 'A new stage begins.';
 }
 
@@ -71,7 +71,7 @@ function evolutionLadderHTML(current) {
 function nextStageHint(s) {
   const info = stageEvolutionInfo(s);
   if (info.egg) return 'Warm the egg to meet your sprite.';
-  if (info.final) return `This is the final age tier. Keep growing toward level ${MAX_LEVEL.toLocaleString()} and retire whenever you like.`;
+  if (info.final) return `This is the final named age tier. Above it ${STAGE_LADDER_TOTAL.toLocaleString()} numbered stages of ${STAGE_LADDER_SPAN} levels run to level ${MAX_LEVEL.toLocaleString()}; retire whenever you like.`;
   return `Next up: <b>${info.nextLabel}</b> at level ${info.required} — ${info.levelsLeft} level${info.levelsLeft === 1 ? '' : 's'} to go.`;
 }
 

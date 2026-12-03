@@ -310,6 +310,11 @@ async function runAtlasPageTest() {
       return !live.includes(`id="stage-${stage.tier}"`)
         || (levels.max ? !live.includes(`Lv ${levels.min}–${levels.max}`) : false);
     });
+    add('the atlas growth table names the numbered ladder above the named stages',
+      live.includes(`numbered stages of ${STAGE_LADDER_SPAN} levels`)
+        && live.includes(`up to level ${MAX_LEVEL.toLocaleString()}`),
+      'numbered ladder note');
+
     add('every growth tier is on the page with its level range',
       stages.length > 0 && stageGaps.length === 0,
       stageGaps.length ? stageGaps.map((stage) => stage.name).join(' · ') : `${stages.length} growth tiers`);

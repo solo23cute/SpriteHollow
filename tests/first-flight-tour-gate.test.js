@@ -141,6 +141,16 @@ async function runFirstFlightTourGateTest() {
     /* The newest steps are keyed translations, not English fallbacks. Start
        at each key directly: later steps have been inserted between extras and
        tutorial, so counting “next” presses would test the wrong card. */
+    /* The growth card has to read the shipped cap and ladder, not the old
+       "Sensei at level 1,000" ending. */
+    const growthStep = TOUR_STEPS.find((step) => step.kicker === 'SPRITES & GROWTH');
+    const growthCopy = growthStep ? `${growthStep.title} ${growthStep.text}` : '';
+    check('the tour growth card quotes the live cap and ladder',
+      !!growthStep && growthCopy.includes(MAX_LEVEL.toLocaleString())
+        && growthCopy.includes(STAGE_LADDER_TOTAL.toLocaleString())
+        && !/Sensei at level 1,000/.test(growthCopy),
+      growthCopy.replace(/\s+/g, ' ').slice(0, 140));
+
     const extrasAt = TOUR_STEPS.findIndex((step) => step.key === 'dailyextras');
     const tutorialAt = TOUR_STEPS.findIndex((step) => step.key === 'tutorial');
     Actions.setTheme({ language: 'es' });

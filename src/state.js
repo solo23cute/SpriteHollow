@@ -14,6 +14,13 @@ const STAGE_LADDER_EPOCHS = [
   'Astral', 'Celestial', 'Cosmic', 'Origin', 'Eternal',
 ];
 
+/* One sentence for every surface that prints the ladder above the named stages,
+   so a raised cap moves the copy instead of leaving a dozen hardcoded thousands. */
+function stageLadderSummary() {
+  const named = `${STAGE_ORDER.length} named stages to ${STAGE_LABELS.celestial} at level ${STAGE_LEVEL.celestial.toLocaleString()}`;
+  return `${named}, then ${STAGE_LADDER_TOTAL.toLocaleString()} numbered stages of ${STAGE_LADDER_SPAN} levels each to level ${MAX_LEVEL.toLocaleString()}`;
+}
+
 function stageLadderFor(level) {
   const n = Math.min(MAX_LEVEL, Math.max(1, Math.floor(Number(level) || 1)));
   const index = Math.ceil(n / STAGE_LADDER_SPAN);
