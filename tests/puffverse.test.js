@@ -570,6 +570,51 @@ async function runPuffverseTest() {
       /data-kp-sigils/.test(crestPanel) && /data-kp-pu-uncharted/.test(crestPanel),
       'sigil row · uncharted pull');
 
+    /* ---- the whole universe: the Crown waits for the last family ---------- */
+    add('the Cosmos Crown waits for every family and survives a reload',
+      universeCrownDue({ familiesComplete: 300 }) === true
+      && universeCrownDue({ familiesComplete: 299 }) === false
+      && universeCrownDue(null) === false
+      && freshState().universeCrown === false
+      && hydrateSave({ ...JSON.parse(JSON.stringify(state)), universeCrown: true }).universeCrown === true,
+      '300 families · new saves start false · the save keeps it');
+    state.universeCrown = true;
+    const crownPanel = kingdomPanelHTML('kingdom');
+    add('the hub and the collection card name an earned Cosmos Crown',
+      /data-universe-crown/.test(crownPanel)
+      && /Cosmos Crown/.test(universeProgressHTML())
+      && /data-goto-universe/.test(universeProgressHTML()),
+      'hub banner · collection line · link to the universe');
+    state.universeCrown = false;
+
+    /* ---- the daily find: consecutive days, no counter to inflate ---------- */
+    add('the find streak counts only consecutive days',
+      puffleFindStreak(new Date('2026-12-03T00:00:00Z'), ['2026-12-03', '2026-12-02', '2026-11-30']) === 2
+      && puffleFindStreak(new Date('2026-12-03T00:00:00Z'), ['2026-12-02']) === 0
+      && puffleFindStreak(new Date('2026-12-03T00:00:00Z'), []) === 0,
+      'today+yesterday=2 · gap ends the run');
+
+    /* ---- a hatched species keeps its name, family and Puffle Age ---------- */
+    if (crestHatch.ok && crestHatch.sprite) {
+      const chipSprite = crestHatch.sprite;
+      const levelBefore = chipSprite.level;
+      chipSprite.level = 600;
+      openSpriteDetail(chipSprite.id);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const universeChip = document.querySelector('[data-universe-species]');
+      const ageChip = document.querySelector('[data-puffle-age]');
+      const age = PUFFLE_COSMOS.ageFor(600);
+      add('the sprite card names its universe species and Puffle Age',
+        !!universeChip && universeChip.dataset.universeSpecies === String(chipSprite.universeId)
+        && universeChip.textContent.includes(chipSprite.universeName)
+        && universeChip.textContent.includes('🛡️')
+        && !!ageChip && ageChip.dataset.puffleAge === age.key
+        && ageChip.textContent.includes(age.name),
+        universeChip ? `${universeChip.textContent.trim()} · ${ageChip ? ageChip.textContent.trim() : 'no age'}` : 'no universe chip');
+      chipSprite.level = levelBefore;
+      if (typeof closeAllOverlays === 'function') closeAllOverlays();
+    }
+
     /* ---- the collection route: never a duplicate -------------------------- */
     state.coins = Math.max(Number(state.coins) || 0, PUFFLE_UNIVERSE.unchartedPrice);
     const heldBeforePull = PUFFLE_UNIVERSE.held();

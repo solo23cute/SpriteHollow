@@ -529,6 +529,20 @@ function puffleUniverseFoundToday() {
     && state.sprites.some((sprite) => sprite && sprite.found === day);
 }
 
+/* Consecutive days with a find, read from the hatchlings' own `found` dates:
+   there is no counter to inflate and a missed day ends the run. */
+function puffleFindStreak(today = new Date(), dates = null) {
+  const held = new Set(dates || (typeof state !== 'undefined' && Array.isArray(state.sprites)
+    ? state.sprites.map((sprite) => sprite && sprite.found).filter(Boolean) : []));
+  const cursor = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  let streak = 0;
+  while (held.has(cursor.toISOString().slice(0, 10))) {
+    streak += 1;
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  return streak;
+}
+
 function puffleUniverseCard(row, kept = new Map(), crests = new Set()) {
   const held = kept.get(row.id) || 0;
   return `<article class="kp-pu" data-kp-pu="${row.id}" style="--kp-accent:${row.accent};--kp-accent2:${row.accent2}">
@@ -592,6 +606,10 @@ function puffleUniverseHTML() {
     ? `<div class="kp-section-head"><h3>Family sigils</h3><p>${crests.size} of ${PUFFLE_UNIVERSE.families.length} families finished. A family pays its Core, 900 Stardust and the crest below, the first time its whole 30-species row is in your Nest.</p></div>
       <div class="kp-sigil-row" data-kp-sigils>${[...crests].slice(0, 12).map((id) => { const family = PUFFLE_UNIVERSE.family(id); return `<span class="kp-sigil-cell">${PUFFLE_UNIVERSE.sigil(id, 34)}<small>${kingdomEscape(family.name)}</small></span>`; }).join('')}${crests.size > 12 ? `<span class="kp-sigil-cell kp-sigil-more">+${crests.size - 12}</span>` : ''}</div>`
     : '';
+  const crowned = typeof state !== 'undefined' && !!state.universeCrown;
+  const crownRow = crowned
+    ? `<div class="kp-section-head" data-universe-crown><h3>👑 Cosmos Crown</h3><p>Every one of the ${PUFFLE_UNIVERSE.families.length} families is complete. The Crown was paid once, the day the last row formed.</p></div>`
+    : '';
   const cosmosLine = cosmos
     ? `<div class="kp-section-head"><h3>The ${cosmos.ages.length} Puffle Ages</h3><p>From Spark at level 0 through the Millionth-Age Sovereigns and the secret evolutions to the one-of-a-kind First Puff. Beyond it the Ultra-Ascended ladder runs to The Last Puff at rank 9,000,024, each rank worth +1% luck, friendship, harvest, speed and an ability point.</p></div>
       <div class="kp-atlas-link"><span><b>The Millionfold Cosmos</b><small>${cosmosCounts.families.toLocaleString()} bloodlines, ${cosmosCounts.worlds.toLocaleString()} worlds and ${cosmosCounts.dishes} dishes, plus the whole age ladder.</small></span><a class="btn btn-soft btn-sm" href="cosmos.html">🌌 Open the cosmos page</a></div>`
@@ -607,12 +625,14 @@ function puffleUniverseHTML() {
       <div class="kp-pu-bands" data-kp-pu-bands>${bands}</div>
       <p class="kp-pu-eggs">${PUFFLE_UNIVERSE.eggCount.toLocaleString()} egg variants: ${PUFFLE_UNIVERSE.eggClasses.length} classes × ${PUFFLE_UNIVERSE.rarities.length} rarities × ${PUFFLE_UNIVERSE.eggVariants.length} colour finishes. A family hatches the class its element names, at whatever band its species rolled, and each of the 873 Puffle kingdoms carries one of them.</p>
       ${cosmosLine}
+      ${crownRow}
       ${sigilRow}
       ${nearRow}
       <div class="kp-pu-search"><input type="search" data-kp-pu-query aria-label="Search sprite puffles" placeholder="Search a name, family, rarity, egg or ability" value="${kingdomEscape(puffleUniverseView.query)}"></div>
       ${(() => {
         const found = puffleUniverseFoundToday();
-        return `<div class="kp-pu-find-row"><button class="btn btn-soft btn-sm" type="button" data-kp-pu-find${found ? ' disabled title="The next find unlocks at 00:00 UTC."' : ''}>${found ? '✓ Today\'s egg found' : '🎁 Find today\'s egg'}</button><small>${found ? 'The next find unlocks at 00:00 UTC.' : 'One free universe egg a day, rolled at the spec\'s own rarity rates.'}</small></div>`;
+        const streak = puffleFindStreak();
+        return `<div class="kp-pu-find-row"><button class="btn btn-soft btn-sm" type="button" data-kp-pu-find${found ? ' disabled title="The next find unlocks at 00:00 UTC."' : ''}>${found ? '✓ Today\'s egg found' : '🎁 Find today\'s egg'}</button><small>${found ? 'The next find unlocks at 00:00 UTC.' : 'One free universe egg a day, rolled at the spec\'s own rarity rates.'}${streak >= 2 ? ` ${streak} days running.` : ''}</small></div>`;
       })()}
       <div class="kp-pu-find-row"><button class="btn btn-soft btn-sm" type="button" data-kp-pu-uncharted>🎲 Uncharted egg · ${(PUFFLE_UNIVERSE.unchartedPrice || 600).toLocaleString()} ✨</button><small>Always a species you do not hold yet; families you have started come first.</small></div>
       <div data-kp-pu-body>${puffleUniverseBodyHTML()}</div>`;

@@ -300,6 +300,9 @@ function freshState() {
     /* The Collection's rarity lens travels with the save: the tier chip and the
        sort survive a tab change and an app restart, like the Nest's egg sort. */
     collection: { tier: 'all', sort: 'level' },
+    /* The whole-universe capstone, paid once when the last family forms; it is
+       recorded on the save so a reload cannot pay the Crown again. */
+    universeCrown: false,
     world: { climate: 'temperate', weather: null, eventPreset: null, badges: [] },
     wardrobe: [],
     /* Gear the Hollow has found, keyed by rung (`gear_7`). A sprite wears one
@@ -3493,6 +3496,14 @@ function universeFamilyCore(s) {
   return { familyId: family.id, family, coins: 900 };
 }
 
+/* The universe's own bar: every family complete, not just this one. Kept as a
+   boundary so the last-row rule can be read without owning 9,000 eggs. */
+function universeCrownDue(progress) {
+  if (!progress || typeof PUFFLE_UNIVERSE === 'undefined'
+    || !Array.isArray(PUFFLE_UNIVERSE.families)) return false;
+  return Number(progress.familiesComplete) >= PUFFLE_UNIVERSE.families.length;
+}
+
 function hatchEggRaw(s) {
   if (!s || s.stage !== 'egg' || s.hatch < 100) return { ok: false, reason: 'not-ready' };
   const pendingXp = Math.max(0, Number(s.pendingXp) || 0);
@@ -3526,6 +3537,16 @@ function hatchEggRaw(s) {
     s.universeCrest = familyCore.familyId;
     if (typeof toast === 'function') {
       toast(`🛡️ ${familyCore.family.name} Sigil earned · ${familyCore.coins.toLocaleString()} Stardust core.`, '🛡️');
+    }
+  }
+  /* The last family finishes the universe itself, which pays its own once — the
+     flag is on the save, so closing the app cannot farm the Crown. */
+  if (!state.universeCrown && typeof PUFFLE_UNIVERSE !== 'undefined'
+    && typeof PUFFLE_UNIVERSE.progress === 'function' && universeCrownDue(PUFFLE_UNIVERSE.progress())) {
+    state.universeCrown = true;
+    addCoinsRaw(9000);
+    if (typeof toast === 'function') {
+      toast('🌌 Every Sprite Puffle family is complete · Cosmos Crown earned · 9,000 Stardust.', '🌌');
     }
   }
   return { ok: true, sprite: s, newShine: !wasShiny && !!s.shiny, firstWords, familyCore };
