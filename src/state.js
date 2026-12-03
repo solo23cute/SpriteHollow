@@ -614,6 +614,15 @@ function normalizeSprite(raw) {
     },
     illness: normalizeIllness(s.illness),
     hatch: isMasterCheat ? 100 : clamp(Number(s.hatch) || 0),
+    /* The sickness clock, its treatment cooldowns and the hatch flag live on the
+       sprite. Dropped on load, weather exposure never added up across a session,
+       a reload handed back a doctor visit the cooldown had already spent, and the
+       ready-to-hatch notice repeated every time the save was opened. */
+    riskMinutes: Math.max(0, Math.min(100000, Number(s.riskMinutes) || 0)),
+    weatherExposure: Math.max(0, Math.min(100000, Number(s.weatherExposure) || 0)),
+    lastDoctorAt: Number.isFinite(Number(s.lastDoctorAt)) && Number(s.lastDoctorAt) > 0 ? Number(s.lastDoctorAt) : 0,
+    lastTempAt: Number.isFinite(Number(s.lastTempAt)) && Number(s.lastTempAt) > 0 ? Number(s.lastTempAt) : 0,
+    readyAnnounced: !!s.readyAnnounced,
     born: s.born || Date.now(),
     asleep: !!s.asleep,
     sleepUntil: Number(s.sleepUntil) || 0,

@@ -1006,3 +1006,27 @@ HorizontalVirtualList.prototype.destroy = function () {
   this.rovingKey = null;
   this.pendingFocusKey = null;
 };
+
+/* A real-time game loop must advance even when the browser starves
+   requestAnimationFrame: a hidden or one-pixel frame, a backgrounded WebView or
+   a busy machine can stop frames for seconds, which freezes timers that count in
+   frames. The watchdog runs the same step from a timer when no frame arrives, so
+   a starved tab plays slower rather than not at all. Returns a cancel function,
+   shaped like cancelAnimationFrame so a loop can drop it in place. */
+function nextFrame(step) {
+  let done = false;
+  let timer = null;
+  const run = (now) => {
+    if (done) return;
+    done = true;
+    if (timer !== null) clearTimeout(timer);
+    step(typeof now === 'number' ? now : performance.now());
+  };
+  const id = requestAnimationFrame(run);
+  timer = setTimeout(() => run(performance.now()), 40);
+  return () => {
+    done = true;
+    if (timer !== null) clearTimeout(timer);
+    cancelAnimationFrame(id);
+  };
+}

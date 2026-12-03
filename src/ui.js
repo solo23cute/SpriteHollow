@@ -204,21 +204,80 @@ function closeSheetByKey(key) {
   }
 }
 
+/* What a dialog can focus. Hidden or disabled controls are filtered out at the
+   moment the key is pressed, because sheets re-render their body. */
+const OVERLAY_FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+let overlayTitleSeq = 0;
+
 function buildOverlay(inner, { center = false, dismissible = true, onClose, key = '' } = {}) {
   if (key) closeSheetByKey(key);
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const overlay = document.createElement('div');
   overlay.className = `overlay${center ? ' center' : ''}`;
+  /* Every sheet, picker and game panel is built here, so this is the one place
+     that can give the whole app a real dialog: a role, a label, keyboard focus
+     that goes in and comes back, a Tab trap, and Escape to dismiss. */
+  overlay.tabIndex = -1;
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
   if (key) overlay.dataset.sheetKey = key;
   overlay.innerHTML = inner;
+  const heading = overlay.querySelector('h2, h3, [data-overlay-title]');
+  if (heading) {
+    if (!heading.id) heading.id = `overlay-title-${++overlayTitleSeq}`;
+    overlay.setAttribute('aria-labelledby', heading.id);
+  } else {
+    overlay.setAttribute('aria-label', 'Dialog');
+  }
   portalRoot().appendChild(overlay);
   overlayStack.push(overlay);
   let closed = false;
+  const focusables = () => [...overlay.querySelectorAll(OVERLAY_FOCUSABLE)]
+    .filter((el) => el.getClientRects().length > 0);
+  const focusInside = () => {
+    const first = focusables()[0];
+    try { (first || overlay).focus({ preventScroll: true }); } catch (err) { /* focus is optional */ }
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focusInside);
+  else setTimeout(focusInside, 0);
+  const onKeyDown = (event) => {
+    /* Only the topmost overlay answers, so stacked sheets close one at a time. */
+    if (overlayStack[overlayStack.length - 1] !== overlay) return;
+    if (event.key === 'Escape') {
+      if (!dismissible) return;
+      event.preventDefault();
+      close();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const items = focusables();
+    if (!items.length) {
+      event.preventDefault();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === overlay)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || active === overlay)) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+  document.addEventListener('keydown', onKeyDown, true);
   const close = () => {
     if (closed) return;
     closed = true;
+    document.removeEventListener('keydown', onKeyDown, true);
     const idx = overlayStack.indexOf(overlay);
     if (idx >= 0) overlayStack.splice(idx, 1);
     overlay.remove();
+    /* Hand the keyboard back to whatever opened the dialog. */
+    if (opener && opener.isConnected && typeof opener.focus === 'function') {
+      try { opener.focus({ preventScroll: true }); } catch (err) { /* focus is optional */ }
+    }
     if (typeof onClose === 'function') {
       try { onClose(); } catch (err) { console.error(err); }
     }

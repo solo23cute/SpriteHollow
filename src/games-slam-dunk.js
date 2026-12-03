@@ -82,7 +82,7 @@ function openSlamDunkGame(kind = 'hoop') {
   let playerBottom = START_BOTTOM;
   let ballX = START_X + BALL_DX;
   let ballY = START_BOTTOM + BALL_DY;
-  let raf = 0;
+  let stopFrames = null;
   let lastFrame = 0;
   let attemptTimer = 0;
   let endTimer = 0;
@@ -250,7 +250,7 @@ function openSlamDunkGame(kind = 'hoop') {
     if (!running) return;
     running = false;
     phase = 'result';
-    cancelAnimationFrame(raf);
+    if (stopFrames) { stopFrames(); stopFrames = null; }
     clearTimeout(attemptTimer);
     clearTimeout(endTimer);
     if (observer) observer.disconnect();
@@ -280,7 +280,7 @@ function openSlamDunkGame(kind = 'hoop') {
       if (flight >= DUNK_WINDOW_START) message.textContent = 'NOW! Tap SLAM!';
       if (flight >= 0.995) missAttempt('Too late — the buzzer beat you!');
     }
-    raf = requestAnimationFrame(frame);
+    stopFrames = nextFrame(frame);
   }
 
   function onKeyDown(event) {
@@ -330,12 +330,12 @@ function openSlamDunkGame(kind = 'hoop') {
   updateHud();
   measureRim();
   setPositions(START_X, START_BOTTOM);
-  raf = requestAnimationFrame(frame);
+  stopFrames = nextFrame(frame);
   endTimer = setTimeout(finish, info.duration + 100);
 
   shell.addCleanup(() => {
     running = false;
-    cancelAnimationFrame(raf);
+    if (stopFrames) { stopFrames(); stopFrames = null; }
     clearTimeout(attemptTimer);
     clearTimeout(endTimer);
     window.removeEventListener('keydown', onKeyDown);

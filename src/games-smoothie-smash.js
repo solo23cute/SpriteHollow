@@ -123,7 +123,7 @@ function openSmoothieSmashGame() {
   let collected = [];
   let rewardFoods = [];
   let fruits = [];
-  let raf = 0;
+  let stopFrames = null;
   let lastFrame = performance.now();
   let blendTimer = 0;
   let timerCtl = null;
@@ -318,8 +318,8 @@ function openSmoothieSmashGame() {
     if (!running) return;
     running = false;
     phase = 'over';
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
+    if (stopFrames) stopFrames();
+    stopFrames = null;
     if (timerCtl) timerCtl.stop();
     if (blendTimer) clearTimeout(blendTimer);
     clearFruits();
@@ -402,7 +402,7 @@ function openSmoothieSmashGame() {
     playerEl.style.left = `${px}%`;
     playerEl.style.bottom = `${py}%`;
     playerEl.classList.toggle('is-jumping', py > FLOOR + 0.5);
-    raf = requestAnimationFrame(frame);
+    stopFrames = nextFrame(frame);
   };
 
   const testApi = {
@@ -435,8 +435,8 @@ function openSmoothieSmashGame() {
 
   shell.addCleanup(() => {
     running = false;
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
+    if (stopFrames) stopFrames();
+    stopFrames = null;
     if (blendTimer) clearTimeout(blendTimer);
     if (timerCtl) timerCtl.stop();
     respawnTimers.forEach((timer) => clearTimeout(timer));
@@ -448,7 +448,7 @@ function openSmoothieSmashGame() {
 
   loadRecipe();
   timerCtl = kCountdown(shell, 52, null, finish);
-  raf = requestAnimationFrame((now) => {
+  stopFrames = nextFrame((now) => {
     lastFrame = now;
     frame(now);
   });

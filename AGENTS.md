@@ -11,6 +11,10 @@ Bash is Git Bash on Windows. Work inside this folder; the game is a WebView app
   `index.html` links, then `--check`. Every `?v=` is a content digest the service
   worker caches forever, so a stale stamp serves old bytes; a hand-written
   release number keeps its number and gains the digest. Do not hand-bump them.
+- `python tools/sprite-field-audit.py --check` proves every field the game
+  writes on a sprite is kept by `normalizeSprite()`, or is declared transient
+  with a reason. A dropped field looks fine in play and vanishes on reload; the
+  gate runs this before its suites boot.
 - `python tools/bundle-report.py` prints what the boot weighs per bundle and per
   module and fails over its gzipped budget. It is the cheap way to see what a
   change added before the full gate.

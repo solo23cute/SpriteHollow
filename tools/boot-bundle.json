@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-03T09:23:15.263471+00:00",
+  "generated_at": "2026-12-03T10:00:33.855632+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,9 +1300,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6081866,
-      "sha256": "3ee463f82ee0dd9f9027db72d61376bde4e4e8bec5def765cf2847d594a6fa97",
-      "version": "3ee463f82e"
+      "bytes": 6084382,
+      "sha256": "47bcbbddc93ec86769dfd5dc45481f7189d9927f040aea09fec2ed9478b2effc",
+      "version": "47bcbbddc9"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1331,7 +1331,7 @@
   },
   "sources": {
     "src/boot-budget.js?v=1": "aad7cd981addabffbeff4a79fedb07aa9514255740610590aa48f3c0e078b446",
-    "src/util.js?v=4.9.91": "8fc4cfeae3d2cbd0885db851b66cb1c031f3e25f1eebdd4317168377fd4f73c3",
+    "src/util.js?v=4.9.91": "2ba2844fd140a3d6b082bdd6639789018d801925d577af606e1c17655305638e",
     "src/diagnostics.js?v=1": "6ac1bd4764eab25337ffc41f68365aee302eac858511df0737b5bb01d538c6ee",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "7b462c452671a1bb5c6121a9d2d8e36c14b279e0a1f46e20588d2d496ff436ed",
@@ -1465,7 +1465,7 @@
     "src/music.js?v=4.9.34": "911b292a7224be547fa6fef2d4192e4056c73181bf0d3e07c1f34c8991af45dc",
     "src/notify.js?v=4.9.35": "f26caaf179368923a653f30e25c042b6ed78318e9d3d8606d2f3d08ea493c4e6",
     "src/captions.js?v=69": "b3e7703cf95ba6d983107019dc7ac4c3bf09b90cbe5adc3a52e53a28b57b533c",
-    "src/ui.js?v=4.9.83": "e766ea453dba84b227ae009a00c485e3d382fd9b8fb58a2b8e43572fb03f4e86",
+    "src/ui.js?v=4.9.83": "eee27a65aad4858c9eae04977fec33e2d8d525adfcb0d9c0d0060937caa92c32",
     "src/keeper-ui.js?v=1": "c87965636bf8360dfa6040176e55ff5d9569436073a066dffcf5d1f9a2639a96",
     "src/photo-mode.js?v=4": "faa9a826812dbdb2e5e570da55e2ca5e6cb4c5d0921c0b12cf5e3b1b1d54f14b",
     "src/puffle-master-sheet.js?v=1": "2fe89d7d351c32cf27d3dd2b170ee4ccee037966061d5dec2f3ced1239112904",
@@ -1507,7 +1507,7 @@
     "src/data-companion-codex.js?v=1": "2770bf0b712f944b3864fc6818f7e15541364cc674839361bacc05c5591b45fa",
     "src/world-content.js?v=1": "a28acb1e3e11af1ddba1b2cd61ab3523d5ae4772289db00fb239a125fbbcc9dd",
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
-    "src/state.js?v=4.11.39": "be6b8a893cd6bdcbae142a9c69de4508d0cafcb71c8859091e2cc536f55c7f1a",
+    "src/state.js?v=4.11.39": "0c0c9464bf2bac7b511095a2d5458279b5443c8c6b20dbbdfa154d571a7122f2",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
     "src/companion-codex.js?v=1": "834deaba38347efbeb0304841b779cf9bbd128ac9820f3b1140e8579be7a538e",
@@ -1538,7 +1538,7 @@
     "src/games-arcade-hits.js?v=1": "57dce42cc93e9489c783b03f6a9d50870d537d7ac6a086d8181cc041e8014c50",
     "src/games-walk.js?v=70": "370fc08b55b2d6bf22ec414029f76296db983a5f5b504f57cc45aacbba442bcc",
     "src/games-sports.js?v=71": "ee6d09473a59b50434a135ac63c78e3d3e7b46db65429e290c38f3e4697743e2",
-    "src/games-slam-dunk.js?v=1": "d077d7c5c6a074b8e6a0e280788178ebd99ace724bcdf67988832eed1cf5af32",
+    "src/games-slam-dunk.js?v=1": "5218cdecd7d82e0dd14a1295ca3240eede03146e5a161fa4f8660516f6f58699",
     "src/games-sports-extra.js?v=69": "f0546492aa03b50ab9a281a2e77544cb8119d1b7c3c56386870248fca42351ed",
     "src/games-sports-timing.js?v=1": "ee5324c2ee4c6ca4a2b955c7828ca663dcd48a168f410c2270fa0208f73541d7",
     "src/games-pet-classics.js?v=81": "51b8b21a13e37979cc90fedff5cdb70d82aab3058876a8bfba64343e463095bf",
@@ -1546,7 +1546,7 @@
     "src/games-more-pets.js?v=81": "286add86211cc9ad71e2915fdc0ba86160c92dca9bf3f15b2108c13b2f2f2be8",
     "src/games-new-wave.js?v=1": "37fa2dd0d14030e73eab2cbe967235c6147a02e0239c1d8674139133c285e8b4",
     "src/games-kitchen.js?v=1": "6663406eb8b9e624e769c66695ef0d5a0e9e68c26970f583e5536b6a358b4194",
-    "src/games-smoothie-smash.js?v=1": "fe9407bdcdee7feee777338c1753af5fd24455ae67c45e9498f573d3cd79bf86",
+    "src/games-smoothie-smash.js?v=1": "2f9ec608f875f1ae4ad1c82088e25dcb430d3e90cf809ed95f7db5a553c29c96",
     "src/games-classic-wave.js?v=3": "a02f71317dc5214f1825f3376beeecaea2f0106de415610e5d685c2da21e11a9",
     "src/games-club-wave.js?v=3": "fe21eed1269bad080d8115c676f58428c0712456c81fe8309ceeb82e97e58058",
     "src/games-club-extra.js?v=2": "62bdf96f6eb51ab2befbc66fe0e693f138b5ea7f808b94017eea8ebfa18810e5",

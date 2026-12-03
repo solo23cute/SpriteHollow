@@ -890,11 +890,25 @@ def preflight(env: dict) -> bool:
         cwd=str(ROOT), env=env, capture_output=True, text=True,
         encoding="utf-8", errors="replace",
     )
-    if check.returncode == 0:
+    if check.returncode != 0:
+        print("GATE BLOCKED: the boot bundle is stale, so every suite would grade old code.")
+        print(((check.stdout or "") + (check.stderr or "")).strip()[:2000])
+        print("Fix it with: python tools/boot-bundle.py")
+        return False
+    # A field written on a sprite but missing from normalizeSprite looks fine in
+    # play and disappears on the next load, so it is caught before a browser
+    # boots rather than by whichever suite happens to reload.
+    audit = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "sprite-field-audit.py"), "--check"],
+        cwd=str(ROOT), env=env, capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    if audit.returncode == 0:
         return True
-    print("GATE BLOCKED: the boot bundle is stale, so every suite would grade old code.")
-    print(((check.stdout or "") + (check.stderr or "")).strip()[:2000])
-    print("Fix it with: python tools/boot-bundle.py")
+    print("GATE BLOCKED: a sprite field is written but not kept by the save normalizer, "
+          "so it would vanish on reload.")
+    print(((audit.stdout or "") + (audit.stderr or "")).strip()[:2000])
+    print("Persist it in src/state.js, or declare it transient in tools/sprite-field-audit.py.")
     return False
 
 

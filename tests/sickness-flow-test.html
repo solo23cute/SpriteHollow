@@ -579,6 +579,15 @@
           add('a cooling clinic says when it can see them again',
             /try again in \d+s/.test(cooling) && cooling.indexOf('already feeling better') < 0,
             cooling.replace(/\s+/g, ' ').trim().slice(0, 90));
+
+          /* ---- the care clock is part of the save --------------------------- */
+          var clock = json('normalizeSprite({ id: "sp-clock", element: "bloom", riskMinutes: 42, weatherExposure: 7, lastDoctorAt: 1234, lastTempAt: 999, readyAnnounced: true })');
+          add('a reload keeps the sickness clock, its cooldowns and the hatch flag',
+            clock.riskMinutes === 42 && clock.weatherExposure === 7
+              && clock.lastDoctorAt === 1234 && clock.lastTempAt === 999
+              && clock.readyAnnounced === true,
+            JSON.stringify({ risk: clock.riskMinutes, exposure: clock.weatherExposure,
+              doctor: clock.lastDoctorAt, temp: clock.lastTempAt, announced: clock.readyAnnounced }));
         }
 
         /* The games' own scoring. Both runs are driven through the real DOM, so

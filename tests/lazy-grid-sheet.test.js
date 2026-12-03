@@ -86,6 +86,31 @@ async function runLazyGridSheetScrollTest() {
     check('the manual fallback stays hidden after the observer load',
       !!grid.observer && fallbackHidden(),
       `observer=${!!grid.observer} · ${grid.more ? `hidden=${grid.more.hidden} display=${getComputedStyle(grid.more).display}` : 'no fallback button'}`);
+
+    /* ---- the dialog contract every sheet inherits ------------------------- */
+    const opener = document.createElement('button');
+    opener.textContent = 'open me';
+    document.body.appendChild(opener);
+    opener.focus();
+    const dialog = openSheet({ title: 'Dialog contract probe', body: '<button data-probe>Act</button>' });
+    await sleep(80);
+    const labelledBy = dialog.overlay.getAttribute('aria-labelledby');
+    check('a sheet is a modal dialog with a real label',
+      dialog.overlay.getAttribute('role') === 'dialog'
+      && dialog.overlay.getAttribute('aria-modal') === 'true'
+      && !!labelledBy && !!document.getElementById(labelledBy),
+      `role=${dialog.overlay.getAttribute('role')} label=${labelledBy}`);
+    check('opening a sheet moves focus inside it',
+      dialog.overlay.contains(document.activeElement),
+      document.activeElement ? document.activeElement.tagName : 'none');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    check('Tab stays inside the dialog', dialog.overlay.contains(document.activeElement),
+      document.activeElement ? document.activeElement.tagName : 'none');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    check('Escape dismisses the sheet and hands focus back',
+      !document.body.contains(dialog.overlay) && document.activeElement === opener,
+      `open=${document.body.contains(dialog.overlay)} focus=${document.activeElement === opener}`);
+    opener.remove();
   } catch (err) {
     check('lazy grid sheet regression ran', false, err && err.message ? err.message : String(err));
   } finally {
