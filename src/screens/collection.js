@@ -300,7 +300,8 @@ function universeProgressHTML() {
   return `<div class="card universe-progress" data-universe-progress-card style="padding:11px;margin-bottom:10px">
     <div class="between"><b style="font-size:12px">Sprite Puffle Universe</b><span class="chip">${progress.owned.toLocaleString()} / ${progress.total.toLocaleString()} species</span></div>
     <div class="ub-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.owned}" aria-label="Universe species collected"><span style="width:${pct}%"></span></div>
-    <p class="tiny muted" style="margin:6px 0 0">${progress.familiesComplete} / ${PUFFLE_UNIVERSE.families.length} families complete · ${progress.crests || 0} sigils earned · ${progress.familiesStarted} started · ${pct}% of the universe</p>
+    <p class="tiny muted" style="margin:6px 0 0">${progress.familiesComplete} / ${PUFFLE_UNIVERSE.families.length} families complete · ${progress.crests || 0} sigils earned · ${progress.familiesStarted} started · ${pct}% of the universe${state.universeCrown ? ' · 👑 Cosmos Crown' : ''}</p>
+    <button class="btn btn-soft btn-sm" type="button" data-goto-universe style="margin-top:8px">🌌 Open the Sprite Puffle universe</button>
   </div>`;
 }
 
@@ -515,6 +516,11 @@ function collectionScreen(root) {
 
   /* Delegated, because the chip row is rebuilt whenever the owned tiers change. */
   root.addEventListener('click', (event) => {
+    const universeGo = event.target instanceof Element ? event.target.closest('[data-goto-universe]') : null;
+    if (universeGo) {
+      if (typeof openSpriteKingdom === 'function') openSpriteKingdom('kingdom');
+      return;
+    }
     const btn = event.target instanceof Element ? event.target.closest('[data-tier-filter]') : null;
     if (!btn) return;
     tierFilter = btn.dataset.tierFilter;
@@ -1046,6 +1052,15 @@ function openSpriteDetail(id) {
      the family is added only when that route happens to be loaded. */
   const speciesEntry = s.speciesId && typeof PUFFVERSE !== 'undefined' ? PUFFVERSE.species(s.speciesId) : null;
   const speciesId = s.speciesId ? '#' + String(s.speciesId).padStart(4, '0') : '';
+  /* The Puffle Age is a level lookup, not a stored field: the cosmos module owns
+     the 40-age ladder and answers for every sprite that has hatched. */
+  const puffleAge = s.stage !== 'egg' && typeof PUFFLE_COSMOS !== 'undefined'
+    && typeof PUFFLE_COSMOS.ageFor === 'function' ? PUFFLE_COSMOS.ageFor(s.level) : null;
+  /* The 9,000-species universe hatches on its own ten elements (star, void,
+     tide…), which the classic element table does not name; a hatchling's own
+     element is shown capitalised rather than falling through to Bloom. */
+  const elementName = ELEMENTS[s.element]?.name
+    || (s.element ? String(s.element).replace(/^./, (c) => c.toUpperCase()) : 'Puff');
   const evo = stageEvolutionInfo(s);
   const growth = typeof hatchGrowthStageFor === 'function' ? hatchGrowthStageFor(s.level, s.stage) : null;
   const ascendedFrame = !evo.egg && (evo.final || s.level >= MAX_LEVEL);
@@ -1073,8 +1088,10 @@ function openSpriteDetail(id) {
         <span class="chip">Lv ${s.level}${s.level >= MAX_LEVEL ? ' · MAX' : ''}</span>
         ${growth ? `<span class="chip" data-growth-tier="${growth.tier}" title="Growth tier ${growth.tier} · ${esc(growth.name)} — ${esc(growth.notes)}">${growth.icon} Tier ${growth.tier} · ${esc(growth.name)}</span>` : ''}
         <span class="chip gender-chip" style="color:${genderOf(s).color}" title="${esc(genderOf(s).blurb)}">${genderOf(s).symbol} ${esc(genderOf(s).name)}</span>
-        <span class="chip"${hybridInfo ? ` style="border-color:${hybridInfo.tier.color}" title="${esc(hybridInfo.species.look)}"` : ''}>${hybridInfo ? `${hybridInfo.tier.icon} ${esc(hybridInfo.tier.name)}` : s.hybrid ? 'Hybrid' : ELEMENTS[s.element].name}</span>
+        <span class="chip"${hybridInfo ? ` style="border-color:${hybridInfo.tier.color}" title="${esc(hybridInfo.species.look)}"` : ''}>${hybridInfo ? `${hybridInfo.tier.icon} ${esc(hybridInfo.tier.name)}` : s.hybrid ? 'Hybrid' : esc(elementName)}</span>
         ${s.speciesId ? `<span class="chip" data-species-id="${s.speciesId}" title="Minted from the Puffverse catalog">${esc(speciesId)}${speciesEntry ? ` &middot; ${esc(speciesEntry.familyName)}` : ''}</span>` : ''}
+        ${s.universeId ? `<span class="chip chip-universe" data-universe-species="${s.universeId}" title="A named species from the 9,000-species Sprite Puffle universe${s.universeCrest ? ' · this hatchling earned its family Sigil' : ''}">🌌 ${esc(s.universeName || 'Sprite Puffle')}${s.universeFamily ? ` · ${esc(s.universeFamily)}` : ''}${s.universeCrest ? ' · 🛡️' : ''}</span>` : ''}
+        ${puffleAge ? `<span class="chip" data-puffle-age="${esc(puffleAge.key)}" title="Puffle Age ${puffleAge.index} of ${PUFFLE_COSMOS.ages.length} · level band ${esc(puffleAge.band)} · ${esc(puffleAge.ability)}">✨ ${esc(puffleAge.name)} · ${esc(puffleAge.band)}</span>` : ''}
         <span class="chip">${SIZES[s.size]?.name || 'Standard'}</span>
         ${weight ? `<span class="chip" data-sprite-weight="${weight.lb.toFixed(1)}" title="Breed base ${weight.baseLb.toFixed(1)} lb · ${esc(weight.stageName)} · ${esc(weight.sizeName)}">⚖️ ${weight.lb.toFixed(1)} lb</span>` : ''}
         <span class="chip">Gen ${(s.gen || 0) + 1}</span>
