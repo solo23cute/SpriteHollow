@@ -189,7 +189,12 @@
   .state { padding: 7px 13px; font-size: 12.5px; font-weight: 600; background: transparent; color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
   .state[aria-pressed="true"] { background: linear-gradient(180deg, #3a0e17, #260a11); border-color: var(--radio); color: var(--radio); box-shadow: 0 0 18px rgba(182, 255, 61, .18); }
   .card .variant { display: inline-block; margin-left: 6px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: rgba(255, 95, 162, .12); color: var(--candy); border: 1px solid rgba(255, 95, 162, .35); vertical-align: 2px; }
-  .card .breedline { font-size: 11.5px; color: var(--radio); margin: 0 0 6px; opacity: .9; }
+  .card .breedline { font-size: 11.5px; color: var(--radio); margin: 0 0 4px; opacity: .9; }
+  .extras { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 7px; }
+  .extra { font-size: 10px; letter-spacing: .05em; padding: 2px 6px; border-radius: 999px;
+    background: rgba(214, 255, 92, .08); border: 1px solid rgba(214, 255, 92, .28); color: #d9ffa6; white-space: nowrap; }
+  .extra i { font-style: normal; text-transform: uppercase; letter-spacing: .1em; opacity: .6; }
+  .stage-breed .extras { margin: 6px 0 0; }
 
   /* Per-kit animation library. Every puffle sets its own --dur/--amp/--tilt. */
   @keyframes sh-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(calc(var(--amp, 3px) * -1)) scale(1.02); } }
@@ -263,7 +268,8 @@
     <li><b id="count-eggs">10,000</b> eggs &amp; evolutions</li>
     <li><b id="count-families">0</b> families across every tier</li>
     <li><b>10</b> trait systems</li>
-    <li><b id="count-breeds">197</b> breeds · <b id="variant-count">12</b> variants</li>
+    <li><b id="count-breeds">47</b> breeds · <b id="count-costumes">41</b> costume lines</li>
+    <li><b id="count-markings">18</b> markings · <b id="count-sprites">159</b> sprite lines</li>
   </ul>
   <nav>
     <a href="/">Play</a>
@@ -547,11 +553,19 @@
   /* ---------- records ---------- */
   const TRAITS = { POWERS, ABILITIES, SKILLS, MUTATIONS, PERSONALITIES, COLORS, RAINBOW };
 
-  /* Every breed and sprite line the game has ever had, shipped beside this page
-     by tools/build-codex-breeds. Fallback keeps the page working alone. */
+  /* Real body breeds, and the costume, marking and sprite lines the game keeps
+     beside them, shipped by tools/build-codex-breeds. Fallbacks keep the page
+     working alone. A costume is never shown as a breed. */
   const BREEDS = (typeof window !== 'undefined' && window.CODEX_BREEDS && window.CODEX_BREEDS.length)
     ? window.CODEX_BREEDS
-    : [{ key: 'puff', name: 'Puff', icon: '●', perk: 'Bond grows 25% faster' }];
+    : [{ key: 'puff', name: 'Puff', icon: '●', perk: 'Bond grows 25% faster', kicker: 'Cuddle breed' }];
+  const EXTRAS = (typeof window !== 'undefined' && window.CODEX_EXTRAS) || {};
+  const COSTUMES = (EXTRAS.costumes && EXTRAS.costumes.length)
+    ? EXTRAS.costumes : [{ key: 'none', name: 'Unadorned', icon: '' }];
+  const MARKINGS = (EXTRAS.markings && EXTRAS.markings.length)
+    ? EXTRAS.markings : [{ key: 'plain', name: 'Plain', icon: '○' }];
+  const SPRITES = (EXTRAS.sprites && EXTRAS.sprites.length)
+    ? EXTRAS.sprites : [];
 
   const VARIANTS = ['Standard', 'Golden', 'Gummy', 'Crystal', 'Radioactive', 'Candy Skull',
     'Shadow', 'Rainbow', 'Prismatic', 'Hollow', 'Molten', 'Frosted'];
@@ -584,6 +598,9 @@
     const kit = ANIM_KITS[family.rank % ANIM_KITS.length];
     const name = pick(rng, A) + pick(rng, B);
     const breed = BREEDS[(index * 37) % BREEDS.length];
+    const costume = COSTUMES[(index * 13 + 5) % COSTUMES.length];
+    const marking = MARKINGS[(index * 29 + 3) % MARKINGS.length];
+    const sprite = SPRITES.length ? SPRITES[(index * 61 + 11) % SPRITES.length] : null;
     const needs = {
       food: range(rng, 18, 96),
       rest: range(rng, 18, 96),
@@ -597,6 +614,9 @@
       tier: tier,
       family: family,
       breed: breed,
+      costume: costume,
+      marking: marking,
+      sprite: sprite,
       variant: VARIANTS[(index * 11) % VARIANTS.length],
       color: pick(rng, COLORS),
       rainbow: pick(rng, RAINBOW),
@@ -715,6 +735,12 @@
     const deep = 'hsl(' + ((hue + 14) % 360) + ', ' + Math.max(20, record.color.sat - 16) + '%, ' + Math.max(14, record.color.light - 26) + '%)';
     const light = 'hsl(' + ((hue + 340) % 360) + ', ' + Math.min(96, record.color.sat + 12) + '%, ' + Math.min(92, record.color.light + 24) + '%)';
     const glow = '#b6ff3d';
+    /* The app's puffle eye is a dark oval with two glints; the vault keeps that
+       shape and gives the iris the puffle's own colour, so every family reads
+       as one of the game's breeds rather than a hollow skull socket. */
+    const irisSat = Math.max(74, record.color.sat);
+    const iris = 'hsl(' + hue + ', ' + irisSat + '%, 63%)';
+    const irisDeep = 'hsl(' + ((hue + 8) % 360) + ', ' + irisSat + '%, 44%)';
     const id = 'p' + Math.abs(hash(record.id)) % 100000;
     const candy = ['#ff5fa2', '#ffd166', '#7ff0ff', '#ff8a5c'];
     const trim = candy[Math.abs(hash(record.name)) % candy.length];
@@ -732,17 +758,20 @@
       '<path d="' + BODY + '" fill="url(#g' + id + ')" stroke="' + deep + '" stroke-width="2.6"/>',
       /* sugar skull face: hollow sockets with candy rims, nose, teeth, blooms;
          sleep closes the sockets, feeding opens the jaw. */
-      mood === 'sleep' ? '<g><path d="M37 63q8 6 16 0" stroke="#160509" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
-        '<path d="M67 63q8 6 16 0" stroke="#160509" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+      mood === 'sleep' ? '<g><path d="M37 63q8 6 16 0" stroke="#1d1734" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+        '<path d="M67 63q8 6 16 0" stroke="#1d1734" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+        '<path d="M35 58l-3-2M85 58l3-2" stroke="' + trim + '" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>' +
         '<path d="M55 78h10l-2.6 6h-4.8z" fill="#160509"/>' +
         '<path d="M50 88h20" stroke="#160509" stroke-width="2.6" stroke-linecap="round"/>' +
         '<path d="M54 85.5v5M60 85.5v5.5M66 85.5v5" stroke="' + trim + '" stroke-width="1.5" stroke-linecap="round"/>' +
         '<text x="88" y="40" font-size="11" fill="' + trim + '" font-family="system-ui" opacity=".9">z</text>' +
         '<text x="94" y="30" font-size="8" fill="' + trim + '" font-family="system-ui" opacity=".7">z</text></g>'
-        : '<g><circle cx="45" cy="63" r="9" fill="#160509"/><circle cx="75" cy="63" r="9" fill="#160509"/>' +
-      '<circle cx="45" cy="63" r="11.4" fill="none" stroke="' + trim + '" stroke-width="1.7" opacity=".95"/>' +
-      '<circle cx="75" cy="63" r="11.4" fill="none" stroke="' + trim + '" stroke-width="1.7" opacity=".95"/>' +
-      '<circle cx="41.6" cy="59.6" r="1.7" fill="#fff" opacity=".85"/><circle cx="71.6" cy="59.6" r="1.7" fill="#fff" opacity=".85"/>' +
+        : '<g>' + [45, 75].map((cx) =>
+          '<ellipse cx="' + cx + '" cy="63" rx="9.6" ry="11.2" fill="#1d1734" stroke="' + trim + '" stroke-width="1.4" stroke-opacity=".55"/>' +
+          '<ellipse cx="' + cx + '" cy="65.4" rx="5.8" ry="6.2" fill="' + iris + '"/>' +
+          '<ellipse cx="' + cx + '" cy="67.4" rx="3.6" ry="3.4" fill="' + irisDeep + '" opacity=".75"/>' +
+          '<circle cx="' + (cx + 3.4) + '" cy="58.6" r="3.1" fill="#fff"/>' +
+          '<circle cx="' + (cx - 2.6) + '" cy="69.4" r="1.4" fill="#fff" opacity=".6"/>').join('') +
       (mood === 'feed'
         ? '<path d="M53 75h14l-3 9h-8z" fill="#160509"/><circle cx="60" cy="86" r="4" fill="' + trim + '"/>'
         : '<path d="M55 76h10l-2.6 7h-4.8z" fill="#160509"/>') +
@@ -790,6 +819,19 @@
 
   const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
+  /* Costume, marking and sprite line sit in their own chips, never in the breed. */
+  function extraChips(record) {
+    const chips = [
+      ['Costume', record.costume],
+      ['Marking', record.marking],
+      ['Sprite', record.sprite]
+    ].filter((pair) => pair[1] && pair[1].name);
+    if (!chips.length) return '';
+    return '<div class="extras">' + chips.map((pair) =>
+      '<span class="extra"><i>' + pair[0] + '</i> ' +
+        (pair[1].icon ? escape(pair[1].icon) + ' ' : '') + escape(pair[1].name) + '</span>').join('') + '</div>';
+  }
+
   function puffleCard(record) {
     const fav = favorites.has(record.id);
     return '<article class="card" data-id="' + record.id + '">' +
@@ -801,6 +843,7 @@
       '<div class="name">' + escape(record.name) + '</div>' +
       '<div class="fam">' + escape(record.family.name) + ' · ' + escape(record.color.name) + '</div>' +
       '<div class="breedline">' + (record.breed.icon ? escape(record.breed.icon) + ' ' : '') + escape(record.breed.name) + ' breed</div>' +
+      extraChips(record) +
       '<div class="lines">' +
       '<span>Power <b>' + escape(record.power) + '</b></span>' +
       '<span>Personality <b>' + escape(record.personality) + '</b></span>' +
@@ -946,7 +989,7 @@
     stage.name.textContent = record.name;
     stage.family.textContent = record.family.name + ' · ' + record.tier.name + ' · ' + record.kit.quirk;
     stage.breed.innerHTML = (record.breed.icon ? escape(record.breed.icon) + ' ' : '') + escape(record.breed.name) +
-      ' breed <span class="variant">' + escape(record.variant) + '</span>';
+      ' breed <span class="variant">' + escape(record.variant) + '</span>' + extraChips(record);
     stage.color.textContent = record.color.name;
     stage.rainbow.textContent = record.rainbow;
     stage.personality.textContent = record.personality;
@@ -1043,10 +1086,13 @@
   document.getElementById('count-eggs').textContent = EGGS.length.toLocaleString();
   document.getElementById('count-families').textContent = ALL_FAMILIES.length.toLocaleString();
   document.getElementById('count-breeds').textContent = BREEDS.length.toLocaleString();
-  document.getElementById('variant-count').textContent = VARIANTS.length;
+  document.getElementById('count-costumes').textContent = COSTUMES.length.toLocaleString();
+  document.getElementById('count-markings').textContent = MARKINGS.length.toLocaleString();
+  document.getElementById('count-sprites').textContent = SPRITES.length.toLocaleString();
 
   /* Handy for the page's own smoke checks and for anyone poking at the data. */
-  window.__everything = { VAULT: VAULT, BASE: BASE, WORLDS: WORLDS, EGGS: EGGS, TIERS: TIERS, BREEDS: BREEDS, VARIANTS: VARIANTS, KITS: ANIM_KITS };
+  window.__everything = { VAULT: VAULT, BASE: BASE, WORLDS: WORLDS, EGGS: EGGS, TIERS: TIERS, BREEDS: BREEDS,
+    COSTUMES: COSTUMES, MARKINGS: MARKINGS, SPRITES: SPRITES, VARIANTS: VARIANTS, KITS: ANIM_KITS };
 
   showStage(Math.floor(Math.random() * VAULT.length));
   render();

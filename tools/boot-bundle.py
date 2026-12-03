@@ -76,7 +76,9 @@ KINGDOM_ROUTE = ('src/data-puffverse.js', 'src/data-kingdom.js')
 SCRIPT_TAG = re.compile(r'<script src="([^"]+)"[^>]*></script>')
 # Loaded on demand by cloud sign-in, never by index.html; they are not part of
 # the boot path and must not be flagged as unbundled.
-EXTERNAL = {'src/cloud-sync.js', 'src/firebase-config.js'}
+# src/codex-breeds.js is the Everything Vault page's breed and cosmetic tables:
+# codex.html loads it on its own, so the game boot never carries it.
+EXTERNAL = {'src/cloud-sync.js', 'src/firebase-config.js', 'src/codex-breeds.js'}
 # Build tools that live under src/ but never run in the game. The atlas page
 # builder is evaluated by tools/build-atlas.py and the atlas suites, not by the
 # boot bundle; keeping it out avoids a second copy of its top-level constants.
