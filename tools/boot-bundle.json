@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-03T12:23:39.026414+00:00",
+  "generated_at": "2026-12-03T12:53:46.002970+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,9 +1300,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6084992,
-      "sha256": "7d18095f107ee53661cee6f6c2273ef37f63764c11abd9223d8c8128ac40cf80",
-      "version": "7d18095f10"
+      "bytes": 6085795,
+      "sha256": "292f06dc17f48021c6ae501da3811cbd48a887a746ccdc92fc97106f53f04848",
+      "version": "292f06dc17"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1324,9 +1324,9 @@
     },
     "kingdom": {
       "path": "src/boot/route-kingdom.min.js",
-      "bytes": 131380,
-      "sha256": "32312d0f01bba932763951a76a308e5ab01ebaa986db47ea0923d35bfdf5d96e",
-      "version": "32312d0f01"
+      "bytes": 133563,
+      "sha256": "26c1e85521a5f722058e94d1e0ca76b6395191d9fde9eaf72cbad107d9bd40d9",
+      "version": "26c1e85521"
     }
   },
   "sources": {
@@ -1507,7 +1507,7 @@
     "src/data-companion-codex.js?v=1": "2770bf0b712f944b3864fc6818f7e15541364cc674839361bacc05c5591b45fa",
     "src/world-content.js?v=1": "a28acb1e3e11af1ddba1b2cd61ab3523d5ae4772289db00fb239a125fbbcc9dd",
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
-    "src/state.js?v=4.11.39": "16f2c143733c9414eb8d7b164343460baf0d813f19995acde4e05cc361a5eb51",
+    "src/state.js?v=4.11.39": "b37741bec7288e843bcd17617371f632488ce9b750cf545bad18fdbc99efd0a7",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
     "src/companion-codex.js?v=1": "834deaba38347efbeb0304841b779cf9bbd128ac9820f3b1140e8579be7a538e",
@@ -1643,8 +1643,8 @@
     "src/data-rainbow.js?v=1": "599bb3e886130d33d52ab1ad3a28ce1ae77385b88f5e40eb8d07ba9c91adf34d",
     "src/wiki-rainbow.js?v=1": "a01077e3974de455abc84c50d372b0b88d5b6f6c7cc61c11f4ab546d2f8a5c3a",
     "src/data-puffverse.js?v=1": "544451289bde49117f6567a863e8503f761572e0b955880be81f0e011adcdf03",
-    "src/data-puffle-universe.js?v=1": "b1199fc6a48b315edc62bad60d87a8b9ebae9c427bcba5f35aa034fbfb93c732",
+    "src/data-puffle-universe.js?v=1": "532d68dcea097d7f942c13f82d66d1d28dfcb56c6c73381aa8bf6bfb0d6850b4",
     "src/data-puffle-cosmos.js?v=1": "fa1bbfc41ce4032d288f2f0a19e6f71394fa8a282c1380c90b7afbce12fc1b06",
-    "src/data-kingdom.js?v=1": "d3fa4bcbe8135bd946211d11c7d1ca7e3882ce3c2cb1ba079a0a751332d53a26"
+    "src/data-kingdom.js?v=1": "5473e5523bf80723a21d30c3194bda64f6aab6d1484321491dea84e768f04ad6"
   }
 }

@@ -439,6 +439,21 @@ function puffleUniverseHeld() {
   return held;
 }
 
+/* The families a player has begun and not finished, closest to complete first:
+   the hub's next step into a 300-family ladder. One pass over the held map. */
+function puffleUniverseNearComplete(limit = 3) {
+  const counts = new Map();
+  puffleUniverseHeld().forEach((count, id) => {
+    const family = puffleUniverseFamily(id);
+    if (family) counts.set(family.id, (counts.get(family.id) || 0) + 1);
+  });
+  return [...counts.entries()]
+    .filter(([, owned]) => owned > 0 && owned < 30)
+    .map(([id, owned]) => ({ family: puffleUniverseFamily(id), owned, total: 30 }))
+    .sort((a, b) => b.owned - a.owned || a.family.id - b.family.id)
+    .slice(0, Math.max(1, Math.floor(Number(limit) || 3)));
+}
+
 function puffleUniverseProgress() {
   const held = puffleUniverseHeld();
   const perFamily = new Map();
@@ -539,6 +554,7 @@ if (typeof window !== 'undefined') {
     held: puffleUniverseHeld,
     progress: puffleUniverseProgress,
     familyProgress: puffleUniverseFamilyProgress,
+    nearComplete: puffleUniverseNearComplete,
     sigil: puffleUniverseSigil,
     crests: puffleUniverseCrests,
     unchartedPrice: PUFFLE_UNIVERSE_UNCHARTED_PRICE,

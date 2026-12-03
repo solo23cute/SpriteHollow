@@ -726,7 +726,11 @@
    page and search live in data-kingdom.js. Text only, so 9,000 species cost
    nothing beyond the 24 cards on screen. */
 .kp-pu-bands { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
-.kp-pu-band { display: inline-flex; align-items: baseline; gap: 3px; padding: 3px 7px; border-radius: 999px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); font-size: 9px; }
+.kp-pu-band { display: inline-flex; align-items: baseline; gap: 3px; padding: 3px 7px; border-radius: 999px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); font: inherit; font-size: 9px; color: inherit; cursor: pointer; }
+.kp-pu-band.is-on { background: rgba(255, 214, 120, .2); border-color: rgba(255, 214, 120, .6); }
+.kp-pu-near { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.kp-pu-near-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 9px; border-radius: 999px; background: rgba(140, 200, 255, .12); border: 1px solid rgba(140, 200, 255, .35); font: inherit; font-size: 9px; color: inherit; cursor: pointer; }
+.kp-pu-near-chip small { color: var(--muted); font-size: 8px; }
 .kp-pu-band small { color: var(--muted); font-size: 8px; }
 .kp-pu-search { margin-bottom: 6px; }
 .kp-pu-search input { width: 100%; padding: 6px 9px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); color: inherit; font: inherit; font-size: 10px; }

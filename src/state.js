@@ -5363,6 +5363,10 @@ const Actions = {
     const bEgg = b.stage === 'egg';
     if (aEgg !== bEgg) return { error: 'Merge two eggs or two hatched sprites.' };
     const eggMerge = aEgg && bEgg;
+    /* A universe egg is a named species, not a shell to fuse: merging it would
+       spend the Stardust and erase the species without a word. */
+    const namedShell = [a, b].find((sprite) => sprite.stage === 'egg' && sprite.universeId);
+    if (namedShell) return { error: `${namedShell.universeName || 'This Sprite Puffle'} is a named species — hatch the egg in the Nest instead of merging it.` };
     if (!eggMerge && (a.level < MERGE_LEVEL || b.level < MERGE_LEVEL)) return { error: `Both sprites must be level ${MERGE_LEVEL} to merge.` };
     if (!eggMerge && (restLeft(a) > 0 || restLeft(b) > 0)) return { error: 'One of them is still resting.' };
     /* First Flight waives the first fusion fee and guarantees its hybrid. */
@@ -5386,6 +5390,7 @@ const Actions = {
     const b = findSprite(bId);
     if (!a || !b || !child) return { ok: false };
     const eggMerge = a.stage === 'egg' && b.stage === 'egg';
+    if (eggMerge && (a.universeId || b.universeId)) return { ok: false, reason: 'universe' };
     const waived = !eggMerge && firstFlightMergeWaived();
     const cost = waived ? 0 : mergeCost(a, b);
     if (!waived && state.coins < cost) return { ok: false, reason: 'coins' };

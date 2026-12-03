@@ -580,6 +580,37 @@ async function runPuffverseTest() {
       && PUFFLE_UNIVERSE.held().has(uncharted.species.id),
       uncharted.ok ? `${uncharted.species.number} ${uncharted.species.name} · ${uncharted.price} Stardust` : String(uncharted.reason));
 
+    /* ---- a named species is not merge stock ------------------------------- */
+    const namedShell = universeEggFor(U.species(2));
+    const plainShell = rollEgg('common');
+    state.sprites.push(namedShell, plainShell);
+    const mergeTry = Actions.previewMerge(namedShell.id, plainShell.id);
+    add('a Sprite Puffle egg refuses to merge away its species',
+      !!mergeTry && /named species/.test(String(mergeTry.error || '')), mergeTry && mergeTry.error);
+    const mergeDone = Actions.completeMerge(namedShell.id, plainShell.id, rollEgg('common'));
+    add('the merge action refuses a named shell even when called directly',
+      mergeDone.ok === false && mergeDone.reason === 'universe'
+      && state.sprites.includes(namedShell) && state.sprites.includes(plainShell),
+      String(mergeDone.reason));
+
+    /* ---- the hub points at the next family to finish ---------------------- */
+    const near = U.nearComplete(3);
+    add('the hub can name the families closest to finished',
+      near.length > 0 && near.length <= 3
+      && near.every((row) => row.owned > 0 && row.owned < 30 && row.total === 30 && !!row.family.name)
+      && near.every((row, index) => index === 0 || near[index - 1].owned >= row.owned),
+      near.map((row) => `${row.family.name} ${row.owned}/30`).join(' · '));
+    add('the hub renders those families as a way in',
+      /data-kp-pu-near/.test(crestPanel) && /data-kp-pu-family=/.test(crestPanel),
+      'family chips in the hub');
+
+    /* ---- a claimed find says when the next one unlocks -------------------- */
+    const foundShell = universeEggFor(U.species(3));
+    foundShell.found = new Date().toISOString().slice(0, 10);
+    state.sprites.push(foundShell);
+    add('a claimed find says when the next one unlocks',
+      /00:00 UTC/.test(kingdomPanelHTML('kingdom')), 'next-unlock copy shown');
+
     const kingdomRows = puffleKingdoms();
     const kingdomWithEgg = kingdomRows.filter((kingdom) => kingdom.egg && kingdom.egg.name && kingdom.egg.shell);
     add('every Puffle kingdom carries an egg',

@@ -503,12 +503,13 @@ function puffleKingdomsHTML() {
    the 873 kingdoms. It is its own generator, so the pinned Puffverse catalog
    stays exactly as it was; only this section reads it. */
 const PUFFLE_UNIVERSE_PAGE = 24;
-const puffleUniverseView = { query: '', limit: PUFFLE_UNIVERSE_PAGE, confirm: 0 };
+const puffleUniverseView = { query: '', band: '', limit: PUFFLE_UNIVERSE_PAGE, confirm: 0 };
 
 function puffleUniverseMatches() {
   if (typeof PUFFLE_UNIVERSE === 'undefined') return [];
   const query = puffleUniverseView.query.trim().toLowerCase();
-  const all = PUFFLE_UNIVERSE.all();
+  const band = puffleUniverseView.band;
+  const all = band ? PUFFLE_UNIVERSE.all().filter((row) => row.rarity === band) : PUFFLE_UNIVERSE.all();
   if (!query) return all;
   return all.filter((row) => `${row.name} ${row.number} ${row.family} ${row.rarityName} ${row.eggName} ${row.ability} ${row.kind} ${row.colour}`
     .toLowerCase().includes(query));
@@ -595,16 +596,23 @@ function puffleUniverseHTML() {
     ? `<div class="kp-section-head"><h3>The ${cosmos.ages.length} Puffle Ages</h3><p>From Spark at level 0 through the Millionth-Age Sovereigns and the secret evolutions to the one-of-a-kind First Puff. Beyond it the Ultra-Ascended ladder runs to The Last Puff at rank 9,000,024, each rank worth +1% luck, friendship, harvest, speed and an ability point.</p></div>
       <div class="kp-atlas-link"><span><b>The Millionfold Cosmos</b><small>${cosmosCounts.families.toLocaleString()} bloodlines, ${cosmosCounts.worlds.toLocaleString()} worlds and ${cosmosCounts.dishes} dishes, plus the whole age ladder.</small></span><a class="btn btn-soft btn-sm" href="cosmos.html">🌌 Open the cosmos page</a></div>`
     : '';
-  const bands = PUFFLE_UNIVERSE.rarityCounts().map((band) => `<span class="kp-pu-band"><b>${kingdomEscape(band.name)}</b><small>${band.rate}%</small></span>`).join('');
+  const near = PUFFLE_UNIVERSE.nearComplete(3);
+  const familyProgress = PUFFLE_UNIVERSE.progress();
+  const nearRow = near.length
+    ? `<div class="kp-section-head"><h3>Families near finished</h3><p>${familyProgress.familiesComplete} of ${PUFFLE_UNIVERSE.families.length} families complete. A family's 30 species earn its Core and Sigil; tap one to show its row.</p></div>
+      <div class="kp-pu-near" data-kp-pu-near>${near.map((row) => `<button class="kp-pu-near-chip" type="button" data-kp-pu-family="${row.family.id}" data-kp-pu-family-name="${kingdomEscape(row.family.name)}"><b>${kingdomEscape(row.family.name)}</b><small>${row.owned}/${row.total}</small></button>`).join('')}</div>`
+    : `<p class="kp-pu-eggs">${familyProgress.familiesComplete} of ${PUFFLE_UNIVERSE.families.length} families complete. Hatch any Sprite Puffle to start its family's row.</p>`;
+  const bands = PUFFLE_UNIVERSE.rarityCounts().map((band) => `<button class="kp-pu-band${puffleUniverseView.band === band.key ? ' is-on' : ''}" type="button" data-kp-pu-band="${kingdomEscape(band.key)}" aria-pressed="${puffleUniverseView.band === band.key}"><b>${kingdomEscape(band.name)}</b><small>${band.rate}%</small></button>`).join('');
   return `<div class="kp-section-head"><h3>Sprite Puffle Universe</h3><p>${PUFFLE_UNIVERSE.total.toLocaleString()} sprite puffles across ${PUFFLE_UNIVERSE.families.length} families, ${PUFFLE_UNIVERSE.rarities.length} rarity bands, each one rung of the archive's own rarity ladder. Every one is minted from its number: family, breed, hybrid or tri-brid, egg, colour, ability, favourite food, five-stage evolution and its family's trial.</p></div>
       <div class="kp-pu-bands" data-kp-pu-bands>${bands}</div>
       <p class="kp-pu-eggs">${PUFFLE_UNIVERSE.eggCount.toLocaleString()} egg variants: ${PUFFLE_UNIVERSE.eggClasses.length} classes × ${PUFFLE_UNIVERSE.rarities.length} rarities × ${PUFFLE_UNIVERSE.eggVariants.length} colour finishes. A family hatches the class its element names, at whatever band its species rolled, and each of the 873 Puffle kingdoms carries one of them.</p>
       ${cosmosLine}
       ${sigilRow}
+      ${nearRow}
       <div class="kp-pu-search"><input type="search" data-kp-pu-query aria-label="Search sprite puffles" placeholder="Search a name, family, rarity, egg or ability" value="${kingdomEscape(puffleUniverseView.query)}"></div>
       ${(() => {
         const found = puffleUniverseFoundToday();
-        return `<div class="kp-pu-find-row"><button class="btn btn-soft btn-sm" type="button" data-kp-pu-find${found ? ' disabled' : ''}>${found ? '✓ Today\'s egg found' : '🎁 Find today\'s egg'}</button><small>One free universe egg a day, rolled at the spec's own rarity rates.</small></div>`;
+        return `<div class="kp-pu-find-row"><button class="btn btn-soft btn-sm" type="button" data-kp-pu-find${found ? ' disabled title="The next find unlocks at 00:00 UTC."' : ''}>${found ? '✓ Today\'s egg found' : '🎁 Find today\'s egg'}</button><small>${found ? 'The next find unlocks at 00:00 UTC.' : 'One free universe egg a day, rolled at the spec\'s own rarity rates.'}</small></div>`;
       })()}
       <div class="kp-pu-find-row"><button class="btn btn-soft btn-sm" type="button" data-kp-pu-uncharted>🎲 Uncharted egg · ${(PUFFLE_UNIVERSE.unchartedPrice || 600).toLocaleString()} ✨</button><small>Always a species you do not hold yet; families you have started come first.</small></div>
       <div data-kp-pu-body>${puffleUniverseBodyHTML()}</div>`;
@@ -2066,6 +2074,36 @@ function openSpriteKingdom(tab = null, story = null) {
              spending on the first one; the action has already explained why. */
           else if (res.reason === 'held') puffleUniverseView.confirm = id;
           else if (res.reason === 'coins') toast('Not enough Stardust for that egg.', '\u2728');
+          repaintPuffleUniverse();
+          return;
+        }
+        const bandButton = event.target.closest('[data-kp-pu-band]');
+        if (bandButton) {
+          const key = bandButton.dataset.kpPuBand;
+          puffleUniverseView.band = puffleUniverseView.band === key ? '' : key;
+          puffleUniverseView.limit = PUFFLE_UNIVERSE_PAGE;
+          root.querySelectorAll('[data-kp-pu-band]').forEach((button) => {
+            const on = button.dataset.kpPuBand === puffleUniverseView.band;
+            button.classList.toggle('is-on', on);
+            button.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          repaintPuffleUniverse();
+          return;
+        }
+        const familyChip = event.target.closest('[data-kp-pu-family]');
+        if (familyChip) {
+          /* Jumping to a family clears the band so the row cannot be hidden by
+             a rarity filter the player forgot was on. */
+          const name = familyChip.dataset.kpPuFamilyName || '';
+          puffleUniverseView.query = name;
+          puffleUniverseView.band = '';
+          puffleUniverseView.limit = PUFFLE_UNIVERSE_PAGE;
+          const input = root.querySelector('[data-kp-pu-query]');
+          if (input) input.value = name;
+          root.querySelectorAll('[data-kp-pu-band]').forEach((button) => {
+            button.classList.remove('is-on');
+            button.setAttribute('aria-pressed', 'false');
+          });
           repaintPuffleUniverse();
           return;
         }

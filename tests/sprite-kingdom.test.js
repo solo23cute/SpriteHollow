@@ -341,6 +341,56 @@ async function runSpriteKingdomTest() {
       add('the daily find check ran to completion', false, err && err.message ? err.message : String(err));
     }
 
+    /* The rarity bands were decoration over a 9,000-species grid; as filters
+       they have to narrow the list and release it on the second press. */
+    try {
+      openSpriteKingdom('kingdom');
+      const bandButton = await waitFor(() => document.querySelector('[data-kp-pu-band]'));
+      const bandKey = bandButton ? bandButton.dataset.kpPuBand : '';
+      const expected = bandKey && typeof PUFFLE_UNIVERSE !== 'undefined'
+        ? PUFFLE_UNIVERSE.all().filter((row) => row.rarity === bandKey).length
+        : 0;
+      const bandNode = () => document.querySelector(`[data-kp-pu-band="${bandKey}"]`);
+      if (bandNode()) bandNode().click();
+      const filtered = await waitFor(() => {
+        const count = document.querySelector('[data-kp-pu-count]');
+        return count && count.textContent.includes(expected.toLocaleString()) ? count : null;
+      });
+      add('a rarity band filters the universe grid',
+        !!filtered && expected > 0 && !!bandNode() && bandNode().getAttribute('aria-pressed') === 'true',
+        filtered ? filtered.textContent.trim() : 'band did not filter');
+      if (bandNode()) bandNode().click();
+      const cleared = await waitFor(() => {
+        const count = document.querySelector('[data-kp-pu-count]');
+        return count && count.textContent.includes(PUFFLE_UNIVERSE.total.toLocaleString()) ? count : null;
+      });
+      add('pressing the same band releases the filter',
+        !!cleared && !!bandNode() && bandNode().getAttribute('aria-pressed') === 'false',
+        cleared ? cleared.textContent.trim() : 'band did not clear');
+
+      /* A family chip is the way into a 30-species row without typing its name. */
+      const familyChip = document.querySelector('[data-kp-pu-family]');
+      const familyName = familyChip ? familyChip.dataset.kpPuFamilyName : '';
+      if (familyChip) familyChip.click();
+      const jumped = await waitFor(() => {
+        const input = document.querySelector('[data-kp-pu-query]');
+        return input && input.value === familyName ? input : null;
+      });
+      add('a family chip jumps to that family\'s row',
+        !!jumped && !!familyName, jumped ? jumped.value : 'no jump');
+      if (jumped) {
+        jumped.value = '';
+        jumped.dispatchEvent(new Event('input', { bubbles: true }));
+        await waitFor(() => {
+          const count = document.querySelector('[data-kp-pu-count]');
+          return count && count.textContent.includes(PUFFLE_UNIVERSE.total.toLocaleString()) ? count : null;
+        });
+      }
+      if (typeof closeAllOverlays === 'function') closeAllOverlays();
+    } catch (err) {
+      add('the rarity band check ran to completion', false, err && err.message ? err.message : String(err));
+    }
+
     // The hub's rails are copy like the bottom nav's, so they follow the same
     // language setting instead of shipping English into every locale.
     const language = state.theme && state.theme.language;
