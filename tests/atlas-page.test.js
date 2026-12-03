@@ -51,6 +51,34 @@ async function runAtlasPageTest() {
         && cosmosAges.every((age) => cosmosPage.includes(`data-cosmos-age="${age.index}"`)),
       `${ageRows}/${cosmosAges.length} ages`);
 
+    /* Forty rows in one flat block read as one long list; the climb from Spark
+       to the First Puff has to break into its sections, in ladder order, with
+       every age under exactly one heading. */
+    const expectedSections = [];
+    cosmosAges.forEach((age) => {
+      if (!expectedSections.includes(age.group)) expectedSections.push(age.group);
+    });
+    const sectionsHTML = cosmosPage.match(/<tbody data-cosmos-age-group="[^"]+">[\s\S]*?<\/tbody>/g) || [];
+    const sectionInfo = sectionsHTML.map((html) => ({
+      group: (html.match(/data-cosmos-age-group="([^"]+)"/) || [])[1] || '',
+      rows: (html.match(/data-cosmos-age=/g) || []).length,
+      label: (html.match(/class="letter-row"><th[^>]*>([^<]+)/) || [])[1] || '',
+    }));
+    add('the age ladder is drawn in sections, in ladder order',
+      sectionInfo.length === expectedSections.length
+        && JSON.stringify(sectionInfo.map((section) => section.group)) === JSON.stringify(expectedSections),
+      sectionInfo.map((section) => `${section.group}:${section.rows}`).join(' · '));
+    add('every age lands under exactly one section heading',
+      sectionInfo.reduce((sum, section) => sum + section.rows, 0) === cosmosAges.length
+        && expectedSections.every((group, index) => sectionInfo[index].rows === cosmosAges.filter((age) => age.group === group).length),
+      `${sectionInfo.reduce((sum, section) => sum + section.rows, 0)}/${cosmosAges.length} ages across ${sectionInfo.length} sections`);
+    add('the sections are named as the progression reads',
+      /Early ages/.test(sectionInfo[0] ? sectionInfo[0].label : '')
+        && /Divine/.test(sectionInfo[sectionInfo.length - 1] ? sectionInfo[sectionInfo.length - 1].label : '')
+        && /Millionth-Age Ascensions/.test(cosmosPage) && /Secret Evolutions/.test(cosmosPage)
+        && /Ancient ages/.test(cosmosPage) && /Mythic ages/.test(cosmosPage) && /Legendary ages/.test(cosmosPage),
+      sectionInfo.map((section) => section.label.trim() || section.group).join(' · '));
+
     add('the atlas page is built from the live tables',
       live.startsWith('<!DOCTYPE html>') && live.includes(`data-atlas-tiers="${order.length}"`)
         && live.includes('Rarity Atlas') && live.length > 20000,

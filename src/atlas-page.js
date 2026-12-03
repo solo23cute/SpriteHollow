@@ -775,6 +775,23 @@ function atlasCosmosPageHTML() {
     family: C.family(id), today: C.favourite(id, 0), tomorrow: C.favourite(id, 1),
   }));
   const ages = C.ages;
+  /* The ladder is a progression, not a flat list, so the 40 ages are drawn in
+     labelled sections. The sections follow the table's own order, and a group
+     added to the data appears under its raw name instead of vanishing. */
+  const AGE_SECTION_LABELS = {
+    Basic: 'Early ages', Ancient: 'Ancient ages', Mythic: 'Mythic ages',
+    Legendary: 'Legendary ages', Ascension: 'Millionth-Age Ascensions',
+    Secret: 'Secret Evolutions', Divine: 'Divine',
+  };
+  const ageSections = [];
+  ages.forEach((age) => {
+    const last = ageSections[ageSections.length - 1];
+    if (last && last.group === age.group) last.rows.push(age);
+    else ageSections.push({ group: age.group, rows: [age] });
+  });
+  const ageSectionBand = (rows) => (rows[0].band === rows[rows.length - 1].band
+    ? rows[0].band
+    : `${rows[0].band} to ${rows[rows.length - 1].band}`);
   const ultra = [26, 27, 28, 100, 1000, 1000000, C.ultraLast].map((rank) => C.ultraRank(rank));
   const title = 'Sprite Hollow — The Millionfold Cosmos';
   const jsonLd = atlasStaticJsonLd(title, COSMOS_DESCRIPTION, '/cosmos', [
@@ -855,13 +872,16 @@ ${atlasStaticHead(title, COSMOS_DESCRIPTION, '/cosmos', jsonLd)}
   <h2 id="ages">The ${ages.length} Puffle Ages</h2>
   <p class="muted">The growth ladder from Spark at level 0 through the Millionth-Age Sovereigns and the secret evolutions to the one-of-a-kind First Puff. An age is looked up from the level a Puffle has reached; the first one is never returned by that lookup because the world may hold only one.</p>
   <table>
-    <caption>Every age, its level band, its group, its ability and what it unlocks.</caption>
-    <thead><tr><th scope="col">#</th><th scope="col">Age</th><th scope="col">Band</th><th scope="col">Group</th><th scope="col">Ability</th><th scope="col">Effects</th></tr></thead>
-    <tbody>${ages.map((age) => `<tr id="age-${atlasEscape(age.key)}" data-cosmos-age="${age.index}"${age.unique ? ' class="unique"' : ''}>
+    <caption>Every age in its section, with its level band, ability and what it unlocks.</caption>
+    <thead><tr><th scope="col">#</th><th scope="col">Age</th><th scope="col">Band</th><th scope="col">Ability</th><th scope="col">Effects</th></tr></thead>
+    ${ageSections.map((section) => `<tbody data-cosmos-age-group="${atlasEscape(section.group)}">
+      <tr class="letter-row"><th colspan="5" scope="colgroup">${atlasEscape(AGE_SECTION_LABELS[section.group] || section.group)}<span class="muted"> · ${section.rows.length} age${section.rows.length === 1 ? '' : 's'} · ${atlasEscape(ageSectionBand(section.rows))}</span></th></tr>
+      ${section.rows.map((age) => `<tr id="age-${atlasEscape(age.key)}" data-cosmos-age="${age.index}"${age.unique ? ' class="unique"' : ''}>
       <td>${age.index}</td><td><b>${atlasEscape(age.name)}</b>${age.unique ? ' <span class="muted">(one of a kind)</span>' : ''}</td>
-      <td>${atlasEscape(age.band)}</td><td>${atlasEscape(age.group)}</td><td>${atlasEscape(age.ability)}</td>
+      <td>${atlasEscape(age.band)}</td><td>${atlasEscape(age.ability)}</td>
       <td>${age.effects.map(atlasEscape).join(' · ')}</td>
-    </tr>`).join('\n')}</tbody>
+    </tr>`).join('\n')}
+    </tbody>`).join('\n')}
   </table>
 
   <h2 id="ultra">The Ultra-Ascended ladder</h2>
