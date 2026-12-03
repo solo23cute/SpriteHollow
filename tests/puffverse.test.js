@@ -611,6 +611,18 @@ async function runPuffverseTest() {
         && !!ageChip && ageChip.dataset.puffleAge === age.key
         && ageChip.textContent.includes(age.name),
         universeChip ? `${universeChip.textContent.trim()} · ${ageChip ? ageChip.textContent.trim() : 'no age'}` : 'no universe chip');
+      /* The numbered ladder reads on both the card and the sheet, at the same
+         rank the Bonds paragraph prints: level 600 is stage 12 of 50-level steps. */
+      const detailLadder = document.querySelector('[data-stage-ladder]');
+      const ladder = stageLadderFor(600);
+      const cardHTML = spriteCardHTML(chipSprite);
+      add('the stage ladder reads on the card and the detail sheet',
+        !!detailLadder && detailLadder.dataset.stageLadder === String(ladder.index)
+        && detailLadder.textContent.includes(`Stage ${ladder.index.toLocaleString('en-US')} of ${ladder.of.toLocaleString('en-US')}`)
+        && cardHTML.includes(`data-stage-ladder="${ladder.index}"`)
+        && cardHTML.includes('Stage 12')
+        && !spriteCardHTML({ ...chipSprite, stage: 'egg' }).includes('data-stage-ladder'),
+        detailLadder ? detailLadder.textContent.trim() : 'no ladder chip');
       chipSprite.level = levelBefore;
       if (typeof closeAllOverlays === 'function') closeAllOverlays();
     }

@@ -707,6 +707,9 @@ function spriteCardHTML(s) {
   /* The card and the Hatch Codex read one ladder: the sprite's stage picks the
      growth tier, so the badge can never name a different tier than the codex. */
   const growth = typeof hatchGrowthStageFor === 'function' ? hatchGrowthStageFor(s.level, s.stage) : null;
+  /* The numbered ladder above the named stages: the same rank the Bonds
+     paragraph prints, so a level reads against all 10,000,000 stages here too. */
+  const ladder = s.stage !== 'egg' && typeof stageLadderFor === 'function' ? stageLadderFor(s.level) : null;
   const ascended = s.stage !== 'egg' && (s.stage === 'sensei' || s.level >= MAX_LEVEL);
   const frameElement = typeof elementFrameKey === 'function' ? (elementFrameKey(s.element) || '') : '';
   const elementIdle = typeof elementIdleAnimation === 'function' ? elementIdleAnimation(s.element) : null;
@@ -721,6 +724,7 @@ function spriteCardHTML(s) {
       <span class="lv">Lv ${s.level}${s.level >= MAX_LEVEL ? ' · MAX' : ''}</span>
       <div class="sc-badges">
         <span class="chip chip-tier" style="--tier:${rarity.color};--tier-gradient:${rarity.gradient || rarity.color}">${rarity.name}</span>
+        ${ladder ? `<span class="chip" data-stage-ladder="${ladder.index}" title="Stage ${ladder.index.toLocaleString('en-US')} of ${ladder.of.toLocaleString('en-US')} · levels ${ladder.min.toLocaleString('en-US')}–${ladder.max.toLocaleString('en-US')} · ${esc(ladder.epoch)}">🗺️ Stage ${ladder.index.toLocaleString('en-US')} · ${esc(ladder.epoch)}</span>` : ''}
         ${growth ? `<span class="chip" data-growth-tier="${growth.tier}" title="Growth tier ${growth.tier} · ${esc(growth.name)} — ${esc(growth.notes)}">${growth.icon} ${esc(growth.name)}</span>` : ''}
         ${puffleVariantBadge(s)}
       ${isExoticSpecies(s.element) ? '<span class="chip" title="Exotic signature">✦ Exotic</span>' : ''}
@@ -1061,6 +1065,7 @@ function openSpriteDetail(id) {
      element is shown capitalised rather than falling through to Bloom. */
   const elementName = ELEMENTS[s.element]?.name
     || (s.element ? String(s.element).replace(/^./, (c) => c.toUpperCase()) : 'Puff');
+  const ladder = s.stage !== 'egg' && typeof stageLadderFor === 'function' ? stageLadderFor(s.level) : null;
   const evo = stageEvolutionInfo(s);
   const growth = typeof hatchGrowthStageFor === 'function' ? hatchGrowthStageFor(s.level, s.stage) : null;
   const ascendedFrame = !evo.egg && (evo.final || s.level >= MAX_LEVEL);
@@ -1086,6 +1091,7 @@ function openSpriteDetail(id) {
       <p class="sub" style="margin-top:2px">${typeName(s)} · ${breed?.name || 'Puff'} · ${stageLabel(s)}</p>
       <div class="row" style="justify-content:center;flex-wrap:wrap;gap:5px;margin-top:8px">
         <span class="chip">Lv ${s.level}${s.level >= MAX_LEVEL ? ' · MAX' : ''}</span>
+        ${ladder ? `<span class="chip" data-stage-ladder="${ladder.index}" title="Levels ${ladder.min.toLocaleString('en-US')}–${ladder.max.toLocaleString('en-US')} of ${ladder.of.toLocaleString('en-US')} numbered stages">🗺️ Stage ${ladder.index.toLocaleString('en-US')} of ${ladder.of.toLocaleString('en-US')} · ${esc(ladder.epoch)}</span>` : ''}
         ${growth ? `<span class="chip" data-growth-tier="${growth.tier}" title="Growth tier ${growth.tier} · ${esc(growth.name)} — ${esc(growth.notes)}">${growth.icon} Tier ${growth.tier} · ${esc(growth.name)}</span>` : ''}
         <span class="chip gender-chip" style="color:${genderOf(s).color}" title="${esc(genderOf(s).blurb)}">${genderOf(s).symbol} ${esc(genderOf(s).name)}</span>
         <span class="chip"${hybridInfo ? ` style="border-color:${hybridInfo.tier.color}" title="${esc(hybridInfo.species.look)}"` : ''}>${hybridInfo ? `${hybridInfo.tier.icon} ${esc(hybridInfo.tier.name)}` : s.hybrid ? 'Hybrid' : esc(elementName)}</span>
