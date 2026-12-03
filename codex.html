@@ -116,6 +116,9 @@
   .statgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 0 0 12px; font-size: 13px; }
   .statgrid div { color: var(--muted); }
   .statgrid b { color: var(--ink); font-weight: 600; }
+  .hollow-status { margin: 6px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .hollow-status b { color: var(--radio); }
+  .hollow-status a { color: var(--candy); }
   .reaction { min-height: 1.5em; margin: 0 0 12px; color: var(--radio); font-size: 13.5px; overflow-wrap: anywhere; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   button {
@@ -356,6 +359,7 @@
       </div>
       <p class="wants" id="stage-wants">—</p>
       <p class="reaction" id="stage-reaction">Press Interact, or pick a care state below.</p>
+      <p class="hollow-status" id="hollow-status">Checking your Hollow…</p>
       <div class="state-row" role="group" aria-label="Care state">
         <button class="state" type="button" data-state="idle" aria-pressed="true">Idle</button>
         <button class="state" type="button" data-state="sleep" aria-pressed="false">Sleep</button>
@@ -1237,8 +1241,26 @@
 
   document.getElementById('interact').addEventListener('click', pat);
 
-  /* Hatching: a vault puffle can hatch here, egg shell and all, and stays
-     hatched in this browser. */
+  /* Hatching uses the real Hollow save, not this page's own list. The game
+     boots from sprite-hollow.save.v2, so a hatched puffle is written straight
+     into that payload with the fields normalizeSprite() keeps; the next boot
+     lists it in the Nest with its element, breed, marking and needs. The id is
+     derived from the vault number, so a puffle can never hatch twice. */
+  const HOLLOW_SAVE_KEY = 'sprite-hollow.save.v2';
+  const HOLLOW_SLOT_POINTER = 'sprite-hollow.slot.active';
+  const HOLLOW_SLOT_PREFIX = 'sprite-hollow.slot.';
+  const HOLLOW_JOURNAL_KEY = 'sprite-hollow.save.journal.v1';
+  /* The wearable keys the game's ACCESSORIES table accepts. Vault costumes that
+     are their own creature line (werewolfpuff and friends) are not wearables,
+     so they hatch as 'none' instead of being replaced by normalizeSprite(). */
+  const GAME_ACCESSORIES = new Set(['none', 'crown', 'bow', 'scarf', 'glasses', 'leaf', 'flower',
+    'headphones', 'partyhat', 'flowercrown', 'beret', 'bellcollar', 'sunglasses', 'overalls', 'raincoat',
+    'boots', 'cape', 'backpack', 'wizardhat', 'beanie', 'mittens', 'parka', 'tophat', 'halo', 'medal',
+    'cowboyhat', 'snorkel', 'monocle', 'bandana', 'bowtie', 'starclip', 'sproutclip', 'earmuffs', 'goggles']);
+  const HATCH_PERSONALITY = { joy: 'sunny', dozy: 'dreamy', wink: 'sassy', sparkle: 'goofy',
+    softened: 'shy', peek: 'shy', proud: 'bold', love: 'sunny' };
+  const HATCH_FINISH = { Golden: 'gold', Gummy: 'gummy', Crystal: 'gem' };
+
   const hatched = new Set(readHatched());
   function readHatched() {
     try { return JSON.parse(window.localStorage.getItem('sh_vault_hatched') || '[]'); } catch (err) { return []; }
@@ -1246,30 +1268,171 @@
   function writeHatched() {
     try { window.localStorage.setItem('sh_vault_hatched', JSON.stringify([...hatched])); } catch (err) { /* private mode */ }
   }
+
+  function readHollow() {
+    try {
+      const raw = window.localStorage.getItem(HOLLOW_SAVE_KEY);
+      if (!raw) return { raw: null, save: null };
+      return { raw: raw, save: JSON.parse(raw) };
+    } catch (err) { return { raw: null, save: null, blocked: true }; }
+  }
+
+  const hollowSpriteId = (record) => 'sp_vault_' + String(record.index + 1).padStart(5, '0');
+
+  /* Only the fields the game writes itself, or ones normalizeSprite() keeps.
+     Everything else (level, sizes, hidden counters) is filled by the game's
+     own normalizer when the save loads. */
+  function hollowSprite(record) {
+    const costume = record.costume && record.costume.key;
+    const variant = HATCH_FINISH[record.variant] || null;
+    return {
+      id: hollowSpriteId(record),
+      name: record.name,
+      eggLabel: 'Vault #' + String(record.index + 1).padStart(5, '0'),
+      element: (record.sprite && record.sprite.key) || 'bloom',
+      breed: (record.breed && record.breed.key) || 'puff',
+      palette: 'native',
+      pattern: (record.marking && record.marking.key) || 'plain',
+      accessory: GAME_ACCESSORIES.has(costume) ? costume : 'none',
+      personality: HATCH_PERSONALITY[record.emotion.key] || 'sunny',
+      variant: variant,
+      shiny: false,
+      stage: 'baby',
+      level: 1,
+      xp: 0,
+      bond: 24,
+      gen: 0,
+      needs: {
+        hunger: record.needs.food,
+        energy: record.needs.rest,
+        joy: record.needs.joy,
+        clean: record.needs.clean
+      },
+      hatch: 100,
+      born: Date.now(),
+      asleep: false
+    };
+  }
+
+  function hatchIntoHollow(record) {
+    const hollow = readHollow();
+    if (hollow.blocked) return { ok: false, message: 'This browser blocks storage, so the vault cannot reach your Hollow. Open Sprite Hollow itself and hatch there.' };
+    if (!hollow.raw) return { ok: false, message: 'There is no Hollow to hatch into yet. Open Play once so a save exists, then come back — ' + record.name + ' will be waiting.' };
+    const save = hollow.save;
+    if (!save || save.v !== 2 || !Array.isArray(save.sprites)) {
+      return { ok: false, message: 'The Hollow save could not be read, so nothing was written. Open Sprite Hollow once to repair it, then hatch again.' };
+    }
+    try {
+      if (window.localStorage.getItem(HOLLOW_JOURNAL_KEY)) {
+        return { ok: false, message: 'Sprite Hollow was interrupted mid-save. Open it once to finish that write, then hatch again.' };
+      }
+    } catch (err) { /* the storage check below reports a blocked store */ }
+    const sprite = hollowSprite(record);
+    if (save.sprites.some((s) => s && s.id === sprite.id)) {
+      return { ok: true, duplicate: true, count: save.sprites.length, sprite: sprite };
+    }
+    save.sprites.push(sprite);
+    if (!save.activeId || !save.sprites.some((s) => s && s.id === save.activeId && s.stage !== 'egg')) {
+      save.activeId = sprite.id;
+    }
+    save.savedAt = Date.now();
+    let payload;
+    try { payload = JSON.stringify(save); } catch (err) {
+      return { ok: false, message: 'The Hollow save could not be rewritten, so nothing was hatched. Open Sprite Hollow and try again.' };
+    }
+    try {
+      window.localStorage.setItem(HOLLOW_SAVE_KEY, payload);
+    } catch (err) {
+      return { ok: false, message: 'Your Hollow\u2019s storage is full, so the hatch could not be saved. Free some space and try again.' };
+    }
+    /* The active save slot mirrors the live key on every game save; keep it in
+       step so a slot switch cannot bring back a Hollow without this puffle. */
+    try {
+      const slot = Number(window.localStorage.getItem(HOLLOW_SLOT_POINTER));
+      if (slot >= 1 && slot <= 4) window.localStorage.setItem(HOLLOW_SLOT_PREFIX + slot, payload);
+    } catch (err) { /* the live save is what boot reads */ }
+    return { ok: true, duplicate: false, count: save.sprites.length, sprite: sprite };
+  }
+
+  function paintHollow() {
+    const status = document.getElementById('hollow-status');
+    if (!status) return;
+    const hollow = readHollow();
+    if (!hollow.save || !Array.isArray(hollow.save.sprites)) {
+      status.textContent = 'No Sprite Hollow save in this browser yet. Open Play once, and hatched puffles will land in its Nest.';
+      return;
+    }
+    const count = hollow.save.sprites.filter((s) => s && s.stage !== 'egg').length;
+    status.innerHTML = 'Your Hollow: <b>' + count + '</b> puffle' + (count === 1 ? '' : 's') +
+      ' in the Nest. <a href="index.html">Open Sprite Hollow</a>';
+  }
+
+  /* A past hatch is already in the save, so a new browser profile still shows
+     those puffles as hatched instead of offering to hatch them again. */
+  function adoptSavedHatches() {
+    const hollow = readHollow();
+    /* Once a Hollow exists it is the truth: a puffle recorded hatched by the
+       page alone, before hatching wrote to the save, is not in the Nest and
+       must not show as done. */
+    if (!hollow.save || !Array.isArray(hollow.save.sprites)) return;
+    hatched.clear();
+    const sprites = hollow.save.sprites;
+    sprites.forEach((sprite) => {
+      const match = /^sp_vault_(\d{5})$/.exec(String((sprite && sprite.id) || ''));
+      if (!match) return;
+      const record = VAULT[Number(match[1]) - 1];
+      if (record) hatched.add(record.id);
+    });
+  }
+
   function paintHatched() {
     document.getElementById('count-hatched').textContent = hatched.size.toLocaleString();
     const record = VAULT[state.stage];
-    document.getElementById('hatch').textContent = hatched.has(record.id) ? 'Hatched ✓' : 'Hatch this puffle';
-    document.getElementById('hatch').setAttribute('aria-pressed', String(hatched.has(record.id)));
+    const isHatched = hatched.has(record.id);
+    document.getElementById('hatch').textContent = isHatched ? 'In your Hollow ✓' : 'Hatch into my Hollow';
+    document.getElementById('hatch').setAttribute('aria-pressed', String(isHatched));
   }
+
+  function playHatchAnimation(record) {
+    stage.art.classList.remove('hatching');
+    void stage.art.offsetWidth;
+    stage.art.classList.add('hatching');
+    paintStage(record, true);
+    window.clearTimeout(patTimer);
+    patTimer = window.setTimeout(() => stage.art.classList.remove('hatching'), 2200);
+    window.setTimeout(() => paintStage(record), 2400);
+  }
+
   document.getElementById('hatch').addEventListener('click', () => {
     const record = VAULT[state.stage];
-    if (hatched.has(record.id)) {
-      stage.reaction.textContent = record.name + ' already hatched from the vault and is ' + record.emotion.label.toLowerCase() + ' about it.';
+    /* The save decides, not the page: clicking a puffle the page thinks is
+       hatched must still repair a Hollow that lost it, and a save that already
+       holds it must be left exactly as it is. */
+    const result = hatchIntoHollow(record);
+    if (!result.ok) {
+      stage.reaction.textContent = result.message;
+      paintHollow();
+      return;
+    }
+    if (result.duplicate) {
+      hatched.add(record.id);
+      writeHatched();
+      paintHatched();
+      paintHollow();
+      stage.reaction.textContent = record.name + ' already lives in your Hollow — ' + record.emotion.label.toLowerCase() + ' about it.';
       return;
     }
     hatched.add(record.id);
     writeHatched();
     paintHatched();
-    stage.art.classList.remove('hatching');
-    void stage.art.offsetWidth;
-    stage.art.classList.add('hatching');
-    paintStage(record, true);
-    stage.reaction.textContent = 'The egg cracks — ' + record.name + ' hatches, ' + record.tier.name + ' and ' + record.emotion.label.toLowerCase() + '.';
-    window.clearTimeout(patTimer);
-    patTimer = window.setTimeout(() => stage.art.classList.remove('hatching'), 2200);
-    window.setTimeout(() => paintStage(record), 2400);
+    paintHollow();
+    playHatchAnimation(record);
+    stage.reaction.textContent = 'The egg cracks — ' + record.name + ' hatches into your Hollow save. ' + result.count +
+      ' puffles in the Nest now, and ' + record.name + ' is waiting in Play.';
   });
+
+  adoptSavedHatches();
+  paintHollow();
 
   /* A puffle is linkable: the URL carries its number, so a shared link opens
      the same puffle on its stage. */

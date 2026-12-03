@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Vault hatch into Hollow save regression</title>
+</head>
+<body>
+  <pre id="out">running…</pre>
+  <script>
+    /* A vault puffle must hatch into the game's own v2 save, not into a page
+       list. This runs two disposable Hollows: none at all first, then a seeded
+       save the vault writes to, which the real game is then booted from. */
+    const SAVE_KEY = 'sprite-hollow.save.v2';
+    const checks = [];
+    const check = (name, ok, detail) => checks.push({ name, ok: !!ok, detail: detail || '' });
+    const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+    const out = document.getElementById('out');
+
+    function finish(pass) {
+      const result = { pass, checks };
+      out.textContent = `OVERALL: ${pass ? 'PASS' : 'FAIL'}\n` + checks
+        .map((c) => (c.ok ? 'PASS ' : 'FAIL ') + c.name + (c.detail ? ` — ${c.detail}` : '')).join('\n');
+      out.className = pass ? 'pass' : 'fail';
+      out.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+      document.title = `${pass ? 'PASS' : 'FAIL'} vault hatch`;
+    }
+
+    function frameFor(src) {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;width:420px;height:900px;left:-10000px;top:0;border:0';
+      frame.setAttribute('aria-hidden', 'true');
+      frame.src = src;
+      document.body.appendChild(frame);
+      return frame;
+    }
+
+    async function waitFor(frame, test, label, budget = 60000) {
+      const deadline = Date.now() + budget;
+      let last = null;
+      while (Date.now() < deadline) {
+        try {
+          if (frame.contentWindow && test(frame.contentWindow, frame.contentDocument)) return true;
+        } catch (err) { last = err; }
+        await sleep(100);
+      }
+      if (last) console.warn(label, last);
+      return false;
+    }
+
+    const seedSprite = {
+      id: 'seed-1', name: 'Pip', element: 'normal', breed: 'puff', stage: 'baby',
+      level: 3, xp: 0, hatch: 100, born: 1, personality: 'sunny',
+      needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+    };
+
+    function seedSave() {
+      const save = {
+        v: 2, started: true, seen: { intro: true, tour: true },
+        theme: { scene: 'grove', startGate: false },
+        sprites: [seedSprite], activeId: 'seed-1', savedAt: 1,
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      localStorage.removeItem('sh_vault_hatched');
+      localStorage.removeItem('sprite-hollow.save.journal.v1');
+      localStorage.removeItem('sprite-hollow.slot.active');
+      for (let slot = 1; slot <= 4; slot += 1) localStorage.removeItem(`sprite-hollow.slot.${slot}`);
+    }
+
+    async function run() {
+      /* 1. No Hollow yet: the vault must say so and must not invent a save. */
+      ['sprite-hollow.backup.meta', 'sh_vault_hatched'].forEach((key) => localStorage.removeItem(key));
+      localStorage.removeItem(SAVE_KEY);
+      const emptyFrame = frameFor('codex.html#p03358');
+      const codexReady = (win, doc) => doc && doc.getElementById('hatch')
+        && doc.getElementById('stage-name') && !/Loading/.test(doc.getElementById('stage-name').textContent);
+      check('the vault page boots', await waitFor(emptyFrame, codexReady, 'codex boot'), '');
+      emptyFrame.contentDocument.getElementById('hatch').click();
+      await sleep(300);
+      check('a hatch without a Hollow writes no save',
+        localStorage.getItem(SAVE_KEY) === null,
+        String(localStorage.getItem(SAVE_KEY)).slice(0, 40));
+      check('the vault says there is no Hollow',
+        /no Hollow to hatch into/i.test(emptyFrame.contentDocument.getElementById('stage-reaction').textContent),
+        emptyFrame.contentDocument.getElementById('stage-reaction').textContent);
+      emptyFrame.remove();
+
+      /* 2. A disposable Hollow exists: the hatch lands in the save itself. */
+      seedSave();
+      const frame = frameFor('codex.html#p03358');
+      check('the vault boots against the disposable save', await waitFor(frame, codexReady, 'codex boot 2'), '');
+      const doc = frame.contentDocument;
+      const recordName = doc.getElementById('stage-name').textContent;
+      doc.getElementById('hatch').click();
+      await sleep(400);
+
+      let saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+      const hatched = (saved.sprites || []).find((s) => s && s.id === 'sp_vault_03358');
+      check('the hatch adds one sprite to the Hollow save',
+        (saved.sprites || []).length === 2, `sprites=${(saved.sprites || []).length}`);
+      check('the new sprite carries the vault provenance', !!hatched && hatched.eggLabel === 'Vault #03358',
+        hatched && hatched.eggLabel);
+      check('the new sprite is born hatched, not an egg',
+        !!hatched && hatched.stage === 'baby' && hatched.level === 1 && hatched.hatch === 100,
+        hatched && `${hatched.stage}/${hatched.level}/${hatched.hatch}`);
+      check('the new sprite keeps its element and breed',
+        !!hatched && typeof hatched.element === 'string' && typeof hatched.breed === 'string'
+          && hatched.element !== 'bloom' && hatched.breed !== 'puff',
+        hatched && `${hatched.element}/${hatched.breed}`);
+      check('the new sprite carries real needs',
+        !!hatched && ['hunger', 'energy', 'joy', 'clean'].every((key) => Number.isFinite(hatched.needs && hatched.needs[key])),
+        hatched && JSON.stringify(hatched.needs));
+      check('the save timestamp moves forward', Number(saved.savedAt) > 1, String(saved.savedAt));
+      check('the existing active puffle is left alone', saved.activeId === 'seed-1', saved.activeId);
+      check('the vault counts the Hollow in its status line',
+        /Your Hollow:.*2/.test(doc.getElementById('hollow-status').textContent),
+        doc.getElementById('hollow-status').textContent);
+      check('the button says the puffle is in the Hollow',
+        /In your Hollow/.test(doc.getElementById('hatch').textContent),
+        doc.getElementById('hatch').textContent);
+
+      /* 3. Re-clicking cannot duplicate the puffle. */
+      doc.getElementById('hatch').click();
+      await sleep(200);
+      saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+      check('a second click on the same puffle adds nothing',
+        saved.sprites.filter((s) => s && s.id === 'sp_vault_03358').length === 1,
+        `count=${saved.sprites.filter((s) => s && s.id === 'sp_vault_03358').length}`);
+
+      /* 4. The real game boots from that save and keeps the puffle. */
+      const gameFrame = frameFor('index.html');
+      const booted = await waitFor(gameFrame, (win) => {
+        try { return typeof win.state !== 'undefined' && Array.isArray(win.state.sprites); } catch (err) { return false; }
+      }, 'game boot', 90000);
+      check('the game boots from the hatched save', booted, '');
+      if (booted) {
+        const win = gameFrame.contentWindow;
+        const inGame = win.state.sprites.find((s) => s && s.id === 'sp_vault_03358');
+        check('the game roster lists the hatched puffle', !!inGame, `${win.state.sprites.length} sprites`);
+        check('the game normalized it into a living puffle',
+          !!inGame && inGame.stage !== 'egg' && inGame.level >= 1 && !!inGame.needs,
+          inGame && `${inGame.stage}/${inGame.level}`);
+        check('the game kept its element and breed',
+          !!inGame && inGame.element === hatched.element && inGame.breed === hatched.breed,
+          inGame && `${inGame.element}/${inGame.breed}`);
+        check('the game kept its vault label', !!inGame && inGame.eggLabel === 'Vault #03358',
+          inGame && inGame.eggLabel);
+        check('the vault puffle keeps its vault name in the game',
+          !!inGame && inGame.name === recordName && typeof win.displayName === 'function'
+            && win.displayName(inGame) === recordName,
+          inGame && `${inGame.name} / ${typeof win.displayName === 'function' ? win.displayName(inGame) : ''}`);
+      }
+
+      const allPassed = checks.every((c) => c.ok);
+      finish(allPassed);
+    }
+
+    run().catch((err) => {
+      check('the vault hatch suite ran', false, err && err.message ? err.message : String(err));
+      finish(false);
+    });
+  </script>
+</body>
+</html>

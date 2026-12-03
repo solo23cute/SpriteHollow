@@ -8,7 +8,7 @@ Status legend: **shipped** · **open** (first step recorded, no code yet).
 
 | # | Follow-up | Why | Status |
 | --- | --- | --- | --- |
-| 1 | Vault eggs hatch into a real Hollow save | The vault's puffles should be keepable in the game, not just the page | open |
+| 1 | Vault eggs hatch into a real Hollow save | The vault's puffles should be keepable in the game, not just the page | shipped (writes the v2 save) |
 | 2 | Shareable puffle links | A link per puffle makes 20,000 records sendable | shipped (deep link + copy) |
 | 3 | Field-token search | 20,000 records need `mood:`/`breed:` narrowing | shipped |
 | 4 | Vault census on the Families tab | Shows coverage instead of claiming it | shipped |
@@ -23,9 +23,11 @@ Status legend: **shipped** · **open** (first step recorded, no code yet).
 
 ## First steps
 
-1. **Egg bridge.** Write a vault egg token (index, breed, variant, mood, rad) where
-   `src/state.js` reads hatchable eggs, register any vault-only breed in `BREEDS`,
-   and let the existing hatch path consume it. Test with a disposable save.
+1. **Egg bridge.** Shipped: `codex.html` writes the puffle straight into
+   `sprite-hollow.save.v2` with a vault-derived id, mirrors the active slot, and
+   `tests/run_vault_hatch_test.py` proves a seeded disposable save boots in the
+   game with the puffle in the Nest. A vault-only breed still has to be
+   registered in `BREEDS` before it can hatch.
 2. **Share images.** Rasterize the card SVG to a 1200×630 canvas in the page and
    offer a download; no server needed.
 6. **Passport.** Export `sh_vault_hatched` as JSON with each puffle's seed; import
