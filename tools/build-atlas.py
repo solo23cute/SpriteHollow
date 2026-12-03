@@ -34,6 +34,7 @@ TARGETS = {
     'guides': ROOT / 'guides.html',
     'eggs': ROOT / 'eggs.html',
     'puffles': ROOT / 'puffles.html',
+    'cosmos': ROOT / 'cosmos.html',
 }
 sys.path.insert(0, str(ROOT / 'tests'))
 
@@ -59,6 +60,7 @@ BUILD_EXPRESSION = """new Promise((resolve, reject) => {
             guides: typeof atlasGuidesPageHTML === 'function' ? atlasGuidesPageHTML() : '',
             eggs: typeof atlasEggsPageHTML === 'function' ? atlasEggsPageHTML() : '',
             puffles: typeof atlasPufflesPageHTML === 'function' ? atlasPufflesPageHTML() : '',
+            cosmos: typeof atlasCosmosPageHTML === 'function' ? atlasCosmosPageHTML() : '',
             guidePages: typeof atlasGuidePagesHTML === 'function' ? atlasGuidePagesHTML() : {},
           });
         } catch (err) {

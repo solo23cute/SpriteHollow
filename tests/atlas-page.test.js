@@ -29,7 +29,27 @@ async function runAtlasPageTest() {
     const completeElements = typeof ELEMENT_KEYS !== 'undefined' && Array.isArray(ELEMENT_KEYS) ? ELEMENT_KEYS.length : 0;
     const completeCouples = typeof HYBRID_NAMES !== 'undefined' && HYBRID_NAMES ? Object.keys(HYBRID_NAMES).length : 0;
     const live = typeof atlasPageHTML === 'function' ? atlasPageHTML() : '';
+    const cosmosPage = typeof atlasCosmosPageHTML === 'function' ? atlasCosmosPageHTML() : '';
     const tierRows = (live.match(/<tr id="tier-/g) || []).length;
+
+    /* The cosmos page carries the million-scale layer that used to sit in the
+       Kingdom tab: a spread of bloodlines, worlds, dishes and fusions, plus the
+       age ladder and the ultra ranks. */
+    const cosmosAges = typeof PUFFLE_COSMOS !== 'undefined' ? PUFFLE_COSMOS.ages : [];
+    const bloodlineRows = (cosmosPage.match(/data-cosmos-family=/g) || []).length;
+    const ageRows = (cosmosPage.match(/data-cosmos-age=/g) || []).length;
+    add('the cosmos page is built from the cosmos module',
+      cosmosPage.startsWith('<!DOCTYPE html>')
+        && cosmosPage.includes('data-cosmos-bloodlines="1000000"')
+        && cosmosPage.includes('data-cosmos-worlds="10000"')
+        && cosmosPage.includes('data-cosmos-dishes="400"')
+        && cosmosPage.includes(`data-cosmos-ages="${cosmosAges.length}"`),
+      `${cosmosPage.length} bytes · ${bloodlineRows} bloodlines · ${ageRows} ages`);
+
+    add('every age reaches the cosmos page',
+      cosmosAges.length > 0 && ageRows === cosmosAges.length
+        && cosmosAges.every((age) => cosmosPage.includes(`data-cosmos-age="${age.index}"`)),
+      `${ageRows}/${cosmosAges.length} ages`);
 
     add('the atlas page is built from the live tables',
       live.startsWith('<!DOCTYPE html>') && live.includes(`data-atlas-tiers="${order.length}"`)
@@ -443,6 +463,7 @@ async function runAtlasPageTest() {
     const companionPairs = [
       ['/wiki.html', hub], ['/native-breeds.html', breedIndex],
       ['/guides.html', guidesPage], ['/eggs.html', eggsPage], ['/puffles.html', pufflesPage],
+      ['/cosmos.html', cosmosPage],
       ...Object.entries(guidePages).map(([name, page]) => ['/' + name, page]),
     ];
     const companion = await Promise.all(companionPairs.map(async ([name, expected]) => {

@@ -403,7 +403,6 @@ function puffverseEntry(id, name, line = null) {
        a crown has to be claimed at court instead. */
     price: ruler ? 0 : (tier.price || 0),
     eggTier: tier.egg || 'common',
-    name,
     /* A frontier species names its line; a founding one has none, so nothing
        in the first 1,000 changes shape. The line also owns the second palette
        colour, which is what makes a Muffle read differently from a Puffle of
@@ -431,6 +430,7 @@ function puffverseEntry(id, name, line = null) {
       shine: 10 + (puffverseHash(id, 17) % 90),
     },
     forms,
+    name,
     lore,
     ruler: !!ruler,
     court: ruler ? ruler.court : null,

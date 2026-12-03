@@ -364,6 +364,21 @@ function atlasTierRowHTML(key, index) {
     </tr>`;
 }
 
+/* The generated 9,000-species roster is not native breeds, so it gets its own
+   section. The atlas is static: it lists families and never invents owned
+   counts, which only a save can answer. */
+function atlasUniverseSectionHTML() {
+  if (typeof PUFFLE_UNIVERSE === 'undefined' || !Array.isArray(PUFFLE_UNIVERSE.families)) return '';
+  const families = PUFFLE_UNIVERSE.families;
+  return `<h2 id="universe">Sprite Puffle Universe</h2>
+  <p class="muted">A second, generated roster of ${PUFFLE_UNIVERSE.total.toLocaleString()} species across ${families.length} families (30 roots × 10 habitats). Each family hatches one egg class at its own band; the Collection and Type encyclopedia count what a save owns.</p>
+  <table data-universe-families="${families.length}">
+    <caption>Every generated family, its element, habitat, species count and egg class.</caption>
+    <thead><tr><th scope="col">Family</th><th scope="col">Element</th><th scope="col">Habitat</th><th scope="col">Species</th><th scope="col">Egg class</th></tr></thead>
+    <tbody>${families.map((family) => `<tr data-universe-family="${family.id}"><td>${atlasEscape(family.icon)} ${atlasEscape(family.name)}</td><td>${atlasEscape(family.element)}</td><td>${atlasEscape(family.habitat)}</td><td>30</td><td>${atlasEscape(family.eggType)}</td></tr>`).join('\n')}</tbody>
+  </table>`;
+}
+
 function atlasBandSectionHTML(band) {
   const breeds = typeof hatchBandBreeds === 'function' ? hatchBandBreeds(band.key) : [];
   const tiers = (typeof RARITY_TIER_ORDER !== 'undefined' && Array.isArray(RARITY_TIER_ORDER) ? RARITY_TIER_ORDER : [])
@@ -540,6 +555,7 @@ function atlasSiteNav(activePath) {
   const items = [
     ['index.html', 'Play'],
     ['atlas.html', 'Rarity Atlas'],
+    ['cosmos.html', 'Cosmos'],
     ['wiki.html', 'Wiki'],
     ['native-breeds.html', 'Native breeds'],
     ['guides.html', 'Guides'],
@@ -740,6 +756,129 @@ ${atlasStaticHead(title, BREED_INDEX_DESCRIPTION, '/native-breeds', jsonLd)}
 `;
 }
 
+/* The cosmos page. The million families, worlds and dishes are a generator, not
+   a table, so this page shows a spread across the range plus the ladders that
+   used to sit in the Kingdom tab. Favourites are read at fixed ticks (0 and 1)
+   rather than the clock: a build has to be byte-identical on every machine. */
+const COSMOS_DESCRIPTION = "The Millionfold Cosmos: 1,000,000 bloodlines, 10,000 worlds, 400 dishes and the 40-age Puffle ladder, each minted from a number. Generated from the game's own tables.";
+
+function atlasCosmosPageHTML() {
+  if (typeof PUFFLE_COSMOS === 'undefined' || !PUFFLE_COSMOS) return '';
+  const C = PUFFLE_COSMOS;
+  const counts = C.counts();
+  const bloodlines = [1, 2, 3, 1000, 10001, 250000, 500000, 999999, 1000000].map((id) => C.family(id));
+  const galaxies = [1, 2, 3, 4, 5, 6, 7, 8, 9, 100].map((id) => C.galaxy(id));
+  const worlds = [1, 2, 3, 4, 5, 100, 1000, 5000, 10000].map((id) => C.world(id));
+  const dishes = [1, 2, 3, 4, 5, 6, 100, 200, 399, 400].map((id) => C.dish(id));
+  const fusions = [[1, 2], [2, 5], [3, 7], [999999, 1000000]].map(([a, b]) => C.power(a, b));
+  const favourites = [1, 250000, 1000000].map((id) => ({
+    family: C.family(id), today: C.favourite(id, 0), tomorrow: C.favourite(id, 1),
+  }));
+  const ages = C.ages;
+  const ultra = [26, 27, 28, 100, 1000, 1000000, C.ultraLast].map((rank) => C.ultraRank(rank));
+  const title = 'Sprite Hollow — The Millionfold Cosmos';
+  const jsonLd = atlasStaticJsonLd(title, COSMOS_DESCRIPTION, '/cosmos', [
+    ['Sprite Hollow', '/'], ['The Millionfold Cosmos', '/cosmos'],
+  ], 'CollectionPage');
+  return `<!DOCTYPE html>
+<html lang="en">
+${atlasStaticHead(title, COSMOS_DESCRIPTION, '/cosmos', jsonLd)}
+<body data-cosmos-bloodlines="${counts.bloodlines}" data-cosmos-worlds="${counts.worlds}" data-cosmos-galaxies="${counts.galaxies}" data-cosmos-dishes="${counts.dishes}" data-cosmos-ages="${ages.length}" data-cosmos-ultra-last="${C.ultraLast}">
+<header>
+  <a class="play" href="index.html">← Play Sprite Hollow</a>
+  <h1>Sprite Hollow — The Millionfold Cosmos</h1>
+  <p class="lede">A million bloodlines, ten thousand worlds, a hundred galaxies and four hundred dishes, all minted from their number: nothing is stored, nothing repeats, and #1000000 is the same family on every device. Below it, the Puffle Ages climb from Spark to the one-of-a-kind First Puff, and the Ultra-Ascended ladder runs on to The Last Puff. Read straight from the game's own tables.</p>
+  <ul class="counts">
+    <li><b>${atlasCount(counts.families)}</b> families</li>
+    <li><b>${atlasCount(counts.bloodlines)}</b> bloodlines</li>
+    <li><b>${atlasCount(counts.kingdoms)}</b> kingdoms</li>
+    <li><b>${atlasCount(counts.worlds)}</b> worlds</li>
+    <li><b>${counts.galaxies}</b> galaxies</li>
+    <li><b>${counts.dishes}</b> dishes</li>
+    <li><b>${counts.types}</b> element &amp; personality types</li>
+    <li><b>${ages.length}</b> ages</li>
+    <li><b>${atlasCount(C.ultraLast - C.ultraFirst + 1)}</b> ultra ranks</li>
+  </ul>
+  ${atlasSiteNav('cosmos.html')}
+</header>
+<main>
+  <h2 id="bloodlines">Bloodlines</h2>
+  <p class="muted">Nine of the million. Each is a family name, an element, a personality, a home world, a power and its own lore, all derived from its number — ask for the same id twice and you get the same bloodline.</p>
+  <table>
+    <caption>The million families, sampled across the range.</caption>
+    <thead><tr><th scope="col">#</th><th scope="col">Family</th><th scope="col">Element</th><th scope="col">Personality</th><th scope="col">World</th><th scope="col">Power</th><th scope="col">Likes</th></tr></thead>
+    <tbody>${bloodlines.map((row) => `<tr id="bloodline-${row.id}" data-cosmos-family="${row.id}">
+      <td>${atlasEscape(row.number)}</td><td><b>${atlasEscape(row.name)}</b><br><span class="muted">${atlasEscape(row.lore)}</span></td>
+      <td>${atlasEscape(row.element)}</td><td>${atlasEscape(row.personality)}</td>
+      <td>${atlasEscape(row.world)}<br><span class="muted">${atlasEscape(row.galaxy)}</span></td>
+      <td>${atlasEscape(row.power)}</td><td>${row.likes.map(atlasEscape).join(', ')}</td>
+    </tr>`).join('\n')}</tbody>
+  </table>
+
+  <h2 id="worlds">Worlds and galaxies</h2>
+  <p class="muted">${atlasCount(counts.worlds)} worlds across ${counts.galaxies} galaxies. Every world feeds its visitors a meal, a drink and a snack of its own, and none of it is stored — the menu is a function of the world's number.</p>
+  <table>
+    <caption>Worlds across the ten thousand, with the meals they serve.</caption>
+    <thead><tr><th scope="col">World</th><th scope="col">Galaxy</th><th scope="col">Element</th><th scope="col">Meal</th><th scope="col">Drink</th><th scope="col">Snack</th></tr></thead>
+    <tbody>${worlds.map((world) => `<tr id="cosmos-world-${world.id}" data-cosmos-world="${world.id}">
+      <td><b>${atlasEscape(world.name)}</b></td><td>${atlasEscape(world.galaxy)}</td><td>${atlasEscape(world.element)}</td>
+      <td>${atlasEscape(world.meal)}</td><td>${atlasEscape(world.drink)}</td><td>${atlasEscape(world.snack)}</td>
+    </tr>`).join('\n')}</tbody>
+  </table>
+  <table>
+    <caption>The hundred galaxies, with the element each is known for.</caption>
+    <thead><tr><th scope="col">Galaxy</th><th scope="col">Element</th></tr></thead>
+    <tbody>${galaxies.map((galaxy) => `<tr id="cosmos-galaxy-${galaxy.id}" data-cosmos-galaxy="${galaxy.id}"><td><b>${atlasEscape(galaxy.name)}</b></td><td>${atlasEscape(galaxy.element)}</td></tr>`).join('\n')}</tbody>
+  </table>
+
+  <h2 id="dishes">Food, drink and snacks</h2>
+  <p class="muted">${counts.dishes} dishes in three kinds — meal, drink and snack — each tied to the world that invented it.</p>
+  <table>
+    <caption>A spread across the four hundred dishes.</caption>
+    <thead><tr><th scope="col">Dish</th><th scope="col">Kind</th><th scope="col">World</th><th scope="col">Galaxy</th></tr></thead>
+    <tbody>${dishes.map((dish) => `<tr data-cosmos-dish="${dish.id}"><td><b>${atlasEscape(dish.name)}</b></td><td>${atlasEscape(dish.kind)}</td><td>${atlasEscape(dish.world)}</td><td>${atlasEscape(dish.galaxy)}</td></tr>`).join('\n')}</tbody>
+  </table>
+
+  <h2 id="powers">Fusion powers</h2>
+  <p class="muted">A power is a function of two bloodlines, so a pair always answers the same way and no combination is ever stored.</p>
+  <table>
+    <caption>Four fusions, including the first pair and the last.</caption>
+    <thead><tr><th scope="col">Power</th><th scope="col">Pair</th><th scope="col">Kind</th></tr></thead>
+    <tbody>${fusions.map((fusion) => `<tr data-cosmos-fusion="${atlasEscape(fusion.name)}"><td><b>${atlasEscape(fusion.name)}</b><br><span class="muted">${atlasEscape(fusion.lore)}</span></td><td>${fusion.of.map(atlasEscape).join(' + ')}</td><td>${atlasEscape(fusion.kind)}</td></tr>`).join('\n')}</tbody>
+  </table>
+  <table>
+    <caption>A favourite rotates with the calendar; these are two consecutive days of the cycle.</caption>
+    <thead><tr><th scope="col">Family</th><th scope="col">Today</th><th scope="col">Tomorrow</th></tr></thead>
+    <tbody>${favourites.map((row) => `<tr><td><b>${atlasEscape(row.family.name)}</b></td><td>${atlasEscape(row.today.dish)} <span class="muted">(${atlasEscape(row.today.kind)})</span></td><td>${atlasEscape(row.tomorrow.dish)} <span class="muted">(${atlasEscape(row.tomorrow.kind)})</span></td></tr>`).join('\n')}</tbody>
+  </table>
+
+  <h2 id="ages">The ${ages.length} Puffle Ages</h2>
+  <p class="muted">The growth ladder from Spark at level 0 through the Millionth-Age Sovereigns and the secret evolutions to the one-of-a-kind First Puff. An age is looked up from the level a Puffle has reached; the first one is never returned by that lookup because the world may hold only one.</p>
+  <table>
+    <caption>Every age, its level band, its group, its ability and what it unlocks.</caption>
+    <thead><tr><th scope="col">#</th><th scope="col">Age</th><th scope="col">Band</th><th scope="col">Group</th><th scope="col">Ability</th><th scope="col">Effects</th></tr></thead>
+    <tbody>${ages.map((age) => `<tr id="age-${atlasEscape(age.key)}" data-cosmos-age="${age.index}"${age.unique ? ' class="unique"' : ''}>
+      <td>${age.index}</td><td><b>${atlasEscape(age.name)}</b>${age.unique ? ' <span class="muted">(one of a kind)</span>' : ''}</td>
+      <td>${atlasEscape(age.band)}</td><td>${atlasEscape(age.group)}</td><td>${atlasEscape(age.ability)}</td>
+      <td>${age.effects.map(atlasEscape).join(' · ')}</td>
+    </tr>`).join('\n')}</tbody>
+  </table>
+
+  <h2 id="ultra">The Ultra-Ascended ladder</h2>
+  <p class="muted">Beyond First Puff the ranks keep climbing, one rank per 100 quadrillion years, to The Last Puff at rank ${atlasCount(C.ultraLast)}. Every rank is worth +1% luck, friendship, harvest, speed and an ability point, and every millionth rank unlocks a creation tier: ${C.creationTiers.map(atlasEscape).join(', ')}.</p>
+  <table>
+    <caption>Ranks from the first ultra rank to the last.</caption>
+    <thead><tr><th scope="col">Rank</th><th scope="col">Name</th><th scope="col">Band</th><th scope="col">Luck</th><th scope="col">Harvest</th><th scope="col">Unlock</th></tr></thead>
+    <tbody>${ultra.map((row) => `<tr data-cosmos-rank="${row.rank}"><td>${atlasCount(row.rank)}</td><td><b>${atlasEscape(row.name)}</b></td><td>${atlasEscape(row.band)}</td><td>+${row.bonuses.luck}%</td><td>+${row.bonuses.harvest}%</td><td>${row.unlocks.creationTier ? atlasEscape(row.unlocks.creationTier) : (row.unlocks.realm ? 'Realm' : (row.unlocks.weather ? 'Weather' : (row.unlocks.biome ? 'Biome' : (row.unlocks.aura ? 'Aura' : '—'))))}</td></tr>`).join('\n')}</tbody>
+  </table>
+  <p class="note">Generated by <code>python tools/build-atlas.py</code> from the same cosmos module the game's Kingdom hub links to — do not edit this file by hand. The <code>atlas_page</code> suite rebuilds it and fails when the committed copy is stale.</p>
+</main>
+<footer>Sprite Hollow · ${atlasCount(counts.families)} bloodlines · ${atlasCount(counts.worlds)} worlds · ${counts.galaxies} galaxies · ${counts.dishes} dishes · ${ages.length} ages · ${atlasCount(C.ultraLast - C.ultraFirst + 1)} ultra ranks</footer>
+</body>
+</html>
+`;
+}
+
 function atlasPageHTML() {
   const order = typeof RARITY_TIER_ORDER !== 'undefined' && Array.isArray(RARITY_TIER_ORDER) ? RARITY_TIER_ORDER : [];
   const rows = atlasBreedRows();
@@ -893,6 +1032,8 @@ function atlasPageHTML() {
 
   <h2 id="bands">Egg bands</h2>
   ${bands.map((band) => atlasBandSectionHTML(band)).join('\n')}
+
+  ${atlasUniverseSectionHTML()}
 
   <h2 id="mutations">Mutations</h2>
   <table>

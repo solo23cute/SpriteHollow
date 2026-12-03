@@ -20,6 +20,22 @@ function hasApexTypeEgg(key) {
     && TYPE_EGG_SPECIES.includes(key);
 }
 
+/* The 300 generated families, with the share of each already kept. The card is
+   read once on mount, like the other codex counts. */
+function universeFamilyCodexHTML() {
+  if (typeof PUFFLE_UNIVERSE === 'undefined' || typeof PUFFLE_UNIVERSE.familyProgress !== 'function') return '';
+  const progress = PUFFLE_UNIVERSE.progress();
+  const rows = PUFFLE_UNIVERSE.families.slice(0, 24).map((family) => {
+    const held = PUFFLE_UNIVERSE.familyProgress(family.id);
+    return `<span class="chip" data-universe-family="${family.id}">${family.icon} ${esc(family.name)} · ${held.owned}/${held.total}</span>`;
+  }).join('');
+  return `<div class="card" style="padding:11px;margin-top:10px" data-universe-codex>
+    <div class="between"><b style="font-size:12px">Sprite Puffle Universe families</b><span class="chip">${progress.familiesStarted} / ${PUFFLE_UNIVERSE.families.length} started</span></div>
+    <div class="wiki-hybrid-list" style="margin-top:7px">${rows}</div>
+    <p class="tiny muted" style="margin:7px 0 0;line-height:1.5">First 24 of ${PUFFLE_UNIVERSE.families.length} generated families, each out of 30 species · ${progress.owned.toLocaleString()} / ${progress.total.toLocaleString()} in the Nest · ${progress.familiesComplete} complete.</p>
+  </div>`;
+}
+
 function codexScreen(root) {
   let query = '';
   let rarity = 'all';
@@ -118,6 +134,7 @@ function codexScreen(root) {
       <div class="wiki-hybrid-list" style="margin-top:7px">${collectionWaveChipsHTML()}</div>
       <p class="tiny muted" style="margin:7px 0 0;line-height:1.5">These counts rebuild from live data, so every new sprite wave shows up here the moment it loads.</p>
     </div>
+    ${universeFamilyCodexHTML()}
     <div class="type-tools" style="margin-top:2px">
       <input class="type-search" type="search" data-codex-search placeholder="Search types…" aria-label="Search sprite types" autocomplete="off">
       <div class="type-rarities type-rarities-wrap">

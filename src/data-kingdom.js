@@ -503,7 +503,7 @@ function puffleKingdomsHTML() {
    the 873 kingdoms. It is its own generator, so the pinned Puffverse catalog
    stays exactly as it was; only this section reads it. */
 const PUFFLE_UNIVERSE_PAGE = 24;
-const puffleUniverseView = { query: '', limit: PUFFLE_UNIVERSE_PAGE };
+const puffleUniverseView = { query: '', limit: PUFFLE_UNIVERSE_PAGE, confirm: 0 };
 
 function puffleUniverseMatches() {
   if (typeof PUFFLE_UNIVERSE === 'undefined') return [];
@@ -514,15 +514,12 @@ function puffleUniverseMatches() {
     .toLowerCase().includes(query));
 }
 
-/* How many of each universe species the Nest holds, read from the saved sprites
-   so a reload never shows a stale badge. */
+/* The card badges and the header total read the universe module's one held map,
+   so the tab cannot disagree with the collection about what is owned. */
 function puffleUniverseKept() {
-  const counts = new Map();
-  if (typeof state === 'undefined' || !Array.isArray(state.sprites)) return counts;
-  state.sprites.forEach((sprite) => {
-    if (sprite && sprite.universeId) counts.set(sprite.universeId, (counts.get(sprite.universeId) || 0) + 1);
-  });
-  return counts;
+  return typeof PUFFLE_UNIVERSE !== 'undefined' && PUFFLE_UNIVERSE.held
+    ? PUFFLE_UNIVERSE.held()
+    : new Map();
 }
 
 function puffleUniverseFoundToday() {
@@ -540,7 +537,7 @@ function puffleUniverseCard(row, kept = new Map()) {
       <small>${kingdomEscape(row.colour)} · ${kingdomEscape(row.ability)} · likes ${row.likes.map(kingdomEscape).join(', ')} · favourite ${kingdomEscape(row.favourite)}</small>
       <span class="kp-pu-evo">${row.evolution.map((stage) => kingdomEscape(stage.name)).join(' → ')}</span>
       <span class="kp-pu-trial">Trial of ${kingdomEscape(row.trial.site)}: ${row.trial.objectives.map(kingdomEscape).join(' · ')}</span>
-      <button class="btn btn-soft btn-sm kp-pu-hatch" type="button" data-kp-pu-hatch="${row.id}" aria-label="Buy the ${kingdomEscape(row.eggName)} to hatch ${kingdomEscape(row.name)}">🥚 ${kingdomEscape(row.eggName)} · ${PUFFLE_UNIVERSE.eggPrice(row.rarity).toLocaleString()} ✨</button>
+      <button class="btn btn-soft btn-sm kp-pu-hatch" type="button" data-kp-pu-hatch="${row.id}"${held ? ` data-kp-pu-held="${held}"` : ''} aria-label="Buy the ${kingdomEscape(row.eggName)} to hatch ${kingdomEscape(row.name)}">🥚 ${held ? (puffleUniverseView.confirm === row.id ? 'Tap again to hatch another' : 'Hatch another') : kingdomEscape(row.eggName)} · ${((TIER_EGG_META[row.rarity] || {}).price || 0).toLocaleString()} ✨</button>
     </article>`;
 }
 
@@ -549,31 +546,30 @@ function puffleUniverseBodyHTML() {
   const shown = matched.slice(0, puffleUniverseView.limit);
   const kept = puffleUniverseKept();
   const more = matched.length - shown.length;
-  return `    <div class="kp-pu-count" data-kp-pu-count data-kp-pu-kept-total="${kept.size}">${matched.length.toLocaleString()} sprite puffle${matched.length === 1 ? '' : 's'} ${puffleUniverseView.query.trim() ? 'match' : 'in the universe'} &middot; showing ${shown.length.toLocaleString()} &middot; ${kept.size.toLocaleString()} in the Nest</div>
+  return `    <div class="kp-pu-count" data-kp-pu-count>${matched.length.toLocaleString()} sprite puffle${matched.length === 1 ? '' : 's'} ${puffleUniverseView.query.trim() ? 'match' : 'in the universe'} &middot; showing ${shown.length.toLocaleString()} &middot; ${kept.size.toLocaleString()} in the Nest</div>
     <div class="kp-pu-grid" data-kp-pu-grid>${shown.map((row) => puffleUniverseCard(row, kept)).join('') || '<p class="kp-note">No sprite puffle matches that name, family, rarity, egg or ability.</p>'}</div>
     ${more > 0 ? `<button class="btn btn-soft btn-sm" type="button" data-kp-pu-more>Show ${Math.min(PUFFLE_UNIVERSE_PAGE, more)} more</button>` : ''}`;
 }
 
 function puffleUniverseHTML() {
   if (typeof PUFFLE_UNIVERSE === 'undefined') return '';
+  const cosmos = typeof PUFFLE_COSMOS !== 'undefined' ? PUFFLE_COSMOS : null;
+  const cosmosCounts = cosmos ? cosmos.counts() : null;
+  const cosmosLine = cosmos
+    ? `<div class="kp-section-head"><h3>The ${cosmos.ages.length} Puffle Ages</h3><p>From Spark at level 0 through the Millionth-Age Sovereigns and the secret evolutions to the one-of-a-kind First Puff. Beyond it the Ultra-Ascended ladder runs to The Last Puff at rank 9,000,024, each rank worth +1% luck, friendship, harvest, speed and an ability point.</p></div>
+      <div class="kp-atlas-link"><span><b>The Millionfold Cosmos</b><small>${cosmosCounts.families.toLocaleString()} bloodlines, ${cosmosCounts.worlds.toLocaleString()} worlds and ${cosmosCounts.dishes} dishes, plus the whole age ladder.</small></span><a class="btn btn-soft btn-sm" href="cosmos.html">🌌 Open the cosmos page</a></div>`
+    : '';
   const bands = PUFFLE_UNIVERSE.rarityCounts().map((band) => `<span class="kp-pu-band"><b>${kingdomEscape(band.name)}</b><small>${band.rate}%</small></span>`).join('');
-  return `<div class="kp-section-head"><h3>Sprite Puffle Universe</h3><p>${PUFFLE_UNIVERSE.total.toLocaleString()} sprite puffles across ${PUFFLE_UNIVERSE.families.length} families, ${PUFFLE_UNIVERSE.rarities.length} rarity bands and ${PUFFLE_UNIVERSE.tiers.length} tiers. Every one is minted from its number: family, breed, hybrid or tri-brid, egg, colour, ability, favourite food, five-stage evolution and its family's trial.</p></div>
+  return `<div class="kp-section-head"><h3>Sprite Puffle Universe</h3><p>${PUFFLE_UNIVERSE.total.toLocaleString()} sprite puffles across ${PUFFLE_UNIVERSE.families.length} families, ${PUFFLE_UNIVERSE.rarities.length} rarity bands, each one rung of the archive's own rarity ladder. Every one is minted from its number: family, breed, hybrid or tri-brid, egg, colour, ability, favourite food, five-stage evolution and its family's trial.</p></div>
       <div class="kp-pu-bands" data-kp-pu-bands>${bands}</div>
       <p class="kp-pu-eggs">${PUFFLE_UNIVERSE.eggs().length.toLocaleString()} egg variants: 10 classes × ${PUFFLE_UNIVERSE.rarities.length} rarities × ${PUFFLE_UNIVERSE.eggVariants.length} colour finishes. A family hatches the class its element names, at whatever band its species rolled, and each of the 873 Puffle kingdoms carries one of them.</p>
-      <div class="kp-section-head"><h3>The ${PUFFLE_UNIVERSE.ages.length} Puffle Ages</h3><p>From Spark at level 0 through the Millionth-Age Sovereigns and the secret evolutions to the one-of-a-kind First Puff. Beyond it the Ultra-Ascended ladder runs to The Last Puff at rank 9,000,024, each rank worth +1% luck, friendship, harvest, speed and an ability point.</p></div>
-      <div class="kp-ages" data-kp-ages>${PUFFLE_UNIVERSE.ages.map((age) => `<span class="kp-age${age.unique ? ' is-unique' : ''}" data-kp-age="${age.index}"><b>${age.index}. ${kingdomEscape(age.name)}</b><small>${kingdomEscape(age.band)} · ${kingdomEscape(age.group)}</small><em>${kingdomEscape(age.ability)}</em><i>${age.effects.map(kingdomEscape).join(' · ')}</i></span>`).join('')}</div>
+      ${cosmosLine}
       <div class="kp-pu-search"><input type="search" data-kp-pu-query aria-label="Search sprite puffles" placeholder="Search a name, family, rarity, egg or ability" value="${kingdomEscape(puffleUniverseView.query)}"></div>
-      <div class="kp-pu-find-row"><button class="btn btn-soft btn-sm" type="button" data-kp-pu-find${puffleUniverseFoundToday() ? ' disabled' : ''}>${puffleUniverseFoundToday() ? '✓ Today\'s egg found' : '🎁 Find today\'s egg'}</button><small>One free universe egg a day, rolled at the spec's own rarity rates.</small></div>
+      ${(() => {
+        const found = puffleUniverseFoundToday();
+        return `<div class="kp-pu-find-row"><button class="btn btn-soft btn-sm" type="button" data-kp-pu-find${found ? ' disabled' : ''}>${found ? '✓ Today\'s egg found' : '🎁 Find today\'s egg'}</button><small>One free universe egg a day, rolled at the spec's own rarity rates.</small></div>`;
+      })()}
       <div data-kp-pu-body>${puffleUniverseBodyHTML()}</div>`;
-}
-
-function cosmosFamilyCard(row) {
-  return `<article class="kp-cosmos-card" data-kp-cosmos="${row.id}">
-      <div class="kp-cosmos-head"><span>${row.number}</span><b>${kingdomEscape(row.name)}</b></div>
-      <small>${kingdomEscape(row.element)} · ${kingdomEscape(row.personality)} · ${kingdomEscape(row.world)}, ${kingdomEscape(row.galaxy)}</small>
-      <small>Power ${kingdomEscape(row.power)} · likes ${row.likes.map(kingdomEscape).join(', ')} · dislikes ${row.dislikes.map(kingdomEscape).join(', ')}</small>
-      <p class="kp-lore">${kingdomEscape(row.lore)}</p>
-    </article>`;
 }
 
 const SPRITE_KINGDOM_STRUCTURES = Object.freeze([
@@ -1298,7 +1294,7 @@ function kingdomTabsHTML(active) {
   const tabs = [
     ['families', '🐾', 'Families'], ['eggs', '🥚', 'Eggs'], ['bloodlines', '🧬', 'Bloodlines'],
     ['constellations', '🌌', 'Sky Charts'], ['kingdom', '🏰', 'Kingdom'], ['story', '📖', 'Story'],
-    ['puffverse', '🌍', 'Puffverse'], ['cosmos', '🌈', 'Cosmos'],
+    ['puffverse', '🌍', 'Puffverse'],
   ];
   return `<nav class="kp-tabs" role="tablist" aria-label="Sprite Puffle Kingdom sections">${tabs.map(([key, icon, label]) => {
     const on = key === active;
@@ -1830,45 +1826,6 @@ function kingdomPanelHTML(tab, story = 'chapters') {
       <div class="kp-atlas-link"><span><b>${seeds ? `${seeds} collection constellations` : 'The collection constellations'}</b><small>Habitat families, fusion bloodlines and signature forms. They are charted by what your sprites own, and counted in the Collection atlas.</small></span><button class="btn btn-soft btn-sm" type="button" data-kp-atlas>🌠 Open the atlas</button></div>
       <div class="kp-constellations">${SPRITE_KINGDOM_CONSTELLATIONS.map(kingdomConstellationCard).join('')}</div>`;
   }
-  if (tab === 'cosmos') {
-    /* The million is a generator, not a table: this page shows six of the
-       1,000,000 bloodlines, four of the 10,000 worlds, four of the 400 dishes,
-       a fusion power and a favourite that rotates with the calendar. */
-    const cosmos = PUFFLE_UNIVERSE.cosmos;
-    const counts = cosmos.counts();
-    const families = [1, 2, 250000, 500000, 999999, 1000000].map((id) => cosmos.family(id));
-    const worlds = [1, 2, 3, 4].map((id) => cosmos.world(id));
-    const dishes = [1, 2, 3, 4].map((id) => cosmos.dish(id));
-    const fusion = cosmos.power(2, 5);
-    const today = cosmos.favourite(families[0].id, 0);
-    const tomorrow = cosmos.favourite(families[0].id, 1);
-    return `<div class="kp-cosmos-hero" data-kp-cosmos-hero>
-        <div class="kp-kicker">The Millionfold Cosmos</div>
-        <h3>🌌 ${counts.families.toLocaleString()} bloodlines</h3>
-        <p>Every family, kingdom and bloodline here is minted from its number — family, world, personality, powers, likes and lore. Nothing repeats, nothing is stored, and #1000000 is the same bloodline on every device.</p>
-      </div>
-      <div class="kp-cosmos-stats" data-kp-cosmos-stats>
-        <span><b>${counts.families.toLocaleString()}</b><small>families</small></span>
-        <span><b>${counts.bloodlines.toLocaleString()}</b><small>bloodlines</small></span>
-        <span><b>${counts.kingdoms.toLocaleString()}</b><small>kingdoms</small></span>
-        <span><b>${counts.worlds.toLocaleString()}</b><small>worlds</small></span>
-        <span><b>${counts.galaxies}</b><small>galaxies</small></span>
-        <span><b>${counts.dishes}</b><small>dishes</small></span>
-      </div>
-      <div class="kp-section-head"><h3>Six of the million</h3><p>#0000001, #0000002, #0250000, #0500000, #0999999 and the last one. Each carries an element, a personality, a home world, a power and its own lore.</p></div>
-      <div class="kp-cosmos-grid" data-kp-cosmos-grid>${families.map(cosmosFamilyCard).join('')}</div>
-      <div class="kp-section-head"><h3>Worlds, planets and galaxies</h3><p>${counts.worlds.toLocaleString()} worlds across ${counts.galaxies} galaxies, each with a meal, a drink and a snack of its own.</p></div>
-      <div class="kp-cosmos-worlds" data-kp-cosmos-worlds>${worlds.map((world) => `<span class="kp-cosmos-world"><b>${kingdomEscape(world.name)}</b><small>${kingdomEscape(world.galaxy)} · ${world.element}</small><em>${kingdomEscape(world.meal)} · ${kingdomEscape(world.drink)} · ${kingdomEscape(world.snack)}</em></span>`).join('')}</div>
-      <div class="kp-section-head"><h3>Food, drink and snacks</h3><p>Meals, drinks and snacks from the worlds these bloodlines keep.</p></div>
-      <div class="kp-cosmos-dishes" data-kp-cosmos-dishes>${dishes.map((dish) => `<span class="kp-cosmos-dish"><b>${kingdomEscape(dish.name)}</b><small>${kingdomEscape(dish.kind)} · ${kingdomEscape(dish.world)}</small></span>`).join('')}</div>
-      <div class="kp-section-head"><h3>Fusion powers and changing favourites</h3><p>Two families make a third power, and a favourite rotates with the calendar.</p></div>
-      <div class="kp-cosmos-power" data-kp-cosmos-power>
-        <b>${kingdomEscape(fusion.name)}</b>
-        <small>${kingdomEscape(fusion.of[0])} + ${kingdomEscape(fusion.of[1])} · ${kingdomEscape(fusion.kind)}</small>
-        <p>${kingdomEscape(fusion.lore)}</p>
-        <p class="kp-cosmos-tip">Today ${kingdomEscape(families[0].name)} craves ${kingdomEscape(today.dish)}; tomorrow it craves ${kingdomEscape(tomorrow.dish)}.</p>
-      </div>`;
-  }
   if (tab === 'kingdom') {
     return `<div class="kp-section-head"><h3>Floating kingdom</h3><p>${kingdomRegionCount()} of ${SPRITE_KINGDOM_REGIONS.length} regions open · ${kingdomStructureCount()} of ${SPRITE_KINGDOM_STRUCTURES.length} structures restored. Everything grows from families, charts and care you already have.</p></div>
       <div class="kp-columns">
@@ -1945,7 +1902,7 @@ let kingdomLastView = { tab: 'families', story: 'chapters' };
 
 function openSpriteKingdom(tab = null, story = null) {
   if (typeof openSheet !== 'function') return null;
-  const tabKeys = ['families', 'eggs', 'bloodlines', 'constellations', 'kingdom', 'story', 'puffverse', 'cosmos'];
+  const tabKeys = ['families', 'eggs', 'bloodlines', 'constellations', 'kingdom', 'story', 'puffverse'];
   let active = tabKeys.includes(tab) ? tab : kingdomLastView.tab;
   /* The Story rail keeps its last section while the sheet is open. */
   let storySub = SPRITE_KINGDOM_STORY_TABS.some((row) => row.key === story) ? story : kingdomLastView.story;
@@ -2049,10 +2006,16 @@ function openSpriteKingdom(tab = null, story = null) {
         const universeHatch = event.target.closest('[data-kp-pu-hatch]');
         if (universeHatch) {
           if (typeof Sfx !== 'undefined' && Sfx.click) Sfx.click();
+          const id = Number(universeHatch.dataset.kpPuHatch);
+          const confirm = puffleUniverseView.confirm === id;
+          puffleUniverseView.confirm = 0;
           const res = typeof Actions !== 'undefined' && Actions.buyUniverseEgg
-            ? Actions.buyUniverseEgg(Number(universeHatch.dataset.kpPuHatch))
+            ? Actions.buyUniverseEgg(id, { confirm })
             : { ok: false, reason: 'missing' };
           if (res.ok) toast(`${res.species.name}'s egg joined the Nest \u00b7 ${res.price.toLocaleString()} Stardust.`, '\ud83e\udd5a');
+          /* A held species arms its own button for the second tap instead of
+             spending on the first one; the action has already explained why. */
+          else if (res.reason === 'held') puffleUniverseView.confirm = id;
           else if (res.reason === 'coins') toast('Not enough Stardust for that egg.', '\u2728');
           repaintPuffleUniverse();
           return;

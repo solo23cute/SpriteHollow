@@ -26,6 +26,7 @@ RUNTIME = [
     'guides.html',
     'eggs.html',
     'puffles.html',
+    'cosmos.html',
     *[path.name for path in ROOT.glob('guide-*.html')],
     'styles.css',
     'styles-arcade.css',

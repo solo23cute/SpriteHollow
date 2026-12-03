@@ -40,6 +40,7 @@ val webAssetRootFiles = listOf(
     "atlas.html",
     "wiki.html",
     "native-breeds.html",
+    "cosmos.html",
     "styles.css",
     "styles-arcade.css",
     "styles-hollow-home.css",

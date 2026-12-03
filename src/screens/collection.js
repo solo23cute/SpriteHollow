@@ -291,6 +291,19 @@ function collectionGoalRailBodyHTML() {
   </section>`;
 }
 
+/* The generated universe is a second roster, so its completion is shown beside
+   the collection summary rather than inside a native tier. */
+function universeProgressHTML() {
+  if (typeof PUFFLE_UNIVERSE === 'undefined' || typeof PUFFLE_UNIVERSE.progress !== 'function') return '';
+  const progress = PUFFLE_UNIVERSE.progress();
+  const pct = Math.round((progress.owned / Math.max(1, progress.total)) * 1000) / 10;
+  return `<div class="card universe-progress" data-universe-progress-card style="padding:11px;margin-bottom:10px">
+    <div class="between"><b style="font-size:12px">Sprite Puffle Universe</b><span class="chip">${progress.owned.toLocaleString()} / ${progress.total.toLocaleString()} species</span></div>
+    <div class="ub-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.owned}" aria-label="Universe species collected"><span style="width:${pct}%"></span></div>
+    <p class="tiny muted" style="margin:6px 0 0">${progress.familiesComplete} / ${PUFFLE_UNIVERSE.families.length} families complete · ${progress.familiesStarted} started · ${pct}% of the universe</p>
+  </div>`;
+}
+
 function collectionScreen(root) {
   /* The rarity lens travels with the save, so leaving the Collection no longer
      throws away the tier you were browsing. */
@@ -355,6 +368,7 @@ function collectionScreen(root) {
       </div>
     </div>
     <div data-collection-goals></div>
+    <div data-universe-progress>${universeProgressHTML()}</div>
     <div data-species-strip></div>
     <div data-wishlist-panel></div>
     <div data-constellation-strip style="margin-bottom:6px"></div>
@@ -550,6 +564,8 @@ function collectionScreen(root) {
       lastTierBar = nextTierBar;
     }
     if (goalsBox) goalsBox.innerHTML = collectionGoalRailBodyHTML();
+    const universeBox = root.querySelector('[data-universe-progress]');
+    if (universeBox) universeBox.innerHTML = universeProgressHTML();
     const rankOf = (s) => tierOrder.indexOf(spriteRarityKey(s));
     const sorts = {
       level: (a, b) => b.level - a.level || rankOf(b) - rankOf(a),

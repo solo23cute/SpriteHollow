@@ -1,7 +1,32 @@
 /* Game state, persistence, real-time simulation, and all player actions. */
 
 const SAVE_KEY = 'sprite-hollow.save.v2';
-const MAX_LEVEL = 10000;
+/* The level cap and the stage ladder above the named ages. 500,000,000 levels
+   over 10,000,000 stages is exactly fifty levels a stage, so every level lands
+   on one stage with no remainder and no truncation. */
+const MAX_LEVEL = 500000000;
+const STAGE_LADDER_SPAN = 50;
+const STAGE_LADDER_TOTAL = MAX_LEVEL / STAGE_LADDER_SPAN;
+/* Ten epochs, each a million stages long, so a rank has a name as well as a
+   number without storing ten million rows. */
+const STAGE_LADDER_EPOCHS = [
+  'Seedling', 'Wanderer', 'Keeper', 'Elder', 'Ancient',
+  'Astral', 'Celestial', 'Cosmic', 'Origin', 'Eternal',
+];
+
+function stageLadderFor(level) {
+  const n = Math.min(MAX_LEVEL, Math.max(1, Math.floor(Number(level) || 1)));
+  const index = Math.ceil(n / STAGE_LADDER_SPAN);
+  const epoch = STAGE_LADDER_EPOCHS[Math.min(STAGE_LADDER_EPOCHS.length - 1, Math.floor((index - 1) / 1000000))];
+  return {
+    index,
+    of: STAGE_LADDER_TOTAL,
+    min: (index - 1) * STAGE_LADDER_SPAN + 1,
+    max: Math.min(MAX_LEVEL, index * STAGE_LADDER_SPAN),
+    epoch,
+    name: `${epoch} · Stage ${index.toLocaleString('en-US')}`,
+  };
+}
 /* The Puffle Hotel floor. Declared up here because hydrateSave() runs at module
    load and repairs a saved floor before any hotel helper has been defined. */
 const HOTEL_ROOM_COUNT = 6;
@@ -3448,6 +3473,26 @@ function hatchEggRaw(s) {
   return { ok: true, sprite: s, newShine: !wasShiny && !!s.shiny, firstWords };
 }
 
+/* One builder for every universe egg, so the shelf and the daily find cannot
+   drift: the shell, the rarity boost and the species stamp are decided here,
+   and each caller adds only its own source-specific fields. */
+function universeEggFor(species) {
+  const ceiling = typeof RARITY_BOOST_MAX === 'number' ? RARITY_BOOST_MAX : 0;
+  const egg = rollEgg(species.eggTier, {
+    element: species.element,
+    eggLabel: species.eggName,
+    rarityBoost: Math.max(0, Math.min(ceiling, species.tier - 1)),
+  });
+  egg.universeId = species.id;
+  egg.universeName = species.name;
+  egg.universeFamily = species.family;
+  egg.eggVariant = species.egg;
+  egg.eggColour = species.eggColour;
+  egg.eggMark = species.eggMark;
+  egg.name = species.name;
+  return egg;
+}
+
 /* ---------------- actions ---------------- */
 /* The last Send all home, kept out of the save: it is a one-tap undo, not a
    setting, and a reload should not be able to replay it. */
@@ -5073,29 +5118,28 @@ const Actions = {
      Buying it puts that exact egg in the Nest, and it hatches into the species
      it was named for instead of a random breed from the band. The species is a
      name and a family, not new art: the hatchling wears its family's element. */
-  buyUniverseEgg(speciesId) {
+  buyUniverseEgg(speciesId, options = {}) {
     if (typeof PUFFLE_UNIVERSE === 'undefined' || typeof rollEgg !== 'function') return { ok: false, reason: 'missing' };
     const species = PUFFLE_UNIVERSE.species(speciesId);
     if (!species) return { ok: false, reason: 'missing' };
-    const price = PUFFLE_UNIVERSE.eggPrice(species.rarity);
+    const meta = typeof TIER_EGG_META !== 'undefined' ? TIER_EGG_META[species.rarity] : null;
+    const price = meta ? Number(meta.price) || 0 : 0;
+    /* No tier sells this band, so there is no honest price to charge. */
+    if (!price) return { ok: false, reason: 'missing', price: 0 };
+    /* A second copy is allowed (breeding wants pairs) but never silent: the
+       first tap reports what is already in the Nest and asks for a
+       confirmation, so a stray tap cannot spend the Stardust. */
+    const held = PUFFLE_UNIVERSE.held ? (PUFFLE_UNIVERSE.held().get(species.id) || 0) : 0;
+    if (held && !options.confirm) {
+      toast(`${species.name} is already in your Nest${held > 1 ? ` ×${held}` : ''} — tap again to hatch another.`, '🥚');
+      return { ok: false, reason: 'held', held, price };
+    }
     if (state.coins < price) {
       toast(`Need ${(price - state.coins).toLocaleString()} more Stardust for the ${species.eggName}.`, '✨');
       return { ok: false, reason: 'coins', price };
     }
     addCoinsRaw(-price);
-    const ceiling = typeof RARITY_BOOST_MAX === 'number' ? RARITY_BOOST_MAX : 0;
-    const egg = rollEgg(species.eggTier, {
-      element: species.element,
-      eggLabel: species.eggName,
-      rarityBoost: Math.max(0, Math.min(ceiling, species.tier - 1)),
-    });
-    egg.universeId = species.id;
-    egg.universeName = species.name;
-    egg.universeFamily = species.family;
-    egg.eggVariant = species.egg;
-    egg.eggColour = species.eggColour;
-    egg.eggMark = species.eggMark;
-    egg.name = species.name;
+    const egg = universeEggFor(species);
     state.sprites.push(egg);
     commit('buyEgg', { spriteId: egg.id, tier: species.rarity });
     return { ok: true, egg, price, species };
@@ -5118,18 +5162,7 @@ const Actions = {
     const all = PUFFLE_UNIVERSE.all();
     const pool = all.filter((row) => row.rarity === band.key);
     const species = pool[(roll >>> 3) % pool.length] || all[bandIndex % all.length];
-    const egg = rollEgg(species.eggTier, {
-      element: species.element,
-      eggLabel: species.eggName,
-      rarityBoost: Math.max(0, Math.min(typeof RARITY_BOOST_MAX === 'number' ? RARITY_BOOST_MAX : 0, species.tier - 1)),
-    });
-    egg.universeId = species.id;
-    egg.universeName = species.name;
-    egg.universeFamily = species.family;
-    egg.eggVariant = species.egg;
-    egg.eggColour = species.eggColour;
-    egg.eggMark = species.eggMark;
-    egg.name = species.name;
+    const egg = universeEggFor(species);
     egg.found = day;
     state.sprites.push(egg);
     commit('buyEgg', { spriteId: egg.id, tier: species.rarity });

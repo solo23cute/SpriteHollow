@@ -80,7 +80,7 @@ fi
  echo "==> Copying web game into assets"
 rm -rf "$HERE/assets/www"
 mkdir -p "$HERE/assets/www"
-cp "$ROOT/index.html" "$ROOT/atlas.html" "$ROOT/wiki.html" "$ROOT/native-breeds.html" "$ROOT/styles.css" "$ROOT/styles-arcade.css" "$ROOT/styles-hollow-home.css" "$ROOT/styles-spirit-ui.css" "$ROOT/styles-kingdom.css" "$ROOT/manifest.webmanifest" "$ROOT/icon.png" "$ROOT/favicon.ico" "$HERE/assets/www/"
+cp "$ROOT/index.html" "$ROOT/atlas.html" "$ROOT/wiki.html" "$ROOT/native-breeds.html" "$ROOT/cosmos.html" "$ROOT/styles.css" "$ROOT/styles-arcade.css" "$ROOT/styles-hollow-home.css" "$ROOT/styles-spirit-ui.css" "$ROOT/styles-kingdom.css" "$ROOT/manifest.webmanifest" "$ROOT/icon.png" "$ROOT/favicon.ico" "$HERE/assets/www/"
 # The boot bundles already contain every module minified; staging the raw
 # sources as well put ~1.7 MiB of duplicates in the APK. Keep boot/ and the
 # lumi-hi stub the packaging step rewrites, mirroring syncWebAssets.

@@ -397,7 +397,7 @@ async function runPuffverseTest() {
       && new Set(U.families.map((family) => family.name)).size === 300,
       U ? `${U.families.length} families` : 'missing');
     add('the rarity bands sum to 100% over ten tiers',
-      U.rarities.reduce((sum, band) => sum + band.rate, 0) === 100 && U.tiers.length === 10,
+      U.rarities.reduce((sum, band) => sum + band.rate, 0) === 100 && U.rarities.every((band, i) => band.tier === i + 1),
       U.rarities.map((band) => `${band.name} ${band.rate}%`).join(' · '));
 
     const universe = U.all();
@@ -422,15 +422,28 @@ async function runPuffverseTest() {
 
     /* ---- the eggs are obtainable: buy one, or find one a day -------------- */
     const shelfSpecies = U.species(1);
-    state.coins = Math.max(Number(state.coins) || 0, U.eggPrice(shelfSpecies.rarity));
+    state.coins = Math.max(Number(state.coins) || 0, TIER_EGG_META[shelfSpecies.rarity].price);
     const coinsBefore = state.coins;
     const boughtEgg = Actions.buyUniverseEgg(1);
     add('buying a universe egg puts that exact shell in the Nest',
       boughtEgg.ok && boughtEgg.egg.universeId === 1 && boughtEgg.egg.eggVariant === shelfSpecies.egg
-      && state.coins === coinsBefore - U.eggPrice(shelfSpecies.rarity),
+      && state.coins === coinsBefore - TIER_EGG_META[shelfSpecies.rarity].price,
       boughtEgg.ok ? `${boughtEgg.egg.eggLabel} for ${boughtEgg.price}` : String(boughtEgg.reason));
     if (boughtEgg.ok) boughtEgg.egg.hatch = 100;
     const hatchedEgg = boughtEgg.ok ? Actions.hatchEgg(boughtEgg.egg.id) : { ok: false, reason: 'no-egg' };
+    add('universe eggs are priced by the one tier egg list',
+      boughtEgg.ok && boughtEgg.price === TIER_EGG_META[shelfSpecies.rarity].price
+      && TIER_EGG_META.common.price < TIER_EGG_META.rare.price
+      && TIER_EGG_META.rare.price < TIER_EGG_META.celestial.price,
+      `${TIER_EGG_META['common'].price} / ${TIER_EGG_META['rare'].price} / ${TIER_EGG_META['celestial'].price}`);
+
+    const heldAgain = Actions.buyUniverseEgg(1);
+    state.coins = Math.max(Number(state.coins) || 0, TIER_EGG_META[shelfSpecies.rarity].price);
+    const heldConfirmed = Actions.buyUniverseEgg(1, { confirm: true });
+    add('a second copy of a held species asks before it spends',
+      heldAgain.ok === false && heldAgain.reason === 'held' && heldConfirmed.ok === true,
+      `first ${heldAgain.reason || 'bought'} · second ${heldConfirmed.ok ? 'bought' : heldConfirmed.reason}`);
+
     add('that egg hatches into the species it was named for',
       hatchedEgg.ok && hatchedEgg.sprite.stage !== 'egg' && hatchedEgg.sprite.name === shelfSpecies.name,
       hatchedEgg.ok ? `${hatchedEgg.sprite.name} (${hatchedEgg.sprite.stage})` : String(hatchedEgg.reason));
@@ -439,6 +452,19 @@ async function runPuffverseTest() {
     add('a universe egg can also be found, once a day',
       foundEgg.ok && foundEgg.egg.universeId >= 1 && !foundEggAgain.ok && foundEggAgain.reason === 'found',
       foundEgg.ok ? foundEgg.species.name : String(foundEgg.reason));
+
+    /* ---- the generated stage ladder over the level cap --------------------- */
+    add('the stage ladder covers the cap exactly',
+      MAX_LEVEL === 500000000 && STAGE_LADDER_TOTAL === 10000000
+      && STAGE_LADDER_SPAN === 50,
+      `${STAGE_LADDER_TOTAL.toLocaleString()} stages · ${MAX_LEVEL.toLocaleString()} levels`);
+    add('levels land on one stage each with no remainder',
+      stageLadderFor(1).index === 1 && stageLadderFor(50).index === 1
+      && stageLadderFor(51).index === 2 && stageLadderFor(500000000).index === 10000000
+      && stageLadderFor(500000000).max === 500000000
+      && stageLadderFor(25000000).epoch === 'Seedling'
+      && stageLadderFor(50000001).epoch === 'Wanderer',
+      `${stageLadderFor(1).name} → ${stageLadderFor(500000000).name}`);
 
     /* ---- eggs: every class at every rarity, in three colour finishes ------ */
     const eggMatrix = U.eggs();
@@ -464,7 +490,7 @@ async function runPuffverseTest() {
 
     /* ---- the card says what you hold, and what the shell looks like -------- */
     const shelf = U.species(2);
-    state.coins = Math.max(Number(state.coins) || 0, U.eggPrice(shelf.rarity));
+    state.coins = Math.max(Number(state.coins) || 0, TIER_EGG_META[shelf.rarity].price);
     const shelfEgg = Actions.buyUniverseEgg(2);
     pwQueryGuard: {
       puffleUniverseView.query = shelf.name;
@@ -480,6 +506,25 @@ async function runPuffverseTest() {
       puffleUniverseHTML().includes(puffleUniverseFoundToday() ? 'disabled' : "Find today's egg"),
       puffleUniverseFoundToday() ? 'disabled' : 'available');
 
+    /* ---- completion: the universe counts where progress is read ----------- */
+    const ownedBefore = U.progress().owned;
+    state.coins = Math.max(Number(state.coins) || 0, TIER_EGG_META[U.species(3).rarity].price);
+    const freshBuy = Actions.buyUniverseEgg(3);
+    const progress = U.progress();
+    add('completion counts distinct species, not eggs',
+      freshBuy.ok === true && U.progress().owned === ownedBefore + 1 && progress.total === 9000,
+      `${ownedBefore} → ${U.progress().owned} of ${progress.total}`);
+    const familyOne = U.familyProgress(1);
+    add('every family is measured out of thirty',
+      familyOne.total === 30 && familyOne.owned >= 0 && familyOne.owned <= 30
+      && progress.familiesStarted >= 1 && progress.familiesComplete <= 300,
+      `${familyOne.owned}/30 in family 1 · ${progress.familiesStarted} started · ${progress.familiesComplete} complete`);
+    add('the collection and codex print the universe progress',
+      universeProgressHTML().includes(progress.total.toLocaleString())
+      && universeFamilyCodexHTML().includes('Sprite Puffle Universe families')
+      && (typeof atlasUniverseSectionHTML !== 'function' || atlasUniverseSectionHTML().includes('data-universe-families')),
+      'collection · codex · atlas');
+
     const kingdomRows = puffleKingdoms();
     const kingdomWithEgg = kingdomRows.filter((kingdom) => kingdom.egg && kingdom.egg.name && kingdom.egg.shell);
     add('every Puffle kingdom carries an egg',
@@ -488,7 +533,7 @@ async function runPuffverseTest() {
       `${kingdomWithEgg.length} kingdoms · ${new Set(kingdomWithEgg.map((kingdom) => kingdom.egg.type)).size} egg classes`);
 
     /* ---- the 25 Puffle Ages --------------------------------------------- */
-    const ages = U.ages;
+    const ages = PUFFLE_COSMOS.ages;
     add('the age ladder has 40 ages with abilities and bands',
       ages.length === 40 && ages.every((age, index) => age.index === index + 1
         && age.name && age.ability && age.effects.length >= 1 && age.group),
@@ -520,23 +565,23 @@ async function runPuffverseTest() {
       `${ages[25].name} → ${ages[38].name}`);
 
     add('an age is looked up from the level it has reached',
-      U.ageFor(0).name === 'Spark' && U.ageFor(1).name === 'Spark'
-      && U.ageFor(2).name === 'Pufflet' && U.ageFor(100).name === 'Young Puffle'
-      && U.ageFor(101).name === 'Puffle' && U.ageFor(1e13).name === 'Sprite Hollow Guardian'
-      && U.ageFor(1e15).name === 'Multiverse Puff' && U.ageFor(1e13).unique === false,
-      `${U.ageFor(0).name} → ${U.ageFor(1e15).name}`);
+      PUFFLE_COSMOS.ageFor(0).name === 'Spark' && PUFFLE_COSMOS.ageFor(1).name === 'Spark'
+      && PUFFLE_COSMOS.ageFor(2).name === 'Pufflet' && PUFFLE_COSMOS.ageFor(100).name === 'Young Puffle'
+      && PUFFLE_COSMOS.ageFor(101).name === 'Puffle' && PUFFLE_COSMOS.ageFor(1e13).name === 'Sprite Hollow Guardian'
+      && PUFFLE_COSMOS.ageFor(1e15).name === 'Multiverse Puff' && PUFFLE_COSMOS.ageFor(1e13).unique === false,
+      `${PUFFLE_COSMOS.ageFor(0).name} → ${PUFFLE_COSMOS.ageFor(1e15).name}`);
 
-    const last = U.ultraRank(U.ultraLast);
+    const last = PUFFLE_COSMOS.ultraRank(PUFFLE_COSMOS.ultraLast);
     add('the Ultra-Ascended ladder runs past First Puff to The Last Puff',
-      U.ultraRank(26).name === 'Second Puff' && U.ultraRank(27).name === 'Third Puff'
-      && U.ultraRank(28).name === 'Fourth Puff'
+      PUFFLE_COSMOS.ultraRank(26).name === 'Second Puff' && PUFFLE_COSMOS.ultraRank(27).name === 'Third Puff'
+      && PUFFLE_COSMOS.ultraRank(28).name === 'Fourth Puff'
       && last.rank === 9000024 && last.name === 'The Last Puff'
-      && U.ultraRank(26).bonuses.luck === 1 && U.ultraRank(126).bonuses.harvest === 101
-      && U.ultraRank(1000000).unlocks.creationTier === 'Forest Creator',
-      `${U.ultraRank(26).name} → ${last.name} · luck ${U.ultraRank(26).bonuses.luck} · harvest126 ${U.ultraRank(126).bonuses.harvest} · tier ${U.ultraRank(1000000).unlocks.creationTier}`);
+      && PUFFLE_COSMOS.ultraRank(26).bonuses.luck === 1 && PUFFLE_COSMOS.ultraRank(126).bonuses.harvest === 101
+      && PUFFLE_COSMOS.ultraRank(1000000).unlocks.creationTier === 'Forest Creator',
+      `${PUFFLE_COSMOS.ultraRank(26).name} → ${last.name} · luck ${PUFFLE_COSMOS.ultraRank(26).bonuses.luck} · harvest126 ${PUFFLE_COSMOS.ultraRank(126).bonuses.harvest} · tier ${PUFFLE_COSMOS.ultraRank(1000000).unlocks.creationTier}`);
 
     /* ---- the Millionfold Cosmos: a generator, not a table ---------------- */
-    const C = U.cosmos;
+    const C = PUFFLE_COSMOS;
     const cosmosCounts = C.counts();
     add('the cosmos publishes a million bloodlines and their worlds',
       cosmosCounts.families === 1000000 && cosmosCounts.bloodlines === 1000000
@@ -573,12 +618,14 @@ async function runPuffverseTest() {
       && C.power(2, 5).name === fusion.name && C.power(2, 6).name !== fusion.name,
       fusion.name);
 
-    const cosmosPanel = kingdomPanelHTML('cosmos');
-    add('the Cosmos page is its own rainbow tab',
-      /data-kp-cosmos-hero/.test(cosmosPanel)
-      && (cosmosPanel.match(/data-kp-cosmos="/g) || []).length === 6
-      && /data-kp-tab="cosmos"/.test(kingdomSheetBody('cosmos')),
-      '6 bloodlines · rainbow hero');
+    /* The cosmos left the Kingdom hub for its own page; the hub keeps one link
+       so the layer is still reachable from the game. */
+    const kingdomPanel = kingdomPanelHTML('kingdom');
+    add('the cosmos lives on its own page, linked from the Kingdom hub',
+      !/data-kp-tab="cosmos"/.test(kingdomSheetBody('kingdom'))
+      && /href="cosmos.html"/.test(kingdomPanel)
+      && !/data-kp-cosmos-hero/.test(kingdomPanelHTML('cosmos')),
+      'one link · no cosmos tab');
 
     const universePanel = kingdomPanelHTML('kingdom');
     add('the kingdom tab pages the universe',
