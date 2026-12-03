@@ -37,7 +37,7 @@ import site_crawl  # noqa: E402 - needs ROOT on the path first
 SRC = os.path.join(ROOT, 'sites', 'site-dist')
 DST = os.path.join(ROOT, 'sites', 'site-publish')
 ROOT_FILES = {'index.html', 'atlas.html', 'wiki.html', 'native-breeds.html',
-              'guides.html', 'eggs.html', 'puffles.html',
+              'guides.html', 'eggs.html', 'puffles.html', 'cosmos.html',
               'manifest.webmanifest', 'sw.js', 'icon.png', 'favicon.ico'}
 PAGE_FILES = ('index.html', 'atlas.html', 'wiki.html', 'native-breeds.html',
               'guides.html', 'eggs.html', 'puffles.html', 'cosmos.html')
@@ -84,6 +84,15 @@ def included(rel):
     return False
 
 
+try:
+    # Zopfli is the same gzip format packed about 4% tighter than zlib, which is
+    # a full build's headroom under the boot ceiling. The fallback keeps the
+    # build working on an interpreter without the wheel installed.
+    import zopfli.gzip as zopfli_gzip  # type: ignore[import-not-found]
+except ImportError:  # pragma: no cover - plain gzip is heavier, not wrong
+    zopfli_gzip = None
+
+
 def pack_boot():
     """Replace the boot bundle with a gzipped copy for the worker to hand out.
 
@@ -96,13 +105,15 @@ def pack_boot():
     if not os.path.isfile(source):
         sys.exit('Hosting build has no src/boot/core.min.js to pack.')
     target = source + '.gz'
+    with open(source, 'rb') as src:
+        data = src.read()
     # A fixed mtime and no embedded name: the packed bytes are part of the shell
     # stamp, so a rebuild of unchanged source must not look like a new build and
     # make every player refetch the shell.
-    with open(source, 'rb') as src, open(target, 'wb') as raw:
-        with gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0, compresslevel=9) as out:
-            shutil.copyfileobj(src, out)
-    before = os.path.getsize(source)
+    packed = zopfli_gzip.compress(data) if zopfli_gzip is not None else gzip.compress(data, 9, mtime=0)
+    with open(target, 'wb') as raw:
+        raw.write(packed)
+    before = len(data)
     os.remove(source)
     return os.path.getsize(target) - before
 
