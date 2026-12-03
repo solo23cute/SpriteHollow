@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-03T14:34:44.978664+00:00",
+  "generated_at": "2026-12-03T15:07:23.636898+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,9 +1300,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6086448,
-      "sha256": "2522fa198269b3df65e73cf5180ef4b17020505563414c505d99ca324c71d477",
-      "version": "2522fa1982"
+      "bytes": 6088342,
+      "sha256": "b1d1335ba348b707fee60df56ae812749936d8f1fa0c9343198b3d7716934765",
+      "version": "b1d1335ba3"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1324,9 +1324,9 @@
     },
     "kingdom": {
       "path": "src/boot/route-kingdom.min.js",
-      "bytes": 133563,
-      "sha256": "26c1e85521a5f722058e94d1e0ca76b6395191d9fde9eaf72cbad107d9bd40d9",
-      "version": "26c1e85521"
+      "bytes": 134417,
+      "sha256": "a7857e741b65b64457a348e9cf60572cfa88b3435c475df92c6fef9770ae326d",
+      "version": "a7857e741b"
     }
   },
   "sources": {
@@ -1507,7 +1507,7 @@
     "src/data-companion-codex.js?v=1": "2770bf0b712f944b3864fc6818f7e15541364cc674839361bacc05c5591b45fa",
     "src/world-content.js?v=1": "a28acb1e3e11af1ddba1b2cd61ab3523d5ae4772289db00fb239a125fbbcc9dd",
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
-    "src/state.js?v=4.11.39": "4e156683209f65cc9cb2412c0abe5eb6f32bf523c7e7efb69e6ad318d43efbd4",
+    "src/state.js?v=4.11.39": "023b933bf7c145d639250f766c439182491b4e3a96b09eef8cd7368e98e7cba6",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
     "src/companion-codex.js?v=1": "834deaba38347efbeb0304841b779cf9bbd128ac9820f3b1140e8579be7a538e",
@@ -1567,7 +1567,7 @@
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
     "src/data-personality.js?v=5": "83797190ffb72ba0e0907c44494410b88f3ed596fe4d7cbb3f648c82fb33489c",
     "src/collection-goals.js?v=1": "21b81e90e684396229c3577d0e030acffe050593cd28b76df8b00abccabf7fea",
-    "src/screens/collection.js?v=137": "32bf9f99171ceb56f49ca36cbb67b321b80658ca4cae6696d25112e327453b92",
+    "src/screens/collection.js?v=137": "6f2c50640520825c5a7c174391465432cc062354216b77752dff942c40a35b78",
     "src/screens/ascension.js?v=1": "533c2bedb582df6ba6fa449670c402d6e25b16d21455b773135b7ed81cfdea71",
     "src/screens/tiers.js?v=1": "f4f73562e7d922b65d9fc1b71b34b1b288d8099cd1614aa270d27533b6b567a2",
     "src/world-systems.js?v=1": "ed422742f78734ab1ebf233da250ee655b7034163bc17884d447db9ca99ce4e1",
@@ -1645,6 +1645,6 @@
     "src/data-puffverse.js?v=1": "544451289bde49117f6567a863e8503f761572e0b955880be81f0e011adcdf03",
     "src/data-puffle-universe.js?v=1": "532d68dcea097d7f942c13f82d66d1d28dfcb56c6c73381aa8bf6bfb0d6850b4",
     "src/data-puffle-cosmos.js?v=1": "76b3205f952d3a28498a76acc731cfab6414dba1bafd838cb5baf8f3f3bef595",
-    "src/data-kingdom.js?v=1": "5473e5523bf80723a21d30c3194bda64f6aab6d1484321491dea84e768f04ad6"
+    "src/data-kingdom.js?v=1": "2b7f89e227682c5a3203a3ff400be89ced8fbaf353e853ada37a9c48b5bf61ae"
   }
 }
