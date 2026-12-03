@@ -31,14 +31,49 @@ const PUFFVERSE_NAME_ENDS = ['puff', 'fluff', 'nib', 'oodle', 'ibble', 'mallow',
 const PUFFVERSE_NAME_MIDS = ['l', 'r', 'n', 'v', 'z', 'k', 'm', 'd', 'g', 'b'];
 const PUFFVERSE_NAME_BRIDGES = ['a', 'e', 'i', 'o', 'u', 'ya', 'wa', 'ia', 'yo', 'we'];
 
+/* The 9,000-species frontier is three named lines in strict rotation, so it is
+   exactly 3,000 Puffles, 3,000 Muffles and 3,000 Ruffles rather than one list
+   with a word on the end. Each line owns its own ten name endings (so the same
+   family ordinal coins three different names), its own accent colour for the
+   second half of the palette, and its own silhouette note for the row. The
+   1,000 founding species keep the ten canon endings and take no line: their
+   names are pinned by the catalog fingerprint. */
+const PUFFVERSE_LINES = [
+  {
+    key: 'puffle', name: 'Puffle', icon: '🐾', accent: '#ffe6a7',
+    note: 'cloud-soft, round and weightless',
+    ends: ['puff', 'fluff', 'puffle', 'puffin', 'poof', 'floof', 'puffet', 'puffly', 'fluffet', 'puffball'],
+  },
+  {
+    key: 'muffle', name: 'Muffle', icon: '🧣', accent: '#c7d4ff',
+    note: 'wrapped to the ears in its own fluff',
+    ends: ['muff', 'muffle', 'muffin', 'muffet', 'muffly', 'muffball', 'muffkin', 'muffoon', 'muffs', 'mumph'],
+  },
+  {
+    key: 'ruffle', name: 'Ruffle', icon: '🌾', accent: '#ffc7d8',
+    note: 'wears a ruff of standing fur',
+    ends: ['ruff', 'ruffle', 'ruffet', 'ruffly', 'ruffball', 'ruffkin', 'ruffoon', 'ruffs', 'rufflet', 'ruffleback'],
+  },
+];
+
+/* Founding IDs have no line. Frontier IDs take the three in rotation, which is
+   what makes the split exactly even. */
+function puffverseLineFor(id) {
+  if (id <= PUFFVERSE_FOUNDING) return null;
+  return PUFFVERSE_LINES[(id - PUFFVERSE_FOUNDING - 1) % PUFFVERSE_LINES.length];
+}
+
 /* Coin the family's `ordinal`-th name: root x end pairs first, then a consonant
    between root and end, then a letter suffix. Enumerating per family rather
    than per ID is what keeps names distinct and short - 40 species cannot
    exhaust 50 pairs, so every founding name is two clean syllables (Starpuff)
    and the frontier continues where the founding set stopped (Omegalpuff). */
-function puffverseCoinedName(family, ordinal) {
+function puffverseCoinedName(family, ordinal, lineKey) {
   const roots = family.roots;
-  const ends = PUFFVERSE_NAME_ENDS;
+  /* A frontier line brings its own ten endings; the founding set keeps the
+     canon ten so its pinned names do not move. */
+  const line = lineKey ? PUFFVERSE_LINES.find((row) => row.key === lineKey) : null;
+  const ends = line ? line.ends : PUFFVERSE_NAME_ENDS;
   const pairs = roots.length * ends.length;
   /* Each family starts its endings at a different point, so IDs 25 apart (the
      same ordinal in the family) do not all rhyme: without the shift, every
@@ -350,7 +385,7 @@ function puffverseFormsFor(tierIndex) {
 
 /* Builds one entry from its ID alone. `name` is passed in because the coin
    order depends on which names are already taken. */
-function puffverseEntry(id, name) {
+function puffverseEntry(id, name, line = null) {
   const tierIndex = puffverseTierIndex(id);
   const tier = PUFFVERSE_TIERS[tierIndex];
   const family = puffverseFamilyFor(id);
@@ -369,6 +404,14 @@ function puffverseEntry(id, name) {
     price: ruler ? 0 : (tier.price || 0),
     eggTier: tier.egg || 'common',
     name,
+    /* A frontier species names its line; a founding one has none, so nothing
+       in the first 1,000 changes shape. The line also owns the second palette
+       colour, which is what makes a Muffle read differently from a Puffle of
+       the same family at a glance. */
+    line: line ? line.key : null,
+    lineName: line ? line.name : null,
+    lineIcon: line ? line.icon : null,
+    lineNote: line ? line.note : null,
     family: family.key,
     familyName: family.name,
     familyIcon: family.icon,
@@ -380,7 +423,7 @@ function puffverseEntry(id, name) {
     stars: tier.stars,
     tierRule: tier.rule,
     element: family.element,
-    palette: { primary: family.accent, secondary: family.accent2 },
+    palette: { primary: family.accent, secondary: line ? line.accent : family.accent2 },
     stat: {
       power: Math.min(99, 12 + tierIndex * 9 + (seed % 9)),
       care: 1 + (puffverseHash(id, 11) % 5),
@@ -410,11 +453,12 @@ function puffverseEnsure(limit) {
     const id = PUFFVERSE_CATALOG.length + 1;
     const family = puffverseFamilyFor(id);
     const ruler = PUFFVERSE_RULERS[id];
+    const line = puffverseLineFor(id);
     let name = ruler ? ruler.name : '';
     if (!name) {
       const minted = PUFFVERSE_FAMILY_MINTED[family.key] || 0;
       for (let attempt = 0; attempt < 60; attempt += 1) {
-        const candidate = puffverseCoinedName(family, minted + attempt);
+        const candidate = puffverseCoinedName(family, minted + attempt, line ? line.key : '');
         if (!PUFFVERSE_TAKEN.has(candidate)) {
           name = candidate;
           break;
@@ -424,7 +468,7 @@ function puffverseEnsure(limit) {
       if (!name) name = `${family.name}${puffverseNumber(id)}`;
     }
     PUFFVERSE_TAKEN.add(name);
-    PUFFVERSE_CATALOG.push(puffverseEntry(id, name));
+    PUFFVERSE_CATALOG.push(puffverseEntry(id, name, line));
   }
   return PUFFVERSE_CATALOG;
 }
@@ -559,11 +603,26 @@ function puffverseMatches(options = {}) {
   const tier = options.tier && options.tier !== 'all' ? String(options.tier) : '';
   const region = options.region && options.region !== 'all' ? String(options.region) : '';
   const family = options.family && options.family !== 'all' ? String(options.family) : '';
+  const line = options.line && options.line !== 'all' ? String(options.line) : '';
   const raw = String(options.query || '').trim();
   const query = raw.toLowerCase();
   const passes = (entry) => (!tier || entry.tier === tier)
     && (!region || entry.region === region)
-    && (!family || entry.family === family);
+    && (!family || entry.family === family)
+    && (!line || entry.line === line);
+  /* A line filter browses the 9,000-species frontier, which is where lines
+     live. Scanning it is the only way to reach a Puffle by name, since the
+     founding catalog has none. */
+  if (line) {
+    const rows = [];
+    for (let id = PUFFVERSE_FOUNDING + 1; id <= PUFFVERSE_MAX; id += 1) {
+      const entry = puffverseSpecies(id);
+      if (!passes(entry)) continue;
+      if (query && !entry.name.toLowerCase().includes(query) && !entry.number.includes(query)) continue;
+      rows.push(entry);
+    }
+    return rows;
+  }
   /* A #number past the founding set names a frontier species directly. */
   const frontierId = /^#?\d{1,5}$/.test(raw) ? Number(raw.replace('#', '')) : 0;
   if (frontierId > PUFFVERSE_FOUNDING && frontierId <= PUFFVERSE_MAX) {
@@ -583,11 +642,16 @@ function puffverseMatches(options = {}) {
   Object.values(PUFFVERSE_RARITY),
   Object.values(PUFFVERSE_AUTHORED_FORMS),
   PUFFVERSE_NAME_ENDS, PUFFVERSE_NAME_MIDS, PUFFVERSE_NAME_BRIDGES].forEach((table) => Object.freeze(table));
+PUFFVERSE_LINES.forEach((line) => { Object.freeze(line.ends); Object.freeze(line); });
+Object.freeze(PUFFVERSE_LINES);
 Object.values(PUFFVERSE_RULERS).forEach((ruler) => Object.freeze(ruler));
 
 if (typeof window !== 'undefined') {
   window.PUFFVERSE = {
     founding: PUFFVERSE_FOUNDING,
+    frontier: PUFFVERSE_MAX - PUFFVERSE_FOUNDING,
+    lines: PUFFVERSE_LINES,
+    lineFor: puffverseLineFor,
     regions: PUFFVERSE_REGIONS,
     families: PUFFVERSE_FAMILIES,
     tiers: PUFFVERSE_TIERS,
