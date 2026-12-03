@@ -310,9 +310,9 @@ async function runAtlasPageTest() {
       return !live.includes(`id="stage-${stage.tier}"`)
         || (levels.max ? !live.includes(`Lv ${levels.min}–${levels.max}`) : false);
     });
-    add('the atlas growth table names the numbered ladder above the named stages',
-      live.includes(`numbered stages of ${STAGE_LADDER_SPAN} levels`)
-        && live.includes(`up to level ${MAX_LEVEL.toLocaleString()}`),
+    add('the atlas growth table counts the named stages into the numbered ladder',
+      live.includes(`numbered stages of ${STAGE_LADDER_SPAN} levels each running to level ${MAX_LEVEL.toLocaleString()}`)
+        && live.includes('stage 200 of 10,000,000 numbered stages'),
       'numbered ladder note');
 
     add('every growth tier is on the page with its level range',

@@ -71,7 +71,7 @@ function evolutionLadderHTML(current) {
 function nextStageHint(s) {
   const info = stageEvolutionInfo(s);
   if (info.egg) return 'Warm the egg to meet your sprite.';
-  if (info.final) return `This is the final named age tier. Above it ${STAGE_LADDER_TOTAL.toLocaleString()} numbered stages of ${STAGE_LADDER_SPAN} levels run to level ${MAX_LEVEL.toLocaleString()}; retire whenever you like.`;
+  if (info.final) return `This is the final named age tier, stage ${Math.ceil(STAGE_LEVEL.celestial / STAGE_LADDER_SPAN).toLocaleString()} of the ladder's ${STAGE_LADDER_TOTAL.toLocaleString()}; keep growing through the numbered stages to level ${MAX_LEVEL.toLocaleString()}, and retire whenever you like.`;
   return `Next up: <b>${info.nextLabel}</b> at level ${info.required} — ${info.levelsLeft} level${info.levelsLeft === 1 ? '' : 's'} to go.`;
 }
 

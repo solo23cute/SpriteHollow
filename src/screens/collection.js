@@ -707,8 +707,8 @@ function spriteCardHTML(s) {
   /* The card and the Hatch Codex read one ladder: the sprite's stage picks the
      growth tier, so the badge can never name a different tier than the codex. */
   const growth = typeof hatchGrowthStageFor === 'function' ? hatchGrowthStageFor(s.level, s.stage) : null;
-  /* The numbered ladder above the named stages: the same rank the Bonds
-     paragraph prints, so a level reads against all 10,000,000 stages here too. */
+  /* The numbered ladder's own rank: the same one the Bonds paragraph prints, so
+     a level reads against all 10,000,000 stages here too. */
   const ladder = s.stage !== 'egg' && typeof stageLadderFor === 'function' ? stageLadderFor(s.level) : null;
   const ascended = s.stage !== 'egg' && (s.stage === 'sensei' || s.level >= MAX_LEVEL);
   const frameElement = typeof elementFrameKey === 'function' ? (elementFrameKey(s.element) || '') : '';
@@ -724,7 +724,7 @@ function spriteCardHTML(s) {
       <span class="lv">Lv ${s.level}${s.level >= MAX_LEVEL ? ' · MAX' : ''}</span>
       <div class="sc-badges">
         <span class="chip chip-tier" style="--tier:${rarity.color};--tier-gradient:${rarity.gradient || rarity.color}">${rarity.name}</span>
-        ${ladder ? `<span class="chip" data-stage-ladder="${ladder.index}" title="Stage ${ladder.index.toLocaleString('en-US')} of ${ladder.of.toLocaleString('en-US')} · levels ${ladder.min.toLocaleString('en-US')}–${ladder.max.toLocaleString('en-US')} · ${esc(ladder.epoch)}">🗺️ Stage ${ladder.index.toLocaleString('en-US')} · ${esc(ladder.epoch)}</span>` : ''}
+        ${ladder ? `<span class="chip" data-stage-ladder="${ladder.index}" title="Stage ${ladder.index.toLocaleString('en-US')} of ${ladder.of.toLocaleString('en-US')} · levels ${ladder.min.toLocaleString('en-US')}–${ladder.max.toLocaleString('en-US')}">🗺️ ${esc(ladder.name)}</span>` : ''}
         ${growth ? `<span class="chip" data-growth-tier="${growth.tier}" title="Growth tier ${growth.tier} · ${esc(growth.name)} — ${esc(growth.notes)}">${growth.icon} ${esc(growth.name)}</span>` : ''}
         ${puffleVariantBadge(s)}
       ${isExoticSpecies(s.element) ? '<span class="chip" title="Exotic signature">✦ Exotic</span>' : ''}

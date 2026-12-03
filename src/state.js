@@ -13,18 +13,21 @@ const STAGE_LADDER_EPOCHS = [
   'Seedling', 'Wanderer', 'Keeper', 'Elder', 'Ancient',
   'Astral', 'Celestial', 'Cosmic', 'Origin', 'Eternal',
 ];
+const STAGE_LADDER_EPOCH_SPAN = STAGE_LADDER_TOTAL / STAGE_LADDER_EPOCHS.length;
 
-/* One sentence for every surface that prints the ladder above the named stages,
-   so a raised cap moves the copy instead of leaving a dozen hardcoded thousands. */
+/* One sentence for every surface that prints the ladder, so a raised cap moves
+   the copy instead of leaving a dozen hardcoded thousands. The named stages are
+   the ladder's first rungs — Celestial Mythic at level 10,000 is stage 200 of
+   the 10,000,000 — so they are counted into the total rather than added to it. */
 function stageLadderSummary() {
-  const named = `${STAGE_ORDER.length} named stages to ${STAGE_LABELS.celestial} at level ${STAGE_LEVEL.celestial.toLocaleString()}`;
-  return `${named}, then ${STAGE_LADDER_TOTAL.toLocaleString()} numbered stages of ${STAGE_LADDER_SPAN} levels each to level ${MAX_LEVEL.toLocaleString()}`;
+  const namedStages = Math.ceil(STAGE_LEVEL.celestial / STAGE_LADDER_SPAN);
+  return `${STAGE_ORDER.length} named stages to ${STAGE_LABELS.celestial} at level ${STAGE_LEVEL.celestial.toLocaleString()}, which is stage ${namedStages.toLocaleString()} of ${STAGE_LADDER_TOTAL.toLocaleString()} numbered stages of ${STAGE_LADDER_SPAN} levels each running to level ${MAX_LEVEL.toLocaleString()}`;
 }
 
 function stageLadderFor(level) {
   const n = Math.min(MAX_LEVEL, Math.max(1, Math.floor(Number(level) || 1)));
   const index = Math.ceil(n / STAGE_LADDER_SPAN);
-  const epoch = STAGE_LADDER_EPOCHS[Math.min(STAGE_LADDER_EPOCHS.length - 1, Math.floor((index - 1) / 1000000))];
+  const epoch = STAGE_LADDER_EPOCHS[Math.min(STAGE_LADDER_EPOCHS.length - 1, Math.floor((index - 1) / STAGE_LADDER_EPOCH_SPAN))];
   return {
     index,
     of: STAGE_LADDER_TOTAL,
@@ -2912,7 +2915,11 @@ function addBondRaw(s, amount) {
 function stageFeastRaw(s) {
   if (!s || s.stage === 'egg' || s.retired) return { ok: false, reason: 'missing' };
   if (s.level >= MAX_LEVEL) return { ok: false, reason: 'max' };
-  const target = GROWTH_MILESTONES.find((n) => n > s.level) || MAX_LEVEL;
+  /* Above the last named milestone the next rung is the next numbered stage.
+     Aiming at the cap from level 10,000 would sum half a billion levels of XP
+     and level the sprite one at a time, freezing the frame. */
+  const nextStage = Math.min(MAX_LEVEL, Math.ceil(s.level / STAGE_LADDER_SPAN) * STAGE_LADDER_SPAN + 1);
+  const target = GROWTH_MILESTONES.find((n) => n > s.level) || nextStage;
   let need = Math.max(0, xpNeeded(s.level) - s.xp);
   for (let level = s.level + 1; level < target; level++) need += xpNeeded(level);
   const factor = (BREEDS[s.breed]?.xpMod || 1)

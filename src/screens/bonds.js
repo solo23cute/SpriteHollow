@@ -76,7 +76,7 @@ function bondWikiBody() {
     <h3>All six bond ranks</h3>
     <div class="bond-rank-table">${bondRankTable()}</div>
     <h3>Bond &amp; evolution</h3>
-    <p>Bond does not gate the ${STAGE_ORDER.length} age stages. Stages follow level: <b>${STAGE_ORDER.map((stage) => `${STAGE_LABELS[stage]} ${STAGE_LEVEL[stage]}`).join(', ')}</b>. The level cap is now <b>${MAX_LEVEL.toLocaleString()}</b>, which is <b>${STAGE_LADDER_TOTAL.toLocaleString()}</b> stages of ${STAGE_LADDER_SPAN} levels; the active sprite is at <b>${stageLadderFor(s ? s.level : 1).name}</b>. At level ${EVOLUTION_LEVEL}, a full diet path unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms: classic diet evolutions, ${CP_PUFFLE_TYPE_COUNT} Club Penguin puffle colours, ${CP_PUFFLE_CREATURE_COUNT} Puffle Creatures, and one World Kitchen form for each of the eight cuisines.</p>
+    <p>Bond does not gate the ${STAGE_ORDER.length} age stages. Stages follow level: <b>${STAGE_ORDER.map((stage) => `${STAGE_LABELS[stage]} ${STAGE_LEVEL[stage]}`).join(', ')}</b>. The level cap is <b>${MAX_LEVEL.toLocaleString()}</b>, the end of the ladder's <b>${STAGE_LADDER_TOTAL.toLocaleString()}</b> numbered stages; the active sprite is at <b>${stageLadderFor(s ? s.level : 1).name}</b>. At level ${EVOLUTION_LEVEL}, a full diet path unlocks one of ${EVOLUTION_FORM_KEYS.length} permanent forms: classic diet evolutions, ${CP_PUFFLE_TYPE_COUNT} Club Penguin puffle colours, ${CP_PUFFLE_CREATURE_COUNT} Puffle Creatures, and one World Kitchen form for each of the eight cuisines.</p>
     ${bondEvolutionPath()}
     <h3>Diet &amp; puffle evolutions</h3>
     <div class="bond-diet-list">${bondDietTable()}</div>

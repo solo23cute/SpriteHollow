@@ -466,6 +466,29 @@ async function runPuffverseTest() {
       && stageLadderFor(25000000).epoch === 'Seedling'
       && stageLadderFor(50000001).epoch === 'Wanderer',
       `${stageLadderFor(1).name} → ${stageLadderFor(500000000).name}`);
+    add('the named stages are the first 200 rungs, not extra ones',
+      stageLadderFor(10000).index === 200 && stageLadderFor(10000).max === 10000
+      && stageLadderSummary().includes('stage 200 of 10,000,000 numbered stages'),
+      stageLadderSummary());
+    /* A feast past the last named milestone has to step one numbered stage: the
+       old target was the cap, which sums 500 million levels and never returns. */
+    const feastSprite = (hatchedEgg.ok && hatchedEgg.sprite) || state.sprites.find((s) => s.stage !== 'egg');
+    if (feastSprite) {
+      const beforeLevel = feastSprite.level;
+      const beforeStage = feastSprite.stage;
+      feastSprite.level = 10500;
+      feastSprite.xp = 0;
+      feastSprite.stage = 'celestial';
+      const started = Date.now();
+      const feast = stageFeastRaw(feastSprite);
+      const ms = Date.now() - started;
+      add('a Starpath Feast above the named stages steps one numbered stage',
+        feast.ok && feast.target === 10501 && feastSprite.level === 10501 && ms < 4000,
+        `${beforeLevel} → ${feastSprite.level} in ${ms} ms · target ${feast.target}`);
+      feastSprite.level = beforeLevel;
+      feastSprite.stage = beforeStage;
+      feastSprite.xp = 0;
+    }
 
     /* ---- eggs: every class at every rarity, in three colour finishes ------ */
     const eggMatrix = U.eggs();
