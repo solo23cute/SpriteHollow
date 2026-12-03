@@ -103,6 +103,47 @@ async function runPuffverseTest() {
       && swatchPortrait !== spritePortrait,
       `${swatchPortrait.length} chars of egg`);
 
+    /* A species can be drawn on two surfaces at once (a crown card and its row),
+       and the renderer derives every clip and gradient id from the portrait's
+       own id. Surface-scoped ids keep those two copies from colliding. */
+    const portraitIds = (html) => new Set(html.match(/\sid="[^"]+"/g) || []);
+    const rowSurfaceIds = portraitIds(puffversePortraitHTML(wfEntry, 'row'));
+    const rulerSurfaceIds = portraitIds(puffversePortraitHTML(wfEntry, 'ruler'));
+    const sharedSurfaceIds = [...rowSurfaceIds].filter((id) => rulerSurfaceIds.has(id));
+    add('the same species drawn twice shares no SVG ids',
+      rowSurfaceIds.size > 0 && rulerSurfaceIds.size > 0 && sharedSurfaceIds.length === 0,
+      `${rowSurfaceIds.size} row ids · ${rulerSurfaceIds.size} card ids · ${sharedSurfaceIds.length} shared`);
+
+    /* Every sprite portrait is ~13.6 KB of markup, so the cache needs a ceiling:
+       a player filtering through the catalogue cannot keep all of it resident. */
+    puffversePortraitCache.clear();
+    catalog.slice(0, 130).forEach((entry) => puffversePortraitHTML(entry));
+    add('the portrait cache is bounded',
+      puffversePortraitCache.size === 120,
+      `${puffversePortraitCache.size} kept of 130 drawn`);
+
+    /* The measured budget for the tab: forty rows under 320 KB of markup and one
+       prototype family under 900 KB, so a family added to the prototype cannot
+       quietly double what a page renders. */
+    const pageMarkup = puffverseListHTML().length;
+    puffverseView.family = 'winterfire';
+    const familyMarkup = puffverseListHTML().length;
+    puffverseView.family = 'all';
+    add('a page of portraits stays inside its markup budget',
+      pageMarkup > 0 && pageMarkup < 320000 && familyMarkup < 900000,
+      `${Math.round(pageMarkup / 1024)} KB page · ${Math.round(familyMarkup / 1024)} KB family`);
+
+    /* The chip names the mode it is in, and it is copy like the tier chips: a
+       translated hub that still says "Swatch" is only half translated. */
+    state.theme.language = 'es';
+    puffverseView.portrait = 'swatch';
+    const spanishFilters = puffverseFiltersHTML();
+    puffverseView.portrait = 'sprite';
+    state.theme.language = 'en';
+    add('the mode chip is translated with the hub',
+      /Muestra/.test(spanishFilters) && /aria-pressed="true"/.test(spanishFilters),
+      'es · Muestra');
+
     /* The prototype is a list, not a special case: every family named there
        draws sprites and a family that is not named still draws its egg, so a
        second prototype family is one word, not a branch. */
@@ -310,6 +351,240 @@ async function runPuffverseTest() {
       && /^[A-Za-z]+$/.test(frontier.name)
       && JSON.stringify(frontier) === JSON.stringify(P.species(1500)),
       `${frontier.number} ${frontier.name}`);
+
+    /* The 9,000-species frontier is three named lines in strict rotation, so
+       it really is 3,000 Puffles, 3,000 Muffles and 3,000 Ruffles, spread over
+       every family and every tier. The founding 1,000 keep no line: their
+       names are pinned by the fingerprint above. */
+    const frontierEntries = [];
+    for (let id = P.founding + 1; id <= P.founding + 9000; id += 1) frontierEntries.push(P.species(id));
+    const lineCounts = P.lines.map((line) => frontierEntries.filter((entry) => entry.line === line.key).length);
+    add('the frontier is 3,000 Puffles, 3,000 Muffles and 3,000 Ruffles',
+      P.lines.length === 3 && P.frontier === 9000
+      && lineCounts.every((count) => count === 3000)
+      && frontierEntries.every((entry) => entry.lineName && entry.lineIcon)
+      && catalog.every((entry) => entry.line === null),
+      `${P.lines.map((line, index) => `${line.name} ${lineCounts[index]}`).join(' · ')}`);
+
+    add('every line wears its own name endings',
+      P.lines.every((line) => frontierEntries
+        .filter((entry) => entry.line === line.key)
+        .every((entry) => line.ends.some((end) => entry.name.toLowerCase().endsWith(end)))),
+      P.lines.map((line) => `${line.name}: ${line.ends[0]}…${line.ends[line.ends.length - 1]}`).join(' · '));
+
+    add('the frontier covers every family and every tier',
+      new Set(frontierEntries.map((entry) => entry.family)).size === P.families.length
+      && new Set(frontierEntries.map((entry) => entry.tier)).size === P.tiers.length,
+      `${new Set(frontierEntries.map((entry) => entry.family)).size} families · ${new Set(frontierEntries.map((entry) => entry.tier)).size} tiers`);
+
+    const everyName = new Set([...catalog, ...frontierEntries].map((entry) => entry.name));
+    add('all 10,000 species keep distinct names',
+      everyName.size === 10000, `${everyName.size} distinct`);
+
+    const muffles = P.matches({ line: 'muffle' });
+    add('one line can be browsed on its own',
+      muffles.length === 3000 && muffles.every((entry) => entry.line === 'muffle'),
+      `${muffles.length} muffles`);
+
+    add('the panel offers a chip for each line',
+      (puffverseFiltersHTML().match(/data-kp-pv-line=/g) || []).length === 3,
+      '3 line chips');
+
+    /* ---- the Universe layer: 9,000 species over 300 families -------------- */
+    const U = window.PUFFLE_UNIVERSE;
+    add('the universe publishes 9,000 species over 300 families',
+      !!U && U.total === 9000 && U.families.length === 300
+      && new Set(U.families.map((family) => family.name)).size === 300,
+      U ? `${U.families.length} families` : 'missing');
+    add('the rarity bands sum to 100% over ten tiers',
+      U.rarities.reduce((sum, band) => sum + band.rate, 0) === 100 && U.tiers.length === 10,
+      U.rarities.map((band) => `${band.name} ${band.rate}%`).join(' · '));
+
+    const universe = U.all();
+    const universeNames = new Set(universe.map((row) => row.name));
+    add('every universe species carries the full sheet',
+      universe.length === 9000 && universe.every((row) => row.family && row.rarityName
+        && row.tierName && row.eggName && row.ability && row.favourite
+        && row.evolution.length === 5 && row.trial.objectives.length === 3),
+      `${universe.length} species`);
+    add('universe names are unique across all 9,000',
+      universeNames.size === 9000, `${universeNames.size} distinct`);
+
+    const perFamily = U.families.map((family) => universe.filter((row) => row.familyId === family.id).length);
+    add('each family holds exactly thirty species',
+      perFamily.every((count) => count === 30),
+      `${Math.min(...perFamily)}-${Math.max(...perFamily)} per family`);
+
+    const kinds = universe.reduce((acc, row) => { acc[row.kind] = (acc[row.kind] || 0) + 1; return acc; }, {});
+    add('hybrids and tri-brids stand beside the pure breeds',
+      kinds.Pure > 0 && kinds.Hybrid > 0 && kinds['Tri-Brid'] > 0,
+      Object.entries(kinds).map(([key, count]) => `${key} ${count}`).join(' · '));
+
+    /* ---- the eggs are obtainable: buy one, or find one a day -------------- */
+    const shelfSpecies = U.species(1);
+    state.coins = Math.max(Number(state.coins) || 0, U.eggPrice(shelfSpecies.rarity));
+    const coinsBefore = state.coins;
+    const boughtEgg = Actions.buyUniverseEgg(1);
+    add('buying a universe egg puts that exact shell in the Nest',
+      boughtEgg.ok && boughtEgg.egg.universeId === 1 && boughtEgg.egg.eggVariant === shelfSpecies.egg
+      && state.coins === coinsBefore - U.eggPrice(shelfSpecies.rarity),
+      boughtEgg.ok ? `${boughtEgg.egg.eggLabel} for ${boughtEgg.price}` : String(boughtEgg.reason));
+    if (boughtEgg.ok) boughtEgg.egg.hatch = 100;
+    const hatchedEgg = boughtEgg.ok ? Actions.hatchEgg(boughtEgg.egg.id) : { ok: false, reason: 'no-egg' };
+    add('that egg hatches into the species it was named for',
+      hatchedEgg.ok && hatchedEgg.sprite.stage !== 'egg' && hatchedEgg.sprite.name === shelfSpecies.name,
+      hatchedEgg.ok ? `${hatchedEgg.sprite.name} (${hatchedEgg.sprite.stage})` : String(hatchedEgg.reason));
+    const foundEgg = Actions.findUniverseEgg();
+    const foundEggAgain = Actions.findUniverseEgg();
+    add('a universe egg can also be found, once a day',
+      foundEgg.ok && foundEgg.egg.universeId >= 1 && !foundEggAgain.ok && foundEggAgain.reason === 'found',
+      foundEgg.ok ? foundEgg.species.name : String(foundEgg.reason));
+
+    /* ---- eggs: every class at every rarity, in three colour finishes ------ */
+    const eggMatrix = U.eggs();
+    const eggKeys = new Set(eggMatrix.map((egg) => egg.key));
+    add('the egg matrix covers every class, rarity and finish',
+      eggMatrix.length === 300 && eggKeys.size === 300
+      && new Set(eggMatrix.map((egg) => egg.type)).size === 10
+      && new Set(eggMatrix.map((egg) => egg.rarity)).size === 10
+      && eggMatrix.every((egg) => egg.shell && egg.shell2 && egg.tier >= 1 && egg.tier <= 10),
+      `${eggMatrix.length} eggs · ${new Set(eggMatrix.map((egg) => egg.type)).size} classes`);
+
+    add('every species hatches from an egg of its own rarity',
+      universe.every((row) => row.eggRarity === row.rarity && eggKeys.has(row.egg)
+        && /^#[0-9a-f]{6}$/i.test(String(row.shell)) && /^#[0-9a-f]{6}$/i.test(String(row.shell2))),
+      `${new Set(universe.map((row) => row.eggType)).size} egg classes in use`);
+
+    add('a family hatches one egg class, the one its element names',
+      U.families.every((family) => {
+        const rows = universe.filter((row) => row.familyId === family.id);
+        return rows.length === 30 && new Set(rows.map((row) => row.eggType)).size === 1;
+      }),
+      `${new Set(U.families.map((family) => family.eggType)).size} classes over 300 families`);
+
+    /* ---- the card says what you hold, and what the shell looks like -------- */
+    const shelf = U.species(2);
+    state.coins = Math.max(Number(state.coins) || 0, U.eggPrice(shelf.rarity));
+    const shelfEgg = Actions.buyUniverseEgg(2);
+    pwQueryGuard: {
+      puffleUniverseView.query = shelf.name;
+      const html = puffleUniverseBodyHTML();
+      puffleUniverseView.query = '';
+      add('a kept universe species says so on its card',
+        shelfEgg.ok && html.includes('✓ in Nest'), shelfEgg.ok ? 'badge printed' : String(shelfEgg.reason));
+      add('the egg line prints its shell pair and finish mark',
+        html.includes('kp-pu-shell') && html.includes(shelf.eggMark),
+        shelf.eggMark);
+    }
+    add("the find button is spent once today's egg is in the Nest",
+      puffleUniverseHTML().includes(puffleUniverseFoundToday() ? 'disabled' : "Find today's egg"),
+      puffleUniverseFoundToday() ? 'disabled' : 'available');
+
+    const kingdomRows = puffleKingdoms();
+    const kingdomWithEgg = kingdomRows.filter((kingdom) => kingdom.egg && kingdom.egg.name && kingdom.egg.shell);
+    add('every Puffle kingdom carries an egg',
+      kingdomRows.length > 0 && kingdomWithEgg.length === kingdomRows.length
+      && new Set(kingdomWithEgg.map((kingdom) => kingdom.egg.type)).size === 10,
+      `${kingdomWithEgg.length} kingdoms · ${new Set(kingdomWithEgg.map((kingdom) => kingdom.egg.type)).size} egg classes`);
+
+    /* ---- the 25 Puffle Ages --------------------------------------------- */
+    const ages = U.ages;
+    add('the age ladder has 40 ages with abilities and bands',
+      ages.length === 40 && ages.every((age, index) => age.index === index + 1
+        && age.name && age.ability && age.effects.length >= 1 && age.group),
+      `${ages.length} ages · ${new Set(ages.map((age) => age.group)).size} groups`);
+
+    const bands = ages.filter((age) => !age.unique);
+    const bandBreak = bands.findIndex((age, index) => index > 0 && !(age.min > bands[index - 1].min && age.max > age.min));
+    add('the age bands climb without overlapping',
+      bandBreak === -1,
+      bandBreak === -1
+        ? `${bands[0].band} → ${bands[bands.length - 1].band}`
+        : `${bands[bandBreak - 1].name} ${bands[bandBreak - 1].band} then ${bands[bandBreak].name} ${bands[bandBreak].band}`);
+
+    add('the First Puff is unique, last and outside the level bands',
+      ages[39].unique === true && ages[39].name === 'First Puff'
+      && ages[39].band === 'Age unknown' && ages.filter((age) => age.unique).length === 1,
+      ages[39].band);
+
+    add('every Millionth-Age ascension has its own sovereign and ability',
+      ages[16].name === 'Origin Puff' && ages[16].band === '1M–2M'
+      && ages[17].name === 'Forest Sovereign' && ages[24].name === 'Galaxy Sovereign'
+      && ages[24].band === '9M–10M'
+      && ages.slice(16, 25).every((age) => age.group === 'Ascension' && age.ability.endsWith('')),
+      `${ages[16].name} → ${ages[24].name}`);
+
+    add('the secret evolutions climb from Prime Puff to First Puff',
+      ages[25].name === 'Prime Puff' && ages[25].band === '10M–20M'
+      && ages[37].name === 'Multiverse Puff' && ages[38].name === 'Infinity Puff Supreme',
+      `${ages[25].name} → ${ages[38].name}`);
+
+    add('an age is looked up from the level it has reached',
+      U.ageFor(0).name === 'Spark' && U.ageFor(1).name === 'Spark'
+      && U.ageFor(2).name === 'Pufflet' && U.ageFor(100).name === 'Young Puffle'
+      && U.ageFor(101).name === 'Puffle' && U.ageFor(1e13).name === 'Sprite Hollow Guardian'
+      && U.ageFor(1e15).name === 'Multiverse Puff' && U.ageFor(1e13).unique === false,
+      `${U.ageFor(0).name} → ${U.ageFor(1e15).name}`);
+
+    const last = U.ultraRank(U.ultraLast);
+    add('the Ultra-Ascended ladder runs past First Puff to The Last Puff',
+      U.ultraRank(26).name === 'Second Puff' && U.ultraRank(27).name === 'Third Puff'
+      && U.ultraRank(28).name === 'Fourth Puff'
+      && last.rank === 9000024 && last.name === 'The Last Puff'
+      && U.ultraRank(26).bonuses.luck === 1 && U.ultraRank(126).bonuses.harvest === 101
+      && U.ultraRank(1000000).unlocks.creationTier === 'Forest Creator',
+      `${U.ultraRank(26).name} → ${last.name} · luck ${U.ultraRank(26).bonuses.luck} · harvest126 ${U.ultraRank(126).bonuses.harvest} · tier ${U.ultraRank(1000000).unlocks.creationTier}`);
+
+    /* ---- the Millionfold Cosmos: a generator, not a table ---------------- */
+    const C = U.cosmos;
+    const cosmosCounts = C.counts();
+    add('the cosmos publishes a million bloodlines and their worlds',
+      cosmosCounts.families === 1000000 && cosmosCounts.bloodlines === 1000000
+      && cosmosCounts.kingdoms === 1000000 && cosmosCounts.worlds === 10000
+      && cosmosCounts.galaxies === 100 && cosmosCounts.dishes === 400,
+      `${cosmosCounts.families.toLocaleString()} families · ${cosmosCounts.worlds} worlds · ${cosmosCounts.galaxies} galaxies`);
+
+    const cosmosSample = [1, 2, 100, 10001, 500000, 1000000].map((id) => C.family(id));
+    add('cosmos families are deterministic and distinct',
+      JSON.stringify(C.family(500000)) === JSON.stringify(cosmosSample[4])
+      && new Set(cosmosSample.map((row) => row.name)).size === cosmosSample.length
+      && cosmosSample[5].number === '#1000000'
+      && cosmosSample.every((row) => row.personality && row.likes.length === 2 && row.dislikes.length === 1
+        && row.world && row.galaxy && row.power && row.lore && row.bloodline),
+      cosmosSample.map((row) => row.number).join(' '));
+
+    const cosmosWorld = C.world(1);
+    add('every world feeds its visitors',
+      !!cosmosWorld.meal && !!cosmosWorld.drink && !!cosmosWorld.snack
+      && !!cosmosWorld.galaxy && !!cosmosWorld.element,
+      `${cosmosWorld.name}: ${cosmosWorld.meal} / ${cosmosWorld.drink} / ${cosmosWorld.snack}`);
+
+    const dishKinds = new Set([1, 2, 3].map((id) => C.dish(id).kind));
+    add('meals, drinks and snacks all exist',
+      dishKinds.size === 3, [...dishKinds].join(' · '));
+
+    add('a favourite changes with the calendar',
+      C.favourite(3, 0).dish !== C.favourite(3, 1).dish,
+      `${C.favourite(3, 0).dish} → ${C.favourite(3, 1).dish}`);
+
+    const fusion = C.power(2, 5);
+    add('two families fuse into one stable power',
+      fusion.of.length === 2 && fusion.elements.length === 2 && !!fusion.name && !!fusion.lore
+      && C.power(2, 5).name === fusion.name && C.power(2, 6).name !== fusion.name,
+      fusion.name);
+
+    const cosmosPanel = kingdomPanelHTML('cosmos');
+    add('the Cosmos page is its own rainbow tab',
+      /data-kp-cosmos-hero/.test(cosmosPanel)
+      && (cosmosPanel.match(/data-kp-cosmos="/g) || []).length === 6
+      && /data-kp-tab="cosmos"/.test(kingdomSheetBody('cosmos')),
+      '6 bloodlines · rainbow hero');
+
+    const universePanel = kingdomPanelHTML('kingdom');
+    add('the kingdom tab pages the universe',
+      (universePanel.match(/data-kp-pu="/g) || []).length === 24
+      && /data-kp-pu-more/.test(universePanel),
+      '24 cards of 9,000');
 
     let refused = false;
     try { P.species(10001); } catch (err) { refused = err instanceof RangeError; }

@@ -5069,6 +5069,73 @@ const Actions = {
     commit('puffverseEgg', { speciesId: entry.id, price });
     return { ok: true, egg, price };
   },
+  /* A Sprite Puffle's own shell: the class, band and finish printed on its card.
+     Buying it puts that exact egg in the Nest, and it hatches into the species
+     it was named for instead of a random breed from the band. The species is a
+     name and a family, not new art: the hatchling wears its family's element. */
+  buyUniverseEgg(speciesId) {
+    if (typeof PUFFLE_UNIVERSE === 'undefined' || typeof rollEgg !== 'function') return { ok: false, reason: 'missing' };
+    const species = PUFFLE_UNIVERSE.species(speciesId);
+    if (!species) return { ok: false, reason: 'missing' };
+    const price = PUFFLE_UNIVERSE.eggPrice(species.rarity);
+    if (state.coins < price) {
+      toast(`Need ${(price - state.coins).toLocaleString()} more Stardust for the ${species.eggName}.`, '✨');
+      return { ok: false, reason: 'coins', price };
+    }
+    addCoinsRaw(-price);
+    const ceiling = typeof RARITY_BOOST_MAX === 'number' ? RARITY_BOOST_MAX : 0;
+    const egg = rollEgg(species.eggTier, {
+      element: species.element,
+      eggLabel: species.eggName,
+      rarityBoost: Math.max(0, Math.min(ceiling, species.tier - 1)),
+    });
+    egg.universeId = species.id;
+    egg.universeName = species.name;
+    egg.universeFamily = species.family;
+    egg.eggVariant = species.egg;
+    egg.eggColour = species.eggColour;
+    egg.eggMark = species.eggMark;
+    egg.name = species.name;
+    state.sprites.push(egg);
+    commit('buyEgg', { spriteId: egg.id, tier: species.rarity });
+    return { ok: true, egg, price, species };
+  },
+
+  /* The find half of the shelf: one free universe egg a day, rolled on the
+     spec's own rarity rates, so a player who cannot pay can still meet the
+     world. The day is stored, not the egg, and the roll is seeded from it, so a
+     reload cannot farm the same find twice. */
+  findUniverseEgg() {
+    if (typeof PUFFLE_UNIVERSE === 'undefined' || typeof rollEgg !== 'function') return { ok: false, reason: 'missing' };
+    const day = new Date().toISOString().slice(0, 10);
+    /* The gate lives on the eggs themselves: sprites are saved in full, so a
+       reload cannot hand out a second find, and hatching yesterday's egg does
+       not open today's. */
+    if (state.sprites.some((sprite) => sprite.found === day)) return { ok: false, reason: 'found' };
+    const roll = puffleUniverseHash(Number(day.replace(/-/g, '')) || 1) % 1000;
+    const band = PUFFLE_UNIVERSE.rarityFor(roll);
+    const bandIndex = PUFFLE_UNIVERSE.rarities.findIndex((row) => row.key === band.key);
+    const all = PUFFLE_UNIVERSE.all();
+    const pool = all.filter((row) => row.rarity === band.key);
+    const species = pool[(roll >>> 3) % pool.length] || all[bandIndex % all.length];
+    const egg = rollEgg(species.eggTier, {
+      element: species.element,
+      eggLabel: species.eggName,
+      rarityBoost: Math.max(0, Math.min(typeof RARITY_BOOST_MAX === 'number' ? RARITY_BOOST_MAX : 0, species.tier - 1)),
+    });
+    egg.universeId = species.id;
+    egg.universeName = species.name;
+    egg.universeFamily = species.family;
+    egg.eggVariant = species.egg;
+    egg.eggColour = species.eggColour;
+    egg.eggMark = species.eggMark;
+    egg.name = species.name;
+    egg.found = day;
+    state.sprites.push(egg);
+    commit('buyEgg', { spriteId: egg.id, tier: species.rarity });
+    return { ok: true, egg, species, day };
+  },
+
   /* A crown is won, not bought. The four rulers left the Stardust shelf; the
      only way to one is to keep its court - enough distinct species of the
      ruler's own family. The claim is free, one of each, and still refuses a
