@@ -3213,6 +3213,33 @@ function mergeOdds(a = null, b = null) {
     shine: a && b ? Math.round(shineChanceForMerge(a, b) * 100) : Math.round(baseShine * 100),
   };
 }
+/* Every puffle grows a coat. A new pet rolls one from the round-coat ladder
+   (the classic puffle fluff is still the most common), plus a coverage dial,
+   so a roster is not eighteen copies of one silhouette. A coat chosen in the
+   Studio always wins over the roll. The ladder is keyed off the sprite itself,
+   so the same egg keeps the same coat from the moment it is laid. */
+const FUR_ROLL_LADDER = [
+  'puffle', 'puffle', 'puffle', 'cloud', 'tufty', 'silky', 'shaggy', 'curly',
+  'speckled', 'plush', 'wavy', 'smooth', 'round', 'pompom', 'sheep', 'downy',
+  'bauble', 'moss', 'round', 'pompom'
+];
+function furRollNumber(text) {
+  let hash = 2166136261;
+  const source = String(text == null ? '' : text);
+  for (let i = 0; i < source.length; i += 1) {
+    hash ^= source.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+function rollFurCoat(seedText) {
+  return FUR_ROLL_LADDER[furRollNumber('fur|' + seedText) % FUR_ROLL_LADDER.length];
+}
+function rollFurCover(seedText) {
+  /* 42-100%: a light coat still shows fur, a full one is a cloud. */
+  return 42 + (furRollNumber('cover|' + seedText) % 59);
+}
+
 function makeSprite(opts = {}) {
   const element = opts.element || (window.wildSpeciesRoll ? window.wildSpeciesRoll() : pick(WILD_SPECIES));
   const forcedFinish = ELEMENTS[element]?.forcedVariant;
@@ -3225,8 +3252,10 @@ function makeSprite(opts = {}) {
   const rolledPuffleStyle = !opts.puffleVariant && breed === 'cp_puffle' && typeof cpPuffleRollStyle === 'function'
     ? cpPuffleRollStyle()
     : null;
+  const spriteId = opts.id || uid('sp');
+  const furSeed = spriteId + '|' + element + '|' + breed;
   return {
-    id: opts.id || uid('sp'),
+    id: spriteId,
     /* The Puffverse species this sprite was minted from (#0001-#10000); the
        catalog regenerates the whole creature from this number. */
     speciesId: Number.isFinite(Number(opts.speciesId)) && Number(opts.speciesId) >= 1
@@ -3242,6 +3271,11 @@ function makeSprite(opts = {}) {
     hybrid: opts.hybrid || null,
     hybridParents: opts.hybridParents || null,
     breed,
+    /* A coat is not optional: a puffle without one is not a puffle. */
+    fur: typeof FUR_STYLES !== 'undefined' && FUR_STYLES[opts.fur] ? opts.fur : rollFurCoat(furSeed),
+    furCover: Number.isFinite(Number(opts.furCover))
+      ? Math.max(0, Math.min(100, Math.round(Number(opts.furCover))))
+      : rollFurCover(furSeed),
     palette: opts.palette || 'native',
     custom: opts.custom || null,
     head: opts.head || 'breed',

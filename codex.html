@@ -343,6 +343,7 @@
         <div>Colour <b id="stage-color">—</b></div>
         <div>Rainbow type <b id="stage-rainbow">—</b></div>
         <div>Personality <b id="stage-personality">—</b></div>
+        <div>Fur <b id="stage-fur">—</b></div>
         <div>Hybrid <b id="stage-hybrid">—</b></div>
         <div>Power <b id="stage-power">—</b></div>
         <div>Ability <b id="stage-ability">—</b></div>
@@ -659,6 +660,23 @@
     proud: { label: 'Proud', eyes: 'narrow', mouth: 'grin', brows: 'bold', blush: 0.8, floaty: '⚡' },
     love: { label: 'In love', eyes: 'love', mouth: 'beam', brows: 'sweet', blush: 1, floaty: '♡' }
   };
+  /* Round fur coats. Every vault puffle wears one; the rings are drawn behind
+     the body so the silhouette itself is fur, not a smooth ball with a collar.
+     Each coat is a different way of being round: even scallops, stacked cloud
+     curls, tiny pompom bobbles, sheep wool, shaggy locks, downy fuzz, big
+     baubles and patchy moss. */
+  const FUR_COATS = [
+    { key: 'scallop', label: 'Scallop fluff', rings: [{ r: 38, count: 26, size: 7.2 }] },
+    { key: 'cloud', label: 'Cloud curl', rings: [{ r: 40, count: 18, size: 9 }, { r: 34, count: 16, size: 7.6 }] },
+    { key: 'pompom', label: 'Pompom', rings: [{ r: 41, count: 34, size: 5 }, { r: 35, count: 28, size: 4.6 }] },
+    { key: 'wool', label: 'Sheep wool', rings: [{ r: 38, count: 30, size: 6.4 }, { r: 44, count: 14, size: 5.2 }] },
+    { key: 'shaggy', label: 'Shaggy', rings: [{ r: 38, count: 16, size: 9.4 }, { r: 43, count: 10, size: 6.4 }] },
+    { key: 'downy', label: 'Downy fuzz', rings: [{ r: 40, count: 44, size: 4.2 }] },
+    { key: 'bauble', label: 'Bauble curls', rings: [{ r: 39, count: 14, size: 9.2 }, { r: 45, count: 8, size: 6 }] },
+    { key: 'moss', label: 'Moss fluff', rings: [{ r: 39, count: 22, size: 7.8 }, { r: 44, count: 12, size: 5.6 }] }
+  ];
+
+
   /* Tier coverage is round-robin over the full ladder, so every tier and every
      rarity in the game owns a slice of both 10,000 rosters. */
   function buildPuffle(seedText, index, tierOffset) {
@@ -695,6 +713,7 @@
       color: pick(rng, COLORS),
       rainbow: pick(rng, RAINBOW),
       personality: pick(rng, PERSONALITIES),
+      fur: FUR_COATS[(index * 19 + 7) % FUR_COATS.length],
       hybrid: pick(rng, FAMILY_A) + pick(rng, FAMILY_B) + ' × ' + pick(rng, FAMILY_A) + pick(rng, FAMILY_B),
       power: pick(rng, POWERS),
       ability: breed.perk || pick(rng, ABILITIES),
@@ -790,6 +809,11 @@
 
   /* A ring of overlapping tufts, drawn behind the body: the same fluffy
      silhouette the game's puffles wear, instead of a smooth ball. */
+  function furCoatMarkup(record, fill, stroke) {
+    const fur = record.fur || FUR_COATS[0];
+    return fur.rings.map((ring) => fluffRing(60, 61, ring.r, ring.count, ring.size, fill, stroke)).join('');
+  }
+
   function fluffRing(cx, cy, radius, count, size, fill, stroke) {
     let out = '';
     for (let i = 0; i < count; i++) {
@@ -916,7 +940,7 @@
       '<ellipse cx="60" cy="110" rx="33" ry="5" fill="' + glow + '" opacity=".2"/>',
       /* fluff silhouette: two ear tufts and a full ring of fur bumps */
       '<g>' + fluffRing(34, 32, 11, 6, 6.4, body, deep) + fluffRing(86, 32, 11, 6, 6.4, body, deep) + '</g>',
-      '<g>' + fluffRing(60, 61, 38, 26, 7.2, body, deep) + '</g>',
+      '<g>' + furCoatMarkup(record, body, deep) + '</g>',
       '<path d="' + BODY + '" fill="url(#g' + id + ')" stroke="' + deep + '" stroke-width="2.6"/>',
       /* expression: the app's puffle eye, brows, mouth, blush and an emote;
          sleep and feeding override it, and a pat swaps in the puffle's reaction. */
@@ -1103,6 +1127,7 @@
     color: document.getElementById('stage-color'),
     rainbow: document.getElementById('stage-rainbow'),
     personality: document.getElementById('stage-personality'),
+    fur: document.getElementById('stage-fur'),
     hybrid: document.getElementById('stage-hybrid'),
     power: document.getElementById('stage-power'),
     ability: document.getElementById('stage-ability'),
@@ -1175,6 +1200,7 @@
     stage.color.textContent = record.color.name;
     stage.rainbow.textContent = record.rainbow;
     stage.personality.textContent = record.personality;
+    stage.fur.textContent = record.fur.label;
     stage.hybrid.textContent = record.hybrid;
     stage.power.textContent = record.power;
     stage.ability.textContent = record.ability;

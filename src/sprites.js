@@ -611,13 +611,23 @@ const FUR_STYLES = {
   smooth: { name: 'Smooth', icon: '⚪' },
   ultra: { name: 'Ultra fluff', icon: '☁️' },
   dream: { name: 'Dream nebula', icon: '✨' },
+  /* Round coats. Every puffle wears fur; these are the shapes the Hollow's
+     round bodies grow it in, so the roster is not one silhouette of fluff. */
+  round: { name: 'Round coat', icon: '⚫' },
+  pompom: { name: 'Pompom', icon: '🧶' },
+  sheep: { name: 'Sheep wool', icon: '🐑' },
+  downy: { name: 'Downy fuzz', icon: '🪶' },
+  bauble: { name: 'Bauble curls', icon: '🔮' },
+  moss: { name: 'Moss fluff', icon: '🌿' },
 };
 const FUR_STYLE_KEYS = Object.keys(FUR_STYLES);
 const FUR_COVER_DEFAULT = 65;
 
 function furMarkup(style, body, c, clipId, sprite, view, expr) {
   const key = FUR_STYLES[style] ? style : 'puffle';
-  if (!body || key === 'smooth') return '';
+  /* No puffle is furless. 'smooth' used to return nothing, which left those
+     pets as bare balls; it is now the short round coat below. */
+  if (!body) return '';
   /* Ultra and dream coats push past the Sprite Puffle into cloud-creature
      territory: the body all but disappears under layered fluff. */
   const ultra = key === 'ultra' || key === 'dream';
@@ -720,6 +730,27 @@ function furMarkup(style, body, c, clipId, sprite, view, expr) {
   } else if (key === 'plush') {
     /* A wide velvet halo around a neat clipped edge rather than spikes. */
     coat = ring(21, '', alt, '.42') + ring(13, '', tip, '.34') + two(11, '0.5 6.6', 7.1, c.light, alt, '.99') + ring(4.4, '0.5 6.6', c.deep, '.3', '1.8');
+  } else if (key === 'smooth') {
+    /* A short, even round coat: fur that hugs the ball instead of tufting. */
+    coat = ring(12, '', mix(c.light, '#ffffff', 0.35), '.85') + ring(6.5, '0.5 2.4', tip, '.55') + ring(3, '', c.deep, '.28');
+  } else if (key === 'round') {
+    /* An even scalloped rim of round locks: the default round puffle coat. */
+    coat = halo(20, 6.2) + two(14, '0.5 6.2', 6.7, c.light, alt, '.99') + ring(5, '0.5 6.2', c.deep, '.3', '1.6');
+  } else if (key === 'pompom') {
+    /* Hundreds of tiny even bobbles, the tightest coat in the Hollow. */
+    coat = two(16, '0.5 3.4', 3.9, c.light, alt, '.98') + ring(13, '0.5 3.4', tip, '.35', '1.7') + ring(4, '0.5 3.4', c.deep, '.3');
+  } else if (key === 'sheep') {
+    /* Clustered wool curls, wider than they are tall. */
+    coat = halo(20, 5.2) + two(15, '0.5 5.2', 5.7, c.light, alt, '.98') + ring(11, '0.5 5.2', tip, '.3', '2.8') + ring(4.4, '0.5 5.2', c.deep, '.28');
+  } else if (key === 'downy') {
+    /* Fine baby fuzz: a soft edge of very short hairs. */
+    coat = ring(13, '0.4 2.2', tip, '.55') + ring(8, '0.4 2.2', c.light, '.95', '1.1') + ring(3.4, '', c.deep, '.28');
+  } else if (key === 'bauble') {
+    /* Big round bobbles spaced around a full halo, each with a pale cap. */
+    coat = halo(21, 11) + two(12, '0.5 11', 11.5, c.light, alt, '.97') + ring(17, '0.5 11', tip, '.3', '5.7') + ring(4.6, '0.5 11', c.deep, '.28');
+  } else if (key === 'moss') {
+    /* Uneven clumps like fur that has grown in patches. */
+    coat = halo(19, 7.6) + two(13, '1.2 4.4', 5.6, c.light, alt, '.97') + ring(16, '0.8 6.8', tip, '.28', '3.1') + ring(4.2, '1 4.6', c.deep, '.3');
   } else if (key === 'wavy') {
     /* Two offset scalloped rings weave along the outline like combed waves. */
     coat = halo(20, 10) + two(10, '3.6 3.4', 7, c.light, alt, '.99') + ring(5.2, '3.6 3.4', c.deep, '.38', '3.5') + ring(2.2, '3.2 3.8', tip, '.6', '1.7');
@@ -736,7 +767,7 @@ function furMarkup(style, body, c, clipId, sprite, view, expr) {
 
 /* Soft fluff brows and a tiny button nose peeking through the coat. */
 function puffleFaceMarkup(c, sprite) {
-  if (!sprite || sprite.fur === 'smooth') return '';
+  if (!sprite) return '';
   const brow = `<g stroke="${c.light}" stroke-width="3.4" stroke-linecap="round" fill="none" opacity=".95"><path d="M38 46c4-3 9-3 13 0"/><path d="M69 46c4-3 9-3 13 0"/></g>`;
   const nose = !sprite.nose || sprite.nose === 'none'
     ? `<ellipse cx="60" cy="73" rx="3.1" ry="2.4" fill="${c.deep}" opacity=".72"/>`
@@ -4747,7 +4778,7 @@ function spriteSVG(sprite, opts = {}) {
   const fluff = furMarkup(sprite.fur, body, c, clipId, sprite, view, expr);
   /* Drifting fluff motes peel off a fluffy coat while it idles or celebrates;
      still frames, sleep, sad and dirty moods skip them. */
-  const fluffMotes = (sprite.fur || 'puffle') !== 'smooth' && !opts.still && !isSleeping && expr !== 'sad' && expr !== 'dirty'
+  const fluffMotes = !opts.still && !isSleeping && expr !== 'sad' && expr !== 'dirty'
     ? `<g class="puff-motes" pointer-events="none">
         <circle cx="18" cy="76" r="2.6" fill="${c.light}" opacity=".7"/>
         <circle cx="100" cy="52" r="2.1" fill="${c.accent}" opacity=".65"/>

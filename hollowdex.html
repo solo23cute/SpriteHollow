@@ -135,6 +135,7 @@
         <div>Variant <b id="f-variant">—</b></div>
         <div>Particle <b id="f-particle">—</b></div>
         <div>Personality <b id="f-personality">—</b></div>
+        <div>Fur <b id="f-fur">—</b></div>
         <div>Region <b id="f-region">—</b></div>
         <div>Seed <b id="f-seed">—</b></div>
       </div>
@@ -314,6 +315,7 @@
     const personality = pick(rng, PERSONALITIES);
     const region = pick(rng, REGIONS);
     const hue = (family.hue + Math.floor(rng() * 50) - 25 + 360) % 360;
+    const fur = FUR_COATS[(id * 7 + Math.floor(rng() * FUR_COATS.length)) % FUR_COATS.length];
     const ladder = family.name === 'Radiated' ? RADIATED_LADDER
       : family.name === 'Candy Skull' ? CANDY_LADDER : null;
     const name = ladder
@@ -322,7 +324,7 @@
     return {
       id, family, stage: STAGES[stageIndex], stageIndex, rarity, variant,
       particle: { key: particleKey, ...PARTICLES[particleKey] },
-      personality, region, hue, name
+      personality, region, hue, name, fur
     };
   }
 
@@ -330,6 +332,19 @@
 
   /* ---------- art ---------- */
   const BODY = 'M60 20c22 0 40 18 40 41s-18 41-40 41-40-18-40-41 18-41 40-41Z';
+
+  /* Every Puffle here is round and furred, and the coat is part of the
+     silhouette: the rings below are drawn behind the body. */
+  const FUR_COATS = [
+    { key: 'scallop', label: 'Scallop fluff', rings: [{ r: 38, count: 26, size: 7 }] },
+    { key: 'cloud', label: 'Cloud curl', rings: [{ r: 40, count: 18, size: 8.8 }, { r: 34, count: 16, size: 7.4 }] },
+    { key: 'pompom', label: 'Pompom', rings: [{ r: 41, count: 34, size: 4.9 }, { r: 35, count: 28, size: 4.5 }] },
+    { key: 'wool', label: 'Sheep wool', rings: [{ r: 38, count: 30, size: 6.3 }, { r: 44, count: 14, size: 5.1 }] },
+    { key: 'shaggy', label: 'Shaggy', rings: [{ r: 38, count: 16, size: 9.2 }, { r: 43, count: 10, size: 6.2 }] },
+    { key: 'downy', label: 'Downy fuzz', rings: [{ r: 40, count: 44, size: 4.1 }] },
+    { key: 'bauble', label: 'Bauble curls', rings: [{ r: 39, count: 14, size: 9 }, { r: 45, count: 8, size: 5.8 }] },
+    { key: 'moss', label: 'Moss fluff', rings: [{ r: 39, count: 22, size: 7.6 }, { r: 44, count: 12, size: 5.5 }] }
+  ];
 
   function fluffRing(cx, cy, radius, count, size, fill, stroke) {
     let out = '';
@@ -340,6 +355,11 @@
         '" stroke="' + stroke + '" stroke-width="1.4"/>';
     }
     return out;
+  }
+
+  function furCoatMarkup(r, fill, stroke) {
+    const fur = r.fur || FUR_COATS[0];
+    return fur.rings.map((ring) => fluffRing(60, 61, ring.r, ring.count, ring.size, fill, stroke)).join('');
   }
 
   function art(r, size) {
@@ -385,7 +405,7 @@
       '<ellipse cx="60" cy="110" rx="32" ry="5" fill="' + r.particle.color + '" opacity=".18"/>' + aura +
       '<g transform="translate(60 61) scale(' + scale.toFixed(3) + ') translate(-60 -61)">' +
       '<g>' + fluffRing(34, 32, 11, 6, 6.2, body, deep) + fluffRing(86, 32, 11, 6, 6.2, body, deep) + '</g>' +
-      '<g>' + fluffRing(60, 61, 38, 26, 7, body, deep) + '</g>' +
+      '<g>' + furCoatMarkup(r, body, deep) + '</g>' +
       '<path d="' + BODY + '" fill="url(#g' + id + ')" stroke="' + deep + '" stroke-width="2.4"/>' +
       eye(45) + eye(75) + brows + mouth +
       '<circle cx="60" cy="74" r="2.2" fill="#2a1730"/>' +
@@ -414,6 +434,7 @@
     el('f-variant').textContent = record.variant;
     el('f-particle').textContent = record.particle.label;
     el('f-personality').textContent = record.personality;
+    el('f-fur').textContent = record.fur.label;
     el('f-region').textContent = record.region;
     el('f-seed').textContent = 'HD-' + String(record.id).padStart(7, '0');
     paintLadder(record);

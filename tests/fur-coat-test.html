@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Fur coat regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'fur coat',
+      ready: 'typeof spriteSVG === "function" && typeof FUR_STYLE_KEYS !== "undefined" && typeof makeSprite === "function"',
+      seed: {
+        v: 2, started: true, seen: { intro: true, tour: true },
+        sprites: [{
+          id: 'fur-coat-1', name: 'Fluff', element: 'normal', breed: 'puff', stage: 'baby',
+          level: 3, hatch: 100, born: 1, fur: 'puffle',
+          needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+        }],
+        activeId: 'fur-coat-1',
+      },
+      script: 'fur-coat.test.js',
+      run: 'runFurCoatTest',
+    });
+  </script>
+</body>
+</html>
