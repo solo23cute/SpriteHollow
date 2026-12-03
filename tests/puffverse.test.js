@@ -471,6 +471,7 @@ async function runPuffverseTest() {
     const eggKeys = new Set(eggMatrix.map((egg) => egg.key));
     add('the egg matrix covers every class, rarity and finish',
       eggMatrix.length === 300 && eggKeys.size === 300
+      && U.eggCount === eggMatrix.length && U.eggClasses.length === 10
       && new Set(eggMatrix.map((egg) => egg.type)).size === 10
       && new Set(eggMatrix.map((egg) => egg.rarity)).size === 10
       && eggMatrix.every((egg) => egg.shell && egg.shell2 && egg.tier >= 1 && egg.tier <= 10),

@@ -598,7 +598,7 @@ function puffleUniverseHTML() {
   const bands = PUFFLE_UNIVERSE.rarityCounts().map((band) => `<span class="kp-pu-band"><b>${kingdomEscape(band.name)}</b><small>${band.rate}%</small></span>`).join('');
   return `<div class="kp-section-head"><h3>Sprite Puffle Universe</h3><p>${PUFFLE_UNIVERSE.total.toLocaleString()} sprite puffles across ${PUFFLE_UNIVERSE.families.length} families, ${PUFFLE_UNIVERSE.rarities.length} rarity bands, each one rung of the archive's own rarity ladder. Every one is minted from its number: family, breed, hybrid or tri-brid, egg, colour, ability, favourite food, five-stage evolution and its family's trial.</p></div>
       <div class="kp-pu-bands" data-kp-pu-bands>${bands}</div>
-      <p class="kp-pu-eggs">${PUFFLE_UNIVERSE.eggs().length.toLocaleString()} egg variants: 10 classes × ${PUFFLE_UNIVERSE.rarities.length} rarities × ${PUFFLE_UNIVERSE.eggVariants.length} colour finishes. A family hatches the class its element names, at whatever band its species rolled, and each of the 873 Puffle kingdoms carries one of them.</p>
+      <p class="kp-pu-eggs">${PUFFLE_UNIVERSE.eggCount.toLocaleString()} egg variants: ${PUFFLE_UNIVERSE.eggClasses.length} classes × ${PUFFLE_UNIVERSE.rarities.length} rarities × ${PUFFLE_UNIVERSE.eggVariants.length} colour finishes. A family hatches the class its element names, at whatever band its species rolled, and each of the 873 Puffle kingdoms carries one of them.</p>
       ${cosmosLine}
       ${sigilRow}
       <div class="kp-pu-search"><input type="search" data-kp-pu-query aria-label="Search sprite puffles" placeholder="Search a name, family, rarity, egg or ability" value="${kingdomEscape(puffleUniverseView.query)}"></div>

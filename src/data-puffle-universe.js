@@ -237,8 +237,9 @@ function puffleUniverseEgg(typeKey, rarityKey, variant = 0) {
   return egg;
 }
 
-/* The shelf, built on demand for the screen that counts it and the test that
-   proves the coverage: 10 classes x 10 bands x 3 finishes = 300. */
+/* The shelf, built on demand for the test that proves the coverage: 10 classes
+   x 10 bands x 3 finishes = 300. The hub prints the count from the three table
+   lengths instead, so painting it does not mint all 300 eggs. */
 function puffleUniverseEggMatrix() {
   return PUFFLE_UNIVERSE_EGGS.flatMap((type) => PUFFLE_UNIVERSE_RARITIES.flatMap((rarity) => (
     PUFFLE_UNIVERSE_EGG_VARIANTS.map((variant, finish) => puffleUniverseEgg(type.key, rarity.key, finish))
@@ -509,12 +510,17 @@ function puffleUniverseCrests() {
 /* The collection route's price, printed on its button and charged by the
    action from this one number. */
 const PUFFLE_UNIVERSE_UNCHARTED_PRICE = 600;
+
+/* What the egg shelf holds, counted from its three tables rather than by building
+   it: the hub prints this on every paint. */
+const PUFFLE_UNIVERSE_EGG_COUNT = PUFFLE_UNIVERSE_EGGS.length * PUFFLE_UNIVERSE_RARITIES.length * PUFFLE_UNIVERSE_EGG_VARIANTS.length;
 if (typeof window !== 'undefined') {
   window.PUFFLE_UNIVERSE = {
     total: PUFFLE_UNIVERSE_TOTAL,
     families: PUFFLE_UNIVERSE_FAMILIES,
     rarities: PUFFLE_UNIVERSE_RARITIES,
     eggVariants: PUFFLE_UNIVERSE_EGG_VARIANTS,
+    eggCount: PUFFLE_UNIVERSE_EGG_COUNT,
     eggs: puffleUniverseEggMatrix,
     egg: puffleUniverseEgg,
     kingdomEgg: puffleUniverseKingdomEgg,
