@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-03T15:36:08.429418+00:00",
+  "generated_at": "2026-12-03T16:14:03.350245+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,15 +1300,15 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6089259,
-      "sha256": "7890104a4d9ce9606f89075ea2e4e59395bd4d90a077e1524598f8d37c6e4187",
-      "version": "7890104a4d"
+      "bytes": 6089377,
+      "sha256": "b07863b690151aff9c43f8c0aafbc9fd43ff79c352e527e87cedbfb1c12fc13f",
+      "version": "b07863b690"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
-      "bytes": 278305,
-      "sha256": "53d58824c6a893d4a1184f6204ceae902e39007fb1650e91fbc3ac0bc6b5fc25",
-      "version": "53d58824c6"
+      "bytes": 278188,
+      "sha256": "172be19ae6a3024dd5b60336b003dacb05e833898f8ae57fa22f9c46bfc9efb9",
+      "version": "172be19ae6"
     },
     "studio": {
       "path": "src/boot/route-studio.min.js",
@@ -1507,7 +1507,7 @@
     "src/data-companion-codex.js?v=1": "2770bf0b712f944b3864fc6818f7e15541364cc674839361bacc05c5591b45fa",
     "src/world-content.js?v=1": "a28acb1e3e11af1ddba1b2cd61ab3523d5ae4772289db00fb239a125fbbcc9dd",
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
-    "src/state.js?v=4.11.39": "023b933bf7c145d639250f766c439182491b4e3a96b09eef8cd7368e98e7cba6",
+    "src/state.js?v=4.11.39": "ef0f52801be4f262672831788a93b470329c3d2b233c95a1115124c5a4aa4441",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
     "src/companion-codex.js?v=1": "834deaba38347efbeb0304841b779cf9bbd128ac9820f3b1140e8579be7a538e",
@@ -1558,7 +1558,7 @@
     "src/games-mobile-classics.js?v=80": "2a7e695fe4b8a5cd1533a22607290cf7c18f3a6e08f9d9ca72b1e5765c5fa7f8",
     "src/games-sim-music.js?v=81": "b06846b2e94807d0cebd43ad73804812d24b555df28ed85237d8f17b1690d0d4",
     "src/screens/world-evolution.js?v=84": "b48ba64ae5f377e4eb95605b89cbb788b4a236b03ea492d49758c996a3ebe1f1",
-    "src/screens/bonds.js?v=75": "71579ddbc3df98597d9ec36d80db8632af5ca336747b9599c206de2301fb6eb4",
+    "src/screens/bonds.js?v=75": "2fc44ecae59ef857dadb22cc9cf18ceee817441df809c4d0a0a92e158658bb5a",
     "src/screens/care.js?v=1": "74d0e34190c1d3a9d29aa9f14ffb2f1a244548b07f0a43d1237ae81ab92bfe76",
     "src/screens/hatch-codex.js?v=1": "27bde81f68c26a604b59cf5baef72491af22a2d99d5dc2b0f7b019f19945deb2",
     "src/screens/hollow.js?v=4.9.60": "f2d92576aa1e6707a2e89f7e53f13879f9aaf33e2ee7472a98691dcc00afa634",
@@ -1567,14 +1567,14 @@
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
     "src/data-personality.js?v=5": "83797190ffb72ba0e0907c44494410b88f3ed596fe4d7cbb3f648c82fb33489c",
     "src/collection-goals.js?v=1": "21b81e90e684396229c3577d0e030acffe050593cd28b76df8b00abccabf7fea",
-    "src/screens/collection.js?v=137": "98f1ef2bc4d79704b206782b296cdb85c5fee3b99ab075a69b9ba6ed36b5947b",
+    "src/screens/collection.js?v=137": "1fc0c6f9fbb3a862e2eb596caa82a074f53019ce98632e1e424c906eada3152c",
     "src/screens/ascension.js?v=1": "533c2bedb582df6ba6fa449670c402d6e25b16d21455b773135b7ed81cfdea71",
     "src/screens/tiers.js?v=1": "f4f73562e7d922b65d9fc1b71b34b1b288d8099cd1614aa270d27533b6b567a2",
     "src/world-systems.js?v=1": "ed422742f78734ab1ebf233da250ee655b7034163bc17884d447db9ca99ce4e1",
     "src/world-engine.js?v=1": "5571c6dd7574cc1f6040d75a1549836593b13a37fbeb51a262f3bf9173900552",
     "src/screens/world-engine.js?v=1": "9185637bd1771424faeeb66cff4395836454211cba095b215250cd9b69afb699",
     "src/screens/band-table.js?v=1": "35530736d5d4b9453f6939b5fa8f0b1e0d12a009f5c37927b536792a7cce672e",
-    "src/screens/foods.js?v=30": "cc5aede6a27e0411febd72d1d0c64812d55c9a5a6997f58e21460279436fd6ea",
+    "src/screens/foods.js?v=30": "2a907fa52749e80beb9074c0ea9cbfd6e8a53f99c0a4cedd65adc09557bdad8e",
     "src/nest-batch.js?v=1": "4d2cc0af1665d1ace6556cce6cc838af8bf19d00a80b499e29858fc0ed7241c2",
     "src/screens/nest.js?v=4.9.65.46": "8c52dd478232807624b7dd23bbdd16e8f80999747251b61ee91616df967200a2",
     "src/screens/summon.js?v=15": "0bc6363d24508d8cf56497e2a0424bfdaf8c31e2d906ada816af7b4142d773a1",
@@ -1583,9 +1583,9 @@
     "src/screens/duel.js?v=1": "11acf3b9f311844cb8bef06976ddb53911239c28fefe4f5b7374bf6692e49170",
     "src/screens/play.js?v=4.9.23": "da386ace389eaca930cb3f6c20eac086d9ab381daad0be33ae37628ac311c919",
     "src/screens/egggift.js?v=4.9.70": "7fba32fc8db5312dba0913e7316a2ff837bb8b5c639990b1305e445264f4893c",
-    "src/screens/evolution.js?v=4.9.80": "0fc737965f43035e04e64cd058b071dc914c60b3fb0abf0ecfa113239141d2ae",
+    "src/screens/evolution.js?v=4.9.80": "d5cca87701db655aeef296d828045c566656dbaac32fb35f87a1253b97ae1e23",
     "src/screens/loading.js?v=4.9.67": "1cd82b44b25f861270d21b18f6f9040a7af3e5f992ee4e602c3076175ebe9529",
-    "src/screens/today.js?v=4.9.32": "aa4c0d625e8a2987e85f2956c707f4d1a75dc3e2d16aa7676853a2ac2f82a7ee",
+    "src/screens/today.js?v=4.9.32": "8103f875edf1cf8096a6724d33cbc3482784be72a106836b9a16722aeb66cf11",
     "src/lumi-wardrobe.js?v=2": "3b64f7743c828caccf716ca76d01c00528c9f339d2286dc7432e29d9dd9e12f7",
     "src/screens/studio.js?v=2026.11.31": "e6402295a5a59f372e420055268c69310947760279b3207595f4313ef5e51f1c",
     "src/screens/gene-lab.js?v=1": "8cce552181e4fc050ab9667d3b0baa025100ed5bb465f3bdfe6f251e69181235",
@@ -1609,7 +1609,7 @@
     "src/data-sprite-puffle-turtles.js?v=11": "4d5b5aab42005fe38c6f918a5c489b13d7aca8569dfd71990fe3e61a0b06e852",
     "src/eternal-harmony-card.js?v=4": "b7330a9b0e74bcdbe78025c2d58c63ce2b3902f91bf63fdebc52b2a41a674fd0",
     "src/screens/wardrobe.js?v=27": "74b6a65140db8f623a8b5b9869e78a86ae68f5b87b397922d3e99b1e0fd694e6",
-    "src/screens/wiki.js?v=2026.11.32": "94ba4f857a1d7c2f9b1ece9a7a788cdc4f39920d659efd28a4a30f938af4ebb4",
+    "src/screens/wiki.js?v=2026.11.32": "a21403e0fc9d1e9f8b5865acd680f92f9374a51264cfd7434575cf2a09ee9362",
     "src/screens/roster.js?v=73": "5f9928f48aa7e29a4ea216361596fa94b26c4f02ec2de89f381c8358f4920b44",
     "src/wiki-catalog.js": "a5775f5b3fb8947f118ec8c5e0026beaf7311c920ebf229535f45a423a139b93",
     "src/wiki-extras.js?v=2026.11.16": "1583068626cf4e35757ab95fb82dc63488c1730d10a7df2608a2bb1bebae44ed",
