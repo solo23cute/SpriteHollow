@@ -181,16 +181,29 @@ function cosmosCounts() {
 }
 
 /* ---- The Puffle Ages --------------------------------------------------------
-   The growth ladder from the design brief: 25 ages (Spark through the Millionth-
-   Age Sovereigns), then the secret evolutions from Prime Puff to First Puff, and
-   a scalable Ultra-Ascended rank beyond First Puff so the ladder can hold the
-   millions of ranks the setting describes without listing them.
+   The growth ladder from the design brief: the 25 level-banded ages (Spark
+   through the Galaxy Sovereign), then the 14 secret evolutions and the
+   one-of-a-kind First Puff, and a scalable Ultra-Ascended rank beyond First
+   Puff so the ladder can hold the millions of ranks the setting describes
+   without listing them.
 
    Ages are data; a level looks one up. `unique` marks an age the world may hold
    only once (First Puff), and `puffleAgeFor` never returns it. */
 
-const PUFFLE_AGE_GROUPS = ['Basic', 'Ancient', 'Mythic', 'Legendary', 'Ascension', 'Secret', 'Divine'];
+/* The seven sections the ladder reads in, in order, with the names the pages
+   print. Ages carry the key; this one table names the sections so no page
+   invents its own list. */
+const PUFFLE_AGE_GROUPS = [
+  ['Basic', 'Early ages'],
+  ['Ancient', 'Ancient ages'],
+  ['Mythic', 'Mythic ages'],
+  ['Legendary', 'Legendary ages'],
+  ['Ascension', 'Millionth-Age Ascensions'],
+  ['Secret', 'Secret Evolutions'],
+  ['Divine', 'Divine'],
+].map(([key, label]) => ({ key, label }));
 
+/* Each row: name, first level, last level, section, ability, effects, unique. */
 const PUFFLE_AGES = [
   /* Early ages */
   ['Spark', 0, 1, 'Basic', 'Tiny Glow', ['Emits light in dark areas', 'Reveals hidden seeds']],
@@ -261,17 +274,12 @@ const PUFFLE_AGES = [
   ability,
   effects,
   unique: !!unique,
-  band: min === null ? 'Age unknown' : `${puffleAgeNumber(min)}+`,
 }));
 
-/* Bands read from one age's floor to the next age's floor ("1M–2M"), which keeps
-   them exact even at quadrillion scale where max - 1 is not representable. */
-PUFFLE_AGES.forEach((age, index) => {
-  if (age.unique || age.min === null) return;
-  const next = PUFFLE_AGES[index + 1];
-  age.band = next && next.min !== null && !next.unique
-    ? `${puffleAgeNumber(age.min)}–${puffleAgeNumber(next.min <= 1e15 ? next.min - 1 : next.min)}`
-    : `${puffleAgeNumber(age.min)}–${puffleAgeNumber(age.max)}`;
+/* A band is the age's own floor and ceiling; the table already stores both, so
+   nothing has to reach into the next row or subtract one at quadrillion scale. */
+PUFFLE_AGES.forEach((age) => {
+  age.band = age.unique || age.min === null ? 'Age unknown' : `${puffleAgeNumber(age.min)}–${puffleAgeNumber(age.max)}`;
 });
 
 function puffleAgeUnit(n, size, suffix) {
@@ -280,7 +288,12 @@ function puffleAgeUnit(n, size, suffix) {
 
 function puffleAgeNumber(value) {
   const n = Number(value) || 0;
-  if (n >= 1e21) return `10^${Math.round(Math.log10(n))}`;
+  /* Past sextillions a suffix stops reading as a year count, so the magnitude
+     keeps its mantissa instead of rounding 9×10^23 up to 10^24. */
+  if (n >= 1e21) {
+    const exponent = Math.floor(Math.log10(n));
+    return `${parseFloat((n / (10 ** exponent)).toFixed(1))}×10^${exponent}`;
+  }
   if (n >= 1e18) return puffleAgeUnit(n, 1e18, 'Qi');
   if (n >= 1e15) return puffleAgeUnit(n, 1e15, 'Q');
   if (n >= 1e12) return puffleAgeUnit(n, 1e12, 'T');
@@ -295,10 +308,11 @@ function puffleAgeNumber(value) {
 function puffleAgeFor(level) {
   const n = Math.max(0, Math.floor(Number(level) || 0));
   let found = PUFFLE_AGES[0];
-  PUFFLE_AGES.forEach((age) => {
-    if (age.unique || age.min === null) return;
-    if (n >= age.min) found = age;
-  });
+  for (const age of PUFFLE_AGES) {
+    if (age.unique || age.min === null) continue;
+    if (n < age.min) break;
+    found = age;
+  }
   return found;
 }
 
@@ -322,8 +336,9 @@ function puffleOrdinal(n) {
 
 function puffleUltraRank(rank) {
   const r = Math.max(PUFFLE_ULTRA_FIRST, Math.min(PUFFLE_ULTRA_LAST, Math.floor(Number(rank) || PUFFLE_ULTRA_FIRST)));
-  const step = r - (PUFFLE_ULTRA_FIRST - 1); /* 1st ultra = rank 26 */
+  const step = r - PUFFLE_ULTRA_FIRST + 1; /* first ultra rank is the 2nd Puff */
   const years = PUFFLE_ULTRA_STEP_YEARS * step;
+  const creationTier = Math.floor(r / 1000000) - 1;
   return {
     rank: r,
     name: r === PUFFLE_ULTRA_LAST ? 'The Last Puff' : `${puffleOrdinal(step + 1)} Puff`,
@@ -341,7 +356,7 @@ function puffleUltraRank(rank) {
       biome: r % 1000 === 0,
       weather: r % 10000 === 0,
       realm: r % 100000 === 0,
-      creationTier: r % 1000000 === 0 ? PUFFLE_CREATION_TIERS[Math.min(PUFFLE_CREATION_TIERS.length - 1, Math.floor(r / 1000000) - 1)] : null,
+      creationTier: r % 1000000 === 0 ? (PUFFLE_CREATION_TIERS[creationTier] || null) : null,
     },
   };
 }

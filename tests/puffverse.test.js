@@ -625,6 +625,14 @@ async function runPuffverseTest() {
         && age.name && age.ability && age.effects.length >= 1 && age.group),
       `${ages.length} ages · ${new Set(ages.map((age) => age.group)).size} groups`);
 
+    const sections = PUFFLE_COSMOS.ageGroups;
+    add('the seven age sections are named once, in ladder order',
+      sections.length === 7
+      && ages.every((age) => sections.some((section) => section.key === age.group))
+      && sections.every((section, index) => index === 0 || sections[index - 1].key !== section.key)
+      && sections[0].label === 'Early ages' && sections[6].label === 'Divine',
+      sections.map((section) => section.label).join(' · '));
+
     const bands = ages.filter((age) => !age.unique);
     const bandBreak = bands.findIndex((age, index) => index > 0 && !(age.min > bands[index - 1].min && age.max > age.min));
     add('the age bands climb without overlapping',
@@ -632,6 +640,13 @@ async function runPuffverseTest() {
       bandBreak === -1
         ? `${bands[0].band} → ${bands[bands.length - 1].band}`
         : `${bands[bandBreak - 1].name} ${bands[bandBreak - 1].band} then ${bands[bandBreak].name} ${bands[bandBreak].band}`);
+
+    /* Every age starts the level after the one before it, which is why a band
+       can be the age's own min and max instead of reaching into the next row. */
+    const gap = bands.findIndex((age, index) => index > 0 && age.min !== bands[index - 1].max + 1);
+    add('each age begins the level after the last',
+      gap === -1,
+      gap === -1 ? '39 contiguous bands' : `${bands[gap - 1].name} ends ${bands[gap - 1].max}, ${bands[gap].name} starts ${bands[gap].min}`);
 
     add('the First Puff is unique, last and outside the level bands',
       ages[39].unique === true && ages[39].name === 'First Puff'
@@ -665,6 +680,9 @@ async function runPuffverseTest() {
       && PUFFLE_COSMOS.ultraRank(26).bonuses.luck === 1 && PUFFLE_COSMOS.ultraRank(126).bonuses.harvest === 101
       && PUFFLE_COSMOS.ultraRank(1000000).unlocks.creationTier === 'Forest Creator',
       `${PUFFLE_COSMOS.ultraRank(26).name} → ${last.name} · luck ${PUFFLE_COSMOS.ultraRank(26).bonuses.luck} · harvest126 ${PUFFLE_COSMOS.ultraRank(126).bonuses.harvest} · tier ${PUFFLE_COSMOS.ultraRank(1000000).unlocks.creationTier}`);
+
+    add('the last ultra rank prints its own magnitude, not a rounded one',
+      last.band === '9×10^23+', last.band);
 
     /* ---- the Millionfold Cosmos: a generator, not a table ---------------- */
     const C = PUFFLE_COSMOS;

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-03T13:26:19.970051+00:00",
+  "generated_at": "2026-12-03T13:54:38.461579+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,9 +1300,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6085795,
-      "sha256": "292f06dc17f48021c6ae501da3811cbd48a887a746ccdc92fc97106f53f04848",
-      "version": "292f06dc17"
+      "bytes": 6085819,
+      "sha256": "444ed02013555f85fde9d4c0a537e5047411ee4984f912ddefa014fa308eb747",
+      "version": "444ed02013"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1644,7 +1644,7 @@
     "src/wiki-rainbow.js?v=1": "a01077e3974de455abc84c50d372b0b88d5b6f6c7cc61c11f4ab546d2f8a5c3a",
     "src/data-puffverse.js?v=1": "544451289bde49117f6567a863e8503f761572e0b955880be81f0e011adcdf03",
     "src/data-puffle-universe.js?v=1": "532d68dcea097d7f942c13f82d66d1d28dfcb56c6c73381aa8bf6bfb0d6850b4",
-    "src/data-puffle-cosmos.js?v=1": "fa1bbfc41ce4032d288f2f0a19e6f71394fa8a282c1380c90b7afbce12fc1b06",
+    "src/data-puffle-cosmos.js?v=1": "76b3205f952d3a28498a76acc731cfab6414dba1bafd838cb5baf8f3f3bef595",
     "src/data-kingdom.js?v=1": "5473e5523bf80723a21d30c3194bda64f6aab6d1484321491dea84e768f04ad6"
   }
 }
