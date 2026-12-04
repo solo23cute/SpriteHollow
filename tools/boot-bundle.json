@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-04T00:37:12.551006+00:00",
+  "generated_at": "2026-12-04T00:51:41.327444+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,9 +1300,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6089982,
-      "sha256": "c2bb169cfdbf5d22743e30d07503abaaeb9f07f4c66b8661172809b136dbf414",
-      "version": "c2bb169cfd"
+      "bytes": 6090222,
+      "sha256": "d68ebdba87bd3e806590b7ea5d5d049fd7eea7123f46fcff60b72a4bcb2cabea",
+      "version": "d68ebdba87"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1331,7 +1331,7 @@
   },
   "sources": {
     "src/boot-budget.js?v=1": "aad7cd981addabffbeff4a79fedb07aa9514255740610590aa48f3c0e078b446",
-    "src/util.js?v=4.9.91": "be2948c28b58e24043feeb65a5683a059715fd7898f9e4ce7d62bd25fe57b128",
+    "src/util.js?v=4.9.91": "8ad15f8426193b2bb42dac8e386cb21a684a7019a4157b1bb81b53fe77d4907d",
     "src/diagnostics.js?v=1": "6ac1bd4764eab25337ffc41f68365aee302eac858511df0737b5bb01d538c6ee",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "7b462c452671a1bb5c6121a9d2d8e36c14b279e0a1f46e20588d2d496ff436ed",
@@ -1433,12 +1433,12 @@
     "src/lumi-hi.js?v=1": "a36cfc741c23366e3eba6e6280e417f7cf266fe28408ce4b41f0cb04f59359c7",
     "src/lumi-assets.js?v=1": "fddbf9b461af1a6e42ec513d894967baaf23ec58f14c2170a130699c77a0982c",
     "src/sprite-sheet.js?v=2026.11.22": "9254f4a95db4d6b47529f3be08ddb6c22061148572b55a2445f204b4bac33d26",
-    "src/sprites.js?v=5.4.64": "032bffd42f75a62e7a08ff3a81adc7d1a6ed46fd6d1c5f2e71bb848292ce5887",
+    "src/sprites.js?v=5.4.64": "187c9bb6adbaf628638da2ff8f742f17ffa6e9860b7e6f1f9c063aba01fbe5ae",
     "src/family-atlas.js?v=4.9.67": "d19cecd2eacbbaccf51af27feda4aad28b0414f28cb9d09bcd51b7c6a36ed684",
     "src/sprite-abilities.js?v=1.1.0": "04981186386f5084d5a4b18115fe0131f16c1aac61eac8fac1c2aaa7fcec6e1d",
     "src/sprite-data.js?v=4.9.67": "a7178def463be8052576f680c70ea233f77ff59452f8ed31605436b3e82bb5eb",
     "src/sprite-species.js?v=1.1.3": "f374c958843b33f569c849fbab63391aa5c9994b8d27f50458df6cab5665c83b",
-    "src/starlit-look.js?v=5.9.86": "48023b64d9f78e124411de75fa664d76377967f0497168afefa458affe6e913a",
+    "src/starlit-look.js?v=5.9.86": "149ed6779f9441cc6f5240fe4e8f0d2080469beb3e51c4ba7588160f2b435934",
     "src/animal-art.js": "2fe49ef50b9f28fca4b63a23c16393e051483d82eb4ceca562d81a4d4d378dbb",
     "src/seasonal-art.js": "e3807fcb62222c2124b22713b9836ba8f49007729a6a384b15f6c737573afa81",
     "src/trick-or-treat-art.js?v=1": "8fc10f825d6541d53a2d80463cb883a9d7a46a2f44ed0d7bd745e53ec86898eb",

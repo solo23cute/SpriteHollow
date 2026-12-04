@@ -38,7 +38,7 @@ TAG = re.compile(
     r'(?:\?v=(?P<stamp>[^"&]*))?"'
 )
 
-DEFAULT_PAGES = ['index.html']
+DEFAULT_PAGES = ['index.html', 'hollowdex.html', 'codex.html']
 
 # 4.20.52, 86, or already stamped: 4.20.52-9d1f0c2b7e
 NUMBERED = re.compile(r'^(?P<base>\d+(?:\.\d+)*)(?:-(?P<hash>[0-9a-f]{10}))?$')

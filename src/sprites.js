@@ -1099,7 +1099,7 @@ function eyeMarkup(expr, baby, delay, style = 'classic', c = { accent: '#8be9ff'
     if (style === 'wink') return x < 60
       ? `<path d="M${x - 7.5} 61q7.5 -8 15 0" stroke="#1d1734" stroke-width="3.4" fill="none" stroke-linecap="round"/>`
       : `<g class="b-eye" style="animation-delay:${delay}s"><ellipse cx="${x}" cy="60" rx="${rx}" ry="${ry}" fill="#1d1734"/><circle cx="${x + 2}" cy="56.6" r="${baby ? 2.9 : 2.4}" fill="#ffffff"/></g>`;
-    if (style === 'dot') return `<g class="b-eye" style="animation-delay:${delay}s"><circle cx="${x}" cy="60" r="${baby ? 3.6 : 3.1}" fill="#1d1734"/><circle cx="${x + 1}" cy="58.6" r="1" fill="#ffffff" opacity=".85"/></g>`;
+    if (style === 'dot') return `<g class="b-eye" style="animation-delay:${delay}s"><ellipse cx="${x}" cy="60" rx="${baby ? 6.2 : 5.6}" ry="${baby ? 7.8 : 7}" fill="#1d1734"/><circle cx="${x + 2}" cy="56.4" r="${baby ? 2.8 : 2.3}" fill="#ffffff"/><circle cx="${x - 1.8}" cy="63.4" r="1.1" fill="#ffffff" opacity=".5"/></g>`;
     if (style === 'anime') return `<g class="b-eye" style="animation-delay:${delay}s"><ellipse cx="${x}" cy="60" rx="${rx + 1.6}" ry="${ry + 1.4}" fill="#1d1734"/><ellipse cx="${x + 1.6}" cy="56" rx="${baby ? 4.2 : 3.6}" ry="${baby ? 4.8 : 4.2}" fill="#ffffff"/><circle cx="${x - 2.8}" cy="63.8" r="${baby ? 2.2 : 1.8}" fill="${c.accent}"/></g>`;
     if (style === 'lashes') return `<g class="b-eye" style="animation-delay:${delay}s"><ellipse cx="${x}" cy="60" rx="${rx}" ry="${ry}" fill="#1d1734"/><circle cx="${x + 2}" cy="56.6" r="${baby ? 2.9 : 2.4}" fill="#ffffff"/><path d="M${x - 8} 52.5l-3.4-2.6M${x - 4} 50.6l-2-3.2M${x + 4} 50.6l2-3.2" stroke="#1d1734" stroke-width="1.5" stroke-linecap="round" fill="none"/></g>`;
     if (style === 'pixel') return `<g class="b-eye" style="animation-delay:${delay}s" fill="#1d1734"><rect x="${x - 6}" y="55" width="5" height="5"/><rect x="${x + 1}" y="55" width="5" height="5"/><rect x="${x - 2}" y="59" width="5" height="5"/><rect x="${x - 6}" y="63" width="5" height="3"/><rect x="${x + 1}" y="62" width="5" height="3"/></g>`;
@@ -5197,7 +5197,7 @@ function spriteTraits(sprite) {
   /* Breeds with a strong silhouette keep their signature feature: a Sprig keeps
      tall ears, a Horn keeps horns — chance varies the rest of the face. */
   const breed = sprite && sprite.breed;
-  const earBias = { sprig: 'tall', horn: 'horn', flit: 'fin', floof: 'round', seal: 'round', goat: 'deer' };
+  const earBias = { sprig: 'tall', horn: 'horn', flit: 'fin', floof: 'round', seal: 'round', goat: 'deer', pompom: 'pompom' };
   /* Player choices beat the roll. Studio writes eyes, mouth and iris onto the
      sprite, and every face consumer (card, sheet, vector art) reads them back
      through this one function, so a custom face never drifts out of sync. */

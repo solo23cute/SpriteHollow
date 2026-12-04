@@ -435,8 +435,8 @@
   <div>Ten thousand of everything, minted from its own number. Candy skull and radioactive breeds included.</div>
 </footer>
 
-<script src="src/native-portrait.min.js"></script>
-<script src="src/codex-breeds.js"></script>
+<script src="src/native-portrait.min.js?v=029357e549"></script>
+<script src="src/codex-breeds.js?v=c87835f637"></script>
 <script>
 (function () {
   'use strict';
@@ -986,11 +986,15 @@
       accent: codexHex((hue + 200) % 360, 78, 60),
       belly: codexHex((hue + 8) % 360, Math.min(94, record.color.sat + 10), Math.min(96, record.color.light + 30))
     };
+    const nativeKey = record.sprite && record.sprite.key;
+    const face = nativeKey && window.SPRITE_PUFFLE_FACES && window.SPRITE_PUFFLE_FACES[nativeKey]
+      ? nativeKey : 'sp_sprite';
     const sprite = {
       id: 'cdx' + String(Math.abs(hash(record.id)) % 1000000),
       breed: 'floof',
       stage: CODEX_STAGE_KEYS[record.stage] || 'sprite',
-      element: 'bloom',
+      element: face,
+      faceKey: face,
       palette: 'custom',
       finishPalette: custom,
       custom: custom,

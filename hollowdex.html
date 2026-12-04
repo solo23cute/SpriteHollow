@@ -321,7 +321,7 @@
   </section>
 </main>
 
-<script src="src/native-portrait.min.js"></script>
+<script src="src/native-portrait.min.js?v=029357e549"></script>
 <script>
 (function () {
   'use strict';
@@ -692,6 +692,57 @@
   };
   const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
 
+
+  /* Every Hollowdex family wears the face of the native Sprite Puffle family it
+     is closest to, pinned by faceKey so the whole family reads as one creature.
+     A family added later without an entry falls back to its most telling word,
+     then to the base Sprite Puffle face, so new families keep the native style. */
+  const HDX_FAMILY_FACES = {
+    'radiated': 'sp_signal', 'candy-skull': 'sp_festival', 'frogadier': 'sp_tidal',
+    'ghost': 'sp_mistveil', 'shadow': 'sp_shadowborn', 'void': 'sp_voidborn',
+    'crystal': 'sp_crystal', 'rainbow': 'sp_rainbow', 'cloud': 'sp_skybound',
+    'marshmallow': 'sp_squishmallow', 'galaxy': 'sp_galactic', 'nebula': 'sp_nebular',
+    'dream': 'sp_dreamweaver', 'nightmare': 'sp_moonlace', 'pumpkin': 'sp_autumnal',
+    'skeleton': 'sp_forgotten', 'zombie': 'sp_primeval', 'vampire': 'sp_ivoryplume',
+    'werewolf': 'sp_fenrir', 'dragon': 'sp_dragon', 'phoenix': 'sp_phoenix',
+    'fairy': 'sp_blossom', 'mermaid': 'sp_tidal', 'pirate': 'sp_plundarrgh',
+    'knight': 'sp_champion', 'wizard': 'sp_runeweaver', 'samurai': 'sp_kitsu',
+    'ninja': 'sp_windwalker', 'robot': 'sp_signal', 'steampunk': 'sp_relic',
+    'cyber': 'sp_plasma', 'alien': 'sp_omnitype', 'mushroom': 'sp_mossmallow',
+    'flower': 'sp_blossom', 'jungle': 'sp_thornwild', 'ocean': 'sp_bubble',
+    'mountain': 'sp_titanroot', 'thunder': 'sp_storm', 'storm': 'sp_stormborn',
+    'tornado': 'sp_windwalker', 'water': 'sp_water', 'fire': 'sp_fire',
+    'ice': 'sp_ice', 'earth': 'sp_earth', 'metal': 'sp_refined', 'gold': 'sp_aureate',
+    'diamond': 'sp_crystal', 'ruby': 'sp_emberquill', 'emerald': 'sp_verdant',
+    'sapphire': 'sp_tideglass', 'amethyst': 'sp_nebulace', 'opal': 'sp_prismpuffle',
+    'prism': 'sp_celestialprism', 'candy': 'sp_festival', 'chocolate': 'sp_sweetdreams',
+    'cupcake': 'sp_honeybell', 'cookie': 'sp_toastmallow', 'ice-cream': 'sp_frost',
+    'cotton-candy': 'sp_pulse', 'lollipop': 'sp_rainbow', 'donut': 'sp_jellymallow',
+    'jellybean': 'sp_jelly', 'honey': 'sp_honeycombfluff', 'bee': 'sp_honeycombfluff',
+    'butterfly': 'sp_aurorawing', 'fox': 'sp_kitsune', 'wolf': 'sp_fenrir',
+    'cat': 'sp_kitsu', 'dog': 'sp_puggie', 'bear': 'sp_stuffie', 'rabbit': 'sp_minimiku',
+    'deer': 'sp_ancient', 'owl': 'sp_seraph', 'penguin': 'sp_cp_blue',
+    'dinosaur': 'sp_basilisk', 'ancient-beast': 'sp_primeval', 'cosmic-titan': 'sp_cosmic_emperor',
+    'spirit-guardian': 'sp_spiritlord'
+  };
+  const HDX_FACE_WORDS = [
+    ['ice', 'sp_ice'], ['snow', 'sp_frost'], ['fire', 'sp_fire'], ['flame', 'sp_fire'],
+    ['water', 'sp_water'], ['ocean', 'sp_bubble'], ['storm', 'sp_stormborn'],
+    ['thunder', 'sp_storm'], ['crystal', 'sp_crystal'], ['rock', 'sp_titanroot'],
+    ['flower', 'sp_blossom'], ['leaf', 'sp_forest'], ['candy', 'sp_festival'],
+    ['ghost', 'sp_mistveil'], ['shadow', 'sp_shadowborn'], ['star', 'sp_astral'],
+    ['moon', 'sp_moonmist'], ['sun', 'sp_sunbeam'], ['dream', 'sp_dreamweaver'],
+    ['dragon', 'sp_dragon'], ['wolf', 'sp_fenrir'], ['fox', 'sp_kitsune'],
+    ['cat', 'sp_kitsu'], ['dog', 'sp_puggie'], ['bear', 'sp_stuffie']
+  ];
+  function hdxFaceFor(family) {
+    const known = HDX_FAMILY_FACES[family.key];
+    if (known) return known;
+    const name = String(family.name || '').toLowerCase();
+    for (const pair of HDX_FACE_WORDS) if (name.includes(pair[0])) return pair[1];
+    return 'sp_sprite';
+  }
+
   /* Every family's nature, minted once the family list and the RNG exist. */
   const FAMILY_PROFILES = new Map(FAMILIES.map((family, index) => [family.key, familyProfile(family, index)]));
 
@@ -835,16 +886,18 @@
       accent: hdxHex((hue + 200) % 360, 78, 60),
       belly: hdxHex((hue + 10) % 360, 84, 88)
     };
+    const face = hdxFaceFor(r.family);
     return {
       id: 'hdx' + r.id,
       breed: 'floof',
       stage: HDX_STAGE_KEYS[Math.min(HDX_STAGE_KEYS.length - 1, r.stageIndex)],
-      element: 'bloom',
+      element: face,
+      faceKey: face,
       palette: 'custom',
       finishPalette: custom,
       custom: custom,
       fur: look.coat || 'puffle',
-      furCover: 65,
+      furCover: 45,
       eyes: 'breed',
       iris: custom.accent,
       accessory: look.accessory || 'none',

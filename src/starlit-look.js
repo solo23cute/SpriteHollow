@@ -236,7 +236,11 @@ function starlitEyesMarkup(expr, baby, delay, c, style, iris) {
       case 'button':
         return sclera(x) + `<circle cx="${x}" cy="60" r="${rx - 1.9}" fill="${mid}"/><circle cx="${x + 2.3}" cy="55.8" r="2" fill="#fff"/>` + rim(x);
       case 'dot':
-        return `<circle cx="${x}" cy="60" r="3.2" fill="${ink}"/><circle cx="${x + 1}" cy="58.6" r=".9" fill="#fff" opacity=".9"/>`;
+        /* A dot family still gets a full native eye: a round iris in the same
+           socket, not a bead that reads as a squint. */
+        return sclera(x) + `<ellipse cx="${x}" cy="60.2" rx="${rx - 2.2}" ry="${ry - 2}" fill="${mid}"/>`
+          + `<circle cx="${x}" cy="60.4" r="${baby ? 3.4 : 3}" fill="#1c1030"/>`
+          + `<circle cx="${x + 2.8}" cy="54.6" r="${baby ? 2.8 : 2.4}" fill="#fff"/>` + rim(x);
       case 'spiral':
         return sclera(x) + `<path d="M${x} 60a5 5 0 1 0 4-4 3 3 0 1 0 2 3" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round"/>` + rim(x);
       case 'glow':
