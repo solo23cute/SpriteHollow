@@ -217,6 +217,17 @@ function signatureBiome(el, c) {
         <path d="M53 17c-4 3-5 7-5 10 0 3 1 5 3 7" stroke="${c.accent}" stroke-width="1.1" fill="none" opacity=".8"/>
         <circle cx="61" cy="23" r="2" fill="${c.accent}"/>
       </g>`;
+    case 'monarch':
+      return `<g>
+        <path d="M60 3l4 9 10-4-3 10 10 3-9 6 6 9-11-2-3 11-6-9-8 8-2-11-11 1 7-8-9-6 11-2-1-11 9 5Z" fill="${c.light}" opacity=".2"/>
+        <path d="M38 26l4-15 9 8 9-12 9 12 9-8 4 15Z" fill="${c.light}" stroke="${c.deep}" stroke-width="1.2"/>
+        <path d="M46 19h3v7h-3M58 14h4v12h-4M70 19h3v7h-3" fill="${c.accent}" opacity=".95"/>
+        <circle cx="60" cy="34" r="2.4" fill="${c.accent}"/>
+        <path d="M24 34c4-5 9-6 13-3M96 34c-4-5-9-6-13-3" fill="none" stroke="${c.accent}" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+        <path d="M26 53h6M88 53h6M30 68h4M86 68h4" stroke="${c.light}" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>
+        <path d="M52 10l1.4 3.8 3.8 1.4-3.8 1.4L52 20.4l-1.4-3.8-3.8-1.4 3.8-1.4ZM78 24l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1Z" fill="${c.accent}"/>
+        <text x="60" y="76" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="${c.light}" opacity=".9">∞</text>
+      </g>`;
     case 'cheatmaster':
       return `<g>
         <path d="M36 28l8-14 8 8 8-12 8 12 8-8 8 14Z" fill="${c.light}" stroke="${c.deep}" stroke-width="1.2"/>

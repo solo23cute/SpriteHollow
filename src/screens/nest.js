@@ -97,6 +97,71 @@ function openApexTypeEgg(key, rank) {
 const HIGH_VALUE_PRICE = 500;
 const PURCHASE_UNDO_MS = 8000;
 
+/* The Monarch's card and rift use the same live portrait, so the encounter
+   shows the exact sprite the Infinity Egg will hatch. */
+function monarchPreviewSprite() {
+  return {
+    id: 'monarch-rift-preview',
+    element: MONARCH_SPECIES,
+    breed: 'puff',
+    name: MONARCH_NAME,
+    stage: 'celestial',
+    level: 10000,
+    palette: 'native',
+    pattern: 'star',
+    accessory: 'crown',
+    variant: 'galaxy',
+    fur: 'ultra',
+    furCover: 100,
+    eyes: 'galaxy',
+    shiny: true,
+    size: 'large',
+    needs: { hunger: 100, energy: 100, joy: 100, clean: 100 },
+  };
+}
+
+function openMonarchRift() {
+  const preview = monarchPreviewSprite();
+  const { close } = openSheet({
+    title: 'The Hollowspike Rift',
+    sub: 'A once-per-Hollow encounter',
+    key: 'monarch-rift',
+    body: `<div class="monarch-rift-sheet">
+      <div class="monarch-rift-art">${spriteSVG(preview, { expr: 'love' })}</div>
+      <div class="monarch-rift-lore">
+        <div class="eyebrow">∞ The rift is open</div>
+        <h3>${esc(MONARCH_NAME)}</h3>
+        <p>Guardian of All Realms, Supreme Emperor of Sprite Hollow. When every sky folds into one shell, the Monarch leaves a single egg behind.</p>
+        <div class="monarch-rift-facts">
+          <span>🥚 One egg per Hollow</span>
+          <span>🌌 Hatches Celestial Mythic</span>
+          <span>∞ Never sold or rolled again</span>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-gold btn-block monarch-rift-take" type="button" data-take-monarch>Take the Infinity Egg</button>
+    <p class="tiny muted monarch-rift-fine">The rift closes as soon as the egg is taken. This is the only one your Hollow will ever see.</p>`,
+    onMount: (overlay) => {
+      const take = overlay.querySelector('[data-take-monarch]');
+      if (!take) return;
+      take.addEventListener('click', () => {
+        const res = Actions.claimMonarchEgg();
+        close();
+        if (!res.ok) {
+          toast(res.reason === 'owned'
+            ? 'A Monarch already lives in this Hollow. The rift is closed.'
+            : 'The rift has already given up its egg.', '∞');
+          return;
+        }
+        Sfx.shinyEgg();
+        toast('The Infinity Egg joined your Nest · this encounter will not repeat.', '∞');
+        App.openHatch(res.egg.id);
+      });
+    },
+  });
+  return close;
+}
+
 /* One guard for every paid Nest purchase: confirm the spend at HIGH_VALUE_PRICE,
    then offer the same undo window whichever action ran. Permanent unlocks opt
    in regardless of price. The undo callback gets the completed purchase, so a
@@ -304,6 +369,7 @@ function nestScreen(root) {
     </div>
     <div data-flight-card></div>
     <div data-wishlist-panel></div>
+    <div data-monarch-rift></div>
     <button class="btn btn-soft btn-block nest-vault-btn" data-open-vault style="margin:8px 0 4px">🔐 Secret Vault · combinations, hybrids & possible children</button>
     <button class="btn btn-gold btn-block" data-open-summon style="margin:8px 0 4px">🌌 Multi-summon · 10× to 100×</button>
     <div class="nest-hub">
@@ -545,6 +611,12 @@ function nestScreen(root) {
   });
   root.querySelector('[data-open-vault]').addEventListener('click', () => openSecretVault());
   root.querySelector('[data-open-summon]').addEventListener('click', () => App.go('summon'));
+  root.addEventListener('click', (event) => {
+    const rift = event.target instanceof Element ? event.target.closest('[data-monarch-rift]') : null;
+    if (!rift) return;
+    Sfx.click();
+    openMonarchRift();
+  });
   /* Each activity is one tidy tile instead of a wrapping row of buttons, and
      the old duplicate Shell Decorator entry is gone. */
   const NEST_ACTIVITIES = [
@@ -681,7 +753,27 @@ function nestScreen(root) {
     </button>`;
   }
 
+  function paintMonarchRift() {
+    const mount = root.querySelector('[data-monarch-rift]');
+    if (!mount) return;
+    const owned = state.sprites.some((s) => s && s.element === MONARCH_SPECIES);
+    if (state.monarchClaimed || owned) {
+      mount.innerHTML = '';
+      return;
+    }
+    mount.innerHTML = `<button class="monarch-rift" type="button" data-monarch-rift aria-haspopup="dialog">
+      <span class="monarch-rift-thumb">${spriteSVG(monarchPreviewSprite(), { expr: 'love' })}</span>
+      <span class="monarch-rift-copy">
+        <span class="monarch-rift-kicker">∞ A once-per-Hollow encounter</span>
+        <b>The Hollowspike Rift is open</b>
+        <span>A single Infinity Egg waits on the other side. Take it, and the Monarch joins your real Nest.</span>
+      </span>
+      <span class="monarch-rift-cta">Open the rift <span aria-hidden="true">→</span></span>
+    </button>`;
+  }
+
   function paint() {
+    paintMonarchRift();
     root.querySelector('[data-nest-coins]').textContent = state.coins;
     const eggBox = root.querySelector('#nest-eggs');
     const list = eggs();

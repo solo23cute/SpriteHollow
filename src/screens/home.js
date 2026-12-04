@@ -90,6 +90,7 @@ function homeDock() {
   const items = [
     ['build', '🏗️', 'Build'], ['decor', '🎨', 'Decor'], ['pets', '🐾', 'Pets'],
     ['storage', '📦', 'Storage'], ['effects', '✨', 'Effects'], ['more', '⚙️', 'More'],
+    ['hollowdex', '📖', 'Hollowdex'], ['vault', '🗝️', 'Vault'],
   ];
   return `<div class="hv-dock">${items.map(([id, icon, label]) => `<button class="hv-dock-btn" type="button" data-hv="${id}"><span aria-hidden="true">${icon}</span><b>${label}</b></button>`).join('')}</div>`;
 }
@@ -130,6 +131,18 @@ function homeViewBody() {
         </div>`
       : homeDock()}
     <p class="tiny muted hv-foot">The room, furniture and tint are the same ones your sprites use in Homes, shared houses, hangouts and visits.</p>`;
+}
+
+/* The Hollowdex and Everything Vault are standalone reference pages. A sheet
+   keeps the player in the Hollow while they browse and closes back to the room;
+   loading the page directly would replace the app and strand the WebView. */
+function openHollowReference(title, href, sub) {
+  const safeHref = href === 'codex.html' ? 'codex.html' : 'hollowdex.html';
+  return openSheet({
+    title,
+    sub,
+    body: `<iframe class="hv-page-frame" src="${safeHref}" title="${title.replace(/"/g, '&quot;')}" loading="lazy"></iframe>`,
+  });
 }
 
 function homeScreen(root) {
@@ -284,6 +297,8 @@ function homeScreen(root) {
       if (id === 'storage') { App.go('inventory'); return; }
       if (id === 'effects') { openEffects(); return; }
       if (id === 'more') { App.go('senthome'); return; }
+      if (id === 'hollowdex') { openHollowReference('📖 The Hollowdex', 'hollowdex.html', 'Every family, stage, rarity, element and class in the Hollowdex — browse it without leaving the Hollow.'); return; }
+      if (id === 'vault') { openHollowReference('🗝️ The Everything Vault', 'codex.html', 'Secret vault puffles, base and variant puffles, worlds, eggs and every tier — the full vault, inside the app.'); return; }
     }
     if (event.target.closest('[data-hv-done]')) { homeDecorMode = false; homePickedPiece = null; Sfx.click(); repaint(); return; }
     if (event.target.closest('[data-hv-furniture]')) { App.go('inventory'); return; }

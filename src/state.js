@@ -306,6 +306,11 @@ function freshState() {
     /* The whole-universe capstone, paid once when the last family forms; it is
        recorded on the save so a reload cannot pay the Crown again. */
     universeCrown: false,
+    /* The one-off Hollowspike Rift. The flag lives on the save, not on the
+       screen, so closing the app or reloading cannot reopen the offer. */
+    monarchClaimed: false,
+    monarchClaimedAt: 0,
+    monarchEggId: null,
     world: { climate: 'temperate', weather: null, eventPreset: null, badges: [] },
     wardrobe: [],
     /* Gear the Hollow has found, keyed by rung (`gear_7`). A sprite wears one
@@ -952,6 +957,10 @@ function hydrateSave(parsed) {
     };
     if (!merged.duel.decks.includes(merged.duel.selected)) merged.duel.selected = merged.duel.decks[0];
     merged.seen = { ...base.seen, ...(parsed.seen || {}) };
+    merged.monarchClaimed = !!parsed.monarchClaimed;
+    merged.monarchClaimedAt = Math.max(0, Number(parsed.monarchClaimedAt) || 0);
+    merged.monarchEggId = typeof parsed.monarchEggId === 'string' && parsed.monarchEggId
+      ? parsed.monarchEggId.slice(0, 64) : null;
     merged.tourStep = Math.max(0, Math.floor(Number(parsed.tourStep) || 0));
     merged.secretUnlocks = Array.from(new Set((Array.isArray(parsed.secretUnlocks) ? parsed.secretUnlocks : [])
       .filter((k) => SECRET_SPECIES_META[k])));
@@ -3568,14 +3577,20 @@ function universeCrownDue(progress) {
 function hatchEggRaw(s) {
   if (!s || s.stage !== 'egg' || s.hatch < 100) return { ok: false, reason: 'not-ready' };
   const pendingXp = Math.max(0, Number(s.pendingXp) || 0);
-  s.stage = 'baby';
-  s.level = 1;
+  /* The Monarch arrives already crowned: it is the one-off Infinity egg, so
+     the hatch is the encounter's payoff rather than another baby to raise from
+     level one. It still earns XP and can grow beyond this seat. */
+  const isMonarch = s.element === MONARCH_SPECIES;
+  s.stage = isMonarch ? 'celestial' : 'baby';
+  s.level = isMonarch ? 10000 : 1;
   s.xp = 0;
   s.pendingXp = 0;
-  s.bond = 10;
+  s.bond = isMonarch ? 100 : 10;
   s.born = Date.now();
-  s.needs = { hunger: 72, energy: 78, joy: 74, clean: 88 };
-  if (!s.name) s.name = makeName(s.element);
+  s.needs = isMonarch
+    ? { hunger: 100, energy: 100, joy: 100, clean: 100 }
+    : { hunger: 72, energy: 78, joy: 74, clean: 88 };
+  if (!s.name) s.name = isMonarch ? MONARCH_NAME : makeName(s.element);
   s.hatch = 100;
   const wasShiny = !!s.shiny;
   if (!wasShiny && !s.shinyRolled && chance(shineChanceForHatch(s))) {
@@ -3740,6 +3755,40 @@ const Actions = {
     Actions.flightBegin();
     commit('start', { spriteId: egg.id });
     return egg;
+  },
+
+  /* One Infinity Egg per Hollow. Both the save flag and the live sprite list
+     are checked, so a reload, a double tap or an old save that already holds a
+     Monarch can never mint a second one. */
+  claimMonarchEgg() {
+    if (state.monarchClaimed) return { ok: false, reason: 'claimed' };
+    if (state.sprites.some((s) => s && s.element === MONARCH_SPECIES)) {
+      state.monarchClaimed = true;
+      state.monarchClaimedAt = state.monarchClaimedAt || Date.now();
+      commit('monarchClaimed');
+      return { ok: false, reason: 'owned' };
+    }
+    const egg = rollEgg('mythic', {
+      element: MONARCH_SPECIES,
+      eggLabel: 'Infinity Egg',
+      rarityBoost: typeof RARITY_BOOST_MAX === 'number' ? RARITY_BOOST_MAX : 0,
+    });
+    egg.name = MONARCH_NAME;
+    egg.palette = 'native';
+    egg.custom = null;
+    egg.pattern = 'star';
+    egg.accessory = 'crown';
+    egg.variant = 'galaxy';
+    egg.fur = 'ultra';
+    egg.furCover = 100;
+    egg.eyes = 'galaxy';
+    egg.shiny = true;
+    egg.size = 'large';
+    state.monarchClaimed = true;
+    state.monarchClaimedAt = Date.now();
+    state.monarchEggId = egg.id;
+    deliverEgg(egg);
+    return { ok: true, egg };
   },
 
   setActive(id) {

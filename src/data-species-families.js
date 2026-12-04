@@ -1198,6 +1198,7 @@ const SPECIES_FAMILY_GROUPS = [
       "cg_thornwarden",
       "cg_tidekeeper",
       "cg_wardenhart",
+      "monarch",
     ],
   },
   {

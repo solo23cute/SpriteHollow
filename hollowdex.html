@@ -71,6 +71,13 @@
   input[type="number"], input[type="search"] { background: #12061a; border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 8px 10px; }
   input[type="number"] { width: 9.5em; }
   .reaction { min-height: 1.4em; color: var(--candy); font-size: 13px; margin: 10px 0 0; overflow-wrap: anywhere; }
+  .pet-systems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .pet-system { padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .035); }
+  .pet-system .k { display: flex; align-items: center; gap: 5px; font-size: 9px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .pet-system b { display: block; margin-top: 3px; font-size: 12px; line-height: 1.3; }
+  .pet-system small { display: block; margin-top: 2px; font-size: 10px; line-height: 1.35; color: var(--muted); }
+  @media (max-width: 760px) { .pet-systems { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 460px) { .pet-systems { grid-template-columns: 1fr; } }
 
   section.block { margin: 22px 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
   section.block h3 { margin: 0 0 4px; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; }
@@ -291,13 +298,14 @@
 <header>
   <div class="brandline"><span class="dot" aria-hidden="true"></span> Sprite Hollow · designed by the Vault</div>
   <h1>The <em>Hollowdex</em></h1>
-  <p class="lede">Ten million addressable Sprite Puffles: every one perfectly round, extremely fluffy, squishy, family-friendly and furred. Seventy-eight families, fifteen evolution tiers, eighteen rarities, twenty classes, shiny variants, full stat blocks and the named Frogadier, Radiated and Candy Skull ladders.</p>
+  <p class="lede">Ten million addressable Sprite Puffles: every one perfectly round, extremely fluffy, squishy, family-friendly and furred. Seventy-eight families, fifteen evolution tiers, eighteen rarities, twenty classes, nine pet systems — talents, professions, ascensions, blessings, curses, titles, relics and skins — shiny variants, full stat blocks and the named Frogadier, Radiated and Candy Skull ladders.</p>
   <ul class="counts">
     <li><b>10,000,000</b> Puffles</li>
     <li><b id="count-families">78</b> families</li>
     <li><b id="count-stages">15</b> tiers</li>
     <li><b id="count-rarities">18</b> rarities</li>
     <li><b id="count-classes">20</b> classes</li>
+    <li><b>9</b> pet systems</li>
     <li><b id="count-elements">32</b> elements</li>
   </ul>
   <nav>
@@ -345,6 +353,7 @@
         <div>Talents <b id="f-talents">—</b></div>
         <div>Seed <b id="f-seed">—</b></div>
       </div>
+      <div class="pet-systems" id="pet-systems" aria-label="Pet systems"></div>
       <div class="controls">
         <label class="sr-only" for="number">Puffle number</label>
         <input id="number" type="number" min="1" max="10000000" step="1" value="1" aria-label="Puffle number">
@@ -686,7 +695,16 @@
         mutation: { Radiation: '∞', Corruption: '∞', Divinity: '∞', 'Cosmic Energy': '∞',
           'Dream Energy': '∞', 'Void Energy': '∞', 'Spirit Energy': '∞', 'Candy Energy': '∞',
           'Crystal Energy': '∞', 'Hollow Energy': '∞' }
-      }
+      },
+      ascension: 'Infinity Hollowborn',
+      talents: [{ name: 'Infinite Fluff', tier: 'Infinity' },
+        { name: 'Hollow Chosen', tier: 'Mythic' }, { name: 'Aurora Born', tier: 'Legendary' }],
+      profession: { name: 'Keeper of Everything', icon: '🗝️', note: 'Looks after every Puffle in the number.' },
+      blessing: { name: 'Blessing of the First Hollow', icon: '🌞', note: 'The first light, given to one creature.' },
+      curse: { name: 'Curse of the Endless Crown', icon: '👑', note: 'Never allowed to be ordinary, even for a day.' },
+      title: 'The One at the End of the Number',
+      relic: { name: 'The First Puffle', icon: '🫧', note: 'Every other Puffle is a reflection of this one.' },
+      skin: { name: 'Monarch Aurora', icon: '🌈', shift: 0, note: 'A coat made of every skin at once.' }
     };
   }
 
@@ -930,6 +948,113 @@
     { name: 'Reactor Heart', tier: 'Legendary' }, { name: 'Dream Weaver', tier: 'Epic' },
     { name: 'Aurora Born', tier: 'Legendary' }, { name: 'Hollow Chosen', tier: 'Mythic' }
   ];
+  /* The rest of a Puffle's pet sheet. These roll from a second seed made from
+     the same number, so adding them never disturbs the portrait, stats or name
+     a number already had, and every number keeps the same sheet forever. */
+  const PROFESSIONS = [
+    { name: 'Fluff Weaver', icon: '🧶', note: 'Spins cloud-soft coats for the Hollow nurseries.' },
+    { name: 'Reactor Tender', icon: '☢️', note: 'Keeps candy reactors humming and safely sweet.' },
+    { name: 'Spirit Courier', icon: '🕯️', note: 'Carries letters between the Hollow and the marsh.' },
+    { name: 'Crystal Bard', icon: '💎', note: 'Sings gemstones until they ring in tune.' },
+    { name: 'Dream Archivist', icon: '🌙', note: 'Files every dream in the Hollow library.' },
+    { name: 'Vault Curator', icon: '🗝️', note: 'Catalogues relics nobody should open.' },
+    { name: 'Candy Alchemist', icon: '🍬', note: 'Turns sugar into temporary courage.' },
+    { name: 'Storm Chaser', icon: '⛈️', note: 'Races thunderheads across the meadows.' },
+    { name: 'Egg Warden', icon: '🥚', note: 'Keeps the incubators warm through the night.' },
+    { name: 'Rune Cartographer', icon: '🗺️', note: 'Maps places that have not happened yet.' },
+    { name: 'Cloud Shepherd', icon: '☁️', note: 'Herds lost clouds back to the sky.' },
+    { name: 'Aurora Navigator', icon: '🌌', note: 'Reads the night sky like a road.' },
+    { name: 'Marsh Botanist', icon: '🌿', note: 'Grows plants that only bloom at dusk.' },
+    { name: 'Relic Smith', icon: '⚒️', note: 'Repairs ancient things with newer magic.' },
+    { name: 'Puffle Chef', icon: '🍰', note: 'Cooks for creatures with very strong opinions.' },
+    { name: 'Shadow Tailor', icon: '🧵', note: 'Makes cloaks that hide more than the body.' }
+  ];
+  const BLESSINGS = [
+    { name: 'Blessing of the First Sun', icon: '🌞', note: 'Warm luck follows its footsteps.' },
+    { name: 'Moonlit Grace', icon: '🌙', note: 'Quiet nights restore it faster.' },
+    { name: 'Candy Heart', icon: '🍬', note: 'Kindness sticks to it like sugar.' },
+    { name: 'Aurora Veil', icon: '🌈', note: 'The sky bends to keep it safe.' },
+    { name: "Hollow's Favour", icon: '🍀', note: 'The Hollow always saves it a seat.' },
+    { name: 'Ember Promise', icon: '🔥', note: 'Courage that outlasts the fire.' },
+    { name: "Tide's Lullaby", icon: '🌊', note: 'Worries wash off at the door.' },
+    { name: 'Starlit Eyes', icon: '✨', note: 'Sees the best in every creature.' },
+    { name: 'Ancient Root', icon: '🌳', note: 'Patience older than the trees.' },
+    { name: 'Forge Blessing', icon: '⚒️', note: 'What it makes, lasts.' },
+    { name: 'Nest Warmth', icon: '🪺', note: 'Every egg near it feels safe.' },
+    { name: 'Whisper of Wings', icon: '🕊️', note: 'Falls are softer than they should be.' },
+    { name: 'Prism Clarity', icon: '💎', note: 'Sees the truth in refracted light.' },
+    { name: 'Infinity Thread', icon: '🧵', note: 'Bound to the Hollow by a thread that cannot snap.' }
+  ];
+  const CURSES = [
+    { name: 'Curse of the Soggy Sock', icon: '🧦', note: 'Always finds the one wet puddle.' },
+    { name: 'Curse of the Loud Halo', icon: '🔔', note: 'Glows and chimes at the worst moment.' },
+    { name: 'Curse of the Hungry Shadow', icon: '🌑', note: 'Its shadow eats first.' },
+    { name: 'Curse of the Sticky Paws', icon: '🍯', note: 'Honey follows it everywhere.' },
+    { name: 'Curse of the Backwards Compass', icon: '🧭', note: 'Always arrives somewhere interesting.' },
+    { name: 'Curse of the Sleepless Moon', icon: '🌙', note: 'Naps end exactly one minute too early.' },
+    { name: 'Curse of the Giggling Rune', icon: '📜', note: 'Cannot be serious during ceremonies.' },
+    { name: 'Curse of the Borrowed Voice', icon: '🗣️', note: 'Hiccups in someone else’s accent.' },
+    { name: 'Curse of the Tiny Thundercloud', icon: '⛈️', note: 'Rains only on its own head.' },
+    { name: 'Curse of the Vanishing Snack', icon: '🍪', note: 'The last bite is always missing.' },
+    { name: 'Curse of the Polite Ghost', icon: '👻', note: 'Apologises every time it phases.' },
+    { name: 'Curse of the Endless Confetti', icon: '🎉', note: 'Celebrations happen without warning.' }
+  ];
+  const TITLES = [
+    'The Fluffiest in the Hollow', 'Keeper of Small Wonders', 'The Roundest of All',
+    'Friend to Every Egg', 'The Softest Storm', 'Collector of Quiet Mornings',
+    'The Puffle Who Waited', 'Guardian of the Snack Drawer', 'The Brightest Little Light',
+    'Warden of the Wandering Clouds', 'The Unbothered', 'First Friend of the Marsh',
+    'The Crownless Royal', 'The Patient Spark', 'The Last One Home',
+    'Keeper of the Tiny Door', "The Hollow's Favourite", 'The One Who Remembers'
+  ];
+  const RELICS = [
+    { name: 'Ancient Fluff Comb', icon: '🪮', note: 'Still holds a century of loose fluff.' },
+    { name: 'Candy Reactor Shard', icon: '🍬', note: 'Warm, sweet and faintly humming.' },
+    { name: 'Moonberry Locket', icon: '🌙', note: 'Opens only under a full moon.' },
+    { name: 'First Eggshell Fragment', icon: '🥚', note: 'The first egg the Hollow ever warmed.' },
+    { name: 'Rune-Knotted Ribbon', icon: '🎀', note: 'Ties itself into new shapes at night.' },
+    { name: 'Spirit Lantern', icon: '🏮', note: 'Keeps one small ghost company.' },
+    { name: 'Crystal Bell', icon: '🔔', note: 'Rings when a friend is near.' },
+    { name: 'Weather Vane of Small Storms', icon: '⛅', note: 'Points at trouble, usually its own.' },
+    { name: 'Hollow Compass', icon: '🧭', note: 'Points home, even when home moved.' },
+    { name: 'Tiny Crown of Borrowed Gold', icon: '👑', note: 'Too big for any head it has met.' },
+    { name: 'Marshlight Jar', icon: '🫙', note: 'A jar of patient green light.' },
+    { name: 'Star Map on a Button', icon: '🗺️', note: 'A map no bigger than a paw.' },
+    { name: 'Feather of the First Sky', icon: '🪶', note: 'Weighs nothing and everything.' },
+    { name: 'Pocket Forge', icon: '⚒️', note: 'Makes very small, very good things.' },
+    { name: 'Vault Key Without a Door', icon: '🗝️', note: 'Opens something, eventually.' },
+    { name: 'Glass Puffle Figurine', icon: '🧸', note: 'Warm to the touch.' }
+  ];
+  const SKINS = [
+    { name: 'Classic Fluff', icon: '🫧', shift: 0, note: 'The coat it hatched in.' },
+    { name: 'Aurora Bloom', icon: '🌈', shift: 25, note: 'Pastel ribbons of northern light.' },
+    { name: 'Candy Shell', icon: '🍬', shift: -30, note: 'Sugar-glossed pastel.' },
+    { name: 'Spirit Glass', icon: '🕯️', shift: 60, note: 'Translucent and faintly glowing.' },
+    { name: 'Shadow Velvet', icon: '🌑', shift: -60, note: 'Deep plum with silver tips.' },
+    { name: 'Reactor Glow', icon: '☢️', shift: 90, note: 'Neon seams under dark fluff.' },
+    { name: 'Moonlit Pearl', icon: '🌙', shift: -90, note: 'Soft silver-blue sheen.' },
+    { name: 'Ember Dusk', icon: '🔥', shift: 15, note: 'A warm cinder gradient.' },
+    { name: 'Prism Coat', icon: '💎', shift: 45, note: 'Every angle a different colour.' },
+    { name: 'Mossblanket', icon: '🌿', shift: -45, note: 'Deep green with tiny sprouts.' },
+    { name: 'Starfall', icon: '✨', shift: 120, note: 'Navy coat with tiny constellations.' },
+    { name: 'Vault Gilt', icon: '🗝️', shift: 0, note: 'Black-gold ceremonial coat.' }
+  ];
+  const CLASS_ICONS = [
+    ['Frogadier', '🐸'], ['Dragon', '🐉'], ['Ghost', '👻'], ['Candy', '🍬'],
+    ['Radiated', '☢️'], ['Crystal', '💎'], ['Shadow', '🌑'], ['Spirit', '🕯️'],
+    ['Dream', '🌙'], ['Nightmare', '😱'], ['Celestial', '✨'], ['Void', '🕳️'],
+    ['Galaxy', '🌌'], ['Royal', '👑'], ['Ancient', '🏛️'], ['Titan', '🗿'],
+    ['Elemental', '🌀'], ['Guardian', '🛡️'], ['Legendary', '🌟']
+  ];
+
+  function petSystemsFor(number) {
+    const rng = mulberry32(hash('hollowdex-pets|' + number));
+    return {
+      profession: pick(rng, PROFESSIONS), blessing: pick(rng, BLESSINGS),
+      curse: pick(rng, CURSES), title: pick(rng, TITLES),
+      relic: pick(rng, RELICS), skin: pick(rng, SKINS)
+    };
+  }
   const GENE_POOLS = {
     'Fur Gene': ['Round Fluff', 'Cloud Curl', 'Pompom', 'Shaggy', 'Sheep Wool', 'Bauble', 'Moss', 'Downy'],
     'Eye Gene': ['Glossy Violet', 'Star Catchlight', 'Glow Rim', 'Spiral', 'Galaxy Iris', 'Candy Heart'],
@@ -1079,8 +1204,9 @@
       ? ladder[Math.min(ladder.length - 1, Math.round((stageIndex / (STAGES.length - 1)) * (ladder.length - 1)))]
       : pick(rng, A) + pick(rng, B);
     const profile = FAMILY_PROFILES.get(family.key);
+    const pets = petSystemsFor(id);
     return {
-      id, family, stage: STAGES[stageIndex], stageIndex, rarity, rarityIndex, clase,
+      id, family, stage: STAGES[stageIndex], stageIndex, rarity, rarityIndex, clase, ...pets,
       element, color, shiny, fur, particle: { key: particleKey, ...PARTICLES[particleKey] },
       personality, region, world, kingdom, realm, biome, weather, power, skill, trail, rank,
       hue, stats, name, profile,
@@ -1125,7 +1251,8 @@
 
   function nativeSpriteFor(r) {
     const look = state.custom || {};
-    const hue = look.hue == null ? r.hue : look.hue;
+    const skinShift = r.skin && Number(r.skin.shift) ? Number(r.skin.shift) : 0;
+    const hue = look.hue == null ? ((r.hue || 0) + skinShift + 720) % 360 : look.hue;
     const custom = {
       body: hdxHex(hue, 72, 64),
       light: hdxHex((hue + 18) % 360, 86, 78),
@@ -1288,6 +1415,41 @@
       '</dl></div>';
   }
 
+  function classIcon(name) {
+    const found = CLASS_ICONS.find(function (row) { return String(name).indexOf(row[0]) !== -1; });
+    return found ? found[1] : '🫧';
+  }
+
+  function petSystemCard(icon, label, value, note) {
+    return '<div class="pet-system"><span class="k"><span aria-hidden="true">' + icon + '</span>' +
+      escape(label) + '</span><b>' + escape(value) + '</b>' +
+      (note ? '<small>' + escape(note) + '</small>' : '') + '</div>';
+  }
+
+  function petSystemsMarkup(record) {
+    const talents = Array.isArray(record.talents) ? record.talents : [];
+    const talentNames = talents.map(function (talent) { return talent.name; }).join(' · ') || '—';
+    const talentTiers = talents.map(function (talent) { return talent.tier; }).join(' · ');
+    const profession = record.profession || {};
+    const blessing = record.blessing || {};
+    const curse = record.curse || {};
+    const relic = record.relic || {};
+    const skin = record.skin || {};
+    return [
+      petSystemCard(classIcon(record.clase), 'Class', record.clase || '—',
+        'The collectible line this Puffle belongs to.'),
+      petSystemCard('🎯', 'Talents', talentNames, talentTiers ? 'Tiers · ' + talentTiers : ''),
+      petSystemCard(profession.icon || '🧶', 'Profession', profession.name || '—', profession.note || ''),
+      petSystemCard('🌟', 'Ascension', record.ascension || '—',
+        'Ascension rank earned at tier ' + (Number(record.stageIndex) + 1) + '.'),
+      petSystemCard(blessing.icon || '🌞', 'Blessing', blessing.name || '—', blessing.note || ''),
+      petSystemCard(curse.icon || '🌀', 'Curse', curse.name || '—', curse.note || ''),
+      petSystemCard('🏷️', 'Title', record.title || '—', 'A name the Hollow gave it.'),
+      petSystemCard(relic.icon || '🗝️', 'Relic', relic.name || '—', relic.note || ''),
+      petSystemCard(skin.icon || '🫧', 'Skin', skin.name || '—', skin.note || '')
+    ].join('');
+  }
+
   function paint(record) {
     state.number = record.id;
     numbers.value = record.id;
@@ -1328,6 +1490,7 @@
       ? record.talents.map(function (talent) { return talent.name + ' (' + talent.tier + ')'; }).join(' · ')
       : '—';
     el('f-seed').textContent = 'HD-' + String(record.id).padStart(7, '0');
+    el('pet-systems').innerHTML = petSystemsMarkup(record);
     const statGroups = [
       ['Core stats', record.stats.core], ['Advanced stats', record.stats.advanced],
       ['Mutation stats', record.stats.mutation], ['Genes', record.stats.genes],

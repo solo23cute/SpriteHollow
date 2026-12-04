@@ -581,6 +581,39 @@ const MASTER_CHEAT_SPECIES = 'cheatmaster';
 const TYPE_EGG_SPECIES = ELEMENT_KEYS.filter((key) => !SECRET_SPECIES.includes(key));
 const WILD_SPECIES = ELEMENT_KEYS.filter((key) => !SECRET_SPECIES.includes(key));
 
+/* The Hollowspike Infinity Monarch is not a random wild roll and not a vault
+   secret: exactly one Infinity Egg exists per Hollow, claimed from the Nest.
+   Its element is registered after WILD_SPECIES and TYPE_EGG_SPECIES are built,
+   so it can never appear in a wild egg, type shelf, daily roll or merge pool. */
+const MONARCH_SPECIES = 'monarch';
+const MONARCH_NAME = 'The Hollowspike Infinity Monarch';
+if (!ELEMENTS[MONARCH_SPECIES]) {
+  ELEMENTS[MONARCH_SPECIES] = {
+    name: 'Hollowspike Infinity Monarch',
+    primary: '#ff5fa2',
+    light: '#fff4ff',
+    deep: '#2a0a33',
+    accent: '#8be9ff',
+    trait: 'Infinite — one crown, one Hollow, one egg that will never be offered twice.',
+    blurb: 'The Hollowspike Infinity Monarch wakes when every realm folds into a single shell. It is the only one of its kind, and its rift opens once.',
+    greeting: 'You found the rift. I have been waiting across every realm at once.',
+    likes: 'Star Pop',
+    secret: true,
+    oneOff: true,
+    alwaysShiny: true,
+    forcedBreed: 'puff',
+  };
+  GENE_POWERS[MONARCH_SPECIES] = {
+    name: 'Infinity Floof',
+    icon: '∞',
+    desc: 'Gain 50% more XP and all needs fade 20% slower.',
+    effect: { xp: 1.5, decay: 0.8 },
+  };
+  TITAN_NAMES[MONARCH_SPECIES] = 'Infinity Sovereign';
+  NAME_START[MONARCH_SPECIES] = ['Monarch', 'Hollow', 'Infinity', 'Aeon', 'Nova', 'Crown', 'Void', 'Sovereign'];
+  ELEMENT_KEYS.push(MONARCH_SPECIES);
+}
+
 function biomeForSpecies(key) {
   const type = ELEMENTS[key]?.biomeType;
   return type ? TYPE_BIOMES[type] || null : null;
@@ -589,7 +622,7 @@ function isExoticSpecies(key) {
   return EXOTIC_SPECIES.includes(key);
 }
 function isSecretSpecies(key) {
-  return SECRET_SPECIES.includes(key);
+  return key === MONARCH_SPECIES || SECRET_SPECIES.includes(key);
 }
 function secretMeta(key) {
   return SECRET_SPECIES_META[key] || null;
