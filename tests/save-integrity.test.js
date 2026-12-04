@@ -152,10 +152,6 @@ function runSaveIntegrityChecks() {
   check('a failed slot mirror is also a blocked-save state',
     SI.blockedState() && SI.blockedState().status === 'slot-write-failed');
 
-  SI.setLastLoad({ status: 'cloud-restore-blocked', message: 'QuotaExceededError' });
-  check('a blocked cloud restore is a blocked-save state',
-    SI.blockedState() && SI.blockedState().status === 'cloud-restore-blocked');
-
   SI.setLastLoad({ status: 'ok', message: '' });
   check('a healthy save clears the blocked-save state', SI.blockedState() === null);
 

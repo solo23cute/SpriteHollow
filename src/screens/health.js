@@ -349,7 +349,7 @@ function showSaveRecovery(initialInspection) {
           : inspection.status === 'missing-live-save'
             ? 'The live save is gone and no readable copy could be opened. Starting over keeps the inactive save slots on this device untouched.'
           : quarantined
-            ? 'A copy of the damaged save is kept in Hollow Health. Save slots and cloud copies were not touched.'
+            ? 'A copy of the damaged save is kept in Hollow Health. Save slots were not touched.'
             : 'The damaged save could not be copied to Hollow Health. Download it now if you want to keep it.'}</p>
         <p class="save-recovery-version">Sprite Hollow v${esc(typeof APP_VERSION !== 'undefined' ? APP_VERSION : '')}</p>
       </div>`;
@@ -417,7 +417,7 @@ function showSaveRecovery(initialInspection) {
     root.querySelector('[data-recovery-start-over]').addEventListener('click', async () => {
       const sure = await confirmModal(
         'Start over?',
-        'This begins a brand-new Hollow. The damaged save stays in Hollow Health, and your other save slots and cloud copies are not changed.',
+        'This begins a brand-new Hollow. The damaged save stays in Hollow Health, and your other save slots are not changed.',
         'Start over',
         { danger: true }
       );

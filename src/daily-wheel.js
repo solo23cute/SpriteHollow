@@ -182,7 +182,7 @@ function openWheelSheet() {
 }
 
 /* The action that actually moves the wallet. Committed once per spin so the
-   save, the cloud copy and the coin bank all see the new balance together. */
+   save and the coin bank see the new balance together. */
 Object.assign(Actions, {
   spinWheel({ paid = false } = {}) {
     const info = wheelInfo();

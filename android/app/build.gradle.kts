@@ -596,7 +596,7 @@ tasks.matching { it.name == "assembleRelease" }.configureEach {
 dependencies {
     /* Native Google sign-in for the WebView shell, which Google's JS popup
        refuses. This is the only native dependency the shell uses: AuthBridge
-       hands the Google ID token to the page, and src/cloud-sync.js exchanges it
+       hands the Google ID token to the page, and the page exchanges it
        for a Firebase session with the Firebase web SDK, so no Firebase Android
        artifact (and no google-services plugin) belongs here. */
     implementation("com.google.android.gms:play-services-auth:21.2.0")

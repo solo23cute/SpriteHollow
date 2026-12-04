@@ -1,6 +1,6 @@
 /* Cross-device save chooser.
 
-   When a save code, cloud copy or another Hollow arrives, show what changed
+   When a save code or another Hollow arrives, show what changed
    before anything is written. The player can keep the device save, use the
    incoming save, or merge both. The device copy is made into a restore point
    before either destructive action, and merge itself never drops a unique

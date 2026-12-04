@@ -1,8 +1,8 @@
 /* Rolling local backups, restore points, and corruption quarantine.
 
    Cold copies live in the IndexedDB archive (save-archive.js). The live save
-   and every save-slot key stay in localStorage, so slots, save codes, and
-   cloud copies keep working exactly as before. This module never hydrates a
+   and every save-slot key stay in localStorage, so slots and save codes keep
+   working exactly as before. This module never hydrates a
    save: it only stores raw strings, inspects them through SaveSchema, and hands
    the best readable copy to the boot recovery screen. The normal load path only
    calls it after the live save has been inspected and found readable.
@@ -28,8 +28,8 @@
   const AUTO_BACKUP_MS = 5 * 60 * 1000;
 
   /* Every retained save carries the title image, so keep one small enough that
-     the live save, four slots, the backup ring, a cloud safety point, quarantine
-     and five restore points can coexist on a typical 5 MB localStorage quota. */
+     the live save, four slots, the backup ring, quarantine and five restore
+     points can coexist on a typical 5 MB localStorage quota. */
   const TITLE_IMAGE_MAX_BYTES = 96 * 1024;
   const LARGE_TITLE_IMAGE_MAX_BYTES = 256 * 1024;
   const TITLE_IMAGE_MAX_STORED_CHARS = Math.ceil(TITLE_IMAGE_MAX_BYTES * 4 / 3) + 64;
@@ -51,10 +51,6 @@
     'slot-write-failed': {
       title: 'Active slot not updated',
       message: 'Your live save is intact, but the active save slot could not be updated.',
-    },
-    'cloud-restore-blocked': {
-      title: 'Cloud restore stopped',
-      message: 'A local safety copy could not be written, so nothing from the cloud was restored.',
     },
   };
   const BLOCKED_STATUSES = Object.keys(BLOCKED_COPY);

@@ -23,7 +23,6 @@
   <script src="src/save-schema.js?v=5"></script>
   <script src="src/save-integrity.js?v=8"></script>
   <script src="src/save-code.js?v=4.9.15"></script>
-  <script src="src/cloud-sync.js?v=4.9.10"></script>
   <script src="tests/save-integrity.test.js"></script>
   <script>
     (async function () {
@@ -71,69 +70,6 @@
         return 'SH-save-2:' + btoa(bin);
       }
 
-      async function cloudRestoreSafetyCheck() {
-        var liveKey = 'sprite-hollow.save.v2';
-        var liveBefore = localStorage.getItem(liveKey);
-        var realSetItem = Storage.prototype.setItem;
-        var realState = window.state;
-        var realInit = window.initCloudSync;
-        var realGetUser = window.getCloudUser;
-        var realFirebase = window.firebase;
-        var realApply = window.applySaveCode;
-        var applied = false;
-        try {
-          window.state = Object.assign({}, SEED, { savedAt: 1 });
-          window.initCloudSync = async function () {};
-          window.getCloudUser = function () { return { uid: 'cloud-safety-test' }; };
-          window.firebase = {
-            firestore: function () {
-              return {
-                collection: function () {
-                  return {
-                    doc: function () {
-                      return {
-                        get: async function () {
-                          return {
-                            exists: true,
-                            data: function () {
-                              return {
-                                updatedAtLocal: new Date(Date.now() + 10000).toISOString(),
-                                saveData: '{"v":2}',
-                              };
-                            },
-                          };
-                        },
-                      };
-                    },
-                  };
-                },
-              };
-            },
-          };
-          window.applySaveCode = async function () { applied = true; return true; };
-          Storage.prototype.setItem = function (key, value) {
-            if (key.indexOf('sprite-hollow.restore.') === 0) throw new DOMException('Quota exceeded', 'QuotaExceededError');
-            return realSetItem.call(this, key, value);
-          };
-          var result = await cloudSyncNow();
-          check('cloud restore aborts before applying when its safety copy fails',
-            result && result.action === 'safety-copy-failed' && !applied && localStorage.getItem(liveKey) === liveBefore,
-            result ? result.action : 'no result');
-          check('a blocked cloud restore is recorded as a blocked-save state',
-            SaveIntegrity.lastLoad() && SaveIntegrity.lastLoad().status === 'cloud-restore-blocked',
-            SaveIntegrity.lastLoad() && SaveIntegrity.lastLoad().status);
-        } finally {
-          Storage.prototype.setItem = realSetItem;
-          window.state = realState;
-          window.initCloudSync = realInit;
-          window.getCloudUser = realGetUser;
-          window.firebase = realFirebase;
-          window.applySaveCode = realApply;
-          if (liveBefore === null) localStorage.removeItem(liveKey);
-          else localStorage.setItem(liveKey, liveBefore);
-          SaveIntegrity.setLastLoad({ status: 'ok', message: '' });
-        }
-      }
 
       function finish(extra) {
         var list = checks.concat(extra || []);
@@ -205,7 +141,6 @@
         var pure = runSaveIntegrityChecks();
         checks = pure.checks.slice();
 
-        await cloudRestoreSafetyCheck();
 
         var seedRaw = JSON.stringify(SEED);
         var slotRaw = JSON.stringify(Object.assign({}, SEED, { hollowName: 'Slot One Hollow' }));
@@ -326,7 +261,7 @@
           !frame.contentDocument.querySelector('[data-save-blocked]') && healthyAfterWrite === 'ok',
           healthyAfterWrite);
         win.eval('clearSaveBlocked()');
-        win.eval('SaveIntegrity.setLastLoad({ status: "cloud-restore-blocked", message: "quota" }); clearSaveBlocked("cloud-restore-blocked")');
+        win.eval('SaveIntegrity.setLastLoad({ status: "slot-write-failed", message: "quota" }); clearSaveBlocked("slot-write-failed")');
         check('clearing a blocked status also clears the persisted health record',
           win.eval('SaveIntegrity.lastLoad().status') === 'ok' && !frame.contentDocument.querySelector('[data-save-blocked]'),
           win.eval('SaveIntegrity.lastLoad().status'));
@@ -742,9 +677,6 @@
         localStorage.setItem('sprite-hollow.slot.2', quotaSlotTwoRaw);
         localStorage.setItem('sprite-hollow.slot.label.1', 'Quota slot');
         localStorage.setItem('sprite-hollow.slot.active', '1');
-        localStorage.setItem('sprite-hollow.cloud-config.v1', JSON.stringify({ apiKey: 'test', authDomain: 'test.firebaseapp.com', projectId: 'test', appId: 'test' }));
-        localStorage.setItem('sprite-hollow.cloud-auto.v1', 'off');
-        localStorage.setItem('sprite-hollow.cloud-pending.v1', '1');
         localStorage.setItem('sprite-hollow.save.v2', quotaDamageRaw);
         frame.src = 'index.html?boot=4';
         var quotaWin = await recoveryReady('boot=4');

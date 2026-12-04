@@ -1473,7 +1473,7 @@ function currentSaveBlocked() {
 /* A failed live write is cleared once a later write lands. Slot failures are
    recorded by save-slots.js and deliberately left visible there. */
 function markSaveWriteHealthy() {
-  clearSaveBlocked('write-failed', 'cloud-restore-blocked');
+  clearSaveBlocked('write-failed');
 }
 function syncFinishUnlocks() {
   if (typeof state === 'undefined' || !state) return [];
