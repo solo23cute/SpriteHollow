@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-04T02:06:03.643073+00:00",
+  "generated_at": "2026-12-04T02:41:57.766728+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,9 +1300,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6090222,
-      "sha256": "bd0fa9fad767165efce402737e313a709b5b4ba78fd25b385980331e8849b4c9",
-      "version": "bd0fa9fad7"
+      "bytes": 6091216,
+      "sha256": "ed828624a96e9661ec17c00152ef63b7ede0e69a3587da2852693ad5fcac1ca3",
+      "version": "ed828624a9"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1331,7 +1331,7 @@
   },
   "sources": {
     "src/boot-budget.js?v=1": "aad7cd981addabffbeff4a79fedb07aa9514255740610590aa48f3c0e078b446",
-    "src/util.js?v=4.9.91": "4022ac83f5212fbc221bd3b9805378848e0331d76b5c629ffa04a9aff1a8a9b7",
+    "src/util.js?v=4.9.91": "d234571157c8ef69df690e1d57eace8b8cd78cf6398faec488835f70e03185e2",
     "src/diagnostics.js?v=1": "6ac1bd4764eab25337ffc41f68365aee302eac858511df0737b5bb01d538c6ee",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "7b462c452671a1bb5c6121a9d2d8e36c14b279e0a1f46e20588d2d496ff436ed",
@@ -1433,7 +1433,7 @@
     "src/lumi-hi.js?v=1": "a36cfc741c23366e3eba6e6280e417f7cf266fe28408ce4b41f0cb04f59359c7",
     "src/lumi-assets.js?v=1": "fddbf9b461af1a6e42ec513d894967baaf23ec58f14c2170a130699c77a0982c",
     "src/sprite-sheet.js?v=2026.11.22": "9254f4a95db4d6b47529f3be08ddb6c22061148572b55a2445f204b4bac33d26",
-    "src/sprites.js?v=5.4.64": "187c9bb6adbaf628638da2ff8f742f17ffa6e9860b7e6f1f9c063aba01fbe5ae",
+    "src/sprites.js?v=5.4.64": "378acb239ae6c70a47accbac2b0267071ddcbcd2493b3c6c19a196d3aca75c67",
     "src/family-atlas.js?v=4.9.67": "d19cecd2eacbbaccf51af27feda4aad28b0414f28cb9d09bcd51b7c6a36ed684",
     "src/sprite-abilities.js?v=1.1.0": "04981186386f5084d5a4b18115fe0131f16c1aac61eac8fac1c2aaa7fcec6e1d",
     "src/sprite-data.js?v=4.9.67": "a7178def463be8052576f680c70ea233f77ff59452f8ed31605436b3e82bb5eb",

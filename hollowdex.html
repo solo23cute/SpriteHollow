@@ -148,6 +148,540 @@
   .native-portrait .puff-motes circle:nth-child(3) { animation-delay: 2.2s; animation-duration: 4.9s; }
   .native-portrait .puff-motes circle:nth-child(4) { animation-delay: 3.1s; animation-duration: 6.8s; }
   .native-portrait .puff-motes circle:nth-child(5) { animation-delay: .6s; animation-duration: 5.2s; }
+
+  /* Per-family idle motion: every one of the 78 families gets its own
+     keyframes, tempo and phase, so no two families move alike. */
+  .native-portrait svg.sprite-motion { transform-origin: 60px 104px; }
+  .native-portrait svg.motion-fam0 { animation: hdxFam0 2.5s ease-in-out -0.0s infinite; }
+  .native-portrait svg.motion-fam1 { animation: hdxFam1 2.69s ease-in-out -0.21s infinite; }
+  .native-portrait svg.motion-fam2 { animation: hdxFam2 2.88s ease-in-out -0.42s infinite; }
+  .native-portrait svg.motion-fam3 { animation: hdxFam3 3.07s ease-in-out -0.63s infinite; }
+  .native-portrait svg.motion-fam4 { animation: hdxFam4 3.26s ease-in-out -0.84s infinite; }
+  .native-portrait svg.motion-fam5 { animation: hdxFam5 3.45s ease-in-out -1.05s infinite; }
+  .native-portrait svg.motion-fam6 { animation: hdxFam6 3.64s ease-in-out -1.26s infinite; }
+  .native-portrait svg.motion-fam7 { animation: hdxFam7 3.83s ease-in-out -1.47s infinite; }
+  .native-portrait svg.motion-fam8 { animation: hdxFam8 4.02s ease-in-out -1.68s infinite; }
+  .native-portrait svg.motion-fam9 { animation: hdxFam9 4.21s ease-in-out -1.89s infinite; }
+  .native-portrait svg.motion-fam10 { animation: hdxFam10 4.4s ease-in-out -2.1s infinite; }
+  .native-portrait svg.motion-fam11 { animation: hdxFam11 4.59s ease-in-out -0.0s infinite; }
+  .native-portrait svg.motion-fam12 { animation: hdxFam12 4.78s ease-in-out -0.21s infinite; }
+  .native-portrait svg.motion-fam13 { animation: hdxFam13 4.97s ease-in-out -0.42s infinite; }
+  .native-portrait svg.motion-fam14 { animation: hdxFam14 5.16s ease-in-out -0.63s infinite; }
+  .native-portrait svg.motion-fam15 { animation: hdxFam15 5.35s ease-in-out -0.84s infinite; }
+  .native-portrait svg.motion-fam16 { animation: hdxFam16 5.54s ease-in-out -1.05s infinite; }
+  .native-portrait svg.motion-fam17 { animation: hdxFam17 5.73s ease-in-out -1.26s infinite; }
+  .native-portrait svg.motion-fam18 { animation: hdxFam18 5.92s ease-in-out -1.47s infinite; }
+  .native-portrait svg.motion-fam19 { animation: hdxFam19 2.5s ease-in-out -1.68s infinite; }
+  .native-portrait svg.motion-fam20 { animation: hdxFam20 2.69s ease-in-out -1.89s infinite; }
+  .native-portrait svg.motion-fam21 { animation: hdxFam21 2.88s ease-in-out -2.1s infinite; }
+  .native-portrait svg.motion-fam22 { animation: hdxFam22 3.07s ease-in-out -0.0s infinite; }
+  .native-portrait svg.motion-fam23 { animation: hdxFam23 3.26s ease-in-out -0.21s infinite; }
+  .native-portrait svg.motion-fam24 { animation: hdxFam24 3.45s ease-in-out -0.42s infinite; }
+  .native-portrait svg.motion-fam25 { animation: hdxFam25 3.64s ease-in-out -0.63s infinite; }
+  .native-portrait svg.motion-fam26 { animation: hdxFam26 3.83s ease-in-out -0.84s infinite; }
+  .native-portrait svg.motion-fam27 { animation: hdxFam27 4.02s ease-in-out -1.05s infinite; }
+  .native-portrait svg.motion-fam28 { animation: hdxFam28 4.21s ease-in-out -1.26s infinite; }
+  .native-portrait svg.motion-fam29 { animation: hdxFam29 4.4s ease-in-out -1.47s infinite; }
+  .native-portrait svg.motion-fam30 { animation: hdxFam30 4.59s ease-in-out -1.68s infinite; }
+  .native-portrait svg.motion-fam31 { animation: hdxFam31 4.78s ease-in-out -1.89s infinite; }
+  .native-portrait svg.motion-fam32 { animation: hdxFam32 4.97s ease-in-out -2.1s infinite; }
+  .native-portrait svg.motion-fam33 { animation: hdxFam33 5.16s ease-in-out -0.0s infinite; }
+  .native-portrait svg.motion-fam34 { animation: hdxFam34 5.35s ease-in-out -0.21s infinite; }
+  .native-portrait svg.motion-fam35 { animation: hdxFam35 5.54s ease-in-out -0.42s infinite; }
+  .native-portrait svg.motion-fam36 { animation: hdxFam36 5.73s ease-in-out -0.63s infinite; }
+  .native-portrait svg.motion-fam37 { animation: hdxFam37 5.92s ease-in-out -0.84s infinite; }
+  .native-portrait svg.motion-fam38 { animation: hdxFam38 2.5s ease-in-out -1.05s infinite; }
+  .native-portrait svg.motion-fam39 { animation: hdxFam39 2.69s ease-in-out -1.26s infinite; }
+  .native-portrait svg.motion-fam40 { animation: hdxFam40 2.88s ease-in-out -1.47s infinite; }
+  .native-portrait svg.motion-fam41 { animation: hdxFam41 3.07s ease-in-out -1.68s infinite; }
+  .native-portrait svg.motion-fam42 { animation: hdxFam42 3.26s ease-in-out -1.89s infinite; }
+  .native-portrait svg.motion-fam43 { animation: hdxFam43 3.45s ease-in-out -2.1s infinite; }
+  .native-portrait svg.motion-fam44 { animation: hdxFam44 3.64s ease-in-out -0.0s infinite; }
+  .native-portrait svg.motion-fam45 { animation: hdxFam45 3.83s ease-in-out -0.21s infinite; }
+  .native-portrait svg.motion-fam46 { animation: hdxFam46 4.02s ease-in-out -0.42s infinite; }
+  .native-portrait svg.motion-fam47 { animation: hdxFam47 4.21s ease-in-out -0.63s infinite; }
+  .native-portrait svg.motion-fam48 { animation: hdxFam48 4.4s ease-in-out -0.84s infinite; }
+  .native-portrait svg.motion-fam49 { animation: hdxFam49 4.59s ease-in-out -1.05s infinite; }
+  .native-portrait svg.motion-fam50 { animation: hdxFam50 4.78s ease-in-out -1.26s infinite; }
+  .native-portrait svg.motion-fam51 { animation: hdxFam51 4.97s ease-in-out -1.47s infinite; }
+  .native-portrait svg.motion-fam52 { animation: hdxFam52 5.16s ease-in-out -1.68s infinite; }
+  .native-portrait svg.motion-fam53 { animation: hdxFam53 5.35s ease-in-out -1.89s infinite; }
+  .native-portrait svg.motion-fam54 { animation: hdxFam54 5.54s ease-in-out -2.1s infinite; }
+  .native-portrait svg.motion-fam55 { animation: hdxFam55 5.73s ease-in-out -0.0s infinite; }
+  .native-portrait svg.motion-fam56 { animation: hdxFam56 5.92s ease-in-out -0.21s infinite; }
+  .native-portrait svg.motion-fam57 { animation: hdxFam57 2.5s ease-in-out -0.42s infinite; }
+  .native-portrait svg.motion-fam58 { animation: hdxFam58 2.69s ease-in-out -0.63s infinite; }
+  .native-portrait svg.motion-fam59 { animation: hdxFam59 2.88s ease-in-out -0.84s infinite; }
+  .native-portrait svg.motion-fam60 { animation: hdxFam60 3.07s ease-in-out -1.05s infinite; }
+  .native-portrait svg.motion-fam61 { animation: hdxFam61 3.26s ease-in-out -1.26s infinite; }
+  .native-portrait svg.motion-fam62 { animation: hdxFam62 3.45s ease-in-out -1.47s infinite; }
+  .native-portrait svg.motion-fam63 { animation: hdxFam63 3.64s ease-in-out -1.68s infinite; }
+  .native-portrait svg.motion-fam64 { animation: hdxFam64 3.83s ease-in-out -1.89s infinite; }
+  .native-portrait svg.motion-fam65 { animation: hdxFam65 4.02s ease-in-out -2.1s infinite; }
+  .native-portrait svg.motion-fam66 { animation: hdxFam66 4.21s ease-in-out -0.0s infinite; }
+  .native-portrait svg.motion-fam67 { animation: hdxFam67 4.4s ease-in-out -0.21s infinite; }
+  .native-portrait svg.motion-fam68 { animation: hdxFam68 4.59s ease-in-out -0.42s infinite; }
+  .native-portrait svg.motion-fam69 { animation: hdxFam69 4.78s ease-in-out -0.63s infinite; }
+  .native-portrait svg.motion-fam70 { animation: hdxFam70 4.97s ease-in-out -0.84s infinite; }
+  .native-portrait svg.motion-fam71 { animation: hdxFam71 5.16s ease-in-out -1.05s infinite; }
+  .native-portrait svg.motion-fam72 { animation: hdxFam72 5.35s ease-in-out -1.26s infinite; }
+  .native-portrait svg.motion-fam73 { animation: hdxFam73 5.54s ease-in-out -1.47s infinite; }
+  .native-portrait svg.motion-fam74 { animation: hdxFam74 5.73s ease-in-out -1.68s infinite; }
+  .native-portrait svg.motion-fam75 { animation: hdxFam75 5.92s ease-in-out -1.89s infinite; }
+  .native-portrait svg.motion-fam76 { animation: hdxFam76 2.5s ease-in-out -2.1s infinite; }
+  .native-portrait svg.motion-fam77 { animation: hdxFam77 2.69s ease-in-out -0.0s infinite; }
+
+  @keyframes hdxFam0 {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(0.7px, -1.4px) rotate(0.7deg); }
+    50% { transform: translate(0, -2.7px) rotate(0deg); }
+    75% { transform: translate(-0.7px, -1.4px) rotate(-0.7deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes hdxFam1 {
+    0%, 100% { transform: translate(-1.1px, 0) rotate(-1.2deg); }
+    38% { transform: translate(0.6px, -1.7px) rotate(1.2deg); }
+    72% { transform: translate(1.1px, -0.9px) rotate(0deg); }
+  }
+  @keyframes hdxFam2 {
+    0%, 100% { transform: rotate(-1.8deg) translateX(-1.5px); }
+    23% { transform: rotate(1.4deg) translateX(1.5px); }
+    51% { transform: rotate(-1.1deg) translateX(-1.5px); }
+    76% { transform: rotate(1.8deg) translateX(1.5px); }
+  }
+  @keyframes hdxFam3 {
+    0%, 100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+    25% { transform: translateY(-1.6px) scaleY(1.015) rotate(-2.4deg); }
+    50% { transform: translateY(0) scaleY(.985) rotate(0deg); }
+    75% { transform: translateY(-1.6px) scaleY(1.015) rotate(2.4deg); }
+  }
+  @keyframes hdxFam4 {
+    0%, 100% { transform: rotate(-2.9deg); }
+    50% { transform: rotate(2.9deg); }
+  }
+  @keyframes hdxFam5 {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    20% { transform: translateY(1px) scaleY(.95); }
+    46% { transform: translateY(-6.2px) scaleY(1.04) rotate(3.5deg); }
+    64% { transform: translateY(1.6px) scaleY(.97); }
+    78% { transform: translateY(-2.1px) scaleY(1.01); }
+  }
+  @keyframes hdxFam6 {
+    0%, 100% { transform: rotate(-0.7deg) translateX(-3.1px); }
+    50% { transform: rotate(0.7deg) translateX(3.1px); }
+  }
+  @keyframes hdxFam7 {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    42% { transform: scale(1.07) rotate(1.2deg); }
+    66% { transform: scale(.99) rotate(0deg); }
+  }
+  @keyframes hdxFam8 {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(1.1px, -4.2px) rotate(1.8deg); }
+    50% { transform: translate(0, -8.4px) rotate(0deg); }
+    75% { transform: translate(-1.1px, -4.2px) rotate(-1.8deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes hdxFam9 {
+    0%, 100% { transform: translate(-1.5px, 0) rotate(-2.4deg); }
+    38% { transform: translate(0.8px, -1.4px) rotate(2.4deg); }
+    72% { transform: translate(1.5px, -0.7px) rotate(0deg); }
+  }
+  @keyframes hdxFam10 {
+    0%, 100% { transform: rotate(-2.9deg) translateX(-1.9px); }
+    23% { transform: rotate(2.3deg) translateX(1.9px); }
+    51% { transform: rotate(-1.7deg) translateX(-1.9px); }
+    76% { transform: rotate(2.9deg) translateX(1.9px); }
+  }
+  @keyframes hdxFam11 {
+    0%, 100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+    25% { transform: translateY(-1.4px) scaleY(1.015) rotate(-3.5deg); }
+    50% { transform: translateY(0) scaleY(.985) rotate(0deg); }
+    75% { transform: translateY(-1.4px) scaleY(1.015) rotate(3.5deg); }
+  }
+  @keyframes hdxFam12 {
+    0%, 100% { transform: rotate(-0.7deg); }
+    50% { transform: rotate(0.7deg); }
+  }
+  @keyframes hdxFam13 {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    20% { transform: translateY(1px) scaleY(.95); }
+    46% { transform: translateY(-5.5px) scaleY(1.04) rotate(1.2deg); }
+    64% { transform: translateY(1.4px) scaleY(.97); }
+    78% { transform: translateY(-1.8px) scaleY(1.01); }
+  }
+  @keyframes hdxFam14 {
+    0%, 100% { transform: rotate(-1.8deg) translateX(-0.7px); }
+    50% { transform: rotate(1.8deg) translateX(0.7px); }
+  }
+  @keyframes hdxFam15 {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    42% { transform: scale(1.06) rotate(2.4deg); }
+    66% { transform: scale(.99) rotate(0deg); }
+  }
+  @keyframes hdxFam16 {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(1.5px, -3.8px) rotate(2.9deg); }
+    50% { transform: translate(0, -7.6px) rotate(0deg); }
+    75% { transform: translate(-1.5px, -3.8px) rotate(-2.9deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes hdxFam17 {
+    0%, 100% { transform: translate(-1.9px, 0) rotate(-3.5deg); }
+    38% { transform: translate(0.9px, -4.2px) rotate(3.5deg); }
+    72% { transform: translate(1.9px, -2.1px) rotate(0deg); }
+  }
+  @keyframes hdxFam18 {
+    0%, 100% { transform: rotate(-0.7deg) translateX(-2.3px); }
+    23% { transform: rotate(0.6deg) translateX(2.3px); }
+    51% { transform: rotate(-0.4deg) translateX(-2.3px); }
+    76% { transform: rotate(0.7deg) translateX(2.3px); }
+  }
+  @keyframes hdxFam19 {
+    0%, 100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+    25% { transform: translateY(-1.1px) scaleY(1.015) rotate(-1.2deg); }
+    50% { transform: translateY(0) scaleY(.985) rotate(0deg); }
+    75% { transform: translateY(-1.1px) scaleY(1.015) rotate(1.2deg); }
+  }
+  @keyframes hdxFam20 {
+    0%, 100% { transform: rotate(-1.8deg); }
+    50% { transform: rotate(1.8deg); }
+  }
+  @keyframes hdxFam21 {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    20% { transform: translateY(1px) scaleY(.95); }
+    46% { transform: translateY(-4.8px) scaleY(1.04) rotate(2.4deg); }
+    64% { transform: translateY(1.2px) scaleY(.97); }
+    78% { transform: translateY(-1.6px) scaleY(1.01); }
+  }
+  @keyframes hdxFam22 {
+    0%, 100% { transform: rotate(-2.9deg) translateX(-1.1px); }
+    50% { transform: rotate(2.9deg) translateX(1.1px); }
+  }
+  @keyframes hdxFam23 {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    42% { transform: scale(1.05) rotate(3.5deg); }
+    66% { transform: scale(.99) rotate(0deg); }
+  }
+  @keyframes hdxFam24 {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(1.9px, -3.5px) rotate(0.7deg); }
+    50% { transform: translate(0, -6.9px) rotate(0deg); }
+    75% { transform: translate(-1.9px, -3.5px) rotate(-0.7deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes hdxFam25 {
+    0%, 100% { transform: translate(-2.3px, 0) rotate(-1.2deg); }
+    38% { transform: translate(1.1px, -3.8px) rotate(1.2deg); }
+    72% { transform: translate(2.3px, -1.9px) rotate(0deg); }
+  }
+  @keyframes hdxFam26 {
+    0%, 100% { transform: rotate(-1.8deg) translateX(-2.7px); }
+    23% { transform: rotate(1.4deg) translateX(2.7px); }
+    51% { transform: rotate(-1.1deg) translateX(-2.7px); }
+    76% { transform: rotate(1.8deg) translateX(2.7px); }
+  }
+  @keyframes hdxFam27 {
+    0%, 100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+    25% { transform: translateY(-0.9px) scaleY(1.015) rotate(-2.4deg); }
+    50% { transform: translateY(0) scaleY(.985) rotate(0deg); }
+    75% { transform: translateY(-0.9px) scaleY(1.015) rotate(2.4deg); }
+  }
+  @keyframes hdxFam28 {
+    0%, 100% { transform: rotate(-2.9deg); }
+    50% { transform: rotate(2.9deg); }
+  }
+  @keyframes hdxFam29 {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    20% { transform: translateY(1px) scaleY(.95); }
+    46% { transform: translateY(-4.1px) scaleY(1.04) rotate(3.5deg); }
+    64% { transform: translateY(1.0px) scaleY(.97); }
+    78% { transform: translateY(-1.4px) scaleY(1.01); }
+  }
+  @keyframes hdxFam30 {
+    0%, 100% { transform: rotate(-0.7deg) translateX(-1.5px); }
+    50% { transform: rotate(0.7deg) translateX(1.5px); }
+  }
+  @keyframes hdxFam31 {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    42% { transform: scale(1.05) rotate(1.2deg); }
+    66% { transform: scale(.99) rotate(0deg); }
+  }
+  @keyframes hdxFam32 {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(2.3px, -3.1px) rotate(1.8deg); }
+    50% { transform: translate(0, -6.2px) rotate(0deg); }
+    75% { transform: translate(-2.3px, -3.1px) rotate(-1.8deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes hdxFam33 {
+    0%, 100% { transform: translate(-2.7px, 0) rotate(-2.4deg); }
+    38% { transform: translate(1.4px, -3.5px) rotate(2.4deg); }
+    72% { transform: translate(2.7px, -1.7px) rotate(0deg); }
+  }
+  @keyframes hdxFam34 {
+    0%, 100% { transform: rotate(-2.9deg) translateX(-3.1px); }
+    23% { transform: rotate(2.3deg) translateX(3.1px); }
+    51% { transform: rotate(-1.7deg) translateX(-3.1px); }
+    76% { transform: rotate(2.9deg) translateX(3.1px); }
+  }
+  @keyframes hdxFam35 {
+    0%, 100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+    25% { transform: translateY(-2.8px) scaleY(1.015) rotate(-3.5deg); }
+    50% { transform: translateY(0) scaleY(.985) rotate(0deg); }
+    75% { transform: translateY(-2.8px) scaleY(1.015) rotate(3.5deg); }
+  }
+  @keyframes hdxFam36 {
+    0%, 100% { transform: rotate(-0.7deg); }
+    50% { transform: rotate(0.7deg); }
+  }
+  @keyframes hdxFam37 {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    20% { transform: translateY(1px) scaleY(.95); }
+    46% { transform: translateY(-3.4px) scaleY(1.04) rotate(1.2deg); }
+    64% { transform: translateY(0.9px) scaleY(.97); }
+    78% { transform: translateY(-1.1px) scaleY(1.01); }
+  }
+  @keyframes hdxFam38 {
+    0%, 100% { transform: rotate(-1.8deg) translateX(-1.9px); }
+    50% { transform: rotate(1.8deg) translateX(1.9px); }
+  }
+  @keyframes hdxFam39 {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    42% { transform: scale(1.04) rotate(2.4deg); }
+    66% { transform: scale(.99) rotate(0deg); }
+  }
+  @keyframes hdxFam40 {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(2.7px, -2.8px) rotate(2.9deg); }
+    50% { transform: translate(0, -5.5px) rotate(0deg); }
+    75% { transform: translate(-2.7px, -2.8px) rotate(-2.9deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes hdxFam41 {
+    0%, 100% { transform: translate(-3.1px, 0) rotate(-3.5deg); }
+    38% { transform: translate(1.6px, -3.1px) rotate(3.5deg); }
+    72% { transform: translate(3.1px, -1.6px) rotate(0deg); }
+  }
+  @keyframes hdxFam42 {
+    0%, 100% { transform: rotate(-0.7deg) translateX(-0.7px); }
+    23% { transform: rotate(0.6deg) translateX(0.7px); }
+    51% { transform: rotate(-0.4deg) translateX(-0.7px); }
+    76% { transform: rotate(0.7deg) translateX(0.7px); }
+  }
+  @keyframes hdxFam43 {
+    0%, 100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+    25% { transform: translateY(-2.5px) scaleY(1.015) rotate(-1.2deg); }
+    50% { transform: translateY(0) scaleY(.985) rotate(0deg); }
+    75% { transform: translateY(-2.5px) scaleY(1.015) rotate(1.2deg); }
+  }
+  @keyframes hdxFam44 {
+    0%, 100% { transform: rotate(-1.8deg); }
+    50% { transform: rotate(1.8deg); }
+  }
+  @keyframes hdxFam45 {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    20% { transform: translateY(1px) scaleY(.95); }
+    46% { transform: translateY(-2.7px) scaleY(1.04) rotate(2.4deg); }
+    64% { transform: translateY(0.7px) scaleY(.97); }
+    78% { transform: translateY(-0.9px) scaleY(1.01); }
+  }
+  @keyframes hdxFam46 {
+    0%, 100% { transform: rotate(-2.9deg) translateX(-2.3px); }
+    50% { transform: rotate(2.9deg) translateX(2.3px); }
+  }
+  @keyframes hdxFam47 {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    42% { transform: scale(1.03) rotate(3.5deg); }
+    66% { transform: scale(.99) rotate(0deg); }
+  }
+  @keyframes hdxFam48 {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(3.1px, -2.4px) rotate(0.7deg); }
+    50% { transform: translate(0, -4.8px) rotate(0deg); }
+    75% { transform: translate(-3.1px, -2.4px) rotate(-0.7deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes hdxFam49 {
+    0%, 100% { transform: translate(-0.7px, 0) rotate(-1.2deg); }
+    38% { transform: translate(0.3px, -2.8px) rotate(1.2deg); }
+    72% { transform: translate(0.7px, -1.4px) rotate(0deg); }
+  }
+  @keyframes hdxFam50 {
+    0%, 100% { transform: rotate(-1.8deg) translateX(-1.1px); }
+    23% { transform: rotate(1.4deg) translateX(1.1px); }
+    51% { transform: rotate(-1.1deg) translateX(-1.1px); }
+    76% { transform: rotate(1.8deg) translateX(1.1px); }
+  }
+  @keyframes hdxFam51 {
+    0%, 100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+    25% { transform: translateY(-2.3px) scaleY(1.015) rotate(-2.4deg); }
+    50% { transform: translateY(0) scaleY(.985) rotate(0deg); }
+    75% { transform: translateY(-2.3px) scaleY(1.015) rotate(2.4deg); }
+  }
+  @keyframes hdxFam52 {
+    0%, 100% { transform: rotate(-2.9deg); }
+    50% { transform: rotate(2.9deg); }
+  }
+  @keyframes hdxFam53 {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    20% { transform: translateY(1px) scaleY(.95); }
+    46% { transform: translateY(-8.4px) scaleY(1.04) rotate(3.5deg); }
+    64% { transform: translateY(2.1px) scaleY(.97); }
+    78% { transform: translateY(-2.8px) scaleY(1.01); }
+  }
+  @keyframes hdxFam54 {
+    0%, 100% { transform: rotate(-0.7deg) translateX(-2.7px); }
+    50% { transform: rotate(0.7deg) translateX(2.7px); }
+  }
+  @keyframes hdxFam55 {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    42% { transform: scale(1.03) rotate(1.2deg); }
+    66% { transform: scale(.99) rotate(0deg); }
+  }
+  @keyframes hdxFam56 {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(0.7px, -2.0px) rotate(1.8deg); }
+    50% { transform: translate(0, -4.1px) rotate(0deg); }
+    75% { transform: translate(-0.7px, -2.0px) rotate(-1.8deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes hdxFam57 {
+    0%, 100% { transform: translate(-1.1px, 0) rotate(-2.4deg); }
+    38% { transform: translate(0.6px, -2.4px) rotate(2.4deg); }
+    72% { transform: translate(1.1px, -1.2px) rotate(0deg); }
+  }
+  @keyframes hdxFam58 {
+    0%, 100% { transform: rotate(-2.9deg) translateX(-1.5px); }
+    23% { transform: rotate(2.3deg) translateX(1.5px); }
+    51% { transform: rotate(-1.7deg) translateX(-1.5px); }
+    76% { transform: rotate(2.9deg) translateX(1.5px); }
+  }
+  @keyframes hdxFam59 {
+    0%, 100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+    25% { transform: translateY(-2.1px) scaleY(1.015) rotate(-3.5deg); }
+    50% { transform: translateY(0) scaleY(.985) rotate(0deg); }
+    75% { transform: translateY(-2.1px) scaleY(1.015) rotate(3.5deg); }
+  }
+  @keyframes hdxFam60 {
+    0%, 100% { transform: rotate(-0.7deg); }
+    50% { transform: rotate(0.7deg); }
+  }
+  @keyframes hdxFam61 {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    20% { transform: translateY(1px) scaleY(.95); }
+    46% { transform: translateY(-7.6px) scaleY(1.04) rotate(1.2deg); }
+    64% { transform: translateY(1.9px) scaleY(.97); }
+    78% { transform: translateY(-2.5px) scaleY(1.01); }
+  }
+  @keyframes hdxFam62 {
+    0%, 100% { transform: rotate(-1.8deg) translateX(-3.1px); }
+    50% { transform: rotate(1.8deg) translateX(3.1px); }
+  }
+  @keyframes hdxFam63 {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    42% { transform: scale(1.02) rotate(2.4deg); }
+    66% { transform: scale(.99) rotate(0deg); }
+  }
+  @keyframes hdxFam64 {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(1.1px, -1.7px) rotate(2.9deg); }
+    50% { transform: translate(0, -3.4px) rotate(0deg); }
+    75% { transform: translate(-1.1px, -1.7px) rotate(-2.9deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes hdxFam65 {
+    0%, 100% { transform: translate(-1.5px, 0) rotate(-3.5deg); }
+    38% { transform: translate(0.8px, -2.0px) rotate(3.5deg); }
+    72% { transform: translate(1.5px, -1.0px) rotate(0deg); }
+  }
+  @keyframes hdxFam66 {
+    0%, 100% { transform: rotate(-0.7deg) translateX(-1.9px); }
+    23% { transform: rotate(0.6deg) translateX(1.9px); }
+    51% { transform: rotate(-0.4deg) translateX(-1.9px); }
+    76% { transform: rotate(0.7deg) translateX(1.9px); }
+  }
+  @keyframes hdxFam67 {
+    0%, 100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+    25% { transform: translateY(-1.8px) scaleY(1.015) rotate(-1.2deg); }
+    50% { transform: translateY(0) scaleY(.985) rotate(0deg); }
+    75% { transform: translateY(-1.8px) scaleY(1.015) rotate(1.2deg); }
+  }
+  @keyframes hdxFam68 {
+    0%, 100% { transform: rotate(-1.8deg); }
+    50% { transform: rotate(1.8deg); }
+  }
+  @keyframes hdxFam69 {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    20% { transform: translateY(1px) scaleY(.95); }
+    46% { transform: translateY(-6.9px) scaleY(1.04) rotate(2.4deg); }
+    64% { transform: translateY(1.7px) scaleY(.97); }
+    78% { transform: translateY(-2.3px) scaleY(1.01); }
+  }
+  @keyframes hdxFam70 {
+    0%, 100% { transform: rotate(-2.9deg) translateX(-0.7px); }
+    50% { transform: rotate(2.9deg) translateX(0.7px); }
+  }
+  @keyframes hdxFam71 {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    42% { transform: scale(1.07) rotate(3.5deg); }
+    66% { transform: scale(.99) rotate(0deg); }
+  }
+  @keyframes hdxFam72 {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(1.5px, -1.4px) rotate(0.7deg); }
+    50% { transform: translate(0, -2.7px) rotate(0deg); }
+    75% { transform: translate(-1.5px, -1.4px) rotate(-0.7deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes hdxFam73 {
+    0%, 100% { transform: translate(-1.9px, 0) rotate(-1.2deg); }
+    38% { transform: translate(0.9px, -1.7px) rotate(1.2deg); }
+    72% { transform: translate(1.9px, -0.9px) rotate(0deg); }
+  }
+  @keyframes hdxFam74 {
+    0%, 100% { transform: rotate(-1.8deg) translateX(-2.3px); }
+    23% { transform: rotate(1.4deg) translateX(2.3px); }
+    51% { transform: rotate(-1.1deg) translateX(-2.3px); }
+    76% { transform: rotate(1.8deg) translateX(2.3px); }
+  }
+  @keyframes hdxFam75 {
+    0%, 100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+    25% { transform: translateY(-1.6px) scaleY(1.015) rotate(-2.4deg); }
+    50% { transform: translateY(0) scaleY(.985) rotate(0deg); }
+    75% { transform: translateY(-1.6px) scaleY(1.015) rotate(2.4deg); }
+  }
+  @keyframes hdxFam76 {
+    0%, 100% { transform: rotate(-2.9deg); }
+    50% { transform: rotate(2.9deg); }
+  }
+  @keyframes hdxFam77 {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    20% { transform: translateY(1px) scaleY(.95); }
+    46% { transform: translateY(-6.2px) scaleY(1.04) rotate(3.5deg); }
+    64% { transform: translateY(1.6px) scaleY(.97); }
+    78% { transform: translateY(-2.1px) scaleY(1.01); }
+  }
+  /* Generic rhythms for portraits that are not dealt a family slot. */
+  .native-portrait svg.motion-hover { animation: hdxFam0 3.6s ease-in-out infinite; }
+  .native-portrait svg.motion-float { animation: hdxFam1 5.2s ease-in-out infinite; }
+  .native-portrait svg.motion-bob { animation: hdxFam2 4.4s ease-in-out infinite; }
+  .native-portrait svg.motion-bounce { animation: hdxFam3 2.8s ease-in-out infinite; }
+  .native-portrait svg.motion-sway { animation: hdxFam4 5.6s ease-in-out infinite; }
+  .native-portrait svg.motion-spin { animation: hdxFam5 9s ease-in-out infinite; }
+  .native-portrait svg.motion-hop { animation: hdxFam6 3.1s ease-in-out infinite; }
+  .native-portrait svg.motion-wobble { animation: hdxFam7 4.2s ease-in-out infinite; }
+  .native-portrait svg.motion-drift { animation: hdxFam8 6.4s ease-in-out infinite; }
+  .native-portrait svg.motion-pulse { animation: hdxFam9 3.8s ease-in-out infinite; }
+  .native-portrait svg.motion-swing { animation: hdxFam10 3.4s ease-in-out infinite; }
+  .native-portrait svg.motion-orbit { animation: hdxFam11 5.8s ease-in-out infinite; }
+  .native-portrait svg.motion-twitch { animation: hdxFam12 2.4s ease-in-out infinite; }
+  .native-portrait svg.motion-shimmy { animation: hdxFam13 1.9s ease-in-out infinite; }
+  .native-portrait svg.motion-march { animation: hdxFam14 1.25s ease-in-out infinite; }
+  .native-portrait svg.motion-glide { animation: hdxFam15 7.2s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .native-portrait svg.sprite-motion { animation: none !important; }
+  }
   @keyframes native-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
   @keyframes native-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015); } }
   @keyframes native-sway { 0%, 100% { transform: rotate(-.5deg); } 50% { transform: rotate(.5deg); } }
@@ -356,7 +890,7 @@
   </section>
 </main>
 
-<script src="src/native-portrait.min.js?v=28540b3aa3"></script>
+<script src="src/native-portrait.min.js?v=22f8718c0b"></script>
 <script>
 (function () {
   'use strict';
@@ -781,6 +1315,14 @@
   /* Every family's nature, minted once the family list and the RNG exist. */
   const FAMILY_PROFILES = new Map(FAMILIES.map((family, index) => [family.key, familyProfile(family, index)]));
 
+  /* Every family gets its own idle rhythm: sixteen motion types dealt out to
+     the family list, so neighbouring families never share a movement. */
+  const HDX_MOTIONS = ['hover', 'float', 'bob', 'bounce', 'sway', 'spin',
+    'hop', 'wobble', 'drift', 'pulse', 'swing', 'orbit', 'twitch', 'shimmy',
+    'march', 'glide'];
+  const HDX_FAMILY_INDEX = new Map(FAMILIES.map((family, index) => [family.key, index]));
+  const HDX_MOTION_BY_FAMILY = new Map(FAMILIES.map((family, index) => [family.key, HDX_MOTIONS[index % HDX_MOTIONS.length]]));
+
   const RARITY_TOTAL = RARITIES.reduce((sum, r) => sum + r.weight, 0);
   function rollRarity(rng) {
     let ticket = rng() * RARITY_TOTAL;
@@ -1028,6 +1570,9 @@
       eyes: 'breed',
       iris: custom.accent,
       accessory: look.accessory || 'none',
+      motion: 'fam' + (HDX_FAMILY_INDEX.has(r.family && r.family.key)
+        ? HDX_FAMILY_INDEX.get(r.family.key)
+        : (r.id || 0) % 78),
       hue: 0
     };
   }

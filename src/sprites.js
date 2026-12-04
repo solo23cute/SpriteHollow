@@ -4481,7 +4481,11 @@ const SPRITE_MOTION_GROUPS = {
   bob: ['bigball', 'slab', 'shell', 'lanky', 'drop', 'penguin', 'urchin', 'lantern'],
 };
 
-const SPRITE_MOTIONS = ['hover', 'float', 'bob', 'bounce', 'sway', 'spin'];
+/* Sixteen idle rhythms. Every family resolves to one by its own key, so the
+   roster is not six animations shared by a hundred breeds. */
+const SPRITE_MOTIONS = ['hover', 'float', 'bob', 'bounce', 'sway', 'spin',
+  'hop', 'wobble', 'drift', 'pulse', 'swing', 'orbit', 'twitch', 'shimmy',
+  'march', 'glide'];
 
 function spriteMotionHash(breed) {
   let hash = 0;
@@ -4497,12 +4501,34 @@ const SPRITE_MOTION_BY_BREED = Object.keys(SPRITE_MOTION_GROUPS).reduce((map, mo
 function spriteMotionFor(sprite, expr) {
   if (!sprite || sprite.stage === 'egg' || expr === 'sleep') return 'still';
   const breed = sprite.breed || '';
+  /* A portrait may name its family's rhythm outright, including the generated
+     per-family ids (fam0, fam1, ...) the Hollowdex deals to all 78 families. */
+  if (typeof sprite.motion === 'string'
+    && (SPRITE_MOTIONS.includes(sprite.motion) || /^fam\d+$/.test(sprite.motion))) return sprite.motion;
+  /* The native family is the strongest identity: every member of a family
+     shares one rhythm, and different families resolve to different ones. */
+  const family = typeof window !== 'undefined' && typeof window.personalityFamilyKey === 'function'
+    ? window.personalityFamilyKey(sprite) : null;
+  if (family) return spriteFamilyMotion(family) || spriteMotionHash(family);
   const record = typeof BREEDS !== 'undefined' ? BREEDS[breed] : null;
   if (record && record.speciesPalette && record.speciesPalette !== 'native') {
     return record.wings === false ? 'bob' : 'hover';
   }
   /* Unlisted breeds still get their own rhythm instead of all sharing one. */
   return SPRITE_MOTION_BY_BREED[breed] || spriteMotionHash(breed);
+}
+
+/* Built on first use: sprites.js loads before the family lore, so an eager
+   table would freeze empty. */
+let SPRITE_FAMILY_MOTIONS = null;
+function spriteFamilyMotion(family) {
+  const lore = typeof window !== 'undefined' ? (window.PUFFLE_FAMILY_LORE || {}) : {};
+  const keys = Object.keys(lore);
+  if (!SPRITE_FAMILY_MOTIONS || SPRITE_FAMILY_MOTIONS.size !== keys.length) {
+    SPRITE_FAMILY_MOTIONS = new Map();
+    keys.forEach((key, index) => SPRITE_FAMILY_MOTIONS.set(key, SPRITE_MOTIONS[index % SPRITE_MOTIONS.length]));
+  }
+  return SPRITE_FAMILY_MOTIONS.get(family) || null;
 }
 
 /* ---------- per-sprite care animations ----------
@@ -4978,7 +5004,9 @@ function spriteSVG(sprite, opts = {}) {
 
   const animClass = stillArt ? '' : ` anim-${anim.state} anim-family-${anim.family}`;
   const animAttrs = stillArt ? '' : ` ${spriteAnimAttrs(anim)}`;
-  return `<svg class="sprite-motion motion-${motion}${animClass}" data-motion="${motion}"${animAttrs}${sprite.fur === 'dream' ? ' data-dream="1"' : ''} viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  const familyAttr = !stillArt && typeof personalityFamilyKey === 'function'
+    ? (personalityFamilyKey(sprite) || '') : '';
+  return `<svg class="sprite-motion motion-${motion}${animClass}" data-motion="${motion}"${familyAttr ? ` data-family="${familyAttr}"` : ''}${animAttrs}${sprite.fur === 'dream' ? ' data-dream="1"' : ''} viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <linearGradient id="${gradId}" x1="0" y1="0" x2="0.35" y2="1">
         <stop offset="0" stop-color="${c.light}"/>
