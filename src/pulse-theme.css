@@ -1,0 +1,247 @@
+/* Sprite Hollow pulse theme: the red-and-purple glow the wiki surfaces wear.
+   Loaded after each page's own style, so it only adds motion and colour and
+   never changes layout. Everything stops under prefers-reduced-motion. */
+:root {
+  --pulse-red: #ff2d6f;
+  --pulse-rose: #ff7ac8;
+  --pulse-purple: #a855f7;
+  --pulse-deep: #6d28d9;
+  --pulse-ink: #ffe9f4;
+}
+
+body.pulse {
+  background-color: #120617;
+  background-image:
+    radial-gradient(60rem 40rem at 12% -10%, rgba(255, 45, 111, .28), transparent 60%),
+    radial-gradient(55rem 38rem at 92% 0%, rgba(168, 85, 247, .30), transparent 62%),
+    radial-gradient(50rem 40rem at 50% 110%, rgba(109, 40, 217, .28), transparent 65%);
+  background-attachment: fixed;
+  background-size: 140% 140%;
+  animation: pulse-aurora 22s ease-in-out infinite alternate;
+  color: var(--pulse-ink);
+}
+
+@keyframes pulse-aurora {
+  0% { background-position: 0% 0%, 100% 0%, 50% 100%; }
+  50% { background-position: 18% 8%, 82% 12%, 42% 92%; }
+  100% { background-position: 6% 14%, 94% 4%, 58% 100%; }
+}
+
+body.pulse h1,
+body.pulse h2 {
+  background: linear-gradient(92deg, #ff4d8d 0%, #ff9ad5 28%, #c084fc 58%, #ff4d8d 100%);
+  background-size: 280% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: pulse-text 12s linear infinite;
+  text-shadow: none;
+}
+
+@keyframes pulse-text {
+  to { background-position: 280% 0; }
+}
+
+body.pulse a { transition: color .2s ease, text-shadow .2s ease; }
+body.pulse a:hover { color: #ff9ad5; text-shadow: 0 0 12px rgba(255, 45, 111, .45); }
+
+body.pulse .play {
+  background: linear-gradient(120deg, var(--pulse-red), var(--pulse-purple));
+  color: #fff;
+  box-shadow: 0 0 0 1px rgba(255, 154, 213, .45), 0 8px 26px rgba(255, 45, 111, .35);
+  animation: pulse-breathe 4.5s ease-in-out infinite;
+}
+
+@keyframes pulse-breathe {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 154, 213, .4), 0 8px 22px rgba(255, 45, 111, .28); }
+  50% { box-shadow: 0 0 0 1px rgba(255, 154, 213, .75), 0 12px 34px rgba(168, 85, 247, .45); }
+}
+
+body.pulse nav a,
+body.pulse .counts li {
+  border-color: rgba(255, 122, 200, .35);
+  background: linear-gradient(160deg, rgba(255, 45, 111, .12), rgba(168, 85, 247, .14));
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+
+body.pulse nav a:hover,
+body.pulse .counts li:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 154, 213, .7);
+  box-shadow: 0 6px 18px rgba(255, 45, 111, .3);
+}
+
+body.pulse table {
+  border-color: rgba(255, 122, 200, .28);
+  box-shadow: 0 18px 44px rgba(20, 4, 28, .55);
+}
+
+body.pulse thead th {
+  background: linear-gradient(90deg, rgba(255, 45, 111, .28), rgba(168, 85, 247, .3));
+  color: #ffd6ea;
+}
+
+body.pulse tbody tr { transition: background .25s ease, box-shadow .25s ease; }
+body.pulse tbody tr:hover {
+  background: linear-gradient(90deg, rgba(255, 45, 111, .16), rgba(168, 85, 247, .18));
+  box-shadow: inset 3px 0 0 var(--pulse-rose);
+}
+
+body.pulse .hub-card,
+body.pulse .collection-tier,
+body.pulse .note,
+body.pulse .card,
+body.pulse .tile,
+body.pulse .family-card,
+body.pulse .breed-card,
+body.pulse figure {
+  border-color: rgba(255, 122, 200, .32);
+  background-image: linear-gradient(160deg, rgba(255, 45, 111, .1), rgba(168, 85, 247, .12));
+  box-shadow: 0 10px 28px rgba(18, 4, 26, .45);
+  transition: transform .3s cubic-bezier(.2, .7, .3, 1), box-shadow .3s ease, border-color .3s ease;
+}
+
+body.pulse .hub-card:hover,
+body.pulse .collection-tier:hover,
+body.pulse .card:hover,
+body.pulse .tile:hover,
+body.pulse .family-card:hover,
+body.pulse .breed-card:hover,
+body.pulse figure:hover {
+  transform: translateY(-4px) scale(1.01);
+  border-color: rgba(255, 154, 213, .8);
+  box-shadow: 0 18px 40px rgba(255, 45, 111, .28), 0 0 0 1px rgba(168, 85, 247, .35);
+}
+
+/* Scroll reveal, added by src/pulse-ui.js. */
+.pulse-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity .55s ease, transform .55s cubic-bezier(.2, .7, .3, 1);
+  will-change: opacity, transform;
+}
+
+.pulse-reveal.pulse-in { opacity: 1; transform: none; }
+
+/* The field-guide photo block shared by the wiki pages. */
+.pulse-field-guide {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0 4px;
+}
+
+.pulse-field-guide figure { margin: 0; border-radius: 18px; overflow: hidden; border: 1px solid rgba(255, 122, 200, .35); position: relative; }
+.pulse-field-guide img { display: block; width: 100%; height: auto; }
+.pulse-field-guide figcaption {
+  padding: 10px 14px 12px;
+  font-size: 13px;
+  color: #ffd6ea;
+  background: linear-gradient(90deg, rgba(255, 45, 111, .22), rgba(168, 85, 247, .22));
+}
+.pulse-field-guide figcaption b { display: block; font-size: 14px; letter-spacing: .02em; }
+.pulse-field-guide figcaption span { color: #e2c2ff; }
+
+/* Interactive family toolbar on the puffle families page. */
+.pulse-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 16px 0 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 122, 200, .35);
+  background: linear-gradient(120deg, rgba(255, 45, 111, .16), rgba(168, 85, 247, .18));
+}
+
+.pulse-toolbar input {
+  flex: 1 1 240px;
+  min-width: 180px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 154, 213, .5);
+  background: rgba(20, 4, 28, .72);
+  color: #ffe9f4;
+  font: inherit;
+  outline: none;
+}
+
+.pulse-toolbar input:focus { box-shadow: 0 0 0 3px rgba(255, 45, 111, .35); }
+.pulse-toolbar .pulse-chip {
+  border: 1px solid rgba(255, 122, 200, .4);
+  background: rgba(20, 4, 28, .6);
+  color: #ffd6ea;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.pulse-toolbar .pulse-chip:hover { transform: translateY(-1px); background: rgba(255, 45, 111, .28); }
+.pulse-toolbar .pulse-chip[aria-pressed="true"] {
+  background: linear-gradient(120deg, var(--pulse-red), var(--pulse-purple));
+  color: #fff;
+  box-shadow: 0 0 16px rgba(255, 45, 111, .45);
+}
+
+.pulse-hidden-row { display: none !important; }
+
+/* Egg-origin cards and their odds bars. */
+.pulse-origins {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+
+.pulse-origin {
+  border-radius: 16px;
+  padding: 14px;
+  border: 1px solid rgba(255, 122, 200, .35);
+  background: linear-gradient(160deg, rgba(255, 45, 111, .16), rgba(168, 85, 247, .18));
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+.pulse-origin:hover { transform: translateY(-4px); box-shadow: 0 16px 34px rgba(255, 45, 111, .3); }
+.pulse-origin b { display: block; font-size: 14px; color: #fff; }
+.pulse-origin small { display: block; color: #e2c2ff; font-size: 12px; margin: 2px 0 8px; }
+.pulse-origin .pulse-bar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.pulse-origin .pulse-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--pulse-red), var(--pulse-rose), var(--pulse-purple));
+  transform-origin: left center;
+  animation: pulse-fill 1.2s cubic-bezier(.2, .8, .2, 1) both;
+}
+.pulse-origin .pulse-odds { display: flex; justify-content: space-between; font-size: 12px; color: #ffd6ea; margin-top: 6px; }
+
+@keyframes pulse-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.pulse-ripple {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(circle, rgba(255, 154, 213, .55), transparent 70%);
+  animation: pulse-ripple .6s ease-out forwards;
+}
+
+@keyframes pulse-ripple {
+  to { transform: translate(-50%, -50%) scale(6); opacity: 0; }
+}
+
+@media (max-width: 760px) {
+  .pulse-field-guide, .pulse-origins { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.pulse, body.pulse h1, body.pulse h2, body.pulse .play,
+  body.pulse .pulse-origin .pulse-bar span { animation: none !important; }
+  .pulse-reveal { opacity: 1; transform: none; transition: none; }
+}

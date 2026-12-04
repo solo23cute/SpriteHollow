@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-04T01:42:53.675043+00:00",
+  "generated_at": "2026-12-04T02:06:03.643073+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1301,8 +1301,8 @@
     "core": {
       "path": "src/boot/core.min.js",
       "bytes": 6090222,
-      "sha256": "7fe78facdc8380d5806c832d4179128d2fe7fd055d9046ff34bd247f0c720691",
-      "version": "7fe78facdc"
+      "sha256": "bd0fa9fad767165efce402737e313a709b5b4ba78fd25b385980331e8849b4c9",
+      "version": "bd0fa9fad7"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1331,7 +1331,7 @@
   },
   "sources": {
     "src/boot-budget.js?v=1": "aad7cd981addabffbeff4a79fedb07aa9514255740610590aa48f3c0e078b446",
-    "src/util.js?v=4.9.91": "d53277c5313ec1a3d8837a2395859fa4c2e701289161cd9f3beb963069f383dc",
+    "src/util.js?v=4.9.91": "4022ac83f5212fbc221bd3b9805378848e0331d76b5c629ffa04a9aff1a8a9b7",
     "src/diagnostics.js?v=1": "6ac1bd4764eab25337ffc41f68365aee302eac858511df0737b5bb01d538c6ee",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "7b462c452671a1bb5c6121a9d2d8e36c14b279e0a1f46e20588d2d496ff436ed",

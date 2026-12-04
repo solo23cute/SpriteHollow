@@ -161,6 +161,19 @@
     * { animation: none !important; transition: none !important; }
   }
 </style>
+  <link rel="stylesheet" href="src/pulse-theme.css?v=1-0d0d24ea87">
+  <script src="src/pulse-ui.js?v=1-c0cc2b8c4e" defer></script>
+  <style>
+    /* The Hollowdex keeps its own wordmark; only the pulse motion is borrowed. */
+    body.pulse h1, body.pulse h2 { background: none; -webkit-text-fill-color: currentColor; color: inherit; animation: none; }
+    body.pulse h1 em { color: var(--pink); }
+    .pulse-guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0 0; }
+    .pulse-guide figure { margin: 0; border: 1px solid rgba(255, 122, 200, .32); border-radius: 16px; overflow: hidden; background: rgba(30, 10, 40, .55); }
+    .pulse-guide img { display: block; width: 100%; height: auto; }
+    .pulse-guide figcaption { padding: 9px 12px 11px; font-size: 12px; color: #ffd6ea; }
+    .pulse-guide figcaption b { display: block; color: #fff; font-size: 13px; }
+    @media (max-width: 640px) { .pulse-guide { grid-template-columns: 1fr; } }
+  </style>
 </head>
 <body>
 <header>
@@ -265,6 +278,21 @@
     </div>
   </section>
 
+  <section class="block" aria-label="What puffles and eggs look like">
+    <h3>What they look like</h3>
+    <p class="hint">Every Hollowdex family is a native Sprite Puffle. Its egg is colour-coded to the family and found in the world beside it — the egg guide names each one.</p>
+    <div class="pulse-guide">
+      <figure>
+        <img src="assets/photos/puffles-field-guide.jpg" width="1530" height="641" loading="lazy" alt="Eight native Sprite Hollow puffles drawn round and fluffy: Radiated, Candy Skull, Frogadier, Wolf, Dragon, Bee, Ghost and Crystal.">
+        <figcaption><b>Native puffles</b>Round, fluffy and drawn by the game's own renderer.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/photos/eggs-field-guide.jpg" width="1530" height="616" loading="lazy" alt="Eight colour-coded puffle eggs labelled with the world where each is found.">
+        <figcaption><b>Their eggs</b>Reactor Wastes, Candy Kingdom, Spirit Marsh, Frozen Kingdom and more. <a href="eggs.html#where">Where to get each egg →</a></figcaption>
+      </figure>
+    </div>
+  </section>
+
   <section class="block" aria-label="Stats">
     <h3>Stats</h3>
     <p class="hint">The universal Puffle stat system: HP bands by rarity, advanced and mutation stats, genes, talents, hidden stats and the endgame tiers. The same number always rolls the same block.</p>
@@ -328,7 +356,7 @@
   </section>
 </main>
 
-<script src="src/native-portrait.min.js?v=04b800c3c3"></script>
+<script src="src/native-portrait.min.js?v=28540b3aa3"></script>
 <script>
 (function () {
   'use strict';

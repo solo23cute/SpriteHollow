@@ -512,6 +512,79 @@ function atlasUltraUnlock(unlocks) {
   return '—';
 }
 
+
+/* Shared pulse skin. Inlined because these pages must stand alone: no external
+   stylesheet, no script, no remote art. Motion is CSS only. */
+const PULSE_STYLE = `
+  body { background-color:#120617; background-image:
+    radial-gradient(60rem 40rem at 12% -10%, rgba(255,45,111,.28), transparent 60%),
+    radial-gradient(55rem 38rem at 92% 0%, rgba(168,85,247,.30), transparent 62%),
+    radial-gradient(50rem 40rem at 50% 110%, rgba(109,40,217,.28), transparent 65%);
+    background-attachment: fixed; background-size: 140% 140%;
+    animation: pulse-aurora 22s ease-in-out infinite alternate; color:#ffe9f4; }
+  @keyframes pulse-aurora { 0%{background-position:0% 0%,100% 0%,50% 100%} 50%{background-position:18% 8%,82% 12%,42% 92%} 100%{background-position:6% 14%,94% 4%,58% 100%} }
+  h1, h2 { background:linear-gradient(92deg,#ff4d8d 0%,#ff9ad5 28%,#c084fc 58%,#ff4d8d 100%); background-size:280% 100%;
+    -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
+    animation:pulse-text 12s linear infinite; text-shadow:none; }
+  @keyframes pulse-text { to { background-position:280% 0; } }
+  a { transition:color .2s ease, text-shadow .2s ease; }
+  a:hover { color:#ff9ad5; text-shadow:0 0 12px rgba(255,45,111,.45); }
+  .play { background:linear-gradient(120deg,#ff2d6f,#a855f7); color:#fff;
+    box-shadow:0 0 0 1px rgba(255,154,213,.45),0 8px 26px rgba(255,45,111,.35); animation:pulse-breathe 4.5s ease-in-out infinite; }
+  @keyframes pulse-breathe { 0%,100%{box-shadow:0 0 0 1px rgba(255,154,213,.4),0 8px 22px rgba(255,45,111,.28)} 50%{box-shadow:0 0 0 1px rgba(255,154,213,.75),0 12px 34px rgba(168,85,247,.45)} }
+  nav a, .counts li { border-color:rgba(255,122,200,.35); background:linear-gradient(160deg,rgba(255,45,111,.12),rgba(168,85,247,.14));
+    transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease; }
+  nav a:hover, .counts li:hover { transform:translateY(-2px); border-color:rgba(255,154,213,.7); box-shadow:0 6px 18px rgba(255,45,111,.3); }
+  table { border-color:rgba(255,122,200,.28); box-shadow:0 18px 44px rgba(20,4,28,.55); }
+  thead th { background:linear-gradient(90deg,rgba(255,45,111,.28),rgba(168,85,247,.3)); color:#ffd6ea; }
+  tbody tr { transition:background .25s ease, box-shadow .25s ease; }
+  tbody tr:hover { background:linear-gradient(90deg,rgba(255,45,111,.16),rgba(168,85,247,.18)); box-shadow:inset 3px 0 0 #ff7ac8; }
+  .hub-card, .collection-tier, .note { border-color:rgba(255,122,200,.32);
+    background-image:linear-gradient(160deg,rgba(255,45,111,.1),rgba(168,85,247,.12)); box-shadow:0 10px 28px rgba(18,4,26,.45);
+    transition:transform .3s cubic-bezier(.2,.7,.3,1),box-shadow .3s ease,border-color .3s ease; }
+  .hub-card:hover, .collection-tier:hover { transform:translateY(-4px) scale(1.01); border-color:rgba(255,154,213,.8);
+    box-shadow:0 18px 40px rgba(255,45,111,.28),0 0 0 1px rgba(168,85,247,.35); }
+  .pulse-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:16px 0 10px; padding:12px 14px;
+    border-radius:16px; border:1px solid rgba(255,122,200,.35);
+    background:linear-gradient(120deg,rgba(255,45,111,.16),rgba(168,85,247,.18)); }
+  .pulse-toolbar label { border:1px solid rgba(255,122,200,.4); background:rgba(20,4,28,.6); color:#ffd6ea; border-radius:999px;
+    padding:6px 12px; font-size:13px; cursor:pointer; transition:background .2s,transform .2s,box-shadow .2s; }
+  .pulse-toolbar label:hover { transform:translateY(-1px); background:rgba(255,45,111,.28); }
+  .pulse-radio { position:absolute; opacity:0; pointer-events:none; }
+  .pulse-origins { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:14px 0 6px; }
+  .pulse-origin { display:block; border-radius:16px; padding:14px; border:1px solid rgba(255,122,200,.35);
+    background:linear-gradient(160deg,rgba(255,45,111,.16),rgba(168,85,247,.18)); transition:transform .3s,box-shadow .3s; }
+  .pulse-origin:hover { transform:translateY(-4px); box-shadow:0 16px 34px rgba(255,45,111,.3); }
+  .pulse-origin b { display:block; font-size:14px; color:#fff; }
+  .pulse-origin small { display:block; color:#e2c2ff; font-size:12px; margin:2px 0 8px; }
+  .pulse-origin .pulse-odds { display:flex; justify-content:space-between; font-size:12px; color:#ffd6ea; }
+  @media (max-width:760px) { .pulse-origins { grid-template-columns:1fr 1fr; } }
+  @media (max-width:460px) { .pulse-origins { grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion:reduce) { body, h1, h2, .play { animation:none !important; } }
+`;
+
+/* One CSS-only radio per element: checking it hides every other element row. */
+function atlasPuffleFilterCSS(elements) {
+  return elements.map((name) =>
+    `#pf-${atlasEscape(name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}:checked ~ table tbody tr[data-puffle-element]:not([data-puffle-element="${atlasEscape(name)}"]) { display:none; }`
+  ).join('\n');
+}
+
+function atlasEggOriginsHTML() {
+  const origins = [
+    ['Radiated', 'Reactor Wastes'], ['Candy Skull', 'Candy Kingdom'],
+    ['Frogadier', 'Spirit Marsh'], ['Wolf', 'Frozen Kingdom'],
+    ['Dragon', 'Volcanic Frontier'], ['Bee', 'Rainbow Meadows'],
+    ['Ghost', 'Ghostwood'], ['Crystal', 'Crystal Empire']
+  ];
+  return `<div class="pulse-origins">${origins.map(([name, place]) =>
+    `<a class="pulse-origin" href="puffles.html#elements">
+      <b>${atlasEscape(name)} egg</b>
+      <small>Found in ${atlasEscape(place)}</small>
+      <div class="pulse-odds"><span>Native puffle family</span><span>See breeds →</span></div>
+    </a>`).join('\n')}</div>`;
+}
+
 function atlasStaticHead(title, description, path, jsonLd, style = WIKI_PAGE_STYLE) {
   const url = ATLAS_ORIGIN + path;
   return `<head>
@@ -534,7 +607,7 @@ function atlasStaticHead(title, description, path, jsonLd, style = WIKI_PAGE_STY
 <meta name="twitter:description" content="${atlasEscape(description)}">
 <meta name="twitter:image:alt" content="A blue Sprite Hollow puffle beside the rarity arc: a seven-rung ladder climbing from common to legendary.">
 <script type="application/ld+json">${jsonLd}</script>
-<style>${style}</style>
+<style>${style}${PULSE_STYLE}</style>
 </head>`;
 }
 
@@ -1011,6 +1084,7 @@ function atlasPageHTML() {
     td { border:0; padding:3px 14px; }
     td.n::before { content:"#"; }
   }
+${PULSE_STYLE}
 </style>
 </head>
 <body data-atlas-tiers="${order.length}" data-atlas-breeds="${rows.length}" data-atlas-mutations="${mutations.length}" data-atlas-stages="${stages.length}" data-atlas-eggs="${eggTotal}" data-atlas-collection-tiers="${coverage.length}" data-atlas-families="${uniqueCoverage('families')}" data-atlas-elemental-families="${uniqueCoverage('elementalFamilies')}" data-atlas-native-elements="${uniqueCoverage('elements')}" data-atlas-native-couples="${uniqueCoverage('couples')}" data-atlas-elements="${uniqueCoverage('elements')}" data-atlas-couples="${uniqueCoverage('couples')}" data-atlas-evolutions="${uniqueCoverage('evolutions')}" data-atlas-complete-elements="${complete.elements}" data-atlas-complete-couples="${complete.couples}">
@@ -1306,6 +1380,10 @@ ${atlasStaticHead(title, EGGS_DESCRIPTION, '/eggs', jsonLd)}
   ${atlasSiteNav('eggs.html')}
 </header>
 <main>
+  <h2 id="where">Where each egg comes from</h2>
+  <p class="muted">Eggs are colour-coded to their native family and found in the world beside it. The Hollowdex shows what the puffles and their eggs look like; the cards below say where a keeper finds each egg. Open a family to see its breeds and egg price range.</p>
+  ${atlasEggOriginsHTML()}
+
   <h2 id="bands">Hatch bands</h2>
   <p class="muted">A band egg rolls one of its listed drops at the printed weight. The chance is that band's share of a wild hatch, not the odds of a named breed.</p>
   <table>
@@ -1407,6 +1485,12 @@ function atlasEvolutionChainRowsHTML(chains) {
 function atlasPufflesPageHTML() {
   const rows = atlasBreedRows().filter((row) => atlasNativeKind(row) === 'Sprite Puffle');
   const elementKeys = new Set(rows.map((row) => String(row.puffleElement || 'Unplaced')));
+  const elementCounts = rows.reduce((counts, row) => {
+    const key = String(row.puffleElement || 'Unplaced');
+    counts[key] = (counts[key] || 0) + 1;
+    return counts;
+  }, {});
+  const topElements = Object.keys(elementCounts).sort((a, b) => elementCounts[b] - elementCounts[a]).slice(0, 8);
   const animals = typeof ANIMAL_PUFFLE_FAMILIES !== 'undefined' && Array.isArray(ANIMAL_PUFFLE_FAMILIES)
     ? ANIMAL_PUFFLE_FAMILIES : [];
   const mythGroups = typeof MYTH_PUFFLE_GROUPS !== 'undefined' && Array.isArray(MYTH_PUFFLE_GROUPS)
@@ -1452,6 +1536,14 @@ ${atlasStaticHead(title, PUFFLES_DESCRIPTION, '/puffles', jsonLd)}
   ${atlasSiteNav('puffles.html')}
 </header>
 <main>
+  ${topElements.map((name) => `<input class="pulse-radio" type="radio" name="puffle-element" id="pf-${atlasEscape(name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}">`).join('')}
+  <div class="pulse-toolbar" role="group" aria-label="Filter puffle families by element">
+    <span class="muted">Filter</span>
+    <label for="pf-all">All</label>
+    ${topElements.map((name) => `<label for="pf-${atlasEscape(name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}">${atlasEscape(name)}</label>`).join('')}
+  </div>
+  <input class="pulse-radio" type="radio" name="puffle-element" id="pf-all" checked>
+  <style>${atlasPuffleFilterCSS(topElements)}</style>
   <h2 id="elements">Elemental Sprite Puffles</h2>
   <p class="muted">Every Sprite Puffle names a puffle element. The groups below are read from the native breed table, so a new breed joins its element here and on the atlas at the same build.</p>
   <table>

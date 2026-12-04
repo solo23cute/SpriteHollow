@@ -46,7 +46,9 @@ SRC_KEEP_FILES = {'src/boot-detail.css', 'src/lumi-hi.js', 'src/codex-breeds.js'
                   # The Hollowdex and Everything Vault draw their puffles with the
                   # game's own renderer, packaged for them by
                   # tools/build-native-portrait.py.
-                  'src/native-portrait.min.js'}
+                  'src/native-portrait.min.js',
+                  # The shared red/purple wiki skin and its motion script.
+                  'src/pulse-theme.css', 'src/pulse-ui.js'}
 # Runtime art below assets/lumi that the hosted game loads.
 LUMI_RUNTIME_ART = {'assets/lumi/art/puffle-elemental-atlas.png'}
 # Art-tool output a browser never opens. `preview.png` is the packer's contact
