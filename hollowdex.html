@@ -211,6 +211,13 @@
         <div>Biome <b id="f-biome">—</b></div>
         <div>Weather <b id="f-weather">—</b></div>
         <div>Rank <b id="f-rank">—</b></div>
+        <div>Level <b id="f-level">—</b></div>
+        <div>Ascension <b id="f-ascension">—</b></div>
+        <div>Battle rank <b id="f-battlerank">—</b></div>
+        <div>Collection power <b id="f-collection">—</b></div>
+        <div>Fluffiness <b id="f-fluff">—</b></div>
+        <div>Affinity <b id="f-affinity">—</b></div>
+        <div>Talents <b id="f-talents">—</b></div>
         <div>Seed <b id="f-seed">—</b></div>
       </div>
       <div class="controls">
@@ -260,7 +267,7 @@
 
   <section class="block" aria-label="Stats">
     <h3>Stats</h3>
-    <p class="hint">Rolled from the number, scaled by rarity and tier. The same number always rolls the same block.</p>
+    <p class="hint">The universal Puffle stat system: HP bands by rarity, advanced and mutation stats, genes, talents, hidden stats and the endgame tiers. The same number always rolls the same block.</p>
     <div class="statpanels" id="statpanels"></div>
   </section>
 
@@ -321,7 +328,7 @@
   </section>
 </main>
 
-<script src="src/native-portrait.min.js?v=029357e549"></script>
+<script src="src/native-portrait.min.js?v=04b800c3c3"></script>
 <script>
 (function () {
   'use strict';
@@ -753,53 +760,128 @@
     return RARITIES[0];
   }
 
-  /* Stats are rolled once per number and scaled by the rarity and tier ladders,
-     so a Divine Hollowborn reads stronger than a Common Baby of the same family. */
-  const CORE_STATS = ['Health', 'Attack', 'Magic', 'Defense', 'Resistance', 'Speed', 'Energy',
-    'Critical Chance', 'Critical Damage', 'Luck', 'Evasion', 'Accuracy', 'Healing Power', 'Shield Power'];
-  const SPECIAL_STATS = ['Fluffiness', 'Charm', 'Collector Score', 'Friendliness', 'Prestige',
-    'Soul Power', 'Mutation Level', 'Aura Power', 'Legend Potential', 'Companion Loyalty',
-    'Breeding Quality', 'Trading Value'];
-  const MUTATION_STATS = ['Radiation', 'Corruption', 'Divinity', 'Cosmic Energy', 'Dream Energy',
-    'Void Energy', 'Spirit Energy', 'Candy Energy', 'Crystal Energy', 'Hollow Energy'];
+  /* The universal Puffle stat system. Every number is minted with its record,
+     so the same Puffle always shows the same HP, genes, talents and ranks.
+     Rarity sets the band, tier scales inside it, and the d20-ish rolls vary
+     the rest without ever letting a Common out-stat a Hollowborn. */
+  const RARITY_HP = {
+    Common: [50, 100], Uncommon: [100, 250], Rare: [250, 500], 'Super Rare': [500, 750],
+    Epic: [500, 1000], 'Ultra Epic': [1000, 2500], Legendary: [1000, 5000],
+    Mythic: [5000, 25000], Ancient: [25000, 40000], Titan: [40000, 60000],
+    Celestial: [25000, 100000], Divine: [100000, 250000], Eternal: [250000, 500000],
+    Hollowborn: [500000, 1000000], 'Ultra Hollowborn': [1000000, 2500000],
+    'Infinity Hollowborn': [2500000, 10000000]
+  };
+  const TALENT_POOL = [
+    { name: 'Fast Learner', tier: 'Common' }, { name: 'Treasure Hunter', tier: 'Common' },
+    { name: 'Battle Born', tier: 'Rare' }, { name: 'Arcane Genius', tier: 'Epic' },
+    { name: 'Radiation Master', tier: 'Epic' }, { name: 'Candy King', tier: 'Rare' },
+    { name: 'Spirit Walker', tier: 'Epic' }, { name: 'Void Touched', tier: 'Mythic' },
+    { name: 'Galaxy Blessed', tier: 'Mythic' }, { name: 'Infinite Fluff', tier: 'Mythic' },
+    { name: 'Nightmare Rider', tier: 'Legendary' }, { name: 'Crystal Singer', tier: 'Rare' },
+    { name: 'Reactor Heart', tier: 'Legendary' }, { name: 'Dream Weaver', tier: 'Epic' },
+    { name: 'Aurora Born', tier: 'Legendary' }, { name: 'Hollow Chosen', tier: 'Mythic' }
+  ];
+  const GENE_POOLS = {
+    'Fur Gene': ['Round Fluff', 'Cloud Curl', 'Pompom', 'Shaggy', 'Sheep Wool', 'Bauble', 'Moss', 'Downy'],
+    'Eye Gene': ['Glossy Violet', 'Star Catchlight', 'Glow Rim', 'Spiral', 'Galaxy Iris', 'Candy Heart'],
+    'Aura Gene': ['Star Motes', 'Candy Dust', 'Spirit Wisps', 'Aurora Ribbon', 'Void Sparks', 'Snowfall'],
+    'Mutation Gene': ['Twin Tuft', 'Crystal Horn', 'Mini Wings', 'Extra Fluff', 'Halo Ring', 'Reactor Core'],
+    'Personality Gene': ['Playful', 'Loyal', 'Fearless', 'Cuddly', 'Royal', 'Chaotic', 'Ancient', 'Godlike']
+  };
+  const BATTLE_RANKS = ['F', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS', 'EX', 'Mythic', 'Celestial', 'Infinity'];
+  const BATTLE_THRESHOLDS = [0, 4000, 12000, 32000, 80000, 200000, 500000, 1200000,
+    3000000, 8000000, 20000000, 60000000];
+  const ASCENSIONS = ['Normal', 'Elite', 'Champion', 'Guardian', 'Ancient', 'Mythic',
+    'Celestial', 'Divine', 'Hollowborn', 'Infinity Hollowborn'];
+  const HIDDEN_STATS = ['Charm', 'Cuteness', 'Friendliness', 'Mystery', 'Prestige',
+    'Collector Value', 'Trading Value', 'Breeding Quality', 'Aura Power', 'Fluff Density',
+    'Soul Strength', 'Hollow Energy', 'Spirit Bond', 'Owner Loyalty', 'Legend Potential'];
+  const ENDGAME_STATS = ['Infinity Energy', 'Cosmic Resonance', 'Void Stability',
+    'Reality Influence', 'Dimension Rank', 'Eternity Power', 'Universe Tier',
+    'Multiverse Tier', 'Creator Tier', 'Deity Tier'];
 
-  function rollStats(rng, rarityIndex, tierIndex) {
-    const power = 1 + rarityIndex * 0.42 + tierIndex * 0.3;
-    const core = {};
-    CORE_STATS.forEach((name, index) => {
-      const base = 8 + Math.floor(rng() * 24);
-      if (name === 'Critical Chance' || name === 'Evasion' || name === 'Accuracy') {
-        core[name] = Math.min(75, Math.round(2 + rng() * 10 + rarityIndex * 1.4)) + '%';
-      } else if (name === 'Critical Damage') {
-        core[name] = Math.round(120 + rng() * 40 + rarityIndex * 9) + '%';
-      } else if (name === 'Energy') {
-        core[name] = Math.round(40 + rng() * 30 + power * 18);
+  const fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const fluffBand = (n) => n <= 20 ? 'Scruffy' : n <= 40 ? 'Fluffy' : n <= 60 ? 'Ultra Fluffy'
+    : n <= 80 ? 'Mega Fluffy' : 'Legendary Floof';
+
+  function rollStats(rng, rarity, tierIndex) {
+    const rarityIndex = RARITY_RANK_LOOKUP.get(rarity.name) ?? 0;
+    const band = RARITY_HP[rarity.name] || RARITY_HP.Common;
+    const tierScale = 1 + tierIndex * 0.07;
+    const hp = Math.round((band[0] + rng() * (band[1] - band[0])) * tierScale);
+    const level = Math.min(500, Math.max(1, Math.round(1 + rarityIndex * 30 + tierIndex * 4 + rng() * 25)));
+    const attack = Math.round(hp * (0.10 + rng() * 0.06));
+    const magic = Math.round(hp * (0.15 + rng() * 0.09));
+    const defense = Math.round(hp * (0.07 + rng() * 0.05));
+    const resistance = Math.round(hp * (0.11 + rng() * 0.07));
+    const speed = Math.round(hp * (0.045 + rng() * 0.035));
+    const luck = Math.min(9999, Math.round(1 + rarityIndex * 380 + tierIndex * 40 + rng() * 500));
+    const accuracy = Math.min(100, Math.round(72 + rng() * 18 + rarityIndex * 0.6));
+    const evasion = Math.min(40, Math.round(1 + rng() * 12 + rarityIndex * 1.4));
+    const critChance = Math.min(50, Math.round(1 + rng() * 11 + rarityIndex * 2.1));
+    const critDamage = Math.min(500, Math.round(150 + rng() * 60 + rarityIndex * 17));
+    const healing = Math.round(20 + rarityIndex * 22 + rng() * 40);
+    const shield = Math.round(20 + rarityIndex * 22 + rng() * 40);
+    const energyRegen = Math.round(1 + rarityIndex * 1.2 + rng() * 6);
+    const ultimateCharge = Math.round(1 + rarityIndex * 1.1 + rng() * 5);
+    const statusResist = Math.min(90, Math.round(rng() * 24 + rarityIndex * 4));
+    const fluffiness = Math.min(100, Math.round(1 + rng() * 99));
+
+    const core = {
+      'HP': fmt(hp), 'Attack': fmt(attack), 'Magic': fmt(magic), 'Defense': fmt(defense),
+      'Resistance': fmt(resistance), 'Speed': fmt(speed), 'Luck': fmt(luck),
+      'Accuracy': accuracy + '%', 'Evasion': evasion + '%'
+    };
+    const advanced = {
+      'Critical Chance': critChance + '%', 'Critical Damage': critDamage + '%',
+      'Healing Power': fmt(healing), 'Shield Strength': fmt(shield),
+      'Energy Regeneration': fmt(energyRegen), 'Ultimate Charge Rate': fmt(ultimateCharge),
+      'Status Resistance': statusResist + '%'
+    };
+    const mutation = {
+      'Radiation Level': fmt(rng() * 1000), 'Corruption Level': fmt(rng() * 1000),
+      'Divine Blessing': fmt(rng() * 1000), 'Hollow Energy': fmt(rng() * 1000)
+    };
+    const genes = {};
+    Object.keys(GENE_POOLS).forEach((key) => {
+      genes[key] = pick(rng, GENE_POOLS[key]);
+    });
+    const hidden = {};
+    HIDDEN_STATS.forEach((name) => {
+      if (name === 'Collector Value' || name === 'Trading Value') {
+        hidden[name] = fmt((rarityIndex + 1) * 90000 + tierIndex * 40000 + rng() * 400000);
       } else {
-        core[name] = Math.round(base + power * (index % 3 === 0 ? 24 : 16) + rng() * 18);
+        hidden[name] = Math.round(1 + rng() * 99);
       }
     });
-    const special = {
-      Fluffiness: Math.min(100, Math.round(62 + rng() * 30 + rarityIndex * 0.5)),
-      Charm: Math.round(20 + rng() * 40 + rarityIndex * 3),
-      'Collector Score': Math.round((rarityIndex + 1) * 120 + tierIndex * 45 + rng() * 90),
-      Friendliness: Math.min(100, Math.round(55 + rng() * 40)),
-      Prestige: Math.round(10 + rarityIndex * 18 + tierIndex * 7 + rng() * 12),
-      'Soul Power': Math.round(15 + power * 22 + rng() * 20),
-      'Mutation Level': Math.round(1 + rarityIndex * 1.7 + rng() * 6),
-      'Aura Power': Math.round(12 + power * 19 + rng() * 16),
-      'Legend Potential': Math.min(100, Math.round(20 + rarityIndex * 3.4 + tierIndex * 1.6 + rng() * 8)),
-      'Companion Loyalty': Math.min(100, Math.round(45 + rng() * 35 + tierIndex * 1.2)),
-      'Breeding Quality': Math.round(30 + rarityIndex * 3 + rng() * 20),
-      'Trading Value': Math.round((rarityIndex + 1) * 240 + tierIndex * 90 + rng() * 200)
+    const endgame = {
+      'Infinity Energy': fmt(rng() * 1000), 'Cosmic Resonance': fmt(rng() * 1000),
+      'Void Stability': fmt(rng() * 1000), 'Reality Influence': fmt(rng() * 1000),
+      'Dimension Rank': Math.round(1 + rng() * 9), 'Eternity Power': fmt(rng() * 1000),
+      'Universe Tier': Math.round(1 + rng() * 3), 'Multiverse Tier': Math.round(rng() * 2),
+      'Creator Tier': Math.round(rng()), 'Deity Tier': Math.round(rng())
     };
-    const mutation = {};
-    MUTATION_STATS.forEach((name) => {
-      mutation[name] = Math.round(4 + rng() * 60 + power * 9);
+    const ascension = ASCENSIONS[Math.min(ASCENSIONS.length - 1, Math.floor(tierIndex / 1.5))];
+    const collectionPower = Math.round(100 + level * 1000 + Math.pow(rarityIndex + 1, 2) * 30000 +
+      tierIndex * 50000 + (fluffiness + critChance + luck / 100) * 500 + rng() * 25000);
+    const battleScore = Math.round(hp * 0.5 + attack * 3 + magic * 3.2 + defense * 2 +
+      resistance * 2.4 + speed * 2.6 + luck * 8 + critChance * 500 + critDamage * 200);
+    let battleRank = BATTLE_RANKS[0];
+    BATTLE_THRESHOLDS.forEach((floor, index) => {
+      if (battleScore >= floor) battleRank = BATTLE_RANKS[index];
     });
-    return { core, special, mutation };
+    return {
+      core, advanced, mutation, hidden, endgame, genes,
+      fluffiness: fluffiness + ' · ' + fluffBand(fluffiness),
+      level, ascension, collectionPower: fmt(collectionPower), battlePower: fmt(battleScore),
+      battleRank, fluffinessValue: fluffiness
+    };
   }
 
-  const RARITY_RANK = new Map(RARITIES.map((r, i) => [r.name, i]));
+  const RARITY_RANK_LOOKUP = new Map(RARITIES.map((r, i) => [r.name, i]));
+  const RARITY_RANK = RARITY_RANK_LOOKUP;
+
 
   function recordFor(number) {
     const id = Math.min(TOTAL, Math.max(1, Math.floor(number) || 1));
@@ -827,7 +909,21 @@
     const rank = RANKS[Math.min(RANKS.length - 1, Math.floor((rarityIndex / (RARITIES.length - 1)) * (RANKS.length - 1)))];
     const hue = (family.hue + Math.floor(rng() * 50) - 25 + 360) % 360;
     const fur = FUR_COATS[Math.floor(rng() * FUR_COATS.length)];
-    const stats = rollStats(rng, rarityIndex, stageIndex);
+    const stats = rollStats(rng, rarity, stageIndex);
+    const affinityPool = HDX_ELEMENTS.filter((name) => name !== element);
+    const extraAffinities = [];
+    const affinityCount = 1 + Math.floor(rng() * 3);
+    while (extraAffinities.length < affinityCount - 1 && affinityPool.length) {
+      const pickIndex = Math.floor(rng() * affinityPool.length);
+      extraAffinities.push(affinityPool.splice(pickIndex, 1)[0]);
+    }
+    const affinities = [element].concat(extraAffinities);
+    const talentPool = TALENT_POOL.slice();
+    const talents = [];
+    const talentCount = 1 + Math.floor(rng() * 3);
+    while (talents.length < talentCount && talentPool.length) {
+      talents.push(talentPool.splice(Math.floor(rng() * talentPool.length), 1)[0]);
+    }
     const ladder = family.name === 'Radiated' ? RADIATED_LADDER
       : family.name === 'Candy Skull' ? CANDY_LADDER
         : family.name === 'Frogadier' ? FROG_LADDER : null;
@@ -839,7 +935,10 @@
       id, family, stage: STAGES[stageIndex], stageIndex, rarity, rarityIndex, clase,
       element, color, shiny, fur, particle: { key: particleKey, ...PARTICLES[particleKey] },
       personality, region, world, kingdom, realm, biome, weather, power, skill, trail, rank,
-      hue, stats, name, profile
+      hue, stats, name, profile,
+      level: stats.level, ascension: stats.ascension, affinities, talents,
+      battleRank: stats.battleRank, collectionPower: stats.collectionPower,
+      battlePower: stats.battlePower
     };
   }
 
@@ -1068,9 +1167,25 @@
     el('f-biome').textContent = record.biome;
     el('f-weather').textContent = record.weather;
     el('f-rank').textContent = record.rank;
+    el('f-level').textContent = record.level ? 'Lv ' + record.level : '—';
+    el('f-ascension').textContent = record.ascension || '—';
+    el('f-battlerank').textContent = record.battleRank || '—';
+    el('f-collection').textContent = record.collectionPower || '—';
+    el('f-fluff').textContent = record.stats.fluffiness || '—';
+    el('f-affinity').textContent = record.affinities ? record.affinities.join(' · ') : '—';
+    el('f-talents').textContent = record.talents
+      ? record.talents.map(function (talent) { return talent.name + ' (' + talent.tier + ')'; }).join(' · ')
+      : '—';
     el('f-seed').textContent = 'HD-' + String(record.id).padStart(7, '0');
-    el('statpanels').innerHTML = statPanel('Core stats', record.stats.core) +
-      statPanel('Special stats', record.stats.special) + statPanel('Mutation stats', record.stats.mutation);
+    const statGroups = [
+      ['Core stats', record.stats.core], ['Advanced stats', record.stats.advanced],
+      ['Mutation stats', record.stats.mutation], ['Genes', record.stats.genes],
+      ['Hidden stats', record.stats.hidden], ['Endgame stats', record.stats.endgame],
+      ['Special stats', record.stats.special]
+    ].filter(function (group) { return group[1] && Object.keys(group[1]).length; });
+    el('statpanels').innerHTML = statGroups.map(function (group) {
+      return statPanel(group[0], group[1]);
+    }).join('');
     paintLadder(record);
     paintFamilyNature(record);
     el('look-coat').value = state.custom.coat;
