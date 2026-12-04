@@ -129,6 +129,28 @@
   @keyframes hdx-chew { 0%, 100% { transform: scaleY(1); } 40% { transform: scaleY(.72); } 62% { transform: scaleY(1.12); } }
   @keyframes hdx-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.018); } }
 
+
+  /* Native puffle portraits: the game's own spriteSVG, with its blink, coat
+     sway and fluff motes. */
+  .native-portrait { display: grid; place-items: center; margin: 0 auto; }
+  .native-portrait svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .native-portrait .b-eye { transform-box: fill-box; transform-origin: center; animation: native-blink 5.5s infinite; }
+  .native-portrait .starlit-fluff { animation: native-breathe 4s ease-in-out infinite; transform-origin: 60px 62px; }
+  .native-portrait .starlit-fluff .fur-coat { animation: native-sway 6.5s ease-in-out infinite; transform-origin: 60px 64px; }
+  .native-portrait .puff-motes circle { animation: native-drift 5.6s ease-in-out infinite; }
+  .native-portrait .puff-motes circle:nth-child(2) { animation-delay: 1.3s; animation-duration: 6.4s; }
+  .native-portrait .puff-motes circle:nth-child(3) { animation-delay: 2.2s; animation-duration: 4.9s; }
+  .native-portrait .puff-motes circle:nth-child(4) { animation-delay: 3.1s; animation-duration: 6.8s; }
+  .native-portrait .puff-motes circle:nth-child(5) { animation-delay: .6s; animation-duration: 5.2s; }
+  @keyframes native-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  @keyframes native-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015); } }
+  @keyframes native-sway { 0%, 100% { transform: rotate(-.5deg); } 50% { transform: rotate(.5deg); } }
+  @keyframes native-drift {
+    0% { transform: translateY(3px) scale(.85); opacity: 0; }
+    22% { opacity: .75; } 70% { opacity: .5; }
+    100% { transform: translateY(-14px) translateX(3px) scale(1.1); opacity: 0; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
   }
@@ -250,6 +272,7 @@
   </section>
 </main>
 
+<script src="src/native-portrait.min.js"></script>
 <script>
 (function () {
   'use strict';
@@ -301,7 +324,7 @@
     'Silver', 'Gray', 'Charcoal', 'Black', 'Shadow Black', 'Void Black', 'Rainbow', 'Prismatic',
     'Galaxy', 'Nebula', 'Aurora'];
 
-  const ELEMENTS = ['Fire', 'Water', 'Earth', 'Wind', 'Ice', 'Electric', 'Nature', 'Poison',
+  const HDX_ELEMENTS = ['Fire', 'Water', 'Earth', 'Wind', 'Ice', 'Electric', 'Nature', 'Poison',
     'Radiation', 'Crystal', 'Metal', 'Light', 'Darkness', 'Shadow', 'Spirit', 'Dream',
     'Nightmare', 'Void', 'Galaxy', 'Cosmic', 'Rainbow', 'Candy', 'Love', 'Sound', 'Time',
     'Space', 'Gravity', 'Storm', 'Volcano', 'Ocean', 'Ancient', 'Celestial'];
@@ -610,7 +633,7 @@
     const rarity = rollRarity(rng);
     const rarityIndex = RARITY_RANK.get(rarity.name) ?? 0;
     const clase = CLASSES[(id * 7 + Math.floor(rng() * 5)) % CLASSES.length];
-    const element = pick(rng, ELEMENTS);
+    const element = pick(rng, HDX_ELEMENTS);
     const color = pick(rng, COLORS);
     const shiny = rng() < 0.11 ? pick(rng, SHINIES) : null;
     const particleKey = rng() < 0.7 ? family.particle : pick(rng, Object.keys(PARTICLES));
@@ -663,247 +686,81 @@
     return out;
   }
 
-  function fluffRingDense(cx, cy, radius, count, size, fill, light, stroke, squash) {
-    let out = '';
-    const total = Math.max(8, Math.round(count * 2.2));
-    const tuft = size * 0.58;
-    for (let i = 0; i < total; i++) {
-      const angle = (Math.PI * 2 * i) / total;
-      const wobble = 1 + Math.sin(i * 2.3) * 0.08;
-      const x = cx + Math.cos(angle) * radius * wobble;
-      const y = cy + Math.sin(angle) * radius * (squash || 0.97) * wobble;
-      out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (tuft * (0.86 + (i % 3) * 0.1)).toFixed(2) +
-        '" fill="' + (i % 2 ? fill : light) + '" stroke="' + stroke + '" stroke-width="0.75" opacity="0.96"/>';
-    }
-    return out;
-  }
-
-  /* A pom-pom coat: two neat rows of small round bobbles, no heavy outlines, so
-     the silhouette stays clean and huggable instead of lumpy. */
-  function pomRing(cx, cy, radius, total, size, fill, light, shade) {
-    let out = '';
-    for (let i = 0; i < total; i++) {
-      const angle = (Math.PI * 2 * i) / total + 0.12;
-      const x = cx + Math.cos(angle) * radius;
-      const y = cy + Math.sin(angle) * radius * 0.97;
-      const r = size * (0.9 + (i % 3) * 0.07);
-      out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(2) + '" fill="' +
-        (i % 2 ? fill : light) + '" opacity="0.98"/>' +
-        '<circle cx="' + (x - r * 0.26).toFixed(1) + '" cy="' + (y + r * 0.3).toFixed(1) + '" r="' + (r * 0.62).toFixed(2) +
-        '" fill="' + shade + '" opacity="0.16"/>';
-    }
-    return out;
-  }
-
-  /* Breed ears and extras: every family stays a round Puffle, but a wolf wears
-     wolf ears, a rabbit long ears, a bee antennae, a fairy wings. */
-  const EARS = {
-    werewolf: 'pointed', wolf: 'pointed', cat: 'pointed', fox: 'pointed', dog: 'floppy', bear: 'round', rabbit: 'long',
-    deer: 'antler', owl: 'tuft', dragon: 'horn', dinosaur: 'horn', bee: 'antenna',
-    butterfly: 'wing', fairy: 'wing', mermaid: 'fin', ocean: 'fin', water: 'fin',
-    mushroom: 'cap', flower: 'petal', 'spirit-guardian': 'wing', 'cosmic-titan': 'horn',
-    'ancient-beast': 'horn', penguin: 'none'
+  /* Every Hollowdex portrait is drawn by the game's own spriteSVG, so the
+     vault and the Hollowdex use exactly the native puffle body, coat, wings,
+     eyes and face the rest of Sprite Hollow draws. The record only supplies
+     its colours, coat, stage and family hue. */
+  const HDX_STAGE_KEYS = ['baby', 'toddler', 'child', 'juvenile', 'sprite', 'youngadult',
+    'midadult', 'highadult', 'elder', 'ancient', 'sensei', 'sensei', 'sensei', 'sensei', 'sensei'];
+  const HDX_FUR_KEYS = {
+    scallop: 'puffle', cloud: 'cloud', pompom: 'pompom', wool: 'sheep',
+    shaggy: 'shaggy', downy: 'downy', bauble: 'bauble', moss: 'moss'
   };
+  const hdxHex = (h, s, l) => hslComponentsToHex(h, s / 100, l / 100);
 
-  function familyTraits(r, body, light, deep, ink) {
-    const kind = EARS[r.family.key] || 'none';
-    if (kind === 'none') return '';
-    const mirror = (markup) => markup + '<g transform="translate(60 0) scale(-1 1) translate(-60 0)">' + markup + '</g>';
-    const inner = 'hsl(' + r.hue + ', 84%, 82%)';
-    if (kind === 'pointed') {
-      return mirror('<path d="M28 40 34 12c8 4 14 12 16 22Z" fill="' + body + '" stroke="' + deep + '" stroke-width="1.6" stroke-linejoin="round"/>' +
-        '<path d="M33 34 36 19c5 3 9 8 10 14Z" fill="' + inner + '" opacity=".85"/>');
-    }
-    if (kind === 'round') {
-      return mirror('<circle cx="33" cy="29" r="10.5" fill="' + body + '" stroke="' + deep + '" stroke-width="1.6"/>' +
-        '<circle cx="33" cy="29" r="5.6" fill="' + inner + '" opacity=".9"/>');
-    }
-    if (kind === 'long') {
-      return mirror('<ellipse cx="40" cy="14" rx="6.4" ry="16" fill="' + body + '" stroke="' + deep + '" stroke-width="1.6" transform="rotate(-10 40 14)"/>' +
-        '<ellipse cx="40" cy="15" rx="3" ry="11" fill="' + inner + '" opacity=".85" transform="rotate(-10 40 15)"/>');
-    }
-    if (kind === 'floppy') {
-      return mirror('<ellipse cx="30" cy="40" rx="8" ry="13" fill="' + body + '" stroke="' + deep + '" stroke-width="1.6" transform="rotate(18 30 40)"/>' +
-        '<ellipse cx="31" cy="42" rx="4" ry="8" fill="' + inner + '" opacity=".8" transform="rotate(18 31 42)"/>');
-    }
-    if (kind === 'antler') {
-      return mirror('<path d="M40 26 38 12M38 18l-5-4M39 15l5-4" stroke="' + deep + '" stroke-width="3" fill="none" stroke-linecap="round"/>');
-    }
-    if (kind === 'horn') {
-      return mirror('<path d="M38 30 42 12l6 16Z" fill="' + light + '" stroke="' + deep + '" stroke-width="1.4" stroke-linejoin="round"/>');
-    }
-    if (kind === 'tuft') {
-      return mirror('<path d="M32 32c1-9 6-13 10-15-1 6 1 11 4 15Z" fill="' + body + '" stroke="' + deep + '" stroke-width="1.4" stroke-linejoin="round"/>');
-    }
-    if (kind === 'antenna') {
-      return mirror('<path d="M44 30c-4-8-7-12-11-16" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
-        '<circle cx="33" cy="13" r="4.2" fill="' + light + '" stroke="' + deep + '" stroke-width="1.2"/>');
-    }
-    if (kind === 'wing') {
-      return '<g opacity=".5"><ellipse cx="20" cy="58" rx="13" ry="19" fill="' + light + '" transform="rotate(-18 20 58)"/>' +
-        '<ellipse cx="100" cy="58" rx="13" ry="19" fill="' + light + '" transform="rotate(18 100 58)"/></g>';
-    }
-    if (kind === 'fin') {
-      return '<path d="M60 20c4-8 10-8 14 0Z" fill="' + light + '" stroke="' + deep + '" stroke-width="1.4"/>';
-    }
-    if (kind === 'cap') {
-      return '<path d="M30 38c0-18 14-26 30-26s30 8 30 26Z" fill="' + deep + '" opacity=".85"/>' +
-        '<circle cx="46" cy="34" r="3.4" fill="' + light + '"/><circle cx="72" cy="30" r="2.6" fill="' + light + '"/>';
-    }
-    if (kind === 'petal') {
-      return '<g opacity=".9">' + [0, 60, 120, 180, 240, 300].map((deg) =>
-        '<ellipse cx="60" cy="18" rx="5.4" ry="9.4" fill="' + light + '" transform="rotate(' + deg + ' 60 30)"/>').join('') + '</g>';
-    }
-    return '';
+  function nativeSpriteFor(r) {
+    const custom = {
+      body: hdxHex(r.hue, 72, 64),
+      light: hdxHex((r.hue + 18) % 360, 86, 78),
+      deep: hdxHex((r.hue + 20) % 360, 58, 40),
+      accent: hdxHex((r.hue + 200) % 360, 78, 60),
+      belly: hdxHex((r.hue + 10) % 360, 84, 88)
+    };
+    return {
+      id: 'hdx' + r.id,
+      breed: 'floof',
+      stage: HDX_STAGE_KEYS[Math.min(HDX_STAGE_KEYS.length - 1, r.stageIndex)],
+      element: 'bloom',
+      palette: 'custom',
+      finishPalette: custom,
+      custom: custom,
+      fur: 'puffle',
+      furCover: 65,
+      eyes: 'breed',
+      iris: custom.accent,
+      accessory: 'none',
+      hue: 0
+    };
   }
 
-  /* The same round, fluffy portrait the game draws: a pom-pom ball with big
-     glinting eyes, a tiny nose, blush and a mouth that chews on its own. */
+  function nativePortrait(sprite, size, opts) {
+    opts = Object.assign({ still: true }, opts || {});
+    if (typeof spriteSVG !== 'function') {
+      return '<div class="native-portrait fallback" style="width:' + size + 'px;height:' + size + 'px"></div>';
+    }
+    return '<div class="native-portrait" style="width:' + size + 'px;height:' + size + 'px">' +
+      spriteSVG(sprite, opts) + '</div>';
+  }
+
   function art(r, size) {
-    const hue = r.hue;
-    const body = 'hsl(' + hue + ', 72%, 64%)';
-    const light = 'hsl(' + ((hue + 18) % 360) + ', 86%, 78%)';
-    const deep = 'hsl(' + ((hue + 20) % 360) + ', 58%, 40%)';
-    const iris = 'hsl(' + ((hue + 200) % 360) + ', 78%, 60%)';
-    const irisDeep = 'hsl(' + ((hue + 208) % 360) + ', 78%, 42%)';
-    const ink = '#241a33';
-    const rare = r.rarityIndex >= 15;
-    const uid = 'p' + r.id;
-    const fur = r.fur || FUR_COATS[0];
-    const tufts = fur.rings.map((ring) =>
-      pomRing(60, 61, ring.r, Math.round(ring.count * 1.5), ring.size * 0.62, body, light, deep)).join('');
-    const crown = pomRing(60, 36, 13, 10, 4.6, light, '#fff', deep) +
-      pomRing(60, 91, 12, 8, 4.2, body, light, deep);
-    const traits = familyTraits(r, body, light, deep, ink);
-    const scatter = [[40, 38, 5.4], [62, 32, 5.8], [80, 38, 5.2], [32, 56, 4.8],
-      [88, 56, 4.8], [34, 76, 4.8], [86, 76, 4.6], [44, 94, 4.8], [62, 99, 4.6],
-      [78, 94, 4.4]].map(([x, y, radius], i) =>
-      '<circle cx="' + x + '" cy="' + y + '" r="' + radius + '" fill="' + (i % 2 ? light : body) +
-      '" opacity="0.22"/>').join('');
-    const eye = (cx) => '<ellipse cx="' + cx + '" cy="62" rx="9.4" ry="11" fill="' + ink +
-      '" stroke="' + deep + '" stroke-width="0.8" stroke-opacity=".22"/>' +
-      '<ellipse cx="' + cx + '" cy="65.8" rx="5.8" ry="6.2" fill="' + iris + '"/>' +
-      '<ellipse cx="' + cx + '" cy="68" rx="3.4" ry="3.2" fill="' + irisDeep + '" opacity=".78"/>' +
-      '<circle cx="' + (cx + 3.4) + '" cy="57.6" r="3.1" fill="#fff"/>' +
-      '<circle cx="' + (cx - 2.6) + '" cy="69.4" r="1.4" fill="#fff" opacity=".65"/>';
-    const brows = {
-      Playful: '<path d="M32 45c4-4 10-4 14-1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M74 44c4-3 10-3 14 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
-      Brave: '<path d="M32 44q7-2 14 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M88 44q-7-2-14 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
-      Timid: '<path d="M33 48q7-4 13-1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M74 48q7-3 13 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
-    }[r.personality] || '<path d="M32 46c4-4 10-4 14-1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M74 45c4-3 10-3 14 1" stroke="' + deep + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
-    const mouth = r.stageIndex < 2
-      ? '<path d="M55 84h10q-1 7-5 7t-5-7z" fill="#2a1730"/>' +
-        '<ellipse cx="60" cy="88" rx="2.4" ry="1.9" fill="' + iris + '" opacity=".8"/>'
-      : '<path d="M50 84h20q-2 8-10 8t-10-8z" fill="#2a1730"/>' +
-        '<path d="M53 85.5v6M58 85.5v6.5M63 85.5v6.5M68 85.5v6" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".92"/>' +
-        '<ellipse cx="60" cy="90" rx="3.4" ry="1.8" fill="' + iris + '" opacity=".75"/>';
-    const frogBumps = r.family.frog
-      ? '<circle cx="43" cy="30" r="6.4" fill="' + light + '" stroke="' + deep + '" stroke-width="1.4"/>' +
-        '<circle cx="77" cy="30" r="6.4" fill="' + light + '" stroke="' + deep + '" stroke-width="1.4"/>' +
-        '<circle cx="43" cy="30" r="2.4" fill="' + ink + '"/><circle cx="77" cy="30" r="2.4" fill="' + ink + '"/>'
-      : '';
-    const shinyGlint = r.shiny
-      ? '<path d="M96 22l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4Z" fill="#fff" opacity=".9"/>' +
-        '<path d="M20 40l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6Z" fill="#fff" opacity=".7"/>'
-      : '';
-    const particle = '<g class="particles" fill="' + r.particle.color + '">' +
-      '<text x="18" y="34" font-size="11">' + r.particle.glyph + '</text>' +
-      '<text x="96" y="30" font-size="9">' + r.particle.glyph + '</text>' +
-      '<text x="24" y="94" font-size="9">' + r.particle.glyph + '</text>' +
-      '<text x="94" y="88" font-size="12">' + r.particle.glyph + '</text>' +
-      '<text x="60" y="14" font-size="9">' + r.particle.glyph + '</text></g>';
-    const aura = rare
-      ? '<circle cx="60" cy="61" r="52" fill="none" stroke="' + r.rarity.color + '" stroke-width="1.6" opacity=".7"/>' +
-        '<circle cx="60" cy="61" r="57" fill="none" stroke="' + r.rarity.color + '" stroke-width="1" opacity=".35"/>'
-      : '';
-    const scale = 0.86 + r.stageIndex * 0.012;
-    return '<svg viewBox="0 0 120 120" width="' + size + '" height="' + size + '" role="img" aria-label="' +
-      escape(r.name) + ', a round fluffy ' + escape(r.family.name) + ' Puffle with a ' + escape(r.fur.label) + ' coat">' +
-      '<defs><radialGradient id="g' + uid + '" cx="42%" cy="34%" r="72%">' +
-      '<stop offset="0" stop-color="' + light + '"/><stop offset=".62" stop-color="' + body + '"/>' +
-      '<stop offset="1" stop-color="' + deep + '"/></radialGradient>' +
-      '<clipPath id="clip' + uid + '"><path d="' + BODY + '"/></clipPath></defs>' +
-      '<ellipse cx="60" cy="110" rx="32" ry="5" fill="' + r.particle.color + '" opacity=".18"/>' + aura +
-      '<g class="hdx-fluff" transform="translate(60 61) scale(' + scale.toFixed(3) + ') translate(-60 -61)">' +
-      '<g>' + tufts + '</g>' +
-      '<path d="' + BODY + '" fill="url(#g' + uid + ')" stroke="' + deep + '" stroke-width="2"/>' +
-      traits +
-      '<g clip-path="url(#clip' + uid + ')">' + scatter + '</g>' +
-      '<g>' + crown + '</g>' +
-      frogBumps +
-      '<g class="hdx-eyes">' + eye(45) + eye(75) + '</g>' + brows +
-      '<g class="hdx-mouth">' + mouth + '</g>' +
-      '<ellipse cx="60" cy="74.5" rx="2.4" ry="2" fill="' + ink + '" opacity=".9"/>' +
-      '<circle cx="31" cy="74" r="3.4" fill="' + iris + '" opacity=".5"/><circle cx="89" cy="74" r="3.4" fill="' + iris + '" opacity=".5"/>' +
-      '</g>' + shinyGlint + particle + '</svg>';
+    return nativePortrait(nativeSpriteFor(r), size, { expr: r.stageIndex < 2 ? 'happy' : 'idle' });
   }
 
-  function monarchStar(x, y, r, fill) {
-    return '<path d="M' + x + ' ' + (y - r) + 'l' + (r * 0.34) + ' ' + (r * 0.76) + ' ' +
-      (r * 0.76) + ' ' + (r * 0.26) + '-' + (r * 0.76) + ' ' + (r * 0.26) + '-' + (r * 0.34) + ' ' + (r * 0.76) +
-      '-' + (r * 0.34) + '-' + (r * 0.76) + '-' + (r * 0.76) + '-' + (r * 0.26) + ' ' + (r * 0.76) + '-' + (r * 0.26) +
-      'Z" fill="' + fill + '"/>';
-  }
-
-  /* The Monarch: a giant round pom-pom Puffle with soft candy spike tufts, a
-     small gold crown, a galaxy iris and the standard animated face. */
+  /* The Monarch is one special puffle: the game's native art in a pastel
+     rainbow coat, the fluffiest ultra coat and a gold crown. */
   function monarchArt(size) {
-    const pastel = ['#ff9ecb', '#ffcf7a', '#bdf58a', '#8fdcff', '#c7a6ff'];
-    const deepPastel = ['#e0669f', '#d99a45', '#8fbf4f', '#5fa8c4', '#9670c9'];
-    /* Spike tufts made of fur: each spike is a stack of soft bobbles that
-       tapers to a rounded tip, so it reads as a fluffy tuft, not a shard. */
-    const spikes = [-165, -140, -115, -90, -65, -40, -15, 10].map((deg, index) => {
-      const a = (deg * Math.PI) / 180;
-      const bx = 60 + Math.cos(a) * 37;
-      const by = 63 + Math.sin(a) * 37;
-      const len = index % 2 ? 22 : 27;
-      const base = index % 2 ? 8.4 : 9.6;
-      const fill = pastel[index % pastel.length];
-      const tip = '#fff6fb';
-      let tuft = '';
-      for (let k = 0; k < 4; k++) {
-        const step = k / 3;
-        const r = base * (1 - step * 0.62);
-        const x = bx + Math.cos(a) * len * step;
-        const y = by + Math.sin(a) * len * step;
-        tuft += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(2) + '" fill="' +
-          (k === 3 ? tip : k === 2 ? fill : pastel[(index + k) % pastel.length]) + '" opacity=".97"/>' +
-          '<circle cx="' + (x - r * 0.28).toFixed(1) + '" cy="' + (y - r * 0.3).toFixed(1) + '" r="' + (r * 0.34).toFixed(2) +
-          '" fill="#fff" opacity=".5"/>';
-      }
-      return tuft;
-    }).join('');
-    const fur = pomRing(60, 63, 39, 30, 5.2, '#ffd6ea', '#fff4fb', '#e08bb0') +
-      pomRing(60, 63, 45, 22, 4.4, '#d8f6ff', '#ffffff', '#8fc4d8') +
-      pomRing(60, 34, 15, 12, 4.6, '#fff0c9', '#ffffff', '#d8b26a');
-    const eye = (cx) => '<ellipse cx="' + cx + '" cy="63" rx="9.6" ry="11.2" fill="#241a33" stroke="#6a2b8f" stroke-width=".9" stroke-opacity=".25"/>' +
-      '<ellipse cx="' + cx + '" cy="66.6" rx="6" ry="6.4" fill="url(#meye)"/>' +
-      '<ellipse cx="' + cx + '" cy="69" rx="3.2" ry="2.8" fill="#2b0b4a" opacity=".55"/>' +
-      '<circle cx="' + (cx + 3.4) + '" cy="58.6" r="3.1" fill="#fff"/>' +
-      '<circle cx="' + (cx - 2.6) + '" cy="70.6" r="1.4" fill="#fff" opacity=".7"/>' +
-      monarchStar(cx - 1.6, 66.6, 1.3, '#fff');
-    return '<svg viewBox="0 0 120 130" width="' + size + '" height="' + size + '" role="img" aria-label="The Hollowspike Infinity Monarch, a giant round fluffy Puffle with soft candy spike tufts, a gold crown and a galaxy iris">' +
-      '<defs>' +
-      '<linearGradient id="mbody" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0" stop-color="#ffa8d4"/><stop offset=".5" stop-color="#b7f7c2"/><stop offset="1" stop-color="#a9ddff"/>' +
-      '</linearGradient>' +
-      '<radialGradient id="meye" cx="42%" cy="34%" r="72%"><stop offset="0" stop-color="#ffd7ff"/><stop offset=".4" stop-color="#b06bff"/><stop offset=".8" stop-color="#3f22b8"/><stop offset="1" stop-color="#140a34"/></radialGradient>' +
-      '</defs>' +
-      '<circle cx="60" cy="64" r="54" fill="#ffe9f6" opacity=".7"/>' +
-      '<g>' + fur + '</g>' +
-      '<g>' + spikes + '</g>' +
-      '<circle cx="60" cy="63" r="38" fill="url(#mbody)" stroke="#c58fae" stroke-width="1.8"/>' +
-      '<path d="M34 48c8-6 18-6 26 0M61 48c8-6 18-6 26 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>' +
-      '<g class="hdx-eyes">' + eye(45) + eye(75) + '</g>' +
-      '<g class="hdx-mouth">' +
-      '<path d="M46 84h28q-3 10-14 10t-14-10z" fill="#3a1430"/>' +
-      '<path d="M50 85v8M56 85v9M62 85v9M68 85v8" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".95"/>' +
-      '<ellipse cx="60" cy="91" rx="4.2" ry="1.8" fill="#ff8fc0" opacity=".85"/>' +
-      '</g>' +
-      '<path d="M41 28l4-15 6 9 9-16 9 16 6-9 4 15Z" fill="#ffcc4d" stroke="#d99a24" stroke-width="1.4" stroke-linejoin="round"/>' +
-      '<circle cx="60" cy="13" r="2.6" fill="#ff8fc0"/><circle cx="46" cy="18" r="1.8" fill="#8fe6ff"/><circle cx="74" cy="18" r="1.8" fill="#b6ff8a"/>' +
-      '<g opacity=".9">' + monarchStar(18, 44, 2.6, '#fff') + monarchStar(102, 48, 2.2, '#fff') + monarchStar(24, 92, 2, '#fff') + '</g>' +
-      '</svg>';
+    const custom = {
+      body: '#ffb3dd',
+      light: '#ffe4f5',
+      deep: '#b85c8f',
+      accent: '#8fe0ff',
+      belly: '#fff7fc'
+    };
+    return nativePortrait({
+      id: 'hdxmonarch',
+      breed: 'floof',
+      stage: 'sensei',
+      element: 'bloom',
+      palette: 'custom',
+      finishPalette: custom,
+      custom: custom,
+      fur: 'ultra',
+      furCover: 50,
+      eyes: 'galaxy',
+      iris: '#b06bff',
+      accessory: 'crown',
+      hue: 0
+    }, size, { expr: 'happy' });
   }
 
   function skillList(items) {
@@ -1026,7 +883,7 @@
   el('count-stages').textContent = STAGES.length;
   el('count-rarities').textContent = RARITIES.length;
   el('count-classes').textContent = CLASSES.length;
-  el('count-elements').textContent = ELEMENTS.length;
+  el('count-elements').textContent = HDX_ELEMENTS.length;
 
   el('families').innerHTML = FAMILIES.map((family) =>
     '<button class="chip" type="button" data-family="' + family.key + '">' + escape(family.name) + '</button>').join('');
@@ -1034,7 +891,7 @@
   el('legend').innerHTML =
     CLASSES.map((name) => '<span><b>' + escape(name) + '</b></span>').join('') +
     RARITIES.map((rarity) => '<span><b style="color:' + rarity.color + '">' + escape(rarity.name) + '</b></span>').join('') +
-    ELEMENTS.map((name) => '<span>' + escape(name) + '</span>').join('') +
+    HDX_ELEMENTS.map((name) => '<span>' + escape(name) + '</span>').join('') +
     Object.values(PARTICLES).map((particle) => '<span><b>' + particle.glyph + '</b> ' + escape(particle.label) + '</span>').join('') +
     TRAILS.map((name) => '<span>' + escape(name) + '</span>').join('') +
     POWERS.map((name) => '<span>' + escape(name) + '</span>').join('') +

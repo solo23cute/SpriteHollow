@@ -211,6 +211,28 @@
 
   /* Expressions: a slow blink, a floating emote, and the pat reaction. */
   .puff-live { position: relative; display: inline-block; }
+
+  /* Native puffle portraits: the game's own spriteSVG, with its blink, coat
+     sway and fluff motes. */
+  .native-portrait { display: grid; place-items: center; margin: 0 auto; }
+  .native-portrait svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .native-portrait .b-eye { transform-box: fill-box; transform-origin: center; animation: native-blink 5.5s infinite; }
+  .native-portrait .starlit-fluff { animation: native-breathe 4s ease-in-out infinite; transform-origin: 60px 62px; }
+  .native-portrait .starlit-fluff .fur-coat { animation: native-sway 6.5s ease-in-out infinite; transform-origin: 60px 64px; }
+  .native-portrait .puff-motes circle { animation: native-drift 5.6s ease-in-out infinite; }
+  .native-portrait .puff-motes circle:nth-child(2) { animation-delay: 1.3s; animation-duration: 6.4s; }
+  .native-portrait .puff-motes circle:nth-child(3) { animation-delay: 2.2s; animation-duration: 4.9s; }
+  .native-portrait .puff-motes circle:nth-child(4) { animation-delay: 3.1s; animation-duration: 6.8s; }
+  .native-portrait .puff-motes circle:nth-child(5) { animation-delay: .6s; animation-duration: 5.2s; }
+  @keyframes native-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  @keyframes native-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015); } }
+  @keyframes native-sway { 0%, 100% { transform: rotate(-.5deg); } 50% { transform: rotate(.5deg); } }
+  @keyframes native-drift {
+    0% { transform: translateY(3px) scale(.85); opacity: 0; }
+    22% { opacity: .75; } 70% { opacity: .5; }
+    100% { transform: translateY(-14px) translateX(3px) scale(1.1); opacity: 0; }
+  }
+
   .face-eyes { animation: sh-blink var(--blink, 5.6s) infinite; transform-origin: 60px 63px; }
   .face-mouth { animation: sh-chew 3.8s ease-in-out infinite; transform-origin: 60px 86px; }
   .floaty { animation: sh-emote 3.6s ease-in-out infinite; }
@@ -413,6 +435,7 @@
   <div>Ten thousand of everything, minted from its own number. Candy skull and radioactive breeds included.</div>
 </footer>
 
+<script src="src/native-portrait.min.js"></script>
 <script src="src/codex-breeds.js"></script>
 <script>
 (function () {
@@ -941,46 +964,46 @@
       floaty + '</g>';
   }
 
+  const CODEX_STAGE_KEYS = {
+    Egg: 'baby', Baby: 'baby', Child: 'child', Teen: 'juvenile', Adult: 'sprite',
+    Elder: 'elder', Ancient: 'ancient', Mythic: 'ancient', Cosmic: 'sensei', Divine: 'sensei'
+  };
+  const CODEX_FUR_KEYS = {
+    scallop: 'puffle', cloud: 'cloud', pompom: 'pompom', wool: 'sheep',
+    shaggy: 'shaggy', downy: 'downy', bauble: 'bauble', moss: 'moss'
+  };
+  const codexHex = (h, s, l) => hslComponentsToHex(h, s / 100, l / 100);
+
   function puffleArt(record, size, state, patting) {
     const mood = state || 'idle';
+    const expr = mood === 'sleep' ? 'sleep' : mood === 'feed' ? 'eat'
+      : mood === 'play' ? 'happy' : (patting ? 'love' : 'idle');
     const hue = record.color.hue;
-    const body = 'hsl(' + hue + ', ' + record.color.sat + '%, ' + record.color.light + '%)';
-    const deep = 'hsl(' + ((hue + 14) % 360) + ', ' + Math.max(20, record.color.sat - 16) + '%, ' + Math.max(14, record.color.light - 26) + '%)';
-    const light = 'hsl(' + ((hue + 340) % 360) + ', ' + Math.min(96, record.color.sat + 12) + '%, ' + Math.min(92, record.color.light + 24) + '%)';
-    const glow = '#b6ff3d';
-    /* The app's puffle eye is a dark oval with two glints; the vault keeps that
-       shape and gives the iris the puffle's own colour, so every family reads
-       as one of the game's breeds rather than a hollow skull socket. */
-    const irisSat = Math.max(74, record.color.sat);
-    const iris = 'hsl(' + hue + ', ' + irisSat + '%, 63%)';
-    const irisDeep = 'hsl(' + ((hue + 8) % 360) + ', ' + irisSat + '%, 44%)';
-    const id = 'p' + Math.abs(hash(record.id)) % 100000;
-    const candy = ['#ff5fa2', '#ffd166', '#7ff0ff', '#ff8a5c'];
-    const trim = candy[Math.abs(hash(record.name)) % candy.length];
-    return [
-      '<svg viewBox="0 0 120 120" width="' + size + '" height="' + size + '" role="img" aria-label="' + record.name + ', a fluffy candy skull puffle">',
-      '<defs><radialGradient id="g' + id + '" cx="42%" cy="34%" r="72%">',
-      '<stop offset="0" stop-color="' + light + '"/><stop offset=".62" stop-color="' + body + '"/>',
-      '<stop offset="1" stop-color="' + deep + '"/></radialGradient>',
-      '<clipPath id="c' + id + '"><path d="' + BODY + '"/></clipPath>',
-      '<filter id="f' + id + '" x="-40%" y="-40%" width="180%" height="180%">',
-      '<feGaussianBlur stdDeviation="3.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>',
-      '<ellipse cx="60" cy="110" rx="33" ry="5" fill="' + glow + '" opacity=".2"/>',
-      /* fluff silhouette: two ear tufts and a full ring of fur bumps */
-      '<g>' + fluffRing(34, 32, 11, 6, 6.4, body, deep) + fluffRing(86, 32, 11, 6, 6.4, body, deep) + '</g>',
-      '<g>' + furCoatMarkup(record, body, deep, light) + '</g>',
-      '<path d="' + BODY + '" fill="url(#g' + id + ')" stroke="' + deep + '" stroke-width="2.6"/>',
-      '<g clip-path="url(#c' + id + ')">' + furTexture(body, light, deep) + '</g>',
-      /* expression: the app's puffle eye, brows, mouth, blush and an emote;
-         sleep and feeding override it, and a pat swaps in the puffle's reaction. */
-      faceMarkup(record, mood, trim, iris, irisDeep, patting),
-      '<circle cx="60" cy="47" r="2.2" fill="' + trim + '" opacity=".9"/>' +
-      '<circle cx="52" cy="44" r="1.5" fill="' + trim + '" opacity=".7"/><circle cx="68" cy="44" r="1.5" fill="' + trim + '" opacity=".7"/>',
-      '<g filter="url(#f' + id + ')" fill="' + glow + '">' +
-      '<circle cx="24" cy="30" r="2.4"/><circle cx="98" cy="34" r="1.9"/><circle cx="28" cy="96" r="1.7"/>' +
-      '<path d="M94 90l2.6 6.2 6.2 2.6-6.2 2.6-2.6 6.2-2.6-6.2-6.2-2.6 6.2-2.6z" opacity=".85"/></g>',
-      '</svg>'
-    ].join('');
+    const custom = {
+      body: codexHex(hue, record.color.sat, record.color.light),
+      light: codexHex((hue + 18) % 360, Math.min(96, record.color.sat + 12), Math.min(94, record.color.light + 22)),
+      deep: codexHex((hue + 16) % 360, Math.max(24, record.color.sat - 16), Math.max(16, record.color.light - 28)),
+      accent: codexHex((hue + 200) % 360, 78, 60),
+      belly: codexHex((hue + 8) % 360, Math.min(94, record.color.sat + 10), Math.min(96, record.color.light + 30))
+    };
+    const sprite = {
+      id: 'cdx' + String(Math.abs(hash(record.id)) % 1000000),
+      breed: 'floof',
+      stage: CODEX_STAGE_KEYS[record.stage] || 'sprite',
+      element: 'bloom',
+      palette: 'custom',
+      finishPalette: custom,
+      custom: custom,
+      fur: 'puffle',
+      furCover: 55,
+      eyes: 'breed',
+      iris: custom.accent,
+      accessory: 'none',
+      hue: 0
+    };
+    const art = typeof spriteSVG === 'function' ? spriteSVG(sprite, { expr: expr, still: true }) : '';
+    return '<div class="native-portrait' + (patting ? ' is-pat' : '') +
+      '" style="width:' + size + 'px;height:' + size + 'px">' + art + '</div>';
   }
 
   /* ---------- state ---------- */

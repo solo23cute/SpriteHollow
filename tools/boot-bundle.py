@@ -82,7 +82,7 @@ EXTERNAL = {'src/cloud-sync.js', 'src/firebase-config.js', 'src/codex-breeds.js'
 # Build tools that live under src/ but never run in the game. The atlas page
 # builder is evaluated by tools/build-atlas.py and the atlas suites, not by the
 # boot bundle; keeping it out avoids a second copy of its top-level constants.
-BUILD_ONLY = {'src/atlas-page.js'}
+BUILD_ONLY = {'src/atlas-page.js', 'src/native-portrait.min.js'}
 
 
 def classify(src):

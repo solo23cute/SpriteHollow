@@ -85,7 +85,7 @@ cp "$ROOT/index.html" "$ROOT/atlas.html" "$ROOT/wiki.html" "$ROOT/native-breeds.
 # sources as well put ~1.7 MiB of duplicates in the APK. Keep boot/ and the
 # lumi-hi stub the packaging step rewrites, mirroring syncWebAssets.
 cp -R "$ROOT/src" "$HERE/assets/www/src"
-find "$HERE/assets/www/src" -name '*.js' ! -path '*/src/boot/*' ! -name 'lumi-hi.js' ! -name 'codex-breeds.js' -delete
+find "$HERE/assets/www/src" -name '*.js' ! -path '*/src/boot/*' ! -name 'lumi-hi.js' ! -name 'codex-breeds.js' ! -name 'native-portrait.min.js' -delete
 # Shipped art and atlas data live in assets/; the WebView can only load files
 # inside www/, so the same folder is copied under it.
 if [ -d "$ROOT/assets" ]; then
@@ -132,8 +132,8 @@ echo "==> Linking APK shell"
   --java "$HERE/build/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 36 \
-  --version-code 213 \
-  --version-name 4.9.85 \
+  --version-code 214 \
+  --version-name 4.9.86 \
   "$HERE/build/res.zip"
 
 echo "==> Compiling Java (fallback shell: native Google sign-in disabled)"
