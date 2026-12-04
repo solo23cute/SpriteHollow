@@ -120,6 +120,12 @@
     .stage { grid-template-columns: 1fr; }
     .art { min-height: 200px; }
   }
+  .customize { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 12px; }
+  .customize label { display: grid; gap: 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .customize select { border: 1px solid var(--line); border-radius: 10px; background: #160b22; color: var(--ink); padding: 7px 9px; font: inherit; font-size: 13px; }
+  .customize input[type="range"] { width: 130px; accent-color: var(--candy); }
+  .customize .hue-label { min-width: 140px; }
+
   /* Living portraits: the Hollowdex sprites blink, chew and breathe the way
      the game's puffles do. */
   .hdx-eyes { animation: hdx-blink 5.4s infinite; transform-origin: 60px 63px; }
@@ -217,6 +223,37 @@
         <button id="link" class="ghost" type="button">Copy link</button>
         <button id="monarch-btn" class="ghost" type="button">Summon the Monarch</button>
       </div>
+      <div class="customize" aria-label="Customize this puffle">
+        <label>Coat
+          <select id="look-coat">
+            <option value="puffle">Puffle fluff</option>
+            <option value="cloud">Cloud curl</option>
+            <option value="shaggy">Shaggy</option>
+            <option value="curly">Curly bobble</option>
+            <option value="pompom">Pompom</option>
+            <option value="sheep">Sheep wool</option>
+            <option value="downy">Downy fuzz</option>
+            <option value="bauble">Bauble curls</option>
+            <option value="moss">Moss fluff</option>
+          </select>
+        </label>
+        <label>Accessory
+          <select id="look-accessory">
+            <option value="none">None</option>
+            <option value="crown">Crown</option>
+            <option value="halo">Halo</option>
+            <option value="scarf">Scarf</option>
+            <option value="bow">Bow</option>
+            <option value="bandana">Bandana</option>
+            <option value="starclip">Star clip</option>
+            <option value="flower">Flower</option>
+          </select>
+        </label>
+        <label class="hue-label">Colour
+          <input id="look-hue" type="range" min="0" max="360" step="1" value="180">
+        </label>
+        <button id="look-reset" class="ghost" type="button">Reset look</button>
+      </div>
       <p class="reaction" id="reaction">Every number is a Puffle. Type one, or press Random.</p>
     </div>
   </section>
@@ -231,6 +268,18 @@
     <h3>Evolution ladder</h3>
     <p class="hint" id="ladder-hint">How this family grows from Baby to Infinity Hollowborn.</p>
     <div class="ladder" id="ladder"></div>
+  </section>
+
+  <section class="block" aria-label="Family nature">
+    <h3>Family nature</h3>
+    <p class="hint" id="nature-hint">Every family has its own mood, radiation level, rainbow type, personality, colour, hybrid, ability, skills, genes and mutations.</p>
+    <div class="monarch-grid" id="nature-panels"></div>
+  </section>
+
+  <section class="block" aria-label="Favourites">
+    <h3>Favourite things</h3>
+    <p class="hint">Each family has its own toy, game, food, drink, snack, meal and power.</p>
+    <div class="monarch-grid" id="favourite-panels"></div>
   </section>
 
   <section class="block">
@@ -501,6 +550,78 @@
     'Sunfire Volcano', 'Ancient Hollow', 'Celestial Gardens', 'Dream Realm', 'Void Dimension',
     'Infinity Sanctuary'];
 
+  /* Every family has its own nature: a mood, a radiation level, a rainbow type,
+     a personality, a colour, a hybrid cross, an ability, skills, genes,
+     mutations and a full set of favourites. The profile is minted from the
+     family key, so it never drifts, and each record inherits it. */
+  const FAMILY_MOODS = ['Playful', 'Sleepy', 'Grumpy', 'Cheerful', 'Shy', 'Bold', 'Dreamy',
+    'Mischievous', 'Cozy', 'Curious', 'Proud', 'Giggly', 'Calm', 'Spooky', 'Hungry', 'Loved'];
+  const RADIATION_LEVELS = [
+    { level: 0, label: 'Safe', color: '#9df5c0' },
+    { level: 1, label: 'Low', color: '#c8f75e' },
+    { level: 2, label: 'Warm', color: '#ffd166' },
+    { level: 3, label: 'Reactor', color: '#ff9f5a' },
+    { level: 4, label: 'Hot', color: '#ff6b6b' },
+    { level: 5, label: 'Critical', color: '#ff2b3d' }
+  ];
+  const RAINBOW_TYPES = ['Classic Rainbow', 'Prism Rainbow', 'Solar Rainbow', 'Lunar Rainbow',
+    'Candy Rainbow', 'Crystal Rainbow', 'Aurora Rainbow', 'Nova Rainbow', 'Spirit Rainbow',
+    'Void Rainbow', 'Galaxy Rainbow', 'Infusion Rainbow'];
+  const FAMILY_ABILITIES = ['Healing Aura', 'Dream Walking', 'Spirit Summoning', 'Crystal Forging',
+    'Candy Creation', 'Weather Control', 'Nuclear Control', 'Void Warping', 'Time Stopping',
+    'Space Bending', 'Gravity Manipulation', 'Cosmic Beam', 'Light Creation', 'Shadow Creation',
+    'Aurora Weaving', 'Rainbow Burst', 'Soul Blessing', 'Star Reading', 'Fluff Shield', 'Infinity Pulse'];
+  const FAMILY_GENES = ['Fluff F+', 'Rad R2', 'Candy C1', 'Crystal K3', 'Spirit S4', 'Dream D2',
+    'Void V5', 'Aurora A1', 'Spark E3', 'Heart H2', 'Star G4', 'Ghost W1', 'Reactor N6', 'Prism P3'];
+  const FAMILY_MUTATIONS = ['Extra fluff', 'Neon glow', 'Crystal tuft', 'Twin tail', 'Star freckles',
+    'Candy stripes', 'Ghost wisps', 'Mini wings', 'Soft halo', 'Reactor core', 'Rainbow sheen',
+    'Void eyes', 'Marshmallow paws', 'Aurora ears'];
+  const FAVOURITE_TOYS = ['Plush star', 'Squeaky comet', 'Crystal ball', 'Candy rattle', 'Fluff ball',
+    'Ghost lantern', 'Bubble wand', 'Moon kite', 'Rune blocks', 'Aurora ribbon', 'Tiny crown',
+    'Jelly cube', 'Spirit bell', 'Nebula spinner'];
+  const FAVOURITE_GAMES = ['Hide-and-floof', 'Crystal catch', 'Candy tag', 'Lantern chase',
+    'Snow puffle dash', 'Star hop', 'Bubble pop', 'Ghost peek', 'Rainbow relay', 'Moonlight hide',
+    'Reactor toss', 'Cloud bounce', 'Rune puzzle', 'Aurora chase'];
+  const FAVOURITE_FOODS = ['Marshmallow stew', 'Candy floss', 'Glow berries', 'Honey puffs',
+    'Moon muffins', 'Crystal candy', 'Spirit soup', 'Star fruit', 'Cocoa clouds', 'Jelly gems',
+    'Pumpkin puffs', 'Nebula noodles'];
+  const FAVOURITE_DRINKS = ['Warm cocoa', 'Bubble tea', 'Aurora fizz', 'Moon milk', 'Candy cider',
+    'Mint dew', 'Star soda', 'Ghost lemonade', 'Crystal cooler', 'Cloud cream'];
+  const FAVOURITE_SNACKS = ['Gummy stars', 'Crystal popcorn', 'Marshmallow bites', 'Candy buttons',
+    'Toasty seeds', 'Frost cookies', 'Spirit crisps', 'Moon drops'];
+  const FAVOURITE_MEALS = ['Fluff pancake stack', 'Candy roast', 'Nebula noodles', 'Pumpkin pie',
+    'Crystal stew', 'Cloud burger', 'Star soup', 'Aurora omelette'];
+
+  function familyProfile(family, index) {
+    const rng = mulberry32(hash('family-profile|' + family.key));
+    const rad = RADIATION_LEVELS[Math.floor(rng() * RADIATION_LEVELS.length)];
+    const other = FAMILIES[(index + 37) % FAMILIES.length];
+    return {
+      mood: pick(rng, FAMILY_MOODS),
+      rad: rad,
+      rainbow: pick(rng, RAINBOW_TYPES),
+      personality: pick(rng, PERSONALITIES),
+      color: COLORS[Math.floor(rng() * COLORS.length)],
+      hybrid: family.name + ' × ' + other.name,
+      ability: pick(rng, FAMILY_ABILITIES),
+      skills: [pick(rng, SKILLS), pick(rng, SKILLS)],
+      genes: [pick(rng, FAMILY_GENES), pick(rng, FAMILY_GENES), pick(rng, FAMILY_GENES)],
+      mutations: [pick(rng, FAMILY_MUTATIONS), pick(rng, FAMILY_MUTATIONS)],
+      favourites: {
+        toy: pick(rng, FAVOURITE_TOYS),
+        game: pick(rng, FAVOURITE_GAMES),
+        food: pick(rng, FAVOURITE_FOODS),
+        drink: pick(rng, FAVOURITE_DRINKS),
+        snack: pick(rng, FAVOURITE_SNACKS),
+        meal: pick(rng, FAVOURITE_MEALS),
+        power: pick(rng, POWERS)
+      }
+    };
+  }
+
+
+  /* Profiles need the family, personality, colour and skill pools above. */
+
   const FUR_COATS = [
     { key: 'scallop', label: 'Scallop fluff', rings: [{ r: 38, count: 26, size: 7 }] },
     { key: 'cloud', label: 'Cloud curl', rings: [{ r: 40, count: 18, size: 8.8 }, { r: 34, count: 16, size: 7.4 }] },
@@ -542,6 +663,8 @@
     ['Ancient Beast', 75, 'stars'], ['Cosmic Titan', 270, 'nebulas'], ['Spirit Guardian', 175, 'wisps']
   ].map(([name, hue, particle]) => ({ name, hue, particle, key: name.toLowerCase().replace(/\s+/g, '-'), frog: name === 'Frogadier' }));
 
+  /* Every family's nature, minted once the family list exists. */
+
   const RADIATED_LADDER = ['Glow Pufflet', 'Toxic Pufflet', 'Gamma Pufflet', 'Nuclear Pufflet',
     'Atomic Pufflet', 'Rad Sprout', 'Radiant Core', 'Reactor Beast', 'Meltdown Emperor',
     'Radiated Titan', 'Hollowborn Radiation Deity'];
@@ -568,6 +691,9 @@
     return h >>> 0;
   };
   const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
+
+  /* Every family's nature, minted once the family list and the RNG exist. */
+  const FAMILY_PROFILES = new Map(FAMILIES.map((family, index) => [family.key, familyProfile(family, index)]));
 
   const RARITY_TOTAL = RARITIES.reduce((sum, r) => sum + r.weight, 0);
   function rollRarity(rng) {
@@ -657,11 +783,12 @@
     const name = ladder
       ? ladder[Math.min(ladder.length - 1, Math.round((stageIndex / (STAGES.length - 1)) * (ladder.length - 1)))]
       : pick(rng, A) + pick(rng, B);
+    const profile = FAMILY_PROFILES.get(family.key);
     return {
       id, family, stage: STAGES[stageIndex], stageIndex, rarity, rarityIndex, clase,
       element, color, shiny, fur, particle: { key: particleKey, ...PARTICLES[particleKey] },
       personality, region, world, kingdom, realm, biome, weather, power, skill, trail, rank,
-      hue, stats, name
+      hue, stats, name, profile
     };
   }
 
@@ -699,12 +826,14 @@
   const hdxHex = (h, s, l) => hslComponentsToHex(h, s / 100, l / 100);
 
   function nativeSpriteFor(r) {
+    const look = state.custom || {};
+    const hue = look.hue == null ? r.hue : look.hue;
     const custom = {
-      body: hdxHex(r.hue, 72, 64),
-      light: hdxHex((r.hue + 18) % 360, 86, 78),
-      deep: hdxHex((r.hue + 20) % 360, 58, 40),
-      accent: hdxHex((r.hue + 200) % 360, 78, 60),
-      belly: hdxHex((r.hue + 10) % 360, 84, 88)
+      body: hdxHex(hue, 72, 64),
+      light: hdxHex((hue + 18) % 360, 86, 78),
+      deep: hdxHex((hue + 20) % 360, 58, 40),
+      accent: hdxHex((hue + 200) % 360, 78, 60),
+      belly: hdxHex((hue + 10) % 360, 84, 88)
     };
     return {
       id: 'hdx' + r.id,
@@ -714,11 +843,11 @@
       palette: 'custom',
       finishPalette: custom,
       custom: custom,
-      fur: 'puffle',
+      fur: look.coat || 'puffle',
       furCover: 65,
       eyes: 'breed',
       iris: custom.accent,
-      accessory: 'none',
+      accessory: look.accessory || 'none',
       hue: 0
     };
   }
@@ -775,6 +904,53 @@
     return '<div class="monarch-group"><h4>' + escape(title) + '</h4><ul>' + body + '</ul></div>';
   }
 
+  function profileGroup(title, rows) {
+    return '<div class="monarch-group"><h4>' + escape(title) + '</h4><ul>' +
+      rows.map(function (row) {
+        return '<li><b>' + escape(row[0]) + '</b> ' + row[1] + '</li>';
+      }).join('') + '</ul></div>';
+  }
+
+  function paintFamilyNature(record) {
+    const profile = record.profile;
+    if (!profile) {
+      el('nature-panels').innerHTML = '';
+      el('favourite-panels').innerHTML = '';
+      el('nature-hint').textContent = 'The Monarch is one of a kind, so it carries every family nature at once.';
+      return;
+    }
+    el('nature-hint').textContent = 'Every ' + record.family.name + ' Puffle shares the ' +
+      record.family.name + ' nature below, and each number still varies in element, tier, rarity and coat.';
+    el('nature-panels').innerHTML =
+      profileGroup('Nature', [
+        ['Mood', escape(profile.mood)],
+        ['Radiation', '<span style="color:' + profile.rad.color + '">' + profile.rad.level + ' · ' + escape(profile.rad.label) + '</span>'],
+        ['Rainbow type', escape(profile.rainbow)],
+        ['Personality', escape(profile.personality)],
+        ['Colour', escape(profile.color)],
+        ['Hybrid', escape(profile.hybrid)]
+      ]) +
+      profileGroup('Ability & skills', [
+        ['Ability', escape(profile.ability)],
+        ['Skill 1', escape(profile.skills[0])],
+        ['Skill 2', escape(profile.skills[1])]
+      ]) +
+      profileGroup('Genes & mutations', [
+        ['Genes', escape(profile.genes.join(' · '))],
+        ['Mutations', escape(profile.mutations.join(' · '))]
+      ]);
+    el('favourite-panels').innerHTML =
+      profileGroup('Favourites', [
+        ['Toy', escape(profile.favourites.toy)],
+        ['Game', escape(profile.favourites.game)],
+        ['Food', escape(profile.favourites.food)],
+        ['Drink', escape(profile.favourites.drink)],
+        ['Snack', escape(profile.favourites.snack)],
+        ['Meal', escape(profile.favourites.meal)],
+        ['Power', escape(profile.favourites.power)]
+      ]);
+  }
+
   function paintMonarchShowcase() {
     document.getElementById('monarch-art').innerHTML = monarchArt(300);
     document.getElementById('monarch-title').textContent = MONARCH.title;
@@ -796,7 +972,10 @@
   }
 
   /* ---------- state ---------- */
-  const state = { number: 1 };
+  const state = {
+    number: 1,
+    custom: { coat: 'puffle', accessory: 'none', hue: null }
+  };
   const el = (id) => document.getElementById(id);
   const numbers = el('number');
 
@@ -840,6 +1019,10 @@
     el('statpanels').innerHTML = statPanel('Core stats', record.stats.core) +
       statPanel('Special stats', record.stats.special) + statPanel('Mutation stats', record.stats.mutation);
     paintLadder(record);
+    paintFamilyNature(record);
+    el('look-coat').value = state.custom.coat;
+    el('look-accessory').value = state.custom.accessory;
+    el('look-hue').value = state.custom.hue == null ? (record.hue || 0) : state.custom.hue;
     if (window.history && history.replaceState) history.replaceState(null, '', '#n' + record.id);
   }
 
@@ -871,6 +1054,7 @@
 
   function summon(number) {
     const record = recordFor(number);
+    state.custom = { coat: 'puffle', accessory: 'none', hue: null };
     paint(record);
     el('reaction').textContent = '#' + String(record.id).padStart(7, '0') + ' — ' + record.name + ', a ' +
       record.rarity.name + ' ' + record.stage.toLowerCase() + ' ' + record.clase.replace(/s$/, '') +
@@ -897,6 +1081,27 @@
     POWERS.map((name) => '<span>' + escape(name) + '</span>').join('') +
     SKILLS.map((name) => '<span>' + escape(name) + '</span>').join('') +
     RANKS.map((name) => '<span><b>' + escape(name) + '</b></span>').join('');
+
+  function repaintLook() {
+    const record = recordFor(state.number);
+    el('art').innerHTML = record.monarch ? monarchArt(300) : art(record, 300);
+  }
+  el('look-coat').addEventListener('change', function () {
+    state.custom.coat = el('look-coat').value;
+    repaintLook();
+  });
+  el('look-accessory').addEventListener('change', function () {
+    state.custom.accessory = el('look-accessory').value;
+    repaintLook();
+  });
+  el('look-hue').addEventListener('input', function () {
+    state.custom.hue = Number(el('look-hue').value);
+    repaintLook();
+  });
+  el('look-reset').addEventListener('click', function () {
+    state.custom = { coat: 'puffle', accessory: 'none', hue: null };
+    paint(recordFor(state.number));
+  });
 
   paintMonarchShowcase();
   const summonMonarch = function () {
