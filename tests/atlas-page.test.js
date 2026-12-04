@@ -272,12 +272,12 @@ async function runAtlasPageTest() {
        labels and expose the complete index totals, or a native count reads as
        the whole roster. */
     add('the atlas separates native tiers from the complete indexes',
-      live.includes('Element types') && live.includes('Native hybrid couples')
+      live.includes('Sprite Puffle families') && live.includes('hybrid Sprite Puffle families')
         && live.includes(`data-atlas-complete-elements="${completeElements}"`)
         && live.includes(`data-atlas-complete-couples="${completeCouples}"`)
         && live.includes('complete indexes cover')
         && live.includes('Collection screen and Breeding Codex'),
-      `${rows.length} native breeds · ${completeElements} indexed elements · ${completeCouples} indexed couples`);
+      `${rows.length} native breeds · ${completeElements} indexed Sprite Puffle families · ${completeCouples} indexed hybrid Sprite Puffle families`);
 
     /* A rarity key the ladder does not carry has no row to sit under, so the
        page keeps a named section for those breeds. Nothing is dropped, and the
@@ -330,10 +330,10 @@ async function runAtlasPageTest() {
       hub ? `${rows.length} breeds linked · ${hub.length} bytes` : 'no wiki hub');
 
     add('the wiki hub separates native tiers from the complete indexes',
-      hub.includes('Complete indexes') && hub.includes('native hybrid couples')
+      hub.includes('Complete indexes') && hub.includes('hybrid Sprite Puffle families')
         && hub.includes(`data-wiki-complete-elements="${completeElements}"`)
         && hub.includes(`data-wiki-complete-couples="${completeCouples}"`),
-      `${completeElements} indexed elements · ${completeCouples} indexed couples`);
+      `${completeElements} indexed Sprite Puffle families · ${completeCouples} indexed hybrid Sprite Puffle families`);
 
     const breedKeys = [...breedIndex.matchAll(/data-native-breed="([^"]+)"/g)].map((match) => match[1]);
     const expectedBreedKeys = rows.map((row) => row.key);

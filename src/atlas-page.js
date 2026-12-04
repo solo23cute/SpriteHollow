@@ -702,8 +702,8 @@ ${atlasStaticHead(title, WIKI_DESCRIPTION, '/wiki', jsonLd)}
     <li><b>${order.length}</b> rarity tiers</li>
     <li><b>${coverage.length}</b> collection tiers</li>
     <li><b>${bands.length}</b> egg bands</li>
-    <li><b>${atlasCount(complete.elements)}</b> indexed elements</li>
-    <li><b>${atlasCount(complete.couples)}</b> indexed couples</li>
+    <li><b>${atlasCount(complete.elements)}</b> indexed Sprite Puffle families</li>
+    <li><b>${atlasCount(complete.couples)}</b> indexed hybrid Sprite Puffle families</li>
   </ul>
   ${atlasSiteNav('wiki.html')}
 </header>
@@ -712,7 +712,7 @@ ${atlasStaticHead(title, WIKI_DESCRIPTION, '/wiki', jsonLd)}
   <div class="hub-grid">
     <a class="hub-card" href="native-breeds.html"><span class="icon">📚</span><b>Native breed index</b><span>All ${rows.length} Puffles, Muffles and Ruffles in one A–Z table, with tier, egg band and native family.</span></a>
     <a class="hub-card" href="atlas.html"><span class="icon">📊</span><b>Rarity Atlas</b><span>All ${order.length} rarity tiers, native collection tiers, egg prices, egg bands, mutations and growth stages.</span></a>
-    <a class="hub-card" href="index.html"><span class="icon">🔎</span><b>Complete indexes</b><span>All ${atlasCount(complete.elements)} elements and ${atlasCount(complete.couples)} named couples live in the game's Collection and Breeding Codex.</span></a>
+    <a class="hub-card" href="index.html"><span class="icon">🔎</span><b>Complete indexes</b><span>All ${atlasCount(complete.elements)} Sprite Puffle families and ${atlasCount(complete.couples)} hybrid Sprite Puffle families live in the game's Collection and Breeding Codex.</span></a>
     <a class="hub-card" href="guides.html"><span class="icon">📖</span><b>Wiki guides</b><span>Every guide the in-game Wiki carries, with the summary it prints and the table it reads.</span></a>
     <a class="hub-card" href="eggs.html"><span class="icon">🥚</span><b>Egg odds &amp; pity</b><span>Every hatch band's chance, the pity thresholds behind each guarantee, shelf prices and mutation odds.</span></a>
     <a class="hub-card" href="puffles.html"><span class="icon">🐾</span><b>Puffle families</b><span>Every elemental Sprite Puffle group and Animal Puffle line, with breeds, prices and guardians.</span></a>
@@ -725,7 +725,7 @@ ${atlasStaticHead(title, WIKI_DESCRIPTION, '/wiki', jsonLd)}
 
   <h2 id="collection-tiers">Collection tiers</h2>
   <p class="muted">The broad families a keeper browses, with the number of ranks, native breeds and eggs assigned to each. Open a tier to read its full atlas section.</p>
-  <p class="muted">The tiers index native rows only: <b>${new Set(coverage.flatMap((group) => group.elements.map((item) => item.key))).size}</b> element types, <b>${rows.length}</b> native breeds and <b>${new Set(coverage.flatMap((group) => group.couples.map((item) => item.key))).size}</b> native hybrid couples. The complete indexes cover <b>${atlasCount(complete.elements)}</b> elements and <b>${atlasCount(complete.couples)}</b> named couples in the game's Collection screen and Breeding Codex.</p>
+  <p class="muted">The tiers index native rows only: <b>${new Set(coverage.flatMap((group) => group.elements.map((item) => item.key))).size}</b> Sprite Puffle families, <b>${rows.length}</b> native breeds and <b>${new Set(coverage.flatMap((group) => group.couples.map((item) => item.key))).size}</b> hybrid Sprite Puffle families. The complete indexes cover <b>${atlasCount(complete.elements)}</b> Sprite Puffle families and <b>${atlasCount(complete.couples)}</b> hybrid Sprite Puffle families in the game's Collection screen and Breeding Codex.</p>
   <table>
     <caption>Every collection tier in the live index.</caption>
     <thead><tr><th scope="col">Collection tier</th><th scope="col">Ranks</th><th scope="col">Native breeds</th><th scope="col">Eggs</th></tr></thead>
@@ -1101,10 +1101,10 @@ ${PULSE_STYLE}
     <li><b>${bands.length}</b> egg bands</li>
     <li><b>${uniqueCoverage('families')}</b> families</li>
     <li><b>${uniqueCoverage('elementalFamilies')}</b> elemental families</li>
-    <li><b>${uniqueCoverage('elements')}</b> element types</li>
-    <li><b>${uniqueCoverage('couples')}</b> native hybrid couples</li>
-    <li><b>${atlasCount(complete.elements)}</b> indexed elements</li>
-    <li><b>${atlasCount(complete.couples)}</b> indexed couples</li>
+    <li><b>${uniqueCoverage('elements')}</b> Sprite Puffle families</li>
+    <li><b>${uniqueCoverage('couples')}</b> hybrid Sprite Puffle families</li>
+    <li><b>${atlasCount(complete.elements)}</b> indexed Sprite Puffle families</li>
+    <li><b>${atlasCount(complete.couples)}</b> indexed hybrid Sprite Puffle families</li>
     <li><b>${uniqueCoverage('evolutions')}</b> evolution lines</li>
     <li><b>${mutations.length}</b> mutations</li>
     <li><b>${stages.length}</b> growth tiers</li>
@@ -1113,8 +1113,8 @@ ${PULSE_STYLE}
 </header>
 <main>
   <h2 id="collection-tiers">Native collection tiers</h2>
-  <p class="muted">The twelve collection tiers group every rank above. Each tier names the ranks assigned to it, the canonical tier egg and egg bands that roll there, its elemental families, its element types, the native hybrid couples that cross it, its evolution lines, and every native Puffle, Sprite Puffle, Muffle and Ruffle breed that hatches on it. Every named shell in the Nest's shop is a cosmetic label on that egg, not a separate egg, so no shell labels are counted here; the egg page lists each shell roster.</p>
-  <p class="muted">The tiers index native rows only: <b>${uniqueCoverage('elements')}</b> element types, <b>${rows.length}</b> native breeds and <b>${uniqueCoverage('couples')}</b> native hybrid couples. The complete indexes cover <b>${atlasCount(complete.elements)}</b> elements and <b>${atlasCount(complete.couples)}</b> named couples in the game's Collection screen and Breeding Codex; <a href="index.html">open Sprite Hollow</a> to browse them.</p>
+  <p class="muted">The twelve collection tiers group every rank above. Each tier names the ranks assigned to it, the canonical tier egg and egg bands that roll there, its elemental families, its Sprite Puffle families, the hybrid Sprite Puffle families that cross it, its evolution lines, and every native Puffle, Sprite Puffle, Muffle and Ruffle breed that hatches on it. Every named shell in the Nest's shop is a cosmetic label on that egg, not a separate egg, so no shell labels are counted here; the egg page lists each shell roster.</p>
+  <p class="muted">The tiers index native rows only: <b>${uniqueCoverage('elements')}</b> Sprite Puffle families, <b>${rows.length}</b> native breeds and <b>${uniqueCoverage('couples')}</b> hybrid Sprite Puffle families. The complete indexes cover <b>${atlasCount(complete.elements)}</b> Sprite Puffle families and <b>${atlasCount(complete.couples)}</b> hybrid Sprite Puffle families in the game's Collection screen and Breeding Codex; <a href="index.html">open Sprite Hollow</a> to browse them.</p>
   <div class="collection-grid">${coverage.map(atlasCoverageGroupHTML).join('\n')}</div>
 
   <h2 id="tiers">The rarity ladder</h2>
@@ -1153,7 +1153,7 @@ ${PULSE_STYLE}
 
   <p class="note">Generated by <code>python tools/build-atlas.py</code> from the live tables — do not edit this file by hand. The <code>atlas_page</code> suite rebuilds the page in the gate and fails when the committed copy is stale.</p>
 </main>
-<footer>Sprite Hollow · ${order.length} rank tiers · ${coverage.length} native collection tiers · ${rows.length} native breeds · ${uniqueCoverage('elementalFamilies')} elemental families · ${uniqueCoverage('elements')} element types · ${uniqueCoverage('couples')} native hybrid couples · ${complete.elements} indexed elements · ${complete.couples} indexed couples · ${mutations.length} mutations · ${stages.length} growth tiers</footer>
+<footer>Sprite Hollow · ${order.length} rank tiers · ${coverage.length} native collection tiers · ${rows.length} native breeds · ${uniqueCoverage('elementalFamilies')} elemental families · ${uniqueCoverage('elements')} Sprite Puffle families · ${uniqueCoverage('couples')} hybrid Sprite Puffle families · ${complete.elements} indexed Sprite Puffle families · ${complete.couples} indexed hybrid Sprite Puffle families · ${mutations.length} mutations · ${stages.length} growth tiers</footer>
 </body>
 </html>
 `;
