@@ -1374,9 +1374,60 @@ const Sfx = {
   },
   bath() { [720, 980, 840].forEach((f, i) => this.tone(f, 0.1, 'sine', 0.025, i * 0.07)); if (typeof Captions !== 'undefined') Captions.sound('bubbles and splashing'); },
   sleep() { this.tone(330, 0.4, 'sine', 0.025, 0, -120); if (typeof Captions !== 'undefined') Captions.sound('soft sleepy hum'); },
-  hatch() {
-    [392, 523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.04, i * 0.11));
-    if (typeof Captions !== 'undefined') Captions.sound('egg cracking and hatching fanfare');
+  /* Every hatch production has its own synthesized cue, so an egg's first
+     sound tells you which animation is about to play. */
+  hatch(style = 'beam') {
+    if (!this.enabled()) return;
+    this.init();
+    if (!this.ctx) return;
+    const cues = {
+      bloom: () => {
+        [330, 415, 523, 659].forEach((f, i) => this.tone(f, 0.3, 'sine', 0.032, i * 0.08));
+        this.tone(880, 0.42, 'sine', 0.02, 0.26, 260);
+      },
+      crackle: () => {
+        [1200, 700, 1500, 900, 1800].forEach((f, i) => this.tone(f, 0.035, 'square', 0.018, i * 0.05));
+        [392, 523, 784].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.03, 0.28 + i * 0.07));
+      },
+      beam: () => {
+        this.tone(240, 0.5, 'sine', 0.03, 0, 900);
+        [784, 1046, 1318].forEach((f, i) => this.tone(f, 0.24, 'triangle', 0.035, 0.3 + i * 0.09));
+      },
+      quake: () => {
+        this.tone(90, 0.28, 'sawtooth', 0.05, 0, -30);
+        this.tone(70, 0.34, 'sine', 0.05, 0.12, -20);
+        [392, 523, 659].forEach((f, i) => this.tone(f, 0.18, 'square', 0.024, 0.34 + i * 0.08));
+      },
+      swirl: () => {
+        [523, 659, 784, 659, 523, 784, 1046].forEach((f, i) => this.tone(f, 0.11, 'sine', 0.03, i * 0.085));
+      },
+      pop: () => {
+        this.tone(240, 0.1, 'square', 0.045, 0, 640);
+        [1046, 1318, 1568, 2093].forEach((f, i) => this.tone(f, 0.1, 'triangle', 0.022, 0.12 + i * 0.05));
+      },
+      shimmer: () => {
+        [1046, 1318, 1568, 2093, 2637].forEach((f, i) => this.tone(f, 0.14, 'sine', 0.025, i * 0.06));
+        this.tone(523, 0.5, 'sine', 0.018, 0.1, 200);
+      },
+      glitch: () => {
+        [180, 260, 140, 320].forEach((f, i) => this.tone(f, 0.09, 'sawtooth', 0.03, i * 0.09, i % 2 ? 120 : -60));
+        [1046, 784, 1318].forEach((f, i) => this.tone(f, 0.1, 'square', 0.02, 0.42 + i * 0.07));
+      },
+    };
+    (cues[style] || cues.beam)();
+    if (typeof Captions !== 'undefined') {
+      const labels = {
+        bloom: 'petals burst and a soft hatch chord',
+        crackle: 'shell cracks like thunder',
+        beam: 'star beam hatch sweep',
+        quake: 'tiny quake and a hatch chord',
+        swirl: 'swirling hatch chime',
+        pop: 'confetti pop hatch',
+        shimmer: 'prism shimmer hatch',
+        glitch: 'glitching void hatch',
+      };
+      Captions.sound(labels[style] || 'egg cracking and hatching fanfare');
+    }
   },
   /* A shell that already sparkles gets its own sound: a high, quick arpeggio
      with a shimmer tail, deliberately brighter than the normal hatch fanfare

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-04T02:41:57.766728+00:00",
+  "generated_at": "2026-12-04T02:58:31.292151+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,9 +1300,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6091216,
-      "sha256": "ed828624a96e9661ec17c00152ef63b7ede0e69a3587da2852693ad5fcac1ca3",
-      "version": "ed828624a9"
+      "bytes": 6094071,
+      "sha256": "19f617766db2b5ea6d068278aac5c56754e6c132ddfa2475600beee5443c74fe",
+      "version": "19f617766d"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1331,11 +1331,11 @@
   },
   "sources": {
     "src/boot-budget.js?v=1": "aad7cd981addabffbeff4a79fedb07aa9514255740610590aa48f3c0e078b446",
-    "src/util.js?v=4.9.91": "d234571157c8ef69df690e1d57eace8b8cd78cf6398faec488835f70e03185e2",
+    "src/util.js?v=4.9.91": "499895bbfcc9ffdcb7f62129268b6dce12af72b195db5686f1c378e86dfb369e",
     "src/diagnostics.js?v=1": "6ac1bd4764eab25337ffc41f68365aee302eac858511df0737b5bb01d538c6ee",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "7b462c452671a1bb5c6121a9d2d8e36c14b279e0a1f46e20588d2d496ff436ed",
-    "src/data.js?v=4.9.94": "d31937bfa733caa6b227b8764141ae16925ffe8ef1c6275fbbe5e4d36a06b29b",
+    "src/data.js?v=4.9.94": "a5ef6fe39c4902079aad39e3e60b87ce4232fbae5e1892d2063a4009b8dd8ec2",
     "src/data-progression.js?v=1": "ef20c2f45a328a598be69618add4643c8755a18cb8064c2985175c9a39bce8b9",
     "src/data-long-game.js?v=1": "ee0f12a8c0970c41260dd27e7f9899944bbc1f9225b66647e70a0cd2877d3863",
     "src/data-care-system.js?v=1": "4db6d2ae7901e92bbb260875531876db3a65f4f2c45813011a513bf96dc41277",
@@ -1461,7 +1461,7 @@
     "src/biome-art.js?v=69": "cd64542ff08ef7b20854031d261d87948c7c6aef5c63fae16a357d6c8ca9948d",
     "src/collection-secret-art.js?v=69": "e276b21b73f6b07d4f78e2526141c0a3577a99adf9c67d529aecb0db9bc56393",
     "src/catalog-art.js": "4bac75827eb2b9204fcbe42d40e950080b480eaf18d01378b2b29697e7e3202b",
-    "src/audio.js?v=2026.11.17": "7790bb98df7d4be57439b6cdddc055b89ab6e0696f4960b59642cb197cccf3c6",
+    "src/audio.js?v=2026.11.17": "020c84a5cd564840105f1eb629e109a76a352a610314e0a70e3529031cf02a87",
     "src/music.js?v=4.9.34": "911b292a7224be547fa6fef2d4192e4056c73181bf0d3e07c1f34c8991af45dc",
     "src/notify.js?v=4.9.35": "f26caaf179368923a653f30e25c042b6ed78318e9d3d8606d2f3d08ea493c4e6",
     "src/captions.js?v=69": "b3e7703cf95ba6d983107019dc7ac4c3bf09b90cbe5adc3a52e53a28b57b533c",
@@ -1597,7 +1597,7 @@
     "src/screens/market.js?v=1": "ffa9c3846dc802a4ae749e1309e7371aa5924e83183ef5f10320740871db933c",
     "src/screens/quests.js?v=2026.11.14": "2833df08844602a5d65d1aacd3c3b2d477a04aeac9c97b41f8dd9623d1324fe2",
     "src/screens/chatview.js?v=4.9.1": "5b32d7d54b274c770bdfc4bb4f7a32d6d935d575d561f0a7b9c34f3afcc36910",
-    "src/screens/hatch.js?v=85": "2866702ed69b6935d2ea6623a7b4546fb78c630873a6c2f6f41ade32049c89ea",
+    "src/screens/hatch.js?v=85": "69385db37189fb251d3c6a3bed485e7073d9252d1c3153ec66593ebc3b9c3784",
     "src/screens/intro.js": "1f21855c8a805e65aafc93a1e497bdd71d0f5b12883a06587c9ab3d12cacc38d",
     "src/screens/gender.js?v=81": "22bc48d5e1ea84c954a4e13fd4e50358f98b0334e8859d487518a4a5b285171b",
     "src/screens/codex.js?v=4.8.12": "466f8c8dbbdfcfca56b52b2a62b990ea9796f6cd0d02a2d26c884035217903d6",

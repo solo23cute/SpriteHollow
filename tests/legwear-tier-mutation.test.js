@@ -184,6 +184,15 @@ async function runLegwearTierMutationTest(win) {
     while (Date.now() < settleDeadline && observedClasses() !== expectedClasses) await sleep(16);
     const measuredClasses = observedClasses();
 
+    /* The sample must rotate whichever idle rhythm the sprite was dealt:
+       recent families glide and bob without changing their bounding box, so
+       the boundary probe drives its own rotation instead of waiting on a
+       particular animation. */
+    const spin = doc.createElement('style');
+    spin.textContent = '@keyframes legwearQaSpin { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }';
+    doc.head.appendChild(spin);
+    observed.style.transformOrigin = '60px 104px';
+    observed.style.animation = 'legwearQaSpin 0.9s linear infinite';
     let rotatedWidth = observed.getBoundingClientRect().width;
     const rotateDeadline = Date.now() + 3000;
     while (Date.now() < rotateDeadline && rotatedWidth <= 48.2) {
@@ -200,6 +209,8 @@ async function runLegwearTierMutationTest(win) {
       rotatedWidth > 48.2 && reverted.chip === false,
       `bounding rect ${rotatedWidth.toFixed(2)}px → tier ${reverted.chip ? 'chip' : reverted.small ? 'small' : 'none'} (a revert would flip the 48px sample away from chip)`);
 
+    observed.style.animation = '';
+    spin.remove();
     observerHost.remove();
 
     host.innerHTML = '';

@@ -30,6 +30,27 @@ function hatchPityStripHTML() {
   </div>`;
 }
 
+/* Eight hatch productions. Which one an egg plays is fixed by the egg's own
+   element and label, so the same shell always hatches the same way while two
+   different eggs show different animation, sound and pop-up card. */
+const HATCH_STYLES = [
+  { key: 'bloom', label: 'Petal Burst', verb: 'bloomed', emoji: '🌸', burst: ['🌸', '🌿', '✨'] },
+  { key: 'crackle', label: 'Thunder Crack', verb: 'crackled out', emoji: '⚡', burst: ['⚡', '💥', '✨'] },
+  { key: 'beam', label: 'Star Beam', verb: 'beamed in', emoji: '🌟', burst: ['🌟', '✨', '💫'] },
+  { key: 'quake', label: 'Tiny Quake', verb: 'stomped out', emoji: '💥', burst: ['💥', '🪨', '⭐'] },
+  { key: 'swirl', label: 'Nest Swirl', verb: 'swirled in', emoji: '🌀', burst: ['🌀', '🍃', '✨'] },
+  { key: 'pop', label: 'Confetti Pop', verb: 'popped out', emoji: '🎉', burst: ['🎉', '🎊', '💛'] },
+  { key: 'shimmer', label: 'Prism Shimmer', verb: 'shimmered in', emoji: '💎', burst: ['💎', '✨', '🌈'] },
+  { key: 'glitch', label: 'Void Glitch', verb: 'glitched in', emoji: '🌌', burst: ['🌌', '👾', '💫'] },
+];
+
+function hatchStyleFor(sprite) {
+  const text = `${(sprite && sprite.element) || 'egg'}|${(sprite && (sprite.eggLabel || sprite.breed)) || 'shell'}`;
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) % 100003;
+  return HATCH_STYLES[hash % HATCH_STYLES.length];
+}
+
 function openHatchFlow(spriteId, opts = {}) {
   let sprite = findSprite(spriteId);
   if (!sprite || sprite.stage !== 'egg') {
@@ -197,9 +218,10 @@ function openHatchFlow(spriteId, opts = {}) {
   function playSummonReveal(rarity, rarityKey, onDone, delay = 1000) {
     const steps = rarity.summonSequence || [];
     const caption = steps.length ? steps[steps.length - 1] : `A ${rarity.name.toLowerCase()} legend answers`;
+    const style = hatchStyleFor(findSprite(spriteId) || sprite);
     const summonMotes = Array.from({ length: 12 }, (_, i) => `<i style="--i:${i}"></i>`).join('');
     modal.innerHTML = `
-      <div class="mythic-rarity-reveal summon-reveal summon-${rarityKey}" data-summon-rarity="${rarityKey}" style="--rarity:${rarity.color};--rarity-glow:${rarity.frameGlow || rarity.color}">
+      <div class="mythic-rarity-reveal summon-reveal hatch-v-${style.key} summon-${rarityKey}" data-summon-rarity="${rarityKey}" data-hatch-style="${style.key}" style="--rarity:${rarity.color};--rarity-glow:${rarity.frameGlow || rarity.color}">
         <div class="summon-portal" aria-hidden="true"></div>
         <div class="summon-motes" aria-hidden="true">${summonMotes}</div>
         <div class="mythic-rarity-rings"></div>
@@ -244,6 +266,7 @@ function openHatchFlow(spriteId, opts = {}) {
     sprite = findSprite(spriteId) || sprite;
     if (sprite.hatch < 100 || sprite.stage !== 'egg') return;
     const wasMythicEgg = sprite.eggLabel === 'Mythic Egg';
+    const hatchStyle = hatchStyleFor(sprite);
     const res = Actions.hatchEgg(sprite.id);
     if (!res.ok) return;
     finished = true;
@@ -261,7 +284,8 @@ function openHatchFlow(spriteId, opts = {}) {
       if (stage) {
         const r = stage.getBoundingClientRect();
         const flightFinal = firstFlightFusionHatch(res.sprite);
-        burstAt(r.left + r.width / 2, r.top + r.height / 2, res.sprite.shiny ? ['✨', '🌟', '💎', '💛'] : ['🎉', '✨', '💛', '🌟'], res.sprite.shiny ? 22 : 14);
+        const burst = res.sprite.shiny ? ['✨', '🌟', '💎', '💛'] : hatchStyle.burst;
+        burstAt(r.left + r.width / 2, r.top + r.height / 2, burst, res.sprite.shiny ? 22 : 14);
         if (flightFinal) {
           burstAt(r.left + r.width / 2, r.top + r.height / 2, ['🕊️', '✨', '🎉'], 8);
           Sfx.win();
@@ -269,7 +293,7 @@ function openHatchFlow(spriteId, opts = {}) {
         }
       }
       if (res.sprite.shiny) toast(`${displayName(res.sprite)} hatched shiny!`, '✨');
-      Sfx.hatch();
+      Sfx.hatch(hatchStyle.key);
       Sfx.spriteCry(res.sprite, { delay: 0.38 });
       tapHaptic(24);
     };
@@ -283,11 +307,13 @@ function openHatchFlow(spriteId, opts = {}) {
     const finish = finishOf(s);
     const shiny = !!s.shiny;
     const flightFinal = firstFlightFusionHatch(s);
+    const style = hatchStyleFor(s);
     modal.innerHTML = `
-      <div class="eyebrow" style="text-align:center">${opts.starter ? 'Welcome home' : shiny ? '✨ A shiny hatch!' : 'It hatched!'}</div>
+      <div class="eyebrow" style="text-align:center">${opts.starter ? 'Welcome home' : shiny ? '✨ A shiny hatch!' : `${style.emoji} ${style.label}`}</div>
       <h2 style="font-size:24px;margin-top:4px;text-align:center">${shiny ? `It’s a shiny ${type}!` : `It’s ${article(type)} ${type}!`}</h2>
-      <div class="hatch-stage">
-        <div class="hatched">${spriteSVG(s, { expr: 'happy' })}</div>
+      <div class="hatch-stage hatch-v-${style.key}" data-hatch-style="${style.key}">
+        <div class="hatched hatch-v-${style.key}">${spriteSVG(s, { expr: 'happy' })}${shiny ? '' : ''}</div>
+        <div class="hatch-style-tag" role="note">${style.emoji} ${style.label} · ${style.verb}</div>
       </div>
       ${firstWordsShown ? `<div class="card" data-first-words style="padding:10px;margin-top:10px;text-align:center;border-color:rgba(255,209,102,.35);background:rgba(255,209,102,.06)">
         <b>First words</b>

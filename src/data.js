@@ -3689,8 +3689,10 @@ function tierEggBandPool(tierKey) {
     : (typeof TYPE_EGG_SPECIES !== 'undefined' ? TYPE_EGG_SPECIES : WILD_SPECIES);
   /* ELEMENT_KEYS can list a key twice when two data files register it, and a
      duplicate would sit in the band twice and draw at double weight. */
+  /* Vault keepers are secret by identity, not unhatchable by design: leaving
+     them out made 60 species reachable only from a checklist. They roll from
+     their own rank band like every other species, at the band's odds. */
   return [...new Set(roster)].filter((key) => ELEMENTS[key]
-    && !(typeof isSecretSpecies === 'function' && isSecretSpecies(key))
     && typeEggRarity(key) === tierKey);
 }
 /* A band of thousands cannot price a named species at one egg: 1,425 coins

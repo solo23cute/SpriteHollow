@@ -2733,6 +2733,87 @@ body.reduce-motion .gift-reward .gr-emoji { animation: none !important; }
 .hatch-stage .egg-big { width: 140px; height: 168px; cursor: pointer; transition: transform 0.12s; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.4)); }
 .hatch-stage .egg-big:active { transform: scale(0.95) rotate(-2deg); }
 .hatch-stage .hatched { width: 170px; height: 170px; animation: hatchpop 0.7s cubic-bezier(.2, 1.5, .4, 1); }
+/* Eight hatch productions: the egg's own identity picks one, and its reveal,
+   landing animation, tag and sound all follow that pick. */
+.hatch-style-tag { margin-top: 8px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .04em; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); }
+.hatched.hatch-v-bloom { animation: hatchBloom .85s cubic-bezier(.2, 1.4, .4, 1) both; }
+.hatched.hatch-v-crackle { animation: hatchCrackle .7s steps(6, end) both; }
+.hatched.hatch-v-beam { animation: hatchBeam .8s cubic-bezier(.1, .9, .2, 1.2) both; }
+.hatched.hatch-v-quake { animation: hatchQuake .8s cubic-bezier(.3, 1.6, .4, 1) both; }
+.hatched.hatch-v-swirl { animation: hatchSwirl .9s cubic-bezier(.2, 1.2, .3, 1) both; }
+.hatched.hatch-v-pop { animation: hatchPopOut .75s cubic-bezier(.2, 1.8, .4, 1) both; }
+.hatched.hatch-v-shimmer { animation: hatchShimmer .95s ease-out both; }
+.hatched.hatch-v-glitch { animation: hatchGlitch .8s steps(8, end) both; }
+@keyframes hatchBloom {
+  0% { opacity: 0; transform: scale(.35) rotate(-14deg); }
+  55% { opacity: 1; transform: scale(1.16) rotate(4deg); }
+  78% { transform: scale(.97) rotate(-1deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes hatchCrackle {
+  0% { opacity: 0; transform: translateX(-5px) rotate(-2deg); }
+  15% { opacity: 1; transform: translateX(4px) rotate(2deg); }
+  30% { transform: translateX(-3px) rotate(-1deg); }
+  45% { transform: translateX(3px) rotate(1deg); }
+  60% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes hatchBeam {
+  0% { opacity: 0; transform: translateY(-56px) scale(.7); filter: brightness(2.4); }
+  60% { opacity: 1; transform: translateY(6px) scale(1.04); filter: brightness(1.2); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes hatchQuake {
+  0% { opacity: 0; transform: translateY(30px) scale(.8); }
+  35% { opacity: 1; transform: translateY(-8px) scale(1.08); }
+  55% { transform: translateY(3px) scale(.98); }
+  70% { transform: translateY(-3px) scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes hatchSwirl {
+  0% { opacity: 0; transform: rotate(-200deg) scale(.3); }
+  65% { opacity: 1; transform: rotate(14deg) scale(1.1); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes hatchPopOut {
+  0% { opacity: 0; transform: scale(0); }
+  60% { opacity: 1; transform: scale(1.22); }
+  80% { transform: scale(.94); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes hatchShimmer {
+  0% { opacity: 0; transform: scale(.9); filter: saturate(2.4) brightness(1.8); }
+  30% { opacity: .7; filter: saturate(1.8) brightness(1.4); }
+  55% { opacity: 1; transform: scale(1.05); }
+  75% { filter: saturate(1.2) brightness(1.1); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes hatchGlitch {
+  0% { opacity: 0; transform: translate(-6px, 2px) skewX(8deg); filter: hue-rotate(90deg); }
+  20% { opacity: 1; transform: translate(5px, -3px) skewX(-6deg); filter: hue-rotate(-60deg); }
+  40% { transform: translate(-3px, 1px) skewX(3deg); }
+  60% { transform: translate(3px, 0) skewX(-2deg); }
+  80% { transform: translate(-1px, 0); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+.summon-reveal.hatch-v-bloom .summon-portal { animation: summonPortal 1.15s cubic-bezier(.2,.8,.3,1) both, hatchPortalBloom 1.15s ease-out both; }
+.summon-reveal.hatch-v-crackle .summon-portal { animation: hatchPortalCrackle .55s steps(4, end) both; }
+.summon-reveal.hatch-v-beam .summon-portal { animation: hatchPortalBeam .9s ease-out both; }
+.summon-reveal.hatch-v-quake .summon-portal { animation: hatchPortalQuake .8s ease-out both; }
+.summon-reveal.hatch-v-swirl .summon-portal { animation: hatchPortalSwirl 1.2s cubic-bezier(.2,.8,.3,1) both; }
+.summon-reveal.hatch-v-pop .summon-portal { animation: hatchPortalPop 1s ease-out both; }
+.summon-reveal.hatch-v-shimmer .summon-portal { animation: hatchPortalShimmer 1.2s ease-out both; }
+.summon-reveal.hatch-v-glitch .summon-portal { animation: hatchPortalGlitch .9s steps(6, end) both; }
+@keyframes hatchPortalBloom { 0% { transform: scale(.2) rotate(-40deg); opacity: 0; } 50% { transform: scale(1.25) rotate(8deg); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes hatchPortalCrackle { 0% { opacity: 0; transform: scale(.7); } 25% { opacity: 1; transform: scale(1.1) rotate(3deg); } 50% { opacity: .4; transform: scale(1.2) rotate(-3deg); } 100% { opacity: 0; transform: scale(1.4); } }
+@keyframes hatchPortalBeam { 0% { opacity: 0; transform: scaleX(.15) scaleY(1.4); } 45% { opacity: 1; transform: scaleX(1.15) scaleY(.9); } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes hatchPortalQuake { 0% { opacity: 0; transform: translateY(40px) scale(.8); } 30% { opacity: 1; transform: translateY(-10px) scale(1.1); } 55% { transform: translateY(5px) scale(1); } 100% { opacity: 0; transform: translateY(-6px) scale(1.2); } }
+@keyframes hatchPortalSwirl { 0% { opacity: 0; transform: rotate(0deg) scale(.3); } 60% { opacity: 1; transform: rotate(300deg) scale(1.2); } 100% { opacity: 0; transform: rotate(540deg) scale(1.4); } }
+@keyframes hatchPortalPop { 0% { opacity: 0; transform: scale(0); } 40% { opacity: 1; transform: scale(1.35); } 100% { opacity: 0; transform: scale(1.8); } }
+@keyframes hatchPortalShimmer { 0% { opacity: 0; filter: hue-rotate(0deg) saturate(2); } 50% { opacity: .95; filter: hue-rotate(180deg) saturate(2.4); } 100% { opacity: 0; filter: hue-rotate(360deg) saturate(1.4); } }
+@keyframes hatchPortalGlitch { 0% { opacity: 0; transform: translate(-12px, 0) skewX(12deg); } 30% { opacity: 1; transform: translate(10px, -4px) skewX(-10deg); } 60% { transform: translate(-6px, 3px) skewX(6deg); } 100% { opacity: 0; transform: translate(4px, 0); } }
+
 @keyframes hatchpop { 0% { transform: scale(0.2) rotate(-20deg); opacity: 0; } 60% { transform: scale(1.12) rotate(4deg); } 100% { transform: scale(1); } }
 .mythic-stage > svg { filter: drop-shadow(0 0 24px rgba(182, 156, 255, 0.6)) drop-shadow(0 16px 24px rgba(0, 0, 0, 0.35)); animation: mythicFloat 3s ease-in-out infinite; }
 .mythic-aura { position: absolute; width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle, rgba(182, 156, 255, 0.4), rgba(255, 209, 102, 0.08) 55%, transparent 70%); filter: blur(12px); animation: mythicAura 2.4s ease-in-out infinite; pointer-events: none; }

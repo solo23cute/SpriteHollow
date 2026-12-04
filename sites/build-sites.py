@@ -402,9 +402,19 @@ def main():
                 continue
             target = os.path.join(DST, rel)
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copy2(os.path.join(dp, name), target)
+            source = os.path.join(dp, name)
+            if rel in CSS:
+                # Comments are for maintainers, not players. Stripping them
+                # from the hosted copy is the cheapest headroom the upload
+                # budget has: the source keeps every note.
+                with open(source, encoding='utf-8', newline='') as fh:
+                    css = re.sub(r'/\*[\s\S]*?\*/', '', fh.read())
+                with open(target, 'w', encoding='utf-8', newline='') as fh:
+                    fh.write(css)
+            else:
+                shutil.copy2(source, target)
             count += 1
-            total += os.path.getsize(os.path.join(dp, name))
+            total += os.path.getsize(target)
 
     # Everything a crawler reads names the origin this build actually serves:
     # the pages' absolute URLs first, then robots.txt and sitemap.xml, which are
