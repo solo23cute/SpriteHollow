@@ -233,10 +233,6 @@
     100% { transform: translateY(-14px) translateX(3px) scale(1.1); opacity: 0; }
   }
 
-  .face-eyes { animation: sh-blink var(--blink, 5.6s) infinite; transform-origin: 60px 63px; }
-  .face-mouth { animation: sh-chew 3.8s ease-in-out infinite; transform-origin: 60px 86px; }
-  .floaty { animation: sh-emote 3.6s ease-in-out infinite; }
-  .puff-live.pat .face-eyes { animation: sh-pop .7s ease both; transform-origin: 60px 63px; }
   .puff-live.pat::after {
     content: '♡'; position: absolute; top: 4px; right: 18%; font-size: 22px; color: #ff8fc0;
     text-shadow: 0 0 12px rgba(255, 95, 162, .8); animation: sh-heart 1.9s ease-out both;
@@ -247,10 +243,6 @@
     animation: sh-shell .9s ease-out both; pointer-events: none;
   }
   #hatch[aria-pressed="true"] { color: var(--radio); border-color: var(--radio); }
-  @keyframes sh-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-  @keyframes sh-chew { 0%, 100% { transform: scaleY(1); } 40% { transform: scaleY(.74); } 62% { transform: scaleY(1.1); } }
-  @keyframes sh-emote { 0% { opacity: 0; transform: translateY(7px) scale(.8); } 30% { opacity: .95; } 100% { opacity: 0; transform: translateY(-14px) scale(1.05); } }
-  @keyframes sh-pop { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 70% { transform: scale(.96); } 100% { transform: scale(1); } }
   @keyframes sh-heart { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-44px) scale(1.15); } }
   @keyframes sh-crack { 0% { transform: scale(.4) rotate(-9deg); opacity: 0; } 55% { transform: scale(1.1) rotate(3deg); opacity: 1; } 75% { transform: scale(.96) rotate(-1deg); } 100% { transform: scale(1) rotate(0); } }
   @keyframes sh-shell { 0%, 40% { opacity: 1; transform: scale(1); } 41%, 100% { opacity: 0; transform: scale(1.2); } }
@@ -313,7 +305,7 @@
     .anim-slurp, .anim-hop, .anim-roll, .anim-dash, .anim-shimmer, .anim-sparkle,
     .anim-scrub { animation: none !important; }
     /* Expressions and care still change; only the motion behind them stops. */
-    .face-eyes, .floaty, .puff-live.pat .face-eyes, .puff-live.pat::after,
+    .puff-live.pat::after,
     .stage-art.hatching .puff-live, .stage-art.hatching::after { animation: none !important; }
     .need em { transition: none; }
   }
@@ -481,7 +473,6 @@
     { name: 'Candy Skull', color: '#ff5fa2', rank: 13 },
     { name: 'Chromatic', color: '#ffffff', rank: 14 }
   ];
-  const TIER_BY_NAME = Object.fromEntries(TIERS.map((tier) => [tier.name, tier]));
 
   const A = ['Glo', 'Rot', 'Vex', 'Nyx', 'Zap', 'Fizz', 'Crim', 'Ash', 'Ur', 'Mor', 'Skul', 'Cand', 'Vault', 'Hex',
     'Rho', 'Tor', 'Volt', 'Grim', 'Lum', 'Sable', 'Ember', 'Frost', 'Neon', 'Quill', 'Thorn', 'Wisp', 'Bone', 'Dusk',
@@ -489,8 +480,6 @@
   const B = ['mire', 'gore', 'shade', 'spark', 'bone', 'bloom', 'glow', 'fang', 'moss', 'dusk', 'cinder', 'puff', 'hollow',
     'spire', 'whisk', 'bramble', 'ember', 'static', 'shadow', 'haze', 'rot', 'marrow', 'ghoul', 'wraith', 'shard',
     'fizz', 'drip', 'murmur', 'tallow', 'rust', 'velvet', 'hush', 'storm', 'blight', 'sugar', 'candy', 'skull', 'lantern'];
-  const C = ['ling', 'puff', 'let', 'ish', 'ion', 'ara', 'ux', 'ette', 'ix', 'ora', 'kin', 'maw', 'wisp', 'fin', 'tooth'];
-
   const FAMILY_A = ['Ember', 'Rot', 'Candy', 'Vault', 'Bone', 'Neon', 'Cinder', 'Marrow', 'Sugar', 'Gloom', 'Prism', 'Static',
     'Hush', 'Grav', 'Hex', 'Thorn', 'Zephyr', 'Cobalt', 'Ooze', 'Pyre', 'Frost', 'Dusk', 'Lumen', 'Rust', 'Murk', 'Arc'];
   const FAMILY_B = ['kin', 'claw', 'bloom', 'maw', 'wings', 'whisk', 'bones', 'spark', 'veil', 'drift', 'swarm', 'choir',
@@ -624,8 +613,6 @@
   };
 
   /* ---------- records ---------- */
-  const TRAITS = { POWERS, ABILITIES, SKILLS, MUTATIONS, PERSONALITIES, COLORS, RAINBOW };
-
   /* Real body breeds, and the costume, marking and sprite lines the game keeps
      beside them, shipped by tools/build-codex-breeds. Fallbacks keep the page
      working alone. A costume is never shown as a breed. */
@@ -662,45 +649,25 @@
     { key: 'skull', quirk: 'eerie and calm', idle: 'pulse', sleep: 'hang', feed: 'slurp', play: 'dash', clean: 'shimmer' }
   ];
 
-  /* Every puffle wears an emotion. The eyes keep the app's puffle shape, and the
-     brows, mouth, blush and floating emote carry the rest of the expression. */
+  /* Every puffle wears an emotion. The native portrait draws the face; these
+     rows only name the mood and the pat reaction it answers with. */
   const EMOTIONS = [
-    { key: 'cheerful', label: 'Cheerful', eyes: 'open', mouth: 'grin', brows: 'cheerful', blush: 0.9, floaty: '✦', pat: 'joy' },
-    { key: 'sleepy', label: 'Sleepy', eyes: 'half', mouth: 'soft', brows: 'sleepy', blush: 0.5, floaty: 'z', pat: 'dozy' },
-    { key: 'smug', label: 'Smug', eyes: 'half', mouth: 'smirk', brows: 'smug', blush: 0.4, floaty: '✧', pat: 'wink' },
-    { key: 'curious', label: 'Curious', eyes: 'wide', mouth: 'o', brows: 'curious', blush: 0.6, floaty: '?', pat: 'sparkle' },
-    { key: 'grumpy', label: 'Grumpy', eyes: 'narrow', mouth: 'flat', brows: 'grumpy', blush: 0.2, floaty: '…', pat: 'softened' },
-    { key: 'shy', label: 'Shy', eyes: 'down', mouth: 'soft', brows: 'shy', blush: 1, floaty: '♡', pat: 'peek' },
-    { key: 'bold', label: 'Bold', eyes: 'open', mouth: 'grin', brows: 'bold', blush: 0.7, floaty: '⚡', pat: 'proud' },
-    { key: 'sweet', label: 'Sweet', eyes: 'love', mouth: 'smile', brows: 'sweet', blush: 1, floaty: '♡', pat: 'love' }
+    { key: 'cheerful', label: 'Cheerful', pat: 'joy' },
+    { key: 'sleepy', label: 'Sleepy', pat: 'dozy' },
+    { key: 'smug', label: 'Smug', pat: 'wink' },
+    { key: 'curious', label: 'Curious', pat: 'sparkle' },
+    { key: 'grumpy', label: 'Grumpy', pat: 'softened' },
+    { key: 'shy', label: 'Shy', pat: 'peek' },
+    { key: 'bold', label: 'Bold', pat: 'proud' },
+    { key: 'sweet', label: 'Sweet', pat: 'love' }
   ];
-  /* What a puffle's face does after a pat, keyed off the emotion it started in. */
-  const PAT_FACES = {
-    joy: { label: 'Delighted', eyes: 'happy', mouth: 'beam', brows: 'cheerful', blush: 1, floaty: '♡' },
-    dozy: { label: 'Content', eyes: 'happy', mouth: 'soft', brows: 'sleepy', blush: 0.7, floaty: 'z' },
-    wink: { label: 'Pleased', eyes: 'wink', mouth: 'smirk', brows: 'smug', blush: 0.6, floaty: '✧' },
-    sparkle: { label: 'Astonished', eyes: 'wide', mouth: 'o', brows: 'curious', blush: 0.8, floaty: '✦' },
-    softened: { label: 'Melted', eyes: 'open', mouth: 'soft', brows: 'sweet', blush: 0.9, floaty: '♡' },
-    peek: { label: 'Peeking', eyes: 'wink', mouth: 'soft', brows: 'shy', blush: 1, floaty: '♡' },
-    proud: { label: 'Proud', eyes: 'narrow', mouth: 'grin', brows: 'bold', blush: 0.8, floaty: '⚡' },
-    love: { label: 'In love', eyes: 'love', mouth: 'beam', brows: 'sweet', blush: 1, floaty: '♡' }
+  /* What a pat is called, keyed off the emotion the puffle started in. */
+  const PAT_LABELS = {
+    joy: 'Delighted', dozy: 'Content', wink: 'Pleased', sparkle: 'Astonished',
+    softened: 'Melted', peek: 'Peeking', proud: 'Proud', love: 'In love'
   };
-  /* Round fur coats. Every vault puffle wears one; the rings are drawn behind
-     the body so the silhouette itself is fur, not a smooth ball with a collar.
-     Each coat is a different way of being round: even scallops, stacked cloud
-     curls, tiny pompom bobbles, sheep wool, shaggy locks, downy fuzz, big
-     baubles and patchy moss. */
-  const FUR_COATS = [
-    { key: 'scallop', label: 'Scallop fluff', rings: [{ r: 38, count: 26, size: 7.2 }] },
-    { key: 'cloud', label: 'Cloud curl', rings: [{ r: 40, count: 18, size: 9 }, { r: 34, count: 16, size: 7.6 }] },
-    { key: 'pompom', label: 'Pompom', rings: [{ r: 41, count: 34, size: 5 }, { r: 35, count: 28, size: 4.6 }] },
-    { key: 'wool', label: 'Sheep wool', rings: [{ r: 38, count: 30, size: 6.4 }, { r: 44, count: 14, size: 5.2 }] },
-    { key: 'shaggy', label: 'Shaggy', rings: [{ r: 38, count: 16, size: 9.4 }, { r: 43, count: 10, size: 6.4 }] },
-    { key: 'downy', label: 'Downy fuzz', rings: [{ r: 40, count: 44, size: 4.2 }] },
-    { key: 'bauble', label: 'Bauble curls', rings: [{ r: 39, count: 14, size: 9.2 }, { r: 45, count: 8, size: 6 }] },
-    { key: 'moss', label: 'Moss fluff', rings: [{ r: 39, count: 22, size: 7.8 }, { r: 44, count: 12, size: 5.6 }] }
-  ];
-
+  const FUR_COATS = ['Scallop fluff', 'Cloud curl', 'Pompom', 'Sheep wool',
+    'Shaggy', 'Downy fuzz', 'Bauble curls', 'Moss fluff'];
 
   /* Tier coverage is round-robin over the full ladder, so every tier and every
      rarity in the game owns a slice of both 10,000 rosters. */
@@ -816,166 +783,10 @@
   const EGGS = WORLDS.map(buildEgg);
 
   /* ---------- art ---------- */
-  const BODY = 'M60 20c22 0 40 18 40 41s-18 41-40 41-40-18-40-41 18-41 40-41Z';
-  const shades = (hex, amount) => {
-    const value = hex.replace('#', '');
-    const num = parseInt(value.length === 3 ? value.split('').map((c) => c + c).join('') : value, 16);
-    const clamp = (n) => Math.max(0, Math.min(255, n));
-    const r = clamp(((num >> 16) & 255) + amount);
-    const g = clamp(((num >> 8) & 255) + amount);
-    const b = clamp((num & 255) + amount);
-    return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
-  };
-  const hueFor = (name) => {
-    let h = 0;
-    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
-    return h;
-  };
-
-  /* A ring of overlapping tufts, drawn behind the body: the same fluffy
-     silhouette the game's puffles wear, instead of a smooth ball. */
-  function furCoatMarkup(record, fill, stroke, light) {
-    const fur = record.fur || FUR_COATS[0];
-    return fur.rings.map((ring) => fluffRingDense(60, 61, ring.r, ring.count, ring.size, fill, light || fill, stroke)).join('');
-  }
-
-  /* The coat inside the silhouette: soft, low-contrast puffs so the body reads
-     as fur rather than a painted ball. */
-  function furTexture(fill, light, stroke) {
-    const spots = [[38, 38, 5.2], [60, 32, 5.6], [80, 38, 5], [32, 56, 4.6],
-      [88, 56, 4.6], [34, 76, 4.6], [86, 76, 4.4], [44, 92, 4.8], [62, 96, 4.6],
-      [78, 92, 4.4], [48, 30, 4.2], [70, 28, 4.2]];
-    return spots.map(([x, y, r], i) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' +
-      (i % 2 ? light : fill) + '" stroke="' + stroke + '" stroke-width="0.7" opacity="0.28"/>').join('');
-  }
-
-  function fluffRingDense(cx, cy, radius, count, size, fill, light, stroke) {
-    let out = '';
-    const total = Math.max(8, Math.round(count * 2.2));
-    const tuft = size * 0.58;
-    for (let i = 0; i < total; i++) {
-      const angle = (Math.PI * 2 * i) / total;
-      const wobble = 1 + Math.sin(i * 2.3) * 0.08;
-      const x = cx + Math.cos(angle) * radius * wobble;
-      const y = cy + Math.sin(angle) * radius * 0.97 * wobble;
-      out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (tuft * (0.86 + (i % 3) * 0.1)).toFixed(2) +
-        '" fill="' + (i % 2 ? fill : light) + '" stroke="' + stroke + '" stroke-width="0.75" opacity="0.96"/>';
-    }
-    return out;
-  }
-
-  function fluffRing(cx, cy, radius, count, size, fill, stroke) {
-    let out = '';
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count;
-      const x = cx + Math.cos(angle) * radius;
-      const y = cy + Math.sin(angle) * radius * 0.97;
-      out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + size +
-        '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"/>';
-    }
-    return out;
-  }
-
-  const EYE_INK = '#1d1734';
-
-  function eyesFor(style, iris, irisDeep, trim) {
-    const glints = (cx) => '<circle cx="' + (cx + 3.4) + '" cy="58.6" r="3.1" fill="#fff"/>' +
-      '<circle cx="' + (cx - 2.6) + '" cy="69.4" r="1.4" fill="#fff" opacity=".6"/>';
-    const base = (cx) => '<ellipse cx="' + cx + '" cy="63" rx="9.6" ry="11.2" fill="' + EYE_INK +
-      '" stroke="' + trim + '" stroke-width="1.4" stroke-opacity=".55"/>';
-    const irisOf = (cx, rx, ry, dy) => '<ellipse cx="' + cx + '" cy="' + (65.4 + dy) + '" rx="' + rx + '" ry="' + ry +
-      '" fill="' + iris + '"/><ellipse cx="' + cx + '" cy="' + (67.4 + dy) + '" rx="' + (rx - 2.2) + '" ry="' + (ry - 2.8) +
-      '" fill="' + irisDeep + '" opacity=".75"/>';
-    const one = (cx) => {
-      if (style === 'happy') return '<path d="M' + (cx - 8) + ' 66q8-10 16 0" stroke="' + EYE_INK +
-        '" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-        '<path d="M' + (cx - 10) + ' 58l-3-2M' + (cx + 10) + ' 58l3-2" stroke="' + trim + '" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>';
-      if (style === 'half') return base(cx) + irisOf(cx, 5.8, 6.2, 1.4) +
-        '<rect x="' + (cx - 9.8) + '" y="51.6" width="19.6" height="10.4" rx="5" fill="' + EYE_INK + '"/>' + glints(cx);
-      if (style === 'wide') return base(cx) + irisOf(cx, 7.2, 7.6, 0) +
-        '<circle cx="' + cx + '" cy="66" r="2.4" fill="' + EYE_INK + '"/>' + glints(cx);
-      if (style === 'down') return base(cx) + irisOf(cx, 5.6, 6, 3) +
-        '<rect x="' + (cx - 9.8) + '" y="51.6" width="19.6" height="8.4" rx="4" fill="' + EYE_INK + '"/>' + glints(cx);
-      if (style === 'narrow') return '<ellipse cx="' + cx + '" cy="63" rx="9.6" ry="7.4" fill="' + EYE_INK +
-        '" stroke="' + trim + '" stroke-width="1.4" stroke-opacity=".55"/>' + irisOf(cx, 5.4, 4.6, 0) +
-        '<circle cx="' + (cx + 3) + '" cy="60" r="2.4" fill="#fff"/>';
-      if (style === 'wink') return '<path d="M' + (cx - 8) + ' 66q8-10 16 0" stroke="' + EYE_INK +
-        '" stroke-width="4" fill="none" stroke-linecap="round"/>';
-      if (style === 'love') return base(cx) +
-        '<path d="M' + cx + ' 60.4c-2.6-3.2-7-1.4-7 1.9 0 3.3 7 6.9 7 6.9s7-3.6 7-6.9c0-3.3-4.4-5.1-7-1.9Z" fill="' + iris +
-        '" stroke="' + irisDeep + '" stroke-width="1"/>' + glints(cx);
-      return base(cx) + irisOf(cx, 5.8, 6.2, 0) + glints(cx);
-    };
-    if (style === 'wink') return one(45) + one(75);
-    return one(45) + one(75);
-  }
-
-  function browsFor(style, trim) {
-    const stroke = ' stroke="' + trim + '" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85"';
-    if (style === 'grumpy') return '<path d="M32 46l15 5"' + stroke + '/><path d="M88 46l-15 5"' + stroke + '/>';
-    if (style === 'curious') return '<path d="M32 47q7-5 14-2"' + stroke + '/><path d="M74 42q7-4 14 2"' + stroke + '/>';
-    if (style === 'bold') return '<path d="M32 44q7-2 14 1"' + stroke + '/><path d="M88 44q-7-2-14 1"' + stroke + '/>';
-    if (style === 'shy') return '<path d="M33 48q7-3 13-1"' + stroke + '/><path d="M74 48q7-2 13 1"' + stroke + '/>';
-    if (style === 'sleepy') return '<path d="M33 47h13"' + stroke + '/><path d="M74 47h13"' + stroke + '/>';
-    if (style === 'smug') return '<path d="M33 45q7-2 13 2"' + stroke + '/><path d="M74 48q7-3 13 0"' + stroke + '/>';
-    if (style === 'sweet') return '<path d="M33 45q7-5 13-1"' + stroke + '/><path d="M74 44q6-4 13 0"' + stroke + '/>';
-    return '<path d="M32 46c4-4 10-4 14-1"' + stroke + '/><path d="M74 45c4-3 10-3 14 1"' + stroke + '/>';
-  }
-
-  function mouthFor(style, trim) {
-    const teeth = (count, y) => {
-      let out = '';
-      for (let i = 0; i < count; i++) {
-        const x = 51 + i * (18 / Math.max(1, count - 1));
-        out += '<path d="M' + x + ' ' + y + 'v6.5" stroke="' + trim + '" stroke-width="1.6" stroke-linecap="round"/>';
-      }
-      return out;
-    };
-    if (style === 'grin') return '<path d="M48 84h24q-2 9-12 9t-12-9z" fill="#160509"/>' + teeth(4, 85) +
-      '<path d="M43 82q3-2 6-1M77 82q-3-2-6-1" stroke="' + trim + '" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/>';
-    if (style === 'beam') return '<path d="M47 83h26q-3 11-13 11t-13-11z" fill="#160509"/>' + teeth(4, 85) +
-      '<circle cx="60" cy="93" r="2.6" fill="' + trim + '" opacity=".9"/>';
-    if (style === 'smirk') return '<path d="M49 84h22q-4 7-12 7-6 0-9-4z" fill="#160509"/>' + teeth(2, 86);
-    if (style === 'o') return '<ellipse cx="60" cy="87" rx="5.4" ry="6.4" fill="#160509"/>' +
-      '<ellipse cx="60" cy="89.6" rx="3" ry="2.6" fill="' + trim + '" opacity=".85"/>';
-    if (style === 'flat') return '<path d="M51 87h18" stroke="#160509" stroke-width="3" stroke-linecap="round"/>';
-    if (style === 'soft') return '<path d="M53 85q7 5 14 0" stroke="#160509" stroke-width="2.8" fill="none" stroke-linecap="round"/>' +
-      '<path d="M59 89.4v3M61 89.4v3" stroke="' + trim + '" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>';
-    return '<path d="M47 88h26" stroke="#160509" stroke-width="3" stroke-linecap="round"/>' + teeth(4, 85.5);
-  }
-
-  function faceMarkup(record, mood, trim, iris, irisDeep, patting) {
-    const emot = record.emotion || EMOTIONS[0];
-    const patFace = patting ? PAT_FACES[emot.pat] : null;
-    const face = patFace || (mood === 'sleep'
-      ? { eyes: 'happy', mouth: 'soft', brows: 'sleepy', blush: 0.4, floaty: 'z' }
-      : emot);
-    const eyes = mood === 'sleep' ? eyesFor('happy', iris, irisDeep, trim) : eyesFor(face.eyes, iris, irisDeep, trim);
-    const mouth = mood === 'feed' ? mouthFor('beam', trim) : mouthFor(face.mouth, trim);
-    const floaty = face.floaty ? '<text class="floaty" x="96" y="36" font-size="13" fill="' + trim +
-      '" font-family="system-ui" opacity=".95">' + face.floaty + '</text>' : '';
-    return '<g class="face">' +
-      '<g class="face-eyes">' + eyes + '</g>' +
-      browsFor(mood === 'sleep' ? 'sleepy' : face.brows, trim) +
-      '<g class="face-mouth">' + mouth + '</g>' +
-      '<circle cx="60" cy="76" r="2.4" fill="#160509"/>' +
-      '<circle cx="30" cy="73" r="' + (3.4 * (face.blush || 0)) + '" fill="' + trim + '" opacity=".8"/>' +
-      '<circle cx="90" cy="73" r="' + (3.4 * (face.blush || 0)) + '" fill="' + trim + '" opacity=".8"/>' +
-      floaty + '</g>';
-  }
-
-  const CODEX_STAGE_KEYS = {
-    Egg: 'baby', Baby: 'baby', Child: 'child', Teen: 'juvenile', Adult: 'sprite',
-    Elder: 'elder', Ancient: 'ancient', Mythic: 'ancient', Cosmic: 'sensei', Divine: 'sensei'
-  };
-  const CODEX_FUR_KEYS = {
-    scallop: 'puffle', cloud: 'cloud', pompom: 'pompom', wool: 'sheep',
-    shaggy: 'shaggy', downy: 'downy', bauble: 'bauble', moss: 'moss'
-  };
   const codexHex = (h, s, l) => hslComponentsToHex(h, s / 100, l / 100);
 
-  function puffleArt(record, size, state, patting) {
-    const mood = state || 'idle';
+  function puffleArt(record, size, moodState, patting) {
+    const mood = moodState || 'idle';
     const expr = mood === 'sleep' ? 'sleep' : mood === 'feed' ? 'eat'
       : mood === 'play' ? 'happy' : (patting ? 'love' : 'idle');
     const hue = record.color.hue;
@@ -992,7 +803,7 @@
     const sprite = {
       id: 'cdx' + String(Math.abs(hash(record.id)) % 1000000),
       breed: 'floof',
-      stage: CODEX_STAGE_KEYS[record.stage] || 'sprite',
+      stage: 'sprite',
       element: face,
       faceKey: face,
       palette: 'custom',
@@ -1033,16 +844,18 @@
 
   /* Search takes plain words plus field tokens: mood:grumpy, breed:urchin,
      costume:halo, marking:glitter, sprite:kirby, tier:void, rad:5, variant:golden. */
-  const FIELD_TOKENS = {
-    mood: (row) => row.emotion && (row.emotion.key + ' ' + row.emotion.label),
-    breed: (row) => row.breed && (row.breed.key + ' ' + row.breed.name),
+  const wordsOf = (...parts) => parts.filter(Boolean).join(' ');
+  const SEARCH_FIELDS = {
+    mood: (row) => row.emotion && wordsOf(row.emotion.key, row.emotion.label),
+    breed: (row) => row.breed && wordsOf(row.breed.key, row.breed.name),
     costume: (row) => row.costume && row.costume.name,
     marking: (row) => row.marking && row.marking.name,
     sprite: (row) => row.sprite && row.sprite.name,
     tier: (row) => row.tier && row.tier.name,
-    rad: (row) => row.rad != null ? 'r' + row.rad : '',
+    rad: (row) => row.rad,
     variant: (row) => row.variant
   };
+  const SEARCH_TOKEN = new RegExp('^(' + Object.keys(SEARCH_FIELDS).join('|') + '):(.+)$');
 
   function filtered(tab) {
     const rows = dataFor(tab);
@@ -1051,18 +864,22 @@
     const words = [];
     const tests = [];
     needle.split(/\s+/).forEach((word) => {
-      const match = /^(mood|breed|costume|marking|sprite|tier|rad|variant):(.+)$/.exec(word);
-      if (match && FIELD_TOKENS[match[1]]) tests.push([match[1], match[2]]);
+      const match = SEARCH_TOKEN.exec(word);
+      if (match) tests.push([match[1], match[2].toLowerCase()]);
       else words.push(word);
     });
     const text = words.join(' ');
     return rows.filter((row) => {
       if (text && !JSON.stringify(row).toLowerCase().includes(text)) return false;
-      return tests.every(([field, value]) => String(FIELD_TOKENS[field](row) || '').toLowerCase().includes(value));
+      return tests.every(([field, value]) => String(SEARCH_FIELDS[field](row) || '').toLowerCase().includes(value));
     });
   }
 
   const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const card = (body, id) => '<article class="card"' + (id ? ' data-id="' + escape(id) + '"' : '') + '>' + body + '</article>';
+  const tierSpan = (tier, label) => '<span class="tier" style="color:' + tier.color + '">' + escape(label || tier.name) + '</span>';
+  const line = (label, value, extra) => '<span>' + label + ' <b>' + escape(value) + '</b>' + (extra ? ' · ' + escape(extra) : '') + '</span>';
+  const lines = (...rows) => '<div class="lines">' + rows.join('') + '</div>';
 
   /* Costume, marking and sprite line sit in their own chips, never in the breed. */
   function extraChips(record) {
@@ -1079,50 +896,54 @@
 
   function puffleCard(record) {
     const fav = favorites.has(record.id);
-    return '<article class="card" data-id="' + record.id + '">' +
+    return card(
       '<button class="fav" type="button" aria-pressed="' + (fav ? 'true' : 'false') + '" aria-label="Favorite ' + escape(record.name) + '" data-fav="' + record.id + '">' + (fav ? '♥' : '♡') + '</button>' +
       '<div class="thumb anim-' + record.kit.idle + '" style="--dur:' + record.motion.idleDur + 's;--amp:' + record.motion.amp + 'px;--tilt:' + record.motion.tilt + 'deg">' +
       puffleArt(record, 104) + '</div>' +
-      '<span class="tier" style="color:' + record.tier.color + '">' + escape(record.tier.name) + '</span>' +
+      tierSpan(record.tier) +
       '<span class="variant">' + escape(record.variant) + '</span>' +
       '<div class="name">' + escape(record.name) + '</div>' +
       '<div class="fam">' + escape(record.family.name) + ' · ' + escape(record.color.name) + '</div>' +
       '<div class="breedline">' + (record.breed.icon ? escape(record.breed.icon) + ' ' : '') + escape(record.breed.name) + ' breed</div>' +
       extraChips(record) +
-      '<div class="lines">' +
-      '<span>Power <b>' + escape(record.power) + '</b></span>' +
-      '<span>Personality <b>' + escape(record.personality) + '</b></span>' +
-      '<span>Mood <b>' + escape(record.emotion.label) + '</b> · ☢ <b>' + record.rad + '</b></span>' +
-      '<span>Wants <b>' + escape(record.wants.join(', ')) + '</b></span>' +
-      '<span>Gene <b>' + escape(record.gene) + '</b> · ' + escape(record.mutation) + '</span>' +
-      '</div></article>';
+      lines(
+        line('Power', record.power),
+        line('Personality', record.personality),
+        '<span>Mood <b>' + escape(record.emotion.label) + '</b> · ☢ <b>' + record.rad + '</b></span>',
+        line('Wants', record.wants.join(', ')),
+        line('Gene', record.gene, record.mutation)
+      ),
+      record.id
+    );
   }
 
   function worldCard(world) {
-    return '<article class="card">' +
-      '<span class="tier" style="color:' + world.tier.color + '">' + escape(world.tier.name) + '</span>' +
+    return card(
+      tierSpan(world.tier) +
       '<div class="name">' + escape(world.name) + '</div>' +
       '<div class="fam">' + escape(world.biome) + ' · ' + escape(world.kingdom) + '</div>' +
-      '<div class="lines">' +
-      '<span>Climate <b>' + escape(world.climate) + '</b></span>' +
-      '<span>Season <b>' + escape(world.season) + '</b></span>' +
-      '<span>Weather <b>' + escape(world.weather) + '</b></span>' +
-      '<span>Guardian <b>' + escape(world.guardian) + '</b></span>' +
-      '<span>Families <b>' + world.families.map(escape).join(' · ') + '</b></span>' +
-      '</div></article>';
+      lines(
+        line('Climate', world.climate),
+        line('Season', world.season),
+        line('Weather', world.weather),
+        line('Guardian', world.guardian),
+        line('Families', world.families.join(' · '))
+      )
+    );
   }
 
   function eggCard(egg) {
-    return '<article class="card">' +
-      '<span class="tier" style="color:' + egg.tier.color + '">' + escape(egg.rarity) + '</span>' +
+    return card(
+      tierSpan(egg.tier, egg.rarity) +
       '<div class="name">' + escape(egg.name) + '</div>' +
       '<div class="fam">' + escape(egg.world) + '</div>' +
-      '<div class="lines">' +
-      '<span>Form <b>' + escape(egg.form) + '</b></span>' +
-      '<span>Evolution <b>' + escape(egg.evolution) + '</b></span>' +
-      '<span>Hatch <b>' + escape(egg.hatch) + '</b></span>' +
-      '<span>Gene <b>' + escape(egg.gene) + '</b> · ' + escape(egg.mutation) + '</span>' +
-      '</div></article>';
+      lines(
+        line('Form', egg.form),
+        line('Evolution', egg.evolution),
+        line('Hatch', egg.hatch),
+        line('Gene', egg.gene, egg.mutation)
+      )
+    );
   }
 
   function renderFamilies() {
@@ -1167,9 +988,8 @@
     const slice = rows.slice(start, start + PAGE_SIZE);
     meta.textContent = rows.length.toLocaleString() + ' ' + (state.tab === 'worlds' ? 'worlds' : state.tab === 'eggs' ? 'eggs' : 'puffles') +
       ' · showing ' + (rows.length ? start + 1 : 0) + '–' + (start + slice.length);
-    if (state.tab === 'worlds') panel.innerHTML = '<div class="grid">' + slice.map(worldCard).join('') + '</div>';
-    else if (state.tab === 'eggs') panel.innerHTML = '<div class="grid">' + slice.map(eggCard).join('') + '</div>';
-    else panel.innerHTML = '<div class="grid">' + slice.map(puffleCard).join('') + '</div>';
+    const cardFor = state.tab === 'worlds' ? worldCard : state.tab === 'eggs' ? eggCard : puffleCard;
+    panel.innerHTML = '<div class="grid">' + slice.map(cardFor).join('') + '</div>';
     renderPager(rows.length, pageCount);
   }
 
@@ -1215,10 +1035,6 @@
     clean: ['It shines like a sugared skull.', 'It shakes glitter everywhere.', 'It polishes its own teeth.'],
     next: ['A new puffle steps onto the plate.', 'The vault hands you another one.', 'A fresh skull puffle floats in.']
   };
-  const NEED_LABELS = { food: 'Hunger', rest: 'Rest', joy: 'Joy', clean: 'Clean' };
-
-  const needsOf = (record) => record.needs;
-
   function paintStage(record, patting) {
     const mood = state.mood;
     const style = record.kit[mood] || record.kit.idle;
@@ -1234,7 +1050,7 @@
   }
 
   function paintNeeds(record) {
-    const needs = needsOf(record);
+    const needs = record.needs;
     Object.keys(stage.needs).forEach((key) => {
       stage.needs[key].textContent = needs[key];
       stage.bars[key].style.width = Math.max(0, Math.min(100, needs[key])) + '%';
@@ -1256,7 +1072,7 @@
     stage.color.textContent = record.color.name;
     stage.rainbow.textContent = record.rainbow;
     stage.personality.textContent = record.personality;
-    stage.fur.textContent = record.fur.label;
+    stage.fur.textContent = record.fur;
     stage.hybrid.textContent = record.hybrid;
     stage.power.textContent = record.power;
     stage.ability.textContent = record.ability;
@@ -1264,7 +1080,7 @@
     stage.gene.textContent = record.gene;
     stage.mutation.textContent = record.mutation;
     stage.favorite.textContent = record.favorite;
-    stage.wants.innerHTML = 'Wants <b>' + escape(record.wants.join(' · ')) + '</b> · favourite ' + escape(record.favorite);
+    stage.wants.innerHTML = 'Wants <b>' + escape(record.wants.join(' · ')) + '</b>';
     stage.bond.textContent = 'Bond ' + (state.bond + record.bond).toLocaleString();
     paintNeeds(record);
     paintStage(record);
@@ -1278,7 +1094,7 @@
     button.addEventListener('click', () => {
       state.mood = button.dataset.state;
       const record = VAULT[state.stage];
-      const needs = needsOf(record);
+      const needs = record.needs;
       if (state.mood === 'feed') needs.food = Math.min(100, needs.food + 26);
       if (state.mood === 'sleep') needs.rest = Math.min(100, needs.rest + 28);
       if (state.mood === 'play') needs.joy = Math.min(100, needs.joy + 24);
@@ -1302,9 +1118,9 @@
     stage.art.classList.add('bounce');
     state.bond += range(mulberry32(hash('bond|' + state.stage + '|' + state.bond)), 3, 27);
     stage.bond.textContent = 'Bond ' + (state.bond + record.bond).toLocaleString();
-    const face = PAT_FACES[record.emotion.pat];
+    const patLabel = PAT_LABELS[record.emotion.pat];
     paintStage(record, true);
-    stage.reaction.textContent = record.name + ' feels ' + face.label.toLowerCase() + ' — ' +
+    stage.reaction.textContent = record.name + ' feels ' + patLabel.toLowerCase() + ' — ' +
       PAT_LINES[record.emotion.pat][Math.floor(Math.random() * PAT_LINES[record.emotion.pat].length)];
     window.clearTimeout(patTimer);
     patTimer = window.setTimeout(() => paintStage(record), 2400);
