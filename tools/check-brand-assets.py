@@ -28,7 +28,6 @@ BRAND = ROOT / 'assets' / 'brand'
 MASTER = BRAND / 'puffle.png'
 PALETTE = BRAND / 'palette.json'
 MANIFEST = BRAND / 'manifest.json'
-WEB_MANIFEST = ROOT / 'manifest.webmanifest'
 TASKBAR = 'favicon.ico'
 SOLID = 200
 SAFE_R = 512 / 2 * 66 / 108
@@ -246,29 +245,6 @@ def taskbar_problems():
     return problems
 
 
-def check_web_manifest():
-    problems = []
-    if not WEB_MANIFEST.exists():
-        return ['manifest.webmanifest is missing']
-    data = json.loads(WEB_MANIFEST.read_text(encoding='utf-8'))
-    icons = data.get('icons') or []
-    if not icons:
-        problems.append('the web manifest lists no icons')
-    for entry in icons:
-        src = entry.get('src', '').split('?')[0]
-        path = ROOT / src
-        if not path.is_file():
-            problems.append('%s: %s does not exist' % (WEB_MANIFEST.name, src))
-            continue
-        claimed = entry.get('sizes', '')
-        im = Image.open(path)
-        actual = '%dx%d' % im.size
-        if claimed and claimed != actual:
-            problems.append('%s: %s claims %s but is %s' % (WEB_MANIFEST.name, src, claimed, actual))
-        if 'maskable' in entry.get('purpose', '') and im.mode == 'RGBA':
-            if im.convert('RGBA').split()[3].getextrema()[0] < 255:
-                problems.append('%s: maskable %s has see-through corners' % (WEB_MANIFEST.name, src))
-    return problems
 
 
 def audit(manifest_path):
@@ -365,12 +341,6 @@ def audit(manifest_path):
         failures.append('the icon eyes fall to %.2f:1 against the face at 32px' % ratio)
     else:
         print('ok   %-52s eyes hold %.2f:1 at 32px' % ('colour icon', ratio))
-
-    checks += 1
-    wrong = check_web_manifest()
-    failures.extend(wrong)
-    if not wrong:
-        print('ok   %-52s every icon exists at its claimed size' % 'manifest.webmanifest')
 
     checks += 1
     wrong = taskbar_problems()

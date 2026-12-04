@@ -1,43 +1,16 @@
-## Play on the web, PC, and mobile
+## The Android app
 
-The same `index.html` build runs in a browser, as an installable PWA, and in the Android APK. The public web copy is https://solo23cute.github.io/SpriteHollow-web/, published from the separate `SpriteHollow-web` artifact repository so the private source history stays private.
+Sprite Hollow ships as the Android APK built from this repository, and it plays
+fully offline: the app packages the runtime into its own WebView assets and
+never needs a network, an account or a server. The website build, the
+installable PWA and the hosted deploy were removed, so `index.html` is only the
+WebView shell now - there is no service worker, web manifest, hosting tree or
+deploy target left in the repository.
 
-The game's website is **www.spriteshollowsgames.com**, deployed on Freebuff
-Sites; until that domain's DNS serves this build, the deployment URL below is
-the copy that answers:
-https://site-b27f08f2cd0f4ae483a884cc28a79d74.freebuff.page/
-`site.json` is the source of truth for the canonical origin. `index.html`'s
-canonical link, share cards and JSON-LD, the atlas share URLs, the in-game share
-strings and the worker's host policy are stamped from it
-(`python tools/site-origin.py --write`; run it without `--write` to report a
-file that disagrees), and each build generates `robots.txt` and `sitemap.xml`
-from it and the pages that build ships - no hand-kept copy of either. The preview environment keeps the same build at
-https://site-1e7fbfddc3fe4a85b8c0cdfc33949d55.freebuff.page/ for checking a
-deploy before it goes to production, and is the host the worker tells crawlers
-to ignore. Set `site.json`'s `live` switch to true only once that domain's DNS
-serves this build.
-That host caps an upload at 10 MiB, so `python sites/build-sites.py` stages a
-smaller tree in `sites/site-publish` (boot bundle, runtime data and the assets
-the game fetches, including the painted puffle atlas; the development frame-sheet
-pack stays out and its skins fall back to the painted family sheet) and
-`sites/deploy.json` deploys it. `sites/worker.js` serves the assets and falls back
-to `index.html`; `sw.js` caches that shell, so a hosted copy also installs to the
-home screen and opens from its cache when the network is gone. The worker serves
-the 4.4 MiB boot bundle from a gzipped copy the build writes, which keeps the
-upload at about 6.4 MiB, and it answers `/api/health` (live, with the stored
-client-error count) and `/api/beacon` (the page's own error reports).
-
-To refresh it, run `python tools/build-web.py`; it copies only tracked runtime files into `sites/site-dist` (the ignored 512px sprite pack, APKs, QA captures and docs stay out) and pins the hosted runtime to the committed 128px sheets. Commit and push that directory's git checkout:
-
-```bash
-python tools/build-web.py
-cd sites/site-dist
-git add -A
-git commit -m "Publish web build"
-git push
-```
-
-GitHub Pages needs a plan that supports Pages for private repositories, so the workflow in this repository is a manual fallback only; the artifact repository is the normal publishing path.
+`bash android/build.sh` stages the runtime files into `android/assets/www` and
+builds the APK. `bash android/release.sh <version>` cuts a signed release; see
+[docs/release-runbook.md](docs/release-runbook.md) for the release steps and
+the failures they have hit.
 
 ## Art and design docs
 

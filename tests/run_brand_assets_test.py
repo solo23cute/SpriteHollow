@@ -65,9 +65,6 @@ def main():
     share = audit.face_at_size(MONO, 32)
     check('the themed face survives a 32px icon', share >= 0.8, '%.2f%% at 32px' % share)
 
-    problems = audit.check_web_manifest()
-    check('the web manifest points at real icons', not problems, '; '.join(problems[:2]))
-
     atlas = audit.atlas_divergence()
     check('the atlas share card matches the master', not atlas, '; '.join(atlas[:2]))
 

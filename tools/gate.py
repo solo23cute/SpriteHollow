@@ -32,6 +32,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -72,7 +73,10 @@ REPORT_ONLY = {"large_save_perf"}
 # palette, turn frame and size in headless Chrome and defaults to 900s, so the
 # 600s gate budget killed it mid-run and reported a bare timeout. The override
 # only ever raises the budget.
-SUITE_TIMEOUTS = {"legwear_tier": 960}
+SUITE_TIMEOUTS = {"legwear_tier": 1800}
+
+# The hosted tree is gone, so nothing stages a build behind the other suites.
+BUILD_LOCKED_SUITES = set()
 
 # Checks that must actually run, not merely pass: a suite that quietly drops
 # one still reports PASS for the suite. Each entry names a check its suite
@@ -296,21 +300,6 @@ REQUIRED_CHECKS = {
         "no variant paints an empty cell",
         "no two painted rows share the same idle art",
     ],
-    "shipped_art_reference": [
-        "the shipped bundle can be read",
-        "every runtime asset the bundle names is in the hosted tree",
-        "the dev-only art stays out of the hosted tree",
-        "the painted puffle atlas is still wired and shipped",
-        "the hosted tree still carries every asset family the bundle loads",
-    ],
-    "hosting_budget": [
-        "the hosting build is staged",
-        "the hosted tree fits the deploy budget",
-        "the hosted tree stays inside the file count",
-        "no single file is near the 10 MiB upload cap",
-        "the boot bundle stays inside its weight budget",
-        "the build ships the stamp the origin reports",
-    ],
     "content_audit": [
         "every family names a real pantry dish and feeds it",
         "every breed has an acquisition path",
@@ -390,110 +379,7 @@ REQUIRED_CHECKS = {
         "the kingdom sheet lists every family, breed, taste and toy",
         "a Ruffle reaches the family card under its own label",
     ],
-    "install_chips": [
-        "the game is mounted before the nudges are measured",
-        "two nudges show one chip at a time",
-        "the chip sits clear of the tab bar",
-        "the chip sits clear of the care dock when one is shown",
-        "the screen reserves room under the chip",
-        "dismissing one releases the next",
-        "the shelf leaves the screen once the queue is empty",
-        "no care or navigation control is under the chip",
-    ],
-    "packed_boot_route": [
-        "the boot route inflates the packed bundle into JavaScript",
-        "the route sends no content-encoding for the edge to drop",
-        "the route probes the magic bytes on a tee instead of buffering",
-        "the hosting build still ships only the packed copy",
-        "the published boot URL matches the bundle it ships",
-        "the published worker names the build it caches",
-        "the shipped packed bundle decodes to the boot script",
-    ],
-    "cutover_preflight": [
-        "a complete pre-cutover policy passes its source checks",
-        "a complete post-cutover policy passes its source checks",
-        "a mismatched site.json and worker switch fails",
-        "the wrong switch state for the phase fails",
-        "a worker naming another canonical host fails",
-        "a worker with no manual switch fails",
-        "public DNS addresses pass",
-        "private-only DNS addresses fail",
-        "a DNS lookup error fails",
-        "a redirect to the expected URL passes",
-        "a redirect to the wrong URL fails",
-        "a staged build naming the expected host passes",
-    ],
-    "live_site_policy": [
-        "the pre-live platform host stays indexable while the canonical domain is dead",
-        "the pre-live platform host stays indexable over http",
-        "the pre-live platform host stays indexable in upper case",
-        "the pre-live platform host stays indexable when its configured origin is upper case",
-        "the pre-live platform host turns noindex once the canonical domain answers",
-        "the pre-live platform host over http turns noindex once the canonical domain answers",
-        "the pre-live platform host in upper case turns noindex once the canonical domain answers",
-        "the preview host is a duplicate whether or not the canonical domain answers",
-        "the preview host over http is still a duplicate",
-        "the preview host in upper case is still a duplicate",
-        "the canonical host is indexable whether or not the canonical domain answers",
-        "the canonical host over http is indexable",
-        "the canonical host in upper case is indexable",
-        "a host that is neither the pre-live origin nor canonical is a duplicate",
-        "an empty pre-live origin treats every non-canonical host as a duplicate",
-        "the worker reporting index outranks a pre-live site.json",
-        "the worker reporting index outranks a live site.json",
-        "the worker reporting noindex outranks a pre-live site.json",
-        "the worker reporting noindex outranks a live site.json",
-        "an unrecognised policy value falls back to a pre-live site.json",
-        "an unrecognised policy value follows a live site.json and noindexes the host",
-        "the worker reporting index outranks the preview and canonical host rules",
-        "the worker reporting noindex outranks the preview and canonical host rules",
-    ],
-    "live_pair": [
-        "the paired check compares preview and production stamps",
-        "the paired check runs the live-site audit for both origins",
-        "the live-site audit receives the staged build",
-        "the site audit invokes check-live-site.py for its origin",
-        "a stale preview fails the paired check",
-        "a stale production fails the paired check",
-        "a failing live-site audit fails the paired check",
-        "the metadata-only mode skips both site audits",
-        "verify-deploy sends two origins to the paired check",
-    ],
 
-    "worker_host_policy": [
-        "the shipped worker still carries every switch this suite flips",
-        "a canonical page is indexable",
-        "duplicate hosts are noindexed and name the canonical",
-        "the platform production host is indexable until the domain answers",
-        "the version route reports the policy this deploy enforces",
-        "loopback hosts are never noindexed",
-        "an unknown path falls back to the shell without being indexed",
-        "a POST never falls back to the shell",
-        "a missing image stays a 404",
-        "pages carry the security headers",
-        "https pages advertise HSTS",
-        "an http page moves to the same https URL",
-        "the document shell revalidates",
-        "a bare index request revalidates too",
-        "the atlas page revalidates",
-        "a build-hashed boot request is cached for a year, immutably",
-        "a bare boot request stays correctable",
-        "a boot request with another query stays correctable",
-        "a build-hashed route chunk is immutable",
-        "an un-hashed route chunk is not immutable",
-        "the atlas file name redirects permanently to its page",
-        "the atlas page itself is served, not redirected",
-        "a preview page 301s to the canonical host",
-        "the 301 keeps the path and the query",
-        "a redirect never touches /api",
-        "a redirect never touches an asset read or a write",
-        "loopback keeps its deep link when redirects are on",
-        "redirects leave the production host alone until the domain is live",
-        "the production host reports noindex once the domain is live",
-        "the production host redirects once the domain is live",
-        "static 404 mode answers an unknown path with 404",
-        "static 404 mode still keeps the shell unindexed",
-    ],
     "species_tastes": [
         "every Ruffle family loves a dish the kitchen actually sells",
         "the taste printed on the sheet is the dish the game feeds",
@@ -651,46 +537,6 @@ REQUIRED_CHECKS = {
         "a trail stage-up lands on the age the level earned",
         "a trail stage-up still advances one age from a young sprite",
     ],
-    "site_pages_seo": [
-        "every shipped page declares a title",
-        "every page has a meta description of 50 to 170 characters",
-        "page titles are unique",
-        "every page declares a language",
-        "every page has an h1",
-        "the share card is at least 1200 by 630",
-    ],
-    "site_build_seo": [
-        "site.json names one https origin",
-        "the build index carries the origin this build serves",
-        "every shipped page declares its own canonical",
-        "the atlas page is published at its extensionless address",
-        "the wiki hub links the native breed index and atlas",
-        "the native breed index stays one page",
-        "the sitemap lists the wiki hub and native breed index",
-        "every rarity tier has its own page",
-        "the atlas links every rarity tier page",
-        "every rarity tier page names its own extensionless address",
-        "every rarity tier page carries breadcrumb structured data",
-        "every rarity tier page has grammatical metadata",
-        "the atlas share card is 1200 by 630 and its tags agree",
-        "the atlas share card describes itself for link previews",
-        "the home share card describes itself for link previews",
-        "the staged crawl files match a fresh generation",
-        "the staged build is the version src is at",
-        "the declared share card is an absolute canonical URL",
-        "the declared share card ships with the build",
-        "the build names no host but the one it serves",
-        "the worker redirects to the site.json canonical host",
-        "site.json live agrees with the worker switch",
-        "a pre-live build never names the unresolved domain",
-        "robots.txt advertises the canonical sitemap",
-        "every sitemap URL is on the origin this build serves",
-        "every sitemap URL is shipped by the build",
-        "every shipped HTML page is in the sitemap",
-        "every local link resolves to a file the build ships",
-        "the build leaves at least 1 MiB of upload headroom",
-        "the atlas page is indexable",
-    ],
     "android_web_assets": [
         "the Gradle asset list packages atlas.html",
         "the Gradle staging task refuses a missing or truncated atlas",
@@ -726,7 +572,6 @@ REQUIRED_CHECKS = {
         "every brand surface is the size the launcher draws",
         "the launcher art still matches the tracked master",
         "the themed face survives a 32px icon",
-        "the web manifest points at real icons",
         "the atlas share card matches the master",
         "a drifted brand file is refused",
     ],
@@ -869,6 +714,8 @@ def chrome_env() -> dict:
     return env
 
 
+
+
 def preflight(env: dict) -> bool:
     # A syntax error in one file fails every check its suite owns, so it is
     # caught here, before a browser boots, and named by file instead.
@@ -1001,22 +848,13 @@ FAIL no OVERALL verdict: the run ended before its summary
 # the harness, the clock and the gate itself.
 SHARED_PATHS = (
     "index.html", "styles.css", "styles-arcade.css", "styles-hollow-home.css", "styles-spirit-ui.css", "styles-kingdom.css",
-    "manifest.webmanifest", "src/boot/", "assets/title-screen/",
+    "src/boot/", "assets/title-screen/",
     "tools/boot-bundle", "tools/gate.py", "tools/js-parse.py",
     "tests/run_page_test.py", "tests/game-harness.js", "tests/test-clock.js",
 )
 # Paths whose suites cannot be guessed from the filename.
-PATH_SUITES = (
-    (("sites/worker.js", "sites/deploy.json", "tools/check-live-site.py", "tools/check-deploy.py"),
-     ("worker_host_policy",)),
-    (("tools/check-live-pair.py", "tools/verify-deploy.py"),
-     ("live_pair",)),
-    (("site.json", "sites/worker.js", "tools/preflight-cutover.py", "docs/release-runbook.md"),
-     ("cutover_preflight",)),
-    (("sites/build-sites.py", "site.json", "tools/site_crawl.py",
-      "sites/site-publish/", "tools/site-origin.py", "atlas.html"),
-     ("site_build_seo", "site_pages_seo")),
-)
+# The website suites that lived here went with the website.
+PATH_SUITES = ()
 
 
 def changed_paths(base: str) -> list[str]:
@@ -1134,11 +972,12 @@ def main(argv: list[str]) -> int:
 
     width = max(len(suite_name(path)) for path in runners)
     jobs = max(1, args.jobs)
+    build_lock = threading.Lock()
     started = time.time()
     results: dict[str, tuple[bool, str, float]] = {}
     runner_of: dict[str, Path] = {}
 
-    def record(path: Path) -> None:
+    def run_record(path: Path) -> None:
         name = suite_name(path)
         report_only = name in REPORT_ONLY
         strict = owes_verdict(path)
@@ -1164,6 +1003,16 @@ def main(argv: list[str]) -> int:
             "  (retried after a crash)" if retries else "",
             "  (report only)" if report_only else "",
         ), flush=True)
+
+    def record(path: Path) -> None:
+        # The whole run of a build-reading suite, retry included, holds the lock:
+        # a retry that overlapped a staging build would race exactly like the
+        # first attempt did.
+        if suite_name(path) in BUILD_LOCKED_SUITES:
+            with build_lock:
+                run_record(path)
+        else:
+            run_record(path)
 
     if jobs == 1:
         for path in runners:

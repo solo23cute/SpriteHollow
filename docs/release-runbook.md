@@ -10,67 +10,6 @@ with no device attached.
 
 This file lists what has actually gone wrong, in the order the script can hit it.
 
-## The pre-live canonical switch
-
-Until `www.spriteshollowsgames.com` answers, `site.json` keeps `live: false` and
-names the platform production host in `preLiveOrigin`. The build then stamps the
-canonical, share cards, `sitemap.xml` and `robots.txt` with that host: a crawler
-or a link preview sent to a domain that does not resolve loses the page even
-when it is indexable, and the card comes back blank. `site_build_seo` fails when
-`site.json`'s `live` disagrees with the worker's `CANONICAL_LIVE`.
-
-When DNS answers, run the cutover preflight before touching either switch:
-
-```bash
-python tools/preflight-cutover.py
-```
-
-It is read-only and never flips anything. In the default `before` phase it
-checks that the canonical and platform hosts resolve publicly, both certificates
-verify and have at least 14 days left, the staged canonical/robots/sitemap still
-name the platform host, `site.json` and the worker both still report the switch
-off, the old host serves pages directly while upgrading plain HTTP, keeps its
-`.html` page redirect, leaves `/api` local, and reports its pre-live policy. It
-also asks the canonical host to answer over HTTPS and report the canonical
-policy. A missing canonical DNS record is the expected pre-cutover failure; the
-report names it separately from TLS and HTTP failures.
-
-Then flip both in one change - `live: true` in `site.json` and
-`CANONICAL_LIVE = true` in `sites/worker.js` - rebuild and redeploy. After the
-deploy, check the other side:
-
-```bash
-python tools/preflight-cutover.py --phase after
-```
-
-That phase requires the staged build to name the canonical host, old-host page
-requests to 301 to it with path and query intact, `/api` to stay on the old host,
-and the old host to report `duplicate` / `noindex` / `canonicalLive: true`.
-`tools/check-live-site.py` then reads `/api/version` and grades the canonical
-host's pages; it is the full post-deploy audit, not a substitute for the
-cutover preflight.
-
-After preview and production are both deployed, run the paired deployment
-check:
-
-```bash
-python tools/verify-deploy.py <preview-origin> <production-origin>
-```
-
-It compares each environment's `/api/version` stamp, boot hash and file manifest
-with the other environment and with `sites/site-publish/build.json`, then runs
-`tools/check-live-site.py` against both origins. A publish that reached only one
-host passes a single-host audit but fails here, which is the drift a stale
-preview leaves behind. The underlying paired check is also available directly:
-
-```bash
-python tools/check-live-pair.py <preview-origin> <production-origin>
-```
-
-Use `python tools/check-live-pair.py --no-site-audit ...` for a fast
-metadata-only comparison while iterating; the full command above is the
-deployment gate.
-
 ## Before you start
 
 - Clean tree, or `--allow-dirty`. Only `SpriteHollow-release.apk` may be tracked;
@@ -223,41 +162,6 @@ build must run `python tools/boot-bundle.py` first, because
 `APP_VERSION` lives in `src/util.js`, which is bundled.
 
 ## Rollback
-
-### Hosted build
-
-A bad web deploy is rolled back without touching the Android release, and
-without deleting anything. Preview and production are independent: unpublishing
-one leaves the other serving.
-
-1. Rebuild the publish tree from the last good tag, in a detached checkout so the
-   working branch is untouched:
-
-   ```bash
-   git checkout v<good-version>
-   python tools/build-web.py
-   python sites/build-sites.py
-   ```
-
-2. Deploy `sites/deploy.json` to the environment that regressed. Deploying new
-   code does not republish an unpublished environment — publish it explicitly.
-3. Grade the result before walking away:
-
-   ```bash
-   python tools/check-live-site.py <origin>
-   ```
-
-   The audit now reads the boot bundle the home page names and fails when it is
-   not served as JavaScript, so a host that answers pages but cannot start the
-   game is caught here rather than by a player.
-4. Return to the branch (`git checkout -`) and fix forward.
-
-To take an environment offline instead of rolling it back, unpublish it: serving
-stops within 30 seconds and the deployment, data, secrets and URL are kept.
-Deleting the site is not a rollback — it also removes the database and bucket.
-
-A deploy whose receipt comes back `running` or `unknown` is inspected, not
-retried with a fresh request id: the first upload may already be serving.
 
 ### Android release
 
