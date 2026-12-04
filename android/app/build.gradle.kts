@@ -131,6 +131,9 @@ val syncWebAssets by tasks.registering(Sync::class) {
     /* The Everything Vault page loads its breed and cosmetic tables as a plain
        script, so that one src module ships beside the bundles. */
     from(repoRoot.resolve("src/codex-breeds.js")) { into("src") }
+    /* The Hollowdex and Everything Vault pages load the game's sprite renderer
+       from this generated bundle. */
+    from(repoRoot.resolve("src/native-portrait.min.js")) { into("src") }
     /* Shipped art and atlas data live in assets/; the WebView only loads files
        under www/, so the folder is mirrored there like android/build.sh does. */
     if (repoRoot.resolve("assets").isDirectory) {
@@ -360,8 +363,8 @@ android {
         applicationId = "com.spritehollow.game"
         minSdk = 26
         targetSdk = 36
-        versionCode = 214
-        versionName = "4.9.86"
+        versionCode = 215
+        versionName = "4.9.87"
     }
 
     compileOptions {
