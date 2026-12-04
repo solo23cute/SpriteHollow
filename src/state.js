@@ -327,6 +327,8 @@ function freshState() {
     /* One pinned species per band, used by the windowed tier bands. */
     tierPins: {},
     arcade: { coins: 0, bonusClaims: 0, monthKey: null, monthCoins: 0, monthClaims: [] },
+    /* Pico's four daily slots and the collection they fill. */
+    pico: { day: null, hits: [], days: 0, streak: 0, families: [], regions: [], foods: [], variants: [], games: [] },
     checkin: {
       last: null, streak: 0,
       slotsDate: null, slots: [],
@@ -1207,6 +1209,24 @@ function hydrateSave(parsed) {
       monthClaims: Array.isArray(savedArcade.monthClaims)
         ? Array.from(new Set(savedArcade.monthClaims.filter((id) => ARCADE_MONTH_GIFTS.some((gift) => gift.id === id))))
         : [],
+    };
+    const savedPico = parsed.pico && typeof parsed.pico === 'object' ? parsed.pico : {};
+    const picoList = (value, allowed) => Array.from(new Set((Array.isArray(value) ? value : [])
+      .filter((key) => typeof key === 'string' && (!allowed || allowed.has(key)))));
+    merged.pico = {
+      day: /^\d{4}-\d{2}-\d{2}$/.test(savedPico.day || '') ? savedPico.day : null,
+      hits: Array.from(new Set((Array.isArray(savedPico.hits) ? savedPico.hits : [])
+        .map((slot) => Math.floor(Number(slot)))
+        .filter((slot) => slot >= 0 && slot <= 3))),
+      days: Math.max(0, Math.floor(Number(savedPico.days) || 0)),
+      streak: Math.max(0, Math.floor(Number(savedPico.streak) || 0)),
+      families: picoList(savedPico.families),
+      /* A key table that has not loaded yet must not erase a collection: only
+         filter against a table that actually exists. */
+      regions: picoList(savedPico.regions, typeof SCENE_KEYS !== 'undefined' ? new Set(SCENE_KEYS) : null),
+      foods: picoList(savedPico.foods, typeof FOOD_KEYS !== 'undefined' ? new Set(FOOD_KEYS) : null),
+      variants: picoList(savedPico.variants),
+      games: picoList(savedPico.games, typeof GAME_INFO !== 'undefined' ? new Set(Object.keys(GAME_INFO)) : null),
     };
     merged.unlockedScenes = Array.from(new Set([
       ...base.unlockedScenes,
@@ -5052,6 +5072,118 @@ const Actions = {
     Sfx.hatch();
     commit('hatchBatch', { spriteIds: hatched.map((sprite) => sprite.id) });
     return { ok: true, hatched, skipped };
+  },
+
+  /* One Pico slot, at most once per slot per day. The game board only paints
+     what this returns; every reward is filed here so a reload cannot replay a
+     slot and the collection survives a merge. */
+  picoHit(slot) {
+    const today = typeof dayKey === 'function' ? dayKey() : new Date().toISOString().slice(0, 10);
+    if (!state.pico || typeof state.pico !== 'object') state.pico = {};
+    const p = state.pico;
+    ['families', 'regions', 'foods', 'variants', 'games'].forEach((key) => {
+      if (!Array.isArray(p[key])) p[key] = [];
+    });
+    if (p.day !== today) { p.day = today; p.hits = []; }
+    if (!Array.isArray(p.hits)) p.hits = [];
+    const index = Math.max(0, Math.min(3, Math.floor(Number(slot) || 0)));
+    if (p.hits.includes(index)) return { ok: false, reason: 'hit' };
+    const freshDay = p.hits.length === 0;
+    p.hits.push(index);
+    if (freshDay) {
+      p.days = Math.max(0, Number(p.days) || 0) + 1;
+      p.streak = Math.max(0, Number(p.streak) || 0) + 1;
+    }
+
+    const families = Object.keys(typeof window !== 'undefined' && window.PUFFLE_FAMILY_LORE ? window.PUFFLE_FAMILY_LORE : {});
+    const elements = typeof ELEMENT_KEYS !== 'undefined' ? ELEMENT_KEYS : [];
+    const familyElement = (family) => elements.find((key) => ELEMENTS[key]
+      && (ELEMENTS[key].puffleElement === family || key === `sp_${family}`)) || pick(elements) || 'sp_fire';
+    const layEgg = (label = 'Pico Egg', palette = null, message = '') => {
+      const egg = rollEgg('wild', { element: pick(elements), eggLabel: label });
+      if (palette) {
+        egg.palette = palette;
+        egg.mutation = 'Pico Variant';
+      }
+      state.sprites.push(egg);
+      return { kind: 'egg', egg, label: message || (palette ? 'Variant egg' : 'Sprite egg'), emoji: palette ? '🎨' : '🥚' };
+    };
+    const tables = [
+      [['coins', 6], ['food', 2], ['variant', 2]],
+      [['family', 6], ['egg', 3], ['coins', 1]],
+      [['region', 4], ['game', 3], ['coins', 3]],
+      [['variant', 3], ['food', 3], ['egg', 2], ['coins', 2]],
+    ];
+    const bag = [];
+    tables[index].forEach(([kind, weight]) => { for (let i = 0; i < weight; i += 1) bag.push(kind); });
+    const kind = pick(bag);
+    let reward = null;
+
+    if (kind === 'coins') {
+      const amount = 75 + Math.floor(Math.random() * 6) * 20 + index * 10;
+      addCoinsRaw(amount);
+      reward = { kind: 'coins', coins: amount, label: `${amount} coins`, emoji: '🪙' };
+    } else if (kind === 'family') {
+      const family = pick(families) || 'nature';
+      const egg = rollEgg('wild', { element: familyElement(family), eggLabel: `${family} Pico Egg` });
+      state.sprites.push(egg);
+      if (!p.families.includes(family)) p.families.push(family);
+      reward = { kind: 'family', family, egg, label: `${family} family egg`, emoji: '🌿' };
+    } else if (kind === 'food') {
+      const foods = typeof FOOD_KEYS !== 'undefined' ? FOOD_KEYS : [];
+      const key = pick(foods);
+      if (key && typeof addFoodRaw === 'function') addFoodRaw(key, 2);
+      if (key && !p.foods.includes(key)) p.foods.push(key);
+      reward = { kind: 'food', food: key, label: `${FOODS[key] ? FOODS[key].name : 'Pantry food'} ×2`, emoji: FOODS[key] ? FOODS[key].emoji : '🍱' };
+    } else if (kind === 'variant') {
+      const mutation = pick(typeof MUTATIONS !== 'undefined' ? MUTATIONS : []);
+      const palette = mutation ? mutation.palette : 'aurora';
+      if (!p.variants.includes(palette)) p.variants.push(palette);
+      const laid = layEgg('Variant Pico Egg', palette, `${mutation ? mutation.name : 'Aurora'} variant egg`);
+      reward = { ...laid, kind: 'variant', variant: palette, emoji: '🎨' };
+    } else if (kind === 'egg') {
+      reward = layEgg('Pico Egg', null, 'Sprite egg');
+    } else if (kind === 'region') {
+      const locked = (typeof SCENE_KEYS !== 'undefined' ? SCENE_KEYS : [])
+        .filter((key) => SCENES[key] && !state.unlockedScenes.includes(key));
+      const region = pick(locked);
+      if (region) {
+        state.unlockedScenes.push(region);
+        if (!p.regions.includes(region)) p.regions.push(region);
+        reward = { kind: 'region', region, label: `${SCENES[region].name || region} region unlocked`, emoji: '🗺️' };
+      } else {
+        const amount = 180;
+        addCoinsRaw(amount);
+        reward = { kind: 'coins', coins: amount, label: `${amount} coins — every region open`, emoji: '🪙' };
+      }
+    } else {
+      const checkins = state.stats.checkins || 0;
+      const locked = Object.keys(typeof GAME_INFO !== 'undefined' ? GAME_INFO : {})
+        .filter((key) => GAME_INFO[key] && Number(GAME_INFO[key].unlock) > checkins && !p.games.includes(key));
+      const game = pick(locked);
+      if (game) {
+        p.games.push(game);
+        reward = { kind: 'game', game, label: `${GAME_INFO[game].title} unlocked`, emoji: '🎮' };
+      } else {
+        const amount = 180;
+        addCoinsRaw(amount);
+        reward = { kind: 'coins', coins: amount, label: `${amount} coins — every game open`, emoji: '🪙' };
+      }
+    }
+
+    let bonus = null;
+    if (freshDay && p.days % 7 === 0) {
+      bonus = layEgg('Pico Streak Egg', null, 'Seven-day streak egg');
+      bonus.kind = 'streak';
+      bonus.emoji = '🌟';
+    }
+
+    /* Saved, not announced: a commit repaints the screen under the open game
+       board. The cash-out runs the normal finishGame commit, and a player who
+       closes early still keeps every reward because this write landed. */
+    if (typeof saveState === 'function') saveState();
+    if (typeof CoinBank !== 'undefined') CoinBank.keep(state.coins);
+    return { ok: true, reward, bonus, remaining: Math.max(0, 4 - p.hits.length), days: p.days };
   },
 
   buyEgg(tierId) {

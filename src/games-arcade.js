@@ -1,6 +1,15 @@
 /* Arcade challenges: one puzzle, one zombie siege, and one fight. */
 
 Object.assign(GAME_INFO, {
+  pico: {
+    title: "Pico's Lucky Hollow",
+    icon: '🎰',
+    tag: 'Daily slots',
+    group: 'arcade',
+    desc: 'Four daily slots. Hit each one for coins, sprite eggs, families, foods, variants, regions or a locked game.',
+    g1: '#ff5fa2',
+    g2: '#b06bff',
+  },
   rune: {
     title: 'Rune Slide',
     icon: '🧩',
@@ -786,4 +795,139 @@ function openHollowDuelGame(opts = {}) {
   if (requested) start(requested);
   else if (!roster.length) start(brute);
   else showPicker();
+}
+
+
+/* ---------------- PICO'S LUCKY HOLLOW ---------------- */
+/* Four daily slots, one hit each. Every hit is filed by Actions.picoHit, so the
+   board is a view over the save: reopening the game, or reloading, shows the
+   same four states. Slot tables lean toward one reward each, but every slot can
+   spill coins, eggs, families, foods, variants, regions or a locked game. */
+function openPicoGame() {
+  const shell = gameOverlayShell('pico');
+  const { board } = shell;
+  const labels = ['Coins', 'Families', 'Regions & games', 'Variants & foods'];
+  const icons = ['🪙', '🌿', '🗺️', '🎨'];
+  const results = {};
+  let score = 0;
+  let spinning = false;
+
+  const pico = () => (state.pico && typeof state.pico === 'object' ? state.pico : {});
+  const familyTotal = typeof window !== 'undefined' && window.PUFFLE_FAMILY_LORE
+    ? Object.keys(window.PUFFLE_FAMILY_LORE).length : 23;
+  const regionTotal = typeof SCENE_KEYS !== 'undefined' ? SCENE_KEYS.length : 0;
+  const gameTotal = typeof GAME_INFO !== 'undefined' ? Object.keys(GAME_INFO).length : 0;
+
+  function collectionHTML() {
+    const p = pico();
+    const rows = [
+      ['🌿', 'Families', (p.families || []).length, familyTotal],
+      ['🗺️', 'Regions', (p.regions || []).length, regionTotal],
+      ['🍱', 'Foods', (p.foods || []).length, typeof FOOD_KEYS !== 'undefined' ? FOOD_KEYS.length : 0],
+      ['🎨', 'Variants', (p.variants || []).length, typeof MUTATIONS !== 'undefined' ? MUTATIONS.length : 0],
+      ['🎮', 'Games', (p.games || []).length, gameTotal],
+    ];
+    return `<div class="pico-collection" aria-label="Pico collection">
+      ${rows.map(([icon, name, have, total]) => `<span class="pico-collect"><b>${icon} ${have}</b><span>${name}${total ? ` / ${total}` : ''}</span></span>`).join('')}
+    </div>`;
+  }
+
+  function render() {
+    const p = pico();
+    const hits = Array.isArray(p.hits) ? p.hits : [];
+    board.innerHTML = `<div class="pico-wrap">
+      <div class="pico-head">
+        <div>
+          <div class="eyebrow">Pico's cabinet</div>
+          <h3 class="pico-title">Four slots, four hits a day</h3>
+          <p class="tiny muted">Every slot pays something: coins, a sprite egg, a whole family, pantry food, a variant shell, a region or a locked game. Come back tomorrow for four fresh hits.</p>
+        </div>
+        <div class="pico-streak" role="note">
+          <b>${Math.max(0, Number(p.days) || 0)}</b>
+          <span>day${Number(p.days) === 1 ? '' : 's'} played</span>
+          <span class="tiny muted">7 days → streak egg</span>
+        </div>
+      </div>
+      <div class="pico-slots" data-pico-slots>
+        ${labels.map((label, i) => {
+          const used = hits.includes(i);
+          const result = results[i];
+          return `<button class="pico-slot${used ? ' is-used' : ''}" data-pico-slot="${i}" ${used ? 'disabled' : ''} aria-label="Hit slot ${i + 1}: ${label}">
+            <span class="pico-slot-top"><b>Slot ${i + 1}</b><span>${icons[i]} ${label}</span></span>
+            <span class="pico-reel" data-pico-reel="${i}">${result ? result.reward.emoji : ['🍒', '🍋', '💎', '⭐'][i]}</span>
+            <span class="pico-slot-result" data-pico-result="${i}">${result
+              ? esc(result.reward.label) + (result.bonus ? `<br><b>🌟 ${esc(result.bonus.label)}</b>` : '')
+              : used ? 'Hit today — back tomorrow' : 'Tap to hit'}</span>
+          </button>`;
+        }).join('')}
+      </div>
+      ${collectionHTML()}
+      <div class="pico-foot">
+        <span class="tiny muted">${4 - hits.length} hit${4 - hits.length === 1 ? '' : 's'} left today · days are counted when you hit the first slot</span>
+        <button class="btn btn-gold" data-pico-cash ${hits.length ? '' : 'disabled'}>Cash out</button>
+      </div>
+    </div>`;
+    board.querySelectorAll('[data-pico-slot]').forEach((button) => {
+      button.addEventListener('click', () => hit(Number(button.dataset.picoSlot)));
+    });
+    const cash = board.querySelector('[data-pico-cash]');
+    if (cash) cash.addEventListener('click', cashOut);
+  }
+
+  function hit(index) {
+    if (spinning) return;
+    const button = board.querySelector(`[data-pico-slot="${index}"]`);
+    if (!button || button.disabled) return;
+    spinning = true;
+    button.classList.add('is-spinning');
+    const reel = button.querySelector('.pico-reel');
+    let ticks = 0;
+    const spin = setInterval(() => {
+      if (reel) reel.textContent = ['🍒', '🍋', '💎', '⭐', '🌈', '🥚'][ticks % 6];
+      ticks += 1;
+      if (typeof Sfx !== 'undefined') Sfx.tick();
+    }, 70);
+    setTimeout(() => {
+      clearInterval(spin);
+      spinning = false;
+      const res = Actions.picoHit(index);
+      if (!res || !res.ok) {
+        if (typeof toast === 'function') toast('That slot is already hit today.', '🎰');
+        render();
+        return;
+      }
+      results[index] = res;
+      score += res.reward.kind === 'coins' ? res.reward.coins : 150;
+      if (typeof Sfx !== 'undefined') {
+        if (res.reward.kind === 'coins') Sfx.coin();
+        else Sfx.chime();
+      }
+      if (typeof toast === 'function' && res.reward.label) toast(`${res.reward.emoji} ${res.reward.label}`, res.reward.emoji);
+      if (typeof burstOn === 'function' && button) burstOn(button, [res.reward.emoji, '✨', '⭐'], 8);
+      render();
+    }, 700);
+  }
+
+  function cashOut() {
+    const p = pico();
+    const paid = Object.values(results);
+    const rewardHtml = [
+      ...paid.map((res) => `<span class="chip">${res.reward.emoji} ${esc(res.reward.label)}</span>`),
+      ...paid.filter((res) => res.bonus).map((res) => `<span class="chip">🌟 ${esc(res.bonus.label)}</span>`),
+      `<span class="chip">🌿 ${(p.families || []).length} families discovered</span>`,
+      `<span class="chip">🗺️ ${(p.regions || []).length} regions opened</span>`,
+    ].join('');
+    showGameResult(shell, {
+      kind: 'pico',
+      score,
+      coins: 20,
+      xp: 40,
+      joy: 14,
+      blurb: paid.length ? 'Pico paid out!' : 'The cabinet is quiet today.',
+      rewardHtml,
+    });
+  }
+
+  render();
+  return shell;
 }

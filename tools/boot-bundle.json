@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-04T02:58:31.292151+00:00",
+  "generated_at": "2026-12-04T04:15:58.250158+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,9 +1300,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6094071,
-      "sha256": "19f617766db2b5ea6d068278aac5c56754e6c132ddfa2475600beee5443c74fe",
-      "version": "19f617766d"
+      "bytes": 6104632,
+      "sha256": "a01f87998b687bfa895d7c31206a2e755f98132063015bd33fce34358074be45",
+      "version": "a01f87998b"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1331,7 +1331,7 @@
   },
   "sources": {
     "src/boot-budget.js?v=1": "aad7cd981addabffbeff4a79fedb07aa9514255740610590aa48f3c0e078b446",
-    "src/util.js?v=4.9.91": "499895bbfcc9ffdcb7f62129268b6dce12af72b195db5686f1c378e86dfb369e",
+    "src/util.js?v=4.9.91": "2076159fbbf50a341395cfdbecce20c57da3aac3a0a377e9b8c6f97ca7ddc531",
     "src/diagnostics.js?v=1": "6ac1bd4764eab25337ffc41f68365aee302eac858511df0737b5bb01d538c6ee",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "7b462c452671a1bb5c6121a9d2d8e36c14b279e0a1f46e20588d2d496ff436ed",
@@ -1410,7 +1410,7 @@
     "src/scene-tint.js?v=69": "ba451da948cb009ce15f8e4899f798d5412a6f954bec7981b57b584aa51f23cd",
     "src/scene-ambience.js?v=70": "98c46c3ff9422fcb91519b7ece44777d49cda2095abf57f1e405947680977e0b",
     "src/data-world-food.js?v=2": "69f7e776d5d136e79774b0f3014acb805d74c93b6e177469cfe4c07f28161a21",
-    "src/data-arcade.js?v=77": "85194f13a0c8809a2a38c4ce54fe32b0e5abfa8babd8713b92067907efc92a4e",
+    "src/data-arcade.js?v=77": "59a2375a399820162048e29265eb4eee8762663f449d93b3dc409791563b511a",
     "src/data-walk.js?v=71": "4638d4544c11a37a353d8dfd45eceef0711ded31989583d0712b6aeea47d96af",
     "src/data-weekly.js?v=69": "0ea94bec7b06c727940e62b7a2f3fd653bbb63749d8c6d1186dc783948ef12da",
     "src/data-daily.js?v=69": "4ab4121d0e6b1af8306304fed91f8daa0256cff8e09f700ba2eaab0fceadaa44",
@@ -1507,7 +1507,7 @@
     "src/data-companion-codex.js?v=1": "2770bf0b712f944b3864fc6818f7e15541364cc674839361bacc05c5591b45fa",
     "src/world-content.js?v=1": "a28acb1e3e11af1ddba1b2cd61ab3523d5ae4772289db00fb239a125fbbcc9dd",
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
-    "src/state.js?v=4.11.39": "4f95df769db95a6fc2ece6a5c70833f468c278e65cb0331447d652e62c52c054",
+    "src/state.js?v=4.11.39": "62a0e6ce5eadd745a8922b17ea0bbd4baa8d63a7ecb2c00eb975468f099fd558",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
     "src/companion-codex.js?v=1": "834deaba38347efbeb0304841b779cf9bbd128ac9820f3b1140e8579be7a538e",
@@ -1525,14 +1525,14 @@
     "src/voice.js?v=4.9.3": "77655001bbec28ba450575d52c357b7cf7919ae0d32483ac2e2f7d166fc8338e",
     "src/chat.js?v=4.9.3": "fa305cdfe1b5f1b0e042e9929dfa2cf9990823b69eadb71dde21c3f2cbdc0d52",
     "src/stories.js?v=1": "aa2dd37193f78b8b86e70f23a86fce5edc88360ca39e888f80c59942f97a4ae6",
-    "src/games.js?v=4.9.70": "d3dc02a101b58a7a52ac2d7c542c4a769014036c36ee82948b956c2ab79db8f2",
+    "src/games.js?v=4.9.70": "e1ea9e4dc705e915a50e541d39341bfd2c01450cf415b0777bfc1749895f7be2",
     "src/games-temple.js?v=1": "b2fab0514908b6f7d2140a584e0d5ceac2a69e040c1189b8352b47412c7c0fbd",
     "src/games-world.js?v=1": "8746a3459751b01a5f0291cb53aabf8fee9d5e03e167111f1664cbc458b2cfa4",
     "src/games-extra.js": "3f38258bb6ae8cdf99a069c561287771d1a9e7ca8963c7261f71b19d59e68d8a",
     "src/games-glimmer.js?v=1": "bafaf588de0c31c81bdd554038cfbab2e9dce5248090983f464e055ab763c71f",
     "src/games-cash.js?v=1": "6182dcc19534748e07f6ed528f60d907df8c6146160684f0c1d49415db6e2bc6",
     "src/games-match3.js?v=1": "dfc7b74efe62a614e9ead0eab5248cc61129b1b2ba6529872e82f3af9cd8babd",
-    "src/games-arcade.js?v=2026.11.12": "ccd5611bebba86def67f19dc74c8064c2bee9e1fa18ef1423c4e97d3f7ed8934",
+    "src/games-arcade.js?v=2026.11.12": "37984512e608fc1733c49000eb93d4965c566158f8e8456d94760d9f4323a7bc",
     "src/games-arcade-extra.js?v=69": "8cd1b93181b4b3fe0be54bbfa74f51d4ff14a80a95fcaa0c78e1fc9d5f958961",
     "src/games-race-pet.js?v=1": "9a774a7c2f9953590d3563f85a899b01e8674d9d583278b6546fdfd467027de9",
     "src/games-arcade-hits.js?v=1": "57dce42cc93e9489c783b03f6a9d50870d537d7ac6a086d8181cc041e8014c50",

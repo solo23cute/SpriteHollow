@@ -1,6 +1,6 @@
 /* Arcade rewards: bonus gifts, monthly gift tiers, and the stage-up feast. */
 
-const ARCADE_GAME_KEYS = ['kitchen', 'smoothie', 'musicjam', 'eggarcade', 'barrage', 'rune', 'zombie', 'duel', 'beat', 'maze', 'tower', 'race', 'petquest', 'paperio', 'galaxia', 'cookierun', 'dancingroad', 'sausagerun', 'cartsurfer'];
+const ARCADE_GAME_KEYS = ['kitchen', 'smoothie', 'musicjam', 'eggarcade', 'barrage', 'rune', 'zombie', 'duel', 'beat', 'maze', 'tower', 'race', 'petquest', 'paperio', 'galaxia', 'cookierun', 'dancingroad', 'sausagerun', 'cartsurfer', 'pico'];
 const ARCADE_BONUS_STEP = 5000;
 const ARCADE_BONUS_FEAST_EVERY = 3;
 const STARPATH_FOOD_ID = 'starpath';

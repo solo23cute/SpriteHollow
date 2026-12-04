@@ -10477,3 +10477,33 @@ body.sh-zoom-ready .portal {
 @media (prefers-reduced-motion: reduce) {
   .hg-card .hg-art, .hg-card .hg-badge, .bn-family-icon, .bn-stage-card .bn-sprite-stage { animation: none; }
 }
+
+
+/* ---------- Pico's Lucky Hollow ---------- */
+.pico-wrap { display: grid; gap: 12px; padding: 4px 2px 12px; }
+.pico-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.pico-title { margin: 2px 0 4px; font-size: 19px; }
+.pico-head p { max-width: 54ch; margin: 0; }
+.pico-streak { display: grid; justify-items: center; padding: 8px 14px; border-radius: 14px; background: rgba(255,95,162,.12); border: 1px solid rgba(255,95,162,.35); }
+.pico-streak b { font-size: 22px; color: var(--gold); }
+.pico-streak span { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pico-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pico-slot { display: grid; gap: 6px; padding: 10px 8px 12px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(165deg, rgba(255,95,162,.14), rgba(176,107,255,.12)); color: var(--text); text-align: center; font: inherit; cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.pico-slot:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--pink); box-shadow: 0 10px 26px rgba(255,95,162,.25); }
+.pico-slot:active:not(:disabled) { transform: scale(.97); }
+.pico-slot.is-used { opacity: .62; background: rgba(255,255,255,.04); }
+.pico-slot-top { display: grid; gap: 2px; font-size: 11px; }
+.pico-slot-top b { font-size: 12px; }
+.pico-slot-top span { color: var(--muted); font-size: 10px; }
+.pico-reel { display: grid; place-items: center; height: 58px; border-radius: 12px; font-size: 34px; background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.16), rgba(10,4,14,.7)); border: 1px solid rgba(255,255,255,.14); box-shadow: inset 0 0 18px rgba(255,95,162,.25); }
+.pico-slot.is-spinning .pico-reel { animation: picoShake .16s linear infinite; }
+.pico-slot-result { min-height: 28px; font-size: 10.5px; line-height: 1.35; color: var(--muted); }
+.pico-slot-result b { color: var(--gold); }
+.pico-collection { display: flex; gap: 6px; flex-wrap: wrap; }
+.pico-collect { display: grid; gap: 1px; padding: 6px 9px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid var(--line); font-size: 10px; }
+.pico-collect b { font-size: 12px; }
+.pico-collect span { color: var(--muted); }
+.pico-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+@keyframes picoShake { 0%, 100% { transform: translateX(-1px); } 50% { transform: translateX(2px); } }
+@media (max-width: 540px) { .pico-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .pico-slot.is-spinning .pico-reel { animation: none; } }

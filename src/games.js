@@ -1340,13 +1340,15 @@ function openGame(kind) {
      from the active sprite rather than an option, because the openGame
      wrappers forward only the kind. */
   if (info?.unlock && checkins < info.unlock
+    && !(state.pico && Array.isArray(state.pico.games) && state.pico.games.includes(kind))
     && (typeof favouriteGameFor !== 'function' || favouriteGameFor(s) !== kind)) {
     const need = info.unlock - checkins;
     toast(`Check in ${need} more time${need === 1 ? '' : 's'} to unlock ${info.title}.`, '🔒');
     Sfx.error();
     return;
   }
-  if (kind === 'catch') openCatchGame();
+  if (kind === 'pico') openPicoGame();
+  else if (kind === 'catch') openCatchGame();
   else if (kind === 'pulse') openPulseGame();
   else if (kind === 'copycat') openCopycatGame();
   else if (kind === 'nectar') openNectarGame();
