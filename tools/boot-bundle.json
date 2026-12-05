@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-04T05:16:12.399381+00:00",
+  "generated_at": "2026-12-05T00:47:09.426210+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,9 +1300,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6111558,
-      "sha256": "5b3bf01336ac5b95fa207d1fa9e9d56926d113354b5eb114eabd220ea180190d",
-      "version": "5b3bf01336"
+      "bytes": 6111351,
+      "sha256": "059af04dd7d3d9db11bd919875e48d359619e0226a65eb1c3becd37b76efbeff",
+      "version": "059af04dd7"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1490,7 +1490,7 @@
     "src/save-journal.js?v=1": "6ce97e29bb7f8dafaf2e4e074d49554f37aa373cf9daa6bd8d0eb9d9b0515eab",
     "src/save-archive.js?v=1": "d15fd748b01bfe91117b524d46532ebf2802cf430e177b549bdb59b80844ddc1",
     "src/save-images.js?v=1": "02480199766ee9c590fe84d48a0165b76236a944987047c44ba0049599c80667",
-    "src/save-integrity.js?v=8": "75edab8ca9751451071e801c3aa48b4f27fcf385865d00b09bfd73da6db2278a",
+    "src/save-integrity.js?v=8": "9a08f1138db17639176a1324e40185cfb21efdcb0aab141294777dd6bcc0ebc8",
     "src/save-compare.js?v=4": "b44dfd7b8871ba9d0948dff5b1e8a0a87a972d96664e1502fb3fb8679c6446b6",
     "src/bond-chapters.js?v=2": "ec20072226f6883886534a0900efbcfb761c2b3a591f26e9ad7e3e6a5b9924bc",
     "src/coin-bank.js?v=1": "ae41bd79a895ab9591bf7bd044c30d55e73805f3bf15feed3e085d74687673e5",
@@ -1507,7 +1507,7 @@
     "src/data-companion-codex.js?v=1": "2770bf0b712f944b3864fc6818f7e15541364cc674839361bacc05c5591b45fa",
     "src/world-content.js?v=1": "a28acb1e3e11af1ddba1b2cd61ab3523d5ae4772289db00fb239a125fbbcc9dd",
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
-    "src/state.js?v=4.11.39": "a9f654f275c54fccd523494f09eff39ec8e86ca6f0b5409ed0da5c070be964f1",
+    "src/state.js?v=4.11.39": "2054b2a66b2a0a0efa9cefacfeb8264dc21310c84c5e71162c2b04c444be27dd",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
     "src/companion-codex.js?v=1": "834deaba38347efbeb0304841b779cf9bbd128ac9820f3b1140e8579be7a538e",
@@ -1518,10 +1518,10 @@
     "src/sickness.js?v=1": "ef2c0a1c51c6d2474495a33dfb82f18ba7e017f0cb204c7ae1cfaf0aa79ba726",
     "src/save-code.js?v=4.9.16": "b8b2d9a8e89eea39dd2cba6049e4eda0670cc667542b532f7e993b3ea5e2ef67",
     "src/save-handoff.js?v=1": "45bac3162081f27aea8af93781713944c769c6c5290c0ab57f07aa474e28590f",
-    "src/save-conflict.js?v=1": "af3f3bfe240caf1a939fb995aa43777a2024cc59e0d59961c6cf0fe22e5a818c",
+    "src/save-conflict.js?v=1": "cb128efa6f743d428f3d30cb60f1c9d7bae378ab0145b5466410c6f142a3bb1f",
     "src/save-handoff-panels.js?v=1": "a3d6a84b2fd59ea29730fe51d1b6190787b74f503550f954210e255fb96ddae0",
     "src/save-slots.js?v=7": "9f62cfbf032f8c9605965d3183ba7c2636a6902bb699217655b371c2012720ee",
-    "src/screens/health.js?v=12": "b839aef2cca8d878769ed8083843b5835982c301a77e23e1f6bc8371684c418d",
+    "src/screens/health.js?v=12": "cef66577ff7739b51ec7e1f73262a3d59535a6c02bdb0d5d1f299926c94bbd19",
     "src/voice.js?v=4.9.3": "77655001bbec28ba450575d52c357b7cf7919ae0d32483ac2e2f7d166fc8338e",
     "src/chat.js?v=4.9.3": "fa305cdfe1b5f1b0e042e9929dfa2cf9990823b69eadb71dde21c3f2cbdc0d52",
     "src/stories.js?v=1": "aa2dd37193f78b8b86e70f23a86fce5edc88360ca39e888f80c59942f97a4ae6",
@@ -1578,7 +1578,7 @@
     "src/nest-batch.js?v=1": "4d2cc0af1665d1ace6556cce6cc838af8bf19d00a80b499e29858fc0ed7241c2",
     "src/screens/nest.js?v=4.9.65.46": "f404acf4d68af8d765e3435fe5bad065eb0198ccebc148e0ad2d57d81290fb0a",
     "src/screens/summon.js?v=15": "0bc6363d24508d8cf56497e2a0424bfdaf8c31e2d906ada816af7b4142d773a1",
-    "src/daily-wheel.js?v=1": "05d98d58d53876b30b9fce50f54c1cc0100a9566fb87195ffd4d62bd110d8a49",
+    "src/daily-wheel.js?v=1": "d6b827a55a5b786c5653f3b2d87946e5cc63a736a1fc2b0f0452bbf3b88a5e27",
     "src/data-duel-decks.js?v=1": "15e11afc75e4662741170a65c7b9f194e62c376b6ac79fb1ee33284f9e10a991",
     "src/screens/duel.js?v=1": "11acf3b9f311844cb8bef06976ddb53911239c28fefe4f5b7374bf6692e49170",
     "src/screens/play.js?v=4.9.23": "da386ace389eaca930cb3f6c20eac086d9ab381daad0be33ae37628ac311c919",
