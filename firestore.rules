@@ -1,0 +1,26 @@
+rules_version = '2';
+
+/* One document per player, under their own uid. A signed-out reader gets
+   nothing, and a signed-in player can only reach their own Hollow: the uid in
+   the path is compared with the token, never trusted from the client. The field
+   and size guards keep the document inside Firestore's 1 MiB limit. */
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /hollows/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+          ['code', 'version', 'sprites', 'eggs', 'coins', 'hollowName', 'savedAt'])
+        && request.resource.data.code is string
+        && request.resource.data.code.size() <= 750000
+        && request.resource.data.savedAt is number;
+    }
+
+    /* Nothing else is reachable from the client. */
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

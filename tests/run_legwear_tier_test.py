@@ -21,6 +21,9 @@ if __name__ == '__main__':
     sys.exit(main(
         '/tests/legwear-tier-test.html',
         'legwear tier QA',
-        default_timeout=900,
+        # Every leg style, palette and turn frame is rendered in one page. On a
+        # loaded machine (a parallel gate) that is far slower than alone, so the
+        # page budget is generous; the gate's per-suite budget rises with it.
+        default_timeout=1500,
         realtime=True,
     ))

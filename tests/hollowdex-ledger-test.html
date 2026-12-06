@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Hollowdex ledger regression</title>
+</head>
+<body>
+  <pre id="out">running…</pre>
+  <script>
+    /* The Hollowdex reads the player's slice of the catalogue. The live save is
+       a copy of the active slot, and up to three other Hollows live beside it;
+       coverage must count the union once, name each Hollow, and stay quiet
+       about a corrupt slot instead of failing the page. */
+    const SAVE_KEY = 'sprite-hollow.save.v2';
+    const SLOT = (index) => `sprite-hollow.slot.${index}`;
+    const checks = [];
+    const check = (name, ok, detail) => checks.push({ name, ok: !!ok, detail: detail || '' });
+    const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+    const out = document.getElementById('out');
+    let frame = null;
+
+    function finish(pass) {
+      const result = { pass, checks };
+      out.textContent = `OVERALL: ${pass ? 'PASS' : 'FAIL'}\n` + checks
+        .map((c) => (c.ok ? 'PASS ' : 'FAIL ') + c.name + (c.detail ? ` — ${c.detail}` : '')).join('\n');
+      out.className = pass ? 'pass' : 'fail';
+      out.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+      document.title = `${pass ? 'PASS' : 'FAIL'} hollowdex ledger`;
+    }
+
+    function recordSprite(number, hp, tier) {
+      const serial = String(number).padStart(5, '0');
+      return {
+        id: 'sp_vault_' + serial,
+        name: 'Record ' + number,
+        eggLabel: 'Vault #' + serial,
+        vaultNumber: number,
+        stage: 'baby',
+        element: 'normal',
+        breed: 'puff',
+        hollowdex: {
+          number, tier, level: 5, hp,
+          attack: Math.round(hp * 0.1), magic: Math.round(hp * 0.2),
+          defense: Math.round(hp * 0.08), resistance: Math.round(hp * 0.12),
+          speed: Math.round(hp * 0.05), luck: 100,
+        },
+      };
+    }
+
+    function hollow(name, sprites) {
+      return {
+        v: 2, started: true, savedAt: 1, hollowName: name,
+        theme: { scene: 'grove' }, sprites, activeId: sprites[0] && sprites[0].id,
+      };
+    }
+
+    function seedSaves() {
+      Object.keys(localStorage)
+        .filter((key) => key === SAVE_KEY || key.indexOf('sprite-hollow.slot.') === 0)
+        .forEach((key) => localStorage.removeItem(key));
+      localStorage.setItem(SAVE_KEY, JSON.stringify(hollow('Moss Hollow', [
+        recordSprite(1, 100, 'Common'),
+        recordSprite(2, 500, 'Rare'),
+      ])));
+      localStorage.setItem(SLOT(1), JSON.stringify(hollow('Moss Hollow', [
+        recordSprite(1, 100, 'Common'),
+        recordSprite(2, 500, 'Rare'),
+      ])));
+      localStorage.setItem(SLOT(2), JSON.stringify(hollow('Fern Hollow', [
+        recordSprite(2, 500, 'Rare'),
+        recordSprite(3, 900, 'Vault'),
+      ])));
+      localStorage.setItem(SLOT(3), JSON.stringify(hollow('Reed Hollow', [
+        recordSprite(3, 900, 'Vault'),
+      ])));
+      localStorage.setItem(SLOT(4), '{not json');
+      localStorage.setItem('sprite-hollow.slot.active', '1');
+    }
+
+    function frameFor(src) {
+      const next = document.createElement('iframe');
+      next.style.cssText = 'position:fixed;width:480px;height:1000px;left:-10000px;top:0;border:0';
+      next.setAttribute('aria-hidden', 'true');
+      next.src = src;
+      document.body.appendChild(next);
+      return next;
+    }
+
+    async function waitFor(target, probe, label, budget = 90000) {
+      const deadline = Date.now() + budget;
+      while (Date.now() < deadline) {
+        try {
+          if (target.contentDocument && probe(target.contentWindow, target.contentDocument)) return true;
+        } catch (err) { /* keep waiting */ }
+        await sleep(100);
+      }
+      return false;
+    }
+
+    async function run() {
+      seedSaves();
+      frame = frameFor('hollowdex.html');
+      const ledgerReady = (win, doc) => {
+        const section = doc && doc.getElementById('vault-records');
+        const line = doc && doc.getElementById('vault-records-line');
+        return !!section && !section.hidden && !!line && /of 20,000 records hatched/.test(line.textContent);
+      };
+      const ready = await waitFor(frame, ledgerReady, 'hollowdex ledger');
+      check('the Hollowdex boots and paints its ledger', ready, '');
+      if (!ready) throw new Error('the Hollowdex ledger never painted');
+      const doc = frame.contentDocument;
+      const line = doc.getElementById('vault-records-line').textContent.replace(/\s+/g, ' ');
+      const split = doc.getElementById('vault-records-split');
+      check('records are counted once across every Hollow',
+        /3 of 20,000 records hatched/.test(line), line);
+      check('the ledger names how many Hollows it read',
+        /across 3 Hollows/.test(line), line);
+      check('the active slot copy is not counted as a second Hollow',
+        !/Save slot 1/.test(split.textContent), split.textContent);
+      check('the split names each Hollow and its own count',
+        /Moss Hollow 2/.test(split.textContent)
+          && /Fern Hollow 2/.test(split.textContent)
+          && /Reed Hollow 1/.test(split.textContent),
+        split.textContent);
+      check('the strongest sheet is read from the union',
+        /strongest Vault at 900 HP/.test(line), line);
+      check('a corrupt slot is skipped without breaking the ledger',
+        split.hidden === false, String(split.hidden));
+
+      /* One Hollow again: the split line steps aside and the count is local. */
+      [1, 2, 3, 4].forEach((index) => localStorage.removeItem(SLOT(index)));
+      localStorage.removeItem('sprite-hollow.slot.active');
+      frame.src = 'hollowdex.html?single=1';
+      const single = await waitFor(frame, (win, nextDoc) => {
+        const section = nextDoc && nextDoc.getElementById('vault-records');
+        const nextLine = nextDoc && nextDoc.getElementById('vault-records-line');
+        return !!section && !section.hidden && !!nextLine && /records hatched/.test(nextLine.textContent)
+          && !/across/.test(nextLine.textContent);
+      }, 'single Hollow ledger');
+      check('a single Hollow stays a single-Hollow line', single,
+        frame.contentDocument.getElementById('vault-records-line').textContent);
+      if (single) {
+        const nextDoc = frame.contentDocument;
+        const nextSplit = nextDoc.getElementById('vault-records-split');
+        const nextLine = nextDoc.getElementById('vault-records-line').textContent.replace(/\s+/g, ' ');
+        check('the single Hollow counts only its own records',
+          /2 of 20,000 records hatched/.test(nextLine) && !/across/.test(nextLine), nextLine);
+        check('the split line is hidden with one Hollow',
+          nextSplit.hidden === true && nextSplit.textContent === '', String(nextSplit.hidden));
+      }
+
+      finish(checks.every((c) => c.ok));
+    }
+
+    run().catch((err) => {
+      check('the hollowdex ledger suite ran', false, err && err.message ? err.message : String(err));
+      finish(false);
+    }).finally(() => {
+      if (frame) frame.remove();
+      Object.keys(localStorage)
+        .filter((key) => key === SAVE_KEY || key.indexOf('sprite-hollow.slot.') === 0)
+        .forEach((key) => localStorage.removeItem(key));
+    });
+  </script>
+</body>
+</html>

@@ -21,7 +21,6 @@
   <iframe id="game" title="Sprite Hollow title image test" aria-hidden="true" tabindex="-1"></iframe>
 
   <script src="src/save-images.js?v=1"></script>
-  <script src="src/cloud-sync.js?v=4.9.10"></script>
   <script>
     (async function () {
       var out = document.getElementById('out');
@@ -74,7 +73,10 @@
 
       async function boot(query) {
         frame.src = 'index.html?' + query + '&cache=' + Date.now();
-        for (var attempt = 0; attempt < 160; attempt += 1) {
+        /* Under a parallel gate the shell boot can take much longer than it
+           does alone; wait on the booted state, not on a fixed number of
+           ticks that were tuned on an idle machine. */
+        for (var attempt = 0; attempt < 600; attempt += 1) {
           try {
             var win = frame.contentWindow;
             if (win && frame.contentDocument.readyState === 'complete'
@@ -93,7 +95,7 @@
         if (finished) return;
         check('title image harness completed without hanging', false, 'watchdog timeout');
         finish();
-      }, 30000);
+      }, 100000);
 
       try {
         check('the title image store is loaded', !!TitleImageStore && typeof TitleImageStore.put === 'function');
@@ -162,26 +164,6 @@
         check('the portable export used by cloud uploads carries the actual image',
           portable.theme.titleImage === IMAGE_A,
           String(portable.theme.titleImage).slice(0, 20));
-        var cloudSaved = null;
-        window.state = { savedAt: 2 };
-        window.initCloudSync = async function () {};
-        var fakeFirestore = function () {
-          return {
-            collection: function () {
-              return { doc: function () { return { set: async function (payload) { cloudSaved = payload; } }; } };
-            },
-          };
-        };
-        fakeFirestore.FieldValue = { serverTimestamp: function () { return 'server-time'; } };
-        window.firebase = {
-          auth: function () { return { currentUser: { uid: 'image-test', email: 'image@example.test', displayName: 'Image Test' } }; },
-          firestore: fakeFirestore,
-        };
-        await uploadSaveToCloud(liveObject);
-        var cloudPayload = cloudSaved && JSON.parse(cloudSaved.saveData);
-        check('the actual cloud upload payload carries the actual image',
-          !!cloudPayload && cloudPayload.theme.titleImage === IMAGE_A,
-          cloudPayload ? String(cloudPayload.theme.titleImage).slice(0, 20) : 'no upload');
 
         await win.eval('TitleImageStore.put(' + JSON.stringify(IMAGE_B) + ')');
         win.eval('Actions.setTheme({ titleImage: ' + JSON.stringify(IMAGE_B) + ', titleBackdrop: \'image\' }); saveState(true)');

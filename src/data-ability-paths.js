@@ -160,6 +160,18 @@ const ABILITY_PATHS = {
         t2: { name: 'Earth Titan', icon: '🦣', blurb: 'The sentinel becomes a titan.', mods: { def: 1.26, mag: 1.2, atk: 1.1 }, tags: ['Summon', 'Titan'] } },
     ],
   },
+  /* Radioactive Rock Candy: one branch per combat role the family plays. */
+  rockcandy: {
+    base: { name: 'Crystal Shield', icon: '🪨' },
+    branches: [
+      { key: 'tank', t1: { name: 'Geode Armor', icon: '🛡️', blurb: 'Crystal plates soak the first hit and keep soaking.', mods: { def: 1.24, mag: 1.04 }, tags: ['Defence', 'Tank'] },
+        t2: { name: 'Living Geode Shell', icon: '💎', blurb: 'The shell grows back before the dust settles.', mods: { def: 1.4, mag: 1.12 }, tags: ['Defence', 'Regen'] } },
+      { key: 'mage', t1: { name: 'Atomic Crystal Blast', icon: '☢️', blurb: 'A sugar shard carries a whole reactor of light.', mods: { mag: 1.24, atk: 1.06 }, tags: ['Damage', 'Radiation'] },
+        t2: { name: 'Gamma Beam', icon: '⚡', blurb: 'A beam with no shadow behind it.', mods: { mag: 1.4, crit: 0.06 }, tags: ['Damage', 'Beam'] } },
+      { key: 'support', t1: { name: 'Sweet Healing', icon: '🍓', blurb: 'Candy crystals knit the team back together.', mods: { def: 1.1, bond: 1.1, mag: 1.08 }, tags: ['Heal', 'Support'] },
+        t2: { name: 'Crystal Fallout Ward', icon: '✨', blurb: 'A shimmering ward that heals through the storm.', mods: { def: 1.22, bond: 1.16, mag: 1.2 }, tags: ['Heal', 'Team', 'Ward'] } },
+    ],
+  },
 };
 
 /* Legendary mastery: one per element, granted on top of the chosen branch. */
@@ -176,6 +188,7 @@ const ABILITY_MASTERIES = {
   shadow: { name: 'Abyss Sovereign', icon: '🌑', blurb: 'The dark moves a half-step ahead of you.', mods: { crit: 0.06, dodge: 0.06 } },
   wind: { name: 'Sky Sovereign', icon: '🌀', blurb: 'The air itself takes your side.', mods: { spd: 1.12, dodge: 0.06 } },
   earth: { name: 'Terra Sovereign', icon: '🪨', blurb: 'Stone remembers who woke it.', mods: { def: 1.12, atk: 1.08 } },
+  rockcandy: { name: 'Reactor Sovereign', icon: '☢️', blurb: 'The candy reactor runs the whole family at once.', mods: { def: 1.1, mag: 1.12 } },
 };
 
 /* Secret tier: the ability mutates into a single named variant. */
@@ -188,6 +201,7 @@ const SECRET_MUTATIONS = {
   poison: { name: 'Rotcrown', icon: '☠️', blurb: 'Everything it touches keeps decaying.', mods: { atk: 1.14, mag: 1.12 } },
   metal: { name: 'Omnigear', icon: '⚙️', blurb: 'A mechanism with no visible input.', mods: { def: 1.14, atk: 1.12 } },
   crystal: { name: 'Infinity Spectrum', icon: '🌈', blurb: 'Colours that should not exist.', mods: { crit: 0.08, mag: 1.12 } },
+  rockcandy: { name: 'The Great Candy Reactor', icon: '☢️', blurb: 'A crystal-radiation storm that buffs allies and reshapes the biome.', mods: { mag: 1.16, def: 1.1, crit: 0.05 } },
   light: { name: 'Eclipse Ray', icon: '🌗', blurb: 'A beam with a shadow inside it.', mods: { mag: 1.16, crit: 0.05 } },
   shadow: { name: 'Void Sovereign', icon: '🌑', blurb: 'It steps out of somewhere else.', mods: { crit: 0.07, dodge: 0.07 } },
   wind: { name: 'Eye of the Storm', icon: '🌪', blurb: 'The calm in the middle is the weapon.', mods: { spd: 1.16, dodge: 0.06 } },

@@ -754,19 +754,22 @@ async function runSpriteDataAuditTest() {
       `${hatchRanks.length} ranks · top ${hatchRanks.length ? hatchRanks[8].name : 'missing'}`);
 
     const mutations = table('HATCH_MUTATIONS');
-    const mutationsOk = mutations.length === 8
-      && new Set(mutations.map((row) => row.key)).size === 8
+    /* The table grows with new families, so the count is not the contract: the
+       odds, uniqueness and the rarest-hit-wins rule are. */
+    const mutationsOk = mutations.length > 0
+      && new Set(mutations.map((row) => row.key)).size === mutations.length
       && mutations.every((row) => row.icon && row.effect && row.tier && Number(row.odds) > 1);
     const chanceOk = mutations.every((row) => Math.abs((typeof hatchMutationChance === 'function' ? hatchMutationChance(row.key) : 0) - 1 / row.odds) < 1e-9);
-    const rarestWins = typeof rollHatchMutation === 'function' && rollHatchMutation(() => 0)?.key === 'hollowborn';
+    const rarest = mutations.reduce((top, row) => (!top || row.odds > top.odds ? row : top), null);
+    const rarestWins = !!rarest && typeof rollHatchMutation === 'function' && rollHatchMutation(() => 0)?.key === rarest.key;
     const noneOnHighRoll = typeof rollHatchMutation === 'function' && rollHatchMutation(() => 0.99) === null;
-    add('eight mutations roll with exact odds and the rarest hit wins', mutationsOk && chanceOk && rarestWins && noneOnHighRoll,
-      `${mutations.length} mutations · top 1/${mutations.length ? mutations[mutations.length - 1].odds.toLocaleString() : 0}`);
+    add('hatch mutations roll with exact odds and the rarest hit wins', mutationsOk && chanceOk && rarestWins && noneOnHighRoll,
+      `${mutations.length} mutations · top 1/${rarest ? rarest.odds.toLocaleString() : 0}`);
 
     const picked = typeof pickHatchMutation === 'function' ? pickHatchMutation(() => 0) : null;
     const fallback = typeof pickHatchMutation === 'function' ? pickHatchMutation(() => 0.99) : null;
     add('the hatch roll hands the egg a real MUTATIONS row',
-      !!picked && picked.name === 'Hollowborn' && !!fallback && !!fallback.name && !!fallback.palette
+      !!picked && !!rarest && picked.name === rarest.name && !!fallback && !!fallback.name && !!fallback.palette
         && (typeof MUTATIONS === 'undefined' || MUTATIONS.includes(fallback)),
       `${picked ? picked.name : 'none'} on a rare roll · ${fallback ? fallback.name : 'none'} otherwise`);
 

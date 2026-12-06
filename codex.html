@@ -5,17 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sprite Hollow — The Everything Vault</title>
 <meta name="description" content="The Everything Vault: 10,000 secret vault puffles, 10,000 base and variant puffles and 10,000 worlds, with candy skulls, radioactive breeds and every tier.">
-<link rel="canonical" href="https://www.spriteshollowsgames.com/codex">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Sprite Hollow">
-<meta property="og:url" content="https://www.spriteshollowsgames.com/codex">
-<meta property="og:title" content="Sprite Hollow — The Everything Vault">
-<meta property="og:description" content="10,000 vault puffles, 10,000 base and variant puffles, 10,000 worlds, every tier and family, with candy skull and radioactive breeds.">
-<meta property="og:image" content="https://www.spriteshollowsgames.com/assets/brand/social-card-1200x630.png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Sprite Hollow — The Everything Vault">
-<meta name="twitter:description" content="10,000 vault puffles, 10,000 base and variant puffles, 10,000 worlds, every tier and family, with candy skull and radioactive breeds.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Sprite Hollow — The Everything Vault","description":"10,000 secret vault puffles, 10,000 base and variant puffles, 10,000 worlds and the families, eggs, powers and mutations that fill every tier.","isPartOf":{"@type":"WebSite","name":"Sprite Hollow","url":"https://www.spriteshollowsgames.com/"}}</script>
 <style>
   :root {
     color-scheme: dark;
@@ -116,6 +105,18 @@
   .statgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 0 0 12px; font-size: 13px; }
   .statgrid div { color: var(--muted); }
   .statgrid b { color: var(--ink); font-weight: 600; }
+  .stat-sheet { margin: 14px 0 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(180deg, var(--panel), #10050a); }
+  .stat-sheet h3 { margin: 0 0 2px; font-size: 15px; }
+  .stat-sheet .hint { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
+  .stat-head { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
+  .stat-head span { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); }
+  .stat-head b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .statpanels { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .statpanel { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+  .statpanel h4 { margin: 0 0 6px; color: var(--candy); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  .statpanel dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin: 0; font-size: 12.5px; }
+  .statpanel dt { color: var(--muted); overflow-wrap: anywhere; }
+  .statpanel dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
   .hollow-status { margin: 6px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
   .hollow-status b { color: var(--radio); }
   .hollow-status a { color: var(--candy); }
@@ -152,6 +153,9 @@
     border: 1px solid var(--line); border-radius: 16px; padding: 12px 12px 11px; overflow: hidden;
   }
   .card::after { content: ""; position: absolute; inset: 0; border-radius: 16px; pointer-events: none; box-shadow: inset 0 0 30px rgba(255, 43, 61, .06); }
+  .card[data-open] { cursor: pointer; transition: transform .15s ease, border-color .15s ease; }
+  .card[data-open]:hover { transform: translateY(-1px); border-color: rgba(255, 43, 61, .45); }
+  .card[data-open]:focus-visible { outline: 2px solid var(--candy); outline-offset: 2px; }
   .card .thumb { display: grid; place-items: center; height: 118px; margin: -4px 0 8px; }
   .card .thumb svg { width: 104px; height: 104px; }
   .card .tier { display: inline-block; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; margin-bottom: 6px; }
@@ -165,6 +169,11 @@
     color: var(--muted); font-size: 14px; cursor: pointer; padding: 0; box-shadow: none; font-weight: 400;
   }
   .card .fav[aria-pressed="true"] { color: var(--red); border-color: var(--red); text-shadow: 0 0 10px var(--red); }
+
+  .hatch-filter { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; cursor: pointer; user-select: none; }
+  .hatch-filter input { width: 15px; height: 15px; accent-color: var(--red); cursor: pointer; }
+  .hatch-filter input:disabled { cursor: default; opacity: .45; }
+  .hatched-badge { display: inline-block; margin: 2px 0 4px; padding: 2px 8px; border: 1px solid var(--red); border-radius: 999px; color: var(--red); font-size: 11px; font-weight: 700; letter-spacing: .04em; }
 
   .pager { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin: 18px 0 6px; color: var(--muted); font-size: 13px; }
   .pager button { padding: 7px 14px; font-weight: 600; }
@@ -395,6 +404,18 @@
     </div>
   </section>
 
+  <section class="stat-sheet" aria-label="Universal stat sheet">
+    <h3>Universal stat sheet</h3>
+    <p class="hint">The same core, advanced, mutation, gene, hidden and endgame stat block the Hollowdex uses, minted with each vault puffle.</p>
+    <div class="stat-head">
+      <span>Level <b id="stage-level">—</b></span>
+      <span>Ascension <b id="stage-ascension">—</b></span>
+      <span>Battle rank <b id="stage-battlerank">—</b></span>
+      <span>Collection power <b id="stage-collection">—</b></span>
+    </div>
+    <div class="statpanels" id="stage-statpanels"></div>
+  </section>
+
   <div class="tabs" role="tablist" aria-label="The Everything Vault">
     <button class="tab" role="tab" data-tab="vault" aria-selected="true" type="button">Secret vault · 10,000</button>
     <button class="tab" role="tab" data-tab="base" aria-selected="false" type="button">Base &amp; variants · 10,000</button>
@@ -409,6 +430,7 @@
       <label for="filter" class="meta">Find</label>
       <input id="filter" type="search" placeholder="name, or mood:grumpy, breed:urchin…" autocomplete="off">
     </div>
+    <label class="hatch-filter"><input id="unhatched" type="checkbox"> Only unhatched</label>
   </div>
 
   <section id="panel" aria-live="polite"></section>
@@ -669,6 +691,125 @@
   const FUR_COATS = ['Scallop fluff', 'Cloud curl', 'Pompom', 'Sheep wool',
     'Shaggy', 'Downy fuzz', 'Bauble curls', 'Moss fluff'];
 
+  /* The Hollowdex universal stat sheet. Vault tiers use the same bands,
+     formulas and labels wherever the rarity names overlap, and the vault-only
+     tiers continue the ladder above Celestial. */
+  const RARITY_HP = {
+    Common: [50, 100], Uncommon: [100, 250], Rare: [250, 500], 'Very Rare': [500, 750],
+    Epic: [500, 1000], Legendary: [1000, 5000], Mythic: [5000, 25000],
+    Celestial: [25000, 100000], Void: [100000, 250000], Secret: [150000, 300000],
+    Vault: [250000, 500000], Radioactive: [500000, 1000000],
+    'Candy Skull': [1000000, 2500000], Chromatic: [2500000, 10000000]
+  };
+  const HOLLOWDEX_RARITIES = ['Common', 'Uncommon', 'Rare', 'Super Rare', 'Epic', 'Ultra Epic',
+    'Legendary', 'Mythic', 'Ancient', 'Primal', 'Titan', 'Celestial', 'Divine', 'Godly',
+    'Eternal', 'Hollowborn', 'Ultra Hollowborn', 'Infinity Hollowborn'];
+  const TIER_RARITY = {
+    Common: 'Common', Uncommon: 'Uncommon', Rare: 'Rare', 'Very Rare': 'Super Rare',
+    Epic: 'Epic', Legendary: 'Legendary', Mythic: 'Mythic', Celestial: 'Celestial',
+    Void: 'Divine', Secret: 'Godly', Vault: 'Eternal', Radioactive: 'Hollowborn',
+    'Candy Skull': 'Ultra Hollowborn', Chromatic: 'Infinity Hollowborn'
+  };
+  const TIER_RANK = new Map(TIERS.map((tier) => [tier.name, HOLLOWDEX_RARITIES.indexOf(TIER_RARITY[tier.name])]));
+  const GENE_POOLS = {
+    'Fur Gene': ['Round Fluff', 'Cloud Curl', 'Pompom', 'Shaggy', 'Sheep Wool', 'Bauble', 'Moss', 'Downy'],
+    'Eye Gene': ['Glossy Violet', 'Star Catchlight', 'Glow Rim', 'Spiral', 'Galaxy Iris', 'Candy Heart'],
+    'Aura Gene': ['Star Motes', 'Candy Dust', 'Spirit Wisps', 'Aurora Ribbon', 'Void Sparks', 'Snowfall'],
+    'Mutation Gene': ['Twin Tuft', 'Crystal Horn', 'Mini Wings', 'Extra Fluff', 'Halo Ring', 'Reactor Core'],
+    'Personality Gene': ['Playful', 'Loyal', 'Fearless', 'Cuddly', 'Royal', 'Chaotic', 'Ancient', 'Godlike']
+  };
+  const BATTLE_RANKS = ['F', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS', 'EX', 'Mythic', 'Celestial', 'Infinity'];
+  const BATTLE_THRESHOLDS = [0, 4000, 12000, 32000, 80000, 200000, 500000, 1200000,
+    3000000, 8000000, 20000000, 60000000];
+  const ASCENSIONS = ['Normal', 'Elite', 'Champion', 'Guardian', 'Ancient', 'Mythic',
+    'Celestial', 'Divine', 'Hollowborn', 'Infinity Hollowborn'];
+  const HIDDEN_STATS = ['Charm', 'Cuteness', 'Friendliness', 'Mystery', 'Prestige',
+    'Collector Value', 'Trading Value', 'Breeding Quality', 'Aura Power', 'Fluff Density',
+    'Soul Strength', 'Hollow Energy', 'Spirit Bond', 'Owner Loyalty', 'Legend Potential'];
+  const ENDGAME_STATS = ['Infinity Energy', 'Cosmic Resonance', 'Void Stability',
+    'Reality Influence', 'Dimension Rank', 'Eternity Power', 'Universe Tier',
+    'Multiverse Tier', 'Creator Tier', 'Deity Tier'];
+
+  const fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const fluffBand = (n) => n <= 20 ? 'Scruffy' : n <= 40 ? 'Fluffy' : n <= 60 ? 'Ultra Fluffy'
+    : n <= 80 ? 'Mega Fluffy' : 'Legendary Floof';
+
+  function rollStats(rng, tier, tierIndex) {
+    const rarityIndex = TIER_RANK.get(tier.name) ?? 0;
+    const band = RARITY_HP[tier.name] || RARITY_HP.Common;
+    const tierScale = 1 + tierIndex * 0.07;
+    const hp = Math.round((band[0] + rng() * (band[1] - band[0])) * tierScale);
+    const level = Math.min(500, Math.max(1, Math.round(1 + rarityIndex * 30 + tierIndex * 4 + rng() * 25)));
+    const attack = Math.round(hp * (0.10 + rng() * 0.06));
+    const magic = Math.round(hp * (0.15 + rng() * 0.09));
+    const defense = Math.round(hp * (0.07 + rng() * 0.05));
+    const resistance = Math.round(hp * (0.11 + rng() * 0.07));
+    const speed = Math.round(hp * (0.045 + rng() * 0.035));
+    const luck = Math.min(9999, Math.round(1 + rarityIndex * 380 + tierIndex * 40 + rng() * 500));
+    const accuracy = Math.min(100, Math.round(72 + rng() * 18 + rarityIndex * 0.6));
+    const evasion = Math.min(40, Math.round(1 + rng() * 12 + rarityIndex * 1.4));
+    const critChance = Math.min(50, Math.round(1 + rng() * 11 + rarityIndex * 2.1));
+    const critDamage = Math.min(500, Math.round(150 + rng() * 60 + rarityIndex * 17));
+    const healing = Math.round(20 + rarityIndex * 22 + rng() * 40);
+    const shield = Math.round(20 + rarityIndex * 22 + rng() * 40);
+    const energyRegen = Math.round(1 + rarityIndex * 1.2 + rng() * 6);
+    const ultimateCharge = Math.round(1 + rarityIndex * 1.1 + rng() * 5);
+    const statusResist = Math.min(90, Math.round(rng() * 24 + rarityIndex * 4));
+    const fluffiness = Math.min(100, Math.round(1 + rng() * 99));
+
+    const core = {
+      'HP': fmt(hp), 'Attack': fmt(attack), 'Magic': fmt(magic), 'Defense': fmt(defense),
+      'Resistance': fmt(resistance), 'Speed': fmt(speed), 'Luck': fmt(luck),
+      'Accuracy': accuracy + '%', 'Evasion': evasion + '%'
+    };
+    const advanced = {
+      'Critical Chance': critChance + '%', 'Critical Damage': critDamage + '%',
+      'Healing Power': fmt(healing), 'Shield Strength': fmt(shield),
+      'Energy Regeneration': fmt(energyRegen), 'Ultimate Charge Rate': fmt(ultimateCharge),
+      'Status Resistance': statusResist + '%'
+    };
+    const mutation = {
+      'Radiation Level': fmt(rng() * 1000), 'Corruption Level': fmt(rng() * 1000),
+      'Divine Blessing': fmt(rng() * 1000), 'Hollow Energy': fmt(rng() * 1000)
+    };
+    const genes = {};
+    Object.keys(GENE_POOLS).forEach((key) => {
+      genes[key] = pick(rng, GENE_POOLS[key]);
+    });
+    const hidden = {};
+    HIDDEN_STATS.forEach((name) => {
+      if (name === 'Collector Value' || name === 'Trading Value') {
+        hidden[name] = fmt((rarityIndex + 1) * 90000 + tierIndex * 40000 + rng() * 400000);
+      } else {
+        hidden[name] = Math.round(1 + rng() * 99);
+      }
+    });
+    const endgame = {
+      'Infinity Energy': fmt(rng() * 1000), 'Cosmic Resonance': fmt(rng() * 1000),
+      'Void Stability': fmt(rng() * 1000), 'Reality Influence': fmt(rng() * 1000),
+      'Dimension Rank': Math.round(1 + rng() * 9), 'Eternity Power': fmt(rng() * 1000),
+      'Universe Tier': Math.round(1 + rng() * 3), 'Multiverse Tier': Math.round(rng() * 2),
+      'Creator Tier': Math.round(rng()), 'Deity Tier': Math.round(rng())
+    };
+    const ascension = ASCENSIONS[Math.min(ASCENSIONS.length - 1,
+      Math.floor((tier.rank - 1) / (TIERS.length - 1) * (ASCENSIONS.length - 1)))];
+    const collectionPower = Math.round(100 + level * 1000 + Math.pow(rarityIndex + 1, 2) * 30000 +
+      tierIndex * 50000 + (fluffiness + critChance + luck / 100) * 500 + rng() * 25000);
+    const battleScore = Math.round(hp * 0.5 + attack * 3 + magic * 3.2 + defense * 2 +
+      resistance * 2.4 + speed * 2.6 + luck * 8 + critChance * 500 + critDamage * 200);
+    let battleRank = BATTLE_RANKS[0];
+    BATTLE_THRESHOLDS.forEach((floor, index) => {
+      if (battleScore >= floor) battleRank = BATTLE_RANKS[index];
+    });
+    return {
+      core, advanced, mutation, hidden, endgame, genes,
+      numbers: { hp, attack, magic, defense, resistance, speed, luck },
+      fluffiness: fluffiness + ' · ' + fluffBand(fluffiness),
+      level, ascension, collectionPower: fmt(collectionPower), battlePower: fmt(battleScore),
+      battleRank, fluffinessValue: fluffiness
+    };
+  }
+
   /* Tier coverage is round-robin over the full ladder, so every tier and every
      rarity in the game owns a slice of both 10,000 rosters. */
   function buildPuffle(seedText, index, tierOffset) {
@@ -689,7 +830,7 @@
       joy: range(rng, 18, 96),
       clean: range(rng, 18, 96)
     };
-    return {
+    const record = {
       id: seedText,
       index: index,
       name: name,
@@ -728,6 +869,15 @@
       radioactive: true,
       bond: range(rng, 0, 999)
     };
+    /* Roll the universal sheet after every existing field, so adding stats
+       never changes a vault puffle's name, tier, needs, bond or portrait. */
+    const stats = rollStats(rng, tier, tier.rank - 1);
+    record.stats = stats;
+    record.level = stats.level;
+    record.ascension = stats.ascension;
+    record.battleRank = stats.battleRank;
+    record.collectionPower = stats.collectionPower;
+    return record;
   }
 
   function buildWorld(index) {
@@ -823,7 +973,16 @@
 
   /* ---------- state ---------- */
   const PAGE_SIZE = 48;
-  const state = { tab: 'vault', page: 0, filter: '', stage: 0, bond: 0, mood: 'idle' };
+  const state = { tab: 'vault', page: 0, filter: '', stage: 0, stageTab: 'vault', bond: 0, mood: 'idle', unhatched: false };
+  /* Filled once the Hollow reader below is defined; declared here so the grid
+     and the filter can ask the same set what already lives in the Hollow. */
+  let hatched = new Set();
+  /* The stage remembers where each puffle tab was left, so switching tabs does
+     not throw away the record the player was looking at. */
+  const stageMemory = { vault: 0, base: 0 };
+  const stageRows = () => (state.stageTab === 'base' ? BASE : VAULT);
+  const currentRecord = () => stageRows()[state.stage] || VAULT[0];
+  const tabLabel = (tab) => (tab === 'base' ? 'Base' : 'Vault');
   const favorites = new Set(readFavorites());
   const panel = document.getElementById('panel');
   const pager = document.getElementById('pager');
@@ -858,7 +1017,12 @@
   const SEARCH_TOKEN = new RegExp('^(' + Object.keys(SEARCH_FIELDS).join('|') + '):(.+)$');
 
   function filtered(tab) {
-    const rows = dataFor(tab);
+    let rows = dataFor(tab);
+    /* The vault is a catalogue of everything; this narrows it to what your own
+       Hollow is still missing, which is the only list a collector needs. */
+    if (state.unhatched && (tab === 'vault' || tab === 'base')) {
+      rows = rows.filter((row) => !hatched.has(row.id));
+    }
     const needle = state.filter.trim().toLowerCase();
     if (!needle) return rows;
     const words = [];
@@ -876,7 +1040,9 @@
   }
 
   const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const card = (body, id) => '<article class="card"' + (id ? ' data-id="' + escape(id) + '"' : '') + '>' + body + '</article>';
+  const card = (body, id, open, label) => '<article class="card"' + (id ? ' data-id="' + escape(id) + '"' : '') +
+    (open ? ' data-open="' + escape(open) + '" role="button" tabindex="0"' + (label ? ' aria-label="Open ' + escape(label) + '"' : '') : '') +
+    '>' + body + '</article>';
   const tierSpan = (tier, label) => '<span class="tier" style="color:' + tier.color + '">' + escape(label || tier.name) + '</span>';
   const line = (label, value, extra) => '<span>' + label + ' <b>' + escape(value) + '</b>' + (extra ? ' · ' + escape(extra) : '') + '</span>';
   const lines = (...rows) => '<div class="lines">' + rows.join('') + '</div>';
@@ -901,6 +1067,7 @@
       '<div class="thumb anim-' + record.kit.idle + '" style="--dur:' + record.motion.idleDur + 's;--amp:' + record.motion.amp + 'px;--tilt:' + record.motion.tilt + 'deg">' +
       puffleArt(record, 104) + '</div>' +
       tierSpan(record.tier) +
+      (hatched.has(record.id) ? '<span class="hatched-badge">✓ In Hollow</span>' : '') +
       '<span class="variant">' + escape(record.variant) + '</span>' +
       '<div class="name">' + escape(record.name) + '</div>' +
       '<div class="fam">' + escape(record.family.name) + ' · ' + escape(record.color.name) + '</div>' +
@@ -911,9 +1078,10 @@
         line('Personality', record.personality),
         '<span>Mood <b>' + escape(record.emotion.label) + '</b> · ☢ <b>' + record.rad + '</b></span>',
         line('Wants', record.wants.join(', ')),
-        line('Gene', record.gene, record.mutation)
+        line('Gene', record.gene, record.mutation),
+        line('Level', 'Lv ' + record.level, record.battleRank + ' · CP ' + record.collectionPower)
       ),
-      record.id
+      record.id, state.tab + ':' + record.index, record.name
     );
   }
 
@@ -980,6 +1148,8 @@
   }
 
   function render() {
+    const unhatchedBox = document.getElementById('unhatched');
+    if (unhatchedBox) unhatchedBox.disabled = !(state.tab === 'vault' || state.tab === 'base');
     if (state.tab === 'families') { renderFamilies(); return; }
     const rows = filtered(state.tab);
     const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -987,7 +1157,8 @@
     const start = state.page * PAGE_SIZE;
     const slice = rows.slice(start, start + PAGE_SIZE);
     meta.textContent = rows.length.toLocaleString() + ' ' + (state.tab === 'worlds' ? 'worlds' : state.tab === 'eggs' ? 'eggs' : 'puffles') +
-      ' · showing ' + (rows.length ? start + 1 : 0) + '–' + (start + slice.length);
+      ' · showing ' + (rows.length ? start + 1 : 0) + '–' + (start + slice.length) +
+      (state.unhatched ? ' · unhatched only' : '');
     const cardFor = state.tab === 'worlds' ? worldCard : state.tab === 'eggs' ? eggCard : puffleCard;
     panel.innerHTML = '<div class="grid">' + slice.map(cardFor).join('') + '</div>';
     renderPager(rows.length, pageCount);
@@ -1024,7 +1195,12 @@
     bars: {
       food: document.getElementById('bar-food'), rest: document.getElementById('bar-rest'),
       joy: document.getElementById('bar-joy'), clean: document.getElementById('bar-clean')
-    }
+    },
+    level: document.getElementById('stage-level'),
+    ascension: document.getElementById('stage-ascension'),
+    battleRank: document.getElementById('stage-battlerank'),
+    collection: document.getElementById('stage-collection'),
+    statpanels: document.getElementById('stage-statpanels')
   };
   const REACTIONS = {
     idle: ['It glows, delighted.', 'It rolls into a ball and hums.', 'It pretends not to care. It cares.',
@@ -1049,6 +1225,25 @@
       'px;--tilt:' + record.motion.tilt + 'deg">' + puffleArt(record, 280, mood, patting) + '</div>');
   }
 
+  function statPanel(title, stats) {
+    return '<div class="statpanel"><h4>' + escape(title) + '</h4><dl>' +
+      Object.keys(stats).map((key) => '<dt>' + escape(key) + '</dt><dd>' + escape(stats[key]) + '</dd>').join('') +
+      '</dl></div>';
+  }
+
+  function paintStats(record) {
+    stage.level.textContent = 'Lv ' + record.level;
+    stage.ascension.textContent = record.ascension;
+    stage.battleRank.textContent = record.battleRank;
+    stage.collection.textContent = record.collectionPower;
+    const groups = [
+      ['Core stats', record.stats.core], ['Advanced stats', record.stats.advanced],
+      ['Mutation stats', record.stats.mutation], ['Genes', record.stats.genes],
+      ['Hidden stats', record.stats.hidden], ['Endgame stats', record.stats.endgame]
+    ].filter((group) => group[1] && Object.keys(group[1]).length);
+    stage.statpanels.innerHTML = groups.map((group) => statPanel(group[0], group[1])).join('');
+  }
+
   function paintNeeds(record) {
     const needs = record.needs;
     Object.keys(stage.needs).forEach((key) => {
@@ -1057,12 +1252,17 @@
     });
   }
 
-  function showStage(index) {
-    const record = VAULT[index];
-    state.stage = index;
+  function showStage(index, tab) {
+    const activeTab = tab === 'base' ? 'base' : 'vault';
+    const rows = activeTab === 'base' ? BASE : VAULT;
+    const at = Math.max(0, Math.min(rows.length - 1, Number(index) || 0));
+    const record = rows[at];
+    state.stageTab = activeTab;
+    state.stage = at;
+    stageMemory[activeTab] = at;
     stage.tier.textContent = record.tier.name;
     stage.tier.style.color = record.tier.color;
-    stage.id.textContent = '#' + String(index + 1).padStart(5, '0');
+    stage.id.textContent = (activeTab === 'base' ? 'B' : '') + '#' + String(at + 1).padStart(5, '0');
     stage.name.textContent = record.name;
     stage.family.textContent = record.family.name + ' · ' + record.tier.name + ' · ' + record.kit.quirk;
     stage.breed.innerHTML = (record.breed.icon ? escape(record.breed.icon) + ' ' : '') + escape(record.breed.name) +
@@ -1082,10 +1282,11 @@
     stage.favorite.textContent = record.favorite;
     stage.wants.innerHTML = 'Wants <b>' + escape(record.wants.join(' · ')) + '</b>';
     stage.bond.textContent = 'Bond ' + (state.bond + record.bond).toLocaleString();
+    paintStats(record);
     paintNeeds(record);
     paintStage(record);
     paintHatched();
-    if (window.history && history.replaceState) history.replaceState(null, '', '#p' + (index + 1));
+    if (window.history && history.replaceState) history.replaceState(null, '', '#' + (activeTab === 'base' ? 'b' : 'p') + (at + 1));
     document.querySelectorAll('.state').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.state === state.mood)));
   }
 
@@ -1093,7 +1294,7 @@
   document.querySelectorAll('.state').forEach((button) => {
     button.addEventListener('click', () => {
       state.mood = button.dataset.state;
-      const record = VAULT[state.stage];
+      const record = currentRecord();
       const needs = record.needs;
       if (state.mood === 'feed') needs.food = Math.min(100, needs.food + 26);
       if (state.mood === 'sleep') needs.rest = Math.min(100, needs.rest + 28);
@@ -1112,11 +1313,11 @@
      hearts, and a line that names the emotion it landed in. */
   let patTimer = 0;
   function pat() {
-    const record = VAULT[state.stage];
+    const record = currentRecord();
     stage.art.classList.remove('bounce');
     void stage.art.offsetWidth;
     stage.art.classList.add('bounce');
-    state.bond += range(mulberry32(hash('bond|' + state.stage + '|' + state.bond)), 3, 27);
+    state.bond += range(mulberry32(hash('bond|' + state.stageTab + '|' + state.stage + '|' + state.bond)), 3, 27);
     stage.bond.textContent = 'Bond ' + (state.bond + record.bond).toLocaleString();
     const patLabel = PAT_LABELS[record.emotion.pat];
     paintStage(record, true);
@@ -1159,7 +1360,7 @@
     softened: 'shy', peek: 'shy', proud: 'bold', love: 'sunny' };
   const HATCH_FINISH = { Golden: 'gold', Gummy: 'gummy', Crystal: 'gem' };
 
-  const hatched = new Set(readHatched());
+  hatched = new Set(readHatched());
   function readHatched() {
     try { return JSON.parse(window.localStorage.getItem('sh_vault_hatched') || '[]'); } catch (err) { return []; }
   }
@@ -1175,18 +1376,48 @@
     } catch (err) { return { raw: null, save: null, blocked: true }; }
   }
 
-  const hollowSpriteId = (record) => 'sp_vault_' + String(record.index + 1).padStart(5, '0');
+  const hollowSpriteId = (record, tab) => 'sp_' + (tab === 'base' ? 'base' : 'vault') + '_' +
+    String(record.index + 1).padStart(5, '0');
+  /* The id is the record's identity in the save: it names the row, so a hatch
+     and a repair read the same record from the same string. */
+  function recordForSpriteId(id) {
+    const match = /^sp_(vault|base)_(\d{5})$/.exec(String(id || ''));
+    return match ? (match[1] === 'base' ? BASE : VAULT)[Number(match[2]) - 1] || null : null;
+  }
+
+  /* One sheet, built from the record itself, so a fresh hatch and a repair can
+     never disagree about what the vault printed. */
+  const SHEET_KEYS = ['hp', 'attack', 'magic', 'defense', 'resistance', 'speed', 'luck'];
+  function sheetFor(record) {
+    const numbers = (record.stats && record.stats.numbers) || {};
+    return {
+      number: record.index + 1,
+      tier: record.tier.name,
+      level: record.level,
+      hp: numbers.hp,
+      attack: numbers.attack,
+      magic: numbers.magic,
+      defense: numbers.defense,
+      resistance: numbers.resistance,
+      speed: numbers.speed,
+      luck: numbers.luck
+    };
+  }
+  function sheetIsComplete(raw) {
+    return !!raw && typeof raw === 'object' &&
+      SHEET_KEYS.every((key) => Number(raw[key]) > 0);
+  }
 
   /* Only the fields the game writes itself, or ones normalizeSprite() keeps.
      Everything else (level, sizes, hidden counters) is filled by the game's
      own normalizer when the save loads. */
-  function hollowSprite(record) {
+  function hollowSprite(record, tab) {
     const costume = record.costume && record.costume.key;
     const variant = HATCH_FINISH[record.variant] || null;
     return {
-      id: hollowSpriteId(record),
+      id: hollowSpriteId(record, tab),
       name: record.name,
-      eggLabel: 'Vault #' + String(record.index + 1).padStart(5, '0'),
+      eggLabel: tabLabel(tab) + ' #' + String(record.index + 1).padStart(5, '0'),
       element: (record.sprite && record.sprite.key) || 'bloom',
       breed: (record.breed && record.breed.key) || 'puff',
       palette: 'native',
@@ -1208,11 +1439,31 @@
       },
       hatch: 100,
       born: Date.now(),
-      asleep: false
+      asleep: false,
+      /* The sheet the vault printed is the sheet the game fights with. These
+         names match the Hollowdex core stats; the game's battle profile reads
+         them without guessing at the display strings. */
+      hollowdex: sheetFor(record)
     };
   }
 
-  function hatchIntoHollow(record) {
+  /* The live key plus the active save slot, written together: a slot switch
+     cannot bring back a Hollow that predates this write, and a repair cannot
+     land in only one of them. */
+  function writeHollow(save) {
+    let payload;
+    try { payload = JSON.stringify(save); } catch (err) { return false; }
+    try {
+      window.localStorage.setItem(HOLLOW_SAVE_KEY, payload);
+    } catch (err) { return false; }
+    try {
+      const slot = Number(window.localStorage.getItem(HOLLOW_SLOT_POINTER));
+      if (slot >= 1 && slot <= 4) window.localStorage.setItem(HOLLOW_SLOT_PREFIX + slot, payload);
+    } catch (err) { /* the live save is what boot reads */ }
+    return true;
+  }
+
+  function hatchIntoHollow(record, tab) {
     const hollow = readHollow();
     if (hollow.blocked) return { ok: false, message: 'This browser blocks storage, so the vault cannot reach your Hollow. Open Sprite Hollow itself and hatch there.' };
     if (!hollow.raw) return { ok: false, message: 'There is no Hollow to hatch into yet. Open Play once so a save exists, then come back — ' + record.name + ' will be waiting.' };
@@ -1225,7 +1476,7 @@
         return { ok: false, message: 'Sprite Hollow was interrupted mid-save. Open it once to finish that write, then hatch again.' };
       }
     } catch (err) { /* the storage check below reports a blocked store */ }
-    const sprite = hollowSprite(record);
+    const sprite = hollowSprite(record, tab);
     if (save.sprites.some((s) => s && s.id === sprite.id)) {
       return { ok: true, duplicate: true, count: save.sprites.length, sprite: sprite };
     }
@@ -1234,21 +1485,9 @@
       save.activeId = sprite.id;
     }
     save.savedAt = Date.now();
-    let payload;
-    try { payload = JSON.stringify(save); } catch (err) {
-      return { ok: false, message: 'The Hollow save could not be rewritten, so nothing was hatched. Open Sprite Hollow and try again.' };
-    }
-    try {
-      window.localStorage.setItem(HOLLOW_SAVE_KEY, payload);
-    } catch (err) {
+    if (!writeHollow(save)) {
       return { ok: false, message: 'Your Hollow\u2019s storage is full, so the hatch could not be saved. Free some space and try again.' };
     }
-    /* The active save slot mirrors the live key on every game save; keep it in
-       step so a slot switch cannot bring back a Hollow without this puffle. */
-    try {
-      const slot = Number(window.localStorage.getItem(HOLLOW_SLOT_POINTER));
-      if (slot >= 1 && slot <= 4) window.localStorage.setItem(HOLLOW_SLOT_PREFIX + slot, payload);
-    } catch (err) { /* the live save is what boot reads */ }
     return { ok: true, duplicate: false, count: save.sprites.length, sprite: sprite };
   }
 
@@ -1265,6 +1504,29 @@
       ' in the Nest. <a href="index.html">Open Sprite Hollow</a>';
   }
 
+  /* A puffle hatched before the battle sheet existed, or restored from an old
+     backup, has no usable sheet and the game silently falls back to generic
+     element stats. Every record is deterministic, so the sheet can be rebuilt
+     from its number and written back once. */
+  function repairHollowSheets() {
+    const hollow = readHollow();
+    const save = hollow.save;
+    if (hollow.blocked || !save || save.v !== 2 || !Array.isArray(save.sprites)) return 0;
+    try {
+      if (window.localStorage.getItem(HOLLOW_JOURNAL_KEY)) return 0;
+    } catch (err) { return 0; }
+    let repaired = 0;
+    save.sprites.forEach((sprite) => {
+      if (!sprite || sheetIsComplete(sprite.hollowdex)) return;
+      const record = recordForSpriteId(sprite.id);
+      if (!record) return;
+      sprite.hollowdex = sheetFor(record);
+      repaired += 1;
+    });
+    if (!repaired) return 0;
+    return writeHollow(save) ? repaired : 0;
+  }
+
   /* A past hatch is already in the save, so a new browser profile still shows
      those puffles as hatched instead of offering to hatch them again. */
   function adoptSavedHatches() {
@@ -1276,16 +1538,14 @@
     hatched.clear();
     const sprites = hollow.save.sprites;
     sprites.forEach((sprite) => {
-      const match = /^sp_vault_(\d{5})$/.exec(String((sprite && sprite.id) || ''));
-      if (!match) return;
-      const record = VAULT[Number(match[1]) - 1];
+      const record = recordForSpriteId(sprite && sprite.id);
       if (record) hatched.add(record.id);
     });
   }
 
   function paintHatched() {
     document.getElementById('count-hatched').textContent = hatched.size.toLocaleString();
-    const record = VAULT[state.stage];
+    const record = currentRecord();
     const isHatched = hatched.has(record.id);
     document.getElementById('hatch').textContent = isHatched ? 'In your Hollow ✓' : 'Hatch into my Hollow';
     document.getElementById('hatch').setAttribute('aria-pressed', String(isHatched));
@@ -1302,11 +1562,12 @@
   }
 
   document.getElementById('hatch').addEventListener('click', () => {
-    const record = VAULT[state.stage];
+    const record = currentRecord();
+    const tab = state.stageTab;
     /* The save decides, not the page: clicking a puffle the page thinks is
        hatched must still repair a Hollow that lost it, and a save that already
        holds it must be left exactly as it is. */
-    const result = hatchIntoHollow(record);
+    const result = hatchIntoHollow(record, tab);
     if (!result.ok) {
       stage.reaction.textContent = result.message;
       paintHollow();
@@ -1317,6 +1578,9 @@
       writeHatched();
       paintHatched();
       paintHollow();
+      /* The grid is a view of the save: a puffle that just landed must show its
+         badge (and drop out of the unhatched list) without a reload. */
+      render();
       stage.reaction.textContent = record.name + ' already lives in your Hollow — ' + record.emotion.label.toLowerCase() + ' about it.';
       return;
     }
@@ -1324,20 +1588,24 @@
     writeHatched();
     paintHatched();
     paintHollow();
+    render();
     playHatchAnimation(record);
     stage.reaction.textContent = 'The egg cracks — ' + record.name + ' hatches into your Hollow save. ' + result.count +
       ' puffles in the Nest now, and ' + record.name + ' is waiting in Play.';
   });
 
   adoptSavedHatches();
+  const repairedSheets = repairHollowSheets();
   paintHollow();
 
   /* A puffle is linkable: the URL carries its number, so a shared link opens
      the same puffle on its stage. */
   document.getElementById('share').addEventListener('click', () => {
-    const record = VAULT[state.stage];
-    const url = window.location.origin + window.location.pathname + '#p' + (state.stage + 1);
-    const done = () => { stage.reaction.textContent = 'Link to ' + record.name + ' copied — #' + String(state.stage + 1).padStart(5, '0') + '.'; };
+    const record = currentRecord();
+    const prefix = state.stageTab === 'base' ? 'b' : 'p';
+    const serial = String(state.stage + 1).padStart(5, '0');
+    const url = window.location.origin + window.location.pathname + '#' + prefix + serial;
+    const done = () => { stage.reaction.textContent = 'Link to ' + record.name + ' copied — ' + (state.stageTab === 'base' ? 'B' : '') + '#' + serial + '.'; };
     stage.reaction.textContent = 'Link to ' + record.name + ': ' + url;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(done, () => window.prompt('Copy this link', url));
@@ -1351,15 +1619,16 @@
     const index = Math.abs(hash('vault-day|' + today)) % VAULT.length;
     state.bond = 0;
     state.mood = 'idle';
-    showStage(index);
+    showStage(index, 'vault');
     stage.reaction.textContent = 'Vault of the day, ' + today + ': ' + VAULT[index].name + '.';
   });
 
   document.getElementById('stage-next').addEventListener('click', () => {
-    const next = Math.floor(Math.random() * VAULT.length);
+    const rows = stageRows();
+    const next = Math.floor(Math.random() * rows.length);
     state.bond = 0;
     state.mood = 'idle';
-    showStage(next);
+    showStage(next, state.stageTab);
     stage.reaction.textContent = REACTIONS.next[Math.floor(Math.random() * REACTIONS.next.length)];
   });
 
@@ -1369,6 +1638,11 @@
       document.querySelectorAll('.tab').forEach((other) => other.setAttribute('aria-selected', String(other === tab)));
       state.tab = tab.dataset.tab;
       state.page = 0;
+      if (state.tab === 'vault' || state.tab === 'base') {
+        state.mood = 'idle';
+        state.bond = 0;
+        showStage(stageMemory[state.tab] || 0, state.tab);
+      }
       render();
     });
   });
@@ -1379,14 +1653,44 @@
     render();
   });
 
+  document.getElementById('unhatched').addEventListener('change', (event) => {
+    state.unhatched = !!event.target.checked;
+    state.page = 0;
+    render();
+  });
+
+  /* Any puffle card opens on the stage, whichever tab it came from. */
+  function openRecordCard(element) {
+    const open = element && element.closest('[data-open]');
+    if (!open) return false;
+    const parts = String(open.dataset.open || '').split(':');
+    const tab = parts[0] === 'base' ? 'base' : 'vault';
+    const index = Number(parts[1]);
+    if (!Number.isFinite(index)) return false;
+    state.mood = 'idle';
+    state.bond = 0;
+    showStage(index, tab);
+    stage.reaction.textContent = currentRecord().name + ' steps onto the plate.';
+    stage.art.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return true;
+  }
+
   panel.addEventListener('click', (event) => {
     const fav = event.target.closest('[data-fav]');
-    if (!fav) return;
-    const id = fav.dataset.fav;
-    if (favorites.has(id)) favorites.delete(id); else favorites.add(id);
-    fav.setAttribute('aria-pressed', String(favorites.has(id)));
-    fav.textContent = favorites.has(id) ? '♥' : '♡';
-    writeFavorites();
+    if (fav) {
+      const id = fav.dataset.fav;
+      if (favorites.has(id)) favorites.delete(id); else favorites.add(id);
+      fav.setAttribute('aria-pressed', String(favorites.has(id)));
+      fav.textContent = favorites.has(id) ? '♥' : '♡';
+      writeFavorites();
+      return;
+    }
+    openRecordCard(event.target);
+  });
+
+  panel.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (openRecordCard(event.target)) event.preventDefault();
   });
 
   pager.addEventListener('click', (event) => {
@@ -1412,22 +1716,29 @@
     COSTUMES: COSTUMES, MARKINGS: MARKINGS, SPRITES: SPRITES, VARIANTS: VARIANTS, KITS: ANIM_KITS };
 
   /* #p03358 opens that puffle's stage; anything else summons a random one. */
-  function deepLinkIndex() {
-    const hash = /^#p(\d{1,5})$/.exec(window.location.hash || '');
-    const query = /[?&]p=(\d{1,5})/.exec(window.location.search || '');
+  function deepLink() {
+    const hash = /^#([pb])(\d{1,5})$/.exec(window.location.hash || '');
+    const query = /[?&]([pb])=(\d{1,5})/.exec(window.location.search || '');
     const match = hash || query;
     if (!match) return null;
-    const index = Number(match[1]) - 1;
-    return index >= 0 && index < VAULT.length ? index : null;
+    const tab = match[1] === 'b' ? 'base' : 'vault';
+    const rows = tab === 'base' ? BASE : VAULT;
+    const index = Number(match[2]) - 1;
+    return index >= 0 && index < rows.length ? { tab: tab, index: index } : null;
   }
-  const opening = deepLinkIndex();
-  showStage(opening == null ? Math.floor(Math.random() * VAULT.length) : opening);
-  if (opening != null) stage.reaction.textContent = 'Opened from a shared link — say hello.';
+  const opening = deepLink();
+  showStage(opening ? opening.index : Math.floor(Math.random() * VAULT.length), opening ? opening.tab : 'vault');
+  if (repairedSheets) {
+    stage.reaction.textContent = 'Rebuilt the battle sheet for ' + repairedSheets + ' vault puffle' +
+      (repairedSheets === 1 ? '' : 's') + ' from ' + (repairedSheets === 1 ? 'its record' : 'their records') + '.';
+  } else if (opening) {
+    stage.reaction.textContent = 'Opened from a shared link — say hello.';
+  }
   window.addEventListener('hashchange', () => {
-    const linked = deepLinkIndex();
-    if (linked == null) return;
+    const linked = deepLink();
+    if (!linked) return;
     state.mood = 'idle';
-    showStage(linked);
+    showStage(linked.index, linked.tab);
     stage.reaction.textContent = 'Opened from a shared link — say hello.';
   });
   render();

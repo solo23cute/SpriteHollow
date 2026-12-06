@@ -89,9 +89,20 @@ async function runSpriteKingdomTest() {
       `${searchCards} cards for mosslight`);
 
     const heroStats = [...document.querySelectorAll('.kp-hero-stats b')].map((node) => node.textContent.trim());
+    /* Denominators come from the tables the hub renders from: a bloodline,
+       family or chapter added to the data used to leave this expectation
+       pinned to a number and red for no playable reason. */
+    const totals = {
+      families: SPRITE_KINGDOM_FAMILIES.length,
+      constellations: SPRITE_KINGDOM_CONSTELLATIONS.length,
+      bloodlines: SPRITE_KINGDOM_BLOODLINES.length,
+      chapters: SPRITE_KINGDOM_CHAPTERS.length,
+      structures: SPRITE_KINGDOM_STRUCTURES.length,
+    };
     const expected = [
-      `${progress.families}/7`, `${progress.constellations}/7`,
-      `${progress.bloodlines}/5`, `${progress.chapters}/10`, `${progress.structures}/9`,
+      `${progress.families}/${totals.families}`, `${progress.constellations}/${totals.constellations}`,
+      `${progress.bloodlines}/${totals.bloodlines}`, `${progress.chapters}/${totals.chapters}`,
+      `${progress.structures}/${totals.structures}`,
     ];
     add('the hero counts match the progress function',
       heroStats.length === 5 && heroStats.every((value, index) => value === expected[index]),
@@ -99,9 +110,9 @@ async function runSpriteKingdomTest() {
 
     const score = Number(progress.score);
     const recomputed = Math.round(
-      (progress.families / 7) * 30 + (progress.constellations / 7) * 24
-      + (progress.chapters / 10) * 20 + (progress.bloodlines / 5) * 14
-      + (progress.structures / 9) * 12,
+      (progress.families / totals.families) * 30 + (progress.constellations / totals.constellations) * 24
+      + (progress.chapters / totals.chapters) * 20 + (progress.bloodlines / totals.bloodlines) * 14
+      + (progress.structures / totals.structures) * 12,
     );
     add('the score is the sum of its five published weights',
       score === recomputed && (!shell || document.querySelector('.kp-hero-meter').textContent.includes(`${score}%`)),

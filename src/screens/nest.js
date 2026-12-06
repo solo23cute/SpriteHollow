@@ -372,6 +372,7 @@ function nestScreen(root) {
     <div data-monarch-rift></div>
     <button class="btn btn-soft btn-block nest-vault-btn" data-open-vault style="margin:8px 0 4px">🔐 Secret Vault · combinations, hybrids & possible children</button>
     <button class="btn btn-gold btn-block" data-open-summon style="margin:8px 0 4px">🌌 Multi-summon · 10× to 100×</button>
+    <div id="nest-vault-gate" style="margin:8px 0"></div>
     <div class="nest-hub">
       <div class="nest-hub-head">
         <div><div class="eyebrow">🪔 Incubator nursery</div><h3>Warm eggs, hatch faster</h3></div>
@@ -611,6 +612,12 @@ function nestScreen(root) {
   });
   root.querySelector('[data-open-vault]').addEventListener('click', () => openSecretVault());
   root.querySelector('[data-open-summon]').addEventListener('click', () => App.go('summon'));
+  root.querySelector('#nest-vault-gate').addEventListener('click', (event) => {
+    const btn = event.target instanceof Element ? event.target.closest('[data-vault-mint]') : null;
+    if (!btn || btn.disabled) return;
+    Sfx.click();
+    if (Actions.mintVaultEgg().ok) paint();
+  });
   root.addEventListener('click', (event) => {
     const rift = event.target instanceof Element ? event.target.closest('[data-monarch-rift]') : null;
     if (!rift) return;
@@ -772,8 +779,40 @@ function nestScreen(root) {
     </button>`;
   }
 
+  /* The Vault gate prints the next unminted record. The sheet shown here is
+     the one the hatchling keeps, read from the same roll codex.html uses. */
+  function paintVaultGate() {
+    const mount = root.querySelector('#nest-vault-gate');
+    if (!mount) return;
+    const number = typeof nextUnmintedVaultNumber === 'function' ? nextUnmintedVaultNumber() : null;
+    if (!number) {
+      mount.innerHTML = `<div class="card" style="padding:14px">
+        <div class="section-title" style="margin:0"><h2>🔐 Vault gate</h2><span>complete</span></div>
+        <p class="tiny muted" style="margin:6px 0 0">Every vault record already has a home in your Hollow.</p>
+      </div>`;
+      return;
+    }
+    const record = typeof vaultRecordFor === 'function' ? vaultRecordFor(number) : null;
+    if (!record) { mount.innerHTML = ''; return; }
+    const cost = typeof vaultMintCost === 'function' ? vaultMintCost(number) : 0;
+    const short = state.coins < cost;
+    const stats = ['hp', 'attack', 'magic', 'defense', 'resistance', 'speed', 'luck']
+      .map((key) => `${key} ${Number(record.sheet[key]).toLocaleString()}`).join(' · ');
+    mount.innerHTML = `<div class="card" style="padding:14px">
+      <div class="section-title" style="margin:0"><h2>🔐 Vault gate</h2><span>record #${String(number).padStart(5, '0')}</span></div>
+      <p class="tiny muted" style="margin:6px 0 8px">The Nest prints the next unminted vault record. Same number, same puffle, same sheet.</p>
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;margin-bottom:6px">
+        <b>${esc(record.name)}</b><span class="muted">${esc(record.tier)} · Lv ${record.level}</span>
+      </div>
+      <div class="tiny muted" style="margin-bottom:10px">${stats}</div>
+      <button class="btn btn-gold btn-block" type="button" data-vault-mint ${short ? 'disabled' : ''}>🥚 Mint Vault #${String(number).padStart(5, '0')} · ${cost.toLocaleString()} coins</button>
+      ${short ? `<p class="tiny muted" style="margin:6px 0 0">Needs ${(cost - state.coins).toLocaleString()} more coins.</p>` : ''}
+    </div>`;
+  }
+
   function paint() {
     paintMonarchRift();
+    paintVaultGate();
     root.querySelector('[data-nest-coins]').textContent = state.coins;
     const eggBox = root.querySelector('#nest-eggs');
     const list = eggs();

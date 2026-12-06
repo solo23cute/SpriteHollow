@@ -110,6 +110,12 @@ function breedingEntryBody(pair) {
       <li><b>Shiny:</b> about ${odds.shine}% before shiny parents, finishes, and generation push it higher.</li>
       <li><b>Signature combo:</b> ${odds.combo}%, rising with every merge you have ever done.</li>
       <li><b>Finish:</b> 45% inherited when a parent carries one, otherwise a small hatch roll.</li>
+      <li><b>Stats:</b> the child keeps a 20–33% share of both parents’ average HP, attack, magic, defence, resistance, speed and luck.</li>
+      <li><b>Genes &amp; talents:</b> one gene and one species talent from each parent are written into the child’s bloodline.</li>
+      <li><b>Habits &amp; powers:</b> one habit from each parent and both parents’ power lists pass to the child.</li>
+      <li><b>Mutation level:</b> the higher parent’s level carries over, plus one when the child rolls its own mutation.</li>
+      <li><b>Bond:</b> a child of well-loved parents starts with a fifth of their average bond, up to 20.</li>
+      <li><b>Deterministic:</b> the same two parents always print the same heir, so the preview is the child that lands.</li>
     </ul>
     <h3>Your Hollow</h3>
     <p>You have <b>${ownA}</b> ${esc(a.name)} and <b>${ownB}</b> ${esc(b.name)} sprite${ownA + ownB === 1 ? '' : 's'}. Both parents rest for 60 seconds after the egg appears.</p>
@@ -368,7 +374,8 @@ function breedingGuideBody() {
     <h3>How a merge works</h3>
     <p>Two grown sprites at <b>level 3 or higher</b> combine for <b>70 coins plus 25 per parent generation</b>. The child is always an egg, and both parents rest for 60 seconds afterwards.</p>
     <h3>What passes on</h3>
-    <p>Element, breed, palette, pattern, accessory, personality, and size are all inherited in different ways. The pair page breaks down the exact rules and odds for that specific cross.</p>
+    <p>Element, breed, palette, pattern, accessory, personality, and size are all inherited in different ways. Every child also keeps a share of both parents’ HP, attack, magic, defence, resistance, speed and luck, plus their genes, species talents, breed habits, powers and mutation level. The pair page breaks down the exact rules and odds for that specific cross.</p>
+    <p>The roll is seeded from the two parents, so the same pair always prints the same heir — checking a preview twice cannot produce two different puffles.</p>
     <h3>Signature combos</h3>
     <p><b>${comboPairs.length}</b> pairs also have a named combo with its own power, such as ${comboPairs.slice(0, 3).map((p) => esc(p.combo.name)).join(', ')}. Combo odds rise with every merge you complete.</p>
     <h3>World evolution atlas</h3>

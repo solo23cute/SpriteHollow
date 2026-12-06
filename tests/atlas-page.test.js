@@ -373,13 +373,11 @@ async function runAtlasPageTest() {
           && guidePages[name].includes('data-guide-page=')),
       `${linkedDetails.length}/${detailNames.length} pages · ${detailNames.slice(0, 4).join(', ')}`);
 
-    add('every pilot guide page carries its own canonical and Twitter title',
+    add('every pilot guide page carries its own title and no crawler tags',
       detailNames.every((name) => {
         const page = guidePages[name];
-        const id = name.replace(/^guide-/, '').replace(/\.html$/, '');
-        return page.includes(`rel="canonical" href="https://www.spriteshollowsgames.com/guide-${id}"`)
-          && page.includes('name="twitter:title"')
-          && page.includes('name="twitter:description"');
+        return page.includes('<title>')
+          && !/rel="canonical"|property="og:|name="twitter:|ld\+json/.test(page);
       }),
       `${detailNames.length} guide pages`);
 
@@ -435,25 +433,6 @@ async function runAtlasPageTest() {
         && animalFamilies.every((family) => animalIds.includes(family.id)),
       `${spritePuffles.length} breeds · ${pageElements.size} elements · ${animalIds.length} families · ${pufflesPage.length} bytes`);
 
-    /* The table is readable, but a search engine also needs the roster as an
-       ordered list. Each family's ItemList URL points at the row anchor, so a
-       result can land on that family instead of the top of a long page. */
-    const puffleLdMatch = pufflesPage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
-    let puffleLd = null;
-    try { puffleLd = puffleLdMatch ? JSON.parse(puffleLdMatch[1]) : null; } catch (err) { puffleLd = null; }
-    const puffleCollection = puffleLd && Array.isArray(puffleLd['@graph'])
-      ? puffleLd['@graph'].find((node) => node && node.mainEntity && node.mainEntity['@type'] === 'ItemList')
-      : null;
-    const puffleItems = puffleCollection ? puffleCollection.mainEntity.itemListElement || [] : [];
-    add('the puffle page publishes its family roster as an ItemList',
-      !!puffleCollection
-        && puffleCollection.mainEntity.numberOfItems === animalFamilies.length
-        && puffleItems.length === animalFamilies.length
-        && animalFamilies.every((family, index) => puffleItems[index]
-          && puffleItems[index].name === family.name
-          && puffleItems[index].url.endsWith(`#animal-${family.id}`)),
-      `${puffleItems.length}/${animalFamilies.length} family items`);
-
     add('the puffle page lists every stage of every animal family',
       animalFamilies.length > 0
         && animalFamilies.every((family) => (family.stages || []).every((stage) => pufflesPage.includes(escaped(stage)))),
@@ -507,21 +486,14 @@ async function runAtlasPageTest() {
       companion.every((entry) => entry.ok),
       companion.map((entry) => entry.ok ? `${entry.name} ${entry.bytes} bytes match` : `${entry.name} stale`).join(' · '));
 
-    /* A JSON-LD block is data a crawler reads, not code the page runs, so it is
-       allowed; every other script tag still means the page depends on a file. */
-    const executable = [...live.matchAll(/<script\b([^>]*)>/gi)]
-      .filter((match) => !/type=["']application\/ld\+json["']/i.test(match[1]));
-    /* A canonical is a metadata link, not a file the page fetches: it is the
-       one absolute href the page is meant to carry. Everything else still has
-       to be inline. */
-    const externalLinks = [...live.matchAll(/<link\b([^>]*)>/gi)]
-      .filter((match) => !/rel=["']canonical["']/i.test(match[1]));
-    add('the page stands alone: no executable scripts, no external assets',
+    const executable = [...live.matchAll(/<script([^>]*)>/gi)];
+    const externalLinks = [...live.matchAll(/<link([^>]*)>/gi)];
+    add('the page stands alone: no scripts, no external assets',
       executable.length === 0 && externalLinks.length === 0 && !/src="http/i.test(live)
         && live.includes('<style>'),
-      executable.length ? `${executable.length} executable script tag(s)`
-        : externalLinks.length ? `${externalLinks.length} external link tag(s)`
-        : 'inline styles only · JSON-LD data · canonical link');
+      executable.length ? `${executable.length} script tag(s)`
+        : externalLinks.length ? `${externalLinks.length} link tag(s)`
+        : 'inline styles only');
   } catch (err) {
     add('the atlas page builds', false, err && err.stack ? err.stack : String(err));
   }

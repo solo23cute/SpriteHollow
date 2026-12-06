@@ -93,6 +93,20 @@ const HATCH_MUTATIONS = [
   { key: 'shadowborn', name: 'Shadowborn', icon: '🌑', odds: 2000, tier: 'rare', palette: 'shadowborn', effect: 'Shadow coat and night buffs' },
   { key: 'prismatic', name: 'Prismatic', icon: '🔺', odds: 5000, tier: 'rare', palette: 'prismatic', effect: 'Every colour at once' },
   { key: 'hollowborn', name: 'Hollowborn', icon: '🌌', odds: 10000, tier: 'secret', palette: 'hollowborn', effect: 'Exclusive title, black-purple aura, hidden dialogue, secret evolution' },
+  /* Radioactive Rock Candy mutations: one per mutation tier the family spec
+     names, so a candy hatch can grow horns, shards, a shell or a halo. */
+  { key: 'crystalhorns', name: 'Crystal Horns', icon: '🪨', odds: 140, tier: 'common', palette: 'crystalhorns', effect: 'Extra crystal horns' },
+  { key: 'floatingcrystal', name: 'Floating Crystal Fragments', icon: '💠', odds: 1200, tier: 'rare', palette: 'floatingcrystal', effect: 'Crystal fragments orbit the puffle' },
+  { key: 'geodeshell', name: 'Living Geode Shell', icon: '💎', odds: 6000, tier: 'epic', palette: 'geodeshell', effect: 'A living geode shell' },
+  { key: 'glowyeyes', name: 'Glowing Eyes', icon: '👁️', odds: 200, tier: 'common', palette: 'glowyeyes', effect: 'Reactor-lit eyes' },
+  { key: 'crystaltail', name: 'Crystal Tail', icon: '🪄', odds: 280, tier: 'common', palette: 'crystaltail', effect: 'A tail of grown crystal' },
+  { key: 'doublespikes', name: 'Double Crystal Spikes', icon: '🔻', odds: 420, tier: 'common', palette: 'doublespikes', effect: 'A second row of crystal spikes' },
+  { key: 'energycore', name: 'Energy Core Visible', icon: '🔆', odds: 1800, tier: 'rare', palette: 'energycore', effect: 'Its reactor core shows through' },
+  { key: 'dualreactor', name: 'Dual Reactor Hearts', icon: '💗', odds: 4200, tier: 'epic', palette: 'dualreactor', effect: 'Two reactor hearts beat in time' },
+  { key: 'crystalcrown', name: 'Crystal Crown', icon: '👑', odds: 7000, tier: 'epic', palette: 'crystalcrown', effect: 'A crown of candy crystal' },
+  { key: 'cosmiccore', name: 'Cosmic Reactor Core', icon: '🌠', odds: 12000, tier: 'mythic', palette: 'cosmiccore', effect: 'A star core spins inside' },
+  { key: 'nuclearhalo', name: 'Nuclear Halo', icon: '☢️', odds: 20000, tier: 'mythic', palette: 'nuclearhalo', effect: 'A reactor halo and a stronger mutation roll' },
+  { key: 'constellations', name: 'Living Crystal Constellations', icon: '✨', odds: 30000, tier: 'mythic', palette: 'constellations', effect: 'Crystal stars orbit in living constellations' },
 ];
 
 const HATCH_BIOME_EGGS = [

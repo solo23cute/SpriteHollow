@@ -46,6 +46,73 @@ function healthStatusLine(lastLoad) {
   return { tone: 'ok', text: 'The live save read back cleanly.' };
 }
 
+/* The cloud card is the only place the game talks to Firebase. It is hidden
+   when the build has no Web client ID, so an app without cloud setup shows the
+   on-device tools exactly as before. */
+function healthCloudCard() {
+  if (typeof CloudSave === 'undefined') return '';
+  const cloud = CloudSave.status();
+  if (!cloud.ready) return '';
+  const who = cloud.user && cloud.user.email ? esc(cloud.user.email) : '';
+  const body = cloud.signedIn
+    ? `<div class="between"><b>Cloud save</b><span class="chip health-chip">${cloud.user && cloud.user.email ? 'signed in' : 'active'}</span></div>
+       <p class="tiny muted" style="margin:6px 0 0;line-height:1.5">${who ? `Signed in as <b>${who}</b>.` : 'Signed in to Firebase.'} ${cloud.lastSync
+         ? `Last cloud copy ${healthWhen(cloud.lastSync)}.`
+         : 'No copy has been sent to the cloud yet.'}</p>
+       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+         <button class="btn btn-primary btn-sm" data-cloud-push>Send this Hollow</button>
+         <button class="btn btn-soft btn-sm" data-cloud-pull>Restore from cloud</button>
+         <button class="btn btn-ghost btn-sm" data-cloud-signout>Sign out</button>
+       </div>`
+    : `<div class="between"><b>Cloud save</b><span class="chip health-chip">off</span></div>
+       <p class="tiny muted" style="margin:6px 0 0;line-height:1.5">Sign in with Google to keep a copy of this Hollow in Firebase, so a lost or replaced phone does not take the Hollow with it. The save on this device is always the one you play.</p>
+       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+         <button class="btn btn-primary btn-sm" data-cloud-signin${cloud.available ? '' : ' disabled'}>Sign in with Google</button>
+       </div>
+       ${cloud.available ? '' : '<p class="tiny muted" style="margin:8px 0 0;line-height:1.5">Google sign-in needs the Android app.</p>'}`;
+  return `<div class="card" data-health-cloud style="padding:12px;margin-top:10px">
+    ${body}
+    ${cloud.note ? `<p class="tiny muted" style="margin:8px 0 0;line-height:1.5">${esc(cloud.note)}</p>` : ''}
+  </div>`;
+}
+
+async function cloudAct(button, close) {
+  const action = button.hasAttribute('data-cloud-signin') ? 'signin'
+    : button.hasAttribute('data-cloud-push') ? 'push'
+      : button.hasAttribute('data-cloud-pull') ? 'pull' : 'signout';
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = action === 'signin' ? 'Opening Google…'
+    : action === 'pull' ? 'Reading…' : 'Working…';
+  try {
+    if (action === 'signin') {
+      await CloudSave.signIn();
+      toast('Signed in. Send this Hollow when you are ready.', '☁️');
+    } else if (action === 'signout') {
+      await CloudSave.signOut();
+      toast('Signed out. The Hollow here is unchanged.', '☁️');
+    } else if (action === 'push') {
+      const sent = await CloudSave.push();
+      toast(`Sent ${sent.sprites} sprite${sent.sprites === 1 ? '' : 's'} to the cloud.`, '☁️');
+    } else {
+      const pulled = await CloudSave.pull();
+      if (!pulled) {
+        toast('This account has no cloud copy yet.', '☁️');
+      } else {
+        close();
+        if (typeof applySaveCode === 'function') await applySaveCode(pulled.save, { source: 'cloud' });
+      }
+    }
+  } catch (err) {
+    const message = err && err.message ? err.message : 'The cloud did not answer.';
+    console.warn('The cloud action failed.', err);
+    toast(message, '⚠️');
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+
 function healthRows(list, kind) {
   if (!list.length) {
     return `<p class="tiny muted" style="margin:4px 2px 0;line-height:1.5">${kind === 'quarantine'
@@ -73,19 +140,39 @@ function openHollowHealth() {
     toast('Save recovery is not available in this build.', '⚠️');
     return;
   }
+  let cloudOff = null;
   const sheet = openSheet({
     key: 'hollow-health',
     title: '🩺 Hollow Health',
     sub: 'Every copy here lives on this device, beside your save.',
     body: '<div data-health-body></div>',
+    onClose: () => {
+      if (cloudOff) cloudOff();
+      cloudOff = null;
+    },
     onMount: (overlay, close) => {
       const body = overlay.querySelector('[data-health-body]');
+      if (typeof CloudSave !== 'undefined' && CloudSave.on) cloudOff = CloudSave.on(() => paint());
 
       const paint = () => {
         const info = SaveIntegrity.health();
         const last = info.lastLoad;
         const status = healthStatusLine(last);
         const handoff = typeof SaveHandoff !== 'undefined' ? SaveHandoff.read() : null;
+        const vault = typeof VaultLedger !== 'undefined' && typeof state !== 'undefined'
+          ? VaultLedger.audit(state) : null;
+        const cloudCard = healthCloudCard();
+        const vaultCard = vault && vault.records ? `
+          <div class="card" data-health-vault style="padding:12px;margin-top:10px">
+            <div class="between"><b>Vault records</b><span class="chip health-chip">${vault.records}</span></div>
+            <p class="tiny muted" style="margin:6px 0 0;line-height:1.5">${vault.healthy
+              ? 'Every printed sheet matches its record.'
+              : `${vault.repairable} sheet${vault.repairable === 1 ? '' : 's'} can be rebuilt · ${vault.duplicates.length} duplicate record${vault.duplicates.length === 1 ? '' : 's'} · ${vault.unknown.length} unnumbered Vault sprite${vault.unknown.length === 1 ? '' : 's'}.`}</p>
+            ${vault.repairable ? `<button class="btn btn-soft btn-sm" data-health-vault-repair style="margin-top:8px">Rebuild sheets from the Vault</button>` : ''}
+            ${vault.duplicates.length || vault.unknown.length
+              ? '<p class="tiny muted" style="margin:8px 0 0;line-height:1.5">Duplicates and unnumbered sprites are reported, not deleted: a record is still a puffle you keep.</p>'
+              : ''}
+          </div>` : '';
         body.innerHTML = `
           <div class="card health-status ${status.tone}" style="padding:12px">
             <div class="between"><b>${status.tone === 'ok' ? 'Save looks healthy' : 'Needs attention'}</b>
@@ -99,6 +186,9 @@ function openHollowHealth() {
             <div><b>${info.backups.length + info.restorePoints.length}</b><span>copies kept</span></div>
             <div><b>${healthBytes(info.bytes)}</b><span>Hollow data</span></div>
           </div>
+
+          ${vaultCard}
+          ${cloudCard}
 
           <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
             <button class="btn btn-primary btn-sm" data-health-point>Save a restore point</button>
@@ -184,6 +274,14 @@ function openHollowHealth() {
           paint();
           return;
         }
+        if (event.target.closest('[data-health-vault-repair]')) {
+          const fixed = typeof VaultLedger !== 'undefined' ? VaultLedger.repair() : null;
+          toast(fixed && fixed.repaired
+            ? `Rebuilt ${fixed.repaired} Vault sheet${fixed.repaired === 1 ? '' : 's'} from the record.`
+            : 'Every Vault sheet already matches its record.', fixed && fixed.repaired ? '🔐' : '✅');
+          paint();
+          return;
+        }
         if (event.target.closest('[data-health-codes]')) {
           close();
           if (typeof openSaveBackup === 'function') setTimeout(() => openSaveBackup(), 160);
@@ -194,6 +292,8 @@ function openHollowHealth() {
           if (typeof openSaveHandoff === 'function') setTimeout(() => openSaveHandoff({ mode: 'send' }), 160);
           return;
         }
+        const cloudButton = event.target.closest('[data-cloud-signin], [data-cloud-push], [data-cloud-pull], [data-cloud-signout]');
+        if (cloudButton && typeof CloudSave !== 'undefined') { cloudAct(cloudButton, close); return; }
         if (event.target.closest('[data-health-room]')) {
           let freed = 0;
           while (freed < 4 && SaveIntegrity.makeRoom()) freed += 1;

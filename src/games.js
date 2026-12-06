@@ -174,7 +174,7 @@ function bestChips(record, score) {
 /* `event` is the fortnight the run is paid under; the default is the live one,
    and passing it explicitly is how a caller (or a test) names the boost that
    the payout preview has to include. */
-function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, event = null, foodKeys = [], distinctFoods = false, rewardHtml = '', collect = null, onCollected = null }) {
+function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, event = null, foodKeys = [], distinctFoods = false, rewardHtml = '', extraRewards = '', classNote = '', collect = null, onCollected = null }) {
   const s = activeSprite();
   const used = shell.wrap.querySelector('.game-result');
   if (used) return;
@@ -222,7 +222,7 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, eve
       <div class="gr-score" data-final-score><span>Final score</span><b>${finalScore}</b></div>
       <h3>${blurb || 'Nice run!'}</h3>
       <p class="muted small">${s ? `${displayName(s)} had a great time.` : 'The Hollow cheers for you.'}${perfect ? ` ${perfect} perfect${perfect > 1 ? 's' : ''}!` : ''}</p>
-      <div class="gr-rewards">${rewardHtml || `
+      <div class="gr-rewards">${classNote ? `<span class="chip" data-duel-class style="background:#ede9fe;color:#4c1d95" title="The record class band this duel was fought at">${esc(classNote)}</span>` : ''}${rewardHtml || `
         <span class="chip" style="background:#fef08a;color:#854d0e;font-weight:700">🪙 +${previewCoins.toLocaleString()} coins</span>
         ${boost ? `<span class="chip" style="background:#fef3c7;color:#92400e" title="${esc(boost.blurb)}">${boost.icon} ${esc(boost.name)}</span>` : ''}
         ${preview.rarityBonus ? `<span class="chip chip-mut">✦ +${preview.rarityBonus.toLocaleString()} rarity</span>` : ''}
@@ -236,7 +236,7 @@ function showGameResult(shell, { kind, score, coins, xp, blurb, perfect = 0, eve
         ${bestChips(record, score)}
         ${typeof arcadeGameKind === 'function' && arcadeGameKind(kind) ? `<span class="chip">🏟️ +${previewCoins.toLocaleString()} arcade progress</span>` : ''}
         ${typeof waveRewardChips === 'function' ? waveRewardChips(kind, score) : ''}
-      `}</div>
+      `}${extraRewards || ''}</div>
       <button class="btn btn-gold btn-block" data-collect style="margin-top:14px">Collect rewards</button>
     </div>`;
   shell.board.appendChild(result);
@@ -1089,11 +1089,19 @@ const DUEL_TIP = 'Pick a card. Ember beats Frost, Frost beats Tide, and Tide bea
   + 'every hand holds all three elements.';
 const DUEL_OUTCOME_LABELS = { win: 'W', loss: 'L', draw: 'D' };
 
-function cardDuelDeck() {
+/* The opponent is drawn from the active pet's record class band: both hands
+   are printed at that band, so a Vault pet plays class-scale cards instead of
+   the starter deck. The equal offset keeps the duel itself fair. */
+function cardDuelBandPower(bandIndex) {
+  return Math.max(0, Math.min(12, Math.floor(Number(bandIndex) || 0))) * 2;
+}
+
+function cardDuelDeck(powerOffset = 0) {
   const elements = Object.keys(DUEL_ELEMENTS);
+  const offset = Math.max(0, Math.min(60, Math.round(Number(powerOffset) || 0)));
   const deck = [];
   for (let index = 0; index < elements.length * 3; index += 1) {
-    deck.push({ element: elements[index % elements.length], power: index + 1 });
+    deck.push({ element: elements[index % elements.length], power: index + 1 + offset });
   }
   /* Every hand gets one card of each element before the two flex slots. Without
      that guarantee a random five-card hand could have no answer to a read. */
@@ -1149,8 +1157,15 @@ function cardDuelOpponentPick(hand, history = []) {
 function openCardDuelGame(deck = null) {
   const shell = gameOverlayShell('cardclash');
   const { board } = shell;
-  const player = cardDuelDeck();
-  const opponent = cardDuelDeck();
+  /* The band comes from the pet on the Hollow stage, so the card table meets a
+     Vault record at its own class instead of a starter deck. */
+  const duelPet = typeof activeSprite === 'function' ? activeSprite() : null;
+  const duelProfile = duelPet && typeof puffleBattleProfile === 'function' ? puffleBattleProfile(duelPet) : null;
+  const duelBand = duelProfile && typeof puffleDuelClass === 'function' ? puffleDuelClass(duelProfile) : null;
+  const bandPower = duelBand && typeof cardDuelBandPower === 'function' ? cardDuelBandPower(duelBand.index) : 0;
+  const classNote = duelBand ? `⚖️ ${duelBand.name} class · opponent met at your band` : '';
+  const player = cardDuelDeck(bandPower);
+  const opponent = cardDuelDeck(bandPower);
   let running = true;
   let resolving = false;
   let finishTimer = 0;
@@ -1250,8 +1265,7 @@ function openCardDuelGame(deck = null) {
     const score = wins * 30 + round * 3 + power;
     const flawless = wins >= 2 && losses === 0 && draws === 0;
     const blurb = (flawless ? 'Flawless elemental victory!' : wins >= 2 ? 'The duel is yours!' : wins === 1 ? 'A close elemental duel.' : 'Good practice — the pantry still gets a treat!') + ` The opponent played its counter in ${counters} of ${round} rounds.`;
-    showGameResult(shell, { kind: 'cardclash', score, coins: score, xp: 32, blurb, distinctFoods: true });
-  }
+        showGameResult(shell, {kind:'cardclash',score,coins:score,xp:32,blurb,classNote,distinctFoods:true});}
 
   function resetArena() {
     arenaEl.innerHTML = `${cardHTML(null, 'Your card')}<div class="duel-vs">VS</div>${cardHTML(null, 'Opponent')}`;

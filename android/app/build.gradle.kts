@@ -48,6 +48,7 @@ val webAssetRootFiles = listOf(
     "styles-hollow-home.css",
     "styles-spirit-ui.css",
     "styles-kingdom.css",
+    "styles-puffle-book.css",
     "styles-sprite-puffles.css",
     "icon.png",
     "favicon.ico"
@@ -131,6 +132,10 @@ val syncWebAssets by tasks.registering(Sync::class) {
     /* The Everything Vault page loads its breed and cosmetic tables as a plain
        script, so that one src module ships beside the bundles. */
     from(repoRoot.resolve("src/codex-breeds.js")) { into("src") }
+    /* The Hollowdex Monarch block loads the shared printed spec directly. */
+    from(repoRoot.resolve("src/monarch-record.js")) { into("src") }
+    /* The Hollowdex loads the shared pulse scroll/motion helper directly. */
+    from(repoRoot.resolve("src/pulse-ui.js")) { into("src") }
     /* Sprite Puffles is lazy-loaded from Collection, so its three modules ship
        beside the boot bundles instead of inside them. */
     from(repoRoot.resolve("src/sprite-puffles-data.js")) { into("src") }

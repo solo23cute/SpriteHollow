@@ -917,7 +917,7 @@ def select_changed(runners: list[Path], base: str) -> tuple[list[Path], str]:
             if owned:
                 selected.update(owned)
                 hit = True
-        if not hit and path.startswith(("src/", "sites/", "tools/", "tests/", "assets/", "android/")):
+        if not hit and path.startswith(("src/", "tools/", "tests/", "assets/", "android/")):
             unowned.append(path)
     if unowned:
         return runners, "no suite claims %s" % ", ".join(unowned[:3])

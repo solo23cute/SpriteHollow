@@ -265,11 +265,14 @@ window.hybridRarityFor = function hybridRarityFor(name) {
   return { species, tier: HYBRID_RARITY_BY_KEY[species.tier] };
 };
 
-window.hybridRollFor = function hybridRollFor(a, b) {
+window.hybridRollFor = function hybridRollFor(a, b, rng) {
+  /* Breeding passes in the pair's own generator, so the same parents name the
+     same hybrid instead of reading the page clock. */
+  const random = typeof rng === 'function' ? rng : Math.random;
   const key = pairKey(a, b);
   const secret = HYBRID_SECRETS_BY_PAIR[key];
   const merges = typeof state !== 'undefined' && state.stats ? state.stats.merges || 0 : 0;
-  if (secret && Math.random() < Math.min(0.12, 0.02 + merges * 0.002)) return secret.name;
+  if (secret && random() < Math.min(0.12, 0.02 + merges * 0.002)) return secret.name;
   const line = HYBRID_LINES_BY_PAIR[key];
   if (!line || !line.length) return hybridFor(a, b);
   const luck = Math.min(0.16, merges * 0.003);
@@ -287,7 +290,7 @@ window.hybridRollFor = function hybridRollFor(a, b) {
     total += weight;
     return { entry, weight };
   });
-  let roll = Math.random() * total;
+  let roll = random() * total;
   for (const row of rows) {
     roll -= row.weight;
     if (roll <= 0) return row.entry.name;

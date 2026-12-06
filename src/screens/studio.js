@@ -405,6 +405,7 @@ function openStudioSheet(opts = {}) {
 
     <div class="studio-pane" data-studio-pane="world" hidden>
       <div class="section-title" style="margin-top:0"><h2>World</h2><span>habitats, seasons &amp; gameplay</span></div>
+    <button class="btn btn-sm btn-soft btn-block" data-open-forge style="margin-bottom:8px">🧬 Creator Forge · roll and save a new species</button>
     <div class="section-title" style="margin-top:0"><h2>Your Hollow</h2></div>
     <div class="row" style="gap:8px">
       <input id="hollow-name" maxlength="22" value="${esc(state.hollowName)}" placeholder="Name your hollow" style="flex:1;min-width:0;padding:12px 14px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);outline:none;font-size:13px;font-weight:800">
@@ -2450,6 +2451,9 @@ function openStudioSheet(opts = {}) {
           </button>`;
         }).join('');
 
+      root.querySelector('[data-open-forge]')?.addEventListener('click', () => {
+        if (typeof openPuffleForge === 'function') openPuffleForge();
+      });
       root.querySelector('[data-open-biome-atlas]')?.addEventListener('click', () => {
         close();
         setTimeout(() => openBiomeAtlas(), 160);

@@ -355,7 +355,7 @@ const Farwild = {
       `${planet.climateIcon} ${planet.climateName} · ${planet.weatherIcon} ${planet.weatherName}`,
       planet.worldBlurb,
       `Farwild seed ${saved.seed} · sector ${saved.sector + 1} · planet ${planet.seed}`,
-      `${FARWILD_SHARE_URL} · Sprite Hollow`,
+      'Sprite Hollow',
     ].join('\n');
   },
 
@@ -366,7 +366,7 @@ const Farwild = {
       `🌌 Farwild sector ${saved.sector + 1}`,
       ...planets.slice(0, 3).map((planet) => `${planet.icon} ${planet.name} · ${planet.biome}`),
       `Seed ${saved.seed} · sector ${saved.sector + 1}`,
-      `${FARWILD_SHARE_URL} · Sprite Hollow`,
+      'Sprite Hollow',
     ].join('\n');
   },
 

@@ -116,9 +116,7 @@ const LUMI_SHEET_HUES = {
    tools/puffle_elements.py: front, three-quarter, side, back, idle, attack and
    the element's own special pose. */
 const LUMI_PUFFLE_ATLAS = {
-  /* A hosted build may ship its own copy of the painted rows, so the path is
-     overridable; the PNG stays the default for the app and local runs. */
-  image: (typeof window !== 'undefined' && window.LUMI_ATLAS_IMAGE) || 'assets/lumi/art/puffle-elemental-atlas.png',
+  image: 'assets/lumi/art/puffle-elemental-atlas.png',
   cell: 128,
   columns: 8,
   rows: 26,

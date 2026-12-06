@@ -1428,6 +1428,18 @@ const PALETTES = {
   sunset: { name: 'Sunset', body: '#ff8fa3', light: '#ffd6c9', deep: '#8f3b4e', accent: '#ffd166', belly: '#ffe9e2' },
   mono: { name: 'Bonewhite', body: '#e8e6f0', light: '#ffffff', deep: '#5a5668', accent: '#b8b4c8', belly: '#faf9ff' },
   golden: { name: 'Golden', body: '#ffd166', light: '#fff3c4', deep: '#8a5a00', accent: '#ffb86b', belly: '#fff7dc' },
+  crystalhorns: { name: 'Crystal Horns', body: '#a8f0c8', light: '#eafff2', deep: '#1f6b4a', accent: '#ff7be5', belly: '#f4fff8' },
+  floatingcrystal: { name: 'Floating Crystal', body: '#9be8ff', light: '#eafdff', deep: '#2e5c8c', accent: '#7bff9e', belly: '#f2ffff' },
+  geodeshell: { name: 'Living Geode', body: '#c9a6ff', light: '#f0e6ff', deep: '#4a2a7a', accent: '#7affd8', belly: '#fbf5ff' },
+  nuclearhalo: { name: 'Nuclear Halo', body: '#b6ff3d', light: '#efffc8', deep: '#2f5c12', accent: '#ff7be5', belly: '#faffea' },
+  glowyeyes: { name: 'Glowing Eyes', body: '#c6ffe0', light: '#f2fff8', deep: '#1d5c3d', accent: '#7bff4d', belly: '#f8fffb' },
+  crystaltail: { name: 'Crystal Tail', body: '#b8f0ff', light: '#eefcff', deep: '#2a5a7a', accent: '#ff9be0', belly: '#f4feff' },
+  doublespikes: { name: 'Double Crystal Spikes', body: '#dcc4ff', light: '#f7f0ff', deep: '#432a6b', accent: '#9bff7a', belly: '#fcf7ff' },
+  energycore: { name: 'Energy Core Visible', body: '#a8ff7a', light: '#efffdc', deep: '#2c5c14', accent: '#ffd166', belly: '#f7ffe8' },
+  dualreactor: { name: 'Dual Reactor Hearts', body: '#ffb3d9', light: '#fff2f9', deep: '#7a2a52', accent: '#8bff9e', belly: '#fff7fb' },
+  crystalcrown: { name: 'Crystal Crown', body: '#ffe6a8', light: '#fffbea', deep: '#7a5a12', accent: '#a8f0ff', belly: '#fffdf4' },
+  cosmiccore: { name: 'Cosmic Reactor Core', body: '#c4b8ff', light: '#f2eeff', deep: '#33246b', accent: '#7affd8', belly: '#faf8ff' },
+  constellations: { name: 'Living Crystal Constellations', body: '#b8ffe8', light: '#eafffa', deep: '#1d5c4a', accent: '#ffd6f2', belly: '#f4fffb' },
   silver: { name: 'Silver', body: '#d8dbe4', light: '#ffffff', deep: '#6a7080', accent: '#bde8ff', belly: '#f7f8fb' },
   twintails: { name: 'Twin Tails', body: '#f2b8d8', light: '#fff0f8', deep: '#8a4a6a', accent: '#8be9ff', belly: '#fff7fb' },
   rainbowaura: { name: 'Rainbow Aura', body: '#ffb3d1', light: '#c8ffe6', deep: '#5b3b8a', accent: '#8be9ff', belly: '#fff0ff' },
@@ -1912,6 +1924,20 @@ const MUTATIONS = [
   { id: 'shadowborn', name: 'Shadowborn', palette: 'shadowborn', desc: 'Very rare: a shadow coat that drinks the light.' },
   { id: 'prismatic', name: 'Prismatic', palette: 'prismatic', desc: 'Extremely rare: every colour at once.' },
   { id: 'hollowborn', name: 'Hollowborn', palette: 'hollowborn', desc: 'Secret: black-violet aura, hidden dialogue, secret evolution.' },
+  /* Radioactive Rock Candy mutation palette rows; the odds live in
+     data-hatch-system.js beside every other hatched mutation. */
+  { id: 'crystalhorns', name: 'Crystal Horns', palette: 'crystalhorns', desc: 'Minor: extra crystal horns push through the fluff.' },
+  { id: 'floatingcrystal', name: 'Floating Crystal Fragments', palette: 'floatingcrystal', desc: 'Rare: crystal fragments orbit just out of reach.' },
+  { id: 'geodeshell', name: 'Living Geode Shell', palette: 'geodeshell', desc: 'Epic: a living geode shell grows over its back.' },
+  { id: 'nuclearhalo', name: 'Nuclear Halo', palette: 'nuclearhalo', desc: 'Mythic: a reactor halo turns slowly overhead.' },
+  { id: 'glowyeyes', name: 'Glowing Eyes', palette: 'glowyeyes', desc: 'Minor: reactor light pools in its eyes.' },
+  { id: 'crystaltail', name: 'Crystal Tail', palette: 'crystaltail', desc: 'Minor: its tail has grown into clear crystal.' },
+  { id: 'doublespikes', name: 'Double Crystal Spikes', palette: 'doublespikes', desc: 'Minor: a second row of crystal spikes.' },
+  { id: 'energycore', name: 'Energy Core Visible', palette: 'energycore', desc: 'Rare: its reactor core shows through the candy.' },
+  { id: 'dualreactor', name: 'Dual Reactor Hearts', palette: 'dualreactor', desc: 'Epic: two reactor hearts beat in time.' },
+  { id: 'crystalcrown', name: 'Crystal Crown', palette: 'crystalcrown', desc: 'Epic: a crown of candy crystal grows in.' },
+  { id: 'cosmiccore', name: 'Cosmic Reactor Core', palette: 'cosmiccore', desc: 'Mythic: a star core spins inside it.' },
+  { id: 'constellations', name: 'Living Crystal Constellations', palette: 'constellations', desc: 'Mythic: crystal stars orbit in living constellations.' },
 ];
 
 /* Rare finishes applied on top of any type. Each tints the whole sprite and adds a bonus. */
@@ -1984,9 +2010,10 @@ const FINISHES = {
 };
 const FINISH_KEYS = Object.keys(FINISHES);
 const FINISH_WEIGHTS = { gold: 21, gummy: 17, galaxy: 14, holofoil: 11, cube: 8, quack: 8, gem: 6, cheat: 3, hacker: 3, hunter: 3, trick: 3, fortune: 2, cursed: 1 };
-function rollFinish(rate = 0.15) {
-  if (Math.random() >= rate) return null;
-  let roll = Math.random() * 100;
+function rollFinish(rate = 0.15, rng = Math.random) {
+  const random = typeof rng === 'function' ? rng : Math.random;
+  if (random() >= rate) return null;
+  let roll = random() * 100;
   for (const key of FINISH_KEYS) {
     roll -= FINISH_WEIGHTS[key] || 10;
     if (roll < 0) return key;
@@ -4012,6 +4039,66 @@ const SCENES = {
     blurb: 'Crackling heat, flying sparks, and a floor that remembers fire.',
     species: ['ember', 'fire', 'demon', 'devil', 'dragon', 'bombjr', 'burntpb', 'jackskull', 'pumpkin', 'mali', 'ace'],
   },
+  /* The Radioactive Rock Candy biomes. Each one is the home of one branch of
+     the family, and the four together carry its questline and weather. */
+  'exotic-reactor-canyon': {
+    name: 'Reactor Canyon', unlocked: false, gift: true, habitat: 'Reactor', emoji: '☢️', bonus: 0.55,
+    blurb: 'Radioactive crystal cliffs, uranium candy deposits, and rivers that glow green all night.',
+    species: ['evo_sugar_quartz_puffle', 'evo_uranium_sugar_puffle', 'evo_gamma_crystal_puffle'],
+  },
+  'exotic-nuclear-caverns': {
+    name: 'Nuclear Crystal Caverns', unlocked: false, gift: true, habitat: 'Cavern', emoji: '💠', bonus: 0.55,
+    blurb: 'Enormous glowing geodes, crystal tunnels, and shards that float where they were cut.',
+    species: ['evo_nuclear_quartz_puffle', 'evo_blueberry_geode_puffle', 'evo_reactor_geode_puffle'],
+  },
+  'exotic-toxic-valley': {
+    name: 'Toxic Boulder Valley', unlocked: false, gift: true, habitat: 'Swamp', emoji: '🟢', bonus: 0.55,
+    blurb: 'Candy boulder fields under toxic fog, with radioactive flowers that only open at night.',
+    species: ['evo_toxic_candy_boulder_puffle', 'evo_strawberry_crystal_puffle'],
+  },
+  'exotic-meltdown-basin': {
+    name: 'Meltdown Basin', unlocked: false, gift: true, habitat: 'Volcanic', emoji: '🔥', bonus: 0.58,
+    blurb: 'Crystal volcanoes, nuclear magma, and molten candy rivers that cool into geodes.',
+    species: ['evo_reactor_geode_puffle', 'evo_lemon_quartz_puffle'],
+  },
+  /* The seven candy kingdoms. Each family lives in its own biome, and the
+     evolution registry adds that family's whole variant ladder to the scene,
+     so candy rarities are met on the map instead of only in the egg shop. */
+  'candy-cotton-clouds': {
+    name: 'Cotton Cloud Carnival', unlocked: false, gift: true, habitat: 'Sugar', emoji: '🍥', bonus: 0.5,
+    blurb: 'Spun-sugar clouds, a ferris wheel of candy floss, and a sky that tastes pink.',
+    species: ['evo_pink_cotton_candy_puffle', 'candy', 'gummybear'],
+  },
+  'candy-chocolate-foundry': {
+    name: 'Chocolate Foundry', unlocked: false, gift: true, habitat: 'Sugar', emoji: '🍫', bonus: 0.5,
+    blurb: 'Tempering vats, cocoa dust, and a vault of dark chocolate nobody has finished.',
+    species: ['evo_milk_chocolate_puffle', 'cocoa'],
+  },
+  'candy-gummy-grove': {
+    name: 'Gummy Grove', unlocked: false, gift: true, habitat: 'Grove', emoji: '🍬', bonus: 0.5,
+    blurb: 'Gummy trees that bounce back when you push through them, and a sour patch at the heart.',
+    species: ['evo_rainbow_gummy_puffle', 'gummybear'],
+  },
+  'candy-marshmallow-meadows': {
+    name: 'Marshmallow Meadows', unlocked: false, gift: true, habitat: 'Meadow', emoji: '🍡', bonus: 0.5,
+    blurb: 'Soft hills that give underfoot, toasted at the crest and cool in the hollows.',
+    species: ['evo_vanilla_marshmallow_puffle', 'mallowfloof'],
+  },
+  'candy-lollipop-spires': {
+    name: 'Lollipop Spires', unlocked: false, gift: true, habitat: 'Crystal', emoji: '🍭', bonus: 0.52,
+    blurb: 'Candy spires wound in spirals, each one humming a different sticky note.',
+    species: ['evo_swirl_lollipop_puffle', 'candy'],
+  },
+  'candy-sundae-summit': {
+    name: 'Sundae Summit', unlocked: false, gift: true, habitat: 'Frost', emoji: '🍨', bonus: 0.5,
+    blurb: 'Whipped slopes, a cherry crown, and a sundae that has never once melted.',
+    species: ['evo_vanilla_scoop_puffle', 'ice'],
+  },
+  'candy-soda-springs': {
+    name: 'Soda Springs', unlocked: false, gift: true, habitat: 'Tide', emoji: '🥤', bonus: 0.5,
+    blurb: 'Fizzing pools, a cola geyser, and foam that drifts uphill on warm afternoons.',
+    species: ['evo_cola_puffle', 'candy'],
+  },
   sugar: {
     name: 'Sugar Kitchen', unlocked: true, habitat: 'Sugar', emoji: '🍬', bonus: 0.45,
     blurb: 'Warm ovens, sticky counters, and sprinkles in every corner.',
@@ -4177,6 +4264,18 @@ const WEATHERS = {
   rainbow: { key: 'rainbow', name: 'Rainbow', icon: '🌈', blurb: 'A bright arch after the rain. Petals and butterflies ride the light.', chill: 0, rainbow: true },
   celestial: { key: 'celestial', name: 'Celestial', icon: '✨', blurb: 'Stars lean close and the moon lays a pale path across the Hollow.', chill: 0, celestial: true },
   genesis: { key: 'genesis', name: 'Genesis', icon: '🌱', blurb: 'First light on new ground — the Hollow remembers how to begin.', chill: 0, genesis: true },
+  /* Reactor weather: event skies for the rock candy biomes. They stay out of
+     Auto, exactly like the other event skies. */
+  atomicrain: { key: 'atomicrain', name: 'Atomic Rain', icon: '☢️', blurb: 'Warm green rain. Every puffle in it mutates a little more easily.', chill: 0, wet: true, radiation: true },
+  crystalfallout: { key: 'crystalfallout', name: 'Crystal Fallout', icon: '💎', blurb: 'Crystal dust settles out of a clear sky. Geodes open underfoot.', chill: 0, celestial: true, radiation: true },
+  gammastorm: { key: 'gammastorm', name: 'Gamma Storm', icon: '⚡', blurb: 'A storm with no thunder, only light. Radiation creatures fight harder.', chill: 1, storm: true, radiation: true },
+  neonaurora: { key: 'neonaurora', name: 'Neon Aurora', icon: '🌈', blurb: 'Green and pink ribbons peel back the dark and show the caves beneath.', chill: 0, celestial: true, rainbow: true, radiation: true },
+  /* Candy kingdom event skies: the legendary weathers of the candy design.
+     Like every event sky they stay out of Auto. */
+  atomiccandystorm: { key: 'atomiccandystorm', name: 'Atomic Candy Storm', icon: '🍬', blurb: 'Sugar rain falls glowing. Candy puffles mutate more easily in it.', chill: 0, wet: true, storm: true, radiation: true },
+  candyeclipse: { key: 'candyeclipse', name: 'Candy Eclipse', icon: '🌑', blurb: 'The sun goes candy-dark and every sweet thing holds its breath.', chill: 0, celestial: true },
+  chaosaurora: { key: 'chaosaurora', name: 'Chaos Aurora', icon: '🌀', blurb: 'The sky folds through colours that do not have names yet.', chill: 0, celestial: true, rainbow: true },
+  realityfracture: { key: 'realityfracture', name: 'Reality Fracture', icon: '💠', blurb: 'A seam opens overhead and the Hollow shows another version of itself.', chill: 0, celestial: true, genesis: true },
 };
 const WEATHER_KEYS = Object.keys(WEATHERS);
 

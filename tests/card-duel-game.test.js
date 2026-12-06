@@ -44,6 +44,11 @@ async function runCardDuelGameTest() {
       guaranteedHands.every((hand) => new Set(hand.map((card) => card.element)).size === 3),
       guaranteedHands.map((hand) => hand.map((card) => card.element).join('/')).slice(0, 5).join(' | '));
 
+    check('card hands are printed at the record class band',
+      cardDuelBandPower(0) === 0 && cardDuelBandPower(11) === 22
+        && cardDuelDeck(22).every((card) => card.power >= 23 && card.power <= 31),
+      `band 11 offset ${cardDuelBandPower(11)}`);
+
     App.go('hollow');
     App.go('play');
     const cardReady = await waitFor(() => document.querySelector('[data-game="cardclash"]'));
@@ -105,6 +110,10 @@ async function runCardDuelGameTest() {
       /opponent played its counter in \d+ of \d+ rounds/i.test(resultText), resultText.slice(-160));
     check('the result is a normal game reward with pantry food',
       /Pantry Foods/.test(resultText), resultText.slice(-120));
+    check('the result card names the record class band the duel was fought at',
+      !!document.querySelector('.game-result [data-duel-class]')
+        && /class/.test(document.querySelector('.game-result [data-duel-class]').textContent),
+      document.querySelector('.game-result [data-duel-class]')?.textContent || 'missing');
 
     const foodsBefore = foodTotal();
     const gamesBefore = state.stats.games;

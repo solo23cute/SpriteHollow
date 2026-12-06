@@ -82,7 +82,11 @@
           var actionEl = card.doc.querySelector('.load-actions button, [data-load-action]');
           if (actionEl && actionEl.focus) actionEl.focus();
           (actionEl || card.win).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-          setTimeout(function () {
+          /* Do not measure on a fixed tick: under a loaded machine the card's
+             own keydown handler and the fade start can land past 120ms, which
+             read as "the card is still sitting there". Poll the state the
+             check is about, with a generous cap, and only then assert. */
+          var finishEscape = function () {
             var screen = card.doc.querySelector('.load-screen');
             var overlay = screen ? screen.closest('.overlay') : null;
             /* With focus inside the card the app's own Escape handling can beat
@@ -110,7 +114,19 @@
               !!closeCard && removed.indexOf('keydown') >= 0 && removed.indexOf('resize') >= 0,
               closeCard ? (removed.join(', ') || 'nothing was removed') : 'the card did not mount');
             publish();
-          }, 120);
+          };
+          var escapeWaited = 0;
+          var pollEscape = function () {
+            var screen = card.doc.querySelector('.load-screen');
+            var overlay = screen ? screen.closest('.overlay') : null;
+            if (!screen || !overlay || overlay.classList.contains('is-leaving') || escapeWaited >= 4000) {
+              finishEscape();
+              return;
+            }
+            escapeWaited += 50;
+            setTimeout(pollEscape, 50);
+          };
+          setTimeout(pollEscape, 50);
         }, function (err) {
           fail('the card settles before it is measured', err && err.message ? err.message : String(err));
         });

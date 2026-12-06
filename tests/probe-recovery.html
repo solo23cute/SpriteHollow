@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Recovery timing probe</title>
+  <style>body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }</style>
+</head>
+<body>
+  <h1>Recovery timing probe</h1>
+  <pre id="out">running…</pre>
+  <iframe id="game" title="probe" aria-hidden="true"></iframe>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var frame = document.getElementById('game');
+      var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+      var read = function (v) { return btoa(unescape(encodeURIComponent(JSON.stringify(v)))); };
+      var checks = [];
+
+      function check(name, ok, detail) {
+        checks.push((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : ''));
+      }
+
+      try {
+        var raw = JSON.stringify({
+          v: 2, started: true, createdAt: Date.now(), savedAt: Date.now(),
+          hollowName: 'Probe Hollow', coins: 42,
+          sprites: [{ id: 'p1', name: 'Pip', element: 'normal', breed: 'puff', stage: 'baby', level: 1, xp: 0, bond: 20,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 }, hatch: 100, born: Date.now(), personality: 'sunny', starter: true }],
+          activeId: 'p1', theme: { scene: 'grove', startGate: false }, seen: { intro: true, tour: true }, lastTick: Date.now(),
+        });
+        localStorage.clear();
+        /* A healthy live save plus a restore point in the IndexedDB archive. */
+        localStorage.setItem('sprite-hollow.save.v2', raw);
+        frame.src = 'index.html?boot=healthy';
+        var win = null;
+        for (var i = 0; i < 900; i += 1) {
+          try {
+            var w = frame.contentWindow;
+            if (w && frame.contentDocument.readyState === 'complete'
+              && frame.contentDocument.URL.indexOf('boot=healthy') >= 0
+              && typeof w.state !== 'undefined' && w.state.started) { win = w; break; }
+          } catch (err) { }
+          await sleep(100);
+        }
+        check('healthy boot', !!win && win.eval('state.started') === true);
+
+        /* Now make the live save unreadable while a good restore point exists. */
+        var copy = win.eval('SaveIntegrity.recover()');
+        check('the archive holds a readable copy', !!(copy && copy.raw), copy ? copy.source : 'none');
+        win.eval('SaveIntegrity.quarantine("{\"v\":2,\"sprites\":[")');
+        localStorage.setItem('sprite-hollow.save.v2', '{"v":2,"sprites":[');
+        frame.src = 'index.html?boot=3';
+        var recovery = null;
+        for (var j = 0; j < 900; j += 1) {
+          try {
+            var w2 = frame.contentWindow;
+            if (w2 && frame.contentDocument.readyState === 'complete'
+              && frame.contentDocument.querySelector('.save-recovery')) { recovery = w2; break; }
+          } catch (err) { }
+          await sleep(100);
+        }
+        check('recovery screen opened', !!recovery);
+
+        if (recovery) {
+          var disabledAtPaint = frame.contentDocument.querySelector('[data-recovery-restore]').disabled;
+          check('Restore is enabled when a readable copy exists', disabledAtPaint === false,
+            'disabled at paint = ' + disabledAtPaint);
+
+          /* Give the archive a long time to hydrate, then Retry to re-inspect. */
+          await sleep(2500);
+          frame.contentDocument.querySelector('[data-recovery-retry]').click();
+          await sleep(400);
+          var disabledAfterRetry = frame.contentDocument.querySelector('[data-recovery-restore]').disabled;
+          check('Restore is enabled after Retry', disabledAfterRetry === false,
+            'disabled after retry = ' + disabledAfterRetry);
+        }
+      } catch (err) {
+        check('probe harness ran', false, err && err.message);
+      }
+
+      out.textContent = 'OVERALL: ' + (checks.length && checks.every(function (c) { return c.indexOf('FAIL ') !== 0; }) ? 'PASS' : 'FAIL') + '\n' + checks.join('\n');
+    })();
+  </script>
+</body>
+</html>

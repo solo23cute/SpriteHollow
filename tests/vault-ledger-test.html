@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Vault record ledger regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'vault ledger regression',
+      ready: 'typeof VaultLedger !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now() - 86400000,
+        savedAt: Date.now(),
+        hollowName: 'Ledger Hollow',
+        coins: 900,
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 1, merges: 0, games: 0, baths: 0 },
+        activeId: 'plain-1',
+        sprites: [
+          {
+            id: 'plain-1', name: 'Plain', element: 'normal', stage: 'baby', breed: 'puff',
+            level: 3, xp: 0, gen: 0, hatch: 100, born: 1,
+            needs: { hunger: 70, energy: 70, joy: 70, clean: 70 },
+          },
+        ],
+      },
+      script: 'vault-ledger.test.js',
+      run: 'runVaultLedgerTest',
+    });
+  </script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 """Compose the brand surfaces that are not implemented as their own art.
 
 `assets/brand/puffle.png` is the master the launcher icon was approved from.
-This derives the surfaces that follow from it - the PWA icons, the multi-size
+This derives the surfaces that follow from it - the multi-size
 Windows taskbar icon, the atlas share card, the palette, and optionally the
 title screen and splash - so they cannot drift from the icon while being
 hand-made in different places.
@@ -48,7 +48,6 @@ TITLE_FILL = 0.94
 TITLE = 'assets/title-screen/puffle-mascot.png'
 SPLASH = 'android/res/drawable-nodpi/splash_puffle.png'
 SPLASH_ICON = 'android/res/drawable-nodpi/splash_icon.png'
-ICONS = ('assets/brand/icon-192.png', 'assets/brand/icon-512.png')
 TASKBAR = 'favicon.ico'
 # Windows taskbar/tab frames: 32px at 100%, 40px at 125%, 48px at 150%, plus
 # the tab and high-DPI sizes. 256 is the largest an ICO frame may be.
@@ -72,7 +71,7 @@ LEGACY_OFFSET = (-131, -136)
 # "Your app icon must be a 32-bit PNG"; the 1024x500 feature graphic must stay
 # 24-bit, which is why only the icon is taken out of OPAQUE. The atlas card is
 # not listed: finalize() palette-encodes it, so it never asks mode_of().
-OPAQUE = ICONS + (STORE[1],) + (SOCIAL,)
+OPAQUE = (STORE[1],) + (SOCIAL,)
 
 
 def mode_of(rel):
@@ -173,7 +172,7 @@ def maskable(art, side, cy=None):
 
 
 def taskbar_icon(art):
-    """Windows taskbar/browser icon on the same plate and crop as the PWA icon.
+    """Windows taskbar icon on the same plate and crop as the launcher icon.
 
     The ICO carries the sizes Windows actually asks for, so a pinned tab or
     taskbar shortcut does not rescale the 512px PNG down on every launch.
@@ -440,7 +439,7 @@ def report(rel, image):
 
 def main():
     parser = argparse.ArgumentParser(description='Compose the brand surfaces from the master.')
-    parser.add_argument('--write', action='store_true', help='write the brand and PWA icons')
+    parser.add_argument('--write', action='store_true', help='write the brand surfaces')
     parser.add_argument('--title', action='store_true', help='include the title and splash')
     parser.add_argument('--store', action='store_true', help='include the store listing art')
     parser.add_argument('--social', action='store_true', help='include the 1200x630 share card')
@@ -451,9 +450,7 @@ def main():
     art = load(MASTER)
     palette = palette_of(art)
 
-    outputs = {ICONS[0]: maskable(art, 192, cy=ICON_CY * 192 / CANVAS),
-               ICONS[1]: maskable(art, 512, cy=ICON_CY),
-               TASKBAR: taskbar_icon(art),
+    outputs = {TASKBAR: taskbar_icon(art),
                LEGACY: legacy_icon(art),
                ATLAS: atlas_card(art, palette)}
     if args.title:

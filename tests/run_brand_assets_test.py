@@ -2,7 +2,7 @@
 """Keep the brand surfaces in step, and keep the audit honest.
 
 Every surface - launcher icon, themed layer, notification silhouette, splash,
-title mascot, PWA icons - is derived from `assets/brand/puffle.png`. These
+title mascot - is derived from `assets/brand/puffle.png`. These
 checks read the shipped set the same way a release does, then prove the audit
 would actually refuse a file that drifted, so "all green" means something.
 

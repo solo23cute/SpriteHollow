@@ -10,11 +10,7 @@
    Nothing in here may read the clock, the save or the locale: a build has to
    be byte-identical on every machine, or the drift guard would fight itself. */
 
-/* Share cards need absolute URLs, and a link preview is built by a crawler that
-   never runs this page. The origin is rewritten from site.json by
-   tools/site-origin.py, the same way the shell's head is. */
-const ATLAS_ORIGIN = 'https://www.spriteshollowsgames.com';
-const ATLAS_CARD = ATLAS_ORIGIN + '/assets/brand/atlas-card-1200x630.png';
+/* The one-line summary each generated page carries in its own description. */
 const ATLAS_DESCRIPTION = "Every rarity tier in Sprite Hollow with its breeds, tier egg price and egg band, plus every mutation and growth stage. Generated from the game's own tables.";
 const WIKI_DESCRIPTION = "The Sprite Hollow wiki hub: one A-Z native breed index, the complete rarity atlas, egg bands, mutations and growth stages, all generated from the game's tables.";
 const BREED_INDEX_DESCRIPTION = "Every native Puffle, Muffle and Ruffle in one A-Z index, with its rarity tier, egg band and native family, generated from the same tables as the Sprite Hollow atlas.";
@@ -416,32 +412,6 @@ function atlasGrowthRowHTML(stage) {
     </tr>`;
 }
 
-/* One WebPage node with the site and the game it documents. The atlas is the
-   only page with real body text, so it is the one worth a structured-data node:
-   it lets a result show the page as part of the game instead of as a stray URL. */
-function atlasJsonLd() {
-  return JSON.stringify({
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'WebPage',
-        name: 'Sprite Hollow — Rarity Atlas',
-        description: ATLAS_DESCRIPTION,
-        url: ATLAS_ORIGIN + '/atlas',
-        isPartOf: { '@type': 'WebSite', name: 'Sprite Hollow', url: ATLAS_ORIGIN + '/' },
-        about: { '@type': 'VideoGame', name: 'Sprite Hollow' },
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Sprite Hollow', item: ATLAS_ORIGIN + '/' },
-          { '@type': 'ListItem', position: 2, name: 'Rarity Atlas', item: ATLAS_ORIGIN + '/atlas' },
-        ],
-      },
-    ],
-  });
-}
-
 /* The static companion pages share the atlas's data and its inline-page
    discipline. The hub is deliberately small: it sends readers to the one
    substantial breed index and to the atlas sections instead of generating a
@@ -585,54 +555,14 @@ function atlasEggOriginsHTML() {
     </a>`).join('\n')}</div>`;
 }
 
-function atlasStaticHead(title, description, path, jsonLd, style = WIKI_PAGE_STYLE) {
-  const url = ATLAS_ORIGIN + path;
+function atlasStaticHead(title, description, style = WIKI_PAGE_STYLE) {
   return `<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${atlasEscape(title)}</title>
 <meta name="description" content="${atlasEscape(description)}">
-<link rel="canonical" href="${atlasEscape(url)}">
-<meta property="og:type" content="article">
-<meta property="og:site_name" content="Sprite Hollow">
-<meta property="og:url" content="${atlasEscape(url)}">
-<meta property="og:title" content="${atlasEscape(title)}">
-<meta property="og:description" content="${atlasEscape(description)}">
-<meta property="og:image" content="${atlasEscape(ATLAS_CARD)}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A blue Sprite Hollow puffle beside the rarity arc: a seven-rung ladder climbing from common to legendary.">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${atlasEscape(title)}">
-<meta name="twitter:description" content="${atlasEscape(description)}">
-<meta name="twitter:image:alt" content="A blue Sprite Hollow puffle beside the rarity arc: a seven-rung ladder climbing from common to legendary.">
-<script type="application/ld+json">${jsonLd}</script>
 <style>${style}${PULSE_STYLE}</style>
 </head>`;
-}
-
-function atlasStaticJsonLd(title, description, path, trail, type = 'WebPage', mainEntity = null) {
-  const url = ATLAS_ORIGIN + path;
-  return JSON.stringify({
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': type,
-        name: title,
-        description,
-        url,
-        isPartOf: { '@type': 'WebSite', name: 'Sprite Hollow', url: ATLAS_ORIGIN + '/' },
-        about: { '@type': 'VideoGame', name: 'Sprite Hollow' },
-        ...(mainEntity ? { mainEntity } : {}),
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: trail.map(([name, trailPath], index) => ({
-          '@type': 'ListItem', position: index + 1, name, item: ATLAS_ORIGIN + trailPath,
-        })),
-      },
-    ],
-  });
 }
 
 function atlasSiteNav(activePath) {
@@ -686,12 +616,9 @@ function atlasWikiPageHTML() {
     </tr>`;
   }).join('\n');
   const title = 'Sprite Hollow — Wiki';
-  const jsonLd = atlasStaticJsonLd(title, WIKI_DESCRIPTION, '/wiki', [
-    ['Sprite Hollow', '/'], ['Wiki', '/wiki'],
-  ]);
   return `<!DOCTYPE html>
 <html lang="en">
-${atlasStaticHead(title, WIKI_DESCRIPTION, '/wiki', jsonLd)}
+${atlasStaticHead(title, WIKI_DESCRIPTION, '/wiki')}
 <body data-wiki-breeds="${rows.length}" data-wiki-tiers="${order.length}" data-wiki-collection-tiers="${coverage.length}" data-wiki-bands="${bands.length}" data-wiki-native-elements="${new Set(coverage.flatMap((group) => group.elements.map((item) => item.key))).size}" data-wiki-native-couples="${new Set(coverage.flatMap((group) => group.couples.map((item) => item.key))).size}" data-wiki-complete-elements="${complete.elements}" data-wiki-complete-couples="${complete.couples}">
 <header>
   <a class="play" href="index.html">← Play Sprite Hollow</a>
@@ -802,12 +729,9 @@ function atlasNativeBreedIndexHTML() {
     </tbody>`;
   }).join('\n');
   const title = 'Sprite Hollow — Native Breed Index';
-  const jsonLd = atlasStaticJsonLd(title, BREED_INDEX_DESCRIPTION, '/native-breeds', [
-    ['Sprite Hollow', '/'], ['Wiki', '/wiki'], ['Native breed index', '/native-breeds'],
-  ], 'CollectionPage');
   return `<!DOCTYPE html>
 <html lang="en">
-${atlasStaticHead(title, BREED_INDEX_DESCRIPTION, '/native-breeds', jsonLd)}
+${atlasStaticHead(title, BREED_INDEX_DESCRIPTION, '/native-breeds')}
 <body data-native-breeds="${rows.length}" data-native-puffles="${kinds['Sprite Puffle'] || 0}" data-native-muffles="${kinds.Muffle || 0}" data-native-ruffles="${kinds.Ruffle || 0}" data-native-bands="${bands.length}">
 <header>
   <a class="play" href="index.html">← Play Sprite Hollow</a>
@@ -874,12 +798,9 @@ function atlasCosmosPageHTML() {
     : `${rows[0].band} to ${rows[rows.length - 1].band}`);
   const ultra = [C.ultraFirst, C.ultraFirst + 1, C.ultraFirst + 2, 100, 1000, 1000000, C.ultraLast].map((rank) => C.ultraRank(rank));
   const title = 'Sprite Hollow — The Millionfold Cosmos';
-  const jsonLd = atlasStaticJsonLd(title, COSMOS_DESCRIPTION, '/cosmos', [
-    ['Sprite Hollow', '/'], ['The Millionfold Cosmos', '/cosmos'],
-  ], 'CollectionPage');
   return `<!DOCTYPE html>
 <html lang="en">
-${atlasStaticHead(title, COSMOS_DESCRIPTION, '/cosmos', jsonLd)}
+${atlasStaticHead(title, COSMOS_DESCRIPTION, '/cosmos')}
 <body data-cosmos-bloodlines="${counts.bloodlines}" data-cosmos-worlds="${counts.worlds}" data-cosmos-galaxies="${counts.galaxies}" data-cosmos-dishes="${counts.dishes}" data-cosmos-ages="${ages.length}" data-cosmos-ultra-last="${C.ultraLast}">
 <header>
   <a class="play" href="index.html">← Play Sprite Hollow</a>
@@ -1013,13 +934,13 @@ function atlasPageHTML() {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sprite Hollow — Rarity Atlas</title>
 <meta name="description" content="${atlasEscape(ATLAS_DESCRIPTION)}">
-<link rel="canonical" href="${atlasEscape(ATLAS_ORIGIN)}/atlas">
+<link rel="canonical" href="https://www.spriteshollowsgames.com/atlas">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Sprite Hollow">
-<meta property="og:url" content="${atlasEscape(ATLAS_ORIGIN)}/atlas">
+<meta property="og:url" content="https://www.spriteshollowsgames.com/atlas">
 <meta property="og:title" content="Sprite Hollow — Rarity Atlas">
 <meta property="og:description" content="${atlasEscape(ATLAS_DESCRIPTION)}">
-<meta property="og:image" content="${atlasEscape(ATLAS_CARD)}">
+<meta property="og:image" content="https://www.spriteshollowsgames.com/assets/brand/atlas-card-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A blue Sprite Hollow puffle beside the rarity arc: a seven-rung ladder climbing from common to legendary.">
@@ -1027,7 +948,7 @@ function atlasPageHTML() {
 <meta name="twitter:title" content="Sprite Hollow — Rarity Atlas">
 <meta name="twitter:description" content="${atlasEscape(ATLAS_DESCRIPTION)}">
 <meta name="twitter:image:alt" content="A blue Sprite Hollow puffle beside the rarity arc: a seven-rung ladder climbing from common to legendary.">
-<script type="application/ld+json">${atlasJsonLd()}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Sprite Hollow — Rarity Atlas","description":"${atlasEscape(ATLAS_DESCRIPTION)}","url":"https://www.spriteshollowsgames.com/atlas","isPartOf":{"@type":"WebSite","name":"Sprite Hollow","url":"https://www.spriteshollowsgames.com/"},"about":{"@type":"VideoGame","name":"Sprite Hollow"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sprite Hollow","item":"https://www.spriteshollowsgames.com/"},{"@type":"ListItem","position":2,"name":"Rarity Atlas","item":"https://www.spriteshollowsgames.com/atlas"}]}]}</script>
 <style>
   :root { color-scheme: dark; --bg:#140f22; --card:#1d1730; --line:#332a4d; --ink:#ece7fb; --muted:#a99fc4; --accent:#b98cff; --gold:#ffd166; }
   * { box-sizing: border-box; }
@@ -1212,12 +1133,9 @@ function atlasGuidePageHTML(guide, body) {
   const title = `${guide.title || guide.id} — Sprite Hollow Wiki`;
   const description = atlasGuideDescription(guide);
   const path = `/guide-${guide.id}`;
-  const jsonLd = atlasStaticJsonLd(title, description, path, [
-    ['Sprite Hollow', '/'], ['Wiki', '/wiki'], ['Guides', '/guides'], [guide.title || guide.id, path],
-  ], 'Article');
   return `<!DOCTYPE html>
 <html lang="en">
-${atlasStaticHead(title, description, path, jsonLd, GUIDE_PAGE_STYLE)}
+${atlasStaticHead(title, description, path, GUIDE_PAGE_STYLE)}
 <body data-guide-page="${atlasEscape(guide.id)}">
 <header>
   <a class="play" href="index.html">← Play Sprite Hollow</a>
@@ -1283,12 +1201,9 @@ function atlasGuideCardsHTML() {
 function atlasGuidesPageHTML() {
   const guides = typeof WIKI_GUIDES !== 'undefined' && Array.isArray(WIKI_GUIDES) ? WIKI_GUIDES : [];
   const title = 'Sprite Hollow — Wiki Guides';
-  const jsonLd = atlasStaticJsonLd(title, GUIDES_DESCRIPTION, '/guides', [
-    ['Sprite Hollow', '/'], ['Wiki', '/wiki'], ['Guides', '/guides'],
-  ], 'CollectionPage');
   return `<!DOCTYPE html>
 <html lang="en">
-${atlasStaticHead(title, GUIDES_DESCRIPTION, '/guides', jsonLd)}
+${atlasStaticHead(title, GUIDES_DESCRIPTION, '/guides')}
 <body data-guides="${guides.length}">
 <header>
   <a class="play" href="index.html">← Play Sprite Hollow</a>
@@ -1360,12 +1275,9 @@ function atlasEggsPageHTML() {
         : row.shells ? '1 shell' : '—'}</td>
     </tr>`).join('\n');
   const title = 'Sprite Hollow — Egg Odds and Pity';
-  const jsonLd = atlasStaticJsonLd(title, EGGS_DESCRIPTION, '/eggs', [
-    ['Sprite Hollow', '/'], ['Wiki', '/wiki'], ['Egg odds', '/eggs'],
-  ], 'CollectionPage');
   return `<!DOCTYPE html>
 <html lang="en">
-${atlasStaticHead(title, EGGS_DESCRIPTION, '/eggs', jsonLd)}
+${atlasStaticHead(title, EGGS_DESCRIPTION, '/eggs')}
 <body data-egg-bands="${bands.length}" data-egg-pity-count="${pity.length}" data-egg-mutations="${mutations.length}" data-egg-shelf-count="${shelf.length}" data-egg-shell-count="${shellTotal}">
 <header>
   <a class="play" href="index.html">← Play Sprite Hollow</a>
@@ -1500,26 +1412,9 @@ function atlasPufflesPageHTML() {
   const mythCreatures = mythGroups.reduce((sum, group) => sum + (Array.isArray(group.creatures) ? group.creatures.length : 0), 0);
   const stageTotal = animals.reduce((sum, family) => sum + (Array.isArray(family.stages) ? family.stages.length : 0), 0);
   const title = 'Sprite Hollow — Puffle Families';
-  /* The families are a real ordered roster, not just rows in a table. An
-     ItemList gives each one a stable address at its anchor, so a search or
-     shared link can land on the bunny line instead of the top of a long page. */
-  const familyList = {
-    '@type': 'ItemList',
-    name: 'Animal Puffle families',
-    numberOfItems: animals.length,
-    itemListElement: animals.map((family, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      name: family.name || family.id,
-      url: `${ATLAS_ORIGIN}/puffles#animal-${family.id}`,
-    })),
-  };
-  const jsonLd = atlasStaticJsonLd(title, PUFFLES_DESCRIPTION, '/puffles', [
-    ['Sprite Hollow', '/'], ['Wiki', '/wiki'], ['Puffle families', '/puffles'],
-  ], 'CollectionPage', familyList);
   return `<!DOCTYPE html>
 <html lang="en">
-${atlasStaticHead(title, PUFFLES_DESCRIPTION, '/puffles', jsonLd)}
+${atlasStaticHead(title, PUFFLES_DESCRIPTION, '/puffles')}
 <body data-puffle-breeds="${rows.length}" data-puffle-elements="${elementKeys.size}" data-animal-families="${animals.length}" data-animal-stages="${stageTotal}" data-myth-groups="${mythGroups.length}" data-myth-creatures="${mythCreatures}" data-evolution-chains="${Object.keys(chains).length}">
 <header>
   <a class="play" href="index.html">← Play Sprite Hollow</a>

@@ -4,15 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sprite Hollow — The Hollowdex</title>
-<meta name="description" content="Ten million Sprite Puffles: 78 families, 15 tiers, 18 rarities, 20 classes, shiny variants, stats and the Frogadier, Radiated and Candy Skull ladders.">
-<link rel="canonical" href="https://www.spriteshollowsgames.com/hollowdex">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Sprite Hollow">
-<meta property="og:url" content="https://www.spriteshollowsgames.com/hollowdex">
-<meta property="og:title" content="Sprite Hollow — The Hollowdex">
-<meta property="og:description" content="Ten million Puffles: 78 families, fifteen tiers, eighteen rarities, shiny variants, stats and the Frogadier, Radiated and Candy Skull ladders.">
-<meta property="og:image" content="https://www.spriteshollowsgames.com/assets/brand/social-card-1200x630.png">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Ten million Sprite Puffles: 86 families, 15 tiers, 18 rarities, 20 classes, shiny variants, stats and the Frogadier, Radiated and Candy Skull ladders.">
 <style>
   :root {
     color-scheme: dark;
@@ -74,8 +66,8 @@
   .pet-systems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
   .pet-system { padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .035); }
   .pet-system .k { display: flex; align-items: center; gap: 5px; font-size: 9px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
-  .pet-system b { display: block; margin-top: 3px; font-size: 12px; line-height: 1.3; }
-  .pet-system small { display: block; margin-top: 2px; font-size: 10px; line-height: 1.35; color: var(--muted); }
+  .pet-system b { display: block; margin-top: 3px; font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
+  .pet-system small { display: block; margin-top: 2px; font-size: 10px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
   @media (max-width: 760px) { .pet-systems { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 460px) { .pet-systems { grid-template-columns: 1fr; } }
 
@@ -121,9 +113,6 @@
   .monarch-group .skill b { display: block; color: var(--ink); font-size: 12.5px; }
   @media (max-width: 780px) {
     .monarch-head { grid-template-columns: 1fr; }
-  }
-
-  @media (max-width: 780px) {
     .stage { grid-template-columns: 1fr; }
     .art { min-height: 200px; }
   }
@@ -133,19 +122,12 @@
   .customize input[type="range"] { width: 130px; accent-color: var(--candy); }
   .customize .hue-label { min-width: 140px; }
 
-  /* Living portraits: the Hollowdex sprites blink, chew and breathe the way
-     the game's puffles do. */
-  .hdx-eyes { animation: hdx-blink 5.4s infinite; transform-origin: 60px 63px; }
-  .hdx-mouth { animation: hdx-chew 3.8s ease-in-out infinite; transform-origin: 60px 86px; }
-  .hdx-fluff { animation: hdx-breathe 4.6s ease-in-out infinite; transform-origin: 60px 62px; }
-  @keyframes hdx-blink { 0%, 91%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
-  @keyframes hdx-chew { 0%, 100% { transform: scaleY(1); } 40% { transform: scaleY(.72); } 62% { transform: scaleY(1.12); } }
-  @keyframes hdx-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.018); } }
-
-
   /* Native puffle portraits: the game's own spriteSVG, with its blink, coat
      sway and fluff motes. */
-  .native-portrait { display: grid; place-items: center; margin: 0 auto; }
+  .native-portrait {
+    --lift: 2.20px; --rot: 0.60deg; --dx: 1.00px;
+    display: grid; place-items: center; margin: 0 auto;
+  }
   .native-portrait svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .native-portrait .b-eye { transform-box: fill-box; transform-origin: center; animation: native-blink 5.5s infinite; }
   .native-portrait .starlit-fluff { animation: native-breathe 4s ease-in-out infinite; transform-origin: 60px 62px; }
@@ -157,87 +139,16 @@
   .native-portrait .puff-motes circle:nth-child(5) { animation-delay: .6s; animation-duration: 5.2s; }
 
   /* Per-family idle motion: eight motion shapes parameterized by each
-     family's own lift, tilt, drift, tempo and phase, so all 78 families
+     family's own lift, tilt, drift, tempo and phase, so all 86 families
      move on their own rhythm. */
   .native-portrait svg.sprite-motion { transform-origin: 60px 104px; }
-  .native-portrait svg.motion-fam0 { --lift:2.20px; --rot:0.60deg; --dx:1.00px; animation: hdxShape0 2.50s ease-in-out -0.00s infinite; }
-  .native-portrait svg.motion-fam1 { --lift:2.82px; --rot:1.10deg; --dx:1.42px; animation: hdxShape1 2.69s ease-in-out -0.21s infinite; }
-  .native-portrait svg.motion-fam2 { --lift:3.44px; --rot:1.60deg; --dx:1.84px; animation: hdxShape2 2.88s ease-in-out -0.42s infinite; }
-  .native-portrait svg.motion-fam3 { --lift:4.06px; --rot:2.10deg; --dx:2.26px; animation: hdxShape3 3.07s ease-in-out -0.63s infinite; }
-  .native-portrait svg.motion-fam4 { --lift:4.68px; --rot:2.60deg; --dx:2.68px; animation: hdxShape4 3.26s ease-in-out -0.84s infinite; }
-  .native-portrait svg.motion-fam5 { --lift:5.30px; --rot:3.10deg; --dx:3.10px; animation: hdxShape5 3.45s ease-in-out -1.05s infinite; }
-  .native-portrait svg.motion-fam6 { --lift:5.92px; --rot:0.60deg; --dx:3.52px; animation: hdxShape6 3.64s ease-in-out -1.26s infinite; }
-  .native-portrait svg.motion-fam7 { --lift:6.54px; --rot:1.10deg; --dx:1.00px; animation: hdxShape7 3.83s ease-in-out -1.47s infinite; }
-  .native-portrait svg.motion-fam8 { --lift:7.16px; --rot:1.60deg; --dx:1.42px; animation: hdxShape0 4.02s ease-in-out -1.68s infinite; }
-  .native-portrait svg.motion-fam9 { --lift:2.20px; --rot:2.10deg; --dx:1.84px; animation: hdxShape1 4.21s ease-in-out -1.89s infinite; }
-  .native-portrait svg.motion-fam10 { --lift:2.82px; --rot:2.60deg; --dx:2.26px; animation: hdxShape2 4.40s ease-in-out -2.10s infinite; }
-  .native-portrait svg.motion-fam11 { --lift:3.44px; --rot:3.10deg; --dx:2.68px; animation: hdxShape3 4.59s ease-in-out -0.00s infinite; }
-  .native-portrait svg.motion-fam12 { --lift:4.06px; --rot:0.60deg; --dx:3.10px; animation: hdxShape4 4.78s ease-in-out -0.21s infinite; }
-  .native-portrait svg.motion-fam13 { --lift:4.68px; --rot:1.10deg; --dx:3.52px; animation: hdxShape5 4.97s ease-in-out -0.42s infinite; }
-  .native-portrait svg.motion-fam14 { --lift:5.30px; --rot:1.60deg; --dx:1.00px; animation: hdxShape6 5.16s ease-in-out -0.63s infinite; }
-  .native-portrait svg.motion-fam15 { --lift:5.92px; --rot:2.10deg; --dx:1.42px; animation: hdxShape7 5.35s ease-in-out -0.84s infinite; }
-  .native-portrait svg.motion-fam16 { --lift:6.54px; --rot:2.60deg; --dx:1.84px; animation: hdxShape0 5.54s ease-in-out -1.05s infinite; }
-  .native-portrait svg.motion-fam17 { --lift:7.16px; --rot:3.10deg; --dx:2.26px; animation: hdxShape1 5.73s ease-in-out -1.26s infinite; }
-  .native-portrait svg.motion-fam18 { --lift:2.20px; --rot:0.60deg; --dx:2.68px; animation: hdxShape2 5.92s ease-in-out -1.47s infinite; }
-  .native-portrait svg.motion-fam19 { --lift:2.82px; --rot:1.10deg; --dx:3.10px; animation: hdxShape3 2.50s ease-in-out -1.68s infinite; }
-  .native-portrait svg.motion-fam20 { --lift:3.44px; --rot:1.60deg; --dx:3.52px; animation: hdxShape4 2.69s ease-in-out -1.89s infinite; }
-  .native-portrait svg.motion-fam21 { --lift:4.06px; --rot:2.10deg; --dx:1.00px; animation: hdxShape5 2.88s ease-in-out -2.10s infinite; }
-  .native-portrait svg.motion-fam22 { --lift:4.68px; --rot:2.60deg; --dx:1.42px; animation: hdxShape6 3.07s ease-in-out -0.00s infinite; }
-  .native-portrait svg.motion-fam23 { --lift:5.30px; --rot:3.10deg; --dx:1.84px; animation: hdxShape7 3.26s ease-in-out -0.21s infinite; }
-  .native-portrait svg.motion-fam24 { --lift:5.92px; --rot:0.60deg; --dx:2.26px; animation: hdxShape0 3.45s ease-in-out -0.42s infinite; }
-  .native-portrait svg.motion-fam25 { --lift:6.54px; --rot:1.10deg; --dx:2.68px; animation: hdxShape1 3.64s ease-in-out -0.63s infinite; }
-  .native-portrait svg.motion-fam26 { --lift:7.16px; --rot:1.60deg; --dx:3.10px; animation: hdxShape2 3.83s ease-in-out -0.84s infinite; }
-  .native-portrait svg.motion-fam27 { --lift:2.20px; --rot:2.10deg; --dx:3.52px; animation: hdxShape3 4.02s ease-in-out -1.05s infinite; }
-  .native-portrait svg.motion-fam28 { --lift:2.82px; --rot:2.60deg; --dx:1.00px; animation: hdxShape4 4.21s ease-in-out -1.26s infinite; }
-  .native-portrait svg.motion-fam29 { --lift:3.44px; --rot:3.10deg; --dx:1.42px; animation: hdxShape5 4.40s ease-in-out -1.47s infinite; }
-  .native-portrait svg.motion-fam30 { --lift:4.06px; --rot:0.60deg; --dx:1.84px; animation: hdxShape6 4.59s ease-in-out -1.68s infinite; }
-  .native-portrait svg.motion-fam31 { --lift:4.68px; --rot:1.10deg; --dx:2.26px; animation: hdxShape7 4.78s ease-in-out -1.89s infinite; }
-  .native-portrait svg.motion-fam32 { --lift:5.30px; --rot:1.60deg; --dx:2.68px; animation: hdxShape0 4.97s ease-in-out -2.10s infinite; }
-  .native-portrait svg.motion-fam33 { --lift:5.92px; --rot:2.10deg; --dx:3.10px; animation: hdxShape1 5.16s ease-in-out -0.00s infinite; }
-  .native-portrait svg.motion-fam34 { --lift:6.54px; --rot:2.60deg; --dx:3.52px; animation: hdxShape2 5.35s ease-in-out -0.21s infinite; }
-  .native-portrait svg.motion-fam35 { --lift:7.16px; --rot:3.10deg; --dx:1.00px; animation: hdxShape3 5.54s ease-in-out -0.42s infinite; }
-  .native-portrait svg.motion-fam36 { --lift:2.20px; --rot:0.60deg; --dx:1.42px; animation: hdxShape4 5.73s ease-in-out -0.63s infinite; }
-  .native-portrait svg.motion-fam37 { --lift:2.82px; --rot:1.10deg; --dx:1.84px; animation: hdxShape5 5.92s ease-in-out -0.84s infinite; }
-  .native-portrait svg.motion-fam38 { --lift:3.44px; --rot:1.60deg; --dx:2.26px; animation: hdxShape6 2.50s ease-in-out -1.05s infinite; }
-  .native-portrait svg.motion-fam39 { --lift:4.06px; --rot:2.10deg; --dx:2.68px; animation: hdxShape7 2.69s ease-in-out -1.26s infinite; }
-  .native-portrait svg.motion-fam40 { --lift:4.68px; --rot:2.60deg; --dx:3.10px; animation: hdxShape0 2.88s ease-in-out -1.47s infinite; }
-  .native-portrait svg.motion-fam41 { --lift:5.30px; --rot:3.10deg; --dx:3.52px; animation: hdxShape1 3.07s ease-in-out -1.68s infinite; }
-  .native-portrait svg.motion-fam42 { --lift:5.92px; --rot:0.60deg; --dx:1.00px; animation: hdxShape2 3.26s ease-in-out -1.89s infinite; }
-  .native-portrait svg.motion-fam43 { --lift:6.54px; --rot:1.10deg; --dx:1.42px; animation: hdxShape3 3.45s ease-in-out -2.10s infinite; }
-  .native-portrait svg.motion-fam44 { --lift:7.16px; --rot:1.60deg; --dx:1.84px; animation: hdxShape4 3.64s ease-in-out -0.00s infinite; }
-  .native-portrait svg.motion-fam45 { --lift:2.20px; --rot:2.10deg; --dx:2.26px; animation: hdxShape5 3.83s ease-in-out -0.21s infinite; }
-  .native-portrait svg.motion-fam46 { --lift:2.82px; --rot:2.60deg; --dx:2.68px; animation: hdxShape6 4.02s ease-in-out -0.42s infinite; }
-  .native-portrait svg.motion-fam47 { --lift:3.44px; --rot:3.10deg; --dx:3.10px; animation: hdxShape7 4.21s ease-in-out -0.63s infinite; }
-  .native-portrait svg.motion-fam48 { --lift:4.06px; --rot:0.60deg; --dx:3.52px; animation: hdxShape0 4.40s ease-in-out -0.84s infinite; }
-  .native-portrait svg.motion-fam49 { --lift:4.68px; --rot:1.10deg; --dx:1.00px; animation: hdxShape1 4.59s ease-in-out -1.05s infinite; }
-  .native-portrait svg.motion-fam50 { --lift:5.30px; --rot:1.60deg; --dx:1.42px; animation: hdxShape2 4.78s ease-in-out -1.26s infinite; }
-  .native-portrait svg.motion-fam51 { --lift:5.92px; --rot:2.10deg; --dx:1.84px; animation: hdxShape3 4.97s ease-in-out -1.47s infinite; }
-  .native-portrait svg.motion-fam52 { --lift:6.54px; --rot:2.60deg; --dx:2.26px; animation: hdxShape4 5.16s ease-in-out -1.68s infinite; }
-  .native-portrait svg.motion-fam53 { --lift:7.16px; --rot:3.10deg; --dx:2.68px; animation: hdxShape5 5.35s ease-in-out -1.89s infinite; }
-  .native-portrait svg.motion-fam54 { --lift:2.20px; --rot:0.60deg; --dx:3.10px; animation: hdxShape6 5.54s ease-in-out -2.10s infinite; }
-  .native-portrait svg.motion-fam55 { --lift:2.82px; --rot:1.10deg; --dx:3.52px; animation: hdxShape7 5.73s ease-in-out -0.00s infinite; }
-  .native-portrait svg.motion-fam56 { --lift:3.44px; --rot:1.60deg; --dx:1.00px; animation: hdxShape0 5.92s ease-in-out -0.21s infinite; }
-  .native-portrait svg.motion-fam57 { --lift:4.06px; --rot:2.10deg; --dx:1.42px; animation: hdxShape1 2.50s ease-in-out -0.42s infinite; }
-  .native-portrait svg.motion-fam58 { --lift:4.68px; --rot:2.60deg; --dx:1.84px; animation: hdxShape2 2.69s ease-in-out -0.63s infinite; }
-  .native-portrait svg.motion-fam59 { --lift:5.30px; --rot:3.10deg; --dx:2.26px; animation: hdxShape3 2.88s ease-in-out -0.84s infinite; }
-  .native-portrait svg.motion-fam60 { --lift:5.92px; --rot:0.60deg; --dx:2.68px; animation: hdxShape4 3.07s ease-in-out -1.05s infinite; }
-  .native-portrait svg.motion-fam61 { --lift:6.54px; --rot:1.10deg; --dx:3.10px; animation: hdxShape5 3.26s ease-in-out -1.26s infinite; }
-  .native-portrait svg.motion-fam62 { --lift:7.16px; --rot:1.60deg; --dx:3.52px; animation: hdxShape6 3.45s ease-in-out -1.47s infinite; }
-  .native-portrait svg.motion-fam63 { --lift:2.20px; --rot:2.10deg; --dx:1.00px; animation: hdxShape7 3.64s ease-in-out -1.68s infinite; }
-  .native-portrait svg.motion-fam64 { --lift:2.82px; --rot:2.60deg; --dx:1.42px; animation: hdxShape0 3.83s ease-in-out -1.89s infinite; }
-  .native-portrait svg.motion-fam65 { --lift:3.44px; --rot:3.10deg; --dx:1.84px; animation: hdxShape1 4.02s ease-in-out -2.10s infinite; }
-  .native-portrait svg.motion-fam66 { --lift:4.06px; --rot:0.60deg; --dx:2.26px; animation: hdxShape2 4.21s ease-in-out -0.00s infinite; }
-  .native-portrait svg.motion-fam67 { --lift:4.68px; --rot:1.10deg; --dx:2.68px; animation: hdxShape3 4.40s ease-in-out -0.21s infinite; }
-  .native-portrait svg.motion-fam68 { --lift:5.30px; --rot:1.60deg; --dx:3.10px; animation: hdxShape4 4.59s ease-in-out -0.42s infinite; }
-  .native-portrait svg.motion-fam69 { --lift:5.92px; --rot:2.10deg; --dx:3.52px; animation: hdxShape5 4.78s ease-in-out -0.63s infinite; }
-  .native-portrait svg.motion-fam70 { --lift:6.54px; --rot:2.60deg; --dx:1.00px; animation: hdxShape6 4.97s ease-in-out -0.84s infinite; }
-  .native-portrait svg.motion-fam71 { --lift:7.16px; --rot:3.10deg; --dx:1.42px; animation: hdxShape7 5.16s ease-in-out -1.05s infinite; }
-  .native-portrait svg.motion-fam72 { --lift:2.20px; --rot:0.60deg; --dx:1.84px; animation: hdxShape0 5.35s ease-in-out -1.26s infinite; }
-  .native-portrait svg.motion-fam73 { --lift:2.82px; --rot:1.10deg; --dx:2.26px; animation: hdxShape1 5.54s ease-in-out -1.47s infinite; }
-  .native-portrait svg.motion-fam74 { --lift:3.44px; --rot:1.60deg; --dx:2.68px; animation: hdxShape2 5.73s ease-in-out -1.68s infinite; }
-  .native-portrait svg.motion-fam75 { --lift:4.06px; --rot:2.10deg; --dx:3.10px; animation: hdxShape3 5.92s ease-in-out -1.89s infinite; }
-  .native-portrait svg.motion-fam76 { --lift:4.68px; --rot:2.60deg; --dx:3.52px; animation: hdxShape4 2.50s ease-in-out -2.10s infinite; }
-  .native-portrait svg.motion-fam77 { --lift:5.30px; --rot:3.10deg; --dx:1.00px; animation: hdxShape5 2.69s ease-in-out -0.00s infinite; }
+  .native-portrait.hdx-motion svg.sprite-motion {
+    animation-name: var(--hdx-shape);
+    animation-duration: var(--hdx-dur);
+    animation-timing-function: ease-in-out;
+    animation-delay: var(--hdx-delay);
+    animation-iteration-count: infinite;
+  }
 
   @keyframes hdxShape0 { 0%,100% { transform: translateY(0) scaleY(1); } 20% { transform: translateY(1px) scaleY(.95); } 46% { transform: translateY(calc(var(--lift) * -1)) scaleY(1.04) rotate(var(--rot)); } 64% { transform: translateY(calc(var(--lift) * .18)) scaleY(.97); } 78% { transform: translateY(calc(var(--lift) * -.3)) scaleY(1.01); } }
   @keyframes hdxShape1 { 0%,100% { transform: rotate(calc(var(--rot) * -1)) translateX(calc(var(--dx) * -1)); } 50% { transform: rotate(var(--rot)) translateX(var(--dx)); } }
@@ -247,26 +158,8 @@
   @keyframes hdxShape5 { 0%,100% { transform: rotate(calc(var(--rot) * -1)) translateX(calc(var(--dx) * -1)); } 23% { transform: rotate(calc(var(--rot) * .8)) translateX(var(--dx)); } 51% { transform: rotate(calc(var(--rot) * -.6)) translateX(calc(var(--dx) * -1)); } 76% { transform: rotate(var(--rot)) translateX(var(--dx)); } }
   @keyframes hdxShape6 { 0%,100% { transform: translateY(0) scaleY(1) rotate(0deg); } 25% { transform: translateY(calc(var(--lift) * -.3)) scaleY(1.015) rotate(calc(var(--rot) * -1)); } 50% { transform: translateY(0) scaleY(.985) rotate(0deg); } 75% { transform: translateY(calc(var(--lift) * -.3)) scaleY(1.015) rotate(var(--rot)); } }
   @keyframes hdxShape7 { 0%,100% { transform: rotate(calc(var(--rot) * -1)); } 50% { transform: rotate(var(--rot)); } }
-  /* Generic rhythms for portraits that are not dealt a family slot. */
-  .native-portrait svg.motion-hover { animation: hdxShape0 3.1s ease-in-out infinite; }
+  /* The Monarch has no family slot, so it keeps the default float rhythm. */
   .native-portrait svg.motion-float { animation: hdxShape1 3.2s ease-in-out infinite; }
-  .native-portrait svg.motion-bob { animation: hdxShape2 3.3s ease-in-out infinite; }
-  .native-portrait svg.motion-bounce { animation: hdxShape3 3.4s ease-in-out infinite; }
-  .native-portrait svg.motion-sway { animation: hdxShape4 3.5s ease-in-out infinite; }
-  .native-portrait svg.motion-spin { animation: hdxShape5 3.6s ease-in-out infinite; }
-  .native-portrait svg.motion-hop { animation: hdxShape6 3.7s ease-in-out infinite; }
-  .native-portrait svg.motion-wobble { animation: hdxShape7 3.8s ease-in-out infinite; }
-  .native-portrait svg.motion-drift { animation: hdxShape0 3.9s ease-in-out infinite; }
-  .native-portrait svg.motion-pulse { animation: hdxShape1 3.1s ease-in-out infinite; }
-  .native-portrait svg.motion-swing { animation: hdxShape2 3.2s ease-in-out infinite; }
-  .native-portrait svg.motion-orbit { animation: hdxShape3 3.3s ease-in-out infinite; }
-  .native-portrait svg.motion-twitch { animation: hdxShape4 3.4s ease-in-out infinite; }
-  .native-portrait svg.motion-shimmy { animation: hdxShape5 3.5s ease-in-out infinite; }
-  .native-portrait svg.motion-march { animation: hdxShape6 3.6s ease-in-out infinite; }
-  .native-portrait svg.motion-glide { animation: hdxShape7 3.7s ease-in-out infinite; }
-  @media (prefers-reduced-motion: reduce) {
-    .native-portrait svg.sprite-motion { animation: none !important; }
-  }
   @keyframes native-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
   @keyframes native-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015); } }
   @keyframes native-sway { 0%, 100% { transform: rotate(-.5deg); } 50% { transform: rotate(.5deg); } }
@@ -301,7 +194,7 @@
   <p class="lede">Ten million addressable Sprite Puffles: every one perfectly round, extremely fluffy, squishy, family-friendly and furred. Seventy-eight families, fifteen evolution tiers, eighteen rarities, twenty classes, nine pet systems — talents, professions, ascensions, blessings, curses, titles, relics and skins — shiny variants, full stat blocks and the named Frogadier, Radiated and Candy Skull ladders.</p>
   <ul class="counts">
     <li><b>10,000,000</b> Puffles</li>
-    <li><b id="count-families">78</b> families</li>
+    <li><b id="count-families">86</b> families</li>
     <li><b id="count-stages">15</b> tiers</li>
     <li><b id="count-rarities">18</b> rarities</li>
     <li><b id="count-classes">20</b> classes</li>
@@ -327,7 +220,6 @@
       <p class="familyline" id="familyline">—</p>
       <div class="gridstats">
         <div>Family <b id="f-family">—</b></div>
-        <div>Class <b id="f-class">—</b></div>
         <div>Tier <b id="f-stage">—</b></div>
         <div>Rarity <b id="f-rarity">—</b></div>
         <div>Element <b id="f-element">—</b></div>
@@ -345,12 +237,10 @@
         <div>Weather <b id="f-weather">—</b></div>
         <div>Rank <b id="f-rank">—</b></div>
         <div>Level <b id="f-level">—</b></div>
-        <div>Ascension <b id="f-ascension">—</b></div>
         <div>Battle rank <b id="f-battlerank">—</b></div>
         <div>Collection power <b id="f-collection">—</b></div>
         <div>Fluffiness <b id="f-fluff">—</b></div>
         <div>Affinity <b id="f-affinity">—</b></div>
-        <div>Talents <b id="f-talents">—</b></div>
         <div>Seed <b id="f-seed">—</b></div>
       </div>
       <div class="pet-systems" id="pet-systems" aria-label="Pet systems"></div>
@@ -397,6 +287,12 @@
       </div>
       <p class="reaction" id="reaction">Every number is a Puffle. Type one, or press Random.</p>
     </div>
+  </section>
+
+  <section class="block" id="vault-records" aria-label="Your hatched vault records" hidden>
+    <h3>Your records</h3>
+    <p class="hint" id="vault-records-line">—</p>
+    <p class="hint" id="vault-records-split" hidden></p>
   </section>
 
   <section class="block" aria-label="What puffles and eggs look like">
@@ -464,7 +360,7 @@
         <p class="familyline">Hollowspike · every element · every blessing · the rarest Puffle ever discovered.</p>
         <p class="titleline" id="monarch-title">—</p>
         <p class="quote" id="monarch-quote">—</p>
-        <div class="controls"><button id="monarch-summon" type="button">Open as #10000000</button></div>
+        <div class="controls"><button id="monarch-summon" type="button">Open as #10000000</button><button id="monarch-trial" type="button">⚔️ Challenge the Monarch</button></div>
       </div>
     </div>
     <div class="monarch-grid" id="monarch-panels"></div>
@@ -478,6 +374,7 @@
 </main>
 
 <script src="src/native-portrait.min.js?v=22f8718c0b"></script>
+<script src="src/monarch-record.js?v=1-9ef945e4e3"></script>
 <script>
 (function () {
   'use strict';
@@ -507,6 +404,7 @@
     { name: 'Ultra Hollowborn', weight: 1, color: '#ff2b3d' },
     { name: 'Infinity Hollowborn', weight: 1, color: '#ffffff' }
   ];
+  const RARITY_RANK = new Map(RARITIES.map((rarity, index) => [rarity.name, index]));
 
   const CLASSES = ['Sprite Puffles', 'Frogadier Sprite Puffles', 'Dragon Sprite Puffles',
     'Ghost Sprite Puffles', 'Candy Sprite Puffles', 'Radiated Sprite Puffles',
@@ -552,12 +450,14 @@
     'Radiation Swamp', 'Crystal Caverns', 'Aurora Tundra', 'Dreaming Woods', 'Ghost Cemetery',
     'Spirit Grove', 'Rainbow Jungle', 'Coral Oceans', 'Volcanic Islands', 'Ancient Ruins',
     'Nebula Desert', 'Meteor Valley', 'Shadow Marshlands', 'Celestial Gardens', 'Void Rift',
-    'Infinity Springs'];
+    'Infinity Springs', 'Reactor Canyon', 'Nuclear Crystal Caverns', 'Toxic Boulder Valley',
+    'Meltdown Basin'];
 
   const WEATHER = ['Sunny', 'Cloudy', 'Rainy', 'Stormy', 'Thunderstorm', 'Snowstorm',
     'Aurora Storm', 'Candy Rain', 'Chocolate Rain', 'Crystal Rain', 'Meteor Shower', 'Spirit Fog',
     'Nuclear Storm', 'Rainbow Fog', 'Void Eclipse', 'Solar Eclipse', 'Moon Blossom Night',
-    'Celestial Shower', 'Infinity Storm'];
+    'Celestial Shower', 'Infinity Storm', 'Atomic Rain', 'Crystal Fallout', 'Gamma Storm',
+    'Neon Aurora', 'Atomic Candy Storm', 'Candy Eclipse', 'Chaos Aurora', 'Reality Fracture'];
 
   const POWERS = ['Healing', 'Teleportation', 'Time Manipulation', 'Flight', 'Levitation',
     'Spirit Summoning', 'Crystal Generation', 'Candy Creation', 'Energy Blasts', 'Meteor Calling',
@@ -566,7 +466,12 @@
 
   const SKILLS = ['Candy Blast', 'Nuclear Lollipop Burst', 'Bubblegum Barrage', 'Rainbow Leap',
     'Crystal Slam', 'Spirit Howl', 'Void Splash', 'Galaxy Beam', 'Meteor Crush', 'Reactor Pulse',
-    'Toxic Taffy Slam', "Frog King's Jump", 'Aurora Wave', 'Hollow Strike', 'Infinity Nova'];
+    'Toxic Taffy Slam', "Frog King's Jump", 'Aurora Wave', 'Hollow Strike', 'Infinity Nova',
+    'Crystal Shield', 'Sugar Spike', 'Berry Crystal Barrage', 'Sweet Healing', 'Static Crystal',
+    'Thunder Shard', 'Crystal Splash', 'Geode Armor', 'Atomic Crystal Blast', 'Radiation Pulse',
+    'Uranium Armor', 'Crystal Fallout', 'Gamma Beam', 'Reactor Burst', 'Boulder Slam',
+    'Toxic Shockwave', 'Radioactive Stampede', 'Reactor Eruption', 'Atomic Crystal Rain',
+    'Meltdown Core', 'Gamma Nova', 'Photon Fallout', 'Crystal Eclipse'];
 
   const PARTICLES = {
     stars: { label: 'Stars', glyph: '✧', color: '#fff3b0' },
@@ -610,8 +515,6 @@
       'Crystal Ghost Puffle', 'Candy Skull Puffle', 'Reactor Puffle', 'Void Puffle', 'Celestial Puffle',
       'Ancient Guardian Puffle', 'Royal Hollow Puffle', 'Titan Hollowspike', 'Mythic Hollowspike',
       'Divine Hollowspike', 'Celestial Emperor', 'Hollowborn Monarch', 'Infinity Hollowborn Monarch'],
-    rarities: ['Common', 'Uncommon', 'Rare', 'Super Rare', 'Epic', 'Ultra Epic', 'Legendary', 'Mythic',
-      'Ancient', 'Titan', 'Celestial', 'Divine', 'Eternal', 'Hollowborn', 'Ultra Hollowborn', 'Infinity Hollowborn'],
     colors: ['Candy Pink', 'Cotton Candy Blue', 'Cherry Red', 'Blood Moon Red', 'Orange', 'Pumpkin Orange',
       'Gold', 'Sun Yellow', 'Toxic Green', 'Emerald', 'Mint', 'Cyan', 'Ocean Blue', 'Sapphire', 'Indigo',
       'Violet', 'Purple', 'Lavender', 'White', 'Silver', 'Platinum', 'Black', 'Shadow Black', 'Void Black',
@@ -664,7 +567,7 @@
       stage: 'Infinity Hollowborn Monarch',
       stageIndex: MONARCH.tiers.length - 1,
       rarity: { name: 'Infinity Hollowborn', color: '#ffffff', weight: 1 },
-      rarityIndex: 15,
+      rarityIndex: RARITIES.length - 1,
       clase: 'Legendary Sprite Puffles',
       element: 'Every element',
       color: 'Shifting rainbow',
@@ -684,10 +587,8 @@
       rank: 'Sprite Hollow Deity',
       hue: 300,
       stats: {
-        core: { HP: '999,999,999', Attack: '999,999', Magic: '999,999', Defense: '999,999',
-          Resistance: '999,999', Speed: '999,999', Energy: 'Infinite', Luck: 'Infinite',
-          'Critical Chance': '100%', 'Critical Damage': 'Infinite', Evasion: 'Infinite',
-          Accuracy: 'Infinite', 'Healing Power': 'Infinite', 'Shield Power': 'Infinite' },
+        /* One source for the printed spec, shared with the game's trial. */
+        core: (window.MonarchRecord && window.MonarchRecord.CORE) || {},
         special: { Fluffiness: '1,000 / 100', Charm: 'Infinite', 'Collector Score': 'Priceless',
           Friendliness: 'Infinite', Prestige: 'Infinite', 'Soul Power': 'Infinite',
           'Mutation Level': 'Infinite', 'Aura Power': 'Infinite', 'Legend Potential': 'Infinite',
@@ -788,17 +689,18 @@
   /* Profiles need the family, personality, colour and skill pools above. */
 
   const FUR_COATS = [
-    { key: 'scallop', label: 'Scallop fluff', rings: [{ r: 38, count: 26, size: 7 }] },
-    { key: 'cloud', label: 'Cloud curl', rings: [{ r: 40, count: 18, size: 8.8 }, { r: 34, count: 16, size: 7.4 }] },
-    { key: 'pompom', label: 'Pompom', rings: [{ r: 41, count: 34, size: 4.9 }, { r: 35, count: 28, size: 4.5 }] },
-    { key: 'wool', label: 'Sheep wool', rings: [{ r: 38, count: 30, size: 6.3 }, { r: 44, count: 14, size: 5.1 }] },
-    { key: 'shaggy', label: 'Shaggy', rings: [{ r: 38, count: 16, size: 9.2 }, { r: 43, count: 10, size: 6.2 }] },
-    { key: 'downy', label: 'Downy fuzz', rings: [{ r: 40, count: 44, size: 4.1 }] },
-    { key: 'bauble', label: 'Bauble curls', rings: [{ r: 39, count: 14, size: 9 }, { r: 45, count: 8, size: 5.8 }] },
-    { key: 'moss', label: 'Moss fluff', rings: [{ r: 39, count: 22, size: 7.6 }, { r: 44, count: 12, size: 5.5 }] }
+    { key: 'scallop', label: 'Scallop fluff' },
+    { key: 'cloud', label: 'Cloud curl' },
+    { key: 'pompom', label: 'Pompom' },
+    { key: 'wool', label: 'Sheep wool' },
+    { key: 'shaggy', label: 'Shaggy' },
+    { key: 'downy', label: 'Downy fuzz' },
+    { key: 'bauble', label: 'Bauble curls' },
+    { key: 'moss', label: 'Moss fluff' }
   ];
 
-  /* 78 families: the 77 of the original spec plus the Frogadier line. */
+  /* 86 families: the 77 of the original spec, the Frogadier line, the
+     Radioactive Rock Candy family, and the seven candy kingdoms. */
   const FAMILIES = [
     ['Radiated', 110, 'nuclear'], ['Candy Skull', 320, 'candy'], ['Frogadier', 140, 'frogs'],
     ['Ghost', 260, 'wisps'], ['Shadow', 275, 'spiritflames'], ['Void', 285, 'infinity'],
@@ -825,10 +727,12 @@
     ['Wolf', 250, 'snow'], ['Cat', 40, 'hearts'], ['Dog', 30, 'hearts'],
     ['Bear', 28, 'petals'], ['Rabbit', 345, 'hearts'], ['Deer', 35, 'petals'],
     ['Owl', 265, 'stars'], ['Penguin', 200, 'snow'], ['Dinosaur', 100, 'petals'],
-    ['Ancient Beast', 75, 'stars'], ['Cosmic Titan', 270, 'nebulas'], ['Spirit Guardian', 175, 'wisps']
+    ['Ancient Beast', 75, 'stars'], ['Cosmic Titan', 270, 'nebulas'], ['Spirit Guardian', 175, 'wisps'],
+    ['Radioactive Rock Candy', 110, 'crystal'],
+    ['Cotton Candy', 330, 'candy'], ['Chocolate', 25, 'petals'], ['Gummy', 300, 'gummy'],
+    ['Marshmallow', 350, 'marshmallow'], ['Lollipop', 285, 'candy'], ['Ice Cream', 45, 'snow'],
+    ['Soda', 195, 'candy']
   ].map(([name, hue, particle]) => ({ name, hue, particle, key: name.toLowerCase().replace(/\s+/g, '-'), frog: name === 'Frogadier' }));
-
-  /* Every family's nature, minted once the family list exists. */
 
   const RADIATED_LADDER = ['Glow Pufflet', 'Toxic Pufflet', 'Gamma Pufflet', 'Nuclear Pufflet',
     'Atomic Pufflet', 'Rad Sprout', 'Radiant Core', 'Reactor Beast', 'Meltdown Emperor',
@@ -866,6 +770,14 @@
     'radiated': 'sp_signal', 'candy-skull': 'sp_festival', 'frogadier': 'sp_tidal',
     'ghost': 'sp_mistveil', 'shadow': 'sp_shadowborn', 'void': 'sp_voidborn',
     'crystal': 'sp_crystal', 'rainbow': 'sp_rainbow', 'cloud': 'sp_skybound',
+    'radioactive-rock-candy': 'sp_crystal',
+    'cotton-candy': 'sp_crystal',
+    chocolate: 'sp_nature',
+    gummy: 'sp_crystal',
+    marshmallow: 'sp_ice',
+    lollipop: 'sp_crystal',
+    'ice-cream': 'sp_ice',
+    soda: 'sp_crystal',
     'marshmallow': 'sp_squishmallow', 'galaxy': 'sp_galactic', 'nebula': 'sp_nebular',
     'dream': 'sp_dreamweaver', 'nightmare': 'sp_moonlace', 'pumpkin': 'sp_autumnal',
     'skeleton': 'sp_forgotten', 'zombie': 'sp_primeval', 'vampire': 'sp_ivoryplume',
@@ -911,13 +823,8 @@
   /* Every family's nature, minted once the family list and the RNG exist. */
   const FAMILY_PROFILES = new Map(FAMILIES.map((family, index) => [family.key, familyProfile(family, index)]));
 
-  /* Every family gets its own idle rhythm: sixteen motion types dealt out to
-     the family list, so neighbouring families never share a movement. */
-  const HDX_MOTIONS = ['hover', 'float', 'bob', 'bounce', 'sway', 'spin',
-    'hop', 'wobble', 'drift', 'pulse', 'swing', 'orbit', 'twitch', 'shimmy',
-    'march', 'glide'];
+  /* Family identity: a number's family fixes its face and idle rhythm. */
   const HDX_FAMILY_INDEX = new Map(FAMILIES.map((family, index) => [family.key, index]));
-  const HDX_MOTION_BY_FAMILY = new Map(FAMILIES.map((family, index) => [family.key, HDX_MOTIONS[index % HDX_MOTIONS.length]]));
 
   const RARITY_TOTAL = RARITIES.reduce((sum, r) => sum + r.weight, 0);
   function rollRarity(rng) {
@@ -933,8 +840,9 @@
   const RARITY_HP = {
     Common: [50, 100], Uncommon: [100, 250], Rare: [250, 500], 'Super Rare': [500, 750],
     Epic: [500, 1000], 'Ultra Epic': [1000, 2500], Legendary: [1000, 5000],
-    Mythic: [5000, 25000], Ancient: [25000, 40000], Titan: [40000, 60000],
-    Celestial: [25000, 100000], Divine: [100000, 250000], Eternal: [250000, 500000],
+    Mythic: [5000, 25000], Ancient: [25000, 40000], Primal: [30000, 50000],
+    Titan: [40000, 60000], Celestial: [25000, 100000], Divine: [100000, 250000],
+    Godly: [150000, 300000], Eternal: [250000, 500000],
     Hollowborn: [500000, 1000000], 'Ultra Hollowborn': [1000000, 2500000],
     'Infinity Hollowborn': [2500000, 10000000]
   };
@@ -1079,7 +987,7 @@
     : n <= 80 ? 'Mega Fluffy' : 'Legendary Floof';
 
   function rollStats(rng, rarity, tierIndex) {
-    const rarityIndex = RARITY_RANK_LOOKUP.get(rarity.name) ?? 0;
+    const rarityIndex = RARITY_RANK.get(rarity.name) ?? 0;
     const band = RARITY_HP[rarity.name] || RARITY_HP.Common;
     const tierScale = 1 + tierIndex * 0.07;
     const hp = Math.round((band[0] + rng() * (band[1] - band[0])) * tierScale);
@@ -1152,10 +1060,6 @@
     };
   }
 
-  const RARITY_RANK_LOOKUP = new Map(RARITIES.map((r, i) => [r.name, i]));
-  const RARITY_RANK = RARITY_RANK_LOOKUP;
-
-
   function recordFor(number) {
     const id = Math.min(TOTAL, Math.max(1, Math.floor(number) || 1));
     if (id === TOTAL) return monarchRecord();
@@ -1219,34 +1123,12 @@
   const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
   /* ---------- art ---------- */
-  const BODY = 'M60 20c22 0 40 18 40 41s-18 41-40 41-40-18-40-41 18-41 40-41Z';
-
-  function furCoatMarkup(r, fill, stroke) {
-    const fur = r.fur || FUR_COATS[0];
-    return fur.rings.map((ring) => fluffRing(60, 61, ring.r, ring.count, ring.size, fill, stroke)).join('');
-  }
-
-  function fluffRing(cx, cy, radius, count, size, fill, stroke) {
-    let out = '';
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count;
-      out += '<circle cx="' + (cx + Math.cos(angle) * radius).toFixed(1) + '" cy="' +
-        (cy + Math.sin(angle) * radius * 0.97).toFixed(1) + '" r="' + size + '" fill="' + fill +
-        '" stroke="' + stroke + '" stroke-width="1.4"/>';
-    }
-    return out;
-  }
-
   /* Every Hollowdex portrait is drawn by the game's own spriteSVG, so the
      vault and the Hollowdex use exactly the native puffle body, coat, wings,
      eyes and face the rest of Sprite Hollow draws. The record only supplies
      its colours, coat, stage and family hue. */
   const HDX_STAGE_KEYS = ['baby', 'toddler', 'child', 'juvenile', 'sprite', 'youngadult',
-    'midadult', 'highadult', 'elder', 'ancient', 'sensei', 'sensei', 'sensei', 'sensei', 'sensei'];
-  const HDX_FUR_KEYS = {
-    scallop: 'puffle', cloud: 'cloud', pompom: 'pompom', wool: 'sheep',
-    shaggy: 'shaggy', downy: 'downy', bauble: 'bauble', moss: 'moss'
-  };
+    'midadult', 'highadult', 'elder', 'ancient', 'sensei'];
   const hdxHex = (h, s, l) => hslComponentsToHex(h, s / 100, l / 100);
 
   function nativeSpriteFor(r) {
@@ -1275,19 +1157,29 @@
       eyes: 'breed',
       iris: custom.accent,
       accessory: look.accessory || 'none',
-      motion: 'fam' + (HDX_FAMILY_INDEX.has(r.family && r.family.key)
-        ? HDX_FAMILY_INDEX.get(r.family.key)
-        : (r.id || 0) % 78),
+      motion: 'fam' + (HDX_FAMILY_INDEX.get(r.family && r.family.key) ?? (r.id || 0) % FAMILIES.length),
       hue: 0
     };
   }
 
+  function hdxMotionVars(index) {
+    return '--lift:' + (2.2 + (index % 9) * 0.62).toFixed(2) + 'px;' +
+      '--rot:' + (0.6 + (index % 6) * 0.5).toFixed(2) + 'deg;' +
+      '--dx:' + (1 + (index % 7) * 0.42).toFixed(2) + 'px;' +
+      '--hdx-shape:hdxShape' + (index % 8) + ';' +
+      '--hdx-dur:' + (2.5 + (index % 19) * 0.19).toFixed(2) + 's;' +
+      '--hdx-delay:-' + ((index % 11) * 0.21).toFixed(2) + 's;';
+  }
+
   function nativePortrait(sprite, size, opts) {
     opts = Object.assign({ still: true }, opts || {});
+    const box = 'width:' + size + 'px;height:' + size + 'px;';
     if (typeof spriteSVG !== 'function') {
-      return '<div class="native-portrait fallback" style="width:' + size + 'px;height:' + size + 'px"></div>';
+      return '<div class="native-portrait" style="' + box + '"></div>';
     }
-    return '<div class="native-portrait" style="width:' + size + 'px;height:' + size + 'px">' +
+    const motion = /^fam(\d+)$/.exec(String(sprite.motion || ''));
+    return '<div class="native-portrait' + (motion ? ' hdx-motion' : '') + '" style="' + box +
+      (motion ? hdxMotionVars(Number(motion[1])) : '') + '">' +
       spriteSVG(sprite, opts) + '</div>';
   }
 
@@ -1329,6 +1221,11 @@
   }
   function chipList(items) {
     return items.map(function (item) { return '<li>' + escape(item) + '</li>'; }).join('');
+  }
+  function statChipList(stats) {
+    return Object.keys(stats).map(function (key) {
+      return '<li><b>' + escape(key) + '</b> ' + escape(stats[key]) + '</li>';
+    }).join('');
   }
   function monarchGroup(title, body) {
     return '<div class="monarch-group"><h4>' + escape(title) + '</h4><ul>' + body + '</ul></div>';
@@ -1382,12 +1279,16 @@
   }
 
   function paintMonarchShowcase() {
+    const stats = monarchRecord().stats;
     document.getElementById('monarch-art').innerHTML = monarchArt(300);
     document.getElementById('monarch-title').textContent = MONARCH.title;
     document.getElementById('monarch-quote').textContent = MONARCH.quote;
     document.getElementById('monarch-panels').innerHTML =
+      monarchGroup('Ultimate stats · ' + stats.core.HP + ' HP', statChipList(stats.core)) +
+      monarchGroup('Special stats', statChipList(stats.special)) +
+      monarchGroup('Mutation stats', statChipList(stats.mutation)) +
       monarchGroup('Evolution · ' + MONARCH.tiers.length + ' tiers', chipList(MONARCH.tiers)) +
-      monarchGroup('Rarities', chipList(MONARCH.rarities)) +
+      monarchGroup('Rarities', chipList(RARITIES.map((rarity) => rarity.name))) +
       monarchGroup('Colours · ' + MONARCH.colors.length, chipList(MONARCH.colors)) +
       monarchGroup('Elements · ' + MONARCH.elements.length, chipList(MONARCH.elements)) +
       monarchGroup('Spooky features', chipList(MONARCH.features)) +
@@ -1463,7 +1364,6 @@
     el('familyline').textContent = record.family.name + ' Puffle · ' + record.stage + ' · ' + record.rarity.name +
       (record.shiny ? ' · ' + record.shiny : '');
     el('f-family').textContent = record.family.name;
-    el('f-class').textContent = record.clase;
     el('f-stage').textContent = record.stage;
     el('f-rarity').textContent = record.rarity.name;
     el('f-element').textContent = record.element;
@@ -1481,14 +1381,10 @@
     el('f-weather').textContent = record.weather;
     el('f-rank').textContent = record.rank;
     el('f-level').textContent = record.level ? 'Lv ' + record.level : '—';
-    el('f-ascension').textContent = record.ascension || '—';
     el('f-battlerank').textContent = record.battleRank || '—';
     el('f-collection').textContent = record.collectionPower || '—';
     el('f-fluff').textContent = record.stats.fluffiness || '—';
     el('f-affinity').textContent = record.affinities ? record.affinities.join(' · ') : '—';
-    el('f-talents').textContent = record.talents
-      ? record.talents.map(function (talent) { return talent.name + ' (' + talent.tier + ')'; }).join(' · ')
-      : '—';
     el('f-seed').textContent = 'HD-' + String(record.id).padStart(7, '0');
     el('pet-systems').innerHTML = petSystemsMarkup(record);
     const statGroups = [
@@ -1592,6 +1488,14 @@
   };
   document.getElementById('monarch-summon').addEventListener('click', summonMonarch);
   document.getElementById('monarch-btn').addEventListener('click', summonMonarch);
+  /* The trial is a duel, not a summon: the game reads the same printed spec
+     and fights it without adding #10000000 to the Hollow. */
+  const challengeMonarch = document.getElementById('monarch-trial');
+  if (challengeMonarch) {
+    challengeMonarch.addEventListener('click', function () {
+      window.location.href = 'index.html#monarch-trial';
+    });
+  }
   el('go').addEventListener('click', () => summon(Number(numbers.value) || 1));
   numbers.addEventListener('keydown', (event) => { if (event.key === 'Enter') summon(Number(numbers.value) || 1); });
   el('random').addEventListener('click', () => summon(1 + Math.floor(Math.random() * TOTAL)));
@@ -1655,6 +1559,112 @@
   const opened = deepLink();
   summon(opened || 1);
   if (opened) el('reaction').textContent = 'Opened from a shared link: #' + String(opened).padStart(7, '0') + '.';
+})();
+</script>
+<script>
+/* The Hollowdex is the catalogue; this is the player's slice of it. The save
+   already carries each hatch's record number and sheet, so the page can count
+   coverage without storing anything of its own. The game keeps up to four
+   Hollows in save slots, and the live save is only the active one, so the
+   ledger reads every local Hollow and counts each record once. */
+(function () {
+  'use strict';
+  const SAVE_KEY = 'sprite-hollow.save.v2';
+  const SLOT_PREFIX = 'sprite-hollow.slot.';
+  const SLOT_POINTER_KEY = 'sprite-hollow.slot.active';
+  const SLOT_COUNT = 4;
+  const safe = (text) => String(text === undefined || text === null ? '' : text)
+    .replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+  function readSave(key) {
+    try {
+      const save = JSON.parse(window.localStorage.getItem(key) || 'null');
+      return save && Array.isArray(save.sprites) ? save : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function recordsOf(save) {
+    const numbers = new Set();
+    const tiers = new Map();
+    let best = null;
+    save.sprites.forEach((sprite) => {
+      const sheet = sprite && sprite.hollowdex;
+      if (!sheet || typeof sheet !== 'object') return;
+      const number = Math.round(Number(sheet.number) || 0);
+      if (!number || numbers.has(number)) return;
+      numbers.add(number);
+      const tier = typeof sheet.tier === 'string' && sheet.tier ? sheet.tier : 'Unrecorded';
+      tiers.set(tier, (tiers.get(tier) || 0) + 1);
+      const hp = Number(sheet.hp) || 0;
+      if (!best || hp > best.hp) best = { hp: hp, tier: tier };
+    });
+    return { numbers: numbers, tiers: tiers, best: best };
+  }
+
+  function localHollows() {
+    let activeSlot = 0;
+    try { activeSlot = Number(window.localStorage.getItem(SLOT_POINTER_KEY)) || 0; } catch (err) { activeSlot = 0; }
+    const hollows = [];
+    const add = (key, name, save) => {
+      if (!save) return;
+      const rows = recordsOf(save);
+      if (!rows.numbers.size) return;
+      hollows.push({
+        key: key,
+        name: String(name || 'This Hollow'),
+        numbers: rows.numbers,
+        tiers: rows.tiers,
+        best: rows.best,
+      });
+    };
+    const live = readSave(SAVE_KEY);
+    add(SAVE_KEY, live && live.hollowName, live);
+    for (let index = 1; index <= SLOT_COUNT; index += 1) {
+      /* The live save is a copy of the active slot; counting both would double
+         the split line without adding a record. */
+      if (index === activeSlot && live) continue;
+      const save = readSave(SLOT_PREFIX + index);
+      add(SLOT_PREFIX + index, save && (save.hollowName || 'Save slot ' + index), save);
+    }
+    return hollows;
+  }
+
+  function paintVaultRecords() {
+    const section = document.getElementById('vault-records');
+    const line = document.getElementById('vault-records-line');
+    const split = document.getElementById('vault-records-split');
+    if (!section || !line) return;
+    const hollows = localHollows();
+    if (!hollows.length) return;
+    const numbers = new Set();
+    const tiers = new Map();
+    let best = null;
+    hollows.forEach((hollow) => {
+      hollow.numbers.forEach((number) => numbers.add(number));
+      hollow.tiers.forEach((count, tier) => tiers.set(tier, (tiers.get(tier) || 0) + count));
+      if (hollow.best && (!best || hollow.best.hp > best.hp)) best = hollow.best;
+    });
+    if (!numbers.size) return;
+    const tierText = [...tiers.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 3).map(([name, count]) => safe(name) + ' ×' + count).join(' · ');
+    section.hidden = false;
+    line.innerHTML = '<b>' + numbers.size.toLocaleString('en-US') + '</b> of 20,000 records hatched' +
+      (hollows.length > 1 ? ' across <b>' + hollows.length + '</b> Hollows' : '') +
+      (tierText ? ' · ' + tierText : '') +
+      (best ? ' · strongest ' + safe(best.tier) + ' at ' + best.hp.toLocaleString('en-US') + ' HP' : '') +
+      ' · <a href="codex.html">open the Everything Vault</a>';
+    if (split) {
+      split.hidden = hollows.length < 2;
+      split.innerHTML = hollows.length < 2 ? '' : hollows
+        .map((hollow) => safe(hollow.name) + ' ' + hollow.numbers.size.toLocaleString('en-US'))
+        .join(' · ');
+    }
+  }
+
+  paintVaultRecords();
+  window.addEventListener('storage', paintVaultRecords);
 })();
 </script>
 </body>

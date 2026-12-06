@@ -5,6 +5,115 @@
    biome data files. */
 
 const BIOME_QUEST_DEFS = {
+  /* The Reactor Heart: the rock candy family's five-chapter line, played as one
+     biome quest where each chapter is a single visit-sized action. */
+  'exotic-reactor-canyon': {
+    title: 'The Reactor Heart', icon: '☢️',
+    steps: [
+      ['Find the Ancient Reactor Crystal', 'travel', 1, 80, 0],
+      ['Restore power to the Crystal Core', 'game', 1, 140, 60],
+      ['Defeat the Nuclear Crystal Leviathan', 'game', 1, 240, 120],
+      ['Unlock the Reactor Bloodline', 'care', 1, 360, 200],
+      ['Hatch a Gamma Crystal Puffle', 'care', 1, 600, 320],
+    ],
+  },
+  'exotic-nuclear-caverns': {
+    title: 'Geodes in the Dark', icon: '💠',
+    steps: [
+      ['Walk the crystal tunnels', 'travel', 1, 60, 0],
+      ['Crack open a rare geode', 'game', 1, 110, 40],
+      ['Care for a crystal puffle in the caverns twice', 'care', 2, 220, 80],
+    ],
+  },
+  'exotic-toxic-valley': {
+    title: 'Fog on the Boulder Field', icon: '🟢',
+    steps: [
+      ['Cross the candy boulder field', 'travel', 1, 60, 0],
+      ['Win a game in the toxic fog', 'game', 1, 110, 40],
+      ['Feed a puffle twice beside the radioactive flowers', 'care', 2, 220, 80],
+    ],
+  },
+  'exotic-meltdown-basin': {
+    title: 'Molten Candy River', icon: '🔥',
+    steps: [
+      ['Follow the molten river', 'travel', 1, 60, 0],
+      ['Win a game on the cool basalt', 'game', 1, 110, 40],
+      ['Bathe a puffle twice after the ash fall', 'care', 2, 220, 80],
+    ],
+  },
+  /* The seven candy kingdoms. Each line follows the reactor pattern: one
+     chapter per action, closing on hatching the family's rarest named variant
+     so the last rung of the candy ladder is reached by playing the biome. */
+  'candy-cotton-clouds': {
+    title: 'The Spun Sugar Sky', icon: '🍥',
+    steps: [
+      ['Ride the cotton clouds to the carnival', 'travel', 1, 60, 0],
+      ['Win the taffy tumble', 'game', 1, 110, 40],
+      ['Calm the sugar storm in the big top', 'game', 1, 180, 80],
+      ['Unlock the Spun Sugar bloodline', 'care', 1, 260, 120],
+      ['Hatch a Celestial Cotton Candy Puffle', 'care', 1, 420, 200],
+    ],
+  },
+  'candy-chocolate-foundry': {
+    title: 'The Bitter and the Sweet', icon: '🍫',
+    steps: [
+      ['Step into the cocoa foundry', 'travel', 1, 60, 0],
+      ['Win a game at the tempering vats', 'game', 1, 110, 40],
+      ['Win a game in the dark chocolate vault', 'game', 1, 180, 80],
+      ['Unlock the Rich Cocoa bloodline', 'care', 1, 260, 120],
+      ['Hatch an Ancient Cocoa Puffle', 'care', 1, 420, 200],
+    ],
+  },
+  'candy-gummy-grove': {
+    title: 'The Grove That Chews Back', icon: '🍬',
+    steps: [
+      ['Push through the gummy thicket', 'travel', 1, 60, 0],
+      ['Win a game among the gummy trees', 'game', 1, 110, 40],
+      ['Win a game in the sour patch', 'game', 1, 180, 80],
+      ['Unlock the Sugar Shell bloodline', 'care', 1, 260, 120],
+      ['Hatch a Shadow Gummy Puffle', 'care', 1, 420, 200],
+    ],
+  },
+  'candy-marshmallow-meadows': {
+    title: 'Soft Landing', icon: '🍡',
+    steps: [
+      ['Float down into the mallow meadows', 'travel', 1, 60, 0],
+      ['Win a game on the mallow hills', 'game', 1, 110, 40],
+      ['Win a game under the toasted sky', 'game', 1, 180, 80],
+      ['Unlock the Cloud Soft bloodline', 'care', 1, 260, 120],
+      ['Hatch a Galactic Marshmallow Puffle', 'care', 1, 420, 200],
+    ],
+  },
+  'candy-lollipop-spires': {
+    title: 'The Spiral Staircase', icon: '🍭',
+    steps: [
+      ['Climb the first lollipop spire', 'travel', 1, 60, 0],
+      ['Win a game on the candy spiral', 'game', 1, 110, 40],
+      ['Win a game at the top of the tallest spire', 'game', 1, 180, 80],
+      ['Unlock the Swirl Luck bloodline', 'care', 1, 260, 120],
+      ['Hatch a Frost Lollipop Puffle', 'care', 1, 420, 200],
+    ],
+  },
+  'candy-sundae-summit': {
+    title: 'The Never-Melting Sundae', icon: '🍨',
+    steps: [
+      ['Hike up to Sundae Summit', 'travel', 1, 60, 0],
+      ['Win a game on the whipped slopes', 'game', 1, 110, 40],
+      ['Win a game beside the cherry crown', 'game', 1, 180, 80],
+      ['Unlock the Cold Comfort bloodline', 'care', 1, 260, 120],
+      ['Hatch a Sundae Puffle', 'care', 1, 420, 200],
+    ],
+  },
+  'candy-soda-springs': {
+    title: 'Fizz and Foam', icon: '🥤',
+    steps: [
+      ['Follow the fizzing springs uphill', 'travel', 1, 60, 0],
+      ['Win a game in the soda spray', 'game', 1, 110, 40],
+      ['Win a game at the cola geyser', 'game', 1, 180, 80],
+      ['Unlock the Fizz Pop bloodline', 'care', 1, 260, 120],
+      ['Hatch a Cosmic Soda Puffle', 'care', 1, 420, 200],
+    ],
+  },
   'gta-libertycity': {
     title: 'Dockside Debts', icon: '🗽',
     steps: [

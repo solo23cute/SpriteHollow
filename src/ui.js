@@ -235,11 +235,17 @@ function buildOverlay(inner, { center = false, dismissible = true, onClose, key 
   const focusables = () => [...overlay.querySelectorAll(OVERLAY_FOCUSABLE)]
     .filter((el) => el.getClientRects().length > 0);
   const focusInside = () => {
+    const active = document.activeElement;
+    if (active && active !== overlay && overlay.contains(active)) return;
     const first = focusables()[0];
     try { (first || overlay).focus({ preventScroll: true }); } catch (err) { /* focus is optional */ }
   };
+  /* A virtual-time frame (the headless test driver) and a paused WebView do
+     not reliably deliver requestAnimationFrame. The timer gives the dialog
+     focus after onMount without waiting for a frame; the frame pass handles
+     controls that only become measurable after layout. */
+  setTimeout(focusInside, 0);
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focusInside);
-  else setTimeout(focusInside, 0);
   const onKeyDown = (event) => {
     /* Only the topmost overlay answers, so stacked sheets close one at a time. */
     if (overlayStack[overlayStack.length - 1] !== overlay) return;

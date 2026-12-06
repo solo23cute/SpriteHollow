@@ -774,6 +774,16 @@ function openGuardianDuel(sceneKey, onWin, opts = {}) {
   const oddsHTML = mineProfile && guardianProfile && typeof puffleOddsHTML === 'function'
     ? puffleOddsHTML(mineProfile, guardianProfile)
     : '';
+  /* The odds strip has to say which band the fight is on. A printed Hollowdex
+     sheet fights above the guardian's ordinary band, and the strike/type chips
+     alone cannot show that, so the mismatch note is printed here — once, on this
+     screen, rather than inside puffleOddsHTML where it was a duplicate. */
+  const oddsMatch = mineProfile && guardianProfile && typeof puffleDuelMatchup === 'function'
+    ? puffleDuelMatchup(mineProfile, guardianProfile)
+    : null;
+  const classHTML = oddsMatch && !oddsMatch.matched && oddsMatch.note
+    ? `<span class="chip" style="font-size:10px;border-color:var(--gold)" data-duel-class title="Record classes: these sheets are on different bands">${esc(oddsMatch.note)}</span>`
+    : '';
   /* Ability branches fight here too: burn, poison, freeze, shields, regen and
      reflect sit on top of the raw strike numbers. */
   const mineSide = typeof duelSide === 'function' ? duelSide(mine) : null;
@@ -801,7 +811,7 @@ function openGuardianDuel(sceneKey, onWin, opts = {}) {
       <div class="duel-bar"><span>${enemy ? 'Enemy resolve' : 'Guardian resolve'}</span><div class="bar"><i data-duel-hp style="width:100%"></i></div></div>
       <div class="duel-bar"><span>${mine ? esc(displayName(mine)) : 'Your sprite'}</span><div class="bar"><i data-duel-resolve style="width:100%"></i></div></div>
     </div>
-    <div class="row" style="justify-content:center;gap:5px;margin:2px 0 0" data-duel-odds>${oddsHTML}</div>
+    <div class="row" style="justify-content:center;gap:5px;margin:2px 0 0" data-duel-odds>${oddsHTML}${classHTML}</div>
     <div class="duel-effects" data-duel-statuses aria-live="polite"></div>
     <div class="duel-line" data-duel-line aria-live="polite">${esc([greeting, eclipseLine].filter(Boolean).join(' '))}</div>
     <button class="btn btn-primary btn-block guardian-duel-strike" data-duel-strike>⚔️ Strike</button>

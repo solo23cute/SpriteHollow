@@ -93,7 +93,7 @@ async function runLazyGridSheetScrollTest() {
     document.body.appendChild(opener);
     opener.focus();
     const dialog = openSheet({ title: 'Dialog contract probe', body: '<button data-probe>Act</button>' });
-    await sleep(80);
+    await waitFor(() => dialog.overlay.contains(document.activeElement), 'focus inside the dialog');
     const labelledBy = dialog.overlay.getAttribute('aria-labelledby');
     check('a sheet is a modal dialog with a real label',
       dialog.overlay.getAttribute('role') === 'dialog'

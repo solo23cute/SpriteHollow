@@ -114,13 +114,13 @@ function copyFromField(field) {
   }
 }
 
-function downloadSaveCode(text) {
+function downloadSaveCode(text, filename = '') {
   try {
     const stamp = new Date().toISOString().slice(0, 10);
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `sprite-hollow-save-${stamp}.txt`;
+    link.download = filename || `sprite-hollow-save-${stamp}.txt`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -201,6 +201,7 @@ function openSaveBackup() {
       <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
         <button class="btn btn-soft btn-sm" data-open-health>🩺 Hollow Health</button>
         <button class="btn btn-soft btn-sm" data-save-handoff>📲 New phone</button>
+        <button class="btn btn-soft btn-sm" data-save-passport>🛂 Vault passport</button>
       </div>
 
       <div class="section-title"><h2>Back up</h2><span data-save-size>packing…</span></div>
@@ -219,7 +220,7 @@ function openSaveBackup() {
       </div>
       <p class="tiny muted" data-save-note style="margin:8px 2px 0;line-height:1.5">Reviewing shows what differs before anything changes. You can keep this device, use the incoming save, or merge both safely.</p>
 
-      <p class="tiny muted" style="margin:14px 2px 0;line-height:1.5">Cloud sync is turned off in this build, so your Hollow stays on this device. Copy or download a save code to keep it safe, or to move it to a new phone.</p>`,
+      <p class="tiny muted" style="margin:14px 2px 0;line-height:1.5">Your Hollow lives on this device. Copy or download a save code to keep it safe, or sign in with Google in Hollow Health to keep a copy in the cloud.</p>`,
     onMount: (root, close) => {
       const out = root.querySelector('[data-save-code]');
       const copyBtn = root.querySelector('[data-save-copy]');
@@ -273,6 +274,14 @@ function openSaveBackup() {
         handoffBtn.addEventListener('click', () => {
           close();
           if (typeof openSaveHandoff === 'function') setTimeout(() => openSaveHandoff({ mode: 'send' }), 160);
+        });
+      }
+
+      const passportBtn = root.querySelector('[data-save-passport]');
+      if (passportBtn) {
+        passportBtn.addEventListener('click', () => {
+          close();
+          if (typeof openSavePassport === 'function') setTimeout(() => openSavePassport(), 160);
         });
       }
 

@@ -1942,6 +1942,35 @@ Object.entries(COVENANT_SECOND_SHELLS).forEach(([key, second]) => {
   tier.eggShells = [tier.eggName, second + EGG_SHELL_SUFFIX];
 });
 
+/* The named candy eggs, one per rank. They are *shells* on the rank's existing
+   tier egg, not eggs of their own: the shelf still sells exactly one canonical
+   tier egg per rank, and a hatch at that rank can come out labelled Candy Egg,
+   Void Egg and so on. Keeping the mapping here means a rank's roster and its
+   price ladder cannot drift apart. */
+const CANDY_TIER_EGG_SHELLS = {
+  common: 'Candy Egg',
+  uncommon: 'Cotton Egg',
+  rare: 'Chocolate Egg',
+  epic: 'Marshmallow Egg',
+  legendary: 'Crystal Egg',
+  mythic: 'Neon Egg',
+  ultra: 'Rainbow Egg',
+  secret: 'Void Egg',
+  ancient: 'Eclipse Egg',
+  celestial: 'Celestial Egg',
+  cosmic: 'Cosmic Egg',
+  creator: 'Creator Egg',
+  reality_emperor: 'Reality Egg',
+};
+Object.entries(CANDY_TIER_EGG_SHELLS).forEach(([key, shell]) => {
+  const tier = RARITY_SPEC[key];
+  if (!tier) return;
+  const roster = Array.isArray(tier.eggShells) ? tier.eggShells.slice()
+    : [tier.eggName || `${tier.name} Tier Egg`];
+  if (!roster.includes(shell)) roster.push(shell);
+  tier.eggShells = roster;
+});
+
 const RARITY_SPEC_KEYS = Object.keys(RARITY_SPEC).sort((a, b) => RARITY_SPEC[a].rank - RARITY_SPEC[b].rank);
 
 /* The tier shelf's sale is one lever, like the species-egg discount: every rank
@@ -3309,6 +3338,14 @@ const ELEMENT_IDLE_ANIMATIONS = {
   poison: { icon: '☠️', name: 'Toxic bubbles', prompt: 'Poison creature card, toxic bubbles, eerie green mist' },
   metal: { icon: '⚙️', name: 'Rotating gears', prompt: 'Metal creature card, rotating gears, polished glints' },
   crystal: { icon: '💎', name: 'Spinning shards', prompt: 'Crystal creature card, spinning shards, prism light' },
+  rockcandy: { icon: '☢️', name: 'Reactor shards', prompt: 'Radioactive rock candy creature card, glowing green crystal shards, nuclear sugar veins' },
+  cottoncandy: { icon: '🍭', name: 'Spun sugar', prompt: 'Cotton candy creature card, pink spun sugar clouds, drifting sweetness' },
+  chocolate: { icon: '🍫', name: 'Cocoa shine', prompt: 'Chocolate creature card, glossy cocoa sheen, melting chocolate drips' },
+  marshmallow: { icon: '☁️', name: 'Soft fluff', prompt: 'Marshmallow creature card, bouncing soft white fluff, sugar dust' },
+  lollipop: { icon: '🍬', name: 'Candy swirls', prompt: 'Lollipop creature card, spinning candy spirals, sugar shine' },
+  icecream: { icon: '🍨', name: 'Sprinkles', prompt: 'Ice cream creature card, frosting swirls, falling rainbow sprinkles' },
+  soda: { icon: '🥤', name: 'Fizz', prompt: 'Soda creature card, rising fizzy bubbles, neon carbonation' },
+  gummy: { icon: '🧸', name: 'Gummy shine', prompt: 'Gummy creature card, glossy jelly shine, bouncing sugar bears' },
   light: { icon: '☀️', name: 'Golden rays', prompt: 'Light creature card, golden rays, floating halo sparks' },
   shadow: { icon: '🌑', name: 'Moving dark mist', prompt: 'Shadow creature card, moving dark mist, violet wisps' },
 };
@@ -3409,6 +3446,52 @@ const ELEMENT_FRAME_ANIMATIONS = {
     name: 'Crystal', icon: '💎', aliases: ['crystal', 'puffle_crystal', 'gem'], effect: 'Crystal shards orbit the card',
     prompt: 'Crystal elemental frame animation, floating crystal shards orbiting border, rainbow gemstone reflections, magical diamond sparkles, premium fantasy game UI, transparent background',
   },
+  /* The Radioactive Rock Candy roots. Their element keys are minted by the
+     evolution registry, so each one is aliased here to the family's own frame,
+     idle animation and ability tree. */
+  rockcandy: {
+    name: 'Reactor Crystal', icon: '☢️', effect: 'Geiger-green crystal shards orbit the card',
+    aliases: ['rockcandy', 'evo_sugar_quartz_puffle', 'evo_strawberry_crystal_puffle', 'evo_lemon_quartz_puffle',
+      'evo_blueberry_geode_puffle', 'evo_uranium_sugar_puffle', 'evo_nuclear_quartz_puffle',
+      'evo_toxic_candy_boulder_puffle', 'evo_reactor_geode_puffle', 'evo_gamma_crystal_puffle'],
+    prompt: 'Radioactive rock candy elemental frame animation, glowing green crystal shards orbiting the border, nuclear sugar veins, hazmat sparkles, premium fantasy game UI, transparent background',
+  },
+  /* The candy kingdoms. One frame per family unless a variant aliases its own. */
+  cottoncandy: {
+    name: 'Cotton Candy', icon: '🍭', effect: 'Spun sugar drifts around the card',
+    aliases: ['cottoncandy'],
+    prompt: 'Cotton candy elemental frame animation, drifting pink spun sugar, pastel clouds, candy sparkles, cozy fantasy game UI, transparent background',
+  },
+  chocolate: {
+    name: 'Chocolate', icon: '🍫', effect: 'Melted chocolate drips down the frame',
+    aliases: ['chocolate'],
+    prompt: 'Chocolate elemental frame animation, glossy melted chocolate drips, cocoa dust, caramel shine, cozy candy fantasy game UI, transparent background',
+  },
+  marshmallow: {
+    name: 'Marshmallow', icon: '☁️', effect: 'Soft marshmallow fluff bounces',
+    aliases: ['marshmallow'],
+    prompt: 'Marshmallow elemental frame animation, bouncing soft white fluff, powdered sugar dust, cozy pastel fantasy game UI, transparent background',
+  },
+  lollipop: {
+    name: 'Lollipop', icon: '🍬', effect: 'Swirls of candy colour spin',
+    aliases: ['lollipop'],
+    prompt: 'Lollipop elemental frame animation, spinning candy spirals, glossy sugar shine, bright wrappers, playful fantasy game UI, transparent background',
+  },
+  icecream: {
+    name: 'Ice Cream', icon: '🍨', effect: 'Frosting and sprinkles fall',
+    aliases: ['icecream'],
+    prompt: 'Ice cream elemental frame animation, soft frosting swirls, falling rainbow sprinkles, cold mist, cozy candy fantasy game UI, transparent background',
+  },
+  soda: {
+    name: 'Soda', icon: '🥤', effect: 'Fizz bubbles rise through the frame',
+    aliases: ['soda'],
+    prompt: 'Soda elemental frame animation, rising fizzy bubbles, neon carbonation, glistening droplets, playful fantasy game UI, transparent background',
+  },
+  gummy: {
+    name: 'Gummy', icon: '🧸', effect: 'Jelly bears bounce around the card',
+    aliases: ['gummy'],
+    prompt: 'Gummy elemental frame animation, bouncing translucent jelly bears, glossy sugar shine, bright candy colours, playful fantasy game UI, transparent background',
+  },
   light: {
     name: 'Light', icon: '☀️', aliases: ['light', 'radiant'], effect: 'Pulsing radiant burst',
     prompt: 'Light elemental frame animation, radiant golden beams, heavenly glow, floating divine particles, angelic energy waves, fantasy RPG frame, transparent background',
@@ -3433,6 +3516,11 @@ const ELEMENT_FRAME_ALIASES = Object.entries(ELEMENT_FRAME_ANIMATIONS).reduce((m
 function elementFrameKey(elementKey) {
   const direct = ELEMENT_FRAME_ALIASES[elementKey];
   if (direct) return direct;
+  /* A minted evolution root (a candy variant, a rock candy shard) carries its
+     family on the chain, so it needs no alias entry of its own. */
+  const chain = typeof window !== 'undefined' && typeof window.puffleEvolutionLine === 'function'
+    ? window.puffleEvolutionLine(elementKey) : null;
+  if (chain && chain.family && ELEMENT_FRAME_ANIMATIONS[chain.family]) return chain.family;
   if (typeof speciesFamilyFor !== 'function') return null;
   const family = speciesFamilyFor(elementKey);
   return family && ELEMENT_FRAME_ANIMATIONS[family.id] ? family.id : null;

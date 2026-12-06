@@ -134,6 +134,122 @@ const SPECIES_HOMES = {
       nectar: { id: 'nectar', name: 'Gather sun nectar', icon: '🍯', cooldown: 3 * 60 * 1000, coins: 2, hunger: 16, joy: 7, xp: 2 },
     },
   },
+  /* Radioactive Rock Candy: the family's four buildings, grown as one species
+     home. The lab is the observatory; the two taps are its mining skills. */
+  evo_sugar_quartz_puffle: {
+    element: 'evo_sugar_quartz_puffle', name: 'Sugar Quartz Puffle', title: 'Rock candy home', icon: '☢️',
+    wall: '#e8ffe9', floor: '#8fd8a0',
+    facade: { icon: '🏭', name: 'Reactor Observatory' },
+    tiers: [
+      { id: 'nursery', name: 'Reactor Nursery', icon: '☢️', price: 0, blurb: 'A warm green nest beside the core. Breeding pairs mutate more often here.', tapCoins: 13, tapJoy: 8 },
+      { id: 'hatchery', name: 'Crystal Hatchery', icon: '💠', price: 980, requires: 'nursery', blurb: 'Geodes line the walls, and every crystal-line egg hatches a little brighter.', tapCoins: 25, tapJoy: 10 },
+      { id: 'laboratory', name: 'Geode Laboratory', icon: '🧪', price: 3200, requires: 'hatchery', blurb: 'A lab for gene editing and mutation tracking, with the observatory on the roof.', tapCoins: 44, tapJoy: 13 },
+    ],
+    taps: {
+      mining: { id: 'mining', name: 'Crystal Mining', icon: '⛏️', cooldown: 60 * 1000, coins: 2, hunger: 8, joy: 6, xp: 1 },
+      harvest: { id: 'harvest', name: 'Reactor Harvesting', icon: '☢️', cooldown: 3 * 60 * 1000, coins: 3, hunger: 20, joy: 5, xp: 2 },
+    },
+  },
+  /* The seven candy kingdoms, each grown from its own biome. The first tier is
+     the biome's welcome stall; the last is the family's landmark. */
+  evo_pink_cotton_candy_puffle: {
+    element: 'evo_pink_cotton_candy_puffle', name: 'Pink Cotton Candy Puffle', title: 'Cotton candy home', icon: '🍥',
+    wall: '#ffe4f3', floor: '#ffb8dd',
+    facade: { icon: '🎡', name: 'Cotton Cloud Carnival' },
+    tiers: [
+      { id: 'flossnest', name: 'Candyfloss Nest', icon: '🍥', price: 0, blurb: 'A spun-sugar nest that sways with the carnival music.', tapCoins: 11, tapJoy: 8 },
+      { id: 'taffystall', name: 'Taffy Stall', icon: '🍬', price: 820, requires: 'flossnest', blurb: 'A striped stall where the taffy is always warm and the queue never shrinks.', tapCoins: 23, tapJoy: 10 },
+      { id: 'ferriscrown', name: 'Carnival Crown', icon: '🎡', price: 2700, requires: 'taffystall', blurb: 'A ferris wheel of spun sugar. Every ride ends with a candy cloud to take home.', tapCoins: 40, tapJoy: 13 },
+    ],
+    taps: {
+      spin: { id: 'spin', name: 'Spin candyfloss', icon: '🍥', cooldown: 60 * 1000, coins: 1, hunger: 12, joy: 7 },
+      ride: { id: 'ride', name: 'Ride the wheel', icon: '🎡', cooldown: 3 * 60 * 1000, coins: 2, hunger: 0, joy: 10, xp: 2 },
+    },
+  },
+  evo_milk_chocolate_puffle: {
+    element: 'evo_milk_chocolate_puffle', name: 'Milk Chocolate Puffle', title: 'Chocolate home', icon: '🍫',
+    wall: '#f3e2d2', floor: '#a97a52',
+    facade: { icon: '🏭', name: 'Chocolate Foundry' },
+    tiers: [
+      { id: 'cocoanook', name: 'Cocoa Nook', icon: '🍫', price: 0, blurb: 'A warm brick nook beside the tempering vats.', tapCoins: 12, tapJoy: 7 },
+      { id: 'trufflecellar', name: 'Truffle Cellar', icon: '🍩', price: 880, requires: 'cocoanook', blurb: 'Cool shelves of truffles, and a tasting bench for the family.', tapCoins: 24, tapJoy: 10 },
+      { id: 'darkvault', name: 'Dark Chocolate Vault', icon: '🏛️', price: 2900, requires: 'trufflecellar', blurb: 'A vault of rare cacao, kept at the exact temperature of a perfect snap.', tapCoins: 42, tapJoy: 13 },
+    ],
+    taps: {
+      temper: { id: 'temper', name: 'Temper a batch', icon: '🍫', cooldown: 60 * 1000, coins: 1, hunger: 16, joy: 6 },
+      pour: { id: 'pour', name: 'Pour the mould', icon: '🥣', cooldown: 3 * 60 * 1000, coins: 2, hunger: 20, joy: 5, xp: 2 },
+    },
+  },
+  evo_rainbow_gummy_puffle: {
+    element: 'evo_rainbow_gummy_puffle', name: 'Rainbow Gummy Puffle', title: 'Gummy home', icon: '🍬',
+    wall: '#ffe0f2', floor: '#f38fc9',
+    facade: { icon: '🌳', name: 'Gummy Grove' },
+    tiers: [
+      { id: 'gummiburrow', name: 'Gummy Burrow', icon: '🍬', price: 0, blurb: 'A bouncy burrow under the gumdrop trees.', tapCoins: 11, tapJoy: 8 },
+      { id: 'sourpatch', name: 'Sour Patch', icon: '🍋', price: 900, requires: 'gummiburrow', blurb: 'A tart little garden that wakes everyone up in the morning.', tapCoins: 23, tapJoy: 10 },
+      { id: 'gummyheart', name: 'Gummy Heart Grove', icon: '🌳', price: 3000, requires: 'sourpatch', blurb: 'The oldest tree in the grove, its trunk a single clear gumdrop.', tapCoins: 41, tapJoy: 13 },
+    ],
+    taps: {
+      bounce: { id: 'bounce', name: 'Bounce the grove', icon: '🍬', cooldown: 60 * 1000, coins: 1, hunger: 10, joy: 8 },
+      pick: { id: 'pick', name: 'Pick gummy fruit', icon: '🍒', cooldown: 2.5 * 60 * 1000, coins: 2, hunger: 18, joy: 6, xp: 2 },
+    },
+  },
+  evo_vanilla_marshmallow_puffle: {
+    element: 'evo_vanilla_marshmallow_puffle', name: 'Vanilla Marshmallow Puffle', title: 'Marshmallow home', icon: '🍡',
+    wall: '#fff4f8', floor: '#f0cdd9',
+    facade: { icon: '⛺', name: 'Marshmallow Meadows' },
+    tiers: [
+      { id: 'mallowtent', name: 'Mallow Tent', icon: '🍡', price: 0, blurb: 'A soft tent pitched on a hill that gives underfoot.', tapCoins: 10, tapJoy: 8 },
+      { id: 'toastfire', name: 'Toasting Fire', icon: '🔥', price: 840, requires: 'mallowtent', blurb: 'A low fire that turns a marshmallow gold in exactly the right number of seconds.', tapCoins: 22, tapJoy: 11 },
+      { id: 'cloudcamp', name: 'Cloud Camp', icon: '☁️', price: 2800, requires: 'toastfire', blurb: 'A camp above the meadow where the tents are stitched from cloud.', tapCoins: 39, tapJoy: 14 },
+    ],
+    taps: {
+      toast: { id: 'toast', name: 'Toast a mallow', icon: '🍡', cooldown: 45 * 1000, coins: 1, hunger: 14, joy: 7 },
+      nap: { id: 'nap', name: 'Nap in the hollow', icon: '☁️', cooldown: 3 * 60 * 1000, coins: 2, hunger: 0, joy: 11, xp: 2 },
+    },
+  },
+  evo_swirl_lollipop_puffle: {
+    element: 'evo_swirl_lollipop_puffle', name: 'Swirl Lollipop Puffle', title: 'Lollipop home', icon: '🍭',
+    wall: '#ffe6fb', floor: '#f0a9e6',
+    facade: { icon: '🍭', name: 'Lollipop Spires' },
+    tiers: [
+      { id: 'sticknest', name: 'Stick Nest', icon: '🍭', price: 0, blurb: 'A nest wedged where two candy spires cross.', tapCoins: 11, tapJoy: 8 },
+      { id: 'swirlwalk', name: 'Swirl Walk', icon: '🌀', price: 920, requires: 'sticknest', blurb: 'A spiral path up the spire, striped all the way round.', tapCoins: 24, tapJoy: 10 },
+      { id: 'spiretop', name: 'Spire Crown', icon: '👑', price: 3100, requires: 'swirlwalk', blurb: 'The highest candy tip in the Hollow, with the whole sky spinning below.', tapCoins: 43, tapJoy: 13 },
+    ],
+    taps: {
+      lick: { id: 'lick', name: 'Lick the swirl', icon: '🍭', cooldown: 60 * 1000, coins: 1, hunger: 12, joy: 7 },
+      climb: { id: 'climb', name: 'Climb the spire', icon: '🧗', cooldown: 3 * 60 * 1000, coins: 2, hunger: 8, joy: 10, xp: 2 },
+    },
+  },
+  evo_vanilla_scoop_puffle: {
+    element: 'evo_vanilla_scoop_puffle', name: 'Vanilla Scoop Puffle', title: 'Ice cream home', icon: '🍨',
+    wall: '#eaf8ff', floor: '#b9e3f2',
+    facade: { icon: '🍨', name: 'Sundae Summit' },
+    tiers: [
+      { id: 'cone', name: 'Waffle Cone', icon: '🍦', price: 0, blurb: 'A crisp cone hut with a scoop for a roof.', tapCoins: 12, tapJoy: 7 },
+      { id: 'parlor', name: 'Summit Parlour', icon: '🍨', price: 900, requires: 'cone', blurb: 'A parlour at the snowline where nothing on the menu melts.', tapCoins: 24, tapJoy: 10 },
+      { id: 'cherrycrown', name: 'Cherry Crown', icon: '🍒', price: 3000, requires: 'parlor', blurb: 'The sundae at the very top, crowned with a cherry that never falls.', tapCoins: 42, tapJoy: 13 },
+    ],
+    taps: {
+      scoop: { id: 'scoop', name: 'Scoop the snow', icon: '🍨', cooldown: 60 * 1000, coins: 1, hunger: 16, joy: 6 },
+      sprinkle: { id: 'sprinkle', name: 'Add sprinkles', icon: '✨', cooldown: 2.5 * 60 * 1000, coins: 2, hunger: 12, joy: 9, xp: 2 },
+    },
+  },
+  evo_cola_puffle: {
+    element: 'evo_cola_puffle', name: 'Cola Puffle', title: 'Soda home', icon: '🥤',
+    wall: '#e2f8ff', floor: '#8fd6e8',
+    facade: { icon: '🥤', name: 'Soda Springs' },
+    tiers: [
+      { id: 'fizzpool', name: 'Fizz Pool', icon: '🫧', price: 0, blurb: 'A warm spring that bubbles all day and never goes flat.', tapCoins: 11, tapJoy: 8 },
+      { id: 'syrupbar', name: 'Syrup Bar', icon: '🍒', price: 880, requires: 'fizzpool', blurb: 'Every flavour on tap, and a straw for each of them.', tapCoins: 23, tapJoy: 10 },
+      { id: 'geyser', name: 'Cola Geyser', icon: '🌋', price: 3000, requires: 'syrupbar', blurb: 'A geyser of cola that erupts on the hour and rains fizz on the springs.', tapCoins: 41, tapJoy: 13 },
+    ],
+    taps: {
+      fizz: { id: 'fizz', name: 'Pour a fizz', icon: '🥤', cooldown: 60 * 1000, coins: 1, hunger: 15, joy: 7 },
+      soak: { id: 'soak', name: 'Soak in the spring', icon: '🫧', cooldown: 3 * 60 * 1000, coins: 2, hunger: 6, joy: 10, xp: 2 },
+    },
+  },
 };
 /* Legacy aliases: older state guards and the first slice still reference these. */
 const LEAF_HOME_ELEMENT = 'sp_forest';

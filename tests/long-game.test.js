@@ -131,8 +131,10 @@ async function runLongGameTest() {
       JSON.stringify(partialContract.contract));
     add('an empty save starts clean', longGameClean(null).claims.length === 0 && Object.keys(longGameClean(null).drops).length === 0);
     /* ---------------- Farming ---------------- */
+    /* The plot count is the contract; the crop shelf grows with new gardens.
+       Every seed must still be a real garden drop and every harvest real. */
     add('farming ships three plots fed by garden seed drops',
-      FARM_PLOT_COUNT === 3 && FARM_SEED_KEYS.length === 3
+      FARM_PLOT_COUNT === 3 && FARM_SEED_KEYS.length >= 3
         && FARM_SEED_KEYS.every((key) => longGameItem(key) && longGameItem(key).family === 'garden')
         && Object.values(FARM_CROPS).every((crop) => crop.growMs > 0 && crop.yield.length > 0
           && crop.yield.every((row) => longGameItem(row.key) && row.count > 0)),

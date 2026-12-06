@@ -110,6 +110,11 @@
       check('the new sprite carries real needs',
         !!hatched && ['hunger', 'energy', 'joy', 'clean'].every((key) => Number.isFinite(hatched.needs && hatched.needs[key])),
         hatched && JSON.stringify(hatched.needs));
+      check('the new sprite carries its Hollowdex core sheet',
+        !!hatched && !!hatched.hollowdex
+          && ['hp', 'attack', 'magic', 'defense', 'resistance', 'speed', 'luck']
+            .every((key) => Number.isFinite(hatched.hollowdex[key]) && hatched.hollowdex[key] > 0),
+        hatched && JSON.stringify(hatched.hollowdex));
       check('the save timestamp moves forward', Number(saved.savedAt) > 1, String(saved.savedAt));
       check('the existing active puffle is left alone', saved.activeId === 'seed-1', saved.activeId);
       check('the vault counts the Hollow in its status line',
@@ -126,6 +131,136 @@
       check('a second click on the same puffle adds nothing',
         saved.sprites.filter((s) => s && s.id === 'sp_vault_03358').length === 1,
         `count=${saved.sprites.filter((s) => s && s.id === 'sp_vault_03358').length}`);
+
+      /* 3b. Base & variants stage and hatch their own 10,000 records. */
+      doc.querySelector('.tab[data-tab="base"]').click();
+      await sleep(200);
+      check('the stage follows the Base & variants tab',
+        /^B#/.test(doc.getElementById('stage-id').textContent),
+        doc.getElementById('stage-id').textContent);
+      const baseRows = frame.contentWindow.__everything.BASE;
+      const openCards = doc.querySelectorAll('#panel [data-open]');
+      check('the Base grid offers cards to open', openCards.length > 0, `${openCards.length} cards`);
+      const target = openCards[2];
+      const targetParts = target ? String(target.dataset.open).split(':') : [];
+      const targetIndex = Number(targetParts[1]);
+      if (target) target.click();
+      await sleep(200);
+      check('clicking a card opens that exact record',
+        !!target && targetIndex >= 0 && doc.getElementById('stage-name').textContent === baseRows[targetIndex].name,
+        `${doc.getElementById('stage-name').textContent} vs ${targetIndex >= 0 ? baseRows[targetIndex].name : 'none'}`);
+      doc.getElementById('hatch').click();
+      await sleep(400);
+      saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+      const baseSerial = String(targetIndex + 1).padStart(5, '0');
+      const baseSprite = (saved.sprites || []).find((s) => s && s.id === 'sp_base_' + baseSerial);
+      check('a base record hatches under its own id', !!baseSprite, 'sp_base_' + baseSerial);
+      check('a base record keeps its own label',
+        !!baseSprite && baseSprite.eggLabel === 'Base #' + baseSerial, baseSprite && baseSprite.eggLabel);
+      check('a base record carries its Hollowdex core sheet',
+        !!baseSprite && !!baseSprite.hollowdex
+          && ['hp', 'attack', 'magic', 'defense', 'resistance', 'speed', 'luck']
+            .every((key) => Number.isFinite(baseSprite.hollowdex[key]) && baseSprite.hollowdex[key] > 0),
+        baseSprite && JSON.stringify(baseSprite.hollowdex));
+      check('a base hatch does not collide with the vault record',
+        (saved.sprites || []).filter((s) => s && s.id === 'sp_vault_03358').length === 1
+          && (saved.sprites || []).length === 3,
+        `sprites=${(saved.sprites || []).length}`);
+      check('the hatched base record reads as hatched in place',
+        /In your Hollow/.test(doc.getElementById('hatch').textContent),
+        doc.getElementById('hatch').textContent);
+      check('a hatched card is badged in the grid',
+        doc.querySelectorAll('#panel .hatched-badge').length >= 1,
+        `${doc.querySelectorAll('#panel .hatched-badge').length} badges`);
+
+      /* A shared base link reopens it, and the save says it is already hatched. */
+      const baseFrame = frameFor('codex.html#b' + baseSerial);
+      check('a base deep link opens that record', await waitFor(baseFrame, codexReady, 'base deep link'), '');
+      const baseDoc = baseFrame.contentDocument;
+      check('the base deep link owns the stage',
+        /^B#/.test(baseDoc.getElementById('stage-id').textContent)
+          && baseDoc.getElementById('stage-name').textContent === baseRows[targetIndex].name,
+        `${baseDoc.getElementById('stage-id').textContent} ${baseDoc.getElementById('stage-name').textContent}`);
+      check('a reload still knows the base record was hatched',
+        /In your Hollow/.test(baseDoc.getElementById('hatch').textContent),
+        baseDoc.getElementById('hatch').textContent);
+      baseFrame.remove();
+
+      /* 3b-2. The vault can hide what already lives in the Hollow. */
+      doc.querySelector('.tab[data-tab="vault"]').click();
+      await sleep(150);
+      const unfilteredMeta = doc.getElementById('tab-meta').textContent;
+      const box = doc.getElementById('unhatched');
+      check('the vault offers an unhatched filter', !!box, box ? 'present' : 'missing');
+      if (box) {
+        box.checked = true;
+        box.dispatchEvent(new frame.contentWindow.Event('change', { bubbles: true }));
+        await sleep(250);
+        check('the unhatched filter hides a puffle already in the Hollow',
+          /9,999 puffles/.test(doc.getElementById('tab-meta').textContent) && /unhatched only/.test(doc.getElementById('tab-meta').textContent),
+          doc.getElementById('tab-meta').textContent);
+        check('the filter leaves the unfiltered vault at 10,000',
+          /10,000 puffles/.test(unfilteredMeta), unfilteredMeta);
+        doc.querySelector('.tab[data-tab="worlds"]').click();
+        await sleep(150);
+        check('the filter steps aside on tabs that cannot hatch',
+          box.disabled === true, String(box.disabled));
+        doc.querySelector('.tab[data-tab="vault"]').click();
+        await sleep(150);
+        box.checked = false;
+        box.dispatchEvent(new frame.contentWindow.Event('change', { bubbles: true }));
+        await sleep(250);
+        check('clearing the filter restores the full vault',
+          /10,000 puffles/.test(doc.getElementById('tab-meta').textContent) && !/unhatched only/.test(doc.getElementById('tab-meta').textContent),
+          doc.getElementById('tab-meta').textContent);
+      }
+
+      /* 3c. A puffle hatched before the battle sheet existed gets it rebuilt. */
+      saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+      const legacyId = 'sp_vault_00007';
+      saved.sprites.push({
+        id: legacyId, name: 'Legacy Puffle', element: 'bloom', breed: 'puff', stage: 'baby',
+        level: 4, xp: 0, hatch: 100, born: 1, personality: 'sunny',
+        needs: { hunger: 60, energy: 60, joy: 60, clean: 60 },
+      });
+      localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
+      const repairFrame = frameFor('codex.html#p00007');
+      check('the vault boots over a pre-bridge save', await waitFor(repairFrame, codexReady, 'repair boot'), '');
+      await sleep(300);
+      const repairedSave = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+      const legacy = (repairedSave.sprites || []).find((s) => s && s.id === legacyId);
+      const expectedSheet = frame.contentWindow.__everything.VAULT[6].stats.numbers;
+      check('a pre-bridge hatch gains its record sheet',
+        !!legacy && !!legacy.hollowdex && legacy.hollowdex.number === 7
+          && legacy.hollowdex.hp === expectedSheet.hp && legacy.hollowdex.luck === expectedSheet.luck,
+        legacy && JSON.stringify(legacy.hollowdex));
+      check('the repair keeps the puffle itself',
+        !!legacy && legacy.name === 'Legacy Puffle' && legacy.stage === 'baby' && legacy.level === 4,
+        legacy && `${legacy.name}/${legacy.level}`);
+      check('the repaired save still holds every puffle',
+        (repairedSave.sprites || []).length === 4, `sprites=${(repairedSave.sprites || []).length}`);
+      check('the vault says it rebuilt the sheet',
+        /Rebuilt the battle sheet/.test(repairFrame.contentDocument.getElementById('stage-reaction').textContent),
+        repairFrame.contentDocument.getElementById('stage-reaction').textContent);
+      repairFrame.remove();
+
+      /* 3d. A minted sheet the game would drop is worse than no sheet at all. */
+      const caps = { hp: 1e9, attack: 1e9, magic: 1e9, defense: 1e9, resistance: 1e9, speed: 1e9, luck: 9999 };
+      const offCap = [];
+      frame.contentWindow.__everything.VAULT.concat(frame.contentWindow.__everything.BASE).forEach((record) => {
+        const numbers = record.stats && record.stats.numbers;
+        if (!numbers) { offCap.push(record.id + ' no numbers'); return; }
+        Object.keys(caps).forEach((key) => {
+          const value = Number(numbers[key]);
+          if (!(value > 0) || value > caps[key]) offCap.push(record.id + ' ' + key + '=' + value);
+        });
+        if (!(Number(record.level) >= 1) || Number(record.level) > 500) offCap.push(record.id + ' level=' + record.level);
+      });
+      check('every vault and base sheet fits the game caps', offCap.length === 0,
+        offCap.slice(0, 3).join(' · ') + ` (${offCap.length})`);
+
+      doc.querySelector('.tab[data-tab="vault"]').click();
+      await sleep(200);
 
       /* 4. The real game boots from that save and keeps the puffle. */
       const gameFrame = frameFor('index.html');
@@ -149,7 +284,56 @@
           !!inGame && inGame.name === recordName && typeof win.displayName === 'function'
             && win.displayName(inGame) === recordName,
           inGame && `${inGame.name} / ${typeof win.displayName === 'function' ? win.displayName(inGame) : ''}`);
+        const sheet = inGame && inGame.hollowdex;
+        check('the game keeps the Hollowdex core sheet',
+          !!sheet && ['hp', 'attack', 'magic', 'defense', 'resistance', 'speed', 'luck']
+            .every((key) => Number.isFinite(sheet[key]) && sheet[key] > 0),
+          sheet && JSON.stringify(sheet));
+        const battle = inGame && typeof win.puffleBattleProfile === 'function' ? win.puffleBattleProfile(inGame) : null;
+        check('the battle profile reads the Hollowdex core sheet',
+          !!battle && battle.source === 'hollowdex' && !!sheet
+            && battle.res === sheet.resistance && battle.luck === sheet.luck
+            && battle.tier === sheet.tier && battle.hp >= sheet.hp,
+          battle && `${battle.source} · HP ${battle.hp} · RES ${battle.res} · LCK ${battle.luck}`);
+        const baselineSprite = win.state.sprites.find((s) => s && s.id === 'seed-1');
+        const baseline = baselineSprite && typeof win.puffleBattleProfile === 'function'
+          ? win.puffleBattleProfile(baselineSprite) : null;
+        const brute = win.PUFFLE_BRUTE_PROFILE;
+        const codexRows = typeof win.companionCodexRowsFor === 'function' ? win.companionCodexRowsFor(inGame) : [];
+        const combatRow = codexRows.find((row) => row.key === 'combat');
+        check('the codex names the record the puffle came from',
+          !!combatRow && /Vault record #03358 · Radioactive/.test(combatRow.value),
+          combatRow && combatRow.value);
+        /* The class follows the sheet's HP band, not its rarity label: the
+           tier scale can lift a Radioactive record into the Candy Skull band. */
+        check('the battle profile names its record class',
+          !!battle && !!battle.recordClass && battle.recordClass.name === 'Candy Skull',
+          battle && battle.recordClass && battle.recordClass.name);
+        const classMatch = typeof win.puffleDuelMatchup === 'function' ? win.puffleDuelMatchup(battle, brute) : null;
+        check('the duel names both classes against a lower band',
+          !!classMatch && /Candy Skull vs Uncommon class · opponent lifted/.test(classMatch.note || ''),
+          classMatch && classMatch.note);
+        check('the Hollowdex sheet changes strike, resolve and crit outcomes',
+          !!battle && !!baseline && !!brute
+            && win.puffleStrikePercent(battle, brute) > win.puffleStrikePercent(baseline, brute)
+            && win.puffleResolvePool(battle) > win.puffleResolvePool(baseline)
+            && win.puffleCritChance(battle) > win.puffleCritChance(baseline),
+          battle && baseline
+            ? `strike ${win.puffleStrikePercent(baseline, brute)} -> ${win.puffleStrikePercent(battle, brute)} · resolve ${win.puffleResolvePool(baseline)} -> ${win.puffleResolvePool(battle)} · crit ${win.puffleCritChance(baseline).toFixed(2)} -> ${win.puffleCritChance(battle).toFixed(2)}`
+            : 'missing baseline or brute');
       }
+
+      /* 5. The Hollowdex page shows the save's own coverage. */
+      const dexFrame = frameFor('hollowdex.html');
+      const dexReady = await waitFor(dexFrame, (win, dexDoc) => dexDoc
+        && dexDoc.getElementById('vault-records')
+        && !dexDoc.getElementById('vault-records').hidden, 'hollowdex ledger', 30000);
+      const dexLine = dexFrame.contentDocument.getElementById('vault-records-line');
+      check('the Hollowdex shows the save\u2019s records', dexReady, dexLine ? dexLine.textContent.slice(0, 120) : 'missing');
+      check('the ledger counts every distinct record',
+        dexReady && /3 of 20,000 records hatched/.test(dexLine.textContent),
+        dexLine ? dexLine.textContent.slice(0, 120) : 'missing');
+      dexFrame.remove();
 
       const allPassed = checks.every((c) => c.ok);
       finish(allPassed);

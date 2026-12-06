@@ -65,6 +65,7 @@ const PUFFLE_FAMILY_RARITY = {
   mushroom: ['common', 'uncommon', 'epic', 'legendary'],
   dragon: ['rare', 'epic', 'legendary', 'mythic'],
   rainbow: ['uncommon', 'rare', 'legendary', 'secret'],
+  rockcandy: ['uncommon', 'rare', 'epic', 'legendary'],
   secret: ['secret', 'secret', 'ultra_secret', 'ultra_secret'],
 };
 

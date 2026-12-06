@@ -387,6 +387,7 @@ function collectionScreen(root) {
     <div class="screen-head">
       <div><div class="eyebrow">Your collection</div><h1>Sprites</h1><p data-count></p></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-gold" data-open-puffle-book>🫧 Puffle book</button>
         <button class="btn btn-sm btn-soft" data-open-sprite-puffles>🌀 Sprite puffles</button>
         <button class="btn btn-sm btn-soft" data-open-kingdom>🌌 Kingdom</button>
         <button class="btn btn-sm btn-soft" data-goto-roster>🧭 Roster</button>
@@ -449,6 +450,13 @@ function collectionScreen(root) {
     if (typeof openSpriteKingdom === 'function') openSpriteKingdom();
     else App.go('codex');
   };
+  const puffleBookButton = root.querySelector('[data-open-puffle-book]');
+  if (puffleBookButton) {
+    puffleBookButton.onclick = () => {
+      if (typeof openPuffleBook === 'function') openPuffleBook();
+      else toast('The puffle book is not available in this build.', '⚠️');
+    };
+  }
   const spritePufflesButton = root.querySelector('[data-open-sprite-puffles]');
   if (spritePufflesButton) {
     spritePufflesButton.onclick = () => {
@@ -1019,6 +1027,12 @@ function careNowCardHTML(s) {
     </div>
     <div class="bar bond" style="margin-top:9px"><i style="width:${score}%"></i></div>
     <div class="between tiny muted" style="margin-top:5px"><span>Care score ${score}/100</span><span>${esc((state.perks || [])[0] || '')}</span></div>
+    ${typeof careDailyWishFor === 'function' && careDailyWishFor(s)
+      ? (() => { const wish = careDailyWishFor(s); return `<div class="between tiny" data-care-wish="${esc(wish.key)}" style="margin-top:6px"><span>${wish.icon} Today’s wish: <b>${esc(wish.label)}</b></span><span class="chip">${wish.done ? '✓ Kept' : `+${wish.coins} coins · +${wish.bond} bond`}</span></div>`; })()
+      : ''}
+    ${typeof careForecastFor === 'function' && careForecastFor(s).length
+      ? `<div class="tiny muted" data-care-forecast style="margin-top:5px">Next: ${careForecastFor(s).slice(0, 2).map((row) => `${row.icon} ${esc(row.label.toLowerCase())} in ~${careEtaLabel(row.minutes)}`).join(' · ')}</div>`
+      : ''}
     ${log.length ? `<div class="row" style="gap:5px;flex-wrap:wrap;margin-top:8px">${log.map((row) => `<span class="chip">${icons[row.key] || '💛'} ${esc(row.label || row.key)}</span>`).join('')}</div>` : ''}
     <div class="tiny muted" data-care-bond-steps style="margin-top:8px;line-height:1.5">${esc(typeof careBondStepsLineFor === 'function' ? careBondStepsLineFor(s) : '')}</div>
     <button class="btn btn-ghost btn-block" type="button" data-care-codex style="margin-top:9px">🫶 Open care codex</button>
@@ -1162,6 +1176,7 @@ function openSpriteDetail(id) {
     ${s.stage === 'egg' ? '' : careNowCardHTML(s)}
     ${s.stage === 'egg' ? '' : gearCardHTML(s)}
     ${s.stage === 'egg' || typeof companionCodexCardHTML !== 'function' ? '' : companionCodexCardHTML(s)}
+    ${s.stage === 'egg' || typeof lineageCardHTML !== 'function' ? '' : lineageCardHTML(s)}
     ${s.stage === 'egg' || typeof livingWorldCardHTML !== 'function' ? '' : livingWorldCardHTML(s)}
     ${(() => {
       const traits = breed && typeof BREED_TRAITS !== 'undefined' ? BREED_TRAITS[s.breed] : null;

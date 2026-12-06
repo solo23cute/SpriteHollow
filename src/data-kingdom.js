@@ -229,6 +229,13 @@ const SPRITE_KINGDOM_BLOODLINES = Object.freeze([
     lore: 'Cosmicblood families can name a star before it is visible. Astronomers have learned not to argue.',
   },
   {
+    key: 'reactorblood', name: 'Reactor Bloodline', icon: '☢️', family: 'crystal', level: 125,
+    accent: SPRITE_KINGDOM_PALETTE.cyan,
+    effect: 'Increased mutation chance, radiation immunity, growing crystal plates and a nuclear halo at the crown.',
+    inherit: 'Two Reactor parents always pass it. A Reactor and a plain partner pass it at Child level; a gamma hatch always carries it.',
+    lore: 'The reactor line was sealed under the Candy Reactor until the Crystal Core came back on. Its keepers do not glow because they are warm; they glow because they are working.',
+  },
+  {
     key: 'divineblood', name: 'Divineblood', icon: '👑', family: 'royal', level: 100,
     accent: SPRITE_KINGDOM_PALETTE.gold,
     effect: 'Extremely rare celestial powers: a royal halo, gold pathways and a constellation crown.',
@@ -2235,6 +2242,8 @@ if (typeof window !== 'undefined') {
     }),
   };
   window.SPRITE_KINGDOM_FAMILIES = SPRITE_KINGDOM_FAMILIES;
+  window.SPRITE_KINGDOM_CHAPTERS = SPRITE_KINGDOM_CHAPTERS;
+  window.SPRITE_KINGDOM_STRUCTURES = SPRITE_KINGDOM_STRUCTURES;
   window.SPRITE_KINGDOM_FORMS = SPRITE_KINGDOM_FORMS;
   window.SPRITE_KINGDOM_BLOODLINES = SPRITE_KINGDOM_BLOODLINES;
   window.SPRITE_KINGDOM_CONSTELLATIONS = SPRITE_KINGDOM_CONSTELLATIONS;

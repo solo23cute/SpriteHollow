@@ -431,6 +431,14 @@ function openHollowDuelGame(opts = {}) {
   const roster = out.filter((s) => s.id !== player.id);
   const brute = { id: 'bramble-brute', name: 'Bramble Brute', brute: true };
   const requested = opts.opponentId ? roster.find((s) => s.id === opts.opponentId) : null;
+  /* The optional Monarch trial: a duel opponent built from the Monarch's own
+     printed stats, with no sprite #10000000 anywhere in the save. */
+  const trial = opts.trial === 'monarch' && window.MonarchRecord
+    && typeof window.MonarchRecord.profile === 'function'
+    ? window.MonarchRecord.profile() : null;
+  const trialOpponent = trial
+    ? { id: 'monarch-trial', name: window.MonarchRecord.NAME, trial: true }
+    : null;
   let running = false;
   let raf = 0;
 
@@ -442,13 +450,30 @@ function openHollowDuelGame(opts = {}) {
   /* The picker doubles as the odds screen: every opponent shows what one clean
      strike takes off them and whether the elemental chart helps or hurts. */
   const actorProfile = typeof puffleBattleProfile === 'function' ? puffleBattleProfile(player) : null;
-  const oddsFor = (profile) => (actorProfile && profile && typeof puffleOddsHTML === 'function'
-    ? puffleOddsHTML(actorProfile, profile)
-    : '');
+  /* A printed record fights on its own scale, so every opponent is read through
+     the class matchup: same band fights as printed, a lower band is lifted to
+     the player's total budget first. The odds then describe the real fight. */
+  const matchFor = (profile) => (actorProfile && profile && typeof puffleDuelMatchup === 'function'
+    ? puffleDuelMatchup(actorProfile, profile)
+    : null);
+  const oddsFor = (profile) => {
+    const match = matchFor(profile);
+    const shown = match ? match.profile : profile;
+    return actorProfile && shown && typeof puffleOddsHTML === 'function' ? puffleOddsHTML(actorProfile, shown) : '';
+  };
+  const classFor = (profile) => {
+    const match = matchFor(profile);
+    return match && !match.matched
+      ? `<span class="chip" style="font-size:10px;border-color:#FFD166" data-duel-class>${esc(match.note)}</span>`
+      : '';
+  };
   /* Ranked by win chance, so the best-looking target is also the kindest. */
-  const winFor = (s) => (actorProfile && typeof puffleWinChance === 'function' && typeof puffleBattleProfile === 'function'
-    ? puffleWinChance(actorProfile, puffleBattleProfile(s))
-    : 50);
+  const winFor = (s) => {
+    const profile = typeof puffleBattleProfile === 'function' ? puffleBattleProfile(s) : null;
+    const match = matchFor(profile);
+    const shown = match ? match.profile : profile;
+    return actorProfile && shown && typeof puffleWinChance === 'function' ? puffleWinChance(actorProfile, shown) : 50;
+  };
   const ranked = [...roster].sort((a, b) => winFor(b) - winFor(a));
   /* Trait chips for the picker: every rival shows its own crit and dodge so a
      Brave or Playful opponent reads differently before the fight starts. */
@@ -465,7 +490,7 @@ function openHollowDuelGame(opts = {}) {
     const win = winFor(s);
     return `<button class="duel-pick" type="button" data-duel-opponent="${s.id}">
       <span class="duel-pick-art">${spriteSVG(s, { expr: 'happy' })}</span>
-      <span class="duel-pick-copy"><b>${esc(displayName(s))}</b> <span class="chip" style="border-color:${win >= 60 ? 'var(--good)' : win <= 40 ? 'var(--bad)' : 'var(--line)'};font-size:10px">🎯 ${win}% win</span><span>Lv ${s.level} · ${typeName(s)}${tier ? ` · <b style="color:${tier.color}">${tier.name}</b>` : ''}</span><span class="duel-pick-odds" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${odds}${traitChips(profile)}${typeof duelEffectChips === 'function' ? duelEffectChips(s) : ''}</span></span>
+      <span class="duel-pick-copy"><b>${esc(displayName(s))}</b> <span class="chip" style="border-color:${win >= 60 ? 'var(--good)' : win <= 40 ? 'var(--bad)' : 'var(--line)'};font-size:10px">🎯 ${win}% win</span><span>Lv ${s.level} · ${typeName(s)}${tier ? ` · <b style="color:${tier.color}">${tier.name}</b>` : ''}</span><span class="duel-pick-odds" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${odds}${classFor(profile)}${traitChips(profile)}${typeof duelEffectChips === 'function' ? duelEffectChips(s) : ''}</span></span>
       <span class="go">${icon('chevron')}</span>
     </button>`;
   };
@@ -482,7 +507,7 @@ function openHollowDuelGame(opts = {}) {
       ${ranked.length
         ? `<p class="tiny muted" style="margin:0 0 8px">🎯 Best target: <b>${esc(displayName(ranked[0]))}</b> · ${winFor(ranked[0])}% win chance</p><div class="duel-picker-list">${ranked.map(opponentButton).join('')}</div>`
         : `<div class="card empty-state" style="padding:18px">No other sprites are out in the Hollow right now. Bring someone back from Home, or take on the Bramble Brute.</div>`}
-      <div class="row" style="justify-content:center;gap:5px;margin-bottom:4px;flex-wrap:wrap" data-duel-brute-odds>${oddsFor(window.PUFFLE_BRUTE_PROFILE)}${traitChips(window.PUFFLE_BRUTE_PROFILE)}${typeof duelEffectChips === 'function' ? duelEffectChips({ element: 'bloom' }) : ''}</div>
+      <div class="row" style="justify-content:center;gap:5px;margin-bottom:4px;flex-wrap:wrap" data-duel-brute-odds>${oddsFor(window.PUFFLE_BRUTE_PROFILE)}${classFor(window.PUFFLE_BRUTE_PROFILE)}${traitChips(window.PUFFLE_BRUTE_PROFILE)}${typeof duelEffectChips === 'function' ? duelEffectChips({ element: 'bloom' }) : ''}</div>
       <button class="btn btn-soft btn-block" type="button" data-duel-brute>👹 Fight the Bramble Brute</button>
       <p class="tiny muted" style="text-align:center;margin:0">No coin cost · unlimited retries</p>
     </div>`;
@@ -496,14 +521,29 @@ function openHollowDuelGame(opts = {}) {
   function start(opponent) {
     if (running) return;
     running = true;
-    const oppName = opponent.brute ? 'Bramble Brute' : displayName(opponent);
-    const oppArt = opponent.brute
-      ? '<span class="duel-art duel-brute">👹</span>'
-      : `<span class="duel-art duel-rival">${spriteSVG(opponent, { expr: 'happy' })}</span>`;
+    const isTrial = !!opponent.trial;
+    const oppName = isTrial
+      ? window.MonarchRecord.NAME
+      : (opponent.brute ? 'Bramble Brute' : displayName(opponent));
+    const oppArt = isTrial
+      ? '<span class="duel-art duel-brute" style="font-size:54px" aria-hidden="true">👑</span>'
+      : opponent.brute
+        ? '<span class="duel-art duel-brute">👹</span>'
+        : `<span class="duel-art duel-rival">${spriteSVG(opponent, { expr: 'happy' })}</span>`;
     /* Profiles are read before the stage is drawn so the HUD can name the
        rival's own crit and dodge chances. */
     const playerProfile = typeof puffleBattleProfile === 'function' ? puffleBattleProfile(player) : null;
-    const enemyProfile = opponent.brute ? window.PUFFLE_BRUTE_PROFILE : (typeof puffleBattleProfile === 'function' ? puffleBattleProfile(opponent) : null);
+    const rawEnemyProfile = isTrial
+      ? trial
+      : (opponent.brute ? window.PUFFLE_BRUTE_PROFILE : (typeof puffleBattleProfile === 'function' ? puffleBattleProfile(opponent) : null));
+    /* The stage uses the matched profile, not the raw one: a record pet lifts a
+       lower-band rival before the first strike, so the hearts and the bar are
+       honest about the fight the player is actually in. */
+    const classMatch = playerProfile && rawEnemyProfile && typeof puffleDuelMatchup === 'function'
+      ? puffleDuelMatchup(playerProfile, rawEnemyProfile)
+      : null;
+    const enemyProfile = classMatch ? classMatch.profile : rawEnemyProfile;
+    const classNote = classMatch ? classMatch.note : '';
     const critChance = typeof puffleCritChance === 'function' ? puffleCritChance(playerProfile) : 0;
     const dodgeChance = typeof puffleDodgeChance === 'function' ? puffleDodgeChance(playerProfile) : 0;
     const enemyCritChance = typeof puffleCritChance === 'function' ? puffleCritChance(enemyProfile) : 0;
@@ -511,7 +551,7 @@ function openHollowDuelGame(opts = {}) {
     /* Build-driven statuses: the rival keeps its own so a fire opponent burns
        back even when the player has no path chosen. */
     const mineSide = typeof duelSide === 'function' ? duelSide(player) : null;
-    const rivalSide = typeof duelSide === 'function' ? duelSide(opponent.brute ? { element: 'bloom' } : opponent) : null;
+    const rivalSide = typeof duelSide === 'function' ? duelSide(isTrial || opponent.brute ? { element: 'bloom' } : opponent) : null;
     board.innerHTML = `<div class="duel-stage">
       <div class="duel-combatants">
         <div class="duel-fighter player">
@@ -526,6 +566,7 @@ function openHollowDuelGame(opts = {}) {
           <span class="duel-traits tiny">${enemyCritChance ? `⚡ ${Math.round(enemyCritChance * 100)}% crit` : ''}${enemyCritChance && enemyDodgeChance ? ' · ' : ''}${enemyDodgeChance ? `💨 ${Math.round(enemyDodgeChance * 100)}% dodge` : ''}</span>
           ${oppArt}
           <span class="duel-bar"><i data-enemy-bar style="width:100%"></i></span>
+          ${classNote ? `<span class="duel-class tiny muted" data-duel-class style="margin-top:3px;text-align:center">${esc(classNote)}</span>` : ''}
           <span class="duel-effects" data-duel-effects></span>
         </div>
       </div>
@@ -557,6 +598,12 @@ function openHollowDuelGame(opts = {}) {
     /* The bar is the opponent's resolve pool, the strike is this sprite's power
        against it, and the family chart decides whether that lands hard. */
     const strikePercent = typeof puffleStrikePercent === 'function' ? puffleStrikePercent(playerProfile, enemyProfile) : 22;
+    /* Hearts are the creature's resolve, not a fixed three. A Hollowdex sheet's
+       HP, defense and resistance therefore decide how many clean hits this
+       puffle can take; the cap keeps a mismatch from becoming immortal. */
+    const playerResolve = playerProfile && typeof puffleResolvePool === 'function' ? puffleResolvePool(playerProfile) : 100;
+    const enemyResolve = enemyProfile && typeof puffleResolvePool === 'function' ? puffleResolvePool(enemyProfile) : 100;
+    const playerMaxHp = Math.max(3, Math.min(6, Math.round(3 * Math.sqrt(playerResolve / Math.max(1, enemyResolve)))));
     /* Trait rolls: a Brave puffle's crits land, a Playful one slips hits. */
     const withCrit = (amount) => (Math.random() < critChance ? Math.round(amount * 1.6) : amount);
     /* The rival's own dodge: a clean strike can be slipped entirely. */
@@ -571,7 +618,7 @@ function openHollowDuelGame(opts = {}) {
     let position = 12;
     let direction = 1;
     let enemyHp = ENEMY_MAX;
-    let playerHp = 3;
+    let playerHp = playerMaxHp;
     let score = 0;
     let perfects = 0;
     let parries = 0;
@@ -588,7 +635,7 @@ function openHollowDuelGame(opts = {}) {
     function updateHud() {
       shell.scoreEl.textContent = score;
       enemyBar.style.width = `${Math.max(0, (enemyHp / ENEMY_MAX) * 100)}%`;
-      heartsEl.textContent = '💛'.repeat(Math.max(0, playerHp)) + '🖤'.repeat(Math.max(0, 3 - playerHp));
+      heartsEl.textContent = '💛'.repeat(Math.max(0, playerHp)) + '🖤'.repeat(Math.max(0, playerMaxHp - playerHp));
       superBar.style.width = `${Math.min(100, superGauge)}%`;
       superLabel.textContent = superGauge >= 100 ? 'Super ready' : `Super ${Math.floor(superGauge)}%`;
       ultBtn.disabled = superGauge < 100 || !running;
@@ -776,10 +823,31 @@ function openHollowDuelGame(opts = {}) {
       cancelAnimationFrame(raf);
       const coins = won ? Math.min(170, 50 + score * 2 + playerHp * 12) : Math.min(60, 12 + score);
       const xp = won ? Math.min(95, 20 + score * 2) : Math.min(35, 8 + score);
-      showGameResult(shell, {
+      const trialWin = isTrial && won && !state.monarchRelic;
+      const options = {
         kind: 'duel', score, coins, xp, perfect: perfects + parries,
+        classNote,
         blurb: won ? `${oppName} yields. Victory!` : `${oppName} wins this round. The Hollow is proud.`,
-      });
+      };
+      if (isTrial) {
+        const relic = window.MonarchRecord && window.MonarchRecord.RELIC;
+        options.extraRewards = trialWin
+          ? `<span class="chip" style="background:#f5e6ff;color:#6b21a8" data-monarch-relic>${relic ? relic.icon : '🫧'} Relic · ${esc(relic ? relic.name : 'The First Puffle')}</span>`
+          : (state.monarchRelic
+            ? '<span class="chip" data-monarch-relic>🫧 Relic claimed</span>'
+            : '<span class="chip">Optional trial · retry any time</span>');
+        if (trialWin) {
+          /* The relic is paid on Collect with the normal duel rewards, so the
+             result card and the wallet cannot disagree about what was won. */
+          options.collect = () => {
+            const res = Actions.finishGame({ game: 'duel', score, coins, xp, joy: 16 });
+            const claimed = typeof Actions.claimMonarchRelic === 'function'
+              ? Actions.claimMonarchRelic() : null;
+            return { ...res, relic: claimed };
+          };
+        }
+      }
+      showGameResult(shell, options);
     }
 
     strikeBtn.addEventListener('click', strike);
@@ -792,9 +860,18 @@ function openHollowDuelGame(opts = {}) {
     });
   }
 
-  if (requested) start(requested);
+  if (trial) start(trialOpponent);
+  else if (requested) start(requested);
   else if (!roster.length) start(brute);
   else showPicker();
+}
+
+/* The Hollowdex Monarch block links here with #monarch-trial. The trial is a
+   duel read from the page's printed stats; it never adds sprite #10000000. */
+function openMonarchTrial() {
+  if (!window.MonarchRecord) return { ok: false, reason: 'missing' };
+  openHollowDuelGame({ trial: 'monarch' });
+  return { ok: true };
 }
 
 

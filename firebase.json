@@ -1,0 +1,16 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Sprite Hollow",
+        "supportEmail": "solamintalathan15@gmail.com",
+        "authorizedRedirectUris": [
+          "https://spritehollow.firebaseapp.com/__/auth/handler"
+        ]
+      }
+    }
+  }
+}

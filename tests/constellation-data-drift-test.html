@@ -40,7 +40,8 @@
         out.className = result.pass ? 'pass' : 'fail';
         document.title = result.pass ? 'PASS constellation data drift' : 'FAIL constellation data drift';
         document.documentElement.setAttribute('data-result', JSON.stringify(result));
-        fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(() => {});
+        document.documentElement.setAttribute('data-result-b64',
+          btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
       };
       const dataScript = (src) => {
         try {

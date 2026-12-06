@@ -10,7 +10,7 @@
   <script>
     runGamePage({
       label: 'first flight nest completion card regression',
-      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof FirstFlight !== "undefined" && typeof FirstFlightFunnel !== "undefined" && state.started',
+      ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && typeof FirstFlight !== "undefined" && typeof FirstFlightFunnel !== "undefined" && state.started && App.ready',
       seed: {
         v: 2,
         started: true,

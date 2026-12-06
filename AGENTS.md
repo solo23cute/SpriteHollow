@@ -24,7 +24,7 @@ Bash is Git Bash on Windows. Work inside this folder; the game is a WebView app
   suite while iterating; `check_registry` proves every required check name is
   still printed by its suite, so a renamed check fails loudly.
 - `python tools/gate.py --changed` runs only the suites the working tree can have
-  moved (test/suite files, `sites/`, and the `src/` files a suite names). A change
+  moved (test/suite files and the `src/` files a suite names). A change
   on the shared boot path, or a code change no suite claims, still runs
   everything. It is for the inner loop; the full gate is still the gate.
 - Suites whose behaviour depends on the calendar pass `clock='today'` to `main()`

@@ -12,6 +12,31 @@ function codexJoin(rows, fallback = 'Not recorded') {
   return text || fallback;
 }
 
+/* A vault hatch carries the record it was printed from; naming it ties the
+   sheet the player reads to the puffle that fights. */
+function codexRecordLine(s) {
+  const sheet = s && s.hollowdex;
+  if (!sheet || !Number(sheet.number)) return '';
+  const label = /^sp_base_/.test(String(s.id || '')) ? 'Base' : 'Vault';
+  const serial = String(Math.round(Number(sheet.number))).padStart(5, '0');
+  return `${label} record #${serial}${sheet.tier ? ` · ${sheet.tier}` : ''}`;
+}
+
+/* A bred puffle's line is part of what it can do: the genes, talents, habits
+   and powers it kept from each parent, plus the mutation level it carries. */
+function codexLineageRows(s) {
+  const line = s && s.bloodline;
+  if (!line || typeof line !== 'object') return [];
+  const rows = [];
+  if (line.genes && line.genes.length) rows.push(`Inherited genes ${line.genes.join(' · ')}`);
+  if (line.talents && line.talents.length) rows.push(`Line talents ${line.talents.join(' · ')}`);
+  if (line.abilities && line.abilities.length) rows.push(`Line habits ${line.abilities.join(' · ')}`);
+  if (line.powers && line.powers.length) rows.push(`Line powers ${line.powers.join(' · ')}`);
+  if (Number(line.bond) > 0) rows.push(`Line bond +${Number(line.bond)}`);
+  if (Number(line.mutationLevel) > 0) rows.push(`Mutation Lv ${Number(line.mutationLevel)}`);
+  return rows;
+}
+
 function codexTierFor(s) {
   if (typeof loreTierInfoFor === 'function') return loreTierInfoFor(s);
   return { tier: 1, rank: { label: 'Common', band: { name: 'Mortal' }, rarity: { name: 'Common', stars: 1 } }, age: { name: 'Newborn' } };
@@ -167,12 +192,17 @@ function companionCodexRowsFor(s) {
     ]),
     stats: codexJoin((stats.rows || []).map((row) => `${row.label} ${row.value}`)),
     combat: codexJoin([
+      codexRecordLine(s),
       `Family ${battleFamily}`,
-      battle ? `HP ${battle.hp} · ATK ${battle.atk} · DEF ${battle.def} · MAG ${battle.mag} · SPD ${battle.spd}` : '',
+      battle ? `HP ${battle.hp} · ATK ${battle.atk} · DEF ${battle.def} · MAG ${battle.mag} · SPD ${battle.spd}`
+        + (battle.res ? ` · RES ${battle.res}` : '') + (battle.luck ? ` · LCK ${battle.luck}` : '') : '',
       `Power ${Math.round(battlePower)}`,
       s.asleep ? 'Resting' : 'Ready',
     ]),
-    abilities: codexJoin(powers.map((power) => power.name).filter(Boolean)),
+    abilities: codexJoin([
+      ...powers.map((power) => power.name).filter(Boolean),
+      ...codexLineageRows(s),
+    ]),
     evolution: codexEvolution(s),
     care: codexCare(s),
     routine: codexRoutine(s),
@@ -222,8 +252,33 @@ function companionCodexCardHTML(s) {
   </details>`;
 }
 
+/* The pedigree card: the two parents as they were at merge time, what each line
+   passed on, and the mutation level the heir carries. It reads the snapshots,
+   so it still makes sense after a parent is renamed or released. */
+function lineageCardHTML(s) {
+  const line = s && s.bloodline;
+  if (!line) return '';
+  const parents = Array.isArray(line.parentInfo) ? line.parentInfo : [];
+  const rows = codexLineageRows(s);
+  const parentRow = (info, label) => `<div class="lineage-parent" data-lineage-parent>
+      <b>${esc(label)}</b>
+      <span>${esc(info.name || 'Unknown')}${info.element ? ' · ' + esc(info.element) : ''}${info.breed ? ' · ' + esc(info.breed) : ''}</span>
+      <span class="muted">Lv ${Number(info.level) || 1}${info.mutationLevel ? ' · Mutation Lv ' + Number(info.mutationLevel) : ''}</span>
+    </div>`;
+  const level = Math.max(0, Number(line.mutationLevel) || 0);
+  return `<details class="card" data-lineage data-lineage-level="${level}">
+    <summary>🧬 Lineage · Mutation Lv ${level}</summary>
+    <div class="lineage-parents">
+      ${parents.map((info, index) => parentRow(info, index === 0 ? 'Sire' : 'Dam')).join('')}
+    </div>
+    ${rows.length ? `<ul class="lineage-rows">${rows.map((row) => `<li>${esc(row)}</li>`).join('')}</ul>` : ''}
+    <p class="tiny muted" style="margin:8px 0 0">Stats, genes, talents, habits, powers and mutation level are printed at merge time, so the same pair always prints this exact heir.</p>
+  </details>`;
+}
+
 if (typeof window !== 'undefined') {
   window.companionCodexFor = companionCodexFor;
   window.companionCodexRowsFor = companionCodexRowsFor;
   window.companionCodexCardHTML = companionCodexCardHTML;
+  window.lineageCardHTML = lineageCardHTML;
 }

@@ -311,6 +311,10 @@ function freshState() {
     monarchClaimed: false,
     monarchClaimedAt: 0,
     monarchEggId: null,
+    /* The optional Monarch trial's one-win relic. A trophy flag, never a
+       requirement: no screen, unlock or progress row waits on it. */
+    monarchRelic: false,
+    monarchRelicAt: 0,
     world: { climate: 'temperate', weather: null, eventPreset: null, badges: [] },
     wardrobe: [],
     /* Gear the Hollow has found, keyed by rung (`gear_7`). A sprite wears one
@@ -525,6 +529,85 @@ function normalizeCareFactIds(raw) {
     .slice(0, CARE_FACT_ID_LIMIT);
 }
 
+/* Vault/Hollowdex hatches carry the sheet they were printed with. Keep it
+   numeric and bounded so a damaged save cannot hand the duel maths an infinity,
+   and so a normal sprite without a sheet keeps its ordinary profile. */
+function normalizeHollowdexStats(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const bounded = (value, max) => {
+    const number = Number(value);
+    if (!Number.isFinite(number) || number <= 0) return 0;
+    return Math.min(max, Math.round(number));
+  };
+  const hp = bounded(raw.hp, 1000000000);
+  const attack = bounded(raw.attack, 1000000000);
+  const magic = bounded(raw.magic, 1000000000);
+  const defense = bounded(raw.defense, 1000000000);
+  const resistance = bounded(raw.resistance, 1000000000);
+  const speed = bounded(raw.speed, 1000000000);
+  const luck = bounded(raw.luck, 9999);
+  if (!hp || !attack || !magic || !defense || !resistance || !speed || !luck) return null;
+  return {
+    number: bounded(raw.number, 10000) || null,
+    tier: typeof raw.tier === 'string' && raw.tier.length <= 24 ? raw.tier : null,
+    level: bounded(raw.level, 500),
+    hp, attack, magic, defense, resistance, speed, luck,
+  };
+}
+
+/* A bred puffle carries its bloodline: what came from each parent. Keep it
+   bounded and string-only so a damaged save cannot hand the duel maths an
+   infinity or put markup into the codex. */
+function normalizeBloodline(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const names = (value, max) => {
+    if (!Array.isArray(value)) return [];
+    const rows = [];
+    value.slice(0, max).forEach((entry) => {
+      if (typeof entry !== 'string') return;
+      const text = entry.replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (text && !rows.includes(text)) rows.push(text);
+    });
+    return rows;
+  };
+  const stats = {};
+  ['hp', 'atk', 'mag', 'def', 'res', 'spd', 'luck'].forEach((key) => {
+    const value = Number(raw.stats && raw.stats[key]);
+    if (Number.isFinite(value) && value > 0) stats[key] = Math.min(1000000000, Math.round(value));
+  });
+  const bond = Math.max(0, Math.min(20, Math.round(Number(raw.bond) || 0)));
+  const parents = Array.isArray(raw.parents)
+    ? raw.parents.filter((id) => typeof id === 'string' && id.length <= 64).slice(0, 2)
+    : [];
+  const parentInfo = Array.isArray(raw.parentInfo) ? raw.parentInfo.slice(0, 2).map((row) => {
+    if (!row || typeof row !== 'object') return null;
+    const text = (value, max) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max);
+    const info = {
+      name: text(row.name, 40),
+      element: text(row.element, 24),
+      breed: text(row.breed, 24),
+      level: Math.max(1, Math.min(1000, Math.round(Number(row.level) || 1))),
+      mutationLevel: Math.max(0, Math.min(9, Math.round(Number(row.mutationLevel) || 0))),
+    };
+    return info.name || info.element ? info : null;
+  }).filter(Boolean) : [];
+  const hasList = ['genes', 'talents', 'abilities', 'powers']
+    .some((key) => Array.isArray(raw[key]) && raw[key].length);
+  if (!parents.length && !parentInfo.length && !hasList && !Object.keys(stats).length && !Number(raw.mutationLevel)) return null;
+  return {
+    v: 1,
+    parents,
+    parentInfo,
+    genes: names(raw.genes, 4),
+    talents: names(raw.talents, 4),
+    abilities: names(raw.abilities, 4),
+    powers: names(raw.powers, 4),
+    bond,
+    mutationLevel: Math.max(0, Math.min(9, Math.round(Number(raw.mutationLevel) || 0))),
+    stats,
+  };
+}
+
 function normalizeSprite(raw) {
   const s = raw || {};
   // The Master Cheat is unlisted and ignores the normal rules: it always loads
@@ -543,6 +626,11 @@ function normalizeSprite(raw) {
     /* The catalogue tier the species was bought at. Stored beside the id so the
        duel maths can size the fight without loading the kingdom route. */
     speciesTier: typeof s.speciesTier === 'string' && s.speciesTier.length <= 16 ? s.speciesTier : null,
+    /* The Everything Vault record this sprite was minted from, so the gate can
+       skip a number even after the egg hatches out of its label. */
+    vaultNumber: Number.isFinite(Number(s.vaultNumber)) && Number(s.vaultNumber) >= 1 && Number(s.vaultNumber) <= 10000
+      ? Math.floor(Number(s.vaultNumber))
+      : null,
     name: cleanSpriteName(s.name) || null,
     element: elementKey,
     hybrid: s.hybrid || null,
@@ -722,6 +810,11 @@ function normalizeSprite(raw) {
     retired: isMasterCheat ? false : !!s.retired,
     retiredAt: isMasterCheat ? 0 : Number(s.retiredAt) || 0,
     eggLabel: s.eggLabel || null,
+    hollowdex: normalizeHollowdexStats(s.hollowdex),
+    bloodline: normalizeBloodline(s.bloodline),
+    mutationLevel: Math.max(0, Math.min(9, Math.round(Number(s.mutationLevel) || (s.mutation ? 1 : 0)))),
+    wishDay: typeof s.wishDay === 'string' && s.wishDay.length <= 16 ? s.wishDay : '',
+    wishDone: typeof s.wishDone === 'string' && s.wishDone.length <= 16 ? s.wishDone : '',
     /* The Sprite Puffle Universe keeps its identity in the save. Completion, the
        duplicate guard, the daily find and the family crests all read these, so
        dropping them on load reset a player's collection on every reload. Bounded
@@ -959,6 +1052,8 @@ function hydrateSave(parsed) {
     merged.seen = { ...base.seen, ...(parsed.seen || {}) };
     merged.monarchClaimed = !!parsed.monarchClaimed;
     merged.monarchClaimedAt = Math.max(0, Number(parsed.monarchClaimedAt) || 0);
+    merged.monarchRelic = !!parsed.monarchRelic;
+    merged.monarchRelicAt = Math.max(0, Number(parsed.monarchRelicAt) || 0);
     merged.monarchEggId = typeof parsed.monarchEggId === 'string' && parsed.monarchEggId
       ? parsed.monarchEggId.slice(0, 64) : null;
     merged.tourStep = Math.max(0, Math.floor(Number(parsed.tourStep) || 0));
@@ -2957,6 +3052,9 @@ function stageFeastRaw(s) {
     * (1 + habitatFor(s).bonus);
   const from = s.level;
   addXpRaw(s, Math.max(1, Math.ceil(need / Math.max(0.05, factor))));
+  /* The XP curve can round a large award past the rung it was aimed at; a
+     feast promises exactly one stage, so settle on the target. */
+  if (s.level > target) { s.level = target; s.xp = 0; }
   return { ok: true, target, from, to: s.level };
 }
 
@@ -3091,11 +3189,137 @@ function shineChanceForHatch(s) {
   return clamp(p, 0, 0.2);
 }
 
-function buildChild(a, b, eggMerge = false, why = null) {
+/* ---- breeding lineage ----
+   A merge prints an heir from the two parents. Every roll comes from a seed
+   built from those parents, so the same pair always prints the same puffle and
+   the preview is exactly the child that lands. Twins pass a different salt, so
+   the second child is a sibling rather than a copy. */
+function breedHash(text) {
+  let h = 2166136261 >>> 0;
+  const value = String(text == null ? '' : text);
+  for (let i = 0; i < value.length; i += 1) {
+    h ^= value.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+function breedRng(seedText) {
+  let a = breedHash(seedText) >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function breedSeedFor(a, b, salt) {
+  const idOf = (sprite) => String((sprite && sprite.id)
+    || `${sprite && sprite.element}:${sprite && sprite.breed}:${sprite && sprite.name}`);
+  const ids = [idOf(a), idOf(b)].sort();
+  const merges = typeof state !== 'undefined' && state.stats ? (state.stats.merges || 0) : 0;
+  return `breed|${ids[0]}|${ids[1]}|${salt || 0}|${merges}`;
+}
+
+const BLOODLINE_STAT_KEYS = ['hp', 'atk', 'mag', 'def', 'res', 'spd', 'luck'];
+
+function bloodlineMutationLevel(sprite) {
+  if (!sprite) return 0;
+  const saved = Math.round(Number(sprite.mutationLevel) || 0);
+  return Math.max(0, Math.min(9, saved || (sprite.mutation ? 1 : 0)));
+}
+function bloodlineGene(sprite) {
+  const gene = typeof GENE_POWERS !== 'undefined' ? GENE_POWERS[sprite && sprite.element] : null;
+  return gene && gene.name ? String(gene.name) : '';
+}
+function bloodlineTalent(sprite) {
+  const el = typeof ELEMENTS !== 'undefined' ? ELEMENTS[sprite && sprite.element] : null;
+  const raw = el && el.trait ? String(el.trait) : '';
+  return raw ? raw.split(/[\u2014\u2013]/)[0].trim() : '';
+}
+function bloodlineAbility(sprite) {
+  const habit = typeof HABITS !== 'undefined' ? HABITS[sprite && sprite.breed] : null;
+  return habit && habit.name ? String(habit.name) : '';
+}
+function bloodlinePowers(sprite) {
+  if (!sprite || typeof spritePowers !== 'function') return [];
+  return spritePowers(sprite).map((power) => power && power.name).filter(Boolean).slice(0, 2);
+}
+function bloodlineNames(list, limit = 4) {
+  const rows = [];
+  (list || []).forEach((name) => {
+    const text = String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (text && !rows.includes(text)) rows.push(text);
+  });
+  return rows.slice(0, limit);
+}
+
+/* A parent snapshot travels with the child, so the pedigree still reads after
+   the parent is renamed, retired or released. */
+function breedParentInfo(sprite) {
+  if (!sprite) return null;
+  const element = typeof ELEMENTS !== 'undefined' ? ELEMENTS[sprite.element] : null;
+  const breed = typeof BREEDS !== 'undefined' ? BREEDS[sprite.breed] : null;
+  const name = typeof displayName === 'function' ? displayName(sprite) : (sprite.name || '');
+  const info = {
+    name: String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40),
+    element: String((element && element.name) || sprite.element || '').slice(0, 24),
+    breed: String((breed && breed.name) || sprite.breed || '').slice(0, 24),
+    level: Math.max(1, Math.round(Number(sprite.level) || 1)),
+    mutationLevel: bloodlineMutationLevel(sprite),
+  };
+  return info.name || info.element ? info : null;
+}
+
+/* RPG inheritance: a child keeps one gene and one species talent from each
+   line, one habit and a power list, the higher parent's mutation level (plus
+   one for its own roll), and a 20-33% share of the pair's average stats. */
+function breedInheritance(a, b, child, rng) {
+  const roll = typeof rng === 'function' ? rng : Math.random;
+  const genes = bloodlineNames([bloodlineGene(a), bloodlineGene(b)]);
+  const talents = bloodlineNames([bloodlineTalent(a), bloodlineTalent(b)]);
+  const abilities = bloodlineNames([bloodlineAbility(a), bloodlineAbility(b)]);
+  const powers = bloodlineNames([...bloodlinePowers(a), ...bloodlinePowers(b)]);
+  const parentInfo = [breedParentInfo(a), breedParentInfo(b)].filter(Boolean);
+  const parentLevel = Math.max(bloodlineMutationLevel(a), bloodlineMutationLevel(b));
+  const mutationLevel = Math.min(9, parentLevel + (child && child.mutation ? 1 : 0));
+  /* A child of well-loved parents is already half-tame: a fifth of the pair's
+     average bond, capped at 20, so a line that has been cared for starts
+     warmer than an egg from the wild. */
+  const parentBond = (Math.max(0, Math.min(100, Number(a && a.bond) || 0))
+    + Math.max(0, Math.min(100, Number(b && b.bond) || 0))) / 2;
+  const bond = Math.max(0, Math.min(20, Math.round(parentBond * 0.2)));
+  const stats = {};
+  const profileA = a && typeof puffleBattleProfile === 'function' ? puffleBattleProfile(a) : null;
+  const profileB = b && typeof puffleBattleProfile === 'function' ? puffleBattleProfile(b) : null;
+  BLOODLINE_STAT_KEYS.forEach((key) => {
+    const mine = Math.max(0, Number(profileA && profileA[key]) || 0);
+    const theirs = Math.max(0, Number(profileB && profileB[key]) || 0);
+    if (!mine && !theirs) return;
+    const share = 0.2 + roll() * 0.13;
+    const value = Math.round(((mine + theirs) / 2) * share);
+    if (value > 0) stats[key] = value;
+  });
+  return {
+    v: 1,
+    parents: [a && a.id, b && b.id].filter((id) => typeof id === 'string'),
+    genes, talents, abilities, powers,
+    parentInfo,
+    bond,
+    mutationLevel,
+    stats,
+  };
+}
+
+function buildChild(a, b, eggMerge = false, why = null, salt = 0) {
   /* Egg merges trade two shells for one hatched puffle of a new breed, so they
      never inherit a parent breed and skip the egg stage entirely. */
   const notes = why && typeof why === 'object' ? why : null;
   const note = (key, value) => { if (notes) notes[key] = value; };
+  /* Every roll below reads the pair's own generator, never Math.random(). */
+  const rng = breedRng(breedSeedFor(a, b, `${eggMerge ? 'egg' : 'live'}|${salt}`));
+  const chance = (p) => rng() < p;
+  const pick = (list) => list[Math.floor(rng() * list.length)];
   const tri = typeof tribridFor === 'function' ? tribridFor(a, b) : null;
   const triChance = !!tri && chance(0.4);
   /* While the First Flight waiver is unspent, the first fusion always lands a
@@ -3103,7 +3327,7 @@ function buildChild(a, b, eggMerge = false, why = null) {
   const guaranteedHybrid = !eggMerge && firstFlightMergeWaived() && typeof hybridFor === 'function'
     ? hybridFor(a.element, b.element)
     : null;
-  const hybridName = guaranteedHybrid || (triChance ? tri.name : (typeof hybridRollFor === 'function' ? hybridRollFor(a.element, b.element) : hybridFor(a.element, b.element)));
+  const hybridName = guaranteedHybrid || (triChance ? tri.name : (typeof hybridRollFor === 'function' ? hybridRollFor(a.element, b.element, rng) : hybridFor(a.element, b.element)));
   const mergeCount = state.stats.merges || 0;
   const comboChance = Math.min(0.34, 0.04 + mergeCount * 0.012);
   let combo = null;
@@ -3175,7 +3399,7 @@ function buildChild(a, b, eggMerge = false, why = null) {
   const parentFinish = a.variant || b.variant;
   const variant = parentFinish && chance(0.45)
     ? (a.variant && b.variant ? (chance(0.5) ? a.variant : b.variant) : parentFinish)
-    : rollFinish(0.07);
+    : rollFinish(0.07, rng);
   const shiny = chance(shineChanceForMerge(a, b));
   const newborn = eggMerge
     ? { stage: 'baby', hatch: 100, bond: 12, needs: { hunger: 78, energy: 82, joy: 84, clean: 92 } }
@@ -3196,12 +3420,26 @@ function buildChild(a, b, eggMerge = false, why = null) {
     shinyRolled: !eggMerge,
     special: combo ? combo.id : null,
     gen: Math.max(a.gen || 0, b.gen || 0) + 1,
+    gender: GENDER_KEYS[Math.floor(rng() * GENDER_KEYS.length)],
     mutation,
     rarityBoost: typeof window.rarityBreedShift === 'function' ? window.rarityBreedShift(a.element, b.element) : 0,
     lineage: [a.name || typeName(a), b.name || typeName(b)],
     ...newborn,
   });
   child.name = null;
+  /* The coat is part of the heir, so it is printed from the pair's seed rather
+     than the random id makeSprite had to mint. */
+  const coatSeed = `breed|${a && a.id}|${b && b.id}|${salt}`;
+  child.fur = rollFurCoat(coatSeed);
+  child.furCover = rollFurCover(coatSeed);
+  if (child.breed === 'cp_puffle' && typeof cpPuffleRollStyle === 'function') {
+    child.puffleVariant = cpPuffleRollStyle(rng);
+  }
+  /* Genes, talents, habits, powers, mutation level and a share of the pair's
+     stats, all stored on the sprite so a reload keeps the lineage. */
+  child.bloodline = breedInheritance(a, b, child, rng);
+  child.mutationLevel = child.bloodline ? child.bloodline.mutationLevel : 0;
+  child.bond = child.bloodline ? child.bloodline.bond : 0;
   /* Two catalog parents breed a catalog child. The tier draw is the core
      ceiling rule, and the species comes from that tier's band, so a bred
      puffle's card, its fight and its catalogue number all agree. Counts are
@@ -3213,7 +3451,7 @@ function buildChild(a, b, eggMerge = false, why = null) {
       return rows;
     }, {});
     const bred = typeof window.puffverseBreedRoll === 'function'
-      ? window.puffverseBreedRoll(a, b, Math.random(), Math.random(), keptCounts)
+      ? window.puffverseBreedRoll(a, b, rng(), rng(), keptCounts)
       : null;
     if (bred) {
       child.speciesId = bred.id;
@@ -3731,8 +3969,57 @@ function recordCare(s, key, extra = {}) {
   if (result && gate) result.careGate = gate;
   if (result && memory && memory.ok && memory.added) result.memory = memory.memory;
   careStreakPay(s);
+  /* A daily wish is satisfied by the care verb the pet asked for. */
+  const wish = typeof careWishTick === 'function' ? careWishTick(s, key) : null;
+  if (result && wish) result.wish = wish;
   maybeDropGear(s, key);
   return result;
+}
+
+/* ---------------- Vault gate ---------------- */
+/* The gate prints the next unminted record from the Everything Vault. The roll
+   itself lives in src/vault-records.js, the same one codex.html uses, so a
+   record's puffle and sheet are fixed before its egg is minted. */
+const VAULT_RECORD_COUNT = 10000;
+const VAULT_MINT_BASE = 150;
+const VAULT_MINT_PER_RANK = 50;
+const VAULT_NUMBER_IN_LABEL = /#(\d{5})\b/;
+
+function vaultRecordFor(number) {
+  if (!window.VaultRecords || typeof window.VaultRecords.record !== 'function') return null;
+  return window.VaultRecords.record(number);
+}
+
+/* A record can be identified by its explicit stamp, its Hollowdex sheet, its
+   egg label or the codex hatch id, so any one of those keeps the gate from
+   minting the same number twice. */
+function vaultNumberForSprite(s) {
+  if (!s) return null;
+  const direct = Math.floor(Number(s.vaultNumber));
+  if (direct >= 1 && direct <= VAULT_RECORD_COUNT) return direct;
+  const sheet = Math.floor(Number(s.hollowdex && s.hollowdex.number));
+  if (sheet >= 1 && sheet <= VAULT_RECORD_COUNT) return sheet;
+  const label = VAULT_NUMBER_IN_LABEL.exec(String(s.eggLabel || ''));
+  if (label) return Number(label[1]);
+  const id = /^sp_vault_(\d{5})$/.exec(String(s.id || ''));
+  return id ? Number(id[1]) : null;
+}
+
+function nextUnmintedVaultNumber() {
+  const taken = {};
+  state.sprites.forEach((s) => {
+    const number = vaultNumberForSprite(s);
+    if (number) taken[number] = true;
+  });
+  for (let n = 1; n <= VAULT_RECORD_COUNT; n += 1) {
+    if (!taken[n]) return n;
+  }
+  return null;
+}
+
+function vaultMintCost(number) {
+  const record = vaultRecordFor(number);
+  return VAULT_MINT_BASE + (record ? record.tierRank : 1) * VAULT_MINT_PER_RANK;
 }
 
 const Actions = {
@@ -3789,6 +4076,24 @@ const Actions = {
     state.monarchEggId = egg.id;
     deliverEgg(egg);
     return { ok: true, egg };
+  },
+
+  /* The Monarch trial pays its relic once per Hollow. It is a named trophy and
+     a coin bonus, not a gate: nothing else reads the flag, so losing or never
+     entering the trial costs the player nothing. */
+  claimMonarchRelic() {
+    if (state.monarchRelic) return { ok: false, reason: 'claimed' };
+    const relic = window.MonarchRecord && window.MonarchRecord.RELIC
+      ? window.MonarchRecord.RELIC
+      : { key: 'first-puffle', name: 'The First Puffle', icon: '🫧' };
+    const coins = 5000;
+    state.monarchRelic = true;
+    state.monarchRelicAt = Date.now();
+    addCoinsRaw(coins);
+    Sfx.win();
+    toast(`${relic.icon || '🫧'} ${relic.name} · relic earned · +${coins.toLocaleString()} coins`, '🫧');
+    commit('monarchRelic', { relic: relic.name, coins });
+    return { ok: true, relic, coins };
   },
 
   setActive(id) {
@@ -5253,6 +5558,62 @@ const Actions = {
     return { ok: true, egg: deliverEgg(egg, tier.price), price: tier.price };
   },
 
+  /* The Vault gate: mint the next unminted record as an egg. The shell carries
+     the record's look and printed sheet, so hatching it is the puffle
+     codex.html prints — same number, same puffle, same stats, every time. */
+  mintVaultEgg() {
+    if (!window.VaultRecords) return { ok: false, reason: 'unavailable' };
+    const number = nextUnmintedVaultNumber();
+    if (!number) {
+      toast('Every vault record already has a home in your Hollow.', '🏁');
+      return { ok: false, reason: 'complete' };
+    }
+    const record = vaultRecordFor(number);
+    if (!record) return { ok: false, reason: 'unavailable' };
+    const cost = vaultMintCost(number);
+    const label = 'Vault #' + String(number).padStart(5, '0');
+    if (state.coins < cost) {
+      toast(`The gate needs ${(cost - state.coins).toLocaleString()} more coins for record #${String(number).padStart(5, '0')}.`, '🪙');
+      Sfx.error();
+      return { ok: false, reason: 'coins', cost, number };
+    }
+    const egg = makeSprite({
+      id: 'sp_vault_' + String(number).padStart(5, '0'),
+      name: record.name,
+      eggLabel: label,
+      stage: 'egg',
+      hatch: 0,
+      element: ELEMENTS[record.element] ? record.element : 'bloom',
+      breed: BREEDS[record.breed] ? record.breed : 'puff',
+      pattern: PATTERNS[record.pattern] ? record.pattern : 'plain',
+      accessory: ACCESSORIES[record.accessory] ? record.accessory : 'none',
+      personality: PERSONALITIES[record.personality] ? record.personality : 'sunny',
+      variant: record.variant,
+      fur: FUR_STYLES[record.furKey] ? record.furKey : 'puffle',
+      palette: 'native',
+      /* The shell is minted, not rolled: the record always arrives with the
+         same coat, size and pronouns, and never a surprise shiny. */
+      gender: GENDER_KEYS[number % GENDER_KEYS.length],
+      size: SIZE_KEYS[number % SIZE_KEYS.length],
+      shiny: false,
+      shinyRolled: true,
+      needs: {
+        hunger: record.needs.food,
+        energy: record.needs.rest,
+        joy: record.needs.joy,
+        clean: record.needs.clean
+      }
+    });
+    egg.hollowdex = { ...record.sheet };
+    egg.vaultNumber = number;
+    addCoinsRaw(-cost);
+    state.sprites.push(egg);
+    commit('mintVaultEgg', { spriteId: egg.id, number, cost });
+    Sfx.pop();
+    toast(`🔐 Vault record #${String(number).padStart(5, '0')} minted · ${record.name} · ${cost.toLocaleString()} coins`, '🔐');
+    return { ok: true, egg, number, cost, record };
+  },
+
   /* A windowed band can only sell 32 species a day, so the one you want could be
      weeks away. Pinning takes one of those slots for it. The window keeps its
      length, so the ceiling on a named species does not move. A pin is a place in
@@ -5630,7 +5991,7 @@ const Actions = {
     let twinsWhy = null;
     if (twins) {
       twinsWhy = {};
-      child2 = buildChild(a, b, false, twinsWhy);
+      child2 = buildChild(a, b, false, twinsWhy, 1);
     }
     return { error: null, cost, waived, eggMerge, child, child2, twins, odds: mergeOdds(a, b), a, b, why, twinsWhy };
   },

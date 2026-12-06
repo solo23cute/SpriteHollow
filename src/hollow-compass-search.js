@@ -49,6 +49,9 @@ function compassCatalog() {
         label: scene.name || key,
         sub: `${scene.habitat || 'Habitat'} · +${bonus}% XP`,
         icon: scene.emoji || '🗺️',
+        /* A scene the Hollow can already visit wins a title tie against a gift
+           scene with the same name shape (Sunny Grove over Gummy Grove). */
+        priority: scene.unlocked ? 0 : 1,
         hay: `${scene.name || ''} ${key} ${scene.habitat || ''} ${scene.blurb || ''}`.toLowerCase(),
       });
     });
@@ -117,6 +120,7 @@ function compassSearch(query, limit = COMPASS_LIMIT) {
   hits.sort((a, b) => a.score - b.score
     || a.entry.label.length - b.entry.label.length
     || compassKindOrder(a.entry.kind) - compassKindOrder(b.entry.kind)
+    || (a.entry.priority || 0) - (b.entry.priority || 0)
     || a.entry.label.localeCompare(b.entry.label));
   return hits.slice(0, Math.max(1, limit)).map((hit) => hit.entry);
 }

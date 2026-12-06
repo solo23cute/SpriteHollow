@@ -548,6 +548,99 @@ function careBondStepsLineFor(s) {
    per care action, coins per game and the global need-decay rate. The sheet
    prints this bag and spriteEffects() merges it, so a printed perk is the
    bonus a fight and a game actually get. */
+/* ---- daily wish, decay forecast & inherited bond ---- */
+
+/* A pet asks for one small thing a day. The wish is a pure hash of the sprite
+   id and the local day, so a reload cannot reroll it and two pets never ask in
+   lockstep. Completing it pays once per day, through recordCare(). */
+const CARE_WISHES = [
+  { key: 'pet', label: 'a proper cuddle', icon: '🤲', bond: 4, coins: 20, xp: 6 },
+  { key: 'feed', label: 'a snack', icon: '🍎', bond: 4, coins: 20, xp: 6 },
+  { key: 'play', label: 'a game of fetch', icon: '🎾', bond: 5, coins: 25, xp: 8 },
+  { key: 'sleep', label: 'a quiet nap', icon: '🌙', bond: 4, coins: 20, xp: 6 },
+];
+
+function careWishHash(text) {
+  let h = 2166136261 >>> 0;
+  const value = String(text == null ? '' : text);
+  for (let i = 0; i < value.length; i += 1) {
+    h ^= value.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function careDailyWishFor(s, at = Date.now()) {
+  if (!s || s.stage === 'egg' || s.retired) return null;
+  const day = careDayKey(at);
+  const wish = CARE_WISHES[careWishHash(`wish|${s.id}|${day}`) % CARE_WISHES.length];
+  return { ...wish, day, done: s.wishDay === day && s.wishDone === wish.key };
+}
+
+/* Called from recordCare(), which every care verb already routes through. */
+function careWishTick(s, key, at = Date.now()) {
+  const wish = careDailyWishFor(s, at);
+  if (!wish || wish.done || wish.key !== key) return null;
+  s.wishDay = wish.day;
+  s.wishDone = wish.key;
+  if (typeof addBondRaw === 'function') addBondRaw(s, wish.bond);
+  if (typeof addCoinsRaw === 'function') addCoinsRaw(wish.coins);
+  if (typeof addXpRaw === 'function') addXpRaw(s, wish.xp);
+  if (typeof toast === 'function') {
+    toast(`${typeof displayName === 'function' ? displayName(s) : 'Your sprite'} got ${wish.label} — wish kept. +${wish.coins} coins.`, wish.icon);
+  }
+  if (typeof commit === 'function') commit('careWish', { spriteId: s.id, wish: wish.key, coins: wish.coins });
+  return { wish, coins: wish.coins, bond: wish.bond, xp: wish.xp };
+}
+
+const CARE_FORECAST_NEEDS = [
+  { key: 'hunger', label: 'Hungry', icon: '🍽️', base: 0.42, mod: 'hungerMod', fx: 'hungerDecay' },
+  { key: 'energy', label: 'Sleepy', icon: '💤', base: 0.3, mod: 'energyMod', fx: 'energyDecay' },
+  { key: 'joy', label: 'Bored', icon: '🎾', base: 0.38, mod: 'joyMod', fx: 'joyDecay' },
+  { key: 'clean', label: 'Grubby', icon: '🫧', base: 0.2, mod: 'cleanMod', fx: 'cleanDecay' },
+];
+
+function careEtaLabel(minutes) {
+  const m = Math.max(0, Math.round(Number(minutes) || 0));
+  if (m < 60) return `${m}m`;
+  const hours = Math.floor(m / 60);
+  const rest = m % 60;
+  return rest ? `${hours}h ${rest}m` : `${hours}h`;
+}
+
+/* Time until each bar reaches the 25% "needs attention" line, using the same
+   per-minute rates the tick drains them at (weather and comfort included). */
+function careForecastFor(s) {
+  if (!s || s.stage === 'egg' || s.retired || s.asleep || s.atHome) return [];
+  const fx = typeof spriteEffects === 'function' ? spriteEffects(s) : {};
+  const breed = typeof BREEDS !== 'undefined' ? (BREEDS[s.breed] || {}) : {};
+  const wx = typeof weatherEffects === 'function' ? weatherEffects(s) : { hunger: 1, energy: 1, joy: 1, clean: 1 };
+  const globalDecay = Math.max(0.1, Number(fx.decay) || 1);
+  const comfort = typeof fashionSeasonMod === 'function'
+    ? Math.max(0.1, Number(fashionSeasonMod('comfort', s)) || 1) : 1;
+  const rows = [];
+  CARE_FORECAST_NEEDS.forEach((row) => {
+    const value = Math.max(0, Math.min(100, Number(s.needs && s.needs[row.key]) || 0));
+    if (value <= 25) return;
+    const rate = row.base
+      * Math.max(0.1, Number(breed[row.mod]) || 1)
+      * Math.max(0.1, Number(fx[row.fx]) || 1)
+      * Math.max(0.1, Number(wx[row.key]) || 1)
+      * globalDecay * comfort;
+    rows.push({
+      key: row.key, label: row.label, icon: row.icon, value: Math.round(value),
+      minutes: Math.max(1, Math.round((value - 25) / Math.max(0.0001, rate))),
+    });
+  });
+  return rows.sort((a, b) => a.minutes - b.minutes);
+}
+
+function careForecastLineFor(s) {
+  return careForecastFor(s).slice(0, 2)
+    .map((row) => `${row.icon} ${row.label.toLowerCase()} in ~${careEtaLabel(row.minutes)}`)
+    .join(' · ');
+}
+
 function careEffectsFor(s = null) {
   const bag = { xp: 1, petCoins: 0, gameCoins: 0, decay: 1 };
   if (!s) return bag;

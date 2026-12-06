@@ -14,6 +14,7 @@ the theme.
     python tests/run_brand_palette_test.py
 """
 
+import os
 import pathlib
 import re
 import sys
@@ -48,23 +49,32 @@ EXEMPT_MODULES = (
 EXEMPT_PREFIXES = ('src/data-', 'src/games')
 
 
+# Trees this scan has no business reading. They are pruned while walking, not
+# filtered afterwards: a parallel gate writes and deletes files under
+# .artifacts/, and a walk that descends there can meet a file that vanished
+# between listing and reading. That is a race in the linter, not in the app.
+SKIP_TREES = {'android', 'assets', 'node_modules', 'tests', 'tools', '.artifacts', '.git'}
+
+
 def sources(root):
     found = []
-    for path in root.rglob('*'):
-        rel = path.relative_to(root).as_posix()
-        if path.suffix not in ('.js', '.css', '.html'):
-            continue
-        if path.name.endswith('.min.js'):
-            continue
-        if rel.startswith(('android/', 'assets/', 'node_modules/', 'tests/', 'tools/', '.artifacts/', '.git/')):
-            continue
-        if path.suffix == '.js' and not rel.startswith('src/'):
-            continue
-        if path.suffix == '.css' and '/' in rel:
-            continue
-        if path.suffix == '.html' and rel != 'index.html':
-            continue
-        found.append((rel, path))
+    for dirpath, dirnames, filenames in os.walk(root):
+        if pathlib.Path(dirpath) == root:
+            dirnames[:] = [name for name in sorted(dirnames) if name not in SKIP_TREES]
+        for name in sorted(filenames):
+            path = pathlib.Path(dirpath) / name
+            rel = path.relative_to(root).as_posix()
+            if path.suffix not in ('.js', '.css', '.html'):
+                continue
+            if path.name.endswith('.min.js'):
+                continue
+            if path.suffix == '.js' and not rel.startswith('src/'):
+                continue
+            if path.suffix == '.css' and '/' in rel:
+                continue
+            if path.suffix == '.html' and rel != 'index.html':
+                continue
+            found.append((rel, path))
     return sorted(found)
 
 

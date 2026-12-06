@@ -56,6 +56,14 @@ const LONG_GAME_ITEMS = [
   { key: 'prismcore', name: 'Prism Core', icon: '🔮', rarity: 'epic', family: 'relic', sources: ['game'], flavor: 'A living facet that remembers every colour.' },
   { key: 'heartwoodchip', name: 'Heartwood Chip', icon: '🌳', rarity: 'epic', family: 'pet', sources: ['care'], flavor: 'Cut from a branch the Worldheart offered freely.' },
   { key: 'voidbloom', name: 'Voidbloom', icon: '🌌', rarity: 'legendary', family: 'relic', sources: ['game', 'care'], flavor: 'A flower that grows where a shadow used to be.' },
+  /* Candy kingdom crops. They are garden items you can plant, so the candy
+     biomes feed the pot, the pantry and the breeding table instead of only
+     decorating the map. */
+  { key: 'glowberry', name: 'Glowberry', icon: '🍇', rarity: 'uncommon', family: 'garden', sources: ['care'], flavor: 'It lights the inside of your pocket all night.' },
+  { key: 'sugarcane', name: 'Sugar Cane', icon: '🎋', rarity: 'uncommon', family: 'garden', sources: ['care'], flavor: 'Snaps clean and tastes like the first warm day of spring.' },
+  { key: 'marshmallowbush', name: 'Marshmallow Bush', icon: '🍡', rarity: 'rare', family: 'garden', sources: ['care'], flavor: 'The berries are soft enough to sleep on. Do not sleep on them.' },
+  { key: 'cocoabean', name: 'Cocoa Bean', icon: '🍫', rarity: 'rare', family: 'garden', sources: ['care'], flavor: 'Bitter on its own, which is why the Hollow bakes.' },
+  { key: 'rainbowfruit', name: 'Rainbow Fruit', icon: '🌈', rarity: 'epic', family: 'garden', sources: ['care'], flavor: 'Every slice is a different colour and a different flavour.' },
 ];
 
 const LONG_GAME_ITEM_BY_KEY = Object.fromEntries(LONG_GAME_ITEMS.map((item) => [item.key, item]));
@@ -473,6 +481,43 @@ const FARM_CROPS = {
     icon: '🌙',
     growMs: 10 * 60 * 1000,
     yield: [{ key: 'sunseed', count: 2 }, { key: 'honeyclay', count: 1 }],
+  },
+  /* Candy kingdom beds. Each one trades a longer wait for a rarer harvest, so
+     the candy crops are worth a plot without beating the garden's first three. */
+  glowberry: {
+    seed: 'glowberry',
+    name: 'Glowberry Bed',
+    icon: '🍇',
+    growMs: 6 * 60 * 1000,
+    yield: [{ key: 'dewberry', count: 2 }, { key: 'honeyclay', count: 1 }],
+  },
+  sugarcane: {
+    seed: 'sugarcane',
+    name: 'Sugar Cane Row',
+    icon: '🎋',
+    growMs: 12 * 60 * 1000,
+    yield: [{ key: 'sunseed', count: 2 }, { key: 'moonpetal', count: 1 }],
+  },
+  marshmallowbush: {
+    seed: 'marshmallowbush',
+    name: 'Marshmallow Bush',
+    icon: '🍡',
+    growMs: 15 * 60 * 1000,
+    yield: [{ key: 'moonpetal', count: 2 }, { key: 'dewberry', count: 1 }],
+  },
+  cocoabean: {
+    seed: 'cocoabean',
+    name: 'Cocoa Row',
+    icon: '🍫',
+    growMs: 20 * 60 * 1000,
+    yield: [{ key: 'honeyclay', count: 2 }, { key: 'emberglass', count: 1 }],
+  },
+  rainbowfruit: {
+    seed: 'rainbowfruit',
+    name: 'Rainbow Fruit Tree',
+    icon: '🌈',
+    growMs: 25 * 60 * 1000,
+    yield: [{ key: 'starquartz', count: 1 }, { key: 'glowberry', count: 1 }],
   },
 };
 const FARM_SEED_KEYS = Object.keys(FARM_CROPS);

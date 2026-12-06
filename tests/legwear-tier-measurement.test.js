@@ -45,7 +45,11 @@ async function runLegwearTierMeasurementTest() {
     };
   };
 
-  const waitFor = async (probe, label, timeout = 15000) => {
+  /* Poll for the state a check is about, never for a node and then measure on
+     the next tick: a parallel gate starves the renderer, so a mounted sprite
+     can still have zero layout width and the observer may not have written its
+     tier classes yet. 45s is far past any healthy frame on a busy machine. */
+  const waitFor = async (probe, label, timeout = 45000) => {
     const start = Date.now();
     let lastError = null;
     while (Date.now() - start < timeout) {
@@ -70,7 +74,11 @@ async function runLegwearTierMeasurementTest() {
 
   /* Sample the distinct sprite sizes a screen paints, then compare the classes
      the live observer left on each one with the tier its measured width maps to. */
-  const auditScreen = (label, root) => {
+  const auditScreen = async (label, root) => {
+    await waitFor(() => {
+      const painted = spritesIn(root);
+      return painted.length > 0 && painted.every((el) => className(el) !== 'none');
+    }, `${label} sprites painted and tiered`, 20000).catch(() => null);
     const all = spritesIn(root);
     const seen = new Set();
     const samples = [];
@@ -107,21 +115,21 @@ async function runLegwearTierMeasurementTest() {
     if (typeof tierState !== 'function') throw new Error('spriteDetailTierForWidth is missing from the boot bundle');
     if (typeof spriteSVG !== 'function') throw new Error('spriteSVG is missing');
 
-    await waitFor(() => document.querySelector('svg.sprite-motion'), 'a Hollow sprite');
+    await waitFor(() => spritesIn(document).length, 'a painted Hollow sprite');
 
-    const hollow = auditScreen('Hollow', document);
+    const hollow = await auditScreen('Hollow', document);
 
     document.querySelector('[data-tab="collection"]').click();
-    await waitFor(() => document.querySelector('.collection-grid svg.sprite-motion'), 'Collection card art');
-    const collection = auditScreen('Collection', document.querySelector('.collection-grid'));
+    await waitFor(() => spritesIn(document.querySelector('.collection-grid')).length > 0, 'Collection card art');
+    const collection = await auditScreen('Collection', document.querySelector('.collection-grid'));
 
     document.querySelector('[data-tab="codex"]').click();
-    await waitFor(() => document.querySelector('[data-codex-grid] svg.sprite-motion'), 'Codex card art');
-    const codex = auditScreen('Codex', document.querySelector('[data-codex-grid]'));
+    await waitFor(() => spritesIn(document.querySelector('[data-codex-grid]')).length > 0, 'Codex card art');
+    const codex = await auditScreen('Codex', document.querySelector('[data-codex-grid]'));
 
     App.go('roster');
-    await waitFor(() => document.querySelector('[data-roster-grid] svg.sprite-motion'), 'Roster card art');
-    const roster = auditScreen('Roster', document.querySelector('[data-roster-grid]'));
+    await waitFor(() => spritesIn(document.querySelector('[data-roster-grid]')).length > 0, 'Roster card art');
+    const roster = await auditScreen('Roster', document.querySelector('[data-roster-grid]'));
 
     check('real sprites are border-box with no padding or border',
       paddedSprites.length === 0,
@@ -162,7 +170,7 @@ async function runLegwearTierMeasurementTest() {
       const sample = await waitFor(() => {
         const m = measureOf(svg);
         return m.width != null && className(svg) !== 'none' ? m : null;
-      }, `observer classes on the ${entry.label} fixture`, 4000).catch(() => measureOf(svg));
+      }, `observer classes on the ${entry.label} fixture`, 20000).catch(() => measureOf(svg));
       padded.push({ label: entry.label, ...sample, classes: className(svg), expected: tierName(tierState(sample.width)) });
     }
     const paddingProblems = padded.filter((entry) => entry.width !== 48 || entry.classes !== entry.expected);

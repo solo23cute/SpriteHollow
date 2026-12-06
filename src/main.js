@@ -787,6 +787,15 @@ async function boot() {
       scheduleBootTour(1200);
     }
     window.App = App;
+    /* The Hollowdex Monarch block opens index.html#monarch-trial. Fight the
+       printed spec as a duel opponent; never summon sprite #10000000. The hash
+       is cleared so a refresh does not reopen an optional challenge. */
+    if (state.started && location.hash === '#monarch-trial') {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (err) { /* file:// keeps the hash */ }
+      setTimeout(() => {
+        if (typeof openMonarchTrial === 'function') openMonarchTrial();
+      }, 1600);
+    }
     if (typeof coinBankRestored !== 'undefined' && coinBankRestored > 0) {
       const banked = coinBankRestored;
       coinBankRestored = 0;

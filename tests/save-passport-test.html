@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Save passport round trip regression</title>
+</head>
+<body>
+  <pre id="out">running…</pre>
+  <script src="src/vault-records.js?v=1"></script>
+  <script>
+    /* A Vault puffle must travel between two disposable Hollows as a passport.
+       Device A hatches record #03358 and exports; device B starts from no save,
+       imports, and must show the same record and the same printed sheet. Then
+       the save is reloaded, the same passport is imported again (no duplicate),
+       a damaged sheet is rebuilt from the record, and the sheet exists as a
+       UI route too. */
+    const SAVE_KEY = 'sprite-hollow.save.v2';
+    const SHEET_KEYS = ['hp', 'attack', 'magic', 'defense', 'resistance', 'speed', 'luck'];
+    const expected = window.VaultRecords.record(3358);
+    const eggRecord = window.VaultRecords.record(77);
+    const checks = [];
+    const check = (name, ok, detail) => checks.push({ name, ok: !!ok, detail: detail || '' });
+    const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+    const out = document.getElementById('out');
+    const frames = [];
+
+    function finish(pass) {
+      const result = { pass, checks };
+      out.textContent = `OVERALL: ${pass ? 'PASS' : 'FAIL'}\n` + checks
+        .map((c) => (c.ok ? 'PASS ' : 'FAIL ') + c.name + (c.detail ? ` — ${c.detail}` : '')).join('\n');
+      out.className = pass ? 'pass' : 'fail';
+      out.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+      document.title = `${pass ? 'PASS' : 'FAIL'} save passport`;
+    }
+
+    function frameFor(src) {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;width:420px;height:900px;left:-10000px;top:0;border:0';
+      frame.setAttribute('aria-hidden', 'true');
+      frame.src = src;
+      document.body.appendChild(frame);
+      frames.push(frame);
+      return frame;
+    }
+
+    async function waitFor(frame, test, label, budget = 90000) {
+      const deadline = Date.now() + budget;
+      let last = null;
+      while (Date.now() < deadline) {
+        try {
+          if (frame.contentWindow && test(frame.contentWindow, frame.contentDocument)) return true;
+        } catch (err) { last = err; }
+        await sleep(100);
+      }
+      if (last) console.warn(label, last);
+      return false;
+    }
+
+    const vaultSprite = {
+      id: 'sp_vault_03358',
+      name: expected.name,
+      eggLabel: 'Vault #03358',
+      vaultNumber: 3358,
+      element: expected.element,
+      breed: expected.breed,
+      pattern: expected.pattern,
+      accessory: expected.accessory,
+      personality: expected.personality,
+      variant: expected.variant,
+      fur: expected.furKey,
+      stage: 'baby',
+      level: 7,
+      xp: 0,
+      hatch: 100,
+      born: 1,
+      needs: {
+        hunger: expected.needs.food,
+        energy: expected.needs.rest,
+        joy: expected.needs.joy,
+        clean: expected.needs.clean,
+      },
+      hollowdex: { ...expected.sheet },
+    };
+
+    const vaultEgg = {
+      id: 'sp_vault_00077',
+      name: eggRecord.name,
+      eggLabel: 'Vault #00077',
+      vaultNumber: 77,
+      element: eggRecord.element,
+      breed: eggRecord.breed,
+      stage: 'egg',
+      level: 1,
+      xp: 0,
+      hatch: 42,
+      born: 2,
+      needs: {
+        hunger: eggRecord.needs.food,
+        energy: eggRecord.needs.rest,
+        joy: eggRecord.needs.joy,
+        clean: eggRecord.needs.clean,
+      },
+      hollowdex: { ...eggRecord.sheet },
+    };
+
+    function clearSave() {
+      try {
+        const doomed = [];
+        for (let i = 0; i < localStorage.length; i += 1) {
+          const key = localStorage.key(i);
+          if (key && (key === SAVE_KEY
+            || key === 'sprite-hollow.save.journal.v1'
+            || key === 'sprite-hollow.health.last'
+            || key === 'sh_vault_hatched'
+            || key.indexOf('sprite-hollow.backup') === 0
+            || key.indexOf('sprite-hollow.restore') === 0
+            || key.indexOf('sprite-hollow.quarantine') === 0
+            || key.indexOf('sprite-hollow.save.gen.') === 0
+            || key.indexOf('sprite-hollow.slot.') === 0)) doomed.push(key);
+        }
+        doomed.forEach((key) => localStorage.removeItem(key));
+        localStorage.removeItem(SAVE_KEY);
+      } catch (err) { /* ignore */ }
+    }
+
+    function seedSave() {
+      clearSave();
+      const save = {
+        v: 2,
+        started: true,
+        seen: { intro: true, tour: true },
+        theme: { scene: 'grove', startGate: false },
+        hollowName: 'Passport Hollow',
+        coins: 4321,
+        sprites: [vaultSprite, vaultEgg],
+        activeId: vaultSprite.id,
+        savedAt: 1,
+        born: 1,
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    }
+
+    async function bootGame(label) {
+      const frame = frameFor('index.html');
+      const ok = await waitFor(frame, (win) => {
+        try { return !!win.state && Array.isArray(win.state.sprites) && !!win.SavePassport; } catch (err) { return false; }
+      }, label);
+      return { frame, win: frame.contentWindow, ok };
+    }
+
+    function sheetMatches(sheet) {
+      return !!sheet && SHEET_KEYS.every((key) => Number(sheet[key]) === Number(expected.sheet[key]));
+    }
+
+    function sheetMatchesRecord(sheet, record) {
+      return !!sheet && SHEET_KEYS.every((key) => Number(sheet[key]) === Number(record.sheet[key]));
+    }
+
+    async function savedSprite(id) {
+      for (let tries = 0; tries < 80; tries += 1) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+          const sprite = (saved.sprites || []).find((row) => row && row.id === id);
+          if (sprite) return sprite;
+        } catch (err) { /* keep waiting */ }
+        await sleep(100);
+      }
+      return null;
+    }
+
+    async function run() {
+      /* Device A: a disposable Hollow that already hatched the record. */
+      seedSave();
+      const deviceA = await bootGame('device A boot');
+      check('the game boots device A', deviceA.ok, `${deviceA.win && deviceA.win.state ? deviceA.win.state.sprites.length : '?'} sprites`);
+      if (!deviceA.ok) throw new Error('device A did not boot');
+      const winA = deviceA.win;
+      check('the passport API is loaded on the boot bundle', !!winA.SavePassport
+        && typeof winA.SavePassport.encode === 'function' && typeof winA.SavePassport.import === 'function');
+      const source = winA.state.sprites.find((sprite) => sprite && sprite.vaultNumber === 3358);
+      /* The growth tick can move the puffle past baby before the export; the
+         passport must carry whatever stage it has on device A. */
+      const sourceStage = source ? source.stage : 'baby';
+      const sourceLevel = source ? source.level : 7;
+      check('the disposable Hollow holds the hatched Vault puffle', !!source,
+        source ? `${source.name} #${source.vaultNumber}` : 'missing');
+      const sourceEgg = winA.state.sprites.find((sprite) => sprite && sprite.vaultNumber === 77);
+      check('the disposable Hollow also holds a minted Vault egg',
+        !!sourceEgg && sourceEgg.stage === 'egg' && sourceEgg.hatch === 42,
+        sourceEgg ? `${sourceEgg.eggLabel} · ${sourceEgg.hatch}%` : 'missing');
+      check('the source sheet is the printed record', !!source && sheetMatches(source.hollowdex),
+        source && source.hollowdex ? `hp ${source.hollowdex.hp}` : 'no sheet');
+
+      const code = winA.SavePassport.encode();
+      const passport = JSON.parse(code);
+      check('the passport names its format and version',
+        passport.format === 'sprite-hollow-passport' && passport.version === 1,
+        `${passport.format} v${passport.version}`);
+      const hatchedEntry = passport.puffles.find((row) => row.number === 3358);
+      const eggEntry = passport.puffles.find((row) => row.number === 77);
+      check('the passport carries the hatched puffle and the minted egg',
+        passport.count === 2 && !!hatchedEntry && !!eggEntry
+          && hatchedEntry.stage === 'hatched' && eggEntry.stage === 'egg',
+        `${passport.count} record(s)`);
+      check('the passport names the roll seed with the record',
+        !!hatchedEntry && hatchedEntry.seed === 'vault|3357' && hatchedEntry.number === 3358,
+        hatchedEntry && hatchedEntry.seed);
+      check('the passport carries the printed sheet', !!hatchedEntry && sheetMatches(hatchedEntry.sheet),
+        JSON.stringify(hatchedEntry && hatchedEntry.sheet));
+      check('the passport keeps the egg hatch progress',
+        !!eggEntry && eggEntry.sprite && eggEntry.sprite.stage === 'egg' && eggEntry.sprite.hatch === 42,
+        eggEntry && eggEntry.sprite && `${eggEntry.sprite.stage} ${eggEntry.sprite.hatch}%`);
+      check('the passport keeps the puffle name and tier',
+        !!hatchedEntry && hatchedEntry.name === expected.name && hatchedEntry.tier === expected.tier,
+        hatchedEntry && `${hatchedEntry.name} · ${hatchedEntry.tier}`);
+      check('the passport carries no whole-save fields',
+        !('coins' in passport) && !('theme' in passport) && !('sprites' in passport),
+        Object.keys(passport).join(', '));
+      check('the passport names its source Hollow', passport.hollow === 'Passport Hollow', passport.hollow);
+
+      /* Device B: no save at all, then the passport is the only import. */
+      deviceA.frame.remove();
+      clearSave();
+      const deviceB = await bootGame('device B boot');
+      check('the game boots device B with no save', deviceB.ok, '');
+      if (!deviceB.ok) throw new Error('device B did not boot');
+      const winB = deviceB.win;
+      check('device B starts without the Vault records',
+        !winB.state.sprites.some((sprite) => sprite && (sprite.vaultNumber === 3358 || sprite.vaultNumber === 77)),
+        `${winB.state.sprites.length} sprites`);
+
+      const imported = winB.SavePassport.import(code, { immediate: true });
+      check('the passport imports into the new device',
+        imported.ok && imported.added === 2 && imported.eggs === 1
+          && imported.skipped.length === 0 && imported.repaired === 0,
+        `${imported.added} added (${imported.eggs} egg) · ${imported.skipped.length} skipped · ${imported.repaired} repaired`);
+      const joined = winB.state.sprites.find((sprite) => sprite && sprite.vaultNumber === 3358);
+      check('the imported puffle is the same record', !!joined && joined.vaultNumber === 3358
+        && joined.id === 'sp_vault_03358' && joined.eggLabel === 'Vault #03358',
+        joined ? `${joined.id} · ${joined.eggLabel}` : 'missing');
+      check('the imported puffle keeps its look and name',
+        !!joined && joined.name === expected.name && joined.element === expected.element
+          && joined.breed === expected.breed,
+        joined ? `${joined.name} · ${joined.element}/${joined.breed}` : 'missing');
+      check('the imported puffle keeps its age and care',
+        !!joined && joined.stage === sourceStage && joined.level === sourceLevel
+          && joined.hatch === 100 && !!joined.needs,
+        joined ? `${joined.stage}/${joined.level}/hatch ${joined.hatch} (source ${sourceStage}/${sourceLevel})` : 'missing');
+      check('the sheet survives the import', !!joined && sheetMatches(joined.hollowdex),
+        joined && joined.hollowdex ? `hp ${joined.hollowdex.hp} vs ${expected.sheet.hp}` : 'no sheet');
+      const battle = joined && typeof winB.puffleBattleProfile === 'function' ? winB.puffleBattleProfile(joined) : null;
+      check('the battle profile reads the imported sheet',
+        !!battle && battle.source === 'hollowdex' && battle.hp === expected.sheet.hp
+          && battle.res === expected.sheet.resistance && battle.luck === expected.sheet.luck,
+        battle ? `${battle.source} · HP ${battle.hp} · RES ${battle.res} · LCK ${battle.luck}` : 'missing');
+      const joinedEgg = winB.state.sprites.find((sprite) => sprite && sprite.vaultNumber === 77);
+      check('the imported egg stays an egg with its progress',
+        !!joinedEgg && joinedEgg.stage === 'egg' && joinedEgg.hatch === 42
+          && joinedEgg.id === 'sp_vault_00077' && joinedEgg.eggLabel === 'Vault #00077',
+        joinedEgg ? `${joinedEgg.stage} ${joinedEgg.hatch}% · ${joinedEgg.eggLabel}` : 'missing');
+      check('the egg sheet survives the import',
+        !!joinedEgg && sheetMatchesRecord(joinedEgg.hollowdex, eggRecord),
+        joinedEgg && joinedEgg.hollowdex ? `hp ${joinedEgg.hollowdex.hp} vs ${eggRecord.sheet.hp}` : 'no sheet');
+      check('the import starts a fresh Hollow so the puffle is usable',
+        winB.state.started === true && winB.state.activeId === joined.id,
+        `started=${winB.state.started}`);
+
+      /* The save itself: the sheet must be in localStorage and survive a boot. */
+      const saved = await savedSprite('sp_vault_03358');
+      check('the imported puffle is written to the save', !!saved, saved ? 'saved' : 'not written');
+      check('the saved sheet still matches the record', !!saved && sheetMatches(saved.hollowdex),
+        saved && saved.hollowdex ? `hp ${saved.hollowdex.hp}` : 'no sheet');
+      check('the saved puffle keeps its vault stamp', !!saved && saved.vaultNumber === 3358
+        && saved.eggLabel === 'Vault #03358', saved && saved.eggLabel);
+      const savedEgg = await savedSprite('sp_vault_00077');
+      check('the imported egg is written to the save as an egg',
+        !!savedEgg && savedEgg.stage === 'egg' && savedEgg.hatch === 42,
+        savedEgg ? `${savedEgg.stage} ${savedEgg.hatch}%` : 'not written');
+      check('the saved egg sheet still matches the record',
+        !!savedEgg && sheetMatchesRecord(savedEgg.hollowdex, eggRecord),
+        savedEgg && savedEgg.hollowdex ? `hp ${savedEgg.hollowdex.hp}` : 'no sheet');
+      deviceB.frame.remove();
+
+      const deviceB2 = await bootGame('device B reload');
+      check('device B reloads from its save', deviceB2.ok, '');
+      if (!deviceB2.ok) throw new Error('device B reload did not boot');
+      const winC = deviceB2.win;
+      const reloaded = winC.state.sprites.find((sprite) => sprite && sprite.vaultNumber === 3358);
+      check('the sheet survives the save round trip',
+        !!reloaded && sheetMatches(reloaded.hollowdex),
+        reloaded && reloaded.hollowdex ? `hp ${reloaded.hollowdex.hp} vs ${expected.sheet.hp}` : 'missing');
+      const reloadedBattle = reloaded && typeof winC.puffleBattleProfile === 'function'
+        ? winC.puffleBattleProfile(reloaded) : null;
+      check('the reloaded puffle still fights on its sheet',
+        !!reloadedBattle && reloadedBattle.source === 'hollowdex' && reloadedBattle.hp === expected.sheet.hp,
+        reloadedBattle ? `${reloadedBattle.source} · HP ${reloadedBattle.hp}` : 'missing');
+      const reloadedEgg = winC.state.sprites.find((sprite) => sprite && sprite.vaultNumber === 77);
+      check('the egg survives the save round trip as an egg',
+        !!reloadedEgg && reloadedEgg.stage === 'egg' && reloadedEgg.hatch === 42
+          && sheetMatchesRecord(reloadedEgg.hollowdex, eggRecord),
+        reloadedEgg ? `${reloadedEgg.stage} ${reloadedEgg.hatch}% · hp ${reloadedEgg.hollowdex && reloadedEgg.hollowdex.hp}` : 'missing');
+
+      const again = winC.SavePassport.import(code);
+      check('importing the same passport adds nothing',
+        again.ok && again.added === 0 && again.skipped.includes(3358) && again.skipped.includes(77),
+        `${again.added} added · skipped ${again.skipped.join(',')}`);
+      check('neither record is duplicated',
+        winC.state.sprites.filter((sprite) => sprite && sprite.vaultNumber === 3358).length === 1
+          && winC.state.sprites.filter((sprite) => sprite && sprite.vaultNumber === 77).length === 1,
+        `${winC.state.sprites.length} sprites`);
+
+      /* A hand-edited sheet cannot arrive as a fake record. */
+      const forged = JSON.parse(code);
+      forged.puffles[0].number = 123;
+      forged.puffles[0].seed = 'vault|122';
+      forged.puffles[0].name = 'Forged';
+      forged.puffles[0].sheet.hp = 1;
+      if (forged.puffles[0].sprite) {
+        forged.puffles[0].sprite.vaultNumber = 123;
+        forged.puffles[0].sprite.hollowdex.hp = 1;
+      }
+      const repaired = winC.SavePassport.import(JSON.stringify(forged));
+      const record123 = winC.VaultRecords.record(123);
+      const sprite123 = winC.state.sprites.find((sprite) => sprite && sprite.vaultNumber === 123);
+      check('a damaged sheet is rebuilt from the record',
+        repaired.ok && repaired.added === 1 && repaired.repaired === 1
+          && !!sprite123 && sprite123.hollowdex.hp === record123.sheet.hp,
+        `${repaired.repaired} repaired · hp ${sprite123 && sprite123.hollowdex.hp} vs ${record123.sheet.hp}`);
+      check('the rebuilt sheet carries all seven numbers',
+        !!sprite123 && SHEET_KEYS.every((key) => Number(sprite123.hollowdex[key]) === Number(record123.sheet[key])),
+        sprite123 && JSON.stringify(sprite123.hollowdex));
+
+      const refused = winC.SavePassport.import('{"format":"something-else"}');
+      check('a non-passport is refused without changing the Hollow',
+        refused.ok === false && refused.added === 0, refused.error || '');
+      let seedError = '';
+      try {
+        winC.SavePassport.parse(JSON.stringify({
+          format: 'sprite-hollow-passport', version: 1,
+          puffles: [{ number: 1, seed: 'vault|999' }],
+        }));
+      } catch (err) { seedError = err.message || String(err); }
+      check('a seed that does not match its record is refused', /real Vault record/.test(seedError), seedError);
+
+      /* The sheet is reachable from the game's own Save backup screen. */
+      winC.openSaveBackup();
+      const entryReady = await waitFor(deviceB2.frame, (win, doc) => !!doc.querySelector('[data-save-passport]'), 'passport entry');
+      check('Save backup offers the Vault passport', entryReady, '');
+      if (entryReady) {
+        deviceB2.frame.contentDocument.querySelector('[data-save-passport]').click();
+        const passportReady = await waitFor(deviceB2.frame, (win, doc) =>
+          !!doc.querySelector('[data-sheet-key="save-passport"] [data-passport-code]'), 'passport sheet');
+        check('the passport sheet opens with an export field', passportReady, '');
+        if (passportReady) {
+          const doc = deviceB2.frame.contentDocument;
+          const exportField = doc.querySelector('[data-passport-code]');
+          check('the export field carries the passport JSON',
+            /"sprite-hollow-passport"/.test(exportField.value) && /3358/.test(exportField.value),
+            exportField.value.slice(0, 40));
+          const input = doc.querySelector('[data-passport-input]');
+          input.value = JSON.stringify({
+            format: 'sprite-hollow-passport', version: 1,
+            puffles: [{ number: 999, seed: 'vault|998' }],
+          });
+          doc.querySelector('[data-passport-import]').click();
+          let uiSprite = null;
+          for (let tries = 0; tries < 60; tries += 1) {
+            uiSprite = winC.state.sprites.find((sprite) => sprite && sprite.vaultNumber === 999);
+            if (uiSprite) break;
+            await sleep(100);
+          }
+          check('the import button adds a passport record', !!uiSprite && uiSprite.vaultNumber === 999,
+            uiSprite ? `${uiSprite.name} #${uiSprite.vaultNumber}` : 'missing');
+          check('the sheet reports what joined',
+            /1 puffle joined this Hollow/.test(doc.querySelector('[data-passport-note]').textContent),
+            doc.querySelector('[data-passport-note]').textContent);
+        }
+      }
+
+      const allPassed = checks.every((c) => c.ok);
+      finish(allPassed);
+    }
+
+    run().catch((err) => {
+      check('the save passport suite ran', false, err && err.message ? err.message : String(err));
+      finish(false);
+    }).finally(() => {
+      frames.forEach((frame) => frame.remove());
+      clearSave();
+    });
+  </script>
+</body>
+</html>

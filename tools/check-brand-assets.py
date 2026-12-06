@@ -1,11 +1,11 @@
 """Audit every Sprite Hollow brand surface, and lock the set with a manifest.
 
-The icon, the PWA icons, the Windows taskbar icon, the themed layer and the
-notification silhouette are all built from one master, but nothing noticed when
-one of them drifted or a rebuild swapped the art underneath a reviewed icon. This checks each surface's
-size and mode, proves the launcher art still is the tracked master, verifies the
-PWA manifest points at real icons of the size it claims, measures whether the
-face survives a launcher-sized downscale, and compares every file against
+The icon, the Windows taskbar icon, the themed layer and the notification
+silhouette are all built from one master, but nothing noticed when one of them
+drifted or a rebuild swapped the art underneath a reviewed icon. This checks
+each surface's size and mode, proves the launcher art still is the tracked
+master, measures whether the face survives a launcher-sized downscale, and
+compares every file against
 `assets/brand/manifest.json` so a changed brand file is a deliberate commit.
 
     python tools/check-brand-assets.py
@@ -43,8 +43,6 @@ SURFACES = (
     ('android/res/drawable-nodpi/splash_icon.png', 1152, 1152, ('RGBA',), 'Android 12 splash'),
     ('assets/title-screen/puffle-mascot.png', 384, 384, ('RGBA',), 'title screen'),
     ('icon.png', 512, 512, ('RGB', 'RGBA'), 'apple-touch / PNG fallback'),
-    ('assets/brand/icon-192.png', 192, 192, ('RGB', 'RGBA'), 'PWA 192'),
-    ('assets/brand/icon-512.png', 512, 512, ('RGB', 'RGBA'), 'PWA 512'),
     # Play's 512 slot refuses a 24-bit PNG, so this surface is an opaque picture
     # carried in a 32-bit file; the feature graphic below stays 24-bit.
     ('store/play-icon-512.png', 512, 512, ('RGBA',), 'store icon'),

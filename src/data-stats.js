@@ -296,6 +296,50 @@ function puffleStatsFor(elementKey, formIndex = 0) {
    expressed as a percentage of the defender's pool, so the UI bars stay 0-100. */
 window.PUFFLE_BRUTE_PROFILE = { hp: 200, atk: 44, def: 30, mag: 24, spd: 30, family: null, level: 8, tier: 'brute', crit: 0.14, dodge: 0.08, winChance: 0 };
 
+/* A Vault/Hollowdex hatch carries the exact core sheet it was printed with.
+   Those seven rolls are independent of the element chain and already include
+   the rarity band, level and tier scale, so the duel reads them as the
+   creature's real numbers instead of rolling a second budget for it. */
+window.hollowdexBattleStats = function hollowdexBattleStats(target) {
+  const raw = target && typeof target === 'object' ? target.hollowdex : null;
+  if (!raw || typeof raw !== 'object') return null;
+  const value = (input) => {
+    const number = Number(input);
+    return Number.isFinite(number) && number > 0 ? number : 0;
+  };
+  const hp = value(raw.hp);
+  const atk = value(raw.attack ?? raw.atk);
+  const mag = value(raw.magic ?? raw.mag);
+  const def = value(raw.defense ?? raw.def);
+  const res = value(raw.resistance ?? raw.res);
+  const spd = value(raw.speed ?? raw.spd);
+  const luck = value(raw.luck);
+  if (!hp || !atk || !mag || !def || !res || !spd || !luck) return null;
+  return {
+    hp, atk, mag, def, res, spd, luck,
+    level: value(raw.level) || null,
+    tier: typeof raw.tier === 'string' ? raw.tier : null,
+    number: value(raw.number) || null,
+  };
+};
+
+/* The power classes a printed sheet sits in. The bands are the vault's own HP
+   ladder, so a duel can name the class it is matching instead of comparing two
+   numbers that are not on the same scale. */
+const RECORD_CLASSES = [
+  { name: 'Common', min: 1 }, { name: 'Uncommon', min: 100 }, { name: 'Rare', min: 250 },
+  { name: 'Epic', min: 500 }, { name: 'Legendary', min: 1000 }, { name: 'Mythic', min: 5000 },
+  { name: 'Celestial', min: 25000 }, { name: 'Void', min: 100000 }, { name: 'Secret', min: 150000 },
+  { name: 'Vault', min: 250000 }, { name: 'Radioactive', min: 500000 },
+  { name: 'Candy Skull', min: 1000000 }, { name: 'Chromatic', min: 2500000 }
+];
+window.hollowdexRecordClass = function hollowdexRecordClass(value) {
+  const hp = Math.max(0, Number(value && typeof value === 'object' ? value.hp : value) || 0);
+  let index = 0;
+  RECORD_CLASSES.forEach((row, at) => { if (hp >= row.min) index = at; });
+  return { index: index, name: RECORD_CLASSES[index].name };
+};
+
 window.puffleBattleProfile = function puffleBattleProfile(target) {
   const elementKey = typeof target === 'string' ? target : (target && target.element);
   const stage = typeof target === 'string' ? 'baby' : ((target && target.stage) || 'baby');
@@ -313,14 +357,33 @@ window.puffleBattleProfile = function puffleBattleProfile(target) {
     const entry = PUFFVERSE.species(Number(target.speciesId));
     if (entry) speciesTier = entry.tier;
   }
-  const stats = (speciesTier && PUFFVERSE_TIER_MODIFIER[speciesTier] !== undefined)
-    ? puffverseCombatStats(speciesTier, stage)
-    : puffleStatsFor(elementKey, Math.min(3, form));
+  /* A printed Hollowdex sheet wins over the element/Puffverse budget. Its
+     level is already part of the roll, so it is not lifted a second time. */
+  const sheet = typeof window.hollowdexBattleStats === 'function' ? window.hollowdexBattleStats(target) : null;
+  const stats = sheet
+    ? { hp: sheet.hp, atk: sheet.atk, mag: sheet.mag, def: sheet.def, spd: sheet.spd,
+        res: sheet.res, luck: sheet.luck, total: puffleStatTotal(sheet), tier: sheet.tier || 'hollowdex' }
+    : ((speciesTier && PUFFVERSE_TIER_MODIFIER[speciesTier] !== undefined)
+      ? puffverseCombatStats(speciesTier, stage)
+      : puffleStatsFor(elementKey, Math.min(3, form)));
   /* Level lifts a creature's own numbers, but gently and with a ceiling, so a
-     level-57 pet and a level-1000 pet stay in the same fight. */
-  const scale = Math.min(5, 1 + Math.min(level, 10000) / 300);
-  const profile = { element: elementKey, level, tier: stats.tier, form: stats.form || null, family: typeof window.puffleFamilyOf === 'function' ? window.puffleFamilyOf(elementKey) : null };
+     level-57 pet and a level-1000 pet stay in the same fight. A Hollowdex sheet
+     is already level-scaled, so only ordinary creatures take this lift. */
+  const scale = sheet ? 1 : Math.min(5, 1 + Math.min(level, 10000) / 300);
+  const profile = {
+    element: elementKey, level, tier: stats.tier,
+    form: sheet ? null : stats.form || null,
+    family: typeof window.puffleFamilyOf === 'function' ? window.puffleFamilyOf(elementKey) : null,
+  };
   PUFFLE_STAT_KEYS.forEach((key) => { profile[key] = Math.round(stats[key] * scale); });
+  if (sheet) {
+    profile.res = Math.round(sheet.res);
+    profile.luck = Math.round(sheet.luck);
+    profile.sheetLevel = sheet.level;
+    profile.source = 'hollowdex';
+    profile.recordClass = typeof window.hollowdexRecordClass === 'function'
+      ? window.hollowdexRecordClass(sheet) : null;
+  }
   /* Personality and rolled skills fight here: Brave hits harder and crits more,
      Gentle soaks more, Playful dodges, Keen Eye nudges the odds. */
   const mods = (target && typeof target === 'object' && typeof window.spriteTraitMods === 'function')
@@ -334,6 +397,31 @@ window.puffleBattleProfile = function puffleBattleProfile(target) {
     profile.crit = Number(mods.crit) || 0;
     profile.dodge = Number(mods.dodge) || 0;
     profile.winChance = Number(mods.winChance) || 0;
+  }
+  /* A bred puffle keeps a share of both parents' stats. The share is printed
+     into the sprite at merge time, so a reload cannot re-roll it and a duel
+     reads the same numbers the codex shows. */
+  const bloodline = target && typeof target === 'object' ? target.bloodline : null;
+  if (bloodline && bloodline.stats && typeof bloodline.stats === 'object') {
+    ['hp', 'atk', 'mag', 'def', 'res', 'spd', 'luck'].forEach((key) => {
+      const bonus = Math.max(0, Number(bloodline.stats[key]) || 0);
+      if (bonus) profile[key] = Math.round((Number(profile[key]) || 0) + bonus);
+    });
+    profile.bloodlineLevel = Math.max(0, Math.round(Number(bloodline.mutationLevel) || 0));
+  }
+  /* Mutation levels are currency, not decoration: each level lifts the whole
+     battle line by 3%, so a Lv 9 dynasty fights visibly harder than its Lv 0
+     ancestor. The level is the higher of what the sprite earned and what it
+     inherited, capped at 9. */
+  const ownLevel = Math.max(0, Math.min(9, Math.round(
+    Number(target && target.mutationLevel) || (target && target.mutation ? 1 : 0))));
+  profile.mutationLevel = Math.min(9, Math.max(ownLevel, profile.bloodlineLevel || 0));
+  if (profile.mutationLevel > 0) {
+    const boost = 1 + profile.mutationLevel * 0.03;
+    ['hp', 'atk', 'mag', 'def', 'res', 'spd', 'luck'].forEach((key) => {
+      const value = Number(profile[key]);
+      if (Number.isFinite(value) && value > 0) profile[key] = Math.round(value * boost);
+    });
   }
   profile.total = puffleStatTotal(profile);
   return profile;
@@ -373,12 +461,72 @@ window.puffleWinChance = function puffleWinChance(mine, theirs) {
   return Math.max(5, Math.min(95, Math.round(base + sway)));
 };
 
+/* ---- record-class matchmaking ----
+   A printed Hollowdex sheet fights on a different scale from an ordinary pet,
+   so a duel across bands is not a fight. When either side carries a sheet, the
+   weaker band is lifted to the stronger band's total budget while keeping its
+   own build shape: the same fighter, now able to trade blows. A stronger
+   opponent is never shrunk, so an underdog can still lose. */
+window.puffleDuelClass = function puffleDuelClass(profile) {
+  if (profile && profile.recordClass) return profile.recordClass;
+  return window.hollowdexRecordClass(Number(profile && profile.hp) || 0);
+};
+
+window.puffleDuelMatchup = function puffleDuelMatchup(mine, theirs) {
+  if (!mine || !theirs) return null;
+  const mineClass = window.puffleDuelClass(mine);
+  const theirClass = window.puffleDuelClass(theirs);
+  const mineSheet = !!(mine.recordClass || mine.source === 'hollowdex');
+  const theirSheet = !!(theirs.recordClass || theirs.source === 'hollowdex');
+  const matched = (!mineSheet && !theirSheet) || mineClass.index === theirClass.index;
+  const lift = !matched && mineClass.index > theirClass.index;
+  /* Resolve and power are lifted separately: matching the total budget alone
+     still lets an HP-heavy sheet two-shot a rival with the same total, because
+     resolve weights HP and defence. Pool-to-pool and power-to-power scaling
+     makes both sides need the same number of clean hits. */
+  const minePool = window.puffleResolvePool(mine);
+  const theirPool = window.puffleResolvePool(theirs);
+  const minePower = window.pufflePower(mine);
+  const theirPower = window.pufflePower(theirs);
+  const resolveScale = Math.max(1, Math.min(100000,
+    lift && minePool > 0 && theirPool > 0 ? minePool / theirPool : 1));
+  const powerScale = Math.max(1, Math.min(100000,
+    lift && minePower > 0 && theirPower > 0 ? minePower / theirPower : 1));
+  let profile = theirs;
+  if (resolveScale > 1.0001 || powerScale > 1.0001) {
+    profile = { ...theirs };
+    ['hp', 'def', 'res'].forEach((key) => {
+      const value = Math.max(0, Number(theirs[key]) || 0);
+      if (value) profile[key] = Math.max(1, Math.round(value * resolveScale));
+    });
+    ['atk', 'mag', 'spd', 'luck'].forEach((key) => {
+      const value = Math.max(0, Number(theirs[key]) || 0);
+      if (value) profile[key] = Math.max(1, Math.round(value * powerScale));
+    });
+  }
+  const matchup = {
+    mineClass, theirClass, matched,
+    scale: Math.round(resolveScale * 100) / 100,
+    profile,
+  };
+  /* Only a printed sheet makes the bands worth naming; two ordinary pets are
+     always on the same scale. */
+  if (mineSheet || theirSheet) {
+    const pair = `⚖️ ${mineClass.name} vs ${theirClass.name} class`;
+    matchup.note = matched ? `${pair} · matched band`
+      : resolveScale > 1.0001 ? `${pair} · opponent lifted ×${Math.round(resolveScale)}`
+        : `${pair} · above your band`;
+  }
+  return matchup;
+};
+
 window.pufflePower = function pufflePower(profile) {
-  return (profile.atk || 1) + (profile.mag || 0) * 0.6 + (profile.spd || 0) * 0.15;
+  return (profile.atk || 1) + (profile.mag || 0) * 0.6 + (profile.spd || 0) * 0.15
+    + (profile.luck || 0) * 0.02;
 };
 
 window.puffleResolvePool = function puffleResolvePool(profile) {
-  return Math.max(40, (profile.hp || 0) * 0.8 + (profile.def || 0) * 0.5);
+  return Math.max(40, (profile.hp || 0) * 0.8 + (profile.def || 0) * 0.5 + (profile.res || 0) * 0.35);
 };
 
 /* Percentage of the defender's bar removed by one clean hit, 8-70 so no duel is
@@ -393,7 +541,9 @@ window.puffleStrikePercent = function puffleStrikePercent(attacker, defender) {
 /* Chance-based traits, clamped so no build is ever automatic. The duel rolls
    these on every strike (crit) and every incoming attack (dodge). */
 window.puffleCritChance = function puffleCritChance(profile) {
-  return Math.max(0, Math.min(0.6, Number(profile && profile.crit) || 0));
+  const luck = Math.max(0, Number(profile && profile.luck) || 0);
+  const luckBonus = luck ? Math.min(0.25, luck / 40000) : 0;
+  return Math.max(0, Math.min(0.6, (Number(profile && profile.crit) || 0) + luckBonus));
 };
 window.puffleDodgeChance = function puffleDodgeChance(profile) {
   return Math.max(0, Math.min(0.4, Number(profile && profile.dodge) || 0));

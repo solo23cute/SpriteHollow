@@ -31,7 +31,7 @@ const PUFFLE_EVOLUTION_FAMILIES = {
   spirit: { body: '#D8D8FF', wing: '#F4F2FF', eye: '#8B8BFF', deep: '#4A4A8F', habitats: ['dream', 'night'], likes: 'Warm Soup', price: 130, gene: { name: 'Half Here', icon: '👻', desc: 'Pets build +25% bond and needs fade 10% slower.', effect: { petBond: 1.25, decay: 0.9 } } },
   mushroom: { body: '#E89AC8', wing: '#FFD9EC', eye: '#B44E8C', deep: '#6B2050', habitats: ['mycelium', 'grove'], likes: 'Moon Cake', price: 90, gene: { name: 'Spore Bloom', icon: '🍄', desc: 'Joy fades 12% slower and XP gains +8%.', effect: { joyDecay: 0.88, xp: 1.08 } } },
   squishy: { body: '#8FE3FF', wing: '#E8FFFF', eye: '#3A8FBF', deep: '#1F5C7A', habitats: ['tide', 'sugar'], likes: 'Jelly Cube', price: 100, gene: { name: 'Soft Body', icon: '🫧', desc: 'Needs fade 12% slower and pets build +12% bond.', effect: { decay: 0.88, petBond: 1.12 } } },
-  gummy: { body: '#FF8FD6', wing: '#FFE0F2', eye: '#C23A8F', deep: '#7A1F5C', habitats: ['sugar', 'crystal'], likes: 'Gummy Star', price: 120, gene: { name: 'Sugar Shell', icon: '🍬', desc: 'Snacks give +20% XP and joy fades 10% slower.', effect: { snackXp: 1.2, joyDecay: 0.9 } } },
+  gummy: { body: '#FF8FD6', wing: '#FFE0F2', eye: '#C23A8F', deep: '#7A1F5C', habitats: ['sugar', 'crystal', 'candy-gummy-grove'], likes: 'Gummy Star', price: 120, gene: { name: 'Sugar Shell', icon: '🍬', desc: 'Snacks give +20% XP and joy fades 10% slower.', effect: { snackXp: 1.2, joyDecay: 0.9 } } },
   dragon: { body: '#C25BFF', wing: '#E0A8FF', eye: '#FFD166', deep: '#4A1B7A', habitats: ['crystal', 'ember'], likes: 'Ember Steak', price: 175, gene: { name: 'Dragonheart', icon: '🐉', desc: 'Games pay +5 coins and XP gains +12%.', effect: { gameCoins: 5, xp: 1.12 } } },
   rainbow: { body: '#B18CFF', wing: '#FFD1F0', eye: '#8CFFF2', deep: '#4A2A7A', habitats: ['starlit', 'aurora'], likes: 'Cloud Feast', price: 215, gene: { name: 'Spectrum', icon: '🌈', desc: 'Games pay +5 coins and gifts arrive 15% sooner.', effect: { gameCoins: 5, giftSpeed: 1.15 } } },
   secret: { body: '#B18CFF', wing: '#FFD1F0', eye: '#8CFFF2', deep: '#3A1B6B', habitats: ['starlit', 'night'], likes: 'Cloud Feast', price: 250, gene: { name: 'Worldsong', icon: '✨', desc: 'Games pay +6 coins and XP gains +15%.', effect: { gameCoins: 6, xp: 1.15 } } },
@@ -42,6 +42,19 @@ const PUFFLE_EVOLUTION_FAMILIES = {
   /* Club Penguin's own family. Its palette is the classic blue puffle, and the
      line below walks the twelve classic colours instead of the elemental ladder. */
   classic: { body: '#4A9FF5', wing: '#A9D6FF', eye: '#1E5FA8', deep: '#1E5FA8', habitats: ['grove', 'tide', 'aurora'], likes: 'Cloud Feast', price: 105, gene: { name: 'Classic Cheer', icon: '🐧', desc: 'Bond grows 20% faster and gifts arrive 12% sooner.', effect: { petBond: 1.2, giftSpeed: 1.12 } } },
+  /* Radioactive Rock Candy: candy mineral fused with reactor energy. The family
+     lives where crystal and heat meet, and every variant shares the same
+     reactor core, so its gene pays mining money and slows the energy drain. */
+  rockcandy: { body: '#7BE88A', wing: '#DFFFC2', eye: '#FF7BE5', deep: '#1F6B4A', habitats: ['crystal', 'ember'], likes: 'Moon Cake', price: 165, gene: { name: 'Reactor Core', icon: '☢️', desc: 'Games pay +4 coins and energy fades 15% slower.', effect: { gameCoins: 4, energyDecay: 0.85 } } },
+  /* The candy kingdoms. Each family keeps the soft-candy palette the game
+     already draws, so a chocolate puffle looks like chocolate rather than a
+     second copy of an elemental line. */
+  cottoncandy: { body: '#FFA6D5', wing: '#FFE3F3', eye: '#7BE8FF', deep: '#A33A75', habitats: ['sugar', 'aurora', 'candy-cotton-clouds'], likes: 'Cloud Feast', price: 80, gene: { name: 'Spun Sugar', icon: '🍭', desc: 'Joy fades 10% slower and pets build +10% bond.', effect: { joyDecay: 0.9, petBond: 1.1 } } },
+  chocolate: { body: '#8A5A3B', wing: '#D8AE86', eye: '#FFD166', deep: '#3E2414', habitats: ['sugar', 'grove', 'candy-chocolate-foundry'], likes: 'Moon Cake', price: 110, gene: { name: 'Rich Cocoa', icon: '🍫', desc: 'Snacks give +20% XP and energy fades 10% slower.', effect: { snackXp: 1.2, energyDecay: 0.9 } } },
+  marshmallow: { body: '#FFF3F8', wing: '#FFFFFF', eye: '#FFB3D9', deep: '#B08AA0', habitats: ['sugar', 'starlit', 'candy-marshmallow-meadows'], likes: 'Jelly Cube', price: 95, gene: { name: 'Cloud Soft', icon: '☁️', desc: 'All needs fade 10% slower and bond grows 12% faster.', effect: { decay: 0.9, petBond: 1.12 } } },
+  lollipop: { body: '#FF7BE5', wing: '#FFD6F2', eye: '#FFE05C', deep: '#8A2A6B', habitats: ['sugar', 'crystal', 'candy-lollipop-spires'], likes: 'Star Pop', price: 120, gene: { name: 'Swirl Luck', icon: '🍬', desc: 'Games pay +3 coins and XP gains +10%.', effect: { gameCoins: 3, xp: 1.1 } } },
+  icecream: { body: '#FFE8C2', wing: '#FFF8EC', eye: '#FF8FB0', deep: '#A87A4A', habitats: ['biome-ice', 'sugar', 'candy-sundae-summit'], likes: 'Star Cookie', price: 100, gene: { name: 'Cold Comfort', icon: '🍨', desc: 'Energy fades 12% slower and gifts arrive 10% sooner.', effect: { energyDecay: 0.88, giftSpeed: 1.1 } } },
+  soda: { body: '#7BE8FF', wing: '#D9F7FF', eye: '#FF6B6B', deep: '#1F6B8A', habitats: ['tide', 'sugar', 'candy-soda-springs'], likes: 'Coconut Water', price: 115, gene: { name: 'Fizz Pop', icon: '🥤', desc: 'Games pay +4 coins and night games pay +2.', effect: { gameCoins: 4, nightCoins: 2 } } },
 };
 
 /* [stage 1..5 names, family] */
@@ -157,7 +170,69 @@ const PUFFLE_EVOLUTION_LINES = [
   { key: 'sp_lifeheart', family: 'nature', rarity: ['mythic', 'secret', 'ultra_secret', 'ultra_secret', 'ultra_secret'], stages: ['Lifeheart Puffle', 'Heartbloom Puffle', 'Genesis Warden Puffle', 'Genesis Bloom Puffle', 'Eternal Heart Puffle'] },
   { key: 'sp_omnitype', family: 'secret', rarity: ['ultra_secret', 'ultra_secret', 'creator', 'creator', 'creator'], stages: ['Omnitype Sprite Puffle', 'Auroracore Puffle', 'Elemental Chorus Puffle', 'Genesis Ascension Puffle', 'Origin Eternal Puffle'] },
   { key: 'cp_puffle', family: 'classic', colors: ['cp_color_blue', 'cp_color_green', 'cp_color_purple', 'cp_color_rainbow', 'cp_color_gold'], stages: ['Blue Puffle', 'Green Puffle', 'Purple Puffle', 'Rainbow Puffle', 'Gold Puffle'], rarity: ['common', 'uncommon', 'rare', 'epic', 'legendary'] },
+  /* The Radioactive Rock Candy family. The first line is the family's own
+     ascent: sugar quartz all the way to the Creator-class sovereign. Every
+     other variant in the spec is its own hatchable line, so all nine rock
+     candy puffles can be met in play instead of described on a page. */
+  { family: 'rockcandy', rarity: ['uncommon', 'rare', 'epic', 'mythic', 'creator'],
+    stages: ['Sugar Quartz Puffle', 'Crystal Geode Puffle', 'Nuclear Crystal Puffle', 'Gamma Crystal Titan', 'Creator Reactor Sovereign'] },
+  { family: 'rockcandy', rarity: ['common', 'uncommon', 'rare', 'epic', 'legendary'],
+    stages: ['Strawberry Crystal Puffle', 'Berry Geode Puffle', 'Sweetheart Crystal Warden', 'Crystal Bloom Titan', 'Eternal Berry Crystal'] },
+  { family: 'rockcandy', rarity: ['uncommon', 'rare', 'epic', 'legendary', 'ultra'],
+    stages: ['Lemon Quartz Puffle', 'Static Quartz Puffle', 'Thunder Shard Warden', 'Crystal Desert Titan', 'Eternal Lemon Quartz'] },
+  { family: 'rockcandy', rarity: ['common', 'rare', 'epic', 'mythic', 'secret'],
+    stages: ['Blueberry Geode Puffle', 'Sapphire Geode Puffle', 'Geode Armor Warden', 'Sapphire Springs Titan', 'Eternal Blueberry Geode'] },
+  { family: 'rockcandy', rarity: ['legendary', 'mythic', 'ultra', 'ultra_secret', 'creator'],
+    stages: ['Uranium Sugar Puffle', 'Uranium Geode Puffle', 'Radiation Pulse Warden', 'Atomic Crystal Titan', 'Eternal Uranium Sugar'] },
+  { family: 'rockcandy', rarity: ['rare', 'epic', 'ancient', 'divine', 'creator'],
+    stages: ['Nuclear Quartz Puffle', 'Gamma Quartz Puffle', 'Crystal Fallout Warden', 'Reactor Burst Titan', 'Eternal Nuclear Quartz'] },
+  { family: 'rockcandy', rarity: ['common', 'epic', 'legendary', 'mythic', 'ancient'],
+    stages: ['Toxic Candy Boulder Puffle', 'Radioactive Stampede Puffle', 'Toxic Shockwave Warden', 'Neon Swamp Titan', 'Eternal Toxic Boulder'] },
+  { family: 'rockcandy', rarity: ['epic', 'legendary', 'ultra_secret', 'ancient', 'divine'],
+    stages: ['Reactor Geode Puffle', 'Molten Geode Puffle', 'Meltdown Core Warden', 'Molten Reactor Titan', 'Eternal Reactor Geode'] },
+  { family: 'rockcandy', rarity: ['secret', 'ultra_secret', 'ancient', 'divine', 'creator'],
+    stages: ['Gamma Crystal Puffle', 'Gamma Nova Puffle', 'Photon Fallout Warden', 'Crystal Eclipse Titan', 'Gamma Reactor Sovereign'] },
 ];
+
+/* The candy kingdoms. Every named variant is its own hatchable five-form line,
+   so a Pink Cotton Candy Puffle can be bought as an egg, met in the wild, bred
+   and evolved rather than only being described. Tertiary names follow the
+   existing form ladder so no two species share a name. */
+const CANDY_FAMILY_VARIANTS = {
+  cottoncandy: ['Pink Cotton Candy', 'Blue Cotton Candy', 'Rainbow Cotton Candy', 'Radioactive Cotton Candy',
+    'Frost Cotton Candy', 'Galaxy Cotton Candy', 'Golden Cotton Candy', 'Shadow Cotton Candy',
+    'Crystal Cotton Candy', 'Celestial Cotton Candy'],
+  chocolate: ['Milk Chocolate', 'Dark Chocolate', 'White Chocolate', 'Mint Chocolate', 'Caramel Chocolate',
+    'Lava Chocolate', 'Truffle Chocolate', 'Cosmic Chocolate', 'Ancient Cocoa'],
+  gummy: ['Rainbow Gummy', 'Toxic Gummy', 'Crystal Gummy', 'Frost Gummy', 'Bubble Gummy', 'Thunder Gummy',
+    'Glow Gummy', 'Shadow Gummy'],
+  marshmallow: ['Vanilla Marshmallow', 'Golden Marshmallow', 'Ghost Marshmallow', 'Crystal Marshmallow',
+    'Holy Marshmallow', 'Nightmare Marshmallow', 'Galactic Marshmallow'],
+  lollipop: ['Swirl Lollipop', 'Neon Lollipop', 'Crystal Lollipop', 'Cosmic Lollipop', 'Eclipse Lollipop',
+    'Frost Lollipop'],
+  icecream: ['Vanilla Scoop', 'Mint Scoop', 'Strawberry Scoop', 'Rainbow Scoop', 'Galaxy Scoop', 'Sundae'],
+  soda: ['Cola', 'Orange Soda', 'Cherry Soda', 'Root Beer', 'Neon Fizz', 'Cosmic Soda'],
+};
+
+const CANDY_FAMILY_RARITY = {
+  cottoncandy: ['common', 'uncommon', 'rare', 'epic', 'legendary'],
+  chocolate: ['uncommon', 'rare', 'epic', 'legendary', 'mythic'],
+  gummy: ['rare', 'epic', 'legendary', 'mythic', 'secret'],
+  marshmallow: ['uncommon', 'rare', 'epic', 'legendary', 'mythic'],
+  lollipop: ['rare', 'epic', 'legendary', 'mythic', 'ultra'],
+  icecream: ['common', 'uncommon', 'rare', 'epic', 'legendary'],
+  soda: ['uncommon', 'rare', 'epic', 'legendary', 'mythic'],
+};
+
+Object.keys(CANDY_FAMILY_VARIANTS).forEach((family) => {
+  CANDY_FAMILY_VARIANTS[family].forEach((variant) => {
+    PUFFLE_EVOLUTION_LINES.push({
+      family,
+      rarity: CANDY_FAMILY_RARITY[family],
+      stages: [`${variant} Puffle`, `${variant} Sprite`, `${variant} Guardian`, `${variant} Titan`, `${variant} Sovereign`],
+    });
+  });
+});
 
 window.PUFFLE_EVOLUTION_CHAINS = {};
 
