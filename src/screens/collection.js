@@ -305,6 +305,31 @@ function universeProgressHTML() {
   </div>`;
 }
 
+/* Sprite Puffles is a 759-row collection: too heavy for the boot payload. Its
+   modules load the first time a keeper opens it, then stay resident. */
+const SPRITE_PUFFLES_FILES = [
+  'src/sprite-puffles-data.js?v=1',
+  'src/sprite-puffles-art.js?v=1',
+  'src/screens/sprite-puffles.js?v=1',
+];
+let spritePufflesLoad = null;
+function loadSpritePuffles() {
+  if (typeof openSpritePuffles === 'function') return Promise.resolve();
+  if (spritePufflesLoad) return spritePufflesLoad;
+  spritePufflesLoad = SPRITE_PUFFLES_FILES.reduce((chain, src) => chain.then(() => new Promise((resolve, reject) => {
+    if (document.querySelector(`script[data-sprite-puffles="${src}"]`)) { resolve(); return; }
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = false;
+    script.dataset.spritePuffles = src;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(`could not load ${src}`));
+    document.head.appendChild(script);
+  })), Promise.resolve()).then(() => { spritePufflesLoad = null; }, (err) => { spritePufflesLoad = null; throw err; });
+  return spritePufflesLoad;
+}
+window.loadSpritePuffles = loadSpritePuffles;
+
 function collectionScreen(root) {
   /* The rarity lens travels with the save, so leaving the Collection no longer
      throws away the tier you were browsing. */
@@ -362,6 +387,7 @@ function collectionScreen(root) {
     <div class="screen-head">
       <div><div class="eyebrow">Your collection</div><h1>Sprites</h1><p data-count></p></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-soft" data-open-sprite-puffles>🌀 Sprite puffles</button>
         <button class="btn btn-sm btn-soft" data-open-kingdom>🌌 Kingdom</button>
         <button class="btn btn-sm btn-soft" data-goto-roster>🧭 Roster</button>
         <button class="btn btn-sm btn-soft" data-goto-foods>🍱 Food guide</button>
@@ -423,6 +449,15 @@ function collectionScreen(root) {
     if (typeof openSpriteKingdom === 'function') openSpriteKingdom();
     else App.go('codex');
   };
+  const spritePufflesButton = root.querySelector('[data-open-sprite-puffles]');
+  if (spritePufflesButton) {
+    spritePufflesButton.onclick = () => {
+      if (typeof openSpritePuffles === 'function') { openSpritePuffles(); return; }
+      spritePufflesButton.disabled = true;
+      loadSpritePuffles().then(() => { spritePufflesButton.disabled = false; openSpritePuffles(); })
+        .catch(() => { spritePufflesButton.disabled = false; toast('The Sprite Puffle collection could not load.', '⚠️'); });
+    };
+  }
   /* Three native species share this one Collection, and each keeps its own
      clan table. This strip is the only place that says, at a glance, how much
      of a kingdom you have met and which sheet to open next. */

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Sprite Puffles regression</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #eef9f7; color: #082b2a; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    pre { background: #fff; border: 1px solid #c7e8e2; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+    iframe { position: fixed; width: 1px; height: 1px; left: -10000px; top: -10000px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Sprite Puffles regression</h1>
+  <p>Boots the real game, lazy-loads the Sprite Puffles modules, checks the 759-row catalogue and all twenty-three variants, opens three rifts, cares for and evolves a puffle, switches variants, saves mastery/favourites/names, checks every collection track and proves persistence.</p>
+  <pre id="out">running…</pre>
+  <iframe id="game" title="Sprite Hollow Sprite Puffles test" aria-hidden="true" tabindex="-1"></iframe>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var frame = document.getElementById('game');
+      var encode = function (value) { return btoa(unescape(encodeURIComponent(JSON.stringify(value)))); };
+      var finish = function (result) {
+        var lines = (result.checks || []).map(function (check) {
+          return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' — ' + check.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = result.pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', encode(result));
+        document.title = result.pass ? 'PASS sprite puffles' : 'FAIL sprite puffles';
+      };
+      var fail = function (message) {
+        finish({ pass: false, checks: [{ name: 'Sprite Puffles harness ran', ok: false, detail: message }] });
+      };
+      var timer = setTimeout(function () { fail('the game frame did not finish the suite within 90s'); }, 90000);
+      frame.addEventListener('load', function () {
+        var script = frame.contentDocument.createElement('script');
+        script.src = '/tests/sprite-puffles.test.js';
+        script.onload = function () {
+          Promise.resolve(frame.contentWindow.runSpritePufflesTest()).then(function (result) {
+            clearTimeout(timer);
+            finish(result);
+          }, function (err) {
+            clearTimeout(timer);
+            fail(err && err.message ? err.message : String(err));
+          });
+        };
+        script.onerror = function () { clearTimeout(timer); fail('could not load sprite-puffles.test.js'); };
+        frame.contentDocument.body.appendChild(script);
+      }, { once: true });
+      frame.src = 'index.html';
+    })();
+  </script>
+</body>
+</html>

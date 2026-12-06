@@ -29,7 +29,7 @@ val webAssetsStamp = layout.buildDirectory.file("generated/web-assets-source.sha
 
 /* Keep this in step with the files syncWebAssets copies and the trimming it
    performs. A revision bump invalidates an otherwise matching staged tree. */
-val webAssetSyncRevision = "sprite-hollow-web-assets-v3"
+val webAssetSyncRevision = "sprite-hollow-web-assets-v4"
 /* Build metadata for the brand audit, excluded from the bundle and the stamp. */
 val brandMetadata = setOf(
     "assets/brand/manifest.json",
@@ -48,6 +48,7 @@ val webAssetRootFiles = listOf(
     "styles-hollow-home.css",
     "styles-spirit-ui.css",
     "styles-kingdom.css",
+    "styles-sprite-puffles.css",
     "icon.png",
     "favicon.ico"
 )
@@ -130,6 +131,11 @@ val syncWebAssets by tasks.registering(Sync::class) {
     /* The Everything Vault page loads its breed and cosmetic tables as a plain
        script, so that one src module ships beside the bundles. */
     from(repoRoot.resolve("src/codex-breeds.js")) { into("src") }
+    /* Sprite Puffles is lazy-loaded from Collection, so its three modules ship
+       beside the boot bundles instead of inside them. */
+    from(repoRoot.resolve("src/sprite-puffles-data.js")) { into("src") }
+    from(repoRoot.resolve("src/sprite-puffles-art.js")) { into("src") }
+    from(repoRoot.resolve("src/screens/sprite-puffles.js")) { into("src/screens") }
     /* The Hollowdex and Everything Vault pages load the game's sprite renderer
        from this generated bundle. */
     from(repoRoot.resolve("src/native-portrait.min.js")) { into("src") }

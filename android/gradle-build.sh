@@ -7,8 +7,10 @@
 #   bash android/gradle-build.sh [out.apk]
 #   bash android/gradle-build.sh --bundle [out.aab]    # Play upload artefact
 #
-# Version numbers come from android/app/build.gradle.kts, which release.sh
-# bumps alongside src/util.js and the manifest.
+# With no output path, the APK is copied to
+# SpriteHollow-v<versionName>-release.apk. Version numbers come from
+# android/app/build.gradle.kts, which release.sh bumps alongside src/util.js
+# and the manifest.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -24,11 +26,11 @@ if [ "${1:-}" = "--bundle" ]; then
   shift
 fi
 if [ "$BUNDLE" = 1 ]; then
-  OUT="${1:-$ROOT/SpriteHollow-release.aab}"
+  OUT="${1:-}"
   TASK=":app:bundleRelease"
   BUILT_REL="bundle/release/app-release.aab"
 else
-  OUT="${1:-$ROOT/SpriteHollow-release.apk}"
+  OUT="${1:-}"
   TASK=":app:assembleRelease"
   BUILT_REL="apk/release/app-release.apk"
 fi
@@ -110,11 +112,18 @@ VERSION_NAME="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' "$HERE/
 VERSION_CODE="$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\).*/\1/p' "$HERE/app/build.gradle.kts" | head -1)"
 [ -n "$VERSION_NAME" ] && [ -n "$VERSION_CODE" ] || { echo "Could not read versionName/versionCode from app/build.gradle.kts" >&2; exit 1; }
 
+if [ -z "$OUT" ]; then
+  if [ "$BUNDLE" = 1 ]; then
+    OUT="$ROOT/SpriteHollow-release.aab"
+  else
+    OUT="$ROOT/SpriteHollow-v$VERSION_NAME-release.apk"
+  fi
+fi
+
 echo "==> Verifying Gradle output"
-# Verify the build output before touching OUT. The default destination is the
-# tracked shipping APK, so a failed trim or size check must leave the previous
-# release in place. Re-check here too because :app:verifyReleaseArtifact can be
-# excluded with -x.
+# Verify the build output before touching OUT, so a failed trim, signature or
+# size check leaves any previous release in place. Re-check here too because
+# :app:verifyReleaseArtifact can be excluded with -x.
 if [ "$BUNDLE" = 1 ]; then
   # An .aab keeps its manifest as protobuf, so verify-apk.py cannot read it. What
   # a bundle can be graded on is that it carries a signed base module, names the

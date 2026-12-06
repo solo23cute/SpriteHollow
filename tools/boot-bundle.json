@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-05T00:47:09.426210+00:00",
+  "generated_at": "2026-12-06T15:23:51.330732+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1300,9 +1300,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6111351,
-      "sha256": "059af04dd7d3d9db11bd919875e48d359619e0226a65eb1c3becd37b76efbeff",
-      "version": "059af04dd7"
+      "bytes": 6112789,
+      "sha256": "2fe4e5f0f45dbef0cfe3e7ff6302cc0ced10b41aa4ccd6438f9f3ea9db371263",
+      "version": "2fe4e5f0f4"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1567,7 +1567,7 @@
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
     "src/data-personality.js?v=5": "83797190ffb72ba0e0907c44494410b88f3ed596fe4d7cbb3f648c82fb33489c",
     "src/collection-goals.js?v=1": "21b81e90e684396229c3577d0e030acffe050593cd28b76df8b00abccabf7fea",
-    "src/screens/collection.js?v=137": "1fc0c6f9fbb3a862e2eb596caa82a074f53019ce98632e1e424c906eada3152c",
+    "src/screens/collection.js?v=137": "e473bda556dc8769c75b634dffa46c83efa328ebeb17e9a63e8d7568d9616159",
     "src/screens/ascension.js?v=1": "533c2bedb582df6ba6fa449670c402d6e25b16d21455b773135b7ed81cfdea71",
     "src/screens/tiers.js?v=1": "f4f73562e7d922b65d9fc1b71b34b1b288d8099cd1614aa270d27533b6b567a2",
     "src/world-systems.js?v=1": "ed422742f78734ab1ebf233da250ee655b7034163bc17884d447db9ca99ce4e1",

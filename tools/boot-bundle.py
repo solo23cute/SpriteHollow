@@ -76,7 +76,15 @@ KINGDOM_ROUTE = ('src/data-puffverse.js', 'src/data-kingdom.js')
 SCRIPT_TAG = re.compile(r'<script src="([^"]+)"[^>]*></script>')
 # src/codex-breeds.js is the Everything Vault page's breed and cosmetic tables:
 # codex.html loads it on its own, so the game boot never carries it.
-EXTERNAL = {'src/codex-breeds.js'}
+# Sprite Puffles is a 759-row collection loaded on demand from the Collection
+# screen (src/screens/collection.js loadSpritePuffles), so its three modules are
+# external to boot but still ship in the app.
+EXTERNAL = {
+    'src/codex-breeds.js',
+    'src/sprite-puffles-data.js',
+    'src/sprite-puffles-art.js',
+    'src/screens/sprite-puffles.js',
+}
 # Build tools that live under src/ but never run in the game. The atlas page
 # builder is evaluated by tools/build-atlas.py and the atlas suites, not by the
 # boot bundle; keeping it out avoids a second copy of its top-level constants.
