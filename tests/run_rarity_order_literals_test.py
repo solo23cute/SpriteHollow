@@ -37,8 +37,6 @@ EXCEPTIONS = {
         'SUMMON_JACKPOT_TIERS — the three reveals that get the jackpot treatment',
     ('src/screens/collection.js', frozenset(('secret', 'celestial', 'creator'))):
         'the orbiting icons on a card — a curated decoration set, not the ladder',
-    ('src/sprite-puffles-data.js', frozenset(('elite', 'ascended', 'celestial'))):
-        'SP_STAGES — growth stages, not rarity tiers',
 }
 
 ARRAY = re.compile(r'\[([^\[\]]{0,600})\]')

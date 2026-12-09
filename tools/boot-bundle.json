@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-06T16:37:37.076327+00:00",
+  "generated_at": "2026-12-09T20:39:02.436760+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1340,9 +1340,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6352657,
-      "sha256": "fdf82d6154bff498a179703062c557f9da951cfd4617696b6d47b69898a043d1",
-      "version": "fdf82d6154"
+      "bytes": 6396075,
+      "sha256": "65d41eaa4fd2cf6d6e2c80cd2f9279025a7967d1135b628a642417c9b75bc8a4",
+      "version": "65d41eaa4f"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1371,7 +1371,7 @@
   },
   "sources": {
     "src/boot-budget.js?v=1": "aad7cd981addabffbeff4a79fedb07aa9514255740610590aa48f3c0e078b446",
-    "src/util.js?v=4.9.91": "2076159fbbf50a341395cfdbecce20c57da3aac3a0a377e9b8c6f97ca7ddc531",
+    "src/util.js?v=4.9.91": "3bbd2f4c625d280b7fe46badbf12f588525f038560617e41b1d655e3b80547b1",
     "src/diagnostics.js?v=1": "6ac1bd4764eab25337ffc41f68365aee302eac858511df0737b5bb01d538c6ee",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "a659be71053bf276818ac0b4ccc462ab9a215bf0b88b2003e2c83a4ec7aa4eea",
@@ -1464,8 +1464,8 @@
     "src/data-puffle-new-wave.js?v=4": "9289787862648f0b004e48e30b0a23ede14b0d6af5480df78f053fc47c66d0cf",
     "src/data-vault-wave.js?v=3": "1fa522d7a292a3ff9a528dbab88624afc31720088f9e1e37e59ffeccdf5a402a",
     "src/puffle-style-art.js?v=4": "f272131a25e8f7f32134ba73715c8bc8dadf3b802ab464a17325824075eb5250",
-    "src/puffle-book-data.js": "2339a1248c9f384492de8d30bbda5ff699555fe8e4ff9e18a12bc129023de572",
-    "src/puffle-book-art.js": "08a70cbf69493822ade919cacf8b33750c2d502e6332f0110b93a7cb60ac2cd6",
+    "src/puffle-book-data.js": "0e644c4e2c3ebbec9b9ccb2ad58fc21064caa231bc18c41bde7e3439a1a507b0",
+    "src/puffle-book-art.js": "3a2c6f243adc7f24a2918883d0c3fa32367a4413c7a4cd12e87c6440d598525e",
     "src/data-evolution-lines.js?v=15": "ab2fc25e2e54f3a96f1124978b4b103195f604d29d3894eb83a5e51ad2159ab6",
     "src/data-rarity.js?v=8": "8ab77c8e0ab42772e5ac08a5bad11d6c7ddd0e8407bc91608af302906f884b22",
     "src/data-puffle-archive.js?v=12": "edbb47e61ce70ac441f084290e1405d09c1da04e5d55c654983c9e16403877c6",
@@ -1475,7 +1475,7 @@
     "src/lumi-hi.js?v=1": "a36cfc741c23366e3eba6e6280e417f7cf266fe28408ce4b41f0cb04f59359c7",
     "src/lumi-assets.js?v=1": "fddbf9b461af1a6e42ec513d894967baaf23ec58f14c2170a130699c77a0982c",
     "src/sprite-sheet.js?v=2026.11.22": "6081a30f12dfd066b9de28ccc59004ad78ab2a0e9d9b202253b1e3c3f191b65c",
-    "src/sprites.js?v=5.4.64": "378acb239ae6c70a47accbac2b0267071ddcbcd2493b3c6c19a196d3aca75c67",
+    "src/sprites.js?v=5.4.64": "cbe6f1d4017154d2e4477aa14cc9cd32872be9e5044f3214349aa7a2a985bb95",
     "src/family-atlas.js?v=4.9.67": "d19cecd2eacbbaccf51af27feda4aad28b0414f28cb9d09bcd51b7c6a36ed684",
     "src/sprite-abilities.js?v=1.1.0": "04981186386f5084d5a4b18115fe0131f16c1aac61eac8fac1c2aaa7fcec6e1d",
     "src/sprite-data.js?v=4.9.67": "a7178def463be8052576f680c70ea233f77ff59452f8ed31605436b3e82bb5eb",
@@ -1615,8 +1615,8 @@
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
     "src/data-personality.js?v=5": "83797190ffb72ba0e0907c44494410b88f3ed596fe4d7cbb3f648c82fb33489c",
     "src/collection-goals.js?v=1": "21b81e90e684396229c3577d0e030acffe050593cd28b76df8b00abccabf7fea",
-    "src/screens/collection.js?v=137": "ce1a71884ff7dba2819f8ad13664100082526b4d6d04b6b79920d23fde1e2e4c",
-    "src/screens/puffle-book.js": "f61945aa13d72e835cbb3336280d77249a03642806a2c2901657d2a114fb636d",
+    "src/screens/collection.js?v=137": "e48839b71734ecef23d798f7c48d1799a87890cdab63d243a2f4a5ef663d83ea",
+    "src/screens/puffle-book.js": "7868748320e95dcb74b170211166c96171fc5303010cd57ccb429e07d554f860",
     "src/screens/forge.js?v=1": "cb2117a144144eee2da25987e7e4c05431ded9fbca0278fc9957b5a7116d2726",
     "src/screens/ascension.js?v=1": "533c2bedb582df6ba6fa449670c402d6e25b16d21455b773135b7ed81cfdea71",
     "src/screens/tiers.js?v=1": "f4f73562e7d922b65d9fc1b71b34b1b288d8099cd1614aa270d27533b6b567a2",

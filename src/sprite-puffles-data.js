@@ -1,24 +1,24 @@
 /* Sprite Puffles — the Fortnite-flavoured Freebuff collection.
 
-   A second, larger catalogue beside the Puffle Book: 33 named species crossed
-   with 23 variants, 759 collectible rows in all. Each row carries its own
-   rarity, kingdom, ability, six-stage evolution and mastery track. The data is
+   A second, larger catalogue beside the Puffle Book: 45 named species crossed
+   with 23 variants, 1,035 collectible rows in all. Each row carries its own
+   rarity, family, texture, kingdom, ability, seven-stage evolution and mastery track. The data is
    deliberately separate from the boot bundle (see sprite-puffles-loader.js) so
-   a 759-row catalogue costs nothing until a keeper opens it. */
+   a 966-row catalogue costs nothing until a keeper opens it. */
 
 const SP_RARITIES = [
-  { key: 'common', name: 'Common', stars: 1, chance: 38, color: '#B9C6D4', blurb: 'A friendly face you will meet on your first rift.' },
+  { key: 'common', name: 'Common', stars: 1, chance: 40, color: '#B9C6D4', blurb: 'A friendly face you will meet on your first rift.' },
   { key: 'uncommon', name: 'Uncommon', stars: 2, chance: 22, color: '#58D68D', blurb: 'A little rarer, with a brighter glow around the seams.' },
   { key: 'rare', name: 'Rare', stars: 3, chance: 14, color: '#5DADE2', blurb: 'Uncommon colourways and a signature accessory.' },
-  { key: 'epic', name: 'Epic', stars: 4, chance: 9, color: '#AF7AC5', blurb: 'Detailed effects and a personality that fills a room.' },
-  { key: 'legendary', name: 'Legendary', stars: 5, chance: 5, color: '#F4D03F', blurb: 'A story worth telling and a crown worth wearing.' },
-  { key: 'mythic', name: 'Mythic', stars: 6, chance: 3, color: '#FF7BAC', blurb: 'Older than the Hollow, and twice as dramatic.' },
-  { key: 'ancient', name: 'Ancient', stars: 7, chance: 2, color: '#C0392B', blurb: 'Carved from the first rifts, still humming.' },
-  { key: 'celestial', name: 'Celestial', stars: 8, chance: 1.4, color: '#7FE3FF', blurb: 'A pocket of night sky with a heartbeat.' },
-  { key: 'divine', name: 'Divine', stars: 9, chance: 1, color: '#FFE08A', blurb: 'A radiant guardian with light in its fur.' },
-  { key: 'cosmic', name: 'Cosmic', stars: 10, chance: 0.7, color: '#B39DFF', blurb: 'It has seen the edge of the map and waved.' },
-  { key: 'infinite', name: 'Infinite', stars: 11, chance: 0.4, color: '#4BE3D0', blurb: 'The same puffle, arriving from every direction at once.' },
-  { key: 'nexus', name: 'Nexus', stars: 12, chance: 0.15, color: '#FFB86B', blurb: 'A living crossroads between every realm.' },
+  { key: 'superrare', name: 'Super Rare', stars: 4, chance: 9, color: '#48C9B0', blurb: 'Detailed textures and an effect that follows it around.' },
+  { key: 'epic', name: 'Epic', stars: 5, chance: 6, color: '#AF7AC5', blurb: 'Magical appearances and a personality that fills a room.' },
+  { key: 'legendary', name: 'Legendary', stars: 6, chance: 3.5, color: '#F4D03F', blurb: 'A story worth telling and a crown worth wearing.' },
+  { key: 'mythical', name: 'Mythical', stars: 7, chance: 2, color: '#FF7BAC', blurb: 'An unusual fantasy creature older than the Hollow.' },
+  { key: 'celestial', name: 'Celestial', stars: 8, chance: 1.2, color: '#7FE3FF', blurb: 'A pocket of night sky with a heartbeat.' },
+  { key: 'divine', name: 'Divine', stars: 9, chance: 0.7, color: '#FFE08A', blurb: 'A radiant guardian with light in its fur.' },
+  { key: 'secret', name: 'Secret', stars: 10, chance: 0.35, color: '#C39BFF', blurb: 'Hidden, mysterious, and only found by the curious.' },
+  { key: 'ultimate', name: 'Ultimate', stars: 11, chance: 0.15, color: '#FF9F6B', blurb: 'An elaborate exclusive design with its own weather.' },
+  { key: 'transcendent', name: 'Transcendent', stars: 12, chance: 0.05, color: '#6DFFE3', blurb: 'A living special effect that has stopped obeying shape.' },
 ];
 
 const SP_VARIANTS = [
@@ -48,12 +48,13 @@ const SP_VARIANTS = [
 ];
 
 const SP_STAGES = [
-  { key: 'baby', name: 'Baby Sprite Puffle', short: 'Baby', need: 0, scale: 0.7 },
-  { key: 'sprite', name: 'Sprite Puffle', short: 'Sprite', need: 5, scale: 0.8 },
-  { key: 'elite', name: 'Elite Sprite Puffle', short: 'Elite', need: 12, scale: 0.9 },
-  { key: 'ascended', name: 'Ascended Sprite Puffle', short: 'Ascended', need: 22, scale: 1.0 },
-  { key: 'celestial', name: 'Celestial Sprite Puffle', short: 'Celestial', need: 34, scale: 1.09 },
-  { key: 'nexus', name: 'Nexus Sprite Puffle', short: 'Nexus', need: 48, scale: 1.17 },
+  { key: 'baby', name: 'Baby Puffle', short: 'Baby', need: 0, scale: 0.68, blurb: 'Round, wobbly and brand new.' },
+  { key: 'little', name: 'Little Puffle', short: 'Little', need: 5, scale: 0.77, blurb: 'Finding its feet and its favourite snack.' },
+  { key: 'teen', name: 'Teen Puffle', short: 'Teen', need: 12, scale: 0.86, blurb: 'All opinions, no inside voice.' },
+  { key: 'adult', name: 'Adult Puffle', short: 'Adult', need: 22, scale: 0.94, blurb: 'Settled into its shape and its routine.' },
+  { key: 'mega', name: 'Mega Puffle', short: 'Mega', need: 34, scale: 1.03, blurb: 'Big feelings, bigger aura.' },
+  { key: 'ultra', name: 'Ultra Puffle', short: 'Ultra', need: 48, scale: 1.11, blurb: 'Crowned in light and impossible to ignore.' },
+  { key: 'legendary', name: 'Legendary Puffle', short: 'Legendary', need: 64, scale: 1.19, blurb: 'The final form. The Hollow tells stories about it.' },
 ];
 
 const SP_KINGDOMS = [
@@ -89,6 +90,122 @@ const SP_BIOMES = [
   { key: 'spirit', name: 'Spirit', icon: '👻' },
   { key: 'cosmos', name: 'Cosmos', icon: '🌌' },
 ];
+
+/* Twenty collectible families. Every family owns at least one named species and
+   its own silhouette language; a family is never just a palette swap. */
+const SP_FAMILIES = [
+  { key: 'classic', name: 'Classic Puffies', icon: '🐾', blurb: 'The original round friends: simple, soft and endlessly loyal.' },
+  { key: 'squishy', name: 'Squishy Puffies', icon: '🍡', blurb: 'Soft-body collectibles that squash, stretch, wobble and bounce back.' },
+  { key: 'fluffy', name: 'Fluffy Puffies', icon: '☁️', blurb: 'Cloud-soft coats that hold a nap like a hug.' },
+  { key: 'crystal', name: 'Crystal Puffies', icon: '💎', blurb: 'Faceted friends that ring in perfect chords when they hop.' },
+  { key: 'shadow', name: 'Shadow Puffies', icon: '🌑', blurb: 'Dusk-dark companions with a warm violet afterglow.' },
+  { key: 'elemental', name: 'Elemental Puffies', icon: '🌊', blurb: 'Water, earth, fire and air wearing a very cute face.' },
+  { key: 'galaxy', name: 'Galaxy Puffies', icon: '🌌', blurb: 'Private nebulae with tiny orbiting worlds.' },
+  { key: 'magical', name: 'Magical Puffies', icon: '✨', blurb: 'Wish-powered puffles with a spell for every mood.' },
+  { key: 'animal', name: 'Animal Hybrid Puffies', icon: '🐰', blurb: 'Puffle-shaped creatures with a wild best friend inside.' },
+  { key: 'monster', name: 'Monster Puffies', icon: '👾', blurb: 'Fangs, patches and a surprisingly gentle temperament.' },
+  { key: 'cyber', name: 'Cyber Puffies', icon: '🤖', blurb: 'Circuit-soft companions from a neon server garden.' },
+  { key: 'angel', name: 'Angel Puffies', icon: '🪽', blurb: 'Feathered guardians with halos that hum when you are sad.' },
+  { key: 'demon', name: 'Demon Puffies', icon: '😈', blurb: 'Tiny infernal agents with excellent manners and one sock.' },
+  { key: 'plushie', name: 'Plushie Puffies', icon: '🧸', blurb: 'Stitched, buttoned and always ready for a hug.' },
+  { key: 'jelly', name: 'Jelly Puffies', icon: '🍮', blurb: 'Wobbly fruit-jewel friends with a spring in every step.' },
+  { key: 'baby', name: 'Baby Puffies', icon: '🍼', blurb: 'Forever-small puffles with enormous feelings.' },
+  { key: 'mythical', name: 'Legendary Mythical Puffies', icon: '🐉', blurb: 'Dragons and dreamhorns from the first storybook.' },
+  { key: 'seasonal', name: 'Seasonal & Holiday Puffies', icon: '🎉', blurb: 'Limited visitors who arrive with the festival.' },
+  { key: 'cartoon', name: 'Animated Cartoon Puffies', icon: '⭐', blurb: 'Rubber-hose energy, impossible smiles, perfect timing.' },
+  { key: 'pixel', name: 'Retro Pixel Puffies', icon: '🕹️', blurb: 'Eight-bit friends who still count in whole pixels.' },
+  { key: 'blackhole', name: 'Black Hole Hollow Puffies', icon: '🕳️', blurb: 'Gentle singularities with a ring of light and a pocket full of stars.' },
+  { key: 'swampy', name: 'Smug Swampy Puffies', icon: '🪷', blurb: 'Damp, delighted bog friends wearing lilies and a very smug expression.' },
+  { key: 'butterfly', name: 'Thrifty Butterflies Puffies', icon: '🦋', blurb: 'Soft-winged bargain hunters who collect shiny buttons and warm windowsills.' },
+];
+
+const SP_COLLECTIONS = [
+  { key: 'freebuff', name: 'Freebuff Collection', icon: '🌀', blurb: 'The original rift-wandering Sprite Puffles.' },
+  { key: 'outoftime', name: 'Out of Time', icon: '⏳', blurb: 'Three families that slipped through a rift in the calendar: black holes, swamp blooms and thrifty butterflies.' },
+];
+
+/* Fourteen squishy surface styles. The texture drives both the SVG finish and
+   the soft-body CSS, so a marshmallow squashes differently from a crystal. */
+const SP_SQUISHY_TEXTURES = [
+  { key: 'marshmallow', name: 'Marshmallow', icon: '🍥', blurb: 'Powder-soft, matte and almost too easy to squash.', squish: 1.35, filter: 'brightness(1.06) saturate(.9)' },
+  { key: 'gelatin', name: 'Gelatin', icon: '🍮', blurb: 'Warm, springy and slightly translucent.', squish: 1.25, filter: 'saturate(1.18) brightness(1.04)' },
+  { key: 'jelly', name: 'Jelly', icon: '🫧', blurb: 'Glossy, wobbly and full of tiny bubbles.', squish: 1.3, filter: 'saturate(1.3) brightness(1.08)' },
+  { key: 'silicone', name: 'Silicone Squishy', icon: '🧴', blurb: 'Smooth, matte and pleasantly dense.', squish: 1.1, filter: 'saturate(.95) brightness(1.02)' },
+  { key: 'cotton', name: 'Fluffy Cotton', icon: '☁️', blurb: 'Fiber-soft with a cloud of loose fluff.', squish: 1.45, filter: 'brightness(1.1) saturate(.82)' },
+  { key: 'mochi', name: 'Mochi', icon: '🍡', blurb: 'Dusty-soft rice dough that folds instead of bouncing.', squish: 1.5, filter: 'brightness(1.08) saturate(.88)' },
+  { key: 'glitter-slime', name: 'Glitter Slime', icon: '✨', blurb: 'Stretchy slime with a slow galaxy of glitter inside.', squish: 1.4, filter: 'saturate(1.35) brightness(1.1)' },
+  { key: 'rainbow', name: 'Rainbow Gradient', icon: '🌈', blurb: 'Every stretch pulls a new colour to the surface.', squish: 1.2, filter: 'saturate(1.45)' },
+  { key: 'crystal', name: 'Transparent Crystal', icon: '🔮', blurb: 'A clear, faceted squish that chimes under pressure.', squish: 0.8, filter: 'brightness(1.14) saturate(1.1)' },
+  { key: 'glow', name: 'Glow-in-the-Dark', icon: '🌙', blurb: 'Charges in daylight, glows softly at midnight.', squish: 1.18, filter: 'brightness(1.12) saturate(1.05)' },
+  { key: 'metallic', name: 'Metallic', icon: '🪙', blurb: 'Brushed metal with a warm, heavy squish.', squish: 0.9, filter: 'contrast(1.12) brightness(1.06)' },
+  { key: 'holographic', name: 'Holographic', icon: '🪩', blurb: 'A mirror finish that throws colour at every angle.', squish: 1.05, filter: 'saturate(1.5) brightness(1.08)' },
+  { key: 'plush', name: 'Plush Fabric', icon: '🧸', blurb: 'Woven soft with visible stitches and a warm weight.', squish: 1.28, filter: 'saturate(.92) brightness(1.03)' },
+  { key: 'liquid-galaxy', name: 'Liquid Galaxy', icon: '🌌', blurb: 'A slow nebula in a stretchy, star-flecked skin.', squish: 1.32, filter: 'saturate(1.25) brightness(.98)' },
+];
+
+const spOpt = (key, name) => ({ key, name });
+const SP_CUSTOMIZE = [
+  { key: 'bodyShape', name: 'Body shape', options: [spOpt('auto', 'Natural'), spOpt('orb', 'Round'), spOpt('droplet', 'Droplet'), spOpt('bean', 'Bean'), spOpt('cloud', 'Cloud'), spOpt('squish', 'Squish'), spOpt('cube', 'Cube'), spOpt('plush', 'Plush'), spOpt('pixel', 'Pixel'), spOpt('singularity', 'Singularity'), spOpt('swamp', 'Swamp'), spOpt('butterfly', 'Butterfly')] },
+  { key: 'bodySize', name: 'Body size', options: [spOpt('petite', 'Petite'), spOpt('small', 'Small'), spOpt('normal', 'Normal'), spOpt('large', 'Large'), spOpt('chonky', 'Chonky')] },
+  { key: 'color', name: 'Colour', options: [spOpt('species', 'Species'), spOpt('berry', 'Berry'), spOpt('mint', 'Mint'), spOpt('lemon', 'Lemon'), spOpt('sky', 'Sky'), spOpt('cocoa', 'Cocoa'), spOpt('rose', 'Rose'), spOpt('violet', 'Violet'), spOpt('ocean', 'Ocean'), spOpt('ember', 'Ember'), spOpt('mono', 'Mono'), spOpt('rainbow', 'Rainbow')] },
+  { key: 'pattern', name: 'Pattern', options: [spOpt('none', 'None'), spOpt('spots', 'Spots'), spOpt('stripes', 'Stripes'), spOpt('stars', 'Stars'), spOpt('hearts', 'Hearts'), spOpt('patches', 'Patches'), spOpt('gradient', 'Gradient')] },
+  { key: 'eyes', name: 'Eyes', options: [spOpt('auto', 'Natural'), spOpt('round', 'Round'), spOpt('sparkle', 'Sparkle'), spOpt('star', 'Star'), spOpt('wide', 'Wide'), spOpt('anime', 'Anime'), spOpt('gem', 'Gem'), spOpt('heart', 'Heart'), spOpt('sleepy', 'Sleepy')] },
+  { key: 'eyebrows', name: 'Eyebrows', options: [spOpt('none', 'None'), spOpt('soft', 'Soft'), spOpt('raised', 'Raised'), spOpt('determined', 'Determined'), spOpt('worried', 'Worried')] },
+  { key: 'mouth', name: 'Mouth', options: [spOpt('auto', 'Natural'), spOpt('smile', 'Smile'), spOpt('cat', 'Cat'), spOpt('open', 'Open'), spOpt('tongue', 'Tongue'), spOpt('pout', 'Pout'), spOpt('wavy', 'Wavy')] },
+  { key: 'expression', name: 'Expression', options: [spOpt('auto', 'Natural'), spOpt('happy', 'Happy'), spOpt('sleepy', 'Sleepy'), spOpt('surprised', 'Surprised'), spOpt('grumpy', 'Grumpy'), spOpt('love', 'In love'), spOpt('silly', 'Silly')] },
+  { key: 'wings', name: 'Wings', options: [spOpt('none', 'None'), spOpt('nubs', 'Nubs'), spOpt('feather', 'Feather'), spOpt('bat', 'Bat'), spOpt('crystal', 'Crystal'), spOpt('galaxy', 'Galaxy')] },
+  { key: 'horns', name: 'Horns', options: [spOpt('none', 'None'), spOpt('nub', 'Nubs'), spOpt('demon', 'Demon'), spOpt('dragon', 'Dragon'), spOpt('unicorn', 'Unicorn'), spOpt('crown', 'Crown')] },
+  { key: 'ears', name: 'Ears', options: [spOpt('none', 'None'), spOpt('round', 'Round'), spOpt('long', 'Long'), spOpt('cat', 'Cat'), spOpt('mouse', 'Mouse'), spOpt('fin', 'Fin')] },
+  { key: 'tails', name: 'Tails', options: [spOpt('none', 'None'), spOpt('puff', 'Puff'), spOpt('spade', 'Spade'), spOpt('dragon', 'Dragon'), spOpt('comet', 'Comet'), spOpt('fish', 'Fish')] },
+  { key: 'hats', name: 'Hats', options: [spOpt('none', 'None'), spOpt('crown', 'Crown'), spOpt('beanie', 'Beanie'), spOpt('wizard', 'Wizard'), spOpt('bow', 'Bow'), spOpt('halo', 'Halo'), spOpt('flower', 'Flower')] },
+  { key: 'glasses', name: 'Glasses', options: [spOpt('none', 'None'), spOpt('round', 'Round'), spOpt('star', 'Star'), spOpt('shades', 'Shades'), spOpt('monocle', 'Monocle')] },
+  { key: 'bows', name: 'Bows', options: [spOpt('none', 'None'), spOpt('head', 'Head bow'), spOpt('collar', 'Collar bow'), spOpt('twin', 'Twin bows')] },
+  { key: 'jewelry', name: 'Jewelry', options: [spOpt('none', 'None'), spOpt('necklace', 'Necklace'), spOpt('earring', 'Earring'), spOpt('bracelet', 'Bracelet'), spOpt('circlet', 'Circlet')] },
+  { key: 'clothing', name: 'Clothing', options: [spOpt('none', 'None'), spOpt('scarf', 'Scarf'), spOpt('cape', 'Cape'), spOpt('vest', 'Vest'), spOpt('apron', 'Apron'), spOpt('robe', 'Robe')] },
+  { key: 'effects', name: 'Effects', options: [spOpt('none', 'None'), spOpt('sparkle', 'Sparkle'), spOpt('hearts', 'Hearts'), spOpt('stars', 'Stars'), spOpt('bubbles', 'Bubbles'), spOpt('embers', 'Embers'), spOpt('snow', 'Snow')] },
+  { key: 'particles', name: 'Particles', options: [spOpt('none', 'None'), spOpt('orbit', 'Orbit'), spOpt('trail', 'Trail'), spOpt('aura', 'Aura'), spOpt('confetti', 'Confetti')] },
+  { key: 'animationStyle', name: 'Animation style', options: [spOpt('bouncy', 'Bouncy'), spOpt('soft', 'Soft'), spOpt('floaty', 'Floaty'), spOpt('zippy', 'Zippy'), spOpt('sleepy', 'Sleepy'), spOpt('dramatic', 'Dramatic')] },
+  { key: 'texture', name: 'Squishy texture', options: [spOpt('auto', 'Natural'), ...SP_SQUISHY_TEXTURES.map((row) => spOpt(row.key, row.name))] },
+];
+
+/* Secret combinations: two discovered species at Teen or better unlock a hidden
+   finish. Each target is a real catalogue row, so the reward is collectible. */
+const SP_COMBOS = [
+  { key: 'stormheart', name: 'Stormheart', icon: '⛈️', species: ['striker', 'water'], target: 'water_infinite', hint: 'Race a storm into still water.' },
+  { key: 'mochi-melt', name: 'Mochi Melt', icon: '🍡', species: ['squishy', 'fire'], target: 'squishy_gummy', hint: 'Warm a mochi until it giggles.' },
+  { key: 'starlight', name: 'Starlight Choir', icon: '🌠', species: ['starfall', 'eclipse'], target: 'starfall_divine', hint: 'Teach a fallen wish to sing at an eclipse.' },
+  { key: 'underbed', name: 'Underbed Pact', icon: '🕯️', species: ['ghost', 'batman'], target: 'ghost_void', hint: 'Make a polite haunting and a detective share a blanket.' },
+  { key: 'royal-jelly', name: 'Royal Jelly', icon: '👑', species: ['king', 'jelly'], target: 'jelly_nexus', hint: 'Serve jelly on a very small throne.' },
+  { key: 'pixel-rift', name: 'Pixel Rift', icon: '🕹️', species: ['pixel', 'rift'], target: 'pixel_corrupted', hint: 'Open a door one whole pixel wide.' },
+  { key: 'event-horizon', name: 'Event Horizon', icon: '🕳️', species: ['blackhole', 'zero'], target: 'blackhole_void', hint: 'Let a hollow star hold absolute nothing.' },
+  { key: 'bog-bloom', name: 'Bog Bloom', icon: '🪷', species: ['swampy', 'jelly'], target: 'swampy_gummy', hint: 'Set a very smug lily in wobbling jelly.' },
+  { key: 'thrift-wing', name: 'Thrift Wing', icon: '🦋', species: ['butterfly', 'aura'], target: 'butterfly_celestial', hint: 'Trade a halo for a really good ribbon.' },
+];
+
+/* Species-to-family map for the original 33; new species declare their family
+   in their own row. `texture` is the natural squishy surface for that species. */
+const SP_SPECIES_FAMILY = {
+  water: 'elemental', earth: 'elemental', fire: 'elemental', air: 'elemental',
+  duck: 'animal', ghost: 'shadow', demon: 'demon', king: 'classic',
+  dream: 'magical', punk: 'monster', zero: 'galaxy', peanut: 'monster',
+  striker: 'cyber', fishy: 'animal', aura: 'angel', boss: 'monster',
+  grim: 'shadow', seven: 'magical', batman: 'seasonal', llama: 'seasonal',
+  peely: 'seasonal', wick: 'classic', ironmouse: 'plushie', nexus: 'galaxy',
+  rift: 'shadow', crystal: 'crystal', eclipse: 'galaxy', solar: 'magical',
+  lunar: 'galaxy', starfall: 'angel', prism: 'crystal', dragon: 'mythical',
+  emperor: 'classic',
+};
+
+const SP_SPECIES_TEXTURE = {
+  water: 'gelatin', earth: 'silicone', fire: 'glow', air: 'cotton', duck: 'plush',
+  ghost: 'crystal', demon: 'metallic', king: 'metallic', dream: 'marshmallow',
+  punk: 'glitter-slime', zero: 'liquid-galaxy', peanut: 'silicone', striker: 'holographic',
+  fishy: 'gelatin', aura: 'rainbow', boss: 'metallic', grim: 'crystal', seven: 'crystal',
+  batman: 'silicone', llama: 'plush', peely: 'jelly', wick: 'metallic', ironmouse: 'plush',
+  nexus: 'liquid-galaxy', rift: 'holographic', crystal: 'crystal', eclipse: 'holographic',
+  solar: 'glow', lunar: 'crystal', starfall: 'rainbow', prism: 'holographic',
+  dragon: 'metallic', emperor: 'metallic',
+};
 
 /* Species table. `traits` is the species' shape language in the art builder:
    two species never share the same trait set. `voice` picks the WebAudio motif. */
@@ -357,6 +474,174 @@ const SP_SPECIES = [
     lore: 'The ruler of the Nexus and every puffle that ever crossed it. It has a throne, a robe, and a hidden drawer full of candy.',
     ability: { name: 'Nexus Decree', icon: '👑', desc: 'Reality bending on a royal scale: every realm opens its doors at once.' },
   },
+  /* ---- family flagships -------------------------------------------------
+     Nine families had no named resident in the first catalogue. Each flagship
+     brings its own silhouette, surface, accessory language and ability. */
+  {
+    key: 'squishy', name: 'Mochi Squishy Puffle', icon: '🍡', group: 'advanced', rarity: 'uncommon', kingdom: 'aura',
+    family: 'squishy', texture: 'mochi',
+    body: '#FFB7C5', light: '#FFF0F5', deep: '#C96A87', accent: '#FFF3B0', eye: '#6A2C44',
+    build: 'squish', traits: ['mochi-squish', 'squishy-shine'], voice: 'dream',
+    personality: 'Soft · Squeezable · Never in a hurry',
+    lore: 'A rice-dough puffle that folds into any lap. It has never been in a hurry and does not understand why anyone else is.',
+    ability: { name: 'Squish Therapy', icon: '🍡', desc: 'A hug that slowly lets go of every tight feeling in the room.' },
+  },
+  {
+    key: 'fluffy', name: 'Cotton Cloud Puffle', icon: '☁️', group: 'advanced', rarity: 'rare', kingdom: 'sky',
+    family: 'fluffy', texture: 'cotton',
+    body: '#F8F4FF', light: '#FFFFFF', deep: '#B8A8D9', accent: '#FFD1E8', eye: '#5E4B8B',
+    build: 'cloud', traits: ['fluff-tufts', 'cotton-puffs'], voice: 'air',
+    personality: 'Dreamy · Warm · Always slightly airborne',
+    lore: 'A cloud that decided to be a pet. It sheds tiny warm tufts that smell like clean laundry and afternoon sun.',
+    ability: { name: 'Cloud Nap', icon: '☁️', desc: 'Wraps a friend in a nap that restores twice as much energy.' },
+  },
+  {
+    key: 'circuit', name: 'Circuit Byte Puffle', icon: '🤖', group: 'advanced', rarity: 'rare', kingdom: 'storm',
+    family: 'cyber', texture: 'holographic',
+    body: '#7DE3FF', light: '#E0FBFF', deep: '#0B3D5C', accent: '#FF4FD8', eye: '#041C2C',
+    build: 'cube', traits: ['circuit-visor', 'antenna'], voice: 'storm',
+    personality: 'Curious · Precise · Boots up affectionate',
+    lore: 'A pocket computer that grew a personality and immediately used it to ask for snacks. Its tail lights blink in binary compliments.',
+    ability: { name: 'Overclock', icon: '🤖', desc: 'Speeds up every friendly machine and slows down every unfriendly one.' },
+  },
+  {
+    key: 'seraph', name: 'Seraph Wing Puffle', icon: '🪽', group: 'advanced', rarity: 'epic', kingdom: 'aura',
+    family: 'angel', texture: 'rainbow',
+    body: '#FFF4D6', light: '#FFFFFF', deep: '#C9A227', accent: '#BFE9FF', eye: '#6B4E00',
+    build: 'wisp', traits: ['angel-wings', 'feather-halo'], voice: 'royal',
+    personality: 'Gentle · Watchful · Hums in harmony',
+    lore: 'A guardian that arrived with the first kind thought. It pretends not to notice when you need it, then sits exactly where you can see it.',
+    ability: { name: 'Guardian Halo', icon: '🪽', desc: 'A ring of warm light that softens the next bad thing headed your way.' },
+  },
+  {
+    key: 'button', name: 'Button Plush Puffle', icon: '🧸', group: 'advanced', rarity: 'rare', kingdom: 'dream',
+    family: 'plushie', texture: 'plush',
+    body: '#E8C39E', light: '#FFF3E4', deep: '#8A5A3B', accent: '#FF8FA3', eye: '#3E2723',
+    build: 'plush', traits: ['stitch-seams', 'button-eye'], voice: 'dream',
+    personality: 'Loyal · Mended · Smells of cedar',
+    lore: 'A handmade puffle with one button eye and a patchwork heart. Every stitch was sewn by someone who wanted it to be loved.',
+    ability: { name: 'Comfort Hug', icon: '🧸', desc: 'Holds on until the shaking stops, then asks if you want a snack.' },
+  },
+  {
+    key: 'jelly', name: 'Jelly Drop Puffle', icon: '🍮', group: 'advanced', rarity: 'uncommon', kingdom: 'prism',
+    family: 'jelly', texture: 'jelly',
+    body: '#FF9AD5', light: '#FFE3F4', deep: '#B03A78', accent: '#FFF59D', eye: '#5E1039',
+    build: 'droplet', traits: ['jelly-wobble', 'fruit-bits'], voice: 'water',
+    personality: 'Bouncy · Sweet · Slightly translucent',
+    lore: 'A fruit jelly that grew a face and a sense of humour. It wobbles when it laughs and laughs when it wobbles.',
+    ability: { name: 'Jelly Bounce', icon: '🍮', desc: 'Turns every fall into a bounce and every bounce into a giggle.' },
+  },
+  {
+    key: 'tinytot', name: 'Tiny Tot Puffle', icon: '🍼', group: 'advanced', rarity: 'common', kingdom: 'aura',
+    family: 'baby', texture: 'marshmallow',
+    body: '#FFD6E0', light: '#FFFFFF', deep: '#D98BA3', accent: '#A8E6FF', eye: '#5A2A3A',
+    build: 'orb', traits: ['pacifier', 'tiny-curl'], voice: 'dream',
+    personality: 'Small · Sleepy · Enormously loved',
+    lore: 'A puffle that stayed small on purpose. It has a pacifier, a curl, and a laugh that makes every adult in the room go quiet.',
+    ability: { name: 'Nap Time', icon: '🍼', desc: 'Anyone who cuddles it immediately remembers they needed a nap.' },
+  },
+  {
+    key: 'toonstar', name: 'Toon Star Puffle', icon: '⭐', group: 'advanced', rarity: 'rare', kingdom: 'prism',
+    family: 'cartoon', texture: 'glitter-slime',
+    body: '#FFE066', light: '#FFF9C4', deep: '#C49A00', accent: '#FF6B6B', eye: '#2D1B00',
+    build: 'bean', traits: ['cartoon-gloves', 'star-tip'], voice: 'duck',
+    personality: 'Theatrical · Rubber-limbed · Never off-book',
+    lore: 'A cartoon that walked out of the screen and into the garden. Its gloves are too big, its smile is too wide, and it times every fall perfectly.',
+    ability: { name: 'Punchline', icon: '⭐', desc: 'Defuses any tense moment with a pratfall timed to the exact frame.' },
+  },
+  {
+    key: 'pixel', name: '8-Bit Sprite Puffle', icon: '🕹️', group: 'advanced', rarity: 'rare', kingdom: 'zero',
+    family: 'pixel', texture: 'silicone',
+    body: '#7CFFB2', light: '#D6FFE8', deep: '#146B42', accent: '#FF6BD6', eye: '#052E1C',
+    build: 'pixel', traits: ['pixel-blocks', 'pixel-eyes'], voice: 'storm',
+    personality: 'Chunky · Determined · Counts in whole pixels',
+    lore: 'A puffle rendered at the lowest resolution love allows. It still moves in eight directions and insists every corner is round.',
+    ability: { name: 'Extra Life', icon: '🕹️', desc: 'Gives a friend one more try, no matter how many continues they have used.' },
+  },
+  /* ---- Out of Time -------------------------------------------------------
+     Three families from beyond the calendar, drawn from the reference sheet:
+     a purple singularity, a smug swamp bloom and a pale thrifty butterfly. */
+  {
+    key: 'blackhole', name: 'Black Hole Hollow Puffle', icon: '🕳️', group: 'advanced', rarity: 'legendary', kingdom: 'cosmos',
+    family: 'blackhole', texture: 'liquid-galaxy', collection: 'outoftime',
+    body: '#3B1470', light: '#C9A6FF', deep: '#080010', accent: '#E6B8FF', eye: '#F4D9FF',
+    build: 'singularity', traits: ['accretion-ring', 'gravity-drips', 'void-stars'], voice: 'cosmos',
+    personality: 'Gravitational · Quietly dramatic · Collects secrets · Loyal to a fault',
+    personalities: ['Gravitational', 'Quietly dramatic', 'Collects secrets', 'Loyal to a fault'],
+    lore: 'A soft little event horizon with a ring of stolen starlight. It pulls loose threads, lost moods and interesting pebbles into a safe, warm orbit around its feet.',
+    ability: { name: 'Gravity Well', icon: '🕳️', desc: 'Gently pulls friends out of trouble and keeps every promise in orbit.' },
+    skills: [
+      { name: 'Event Horizon', icon: '🕳️', desc: 'Catches falling things and lost moods before they hit the floor.' },
+      { name: 'Time Dilation', icon: '⏳', desc: 'Stretches one perfect moment so it lasts a little longer.' },
+      { name: 'Star Song', icon: '🌌', desc: 'Hums a low cosmic note that settles every other puffle.' },
+    ],
+    likes: ['Eclipse walks', 'Warm blankets', 'Being called a good void', 'Tiny telescopes'],
+    dislikes: ['Vacuum cleaners', 'Sudden lights', 'Being called empty'],
+    foods: ['Blueberry mooncakes', 'Charcoal marshmallows', 'Starfruit tea'],
+    toys: ['Glow-in-the-dark yo-yo', 'Orbit puzzle', 'Pocket telescope'],
+    affection: [
+      { level: 1, name: 'Curious Pull', need: 0, gift: 'A tiny orbit; it leans toward you.' },
+      { level: 2, name: 'Warm Singularity', need: 8, gift: 'It shares its quiet with you.' },
+      { level: 3, name: 'Event Horizon', need: 20, gift: 'It lets you see the stars inside.' },
+      { level: 4, name: 'Timebound', need: 36, gift: 'It waits at the same hour every day.' },
+      { level: 5, name: 'Out of Time', need: 56, gift: 'It bends a little time so you can stay longer.' },
+    ],
+    rainbow: ['#7C4DFF', '#C77DFF', '#FF6FD8', '#7FE0FF', '#B8FFE3', '#FFF0B8'],
+  },
+  {
+    key: 'swampy', name: 'Smug Swampy Puffle', icon: '🪷', group: 'advanced', rarity: 'rare', kingdom: 'earth',
+    family: 'swampy', texture: 'jelly', collection: 'outoftime',
+    body: '#6D8F2E', light: '#D9F0A3', deep: '#2F4A12', accent: '#F7A8C4', eye: '#12301A',
+    build: 'swamp', traits: ['swamp-cap', 'moss-drips', 'lotus-bloom'], voice: 'earth',
+    personality: 'Smug · Patient · Secretly sentimental · Loves gossip',
+    personalities: ['Smug', 'Patient', 'Secretly sentimental', 'Loves gossip'],
+    lore: 'A bog-bottom optimist wearing a whole lily pad for a hat. It pretends not to care, then quietly moves the best frog to your side of the pond.',
+    ability: { name: 'Lotus Luck', icon: '🪷', desc: 'Turns a muddy day into a bloom and always finds one extra snack.' },
+    skills: [
+      { name: 'Bloom Brew', icon: '🪷', desc: 'Coaxes flowers and good moods out of the dampest places.' },
+      { name: 'Bog Step', icon: '🐸', desc: 'Never sinks, never slips and never hurries.' },
+      { name: 'Lotus Ward', icon: '🌿', desc: 'Wraps a friend in a calm, clean-smelling leaf.' },
+    ],
+    likes: ['Warm rain', 'Mud baths', 'Compliments', 'Frog choirs'],
+    dislikes: ['Dry rooms', 'Being rushed', 'Spotless shoes'],
+    foods: ['Lilypad dumplings', 'Mushroom stew', 'Honeydew cubes'],
+    toys: ['Squeaky frog', 'Watering can', 'Mud puzzle'],
+    affection: [
+      { level: 1, name: 'Smug Nod', need: 0, gift: 'It acknowledges your existence. Generously.' },
+      { level: 2, name: 'Muddy Truce', need: 8, gift: 'It shares the dry half of its lily pad.' },
+      { level: 3, name: 'Lotus Bloom', need: 20, gift: 'A flower opens wherever it sits beside you.' },
+      { level: 4, name: 'Swamp Confidant', need: 36, gift: 'It tells you the pond’s best gossip.' },
+      { level: 5, name: 'Forever Bog', need: 56, gift: 'It saves you the warmest, softest patch of moss.' },
+    ],
+    rainbow: ['#6D8F2E', '#B8E986', '#F7A8C4', '#FFF0B8', '#8FE3C2', '#7C4DFF'],
+  },
+  {
+    key: 'butterfly', name: 'Thrifty Butterflies Puffle', icon: '🦋', group: 'advanced', rarity: 'rare', kingdom: 'aura',
+    family: 'butterfly', texture: 'rainbow', collection: 'outoftime',
+    body: '#F8F5EA', light: '#FFFFFF', deep: '#8A7A5A', accent: '#9FE7F5', eye: '#C77A1E',
+    build: 'butterfly', traits: ['butterfly-wings', 'antennae-buds', 'pollen-dust'], voice: 'air',
+    personality: 'Thrifty · Fluttery · Brave · Sentimental',
+    personalities: ['Thrifty', 'Fluttery', 'Brave', 'Sentimental'],
+    lore: 'A pale-winged bargain hunter with a purse full of ribbon ends. It will trade a found button for a flower, then give both away before sunset.',
+    ability: { name: 'Thrifty Flutter', icon: '🦋', desc: 'Finds the best value in any shop and shares the change.' },
+    skills: [
+      { name: 'Thrift Sense', icon: '🪙', desc: 'Sniffs out a bargain three stalls away.' },
+      { name: 'Pollen Path', icon: '🌸', desc: 'Always finds the shortest route to something sweet.' },
+      { name: 'Wing Whisper', icon: '🦋', desc: 'Settles nervous friends with a soft wingbeat.' },
+    ],
+    likes: ['Bargains', 'Flower markets', 'Shiny buttons', 'Warm windowsills'],
+    dislikes: ['Waste', 'Cold wind', 'Being called a moth'],
+    foods: ['Nectar drops', 'Honey toast', 'Berry preserves'],
+    toys: ['Ribbon spool', 'Bottle-cap spinner', 'Flower press'],
+    affection: [
+      { level: 1, name: 'First Flutter', need: 0, gift: 'It lands on your hand for exactly one second.' },
+      { level: 2, name: 'Bargain Buddy', need: 8, gift: 'It brings you a very good button.' },
+      { level: 3, name: 'Pollen Promise', need: 20, gift: 'It marks a safe path home with flower dust.' },
+      { level: 4, name: 'Wing and Wing', need: 36, gift: 'It flies beside you instead of ahead.' },
+      { level: 5, name: 'Keepsake Flight', need: 56, gift: 'It keeps every small thing you ever gave it.' },
+    ],
+    rainbow: ['#9FE7F5', '#FFF0B8', '#F7A8C4', '#B8FFE3', '#C9A6FF', '#FFFFFF'],
+  },
 ];
 
 const SP_TRACKS = [
@@ -365,11 +650,13 @@ const SP_TRACKS = [
   { key: 'chapter', name: 'Chapter Sprites', icon: '📖', blurb: 'Discover all ten Chapter 8 Nexus puffles.' },
   { key: 'event', name: 'Event Sprites', icon: '🎉', blurb: 'Own a special variant of every seasonal puffle.' },
   { key: 'legendary', name: 'Legendary Sprites', icon: '🌟', blurb: 'Collect fifty Legendary-or-better puffles.' },
-  { key: 'mythic', name: 'Mythic Sprites', icon: '🔮', blurb: 'Collect thirty Mythic-or-better puffles.' },
+  { key: 'mythic', name: 'Mythical Sprites', icon: '🔮', blurb: 'Collect thirty Mythical-or-better puffles.' },
   { key: 'variant', name: 'Variant Completion', icon: '🪩', blurb: 'Own at least one of all twenty-three variants.' },
-  { key: 'evolution', name: 'Evolution Completion', icon: '🧬', blurb: 'Raise all thirty-three species to Nexus stage.' },
+  { key: 'evolution', name: 'Evolution Completion', icon: '🧬', blurb: 'Raise all forty-five species to Legendary stage.' },
   { key: 'kingdom', name: 'Kingdom Completion', icon: '🏰', blurb: 'Meet a puffle from every kingdom and realm.' },
   { key: 'biome', name: 'Biome Completion', icon: '🗺️', blurb: 'Find a resident of all seven biomes.' },
+  { key: 'family', name: 'Family Completion', icon: '🐾', blurb: 'Meet a puffle from all twenty-three families.' },
+  { key: 'texture', name: 'Squishy Textures', icon: '🍡', blurb: 'Collect every one of the fourteen squishy surfaces.' },
 ];
 
 const SP_REWARDS = [
@@ -379,7 +666,7 @@ const SP_REWARDS = [
   { need: 100, name: 'Freebuff Collector', icon: '🏅', blurb: 'One hundred finds. The collection is real now.' },
   { need: 250, name: 'Nexus Wanderer', icon: '🌀', blurb: 'Two hundred and fifty finds across the realms.' },
   { need: 500, name: 'Collection Champion', icon: '🏆', blurb: 'Five hundred finds. Very few keepers get here.' },
-  { need: 759, name: 'Ultimate Freebuff', icon: '👑', blurb: 'Every Sprite Puffle, every variant, every story.' },
+  { need: 1035, name: 'Ultimate Freebuff', icon: '👑', blurb: 'Every Sprite Puffle, every variant, every story.' },
 ];
 
 const SP_MASTERY_THRESHOLDS = [0, 20, 50, 90, 140, 200, 270, 350, 440, 550];
@@ -414,10 +701,23 @@ const SP_RARITY_BY_KEY = SP_RARITIES.reduce((map, row) => { map[row.key] = row; 
 const SP_VARIANT_BY_KEY = SP_VARIANTS.reduce((map, row) => { map[row.key] = row; return map; }, {});
 const SP_KINGDOM_BY_KEY = SP_KINGDOMS.reduce((map, row) => { map[row.key] = row; return map; }, {});
 const SP_SPECIES_BY_KEY = SP_SPECIES.reduce((map, row) => { map[row.key] = row; return map; }, {});
+const SP_FAMILY_BY_KEY = SP_FAMILIES.reduce((map, row) => { map[row.key] = row; return map; }, {});
+const SP_COLLECTION_BY_KEY = SP_COLLECTIONS.reduce((map, row) => { map[row.key] = row; return map; }, {});
+const SP_TEXTURE_BY_KEY = SP_SQUISHY_TEXTURES.reduce((map, row) => { map[row.key] = row; return map; }, {});
+
+/* Older species used a different rarity vocabulary. Keep their saved rows and
+   story positions stable while presenting the requested twelve-tier ladder. */
+const SP_RARITY_ALIAS = {
+  mythic: 'mythical', ancient: 'epic', cosmic: 'ultimate', infinite: 'ultimate', nexus: 'transcendent',
+};
 
 const SP_CREATURES = [];
 SP_SPECIES.forEach((species, speciesIndex) => {
-  const baseRarity = SP_RARITIES.findIndex((row) => row.key === species.rarity);
+  const family = SP_FAMILY_BY_KEY[species.family || SP_SPECIES_FAMILY[species.key] || 'classic'] || SP_FAMILIES[0];
+  const texture = SP_TEXTURE_BY_KEY[species.texture || SP_SPECIES_TEXTURE[species.key] || 'silicone'] || SP_SQUISHY_TEXTURES[0];
+  const collection = SP_COLLECTION_BY_KEY[species.collection || 'freebuff'] || SP_COLLECTIONS[0];
+  const speciesRarity = SP_RARITY_ALIAS[species.rarity] || species.rarity;
+  const baseRarity = SP_RARITIES.findIndex((row) => row.key === speciesRarity);
   SP_VARIANTS.forEach((variant, variantIndex) => {
     const id = `sp_${species.key}_${variant.key}`;
     const rarityIndex = Math.max(0, baseRarity, Number(variant.rarity) || 0);
@@ -431,9 +731,17 @@ SP_SPECIES.forEach((species, speciesIndex) => {
       rarity: rarity.key, rarityName: rarity.name, rarityIndex, stars: rarity.stars,
       kingdom: kingdom.key, kingdomName: kingdom.name, kingdomIcon: kingdom.icon,
       realm: kingdom.group === 'realm', biome: kingdom.biome,
+      family: family.key, familyName: family.name, familyIcon: family.icon,
+      collection: collection.key, collectionName: collection.name, collectionIcon: collection.icon,
+      squishy: family.key === 'squishy',
+      texture: texture.key, textureName: texture.name, textureIcon: texture.icon,
       group: species.group, build: species.build, traits: species.traits,
       body: species.body, light: species.light, deep: species.deep, accent: species.accent, eye: species.eye,
       personality: species.personality, lore: species.lore, ability: { ...species.ability },
+      personalities: species.personalities || null, skills: species.skills || null,
+      likes: species.likes || null, dislikes: species.dislikes || null,
+      foods: species.foods || null, toys: species.toys || null,
+      affection: species.affection || null, rainbow: species.rainbow || null,
       voice: species.voice, face: spVariantOf(id), index: speciesIndex * SP_VARIANTS.length + variantIndex,
       discoverable: true,
     });
@@ -453,7 +761,11 @@ const SP_TRACK_TOTALS = {
   evolution: SP_SPECIES.length,
   kingdom: SP_KINGDOMS.length,
   biome: SP_BIOMES.length,
+  family: SP_FAMILIES.length,
+  texture: SP_SQUISHY_TEXTURES.length,
 };
+
+const SP_COMBOS_READY = SP_COMBOS.map((combo) => ({ ...combo, targetId: `sp_${combo.target}` }));
 
 window.SPRITE_PUFFLES = {
   rarities: SP_RARITIES,
@@ -464,6 +776,14 @@ window.SPRITE_PUFFLES = {
   kingdoms: SP_KINGDOMS,
   kingdomByKey: SP_KINGDOM_BY_KEY,
   biomes: SP_BIOMES,
+  families: SP_FAMILIES,
+  familyByKey: SP_FAMILY_BY_KEY,
+  collections: SP_COLLECTIONS,
+  collectionByKey: SP_COLLECTION_BY_KEY,
+  textures: SP_SQUISHY_TEXTURES,
+  textureByKey: SP_TEXTURE_BY_KEY,
+  customize: SP_CUSTOMIZE,
+  combos: SP_COMBOS_READY,
   species: SP_SPECIES,
   speciesByKey: SP_SPECIES_BY_KEY,
   creatures: SP_CREATURES,

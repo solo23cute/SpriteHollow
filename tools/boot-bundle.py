@@ -76,7 +76,7 @@ KINGDOM_ROUTE = ('src/data-puffverse.js', 'src/data-kingdom.js')
 SCRIPT_TAG = re.compile(r'<script src="([^"]+)"[^>]*></script>')
 # src/codex-breeds.js is the Everything Vault page's breed and cosmetic tables:
 # codex.html loads it on its own, so the game boot never carries it.
-# Sprite Puffles is a 759-row collection loaded on demand from the Collection
+# Sprite Puffles is a 966-row collection loaded on demand from the Collection
 # screen (src/screens/collection.js loadSpritePuffles), so its three modules are
 # external to boot but still ship in the app.
 EXTERNAL = {

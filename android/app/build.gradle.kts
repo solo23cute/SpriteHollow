@@ -29,7 +29,7 @@ val webAssetsStamp = layout.buildDirectory.file("generated/web-assets-source.sha
 
 /* Keep this in step with the files syncWebAssets copies and the trimming it
    performs. A revision bump invalidates an otherwise matching staged tree. */
-val webAssetSyncRevision = "sprite-hollow-web-assets-v4"
+val webAssetSyncRevision = "sprite-hollow-web-assets-v5"
 /* Build metadata for the brand audit, excluded from the bundle and the stamp. */
 val brandMetadata = setOf(
     "assets/brand/manifest.json",
@@ -373,8 +373,8 @@ android {
         applicationId = "com.spritehollow.game"
         minSdk = 26
         targetSdk = 36
-        versionCode = 222
-        versionName = "4.9.94"
+        versionCode = 223
+        versionName = "4.9.95"
     }
 
     compileOptions {

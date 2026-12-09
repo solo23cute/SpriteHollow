@@ -2,9 +2,10 @@
 """Sprite Puffles collection regression.
 
 Boots the real game and lazy-loads the three Sprite Puffles modules the way the
-Collection button does, then checks the 759-row catalogue, all 23 variants, the
-daily rifts, care/evolution/mastery, variant switching, all collection tracks,
-sound motifs and localStorage persistence. No server needs to be running first.
+Collection button does, then checks the 1,035-row catalogue, 45 species, 23
+families, 14 textures, 21 customisation groups, seven evolutions, daily rifts,
+care, secret combinations, both views, all tracks, sound and persistence.
+No server needs to be running first.
 
     python tests/run_sprite_puffles_test.py
     CHROME_BIN="/path/to/chrome" python tests/run_sprite_puffles_test.py

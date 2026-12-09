@@ -1,6 +1,7 @@
 /* Runs inside the real game frame. Loads Sprite Puffles through the same lazy
-   loader the Collection button uses, then exercises the 759-row catalogue,
-   rifts, care, evolution, mastery, variant switching, tracks and persistence. */
+   loader the Collection button uses, then exercises the 1,035-row catalogue,
+   families, textures, customisation, rifts, evolution, secret combos and
+   persistence. */
 
 const spSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -45,18 +46,40 @@ async function runSpritePufflesTest() {
       `${document.querySelectorAll('script[data-sprite-puffles]').length} scripts`);
 
     const book = window.SPRITE_PUFFLES;
-    spCheck('thirty-three named species are registered', book.species.length === 33, `${book.species.length} species`);
+    spCheck('forty-five named species are registered', book.species.length === 45, `${book.species.length} species`);
     spCheck('twenty-three variants are registered', book.variants.length === 23, `${book.variants.length} variants`);
-    spCheck('twelve rarities and six stages are registered', book.rarities.length === 12 && book.stages.length === 6,
+    spCheck('twelve rarities and seven stages are registered', book.rarities.length === 12 && book.stages.length === 7,
       `${book.rarities.length} rarities, ${book.stages.length} stages`);
+    spCheck('the requested rarity ladder is present',
+      book.rarities.map((row) => row.name).join('|') === 'Common|Uncommon|Rare|Super Rare|Epic|Legendary|Mythical|Celestial|Divine|Secret|Ultimate|Transcendent');
+    spCheck('seven named evolution stages are present',
+      book.stages.map((row) => row.short).join('|') === 'Baby|Little|Teen|Adult|Mega|Ultra|Legendary');
+    spCheck('twenty-three families each own at least one species',
+      book.families.length === 23 && book.families.every((family) => book.creatures.some((row) => row.family === family.key)),
+      `${book.families.length} families`);
+    spCheck('fourteen squishy textures are registered',
+      book.textures.length === 14 && new Set(book.creatures.map((row) => row.texture)).size === 14,
+      `${book.textures.length} textures`);
+    spCheck('twenty-one customisation groups are available',
+      book.customize.length === 21 && book.customize.every((group) => group.options.length >= 4),
+      `${book.customize.length} groups`);
     spCheck('fourteen kingdoms plus seven realms are registered', book.kingdoms.length === 21,
       `${book.kingdoms.filter((row) => row.group === 'kingdom').length} kingdoms, ${book.kingdoms.filter((row) => row.group === 'realm').length} realms`);
-    spCheck('the catalogue holds 759 distinct rows', book.creatures.length === 759
-      && new Set(book.creatures.map((row) => row.id)).size === 759, `${book.creatures.length} rows`);
+    spCheck('the catalogue holds 1,035 distinct rows', book.creatures.length === 1035
+      && new Set(book.creatures.map((row) => row.id)).size === 1035, `${book.creatures.length} rows`);
     spCheck('every species offers all twenty-three variants', book.species.every((row) => book.creatures.filter((c) => c.species === row.key).length === 23));
+    spCheck('the Out of Time collection holds three families and 69 rows',
+      book.collections.length === 2 && book.families.filter((row) => row.key === 'blackhole' || row.key === 'swampy' || row.key === 'butterfly').length === 3
+      && book.creatures.filter((row) => row.collection === 'outoftime').length === 69,
+      `${book.creatures.filter((row) => row.collection === 'outoftime').length} rows`);
+    spCheck('every Out of Time species carries care details and a family rainbow',
+      book.species.filter((row) => row.collection === 'outoftime').every((row) => row.personalities.length >= 3
+        && row.skills.length >= 3 && row.likes.length >= 3 && row.dislikes.length >= 3
+        && row.foods.length >= 3 && row.toys.length >= 3 && row.affection.length === 5
+        && row.rainbow.length === 6));
     spCheck('species use many silhouettes and unique trait sets',
       new Set(book.species.map((row) => row.build)).size >= 14
-      && new Set(book.species.map((row) => row.traits.join('|'))).size === 33,
+      && new Set(book.species.map((row) => row.traits.join('|'))).size === 45,
       `${new Set(book.species.map((row) => row.build)).size} builds, ${new Set(book.species.map((row) => row.traits.join('|'))).size} trait sets`);
     spCheck('variant rates rise to the Nexus floor', book.byId.sp_water_normal.rarityIndex === 1
       && book.byId.sp_water_nexus.rarityIndex === 11,
@@ -69,7 +92,7 @@ async function runSpritePufflesTest() {
       'Ancient Guardian Powers',
     ].every((name) => book.creatures.some((row) => row.ability.name.toLowerCase() === name.toLowerCase()
       || row.ability.desc.toLowerCase().includes(name.toLowerCase()))));
-    spCheck('ten collection tracks and seven rewards are defined', book.tracks.length === 10 && book.rewards.length === 7,
+    spCheck('twelve collection tracks and seven rewards are defined', book.tracks.length === 12 && book.rewards.length === 7,
       `${book.tracks.length} tracks, ${book.rewards.length} rewards`);
 
     openSpritePuffles();
@@ -80,9 +103,20 @@ async function runSpritePufflesTest() {
     spCheck('undiscovered rows render locked silhouettes', !!document.querySelector('.sp-card.is-missing .sp-locked'));
     spCheck('the group bar offers all six slices', document.querySelectorAll('[data-sp-group]').length === 6,
       String(document.querySelectorAll('[data-sp-group]').length));
+    spCheck('the family bar lists all twenty-three families plus All', document.querySelectorAll('[data-sp-family]').length === 24,
+      String(document.querySelectorAll('[data-sp-family]').length));
+    spCheck('the collection bar lists All and Out of Time', document.querySelectorAll('[data-sp-collection]').length === 3,
+      String(document.querySelectorAll('[data-sp-collection]').length));
+    document.querySelector('[data-sp-collection="outoftime"]').click();
+    await spSleep(30);
+    spCheck('the Out of Time filter narrows the grid to its 69 rows',
+      /69 match/.test((document.querySelector('[data-sp-body]') || {}).textContent || ''),
+      ((document.querySelector('[data-sp-body]') || {}).textContent || '').slice(0, 90));
+    document.querySelector('[data-sp-collection="all"]').click();
+    await spSleep(30);
     spCheck('the kingdom strip lists every kingdom and realm plus All', document.querySelectorAll('[data-sp-kingdom]').length === 22,
       String(document.querySelectorAll('[data-sp-kingdom]').length));
-    spCheck('all ten tracks and seven rewards are drawn', document.querySelectorAll('.sp-track').length === 10
+    spCheck('all twelve tracks and seven rewards are drawn', document.querySelectorAll('.sp-track').length === 12
       && document.querySelectorAll('.sp-reward').length === 7,
       `${document.querySelectorAll('.sp-track').length} tracks, ${document.querySelectorAll('.sp-reward').length} rewards`);
     spCheck('the completion ring starts at zero', (document.querySelector('.sp-ring span') || {}).textContent === '0%',
@@ -109,6 +143,14 @@ async function runSpritePufflesTest() {
     spClick('[data-sp-group="all"]');
     await spSleep(50);
 
+    spClick('[data-sp-family="squishy"]');
+    await spSleep(50);
+    spCheck('the squishy family filter shows its twenty-three rows',
+      /23 matches/.test((document.querySelector('.sp-section-head > span') || {}).textContent || ''),
+      (document.querySelector('.sp-section-head > span') || {}).textContent);
+    spClick('[data-sp-family="all"]');
+    await spSleep(50);
+
     const search = document.querySelector('[data-sp-search]');
     search.value = 'Ironmouse';
     search.dispatchEvent(new Event('input', { bubbles: true }));
@@ -130,7 +172,7 @@ async function runSpritePufflesTest() {
     spCheck('the variant rail lists all twenty-three variants',
       document.querySelectorAll('[data-sp-variant-pick]').length === 23,
       String(document.querySelectorAll('[data-sp-variant-pick]').length));
-    spCheck('the six-stage evolution line is drawn', document.querySelectorAll('.sp-evo').length === 6,
+    spCheck('the seven-stage evolution line is drawn', document.querySelectorAll('.sp-evo').length === 7,
       String(document.querySelectorAll('.sp-evo').length));
 
     const bondBefore = SpritePuffleStore.record(targetId).bond;
@@ -151,10 +193,37 @@ async function runSpritePufflesTest() {
     await spSleep(40);
     spCheck('evolving advances the stage', SpritePuffleStore.record(targetId).stage === 1,
       `stage ${SpritePuffleStore.record(targetId).stage}`);
-    spCheck('the final stage has no next evolution', window.spStageOf({ stage: 5 }).next === null);
+    spCheck('the final stage has no next evolution', window.spStageOf({ stage: 6 }).next === null);
+
+    const colorSelect = document.querySelector('[data-sp-custom="color"]');
+    colorSelect.value = 'mint';
+    colorSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    await spSleep(30);
+    spCheck('custom colours save and repaint', SpritePuffleStore.record(targetId).custom.color === 'mint',
+      SpritePuffleStore.record(targetId).custom.color);
+    const textureSelect = document.querySelector('[data-sp-custom="texture"]');
+    textureSelect.value = 'mochi';
+    textureSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    await spSleep(30);
+    spCheck('a squishy texture is applied to the live sprite',
+      SpritePuffleStore.record(targetId).custom.texture === 'mochi'
+      && !!document.querySelector('.sp-hero-art .sp-texture-mochi'),
+      SpritePuffleStore.record(targetId).custom.texture);
+    const hatSelect = document.querySelector('[data-sp-custom="hats"]');
+    hatSelect.value = 'wizard';
+    hatSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    await spSleep(30);
+    spCheck('accessories layer onto the species art', /wizard/.test(document.querySelector('[data-sp-detail]').innerHTML)
+      && SpritePuffleStore.record(targetId).custom.hats === 'wizard');
+    spClick('[data-sp-custom-reset]');
+    await spSleep(30);
+    spCheck('reset look clears every customisation', Object.keys(SpritePuffleStore.record(targetId).custom).length === 0,
+      JSON.stringify(SpritePuffleStore.record(targetId).custom));
 
     spClick('[data-sp-fav]');
     spCheck('favouriting is saved', SpritePuffleStore.record(targetId).favorite === true);
+    spClick('[data-sp-home]');
+    spCheck('sending a puffle home is saved', SpritePuffleStore.record(targetId).display === true);
     const nameInput = document.querySelector('[data-sp-name]');
     nameInput.value = 'Nexusbuddy';
     nameInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -162,9 +231,18 @@ async function runSpritePufflesTest() {
     spCheck('naming is saved', SpritePuffleStore.record(targetId).nickname === 'Nexusbuddy',
       SpritePuffleStore.record(targetId).nickname);
 
-    spClick('[data-sp-anim="squash"]');
+    spClick('[data-sp-anim="stretch"]');
     await spSleep(20);
-    spCheck('the squish animation is applied', !!document.querySelector('.sp-hero-art .sp-anim-squash'));
+    spCheck('the stretch animation is applied', !!document.querySelector('.sp-hero-art .sp-anim-stretch'));
+    spClick('[data-sp-anim="recover"]');
+    await spSleep(20);
+    spCheck('the bounce-back animation is applied', !!document.querySelector('.sp-hero-art .sp-anim-recover'));
+    spClick('[data-sp-view="side"]');
+    await spSleep(20);
+    spCheck('the side-facing view renders its own sprite', !!document.querySelector('.sp-hero-art .sp-view-side .sp-face-side'));
+    spCheck('an individual SVG sprite can be downloaded', !!document.querySelector('[data-sp-download]'));
+    spClick('[data-sp-view="front"]');
+    await spSleep(20);
 
     const variantId = book.creatures.find((row) => row.species === target.species && row.id !== targetId).id;
     SpritePuffleStore.discover(variantId);
@@ -187,18 +265,39 @@ async function runSpritePufflesTest() {
 
     document.querySelector('.sp-detail-sheet [data-close]').click();
     await spSleep(40);
+    spCheck('a puffle sent home appears in the home strip', !!document.querySelector('.sp-home-strip')
+      && /Nexusbuddy/.test((document.querySelector('.sp-home-strip') || {}).textContent || ''));
+
+    const combo = book.combos.find((row) => !SpritePuffleStore.record(row.targetId));
+    combo.species.forEach((key) => SpritePuffleStore.discover(`sp_${key}_normal`));
+    SpritePuffleStore.save();
+    window.spRefresh();
+    await spSleep(40);
+    const comboButton = document.querySelector(`[data-sp-combo="${combo.key}"]`);
+    spCheck('a secret combination becomes ready when both species are found',
+      !!comboButton && !comboButton.disabled, combo.key);
+    comboButton.click();
+    await spSleep(40);
+    spCheck('discovering a secret combination unlocks its hidden finish',
+      !!SpritePuffleStore.record(combo.targetId) && SpritePuffleStore.load().combos[combo.key],
+      combo.targetId);
 
     const tracks = SpritePuffleStore.allTracks();
-    spCheck('all ten tracks return progress', tracks.length === 10 && tracks.every((row) => row.total > 0),
+    spCheck('all twelve tracks return progress', tracks.length === 12 && tracks.every((row) => row.total > 0),
       tracks.map((row) => `${row.name} ${row.owned}/${row.total}`).slice(0, 3).join(' · '));
     spCheck('variant and kingdom tracks move with discoveries',
       SpritePuffleStore.trackProgress('variant').owned >= 2 && SpritePuffleStore.trackProgress('kingdom').owned >= 1,
       `variants ${SpritePuffleStore.trackProgress('variant').owned}/23, kingdoms ${SpritePuffleStore.trackProgress('kingdom').owned}/21`);
+    spCheck('family and texture tracks expose their totals',
+      SpritePuffleStore.trackProgress('family').total === 23
+      && SpritePuffleStore.trackProgress('texture').total === 14
+      && SpritePuffleStore.trackProgress('family').owned >= 1,
+      `families ${SpritePuffleStore.trackProgress('family').owned}/23, textures ${SpritePuffleStore.trackProgress('texture').owned}/14`);
     spCheck('evolution and event tracks expose their totals',
-      SpritePuffleStore.trackProgress('evolution').total === 33
+      SpritePuffleStore.trackProgress('evolution').total === 45
       && SpritePuffleStore.trackProgress('event').total === 5
       && SpritePuffleStore.trackProgress('evolution').owned === 0,
-      `evolution ${SpritePuffleStore.trackProgress('evolution').owned}/33, event ${SpritePuffleStore.trackProgress('event').owned}/5`);
+      `evolution ${SpritePuffleStore.trackProgress('evolution').owned}/45, event ${SpritePuffleStore.trackProgress('event').owned}/5`);
 
     const counts = SpritePuffleStore.counts();
     const progressText = (document.querySelector('.sp-progress-copy b') || {}).textContent || '';
@@ -208,7 +307,8 @@ async function runSpritePufflesTest() {
 
     const raw = localStorage.getItem('sprite-hollow.sprite-puffles.v1') || '';
     spCheck('discoveries, names, favourites and stages persist to localStorage',
-      raw.includes(targetId) && raw.includes('Nexusbuddy') && raw.includes('"favorite":true') && raw.includes('"stage":1'));
+      raw.includes(targetId) && raw.includes('Nexusbuddy') && raw.includes('"favorite":true')
+      && raw.includes('"display":true') && raw.includes('"stage":1'));
 
     return spResult();
   } catch (err) {

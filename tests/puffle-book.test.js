@@ -1,5 +1,5 @@
 /* Runs inside the real game frame. Exercises the puffle book through its own
-   public entry point: 240 catalogue rows, a daily scout, care, evolution,
+    public entry point: 276 catalogue rows, a daily scout, care, evolution,
    personalisation, a secret combination and persistence. */
 
 const pbSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -37,13 +37,23 @@ async function runPuffleBookTest() {
   try {
     await pbWaitFor(() => typeof openPuffleBook === 'function', 'the puffle book module');
     localStorage.removeItem('sprite-hollow.puffle-book.v1');
+    localStorage.removeItem('sprite-hollow.sprite-book-rewards.v1');
     if (typeof PuffleBookStore !== 'undefined') PuffleBookStore.data = null;
+    if (typeof SpriteBookRewards !== 'undefined') SpriteBookRewards.data = null;
 
     const book = window.PUFFLE_BOOK;
-    pbCheck('the catalogue holds 20 families and 12 tiers', book.families.length === 20 && book.tiers.length === 12,
+    pbCheck('the catalogue holds 23 families and 12 tiers', book.families.length === 23 && book.tiers.length === 12,
       `${book.families.length} families, ${book.tiers.length} tiers`);
-    pbCheck('the catalogue holds 240 distinct creatures', book.creatures.length === 240
-      && new Set(book.creatures.map((row) => row.id)).size === 240, `${book.creatures.length} rows`);
+    pbCheck('the catalogue holds 276 distinct creatures', book.creatures.length === 276
+      && new Set(book.creatures.map((row) => row.id)).size === 276, `${book.creatures.length} rows`);
+    pbCheck('the Out of Time collection holds three families and 36 rows',
+      book.collections.length === 2 && book.creatures.filter((row) => row.collection === 'outoftime').length === 36,
+      `${book.creatures.filter((row) => row.collection === 'outoftime').length} rows`);
+    pbCheck('every Out of Time family carries care details and a family rainbow',
+      book.families.filter((row) => row.collection === 'outoftime').every((row) => row.personalities.length >= 3
+        && row.skills.length >= 3 && row.likes.length >= 3 && row.dislikes.length >= 3
+        && row.foods.length >= 3 && row.toys.length >= 3 && row.affection.length === 5
+        && row.rainbow.length === 6));
     pbCheck('the families use many silhouettes, not one recolour', new Set(book.creatures.map((row) => row.silhouette)).size >= 8,
       `${new Set(book.creatures.map((row) => row.silhouette)).size} builds`);
     pbCheck('fourteen squishy textures are registered', book.textures.length === 14, `${book.textures.length}`);
@@ -52,8 +62,68 @@ async function runPuffleBookTest() {
     openPuffleBook();
     await pbWaitFor(() => document.querySelector('.pb-sheet'), 'the puffle book sheet');
     pbCheck('the book opens as a full sheet', !!document.querySelector('.pb-sheet') && !!document.querySelector('.pb-grid'));
-    pbCheck('the family bar lists every family plus All', document.querySelectorAll('[data-pb-family]').length === 21,
+    pbCheck('the family bar lists every family plus All', document.querySelectorAll('[data-pb-family]').length === 24,
       String(document.querySelectorAll('[data-pb-family]').length));
+    pbCheck('the collection bar lists All and Out of Time', document.querySelectorAll('[data-pb-collection]').length === 3,
+      String(document.querySelectorAll('[data-pb-collection]').length));
+    document.querySelector('[data-pb-collection="outoftime"]').click();
+    await pbSleep(30);
+    pbCheck('the Out of Time filter narrows the grid to 36 rows',
+      document.querySelectorAll('[data-pb-open]').length === 36,
+      `${document.querySelectorAll('[data-pb-open]').length} cards`);
+    document.querySelector('[data-pb-collection="all"]').click();
+    await pbSleep(30);
+    document.querySelector('[data-pb-mode="sprite"]').click();
+    await pbWaitFor(() => document.querySelector('[data-pb-sprite-open]'), 'the Sprite Puffles catalogue tab');
+    pbCheck('the book holds the whole Sprite Puffles collection', document.querySelectorAll('[data-pb-sprite-open]').length === 60
+      && /1,035/.test((document.querySelector('[data-pb-head]') || {}).textContent || ''),
+      `${document.querySelectorAll('[data-pb-sprite-open]').length} cards`);
+    pbCheck('the Sprite tab shows collection stats and the reward track',
+      document.querySelectorAll('.pb-stat-row span').length === 5 && !!document.querySelector('.pb-track'),
+      `${document.querySelectorAll('.pb-stat-row span').length} stats`);
+    const variantKeys = (window.SPRITE_PUFFLES.variants || []).map((row) => row.key);
+    const patternMap = window.PB_SPRITE_VARIANT_PATTERN || {};
+    pbCheck('every Sprite variant owns a distinct finish', variantKeys.length === 23
+      && variantKeys.every((key) => !!patternMap[key])
+      && new Set(variantKeys.map((key) => patternMap[key])).size === 23,
+      `${new Set(Object.values(patternMap)).size} finishes for ${variantKeys.length} variants`);
+    pbCheck('a Sprite card names its variant finish', !!document.querySelector('[data-pb-finish]'));
+    pbCheck('the first reward waits for ten Sprite Puffles',
+      !document.querySelector('[data-pb-sprite-claim]') && /Rift Scout/.test((document.querySelector('.pb-track') || {}).textContent || ''));
+    window.SPRITE_PUFFLES.creatures.slice(0, 10).forEach((row) => SpritePuffleStore.discover(row.id));
+    SpritePuffleStore.save();
+    const coinsBefore = state.coins;
+    puffleBookRefreshHead();
+    await pbSleep(40);
+    pbCheck('ten Sprite Puffles open the first reward', !!document.querySelector('[data-pb-sprite-claim]'));
+    document.querySelector('[data-pb-sprite-claim]').click();
+    await pbSleep(40);
+    pbCheck('claiming the first reward pays coins and records the claim',
+      state.coins === coinsBefore + 50 && SpriteBookRewards.isClaimed(0), `${coinsBefore} → ${state.coins}`);
+    SpritePuffleStore.discover('sp_water_normal');
+    SpritePuffleStore.save();
+    puffleBookRefreshHead();
+    await pbSleep(40);
+    pbCheck('Sprite Puffles in the book use the in-game pom-pom art',
+      !!document.querySelector('.pb-sprite-card.is-owned .pb-pom'));
+    const detailId = document.querySelector('.pb-sprite-card.is-owned').dataset.pbSpriteOpen;
+    document.querySelector('.pb-sprite-card.is-owned').click();
+    await pbWaitFor(() => document.querySelector('.pb-sprite-detail'), 'the Sprite Puffle book detail');
+    pbCheck('a Sprite Puffle opens its book detail in the pom-pom style',
+      !!document.querySelector('.pb-sprite-detail .pb-pom'));
+    pbCheck('the book offers four photo fur skins', (window.PUFFLE_SKINS || []).length === 4
+      && document.querySelectorAll('.pb-sprite-detail [data-pb-skin]').length === 5,
+      `${document.querySelectorAll('.pb-sprite-detail [data-pb-skin]').length} swatches`);
+    document.querySelector('.pb-sprite-detail [data-pb-skin="aurora"]').click();
+    await pbSleep(40);
+    pbCheck('a photo fur skin paints the pom-pom body',
+      !!document.querySelector('.pb-sprite-detail .fur-photo[data-skin="aurora"]')
+      && SpritePuffleStore.record(detailId).custom.skin === 'aurora',
+      String(SpritePuffleStore.record(detailId).custom.skin));
+    document.querySelector('.modal [data-close]').click();
+    await pbSleep(30);
+    document.querySelector('[data-pb-mode="book"]').click();
+    await pbSleep(30);
     pbCheck('the grid paginates the catalogue', document.querySelectorAll('[data-pb-open]').length === 48,
       String(document.querySelectorAll('[data-pb-open]').length));
     pbCheck('undiscovered puffles render as locked silhouettes', !!document.querySelector('.pb-card.is-missing .pb-locked'));

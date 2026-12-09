@@ -1,6 +1,6 @@
 /* The Puffle & Squishy Puffle Collection book.
 
-   A self-contained catalogue: 20 puffle families crossed with 12 rarity tiers,
+   A self-contained catalogue: 23 puffle families crossed with 12 rarity tiers,
    every one a distinct creature with its own name, palette, silhouette, face,
    accessories and squishy texture. The book is drawn by src/puffle-book-art.js
    and browsed in src/screens/puffle-book.js; nothing here joins the type-egg or
@@ -272,6 +272,96 @@ const PUFFLE_BOOK_FAMILIES = [
     names: ['Bit', 'Eightbit', 'Blocky', 'Dot', 'Retro', 'Chiptune', 'Arcade', 'Scanline', 'Voxel', 'Insertcoin', 'Cartridge', 'Cheatcode'],
     ability: { name: 'Extra Life', icon: '🕹️', desc: 'Bounces back once more than expected, and loves a high score.' },
   },
+  /* ---- Out of Time -------------------------------------------------------
+     The three families from the reference sheet. They keep the same twelve
+     tiers as every other family, including the secret tier reached through
+     the combinations below, and each carries its own rainbow palette. */
+  {
+    key: 'blackhole', name: 'Black Hole Hollow Puffies', icon: '🕳️', type: 'Cosmic', collection: 'outoftime',
+    silhouette: 'singularity', ears: 'antenna', tail: 'sparkle', texture: 'galaxy',
+    body: '#3B1470', light: '#C9A6FF', deep: '#080010', accent: '#E6B8FF', eye: '#F4D9FF',
+    personality: 'Gravitational · Quietly dramatic · Collects secrets · Loyal to a fault',
+    personalities: ['Gravitational', 'Quietly dramatic', 'Collects secrets', 'Loyal to a fault'],
+    lore: 'A soft little event horizon wearing a ring of stolen starlight. It pulls loose threads, lost moods and interesting pebbles into a safe, warm orbit around its feet.',
+    names: ['Hollow', 'Orbit', 'Gravity', 'Stardrip', 'Eventide', 'Voidling', 'Nightwell', 'Accretia', 'Eclipse', 'Horizon', 'Singular', 'Timeless'],
+    ability: { name: 'Gravity Well', icon: '🕳️', desc: 'Gently pulls friends out of trouble and keeps every promise in orbit.' },
+    skills: [
+      { name: 'Event Horizon', icon: '🕳️', desc: 'Catches falling things and lost moods before they hit the floor.' },
+      { name: 'Time Dilation', icon: '⏳', desc: 'Stretches one perfect moment so it lasts a little longer.' },
+      { name: 'Star Song', icon: '🌌', desc: 'Hums a low cosmic note that settles every other puffle.' },
+    ],
+    likes: ['Eclipse walks', 'Warm blankets', 'Being called a good void', 'Tiny telescopes'],
+    dislikes: ['Vacuum cleaners', 'Sudden lights', 'Being called empty'],
+    foods: ['Blueberry mooncakes', 'Charcoal marshmallows', 'Starfruit tea'],
+    toys: ['Glow-in-the-dark yo-yo', 'Orbit puzzle', 'Pocket telescope'],
+    affection: [
+      { level: 1, name: 'Curious Pull', need: 0, gift: 'A tiny orbit; it leans toward you.' },
+      { level: 2, name: 'Warm Singularity', need: 8, gift: 'It shares its quiet with you.' },
+      { level: 3, name: 'Event Horizon', need: 20, gift: 'It lets you see the stars inside.' },
+      { level: 4, name: 'Timebound', need: 36, gift: 'It waits at the same hour every day.' },
+      { level: 5, name: 'Out of Time', need: 56, gift: 'It bends a little time so you can stay longer.' },
+    ],
+    rainbow: ['#7C4DFF', '#C77DFF', '#FF6FD8', '#7FE0FF', '#B8FFE3', '#FFF0B8'],
+  },
+  {
+    key: 'swampy', name: 'Smug Swampy Puffies', icon: '🪷', type: 'Swamp', collection: 'outoftime',
+    silhouette: 'swamp', ears: 'tuft', tail: 'stub', texture: 'jelly',
+    body: '#6D8F2E', light: '#D9F0A3', deep: '#2F4A12', accent: '#F7A8C4', eye: '#12301A',
+    personality: 'Smug · Patient · Secretly sentimental · Loves gossip',
+    personalities: ['Smug', 'Patient', 'Secretly sentimental', 'Loves gossip'],
+    lore: 'A bog-bottom optimist wearing a whole lily pad for a hat. It pretends not to care, then quietly moves the best frog to your side of the pond.',
+    names: ['Mudlark', 'Lilypad', 'Bogwort', 'Mossback', 'Puddle', 'Fenwick', 'Sedgewick', 'Lotus', 'Peat', 'Cattail', 'Mireling', 'Swampy'],
+    ability: { name: 'Lotus Luck', icon: '🪷', desc: 'Turns a muddy day into a bloom and always finds one extra snack.' },
+    skills: [
+      { name: 'Bloom Brew', icon: '🪷', desc: 'Coaxes flowers and good moods out of the dampest places.' },
+      { name: 'Bog Step', icon: '🐸', desc: 'Never sinks, never slips and never hurries.' },
+      { name: 'Lotus Ward', icon: '🌿', desc: 'Wraps a friend in a calm, clean-smelling leaf.' },
+    ],
+    likes: ['Warm rain', 'Mud baths', 'Compliments', 'Frog choirs'],
+    dislikes: ['Dry rooms', 'Being rushed', 'Spotless shoes'],
+    foods: ['Lilypad dumplings', 'Mushroom stew', 'Honeydew cubes'],
+    toys: ['Squeaky frog', 'Watering can', 'Mud puzzle'],
+    affection: [
+      { level: 1, name: 'Smug Nod', need: 0, gift: 'It acknowledges your existence. Generously.' },
+      { level: 2, name: 'Muddy Truce', need: 8, gift: 'It shares the dry half of its lily pad.' },
+      { level: 3, name: 'Lotus Bloom', need: 20, gift: 'A flower opens wherever it sits beside you.' },
+      { level: 4, name: 'Swamp Confidant', need: 36, gift: 'It tells you the pond’s best gossip.' },
+      { level: 5, name: 'Forever Bog', need: 56, gift: 'It saves you the warmest, softest patch of moss.' },
+    ],
+    rainbow: ['#6D8F2E', '#B8E986', '#F7A8C4', '#FFF0B8', '#8FE3C2', '#7C4DFF'],
+  },
+  {
+    key: 'butterfly', name: 'Thrifty Butterflies Puffies', icon: '🦋', type: 'Butterfly', collection: 'outoftime',
+    silhouette: 'butterfly', ears: 'antenna', tail: 'ribbon', texture: 'rainbow', wings: 4, wingKind: 'butterfly',
+    body: '#F8F5EA', light: '#FFFFFF', deep: '#8A7A5A', accent: '#9FE7F5', eye: '#C77A1E',
+    personality: 'Thrifty · Fluttery · Brave · Sentimental',
+    personalities: ['Thrifty', 'Fluttery', 'Brave', 'Sentimental'],
+    lore: 'A pale-winged bargain hunter with a purse full of ribbon ends. It will trade a found button for a flower, then give both away before sunset.',
+    names: ['Thrift', 'Flutter', 'Button', 'Ribbon', 'Pollen', 'Keepsake', 'Bargain', 'Wingspan', 'Gossamer', 'Marigold', 'Tatterwing', 'Heirloom'],
+    ability: { name: 'Thrifty Flutter', icon: '🦋', desc: 'Finds the best value in any shop and shares the change.' },
+    skills: [
+      { name: 'Thrift Sense', icon: '🪙', desc: 'Sniffs out a bargain three stalls away.' },
+      { name: 'Pollen Path', icon: '🌸', desc: 'Always finds the shortest route to something sweet.' },
+      { name: 'Wing Whisper', icon: '🦋', desc: 'Settles nervous friends with a soft wingbeat.' },
+    ],
+    likes: ['Bargains', 'Flower markets', 'Shiny buttons', 'Warm windowsills'],
+    dislikes: ['Waste', 'Cold wind', 'Being called a moth'],
+    foods: ['Nectar drops', 'Honey toast', 'Berry preserves'],
+    toys: ['Ribbon spool', 'Bottle-cap spinner', 'Flower press'],
+    affection: [
+      { level: 1, name: 'First Flutter', need: 0, gift: 'It lands on your hand for exactly one second.' },
+      { level: 2, name: 'Bargain Buddy', need: 8, gift: 'It brings you a very good button.' },
+      { level: 3, name: 'Pollen Promise', need: 20, gift: 'It marks a safe path home with flower dust.' },
+      { level: 4, name: 'Wing and Wing', need: 36, gift: 'It flies beside you instead of ahead.' },
+      { level: 5, name: 'Keepsake Flight', need: 56, gift: 'It keeps every small thing you ever gave it.' },
+    ],
+    rainbow: ['#9FE7F5', '#FFF0B8', '#F7A8C4', '#B8FFE3', '#C9A6FF', '#FFFFFF'],
+  },
+];
+
+const PUFFLE_BOOK_COLLECTIONS = [
+  { key: 'freebuff', name: 'Freebuff Collection', icon: '🌀', blurb: 'The original twenty puffle families.' },
+  { key: 'outoftime', name: 'Out of Time', icon: '⏳', blurb: 'Black Hole Hollow, Smug Swampy and Thrifty Butterflies: three families that fell out of the calendar.' },
 ];
 
 function puffleBookHash(text) {
@@ -308,8 +398,10 @@ PUFFLE_BOOK_FAMILIES.forEach((family, familyIndex) => {
   PUFFLE_BOOK_TIERS.forEach((tier, tierIndex) => {
     const id = `pb_${family.key}_${tier.key}`;
     const variant = puffleBookVariant(id);
+    const collection = PUFFLE_BOOK_COLLECTIONS.find((row) => row.key === (family.collection || 'freebuff')) || PUFFLE_BOOK_COLLECTIONS[0];
     PUFFLE_BOOK_CREATURES.push({
       id, family: family.key, familyName: family.name, familyIcon: family.icon,
+      collection: collection.key, collectionName: collection.name, collectionIcon: collection.icon,
       tier: tier.key, tierName: tier.name, tierIndex, stars: tier.stars,
       type: family.type,
       name: family.names[tierIndex] || `${family.names[0]} ${tier.name}`,
@@ -317,8 +409,14 @@ PUFFLE_BOOK_FAMILIES.forEach((family, familyIndex) => {
       ears: family.ears,
       tail: family.tail,
       texture: family.texture,
+      familyWings: family.wings || 0,
+      familyWingKind: family.wingKind || 'auto',
       body: family.body, light: family.light, deep: family.deep, accent: family.accent, eye: family.eye,
       personality: family.personality,
+      personalities: family.personalities || null, skills: family.skills || null,
+      likes: family.likes || null, dislikes: family.dislikes || null,
+      foods: family.foods || null, toys: family.toys || null,
+      affection: family.affection || null, rainbow: family.rainbow || null,
       lore: family.lore,
       ability: { ...family.ability },
       variant,
@@ -334,7 +432,7 @@ const PUFFLE_BOOK_BY_ID = PUFFLE_BOOK_CREATURES.reduce((map, creature) => {
   return map;
 }, {});
 
-/* Ten secret combinations. Owning both parents reveals the hidden puffle, which
+/* Secret combinations. Owning both parents reveals the hidden puffle, which
    is the only way its tier is ever obtained. */
 const PUFFLE_BOOK_SECRETS = [
   { id: 'secret-wobblewish', result: 'pb_squishy_secret', name: 'Wobblewish', parents: ['pb_squishy_rare', 'pb_jelly_rare'], hint: 'A squishy friend and a jelly friend wobble at the same time.' },
@@ -357,6 +455,9 @@ const PUFFLE_BOOK_SECRETS = [
   { id: 'secret-jellyjubilee', result: 'pb_jelly_secret', name: 'Jellyjubilee', parents: ['pb_jelly_legendary', 'pb_squishy_legendary'], hint: 'Two desserts argue about which one wobbles best, then become one.' },
   { id: 'secret-worldwyrm', result: 'pb_mythic_secret', name: 'Worldwyrm', parents: ['pb_mythic_celestial', 'pb_crystal_celestial'], hint: 'The oldest story and the clearest mirror tell the same tale.' },
   { id: 'secret-laughloop', result: 'pb_toon_secret', name: 'Laughloop', parents: ['pb_toon_transcendent', 'pb_pixel_transcendent'], hint: 'A laugh track and a chiptune share one impossible beat.' },
+  { id: 'secret-eventhorizon', result: 'pb_blackhole_secret', name: 'Event Horizon', parents: ['pb_blackhole_legendary', 'pb_galaxy_legendary'], hint: 'A hollow star and a nebula agree to hold one perfect moment.' },
+  { id: 'secret-lotusluck', result: 'pb_swampy_secret', name: 'Lotus Luck', parents: ['pb_swampy_rare', 'pb_jelly_rare'], hint: 'A smug lily and a wobbly dessert share the same pond.' },
+  { id: 'secret-thriftwing', result: 'pb_butterfly_secret', name: 'Thriftwing', parents: ['pb_butterfly_rare', 'pb_angel_rare'], hint: 'One collects buttons, the other collects feathers. Trade fairly.' },
 ];
 
 /* The secret tier is only ever reached through a combination. Its row keeps a
@@ -374,7 +475,7 @@ PUFFLE_BOOK_CREATURES.forEach((creature) => {
 /* All the knobs the personaliser exposes. `auto` everywhere means "draw what
    this puffle was born with". */
 const PUFFLE_BOOK_CUSTOM_OPTIONS = {
-  body: [['auto', 'As born'], ['orb', 'Orb'], ['pear', 'Pear'], ['bean', 'Bean'], ['tall', 'Tall'], ['squat', 'Squat'], ['loaf', 'Loaf'], ['teardrop', 'Teardrop'], ['star', 'Star'], ['block', 'Block'], ['puff', 'Puff']],
+  body: [['auto', 'As born'], ['orb', 'Orb'], ['pear', 'Pear'], ['bean', 'Bean'], ['tall', 'Tall'], ['squat', 'Squat'], ['loaf', 'Loaf'], ['teardrop', 'Teardrop'], ['star', 'Star'], ['block', 'Block'], ['puff', 'Puff'], ['singularity', 'Singularity'], ['swamp', 'Swamp'], ['butterfly', 'Butterfly']],
   size: [['auto', 'As born'], ['tiny', 'Tiny'], ['small', 'Small'], ['normal', 'Normal'], ['big', 'Big'], ['giant', 'Giant']],
   pattern: [['auto', 'As born'], ['none', 'Plain'], ['spots', 'Spots'], ['stripes', 'Stripes'], ['hearts', 'Hearts'], ['stars', 'Stars'], ['clouds', 'Clouds'], ['checks', 'Checks'], ['swirls', 'Swirls'], ['scales', 'Scales'], ['pixels', 'Pixels']],
   eyes: [['auto', 'As born'], ['round', 'Round'], ['sparkle', 'Sparkle'], ['sleepy', 'Sleepy'], ['star', 'Star'], ['heart', 'Heart'], ['pixel', 'Pixel'], ['spiral', 'Spiral'], ['closed', 'Closed'], ['wide', 'Wide'], ['anime', 'Anime'], ['gem', 'Gem']],
@@ -401,6 +502,7 @@ const PUFFLE_BOOK_FAMILY_BY_KEY = PUFFLE_BOOK_FAMILIES.reduce((map, family) => {
   map[family.key] = family;
   return map;
 }, {});
+const PUFFLE_BOOK_COLLECTION_BY_KEY = PUFFLE_BOOK_COLLECTIONS.reduce((map, row) => { map[row.key] = row; return map; }, {});
 
 window.PUFFLE_BOOK = {
   tiers: PUFFLE_BOOK_TIERS,
@@ -409,6 +511,8 @@ window.PUFFLE_BOOK = {
   stages: PUFFLE_BOOK_STAGES,
   families: PUFFLE_BOOK_FAMILIES,
   familyByKey: PUFFLE_BOOK_FAMILY_BY_KEY,
+  collections: PUFFLE_BOOK_COLLECTIONS,
+  collectionByKey: PUFFLE_BOOK_COLLECTION_BY_KEY,
   creatures: PUFFLE_BOOK_CREATURES,
   byId: PUFFLE_BOOK_BY_ID,
   secrets: PUFFLE_BOOK_SECRETS,

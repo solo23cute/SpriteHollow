@@ -3320,6 +3320,26 @@ function patternMarkup(sprite, c, clipId) {
       <path d="M18 88l10-8 10 8 10-8 10 8 10-8 10 8 10-8 10 8"/>
     </g>`;
   }
+  if (p === 'rainbow') {
+    const bands = ['#ff6f91', '#ffc14d', '#ffe95c', '#7ce38b', '#5fd0ff', '#9d7bff', '#ff8fe0'];
+    return `<g clip-path="url(#${clipId})" opacity=".55">${bands.map((color, i) => `<rect x="14" y="${34 + i * 10}" width="92" height="10" fill="${color}" transform="rotate(-9 60 ${39 + i * 10})"/>`).join('')}</g>`;
+  }
+  if (p === 'facets') {
+    return `<g clip-path="url(#${clipId})" fill="none" stroke="${c.light}" stroke-width="1.6" opacity=".6"><path d="M32 40l28 10 26-14M30 66l30 12 30-18M38 90l22-24 24 20"/><path d="M60 50v38M42 58l18 24 20-22" opacity=".6"/></g>
+      <g clip-path="url(#${clipId})" fill="#ffffff" opacity=".35"><path d="M44 40l12 4-8 10Z"/><path d="M76 62l10 4-6 10Z"/></g>`;
+  }
+  if (p === 'prism') {
+    return `<g clip-path="url(#${clipId})" opacity=".35">${['#ff8fb8', '#ffd166', '#8fe3ff', '#a8ffcf'].map((color, i) => `<path d="M${26 + i * 18} 26l12 76H${16 + i * 18}Z" fill="${color}"/>`).join('')}</g>`;
+  }
+  if (p === 'nebula') {
+    return `<g clip-path="url(#${clipId})"><ellipse cx="46" cy="54" rx="24" ry="16" fill="${c.accent}" opacity=".32" transform="rotate(-18 46 54)"/><ellipse cx="76" cy="78" rx="22" ry="13" fill="${c.light}" opacity=".22" transform="rotate(14 76 78)"/><g fill="#ffffff">${[[36, 46], [58, 40], [80, 52], [44, 70], [66, 82], [88, 74], [30, 62]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 === 0 ? 1.9 : 1.2}" opacity="${0.55 + (i % 4) * 0.12}"/>`).join('')}</g></g>`;
+  }
+  if (p === 'rune') {
+    return `<g clip-path="url(#${clipId})" fill="none" stroke="${c.light}" stroke-width="1.6" opacity=".55"><circle cx="60" cy="68" r="30" stroke-dasharray="3 7"/><path d="M60 38v12M48 48l7 9M72 48l-7 9M36 70h10M74 70h10M48 88l8-8M72 88l-8-8"/><circle cx="60" cy="68" r="6"/></g>`;
+  }
+  if (p === 'bubble') {
+    return `<g clip-path="url(#${clipId})" fill="none" stroke="${c.light}" stroke-width="1.8" opacity=".6">${[[42, 46, 8], [74, 54, 6], [52, 74, 9], [80, 84, 5], [32, 78, 4]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/><path d="M${x - r * 0.5} ${y - r * 0.5}l${r * 0.4} ${-r * 0.3}" stroke="#ffffff" stroke-width="1.6"/>`).join('')}</g>`;
+  }
   if (p === 'glitter') {
     const bits = [[34, 42, 3], [80, 50, 2.4], [46, 80, 2.2], [74, 86, 3], [58, 46, 1.8], [92, 68, 2], [27, 64, 1.6]]
       .map(([x, y, s]) => `<path d="M${x} ${y - s}L${x + s * 0.3} ${y - s * 0.3}L${x + s} ${y}L${x + s * 0.3} ${y + s * 0.3}L${x} ${y + s}L${x - s * 0.3} ${y + s * 0.3}L${x - s} ${y}L${x - s * 0.3} ${y - s * 0.3}Z" fill="${c.light}"/>`).join('');
@@ -5037,6 +5057,7 @@ function spriteSVG(sprite, opts = {}) {
         ${backMarkings}
         ${sideMarkings}
         ${patternMarkup(sprite, c, clipId)}
+        ${sprite.custom && sprite.custom.skin && typeof puffleSkinMarkup === 'function' ? puffleSkinMarkup(sprite.custom.skin, clipId) : ''}
         ${shade}
         <path d="${body}" fill="none" stroke="${c.deep}" stroke-width="1.2" opacity=".22"/>
         ${fluff}

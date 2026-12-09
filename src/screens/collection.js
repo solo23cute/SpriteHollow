@@ -305,12 +305,12 @@ function universeProgressHTML() {
   </div>`;
 }
 
-/* Sprite Puffles is a 759-row collection: too heavy for the boot payload. Its
+/* Sprite Puffles is a 966-row collection: too heavy for the boot payload. Its
    modules load the first time a keeper opens it, then stay resident. */
 const SPRITE_PUFFLES_FILES = [
-  'src/sprite-puffles-data.js?v=1',
-  'src/sprite-puffles-art.js?v=1',
-  'src/screens/sprite-puffles.js?v=1',
+  'src/sprite-puffles-data.js?v=2',
+  'src/sprite-puffles-art.js?v=2',
+  'src/screens/sprite-puffles.js?v=2',
 ];
 let spritePufflesLoad = null;
 function loadSpritePuffles() {

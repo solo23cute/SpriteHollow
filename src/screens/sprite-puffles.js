@@ -2,13 +2,13 @@
 
    Opened from Collection after sprite-puffles-loader.js fetches the three
    modules. Keeps its own save (discoveries, cares, stages, mastery, variants)
-   so the main save shape never changes. 759 rows: 33 species x 23 variants. */
+   so the main save shape never changes. 966 rows: 42 species x 23 variants. */
 
 const SpritePuffleStore = {
   key: 'sprite-hollow.sprite-puffles.v1',
   data: null,
   today() { return new Date().toISOString().slice(0, 10); },
-  blank() { return { v: 1, day: this.today(), rifts: 3, owned: {}, muted: false }; },
+  blank() { return { v: 2, day: this.today(), rifts: 3, owned: {}, muted: false, combos: {} }; },
   load() {
     if (this.data) {
       if (this.data.day !== this.today()) {
@@ -25,6 +25,13 @@ const SpritePuffleStore = {
     } catch (err) { loaded = null; }
     if (!loaded || typeof loaded !== 'object') loaded = this.blank();
     if (!loaded.owned || typeof loaded.owned !== 'object') loaded.owned = {};
+    if (!loaded.combos || typeof loaded.combos !== 'object') loaded.combos = {};
+    Object.keys(loaded.owned).forEach((id) => {
+      const row = loaded.owned[id];
+      if (!row || typeof row !== 'object') { delete loaded.owned[id]; return; }
+      if (!row.custom || typeof row.custom !== 'object') row.custom = {};
+      if (typeof row.display !== 'boolean') row.display = false;
+    });
     if (typeof loaded.rifts !== 'number') loaded.rifts = 3;
     if (typeof loaded.muted !== 'boolean') loaded.muted = false;
     this.data = loaded;
@@ -45,7 +52,7 @@ const SpritePuffleStore = {
   discover(id, extra) {
     const store = this.load();
     if (store.owned[id]) return store.owned[id];
-    const row = { at: this.today(), stage: 0, bond: 0, xp: 0, fed: 0, played: 0, petted: 0, favorite: false, nickname: '', ...(extra || {}) };
+    const row = { at: this.today(), stage: 0, bond: 0, xp: 0, fed: 0, played: 0, petted: 0, favorite: false, display: false, nickname: '', custom: {}, ...(extra || {}) };
     store.owned[id] = row;
     this.save();
     return row;
@@ -56,6 +63,20 @@ const SpritePuffleStore = {
     store.owned[id] = { ...store.owned[id], ...patch };
     this.save();
     return store.owned[id];
+  },
+  customize(id, patch) {
+    const row = this.record(id);
+    if (!row) return null;
+    row.custom = { ...(row.custom || {}), ...(patch || {}) };
+    this.save();
+    return row;
+  },
+  resetCustom(id) {
+    const row = this.record(id);
+    if (!row) return null;
+    row.custom = {};
+    this.save();
+    return row;
   },
   care(id, kind) {
     const row = this.record(id);
@@ -96,6 +117,18 @@ const SpritePuffleStore = {
     });
     return set;
   },
+  familyProgress() {
+    const book = window.SPRITE_PUFFLES;
+    const owned = this.load().owned;
+    return book.families.map((family) => {
+      const species = book.species.filter((row) => {
+        const entry = book.creatures.find((c) => c.species === row.key);
+        return entry && entry.family === family.key;
+      });
+      const seen = species.filter((row) => Object.keys(owned).some((id) => book.byId[id] && book.byId[id].species === row.key)).length;
+      return { ...family, owned: seen, total: species.length, pct: Math.round((seen / Math.max(1, species.length)) * 100) };
+    });
+  },
   trackProgress(key) {
     const book = window.SPRITE_PUFFLES;
     const owned = this.load().owned;
@@ -110,9 +143,9 @@ const SpritePuffleStore = {
       value = book.species.filter((row) => row.group === 'seasonal'
         && rows.some((found) => found.species === row.key && found.variant !== 'normal')).length;
     } else if (key === 'legendary') {
-      value = Math.min(total, rows.filter((row) => row.rarityIndex >= 4).length);
-    } else if (key === 'mythic') {
       value = Math.min(total, rows.filter((row) => row.rarityIndex >= 5).length);
+    } else if (key === 'mythic') {
+      value = Math.min(total, rows.filter((row) => row.rarityIndex >= 6).length);
     } else if (key === 'variant') {
       value = new Set(rows.map((row) => row.variant)).size;
     } else if (key === 'evolution') {
@@ -121,6 +154,13 @@ const SpritePuffleStore = {
       value = book.kingdoms.filter((kingdom) => book.species.some((row) => row.kingdom === kingdom.key && speciesDiscovered.has(row.key))).length;
     } else if (key === 'biome') {
       value = book.biomes.filter((biome) => book.species.some((row) => row.biome === biome.key && speciesDiscovered.has(row.key))).length;
+    } else if (key === 'family') {
+      value = book.families.filter((family) => book.species.some((row) => {
+        const entry = book.creatures.find((c) => c.species === row.key);
+        return entry && entry.family === family.key && speciesDiscovered.has(row.key);
+      })).length;
+    } else if (key === 'texture') {
+      value = book.textures.filter((texture) => rows.some((row) => row.texture === texture.key)).length;
     }
     return { key, name: (book.tracks.find((row) => row.key === key) || {}).name || key, owned: value, total, pct: Math.min(100, Math.round((value / Math.max(1, total)) * 100)) };
   },
@@ -128,7 +168,7 @@ const SpritePuffleStore = {
 };
 
 const spState = {
-  query: '', group: 'all', rarity: 'all', variant: 'all', kingdom: 'all',
+  query: '', collection: 'all', group: 'all', rarity: 'all', variant: 'all', kingdom: 'all', family: 'all',
   status: 'all', sort: 'book', limit: 60,
 };
 
@@ -213,17 +253,19 @@ function spPlayVoice(creature) {
 function spMatches(creature) {
   const store = SpritePuffleStore.load();
   const row = store.owned[creature.id];
+  if (spState.collection !== 'all' && creature.collection !== spState.collection) return false;
   if (spState.group === 'freebuff' && creature.group === 'chapter') return false;
   if (['core', 'advanced', 'seasonal'].includes(spState.group) && creature.group !== spState.group) return false;
   if (spState.group === 'chapter' && creature.group !== 'chapter') return false;
   if (spState.rarity !== 'all' && creature.rarity !== spState.rarity) return false;
   if (spState.variant !== 'all' && creature.variant !== spState.variant) return false;
   if (spState.kingdom !== 'all' && creature.kingdom !== spState.kingdom) return false;
+  if (spState.family !== 'all' && creature.family !== spState.family) return false;
   if (spState.status === 'owned' && !row) return false;
   if (spState.status === 'missing' && row) return false;
   if (spState.status === 'favorites' && !(row && row.favorite)) return false;
   if (spState.query) {
-    const hay = `${creature.fullName} ${creature.speciesName} ${creature.variantName} ${creature.rarityName} ${creature.kingdomName} ${creature.ability.name}`.toLowerCase();
+    const hay = `${creature.fullName} ${creature.speciesName} ${creature.variantName} ${creature.rarityName} ${creature.kingdomName} ${creature.familyName} ${creature.textureName} ${creature.ability.name}`.toLowerCase();
     if (!hay.includes(spState.query.toLowerCase())) return false;
   }
   return true;
@@ -283,6 +325,8 @@ function spReveal(creature) {
           <span class="sp-rarity" style="--sp-glow:${rarity.color || '#8f7bff'}">${spEsc(rarity.name || creature.rarityName)} · ${rarity.stars || 1}★</span>
           <span class="sp-tag">${spEsc(creature.variantIcon)} ${spEsc(creature.variantName)}</span>
           <span class="sp-tag">${spEsc(creature.kingdomIcon)} ${spEsc(creature.kingdomName)}</span>
+          <span class="sp-tag">${spEsc(creature.familyIcon)} ${spEsc(creature.familyName)}</span>
+          <span class="sp-tag">${spEsc(creature.textureIcon)} ${spEsc(creature.textureName)}</span>
         </div>
         <p class="sp-lore">${spEsc(creature.lore)}</p>
         <div class="sp-ability"><span>${spEsc(creature.ability.icon)}</span><div><b>${spEsc(creature.ability.name)}</b><small>${spEsc(creature.ability.desc)}</small></div></div>
@@ -312,13 +356,17 @@ function spProgressHTML() {
       <div class="sp-ring"><span>${counts.percent}%</span></div>
       <div class="sp-progress-copy">
         <b>${counts.owned} of ${counts.total} Sprite Puffles</b>
-        <span>33 species × 23 variants across 14 kingdoms and 7 realms.</span>
+        <span>${window.SPRITE_PUFFLES.species.length} species × ${window.SPRITE_PUFFLES.variants.length} variants across ${window.SPRITE_PUFFLES.families.length} families, ${window.SPRITE_PUFFLES.textures.length} squishy textures and 7 evolutions.</span>
         <span class="sp-progress-season">✨ The Nexus is open · ${store.rifts} rift${store.rifts === 1 ? '' : 's'} today</span>
       </div>
       <button class="btn btn-gold btn-sm sp-rift" type="button" data-sp-rift ${store.rifts <= 0 ? 'disabled' : ''}>🌀 Open a rift<span>${store.rifts} left today</span></button>
       <button class="btn btn-ghost btn-sm sp-mute" type="button" data-sp-mute aria-label="${store.muted ? 'Unmute voices' : 'Mute voices'}">${store.muted ? '🔇' : '🔊'}</button>
     </div>
     <div class="sp-search-wrap"><span>🔎</span><input class="sp-search" type="search" data-sp-search value="${spEsc(spState.query)}" placeholder="Search Sprite Puffles, variants, kingdoms, abilities…" aria-label="Search Sprite Puffles" autocomplete="off"></div>
+    <div class="sp-collection-bar" role="group" aria-label="Filter by collection">
+      <button class="sp-collection${spState.collection === 'all' ? ' is-on' : ''}" type="button" data-sp-collection="all">✦ All collections<small>${window.SPRITE_PUFFLES.total}</small></button>
+      ${(window.SPRITE_PUFFLES.collections || []).map((collection) => `<button class="sp-collection${spState.collection === collection.key ? ' is-on' : ''}" type="button" data-sp-collection="${collection.key}" title="${spEsc(collection.blurb)}">${collection.icon} ${spEsc(collection.name)}<small>${window.SPRITE_PUFFLES.creatures.filter((row) => row.collection === collection.key).length}</small></button>`).join('')}
+    </div>
     <div class="sp-status-bar">
       ${[['all', 'All'], ['owned', 'Collected'], ['missing', 'Missing'], ['favorites', 'Favourites']].map(([key, label]) => `<button class="sp-status${spState.status === key ? ' is-on' : ''}" type="button" data-sp-status="${key}">${label}</button>`).join('')}
       <label class="sp-sort">Sort<select data-sp-sort aria-label="Sort Sprite Puffles">${[['book', 'Book order'], ['rarity', 'Rarity'], ['name', 'Name A–Z'], ['kingdom', 'Kingdom'], ['variant', 'Variant']].map(([key, label]) => `<option value="${key}"${spState.sort === key ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
@@ -332,6 +380,10 @@ function spProgressHTML() {
   <div class="sp-kingdom-bar" aria-label="Kingdoms and realms">
     <button class="sp-kingdom${spState.kingdom === 'all' ? ' is-on' : ''}" type="button" data-sp-kingdom="all">All realms</button>
     ${window.SPRITE_PUFFLES.kingdoms.map((row) => `<button class="sp-kingdom${spState.kingdom === row.key ? ' is-on' : ''}" type="button" data-sp-kingdom="${row.key}">${row.icon} ${spEsc(row.name.replace(' Kingdom', '').replace(' Realm', ''))}</button>`).join('')}
+  </div>
+  <div class="sp-family-bar" aria-label="Puffle families">
+    <button class="sp-family${spState.family === 'all' ? ' is-on' : ''}" type="button" data-sp-family="all">All families</button>
+    ${SpritePuffleStore.familyProgress().map((row) => `<button class="sp-family${spState.family === row.key ? ' is-on' : ''}" type="button" data-sp-family="${row.key}" title="${spEsc(row.blurb)}">${row.icon} ${spEsc(row.name.replace(' Puffies', ''))}<small>${row.owned}/${row.total}</small></button>`).join('')}
   </div>
   <div class="sp-tracks">
     ${SpritePuffleStore.allTracks().map((track) => {
@@ -350,13 +402,50 @@ function spCardHTML(creature) {
   const stage = spStageOf(row);
   const color = rarity.color || '#8f7bff';
   return `<button class="sp-card${row ? ' is-owned' : ' is-missing'}" type="button" data-sp-open="${creature.id}" style="--sp-glow:${color}">
-    <div class="sp-card-art">${row ? window.SpritePufflesArt.svg(creature, { stage: stage.index, variant: creature.variant, still: true }) : window.SpritePufflesArt.lockedSVG(creature)}</div>
+    <div class="sp-card-art">${row ? window.SpritePufflesArt.svg(creature, { stage: stage.index, variant: creature.variant, custom: row.custom, still: true }) : window.SpritePufflesArt.lockedSVG(creature)}</div>
     <div class="sp-card-body">
       <div class="sp-card-name">${spEsc(row && row.nickname ? row.nickname : creature.speciesName)}</div>
-      <div class="sp-card-meta"><span>${spEsc(creature.variantIcon)} ${spEsc(creature.variantName)}</span><span>${spEsc(creature.kingdomIcon)} ${spEsc(creature.kingdomName.replace(' Kingdom', '').replace(' Realm', ''))}</span></div>
+      <div class="sp-card-meta"><span>${spEsc(creature.familyIcon)} ${spEsc(creature.familyName.replace(' Puffies', ''))}</span><span>${spEsc(creature.variantIcon)} ${spEsc(creature.variantName)}</span></div>
       <div class="sp-card-foot"><span class="sp-mini-stars">${'★'.repeat(Math.min(6, creature.stars))}${creature.stars > 6 ? '+' : ''}</span><span>${row ? spEsc(stage.stage.short) : 'NEW'}</span></div>
     </div>
   </button>`;
+}
+
+function spFamilySummaryHTML() {
+  return `<div class="sp-family-summary">${SpritePuffleStore.familyProgress().map((row) => `<div class="sp-family-card${row.pct >= 100 ? ' is-done' : ''}" title="${spEsc(row.blurb)}">
+    <span>${row.icon}</span><div><b>${spEsc(row.name)}</b><small>${row.owned}/${row.total} species · ${row.pct}%</small><div class="sp-track-bar"><i style="width:${row.pct}%"></i></div></div>
+  </div>`).join('')}</div>`;
+}
+
+function spHomeStripHTML() {
+  const store = SpritePuffleStore.load();
+  const rows = Object.keys(store.owned).filter((id) => store.owned[id].display)
+    .map((id) => window.SPRITE_PUFFLES.byId[id]).filter(Boolean);
+  if (!rows.length) return '';
+  return `<div class="sp-home-strip"><b>🏠 At home</b><span>${rows.slice(0, 8).map((row) => `${spEsc(row.speciesIcon)} ${spEsc(spDisplayName(row.id))}`).join(' · ')}</span><em>${rows.length} companion${rows.length === 1 ? '' : 's'} waiting</em></div>`;
+}
+
+function spComboReady(combo) {
+  const store = SpritePuffleStore.load();
+  return combo.species.every((key) => Object.keys(store.owned).some((id) => {
+    const row = window.SPRITE_PUFFLES.byId[id];
+    return row && row.species === key;
+  }));
+}
+
+function spCombosHTML() {
+  const store = SpritePuffleStore.load();
+  return `<div class="sp-section-head"><div><div class="sp-kicker">🔐 Secret combinations</div><h3>Cross-family discoveries</h3></div><span>${window.SPRITE_PUFFLES.combos.filter((combo) => store.owned[combo.targetId]).length} / ${window.SPRITE_PUFFLES.combos.length} found</span></div>
+  <div class="sp-combos">${window.SPRITE_PUFFLES.combos.map((combo) => {
+    const found = !!store.owned[combo.targetId];
+    const ready = spComboReady(combo);
+    const names = combo.species.map((key) => (window.SPRITE_PUFFLES.speciesByKey[key] || {}).name || key).join(' + ');
+    return `<div class="sp-combo${found ? ' is-found' : ''}${ready ? ' is-ready' : ''}">
+      <span class="sp-combo-icon">${found ? '✅' : combo.icon}</span>
+      <div><b>${spEsc(combo.name)}</b><small>${spEsc(names)}</small><em>${found ? 'Discovered' : ready ? combo.hint : 'Find both species to reveal the recipe.'}</em></div>
+      ${found ? '' : `<button class="btn btn-sm ${ready ? 'btn-primary' : 'btn-ghost'}" type="button" data-sp-combo="${combo.key}" ${ready ? '' : 'disabled'}>Discover</button>`}
+    </div>`;
+  }).join('')}</div>`;
 }
 
 function spBodyHTML() {
@@ -364,14 +453,17 @@ function spBodyHTML() {
   const shown = rows.slice(0, spState.limit);
   const counts = spCounts();
   return `<div class="sp-section-head"><div><div class="sp-kicker">📖 The collection</div><h3>Every Sprite Puffle</h3></div><span>${rows.length} match${rows.length === 1 ? '' : 'es'} · ${counts.owned} collected</span></div>
+    ${spFamilySummaryHTML()}
+    ${spHomeStripHTML()}
     <div class="sp-grid">${shown.map(spCardHTML).join('')}</div>
     ${rows.length > shown.length ? `<button class="btn btn-soft btn-sm sp-more" type="button" data-sp-more>Show more (${rows.length - shown.length} left)</button>` : ''}
-    <div class="sp-section-head"><div><div class="sp-kicker">🏆 Freebuff rewards</div><h3>Collection milestones</h3></div><span>${counts.owned} / 759</span></div>
+    <div class="sp-section-head"><div><div class="sp-kicker">🏆 Freebuff rewards</div><h3>Collection milestones</h3></div><span>${counts.owned} / ${counts.total}</span></div>
     <div class="sp-rewards">${window.SPRITE_PUFFLES.rewards.map((reward) => {
       const done = counts.owned >= reward.need;
       const pct = Math.min(100, Math.round((counts.owned / reward.need) * 100));
       return `<div class="sp-reward${done ? ' is-done' : ''}"><span class="sp-reward-icon">${reward.icon}</span><div><b>${spEsc(reward.name)}</b><small>${spEsc(reward.blurb)}</small><div class="sp-track-bar"><i style="width:${pct}%"></i></div><em>${done ? 'Unlocked' : `${counts.owned}/${reward.need}`}</em></div></div>`;
     }).join('')}</div>
+    ${spCombosHTML()}
     <p class="sp-footnote">“Catch Every Sprite. Complete Every Collection. Build the Ultimate Freebuff Collection.”</p>`;
 }
 
@@ -384,7 +476,8 @@ function spRefresh() {
 
 /* ---- detail -------------------------------------------------------------- */
 
-function spDetailHTML(creature, animation) {
+function spDetailHTML(creature, animation, view) {
+  const spriteView = view === 'side' ? 'side' : 'front';
   const row = SpritePuffleStore.record(creature.id);
   const rarity = window.SPRITE_PUFFLES.rarityByKey[creature.rarity] || {};
   if (!row) {
@@ -408,12 +501,14 @@ function spDetailHTML(creature, animation) {
   const progress = next ? Math.min(100, Math.round(((Number(row.bond) || 0) / Math.max(1, next.need)) * 100)) : 100;
   return `<div class="sp-detail" style="--sp-glow:${rarity.color || '#8f7bff'}">
     <div class="sp-hero">
-      <div class="sp-hero-art" data-sp-pet>${window.SpritePufflesArt.svg(creature, { stage: stage.index, variant: creature.variant, animation, still: false })}</div>
+      <div class="sp-hero-art" data-sp-pet>${window.SpritePufflesArt.svg(creature, { stage: stage.index, variant: creature.variant, animation, custom: row.custom, view: spriteView, still: false })}</div>
       <div class="sp-hero-copy">
         <div class="sp-tags">
           <span class="sp-rarity" style="--sp-glow:${rarity.color}">${spEsc(rarity.name)} · ${rarity.stars || 1}★</span>
+          <span class="sp-tag">${spEsc(creature.collectionIcon || '')} ${spEsc(creature.collectionName || '')}</span>
           <span class="sp-tag">${spEsc(creature.variantIcon)} ${spEsc(creature.variantName)}</span>
           <span class="sp-tag">${spEsc(creature.kingdomIcon)} ${spEsc(creature.kingdomName)}</span>
+          <span class="sp-tag">${spEsc(creature.familyIcon)} ${spEsc(creature.familyName)}</span>
         </div>
         <h3>${spEsc(display)}</h3>
         <p class="sp-lore">${spEsc(creature.lore)}</p>
@@ -421,6 +516,10 @@ function spDetailHTML(creature, animation) {
         <div class="sp-ability"><span>${spEsc(creature.ability.icon)}</span><div><b>${spEsc(creature.ability.name)}</b><small>${spEsc(creature.ability.desc)}</small></div></div>
         <div class="sp-facts">
           <span><b>Rarity</b>${spEsc(creature.rarityName)}</span>
+          <span><b>Tier</b>${creature.stars}★ ${spEsc(creature.rarityName)}</span>
+          <span><b>Family</b>${spEsc(creature.familyName)}</span>
+          <span><b>Type</b>${creature.squishy ? 'Squishy soft-body' : 'Collectible sprite'}</span>
+          <span><b>Texture</b>${spEsc(creature.textureName)}</span>
           <span><b>Variant</b>${spEsc(creature.variantName)}</span>
           <span><b>Kingdom</b>${spEsc(creature.kingdomName)}</span>
           <span><b>Biome</b>${spEsc(((window.SPRITE_PUFFLES.biomes.find((row) => row.key === creature.biome) || {}).name) || creature.biome)}</span>
@@ -430,6 +529,7 @@ function spDetailHTML(creature, animation) {
       </div>
     </div>
     ${spVariantRailHTML(creature)}
+    ${spCareProfileHTML(creature, Number(row.bond) || 0)}
     <div class="sp-care">
       <div class="sp-bar"><span>Bond ${Number(row.bond) || 0}${next ? ` / ${next.need}` : ' · maxed'}</span><i style="width:${progress}%"></i></div>
       <div class="sp-actions">
@@ -438,11 +538,13 @@ function spDetailHTML(creature, animation) {
         <button class="btn btn-sm btn-soft" type="button" data-sp-care="pet">🫳 Pet</button>
         <button class="btn btn-sm btn-ghost" type="button" data-sp-voice>🔊 Voice</button>
         <button class="btn btn-sm ${row.favorite ? 'btn-gold' : 'btn-ghost'}" type="button" data-sp-fav>${row.favorite ? '💖 Favourite' : '🤍 Favourite'}</button>
-        <button class="btn btn-sm btn-primary" type="button" data-sp-evolve ${next && (Number(row.bond) || 0) >= next.need ? '' : 'disabled'}>${next ? `✨ Evolve to ${next.short}` : '🌟 Nexus'}</button>
+        <button class="btn btn-sm ${row.display ? 'btn-gold' : 'btn-ghost'}" type="button" data-sp-home>${row.display ? '🏠 At home' : '🏠 Send home'}</button>
+        <button class="btn btn-sm btn-primary" type="button" data-sp-evolve ${next && (Number(row.bond) || 0) >= next.need ? '' : 'disabled'}>${next ? `✨ Evolve to ${next.short}` : '🌟 Legendary'}</button>
       </div>
-      <p class="sp-note">${next ? `Evolve at ${next.need} bond. Every evolution stage keeps its own look in the collection.` : 'This Sprite Puffle has reached its final Nexus form.'}</p>
+      <p class="sp-note">${next ? `Evolve at ${next.need} bond. Every evolution stage keeps its own look in the collection.` : 'This Sprite Puffle has reached its final Legendary form.'}</p>
       <label class="sp-name-row"><span>Name your Sprite Puffle</span><input type="text" maxlength="26" data-sp-name value="${spEsc(row.nickname || '')}" placeholder="${spEsc(creature.fullName)}" aria-label="Sprite Puffle nickname"></label>
     </div>
+    ${spCustomPanelHTML(creature, row)}
     <div class="sp-evolution">${window.SPRITE_PUFFLES.stages.map((step, index) => `<div class="sp-evo${index === stage.index ? ' is-on' : ''}${index < stage.index ? ' is-done' : ''}"><span>${index + 1}</span><b>${spEsc(step.short)}</b><small>${index === 0 ? 'Starting form' : `${step.need} bond`}</small></div>`).join('')}</div>
     <div class="sp-mastery">
       <div class="sp-track-top"><span>⭐ Mastery ${mastery.level} / 10${mastery.reward ? ` · ${spEsc(mastery.reward)} unlocked` : ''}</span><b>${mastery.xp}${mastery.next ? ` / ${mastery.next}` : ' XP'}</b></div>
@@ -450,7 +552,66 @@ function spDetailHTML(creature, animation) {
       <p class="sp-note">${mastery.level >= 10 ? 'Mastered. Every care still adds a little sparkle.' : 'Feeding, playing and petting raise mastery. Levels 3, 6 and 10 unlock ribbons, sigils and crowns.'}</p>
     </div>
     <div class="sp-anim-row" role="group" aria-label="Animations">
-      ${[['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['jump', 'Jump'], ['sleep', 'Sleep'], ['dance', 'Dance'], ['eat', 'Eat'], ['play', 'Play'], ['excited', 'Excited'], ['surprised', 'Surprised'], ['angry', 'Angry'], ['pet', 'Petted'], ['squash', 'Squish'], ['wobble', 'Wobble'], ['special', 'Variant']].map(([key, label]) => `<button class="sp-anim${animation === key ? ' is-on' : ''}" type="button" data-sp-anim="${key}">${label}</button>`).join('')}
+      ${[['front', 'Front view'], ['side', 'Side view']].map(([key, label]) => `<button class="sp-anim${spriteView === key ? ' is-on' : ''}" type="button" data-sp-view="${key}">${label}</button>`).join('')}
+      ${[['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run'], ['jump', 'Jump'], ['sleep', 'Sleep'], ['dance', 'Dance'], ['eat', 'Eat'], ['play', 'Play'], ['excited', 'Excited'], ['surprised', 'Surprised'], ['angry', 'Angry'], ['pet', 'Petted'], ['squash', 'Squish'], ['stretch', 'Stretch'], ['wobble', 'Wobble'], ['recover', 'Bounce back'], ['special', 'Rarity']].map(([key, label]) => `<button class="sp-anim${animation === key ? ' is-on' : ''}" type="button" data-sp-anim="${key}">${label}</button>`).join('')}
+    </div>
+    <div class="sp-download-row"><button class="btn btn-sm btn-ghost" type="button" data-sp-download="${creature.id}">⬇️ Download sprite sheet (SVG)</button><span>Individual transparent sprite, current stage and look.</span></div>
+  </div>`;
+}
+
+function spCareProfileHTML(creature, bond) {
+  if (!creature || (!creature.personalities && !creature.skills && !creature.affection)) return '';
+  const personalities = creature.personalities || [];
+  const skills = creature.skills || [];
+  const likes = creature.likes || [];
+  const dislikes = creature.dislikes || [];
+  const foods = creature.foods || [];
+  const toys = creature.toys || [];
+  const affection = creature.affection || [];
+  const rainbow = creature.rainbow || [];
+  return `<section class="sp-care-profile" aria-label="Care profile">
+    <div class="sp-section-head"><div><div class="sp-kicker">💗 Care profile</div><h3>How this Sprite Puffle loves</h3></div>${rainbow.length ? `<span class="sp-rainbow" style="--sp-rainbow:${rainbow.join(',')}" title="Family rainbow palette"><i></i><small>Family rainbow</small></span>` : ''}</div>
+    <div class="sp-personality-chips">${personalities.map((row) => `<span>${spEsc(row)}</span>`).join('')}</div>
+    <div class="sp-care-columns">
+      <div class="sp-care-block"><b>Skills</b>${skills.map((skill) => `<div class="sp-skill"><span>${spEsc(skill.icon || '✨')}</span><div><strong>${spEsc(skill.name)}</strong><small>${spEsc(skill.desc)}</small></div></div>`).join('')}</div>
+      <div class="sp-care-block"><b>Favourite foods</b><div class="sp-chip-row">${foods.map((row) => `<span class="sp-like">${spEsc(row)}</span>`).join('')}</div><b>Favourite toys</b><div class="sp-chip-row">${toys.map((row) => `<span class="sp-toy">${spEsc(row)}</span>`).join('')}</div></div>
+      <div class="sp-care-block"><b>Likes</b><div class="sp-chip-row">${likes.map((row) => `<span class="sp-like">💚 ${spEsc(row)}</span>`).join('')}</div><b>Dislikes</b><div class="sp-chip-row">${dislikes.map((row) => `<span class="sp-dislike">💢 ${spEsc(row)}</span>`).join('')}</div></div>
+    </div>
+    <div class="sp-affection"><b>Affection levels</b><div class="sp-affection-ladder">${affection.map((level) => `<div class="sp-affection-level${Number(bond) >= Number(level.need) ? ' is-on' : ''}"><span>${spEsc(level.level)}</span><div><strong>${spEsc(level.name)}</strong><small>${spEsc(level.gift)}</small></div><em>${Number(level.need) ? `${level.need} bond` : 'Start'}</em></div>`).join('')}</div></div>
+  </section>`;
+}
+
+function spSkinPickerHTML(custom) {
+  const skins = window.PUFFLE_SKINS || [];
+  if (!skins.length) return '';
+  const active = (custom && custom.skin) || 'none';
+  return `<div class="sp-skin-row" role="group" aria-label="Fur skin">
+    <span class="sp-skin-label">Fur skin</span>
+    <div class="sp-skin-swatches">
+      <button class="sp-skin-pick${active === 'none' ? ' is-on' : ''}" type="button" data-sp-skin="none"><i class="sp-skin-none" aria-hidden="true">✦</i><small>None</small></button>
+      ${skins.map((skin) => `<button class="sp-skin-pick${active === skin.key ? ' is-on' : ''}" type="button" data-sp-skin="${skin.key}" title="${spEsc(skin.blurb)}" style="--sp-skin-accent:${skin.accent}"><i style="background-image:url('${skin.src}')" aria-hidden="true"></i><small>${spEsc(skin.name)}</small></button>`).join('')}
+    </div>
+  </div>`;
+}
+
+function spCustomPanelHTML(creature, row) {
+  const custom = row.custom || {};
+  const defaults = {
+    bodyShape: 'auto', bodySize: 'normal', color: 'species', pattern: 'none', eyes: 'auto',
+    eyebrows: 'none', mouth: 'auto', expression: 'auto', wings: 'none', horns: 'none',
+    ears: 'none', tails: 'none', hats: 'none', glasses: 'none', bows: 'none', jewelry: 'none',
+    clothing: 'none', effects: 'none', particles: 'none', animationStyle: 'bouncy', texture: 'auto',
+  };
+  return `<div class="sp-customize">
+    <div class="sp-section-head"><div><div class="sp-kicker">🎨 Customize</div><h3>Make it yours</h3></div><span>${creature.squishy ? 'Soft-body physics active' : 'Every option paints live'}</span></div>
+    <div class="sp-custom-grid">${window.SPRITE_PUFFLES.customize.map((cat) => {
+      const value = custom[cat.key] || defaults[cat.key] || 'auto';
+      return `<label class="sp-custom-field"><span>${spEsc(cat.name)}</span><select data-sp-custom="${cat.key}" aria-label="${spEsc(cat.name)}">${cat.options.map((opt) => `<option value="${opt.key}"${value === opt.key ? ' selected' : ''}>${spEsc(opt.name)}</option>`).join('')}</select></label>`;
+    }).join('')}</div>
+    ${spSkinPickerHTML(custom)}
+    <div class="sp-custom-foot">
+      <span>${creature.squishy ? '🍡 Squish, stretch and bounce back in every animation.' : '✨ Accessories and effects layer over the species art.'}</span>
+      <button class="btn btn-sm btn-ghost" type="button" data-sp-custom-reset>Reset look</button>
     </div>
   </div>`;
 }
@@ -469,6 +630,7 @@ function openSpritePufflesDetail(id) {
   if (!creature) return;
   if (!SpritePuffleStore.record(id)) { toast('Open a rift to discover this variant first.', '🔒'); return; }
   let animation = 'idle';
+  let view = 'front';
   let currentId = id;
   const markup = `<div class="sheet sp-sheet sp-detail-sheet" onclick="event.stopPropagation()">
     <div class="sp-top">
@@ -476,7 +638,7 @@ function openSpritePufflesDetail(id) {
       <div class="sp-detail-title"><div class="sp-kicker">${spEsc(creature.speciesIcon)} ${spEsc(creature.speciesName)}</div><h2>${spEsc(creature.fullName)}</h2></div>
       <button class="icon-btn" data-close aria-label="Close">${icon('close')}</button>
     </div>
-    <div class="sp-scroll" data-sp-detail>${spDetailHTML(creature, animation)}</div>
+    <div class="sp-scroll" data-sp-detail>${spDetailHTML(creature, animation, view)}</div>
   </div>`;
   const { overlay, close } = buildOverlay(markup, {
     dismissible: true,
@@ -492,7 +654,7 @@ function openSpritePufflesDetail(id) {
     const body = overlay.querySelector('[data-sp-detail]');
     const title = overlay.querySelector('.sp-detail-title h2');
     if (title) title.textContent = spDisplayName(currentId);
-    if (body) body.innerHTML = spDetailHTML(current(), animation);
+    if (body) body.innerHTML = spDetailHTML(current(), animation, view);
   };
 
   sheet.addEventListener('click', (event) => {
@@ -508,6 +670,8 @@ function openSpritePufflesDetail(id) {
     }
     const anim = target.closest('[data-sp-anim]');
     if (anim) { animation = anim.dataset.spAnim; repaint(); return; }
+    const spriteView = target.closest('[data-sp-view]');
+    if (spriteView) { view = spriteView.dataset.spView; repaint(); return; }
     const care = target.closest('[data-sp-care]');
     if (care) { SpritePuffleStore.care(currentId, care.dataset.spCare); repaint(); return; }
     if (target.closest('[data-sp-voice]')) {
@@ -518,6 +682,40 @@ function openSpritePufflesDetail(id) {
       const row = SpritePuffleStore.record(currentId);
       SpritePuffleStore.update(currentId, { favorite: !row.favorite });
       repaint();
+      return;
+    }
+    if (target.closest('[data-sp-home]')) {
+      const row = SpritePuffleStore.record(currentId);
+      SpritePuffleStore.update(currentId, { display: !row.display });
+      if (typeof toast === 'function') toast(row.display ? 'Called back to the collection.' : `${spDisplayName(currentId)} is waiting at home.`, '🏠');
+      repaint();
+      return;
+    }
+    if (target.closest('[data-sp-custom-reset]')) {
+      SpritePuffleStore.resetCustom(currentId);
+      repaint();
+      return;
+    }
+    const skinPick = target.closest('[data-sp-skin]');
+    if (skinPick) {
+      const key = skinPick.dataset.spSkin;
+      SpritePuffleStore.customize(currentId, { skin: key === 'none' ? null : key });
+      repaint();
+      return;
+    }
+    if (target.closest('[data-sp-download]')) {
+      const row = SpritePuffleStore.record(currentId);
+      const sprite = current();
+      const stage = spStageOf(row);
+      const markup = window.SpritePufflesArt.svg(sprite, { stage: stage.index, variant: sprite.variant, animation: 'idle', custom: row.custom, view });
+      const blob = new Blob([markup], { type: 'image/svg+xml' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `${sprite.id}-${stage.stage.key}-${view}.svg`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
       return;
     }
     if (target.closest('[data-sp-evolve]')) {
@@ -537,6 +735,13 @@ function openSpritePufflesDetail(id) {
     if (title) title.textContent = spDisplayName(currentId);
   });
 
+  sheet.addEventListener('change', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement) || !target.matches('[data-sp-custom]')) return;
+    SpritePuffleStore.customize(currentId, { [target.dataset.spCustom]: target.value });
+    repaint();
+  });
+
   return { overlay, close };
 }
 
@@ -550,7 +755,7 @@ function openSpritePuffles() {
       <div>
         <div class="sp-kicker">🌀 Freebuff collection</div>
         <h2>Sprite Puffles</h2>
-        <p class="sp-lede">Thirty-three named species, twenty-three variants each, fourteen kingdoms and seven Chapter 8 realms. Open rifts, raise them through six evolutions and complete every track.</p>
+        <p class="sp-lede">Forty-five named species across twenty-three families — including the Out of Time collection — with twenty-three variants each, fourteen squishy textures and seven evolutions. Open rifts, customise every look, discover secret combinations and complete every track.</p>
       </div>
       <button class="icon-btn" data-close aria-label="Close">${icon('close')}</button>
     </div>
@@ -567,13 +772,34 @@ function openSpritePuffles() {
     const open = target.closest('[data-sp-open]');
     if (open) { openSpritePufflesDetail(open.dataset.spOpen); return; }
     const group = target.closest('[data-sp-group]');
+    if (target.closest('[data-sp-collection]')) {
+      spState.collection = target.closest('[data-sp-collection]').dataset.spCollection;
+      spState.family = 'all';
+      spState.limit = 60;
+      spRefresh();
+      return;
+    }
     if (group) { spState.group = group.dataset.spGroup; spState.limit = 60; spRefresh(); return; }
     const kingdom = target.closest('[data-sp-kingdom]');
     if (kingdom) { spState.kingdom = kingdom.dataset.spKingdom; spState.limit = 60; spRefresh(); return; }
+    const family = target.closest('[data-sp-family]');
+    if (family) { spState.family = family.dataset.spFamily; spState.limit = 60; spRefresh(); return; }
     const status = target.closest('[data-sp-status]');
     if (status) { spState.status = status.dataset.spStatus; spState.limit = 60; spRefresh(); return; }
     if (target.closest('[data-sp-more]')) { spState.limit += 60; spRefresh(); return; }
     if (target.closest('[data-sp-rift]')) { spOpenRift(); return; }
+    const combo = target.closest('[data-sp-combo]');
+    if (combo) {
+      const entry = window.SPRITE_PUFFLES.combos.find((row) => row.key === combo.dataset.spCombo);
+      if (!entry || !spComboReady(entry)) { toast('Find both species first.', '🔐'); return; }
+      SpritePuffleStore.discover(entry.targetId, { xp: 20 });
+      const store = SpritePuffleStore.load();
+      store.combos[entry.key] = SpritePuffleStore.today();
+      SpritePuffleStore.save();
+      if (typeof toast === 'function') toast(`${entry.name} discovered!`, entry.icon);
+      spRefresh();
+      return;
+    }
     if (target.closest('[data-sp-mute]')) {
       const store = SpritePuffleStore.load();
       store.muted = !store.muted;

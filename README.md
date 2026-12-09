@@ -59,6 +59,15 @@ Written art direction lives in `assets/lumi/art/`, one brief per subject, beside
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
 
+## 4.9.95 Sprite Puffles book tab, variant finishes, rewards and photo fur skins
+
+- The **Puffle Book** gains a **Sprite Puffles** tab with search, collection, family, rarity and status filters, sorting and 60-card paging, all drawn in the in-game pom-pom art.
+- Every Sprite variant now has its **own pattern and finish name**, so the 23 variants no longer repeat the same few looks.
+- A nine-step **reward track** pays coins as the Sprite tab fills, from 10 found up to all 1,035, and keeps its claims in their own store.
+- Four **photo fur skins** (aurora, pastel, silk mist and nebula cloud) can be picked in the book, the Sprite book detail and the sprite customiser.
+
+- **Release build**: `versionName 4.9.95` / `versionCode 223`; the release APK is 101,838,014 bytes with SHA-256 `549839bd53ec88b9e938ea4710f3615a42e632d70050f4c52e828f775195a54c`.
+
 ## 4.9.78 Care payouts and companion skills, gear rung upgrades and hatch pity
 
 - **Release build**: `versionName 4.9.78` / `versionCode 206`; the release APK is 101,131,057 bytes with SHA-256 `cd51c0667971f5fd06a4ec3b7fef1e6b97e4a38c4e5bc582e803fb660fefdc80`.

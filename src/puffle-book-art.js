@@ -10,6 +10,39 @@
   let seq = 0;
   const has = (value) => value !== undefined && value !== null && value !== '';
 
+  /* Photo fur skins. Four painted coats the book and the Sprite Puffles
+     screen both wear: the picture is clipped to the same body path as the
+     pom-pom silhouette, so a skin changes the coat, not the creature. */
+  const SKINS = [
+    { key: 'aurora', name: 'Aurora Fur', icon: '🌈', accent: '#ff6fb0', src: 'assets/skins/aurora-fur.jpg', blurb: 'Deep rainbow strands that shift from plum to gold.' },
+    { key: 'pastel', name: 'Pastel Fur', icon: '🌸', accent: '#ffb3d9', src: 'assets/skins/pastel-fur.jpg', blurb: 'Soft rainbow fur washed down to candy pastels.' },
+    { key: 'silk', name: 'Silk Mist', icon: '☁️', accent: '#a7e8ff', src: 'assets/skins/silk-mist.jpg', blurb: 'Pale mint and rose silk that drifts like morning fog.' },
+    { key: 'nebula', name: 'Nebula Cloud', icon: '🌌', accent: '#b48bff', src: 'assets/skins/nebula-cloud.jpg', blurb: 'A cloud of starlight, coloured like a distant galaxy.' },
+  ];
+
+  function skinFor(key) {
+    return SKINS.find((row) => row.key === key) || null;
+  }
+
+  /* One clipped coat. The image fills the body box; the two soft ellipses
+     keep the fur from reading flat, and the spark keeps a little sprite magic
+     on every coat. */
+  function skinMarkup(key, clipId) {
+    const skin = skinFor(key);
+    if (!skin || !clipId) return '';
+    return `<g class="fur-photo fur-photo-${skin.key}" data-skin="${skin.key}" clip-path="url(#${clipId})" pointer-events="none">
+      <image href="${skin.src}" x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid slice"/>
+      <ellipse cx="46" cy="44" rx="21" ry="13" fill="#ffffff" opacity=".16"/>
+      <ellipse cx="60" cy="90" rx="24" ry="12" fill="${skin.accent}" opacity=".12"/>
+      <path d="M31 33l1.2 3.3 3.3 1.2-3.3 1.2L31 42l-1.2-3.3L26.5 37.5l3.3-1.2Z" fill="#ffffff" opacity=".5"/>
+    </g>`;
+  }
+
+  window.PUFFLE_SKINS = SKINS;
+  window.PUFFLE_SKIN_KEYS = SKINS.map((row) => row.key);
+  window.puffleSkinFor = skinFor;
+  window.puffleSkinMarkup = skinMarkup;
+
   function esc(value) {
     return String(value === undefined || value === null ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -29,6 +62,9 @@
     star: 'M60 24l8 18 20 2-15 14 4 20-17-10-17 10 4-20-15-14 20-2Z',
     block: 'M38 36h44c4 0 6 3 6 7v38c0 5-3 8-8 8H40c-5 0-8-3-8-8V43c0-4 2-7 6-7Z',
     puff: 'M60 28c13 0 22 6 28 15 7 2 11 8 9 15-1 7-6 10-8 16-2 10-14 18-29 18s-27-8-29-18c-2-6-7-9-8-16-2-7 2-13 9-15 6-9 15-15 28-15Z',
+    singularity: 'M60 24c19 0 35 15 35 34 0 11-4 19-10 25 2 8-5 13-11 9-4 7-13 8-17 1-6 5-14 1-12-6-7-5-10-14-10-23 0-22 10-40 25-40Z',
+    swamp: 'M60 32c24 0 39 14 39 31 0 15-13 26-30 26-6 0-9 3-15 3s-9-3-15-3c-17 0-28-11-28-26 0-17 25-31 49-31Z',
+    butterfly: 'M60 30c18 0 30 13 30 30 0 18-13 29-30 29S30 78 30 60c0-17 12-30 30-30Z',
   };
 
   const BODY_CENTER = {
@@ -36,6 +72,7 @@
     tall: [60, 64, 31, 40], squat: [60, 66, 38, 28], loaf: [60, 64, 31, 31],
     teardrop: [60, 66, 30, 39], star: [60, 64, 36, 34], block: [60, 64, 30, 31],
     puff: [60, 65, 39, 38],
+    singularity: [60, 64, 35, 37], swamp: [60, 66, 39, 29], butterfly: [60, 62, 31, 31],
   };
 
   function mix(hex, other, amount) {
@@ -58,6 +95,36 @@
   function bodyEllipse(shape) {
     const c = BODY_CENTER[shape] || BODY_CENTER.orb;
     return { cx: c[0], cy: c[1], rx: c[2], ry: c[3] };
+  }
+
+  /* Signature features for the Out of Time builds. They sit over the body so
+     the accretion ring, lily cap and wing dust read at card size. */
+  function familyMarkup(shape, palette) {
+    if (shape === 'singularity') {
+      return `<g opacity=".94">
+        <ellipse cx="60" cy="64" rx="47" ry="14" transform="rotate(-17 60 64)" fill="none" stroke="${palette.light}" stroke-width="3.2" opacity=".82"/>
+        <ellipse cx="60" cy="64" rx="40" ry="10" transform="rotate(-17 60 64)" fill="none" stroke="${palette.accent}" stroke-width="1.8"/>
+        <circle cx="17" cy="53" r="2.4" fill="${palette.accent}"/><circle cx="101" cy="76" r="1.9" fill="${palette.light}"/>
+        <circle cx="27" cy="22" r="1.3" fill="#fff" opacity=".8"/><circle cx="92" cy="35" r="1.1" fill="#fff" opacity=".7"/>
+        <circle cx="75" cy="14" r="1.5" fill="${palette.light}" opacity=".8"/>
+      </g>`;
+    }
+    if (shape === 'swamp') {
+      return `<g stroke="${palette.deep}" stroke-width="1.1" stroke-linejoin="round">
+        <ellipse cx="60" cy="31" rx="29" ry="12" fill="#6F9B35"/>
+        <path d="M31 31c7-8 20-12 29-12s22 4 29 12c-8 7-20 10-29 10s-21-3-29-10Z" fill="#86B545"/>
+        <path d="M60 20v20M45 24c3 4 4 8 4 14M75 24c-3 4-4 8-4 14" fill="none" opacity=".45"/>
+        <circle cx="45" cy="27" r="4" fill="#FFF6FB"/><circle cx="45" cy="27" r="1.5" fill="#F7A8C4" stroke="none"/>
+        <circle cx="77" cy="30" r="3.4" fill="#FFE6F2"/><circle cx="77" cy="30" r="1.2" fill="#F7A8C4" stroke="none"/>
+        <path d="M36 40c-3 7-2 13 1 17M47 41c2 6 2 10 1 14M82 40c3 6 3 12 0 16" fill="none" stroke="#C9EFA8" stroke-width="2" opacity=".7"/>
+        <circle cx="29" cy="58" r="2" fill="#C9EFA8" opacity=".7"/><circle cx="93" cy="52" r="2.4" fill="#C9EFA8" opacity=".55"/>
+      </g>`;
+    }
+    if (shape === 'butterfly') {
+      return `<g fill="#fff" opacity=".75"><circle cx="24" cy="43" r="1.3"/><circle cx="98" cy="50" r="1.5"/><circle cx="35" cy="87" r="1.1"/><circle cx="86" cy="90" r="1.2"/></g>
+        <g fill="${palette.accent}" opacity=".55"><circle cx="29" cy="52" r="1.7"/><circle cx="93" cy="64" r="1.4"/></g>`;
+    }
+    return '';
   }
 
   /* ---- family shape language -------------------------------------------- */
@@ -344,6 +411,10 @@
   function textureFill(texture, palette, uid) {
     switch (texture) {
       case 'rainbow':
+        if (palette.rainbow && palette.rainbow.length >= 2) {
+          const stops = palette.rainbow.map((color, index) => `<stop offset="${(index / Math.max(1, palette.rainbow.length - 1)).toFixed(3)}" stop-color="${color}"/>`).join('');
+          return `<linearGradient id="${uid}-body" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient>`;
+        }
         return `<linearGradient id="${uid}-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${palette.light}"/><stop offset=".35" stop-color="${palette.body}"/><stop offset=".65" stop-color="${palette.accent}"/><stop offset="1" stop-color="${palette.light}"/></linearGradient>`;
       case 'crystal':
         return `<linearGradient id="${uid}-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".5" stop-color="${palette.body}"/><stop offset="1" stop-color="${palette.deep}" stop-opacity=".85"/></linearGradient>`;
@@ -494,7 +565,7 @@
 
   /* ---- public builder ---------------------------------------------------- */
 
-  function svg(creature, options) {
+  function legacySVG(creature, options) {
     const opts = options || {};
     if (!creature) return '';
     if (opts.locked) return lockedSVG(creature, opts);
@@ -506,7 +577,7 @@
     const uid = `pb${++seq}`;
     const palette = {
       body: creature.body, light: creature.light, deep: creature.deep,
-      accent: creature.accent, eye: creature.eye,
+      accent: creature.accent, eye: creature.eye, rainbow: creature.rainbow || null,
     };
     if (custom.bodyColor) {
       palette.body = custom.bodyColor;
@@ -522,8 +593,8 @@
     const pattern = custom.pattern && custom.pattern !== 'auto' ? custom.pattern : (tier.pattern === 'scales' ? 'scales' : creature.variant.pattern);
     const wingsLevel = custom.wings && custom.wings !== 'auto'
       ? (custom.wings === 'none' ? 0 : custom.wings === 'energy' ? 4 : 2)
-      : Math.max(Number(tier.wings) || 0, stageIndex >= 5 ? 2 : 0);
-    const wingsKind = custom.wings && custom.wings !== 'auto' ? custom.wings : 'auto';
+      : Math.max(Number(tier.wings) || 0, Number(creature.familyWings) || 0, stageIndex >= 5 ? 2 : 0);
+    const wingsKind = custom.wings && custom.wings !== 'auto' ? custom.wings : (creature.familyWingKind || 'auto');
     const hornKind = custom.horns && custom.horns !== 'auto' ? custom.horns : (tier.horns === 1 ? 'demon' : tier.horns >= 2 ? 'curl' : 'none');
     const hat = custom.hat || 'none';
     const glasses = custom.glasses || 'none';
@@ -562,6 +633,7 @@
         ${wingsMarkup(wingsLevel, wingsKind, palette)}
         ${earsMarkup(ears, palette, uid)}
         ${bodyShape(shape, `fill="url(#${uid}-body)" stroke="${palette.deep}" stroke-width="2"`)}
+        ${familyMarkup(shape, palette)}
         <g clip-path="url(#${uid}-clip)">
           <ellipse cx="51" cy="80" rx="26" ry="20" fill="url(#${uid}-belly)"/>
           ${textureOverlay(texture, palette, `${uid}-clip`)}
@@ -584,6 +656,84 @@
     </svg>`;
   }
 
+  /* ---- in-game pom-pom renderer -----------------------------------------
+     The book now wears the same round, fur-edged body as the live puffles.
+     Every tier keeps its palette, pattern and crown/wing language, while the
+     silhouette and pompom coat come from the game's own spriteSVG. The old
+     builder remains as a fallback for tools that load this module alone. */
+  const PB_STAGE_KEYS = ['baby', 'child', 'juvenile', 'sprite', 'youngadult', 'elder', 'ancient'];
+  const PB_PATTERN_KEYS = {
+    none: 'plain', spots: 'spots', stripes: 'stripes', hearts: 'hearts', stars: 'star',
+    clouds: 'clouds', checks: 'checkers', swirls: 'swirls', scales: 'spots', pixels: 'checkers',
+    royal: 'plain', runes: 'star', armor: 'checkers', prism: 'prism', veil: 'plain',
+    sparkle: 'sparkle', flame: 'flame', zigzag: 'zigzag', snow: 'snow', petals: 'petals',
+    glitter: 'glitter', belly: 'belly', patch: 'patch', checkers: 'checkers',
+    rainbow: 'rainbow', facets: 'facets', nebula: 'nebula', rune: 'rune', bubble: 'bubble',
+  };
+  const PB_WING_KEYS = { butterfly: 'butterfly', feather: 'feather', bat: 'bat', crystal: 'crystal', energy: 'round' };
+  const PB_HAT_KEYS = { none: 'none', crown: 'crown', beanie: 'beanie', bow: 'bow', halo: 'halo', wizard: 'wizard', flower: 'flower', propeller: 'propeller' };
+  const PB_EXPR = {
+    idle: 'idle', walk: 'idle', run: 'idle', jump: 'idle', sleep: 'sleep', dance: 'happy',
+    eat: 'eat', play: 'happy', excited: 'happy', surprised: 'idle', angry: 'sad', pet: 'love',
+    squash: 'idle', wobble: 'idle',
+  };
+
+  function pomPomSVG(creature, options) {
+    if (!creature || typeof spriteSVG !== 'function') return null;
+    const opts = options || {};
+    const book = window.PUFFLE_BOOK;
+    const custom = opts.custom || {};
+    const tier = (book.tierByKey && book.tierByKey[creature.tier]) || {};
+    const stageIndex = Math.max(0, Math.min(6, Number(opts.stage) || 0));
+    let body = creature.body;
+    let light = creature.light;
+    let deep = creature.deep;
+    let accent = creature.accent;
+    if (custom.bodyColor) {
+      body = custom.bodyColor;
+      light = mix(custom.bodyColor, '#ffffff', 0.58);
+      deep = mix(custom.bodyColor, '#120a1e', 0.52);
+    }
+    if (custom.accentColor) accent = custom.accentColor;
+    const pattern = custom.pattern && custom.pattern !== 'auto' ? custom.pattern : (creature.variant.pattern || 'none');
+    const family = (book.familyByKey && book.familyByKey[creature.family]) || {};
+    const wings = custom.wings && custom.wings !== 'auto'
+      ? (PB_WING_KEYS[custom.wings] || 'round')
+      : (family.key === 'butterfly' ? 'butterfly' : tier.wings ? 'round' : 'none');
+    const hat = custom.hat && custom.hat !== 'none'
+      ? (PB_HAT_KEYS[custom.hat] || 'none')
+      : (tier.crown ? 'crown' : (PB_HAT_KEYS[creature.variant.hat] || 'none'));
+    const sprite = {
+      id: String(creature.id || 'pb').replace(/[^a-zA-Z0-9_-]/g, ''),
+      element: 'bloom',
+      stage: PB_STAGE_KEYS[stageIndex] || 'sprite',
+      palette: 'custom',
+      custom: { body, light, deep, accent, belly: light, skin: custom.skin || null },
+      fur: 'pompom',
+      furCover: 72,
+      pattern: PB_PATTERN_KEYS[pattern] || (pattern !== 'none' ? pattern : 'plain'),
+      eyes: custom.eyes && custom.eyes !== 'auto' ? custom.eyes : creature.variant.eye,
+      mouth: custom.mouth && custom.mouth !== 'auto' ? custom.mouth : creature.variant.mouth,
+      wings,
+      hat,
+      accessory: 'none',
+    };
+    const expr = opts.animation && opts.animation !== 'auto' ? (PB_EXPR[opts.animation] || 'idle') : 'idle';
+    try {
+      const art = spriteSVG(sprite, { still: opts.still !== false, expr });
+      if (!art || art.indexOf('undefined') !== -1 || art.indexOf('NaN') !== -1) return null;
+      return art
+        .replace('class="sprite-motion', `class="pb-svg pb-pom pb-anim-${esc(opts.animation || 'idle')} sprite-motion`)
+        .replace('aria-hidden="true"', `role="img" aria-label="${esc(creature.name)}"`);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function svg(creature, options) {
+    return pomPomSVG(creature, options) || legacySVG(creature, options);
+  }
+
   function lockedSVG(creature, options) {
     const opts = options || {};
     const shape = (creature && creature.silhouette) || 'orb';
@@ -599,5 +749,5 @@
     return svg(creature, { ...(options || {}), still: false });
   }
 
-  window.PuffleBookArt = { svg, lockedSVG, portrait, textures: BODIES, esc };
+  window.PuffleBookArt = { svg, legacySVG, pomPomSVG, lockedSVG, portrait, textures: BODIES, skins: SKINS, skinFor, skinMarkup, esc };
 })();

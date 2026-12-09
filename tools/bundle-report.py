@@ -21,8 +21,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'tools/boot-bundle.json'
 # The payload a cold start must fetch before the first screen: gzipped, because
-# that is what the worker serves. 6.9% headroom over today's 1,777,368.
-DEFAULT_BUDGET = 1_900_000
+# that is what the worker serves. 4.4% headroom over today's 1,867,000; the
+# Sprite Puffles book tab added 10.5 KiB of gzipped UI, and the hard stop below
+# this is still 2 MiB for the whole cold-start payload.
+DEFAULT_BUDGET = 1_950_000
 
 
 def load():
