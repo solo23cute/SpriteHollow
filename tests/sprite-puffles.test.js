@@ -1,5 +1,5 @@
 /* Runs inside the real game frame. Loads Sprite Puffles through the same lazy
-   loader the Collection button uses, then exercises the 1,035-row catalogue,
+   loader the Collection button uses, then exercises the 1,311-row catalogue,
    families, textures, customisation, rifts, evolution, secret combos and
    persistence. */
 
@@ -46,7 +46,7 @@ async function runSpritePufflesTest() {
       `${document.querySelectorAll('script[data-sprite-puffles]').length} scripts`);
 
     const book = window.SPRITE_PUFFLES;
-    spCheck('forty-five named species are registered', book.species.length === 45, `${book.species.length} species`);
+    spCheck('fifty-seven named species are registered', book.species.length === 57, `${book.species.length} species`);
     spCheck('twenty-three variants are registered', book.variants.length === 23, `${book.variants.length} variants`);
     spCheck('twelve rarities and seven stages are registered', book.rarities.length === 12 && book.stages.length === 7,
       `${book.rarities.length} rarities, ${book.stages.length} stages`);
@@ -54,8 +54,8 @@ async function runSpritePufflesTest() {
       book.rarities.map((row) => row.name).join('|') === 'Common|Uncommon|Rare|Super Rare|Epic|Legendary|Mythical|Celestial|Divine|Secret|Ultimate|Transcendent');
     spCheck('seven named evolution stages are present',
       book.stages.map((row) => row.short).join('|') === 'Baby|Little|Teen|Adult|Mega|Ultra|Legendary');
-    spCheck('twenty-three families each own at least one species',
-      book.families.length === 23 && book.families.every((family) => book.creatures.some((row) => row.family === family.key)),
+    spCheck('twenty-six families each own at least one species',
+      book.families.length === 26 && book.families.every((family) => book.creatures.some((row) => row.family === family.key)),
       `${book.families.length} families`);
     spCheck('fourteen squishy textures are registered',
       book.textures.length === 14 && new Set(book.creatures.map((row) => row.texture)).size === 14,
@@ -65,21 +65,34 @@ async function runSpritePufflesTest() {
       `${book.customize.length} groups`);
     spCheck('fourteen kingdoms plus seven realms are registered', book.kingdoms.length === 21,
       `${book.kingdoms.filter((row) => row.group === 'kingdom').length} kingdoms, ${book.kingdoms.filter((row) => row.group === 'realm').length} realms`);
-    spCheck('the catalogue holds 1,035 distinct rows', book.creatures.length === 1035
-      && new Set(book.creatures.map((row) => row.id)).size === 1035, `${book.creatures.length} rows`);
+    spCheck('the catalogue holds 1,311 distinct rows', book.creatures.length === 1311
+      && new Set(book.creatures.map((row) => row.id)).size === 1311, `${book.creatures.length} rows`);
     spCheck('every species offers all twenty-three variants', book.species.every((row) => book.creatures.filter((c) => c.species === row.key).length === 23));
-    spCheck('the Out of Time collection holds three families and 69 rows',
-      book.collections.length === 2 && book.families.filter((row) => row.key === 'blackhole' || row.key === 'swampy' || row.key === 'butterfly').length === 3
-      && book.creatures.filter((row) => row.collection === 'outoftime').length === 69,
+    spCheck('the Out of Time collection holds six families and 345 rows',
+      book.collections.length === 2
+      && new Set(book.species.filter((row) => row.collection === 'outoftime').map((row) => row.family)).size === 6
+      && book.creatures.filter((row) => row.collection === 'outoftime').length === 345,
       `${book.creatures.filter((row) => row.collection === 'outoftime').length} rows`);
     spCheck('every Out of Time species carries care details and a family rainbow',
       book.species.filter((row) => row.collection === 'outoftime').every((row) => row.personalities.length >= 3
         && row.skills.length >= 3 && row.likes.length >= 3 && row.dislikes.length >= 3
         && row.foods.length >= 3 && row.toys.length >= 3 && row.affection.length === 5
         && row.rainbow.length === 6));
+    spCheck('each Out of Time family offers four colourways with their own power',
+      ['blackhole', 'swampy', 'butterfly'].every((family) => {
+        const rows = book.species.filter((row) => row.family === family);
+        return rows.length === 4 && new Set(rows.map((row) => row.body)).size === 4
+          && new Set(rows.map((row) => row.ability.name)).size === 4;
+      }));
+    spCheck('the rainbow families each bring a new build and their own power',
+      ['nebula', 'lotus', 'glowmoth'].every((family) => {
+        const rows = book.species.filter((row) => row.family === family);
+        return rows.length === 1 && rows[0].collection === 'outoftime'
+          && ['nebula', 'bloom', 'moth'].includes(rows[0].build) && !!rows[0].ability.name;
+      }));
     spCheck('species use many silhouettes and unique trait sets',
       new Set(book.species.map((row) => row.build)).size >= 14
-      && new Set(book.species.map((row) => row.traits.join('|'))).size === 45,
+      && new Set(book.species.map((row) => row.traits.join('|'))).size === 57,
       `${new Set(book.species.map((row) => row.build)).size} builds, ${new Set(book.species.map((row) => row.traits.join('|'))).size} trait sets`);
     spCheck('variant rates rise to the Nexus floor', book.byId.sp_water_normal.rarityIndex === 1
       && book.byId.sp_water_nexus.rarityIndex === 11,
@@ -103,14 +116,14 @@ async function runSpritePufflesTest() {
     spCheck('undiscovered rows render locked silhouettes', !!document.querySelector('.sp-card.is-missing .sp-locked'));
     spCheck('the group bar offers all six slices', document.querySelectorAll('[data-sp-group]').length === 6,
       String(document.querySelectorAll('[data-sp-group]').length));
-    spCheck('the family bar lists all twenty-three families plus All', document.querySelectorAll('[data-sp-family]').length === 24,
+    spCheck('the family bar lists all twenty-six families plus All', document.querySelectorAll('[data-sp-family]').length === 27,
       String(document.querySelectorAll('[data-sp-family]').length));
     spCheck('the collection bar lists All and Out of Time', document.querySelectorAll('[data-sp-collection]').length === 3,
       String(document.querySelectorAll('[data-sp-collection]').length));
     document.querySelector('[data-sp-collection="outoftime"]').click();
     await spSleep(30);
-    spCheck('the Out of Time filter narrows the grid to its 69 rows',
-      /69 match/.test((document.querySelector('[data-sp-body]') || {}).textContent || ''),
+    spCheck('the Out of Time filter narrows the grid to its 345 rows',
+      /345 match/.test((document.querySelector('[data-sp-body]') || {}).textContent || ''),
       ((document.querySelector('[data-sp-body]') || {}).textContent || '').slice(0, 90));
     document.querySelector('[data-sp-collection="all"]').click();
     await spSleep(30);
@@ -289,15 +302,15 @@ async function runSpritePufflesTest() {
       SpritePuffleStore.trackProgress('variant').owned >= 2 && SpritePuffleStore.trackProgress('kingdom').owned >= 1,
       `variants ${SpritePuffleStore.trackProgress('variant').owned}/23, kingdoms ${SpritePuffleStore.trackProgress('kingdom').owned}/21`);
     spCheck('family and texture tracks expose their totals',
-      SpritePuffleStore.trackProgress('family').total === 23
+      SpritePuffleStore.trackProgress('family').total === 26
       && SpritePuffleStore.trackProgress('texture').total === 14
       && SpritePuffleStore.trackProgress('family').owned >= 1,
-      `families ${SpritePuffleStore.trackProgress('family').owned}/23, textures ${SpritePuffleStore.trackProgress('texture').owned}/14`);
+      `families ${SpritePuffleStore.trackProgress('family').owned}/26, textures ${SpritePuffleStore.trackProgress('texture').owned}/14`);
     spCheck('evolution and event tracks expose their totals',
-      SpritePuffleStore.trackProgress('evolution').total === 45
+      SpritePuffleStore.trackProgress('evolution').total === 57
       && SpritePuffleStore.trackProgress('event').total === 5
       && SpritePuffleStore.trackProgress('evolution').owned === 0,
-      `evolution ${SpritePuffleStore.trackProgress('evolution').owned}/45, event ${SpritePuffleStore.trackProgress('event').owned}/5`);
+      `evolution ${SpritePuffleStore.trackProgress('evolution').owned}/57, event ${SpritePuffleStore.trackProgress('event').owned}/5`);
 
     const counts = SpritePuffleStore.counts();
     const progressText = (document.querySelector('.sp-progress-copy b') || {}).textContent || '';

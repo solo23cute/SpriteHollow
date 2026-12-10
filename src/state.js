@@ -4245,6 +4245,10 @@ const Actions = {
       return { ok: false, reason: 'full' };
     }
     addCoinsRaw(-food.price);
+    /* A direct feed buys the dish on the spot. Booking it in the food ledger
+       lets a caller prove the purse paid even when the same tick pays care
+       rewards back (12 coins a level-up). */
+    state.stats.foodSpent = (state.stats.foodSpent || 0) + food.price;
     /* The taste is read before the meal is applied: a refused dish is eaten but
        brings no joy, so the refusal is felt in the same tick that reports it. */
     const loved = isFavoriteFood(s, foodId);

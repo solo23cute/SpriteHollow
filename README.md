@@ -59,6 +59,15 @@ Written art direction lives in `assets/lumi/art/`, one brief per subject, beside
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
 
+## 4.9.96 Six Out of Time families, new rainbow kin and a recorded away repair
+
+- The three **Out of Time** families each gain three more colourways, so every family now offers four coats: **Rose Event Horizon**, **Tidal Singularity** and **Dawn Singularity** for the black holes, **Golden Mire**, **Blue Bog** and **Lilac Mire** for the swamp, and **Golden Paruparo**, **Rose Mariposa** and **Jade Anahaw** for the butterflies. Each colourway keeps its family silhouette and brings its own **power, three skills, foods, toys and five-step affection track**.
+- Three **rainbow families** join Out of Time, drawn from the neon sheet: **Rainbow Nebula Puffies**, **Rainbow Lotus Puffies** and **Rainbow Glow Moth Puffies**. They bring three new builds (nebula spiral, blooming bog, glowing moth) and six new shape traits, and the Puffle Book carries all six Out of Time families with their own secret combinations.
+- The Sprite Puffles catalogue now holds **57 species, 26 families and 1,311 rows**; the Puffle Book holds **26 families and 312 rows**. The family, evolution and reward tracks read the new totals.
+- The **while-you-were-away repair** now books its dish in the food ledger, so the purse charge is recorded even when the same tick pays care rewards back (12 coins a level-up).
+
+- **Release build**: `versionName 4.9.96` / `versionCode 224`; the release APK is 101,846,838 bytes with SHA-256 `bce3f05aef73d18680474b7bea05c9f9f4065780600f4e5de4275236f84bbcbd`.
+
 ## 4.9.95 Sprite Puffles book tab, variant finishes, rewards and photo fur skins
 
 - The **Puffle Book** gains a **Sprite Puffles** tab with search, collection, family, rarity and status filters, sorting and 60-card paging, all drawn in the in-game pom-pom art.

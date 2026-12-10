@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-09T20:39:02.436760+00:00",
+  "generated_at": "2026-12-10T08:11:15.602518+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1340,9 +1340,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6396075,
-      "sha256": "65d41eaa4fd2cf6d6e2c80cd2f9279025a7967d1135b628a642417c9b75bc8a4",
-      "version": "65d41eaa4f"
+      "bytes": 6401897,
+      "sha256": "9e2ba4ff9a89db200d0c75f8f3828a218884870a9040042bff75847c17106555",
+      "version": "9e2ba4ff9a"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1371,7 +1371,7 @@
   },
   "sources": {
     "src/boot-budget.js?v=1": "aad7cd981addabffbeff4a79fedb07aa9514255740610590aa48f3c0e078b446",
-    "src/util.js?v=4.9.91": "3bbd2f4c625d280b7fe46badbf12f588525f038560617e41b1d655e3b80547b1",
+    "src/util.js?v=4.9.91": "f159a66df4d404adf3a8d064801a69e1f87d71dbea31904520867129dc1410c4",
     "src/diagnostics.js?v=1": "6ac1bd4764eab25337ffc41f68365aee302eac858511df0737b5bb01d538c6ee",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "a659be71053bf276818ac0b4ccc462ab9a215bf0b88b2003e2c83a4ec7aa4eea",
@@ -1464,7 +1464,7 @@
     "src/data-puffle-new-wave.js?v=4": "9289787862648f0b004e48e30b0a23ede14b0d6af5480df78f053fc47c66d0cf",
     "src/data-vault-wave.js?v=3": "1fa522d7a292a3ff9a528dbab88624afc31720088f9e1e37e59ffeccdf5a402a",
     "src/puffle-style-art.js?v=4": "f272131a25e8f7f32134ba73715c8bc8dadf3b802ab464a17325824075eb5250",
-    "src/puffle-book-data.js": "0e644c4e2c3ebbec9b9ccb2ad58fc21064caa231bc18c41bde7e3439a1a507b0",
+    "src/puffle-book-data.js": "bf2f3a68f6cee840215be6f8ee396aa49f39de29d9e3a9d2af61a7638ab2ab5e",
     "src/puffle-book-art.js": "3a2c6f243adc7f24a2918883d0c3fa32367a4413c7a4cd12e87c6440d598525e",
     "src/data-evolution-lines.js?v=15": "ab2fc25e2e54f3a96f1124978b4b103195f604d29d3894eb83a5e51ad2159ab6",
     "src/data-rarity.js?v=8": "8ab77c8e0ab42772e5ac08a5bad11d6c7ddd0e8407bc91608af302906f884b22",
@@ -1551,7 +1551,7 @@
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
     "src/vault-records.js?v=1": "223b0e942c93caad39abe86f7d999d6292030fa319d905d660ff533a11305b45",
     "src/monarch-record.js?v=1": "9ef945e4e365d002a793d2df0bd2b6073b0d32a33d5b3f64e7046b8ed85b607e",
-    "src/state.js?v=4.11.39": "f859d2dc03dd685a6e0b29dd86d7842169cc8f9c47077c6ed6d29a2cfcfee970",
+    "src/state.js?v=4.11.39": "a7facc7cba2922940334a0cb4b286defd63af262e2874bb6b238f620397a957d",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
     "src/companion-codex.js?v=1": "4570669fcc07da984efefb5c152a511f69331146a246334c7b5e40f9598d78cd",

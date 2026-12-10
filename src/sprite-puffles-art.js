@@ -30,6 +30,9 @@
     plush: 'M42 38c-3-9 3-17 12-17 5 0 9 3 11 7 5-2 11-2 16 0 2-4 6-7 11-7 9 0 15 8 12 17 7 8 9 17 9 28 0 17-14 29-36 29S27 83 27 66c0-11 2-20 9-28Z',
     pixel: 'M36 30h24v8h20v8h12v32h-8v12H36v-8H28V54h8Z',
     singularity: 'M60 22c19 0 36 16 36 35 0 11-4 19-10 25 2 8-5 13-11 9-4 7-13 8-17 1-6 5-14 1-12-6-7-5-10-14-10-23 0-21 10-41 24-41Z',
+    nebula: 'M60 24c22 0 38 15 36 34-2 16-12 21-20 27-4 3-8 11-15 11s-10-8-14-12c-8-6-17-12-18-28-1-18 14-32 31-32Z',
+    bloom: 'M60 30c24 0 41 13 42 29 1 14-9 21-18 25-7 4-10 11-19 11s-13-7-20-11c-9-4-19-11-18-25 1-16 19-29 33-29Z',
+    moth: 'M60 34c17 0 30 12 30 28s-13 29-30 29-30-13-30-29 13-28 30-28Z',
     swamp: 'M60 32c24 0 39 14 39 31 0 15-13 26-30 26-6 0-9 3-15 3s-9-3-15-3c-17 0-28-11-28-26 0-17 25-31 49-31Z',
     butterfly: 'M60 32c17 0 29 12 29 28s-12 29-29 29-29-13-29-29 12-28 29-28Z',
   };
@@ -44,6 +47,7 @@
     squish: [60, 66, 36, 33], cube: [60, 64, 35, 34], plush: [60, 66, 35, 35],
     pixel: [60, 64, 32, 34],
     singularity: [60, 64, 35, 37], swamp: [60, 66, 39, 29], butterfly: [60, 64, 31, 32],
+    nebula: [60, 64, 36, 36], bloom: [60, 66, 42, 30], moth: [60, 64, 31, 31],
   };
 
   function esc(value) {
@@ -164,6 +168,8 @@
         return `<g fill="${p.accent}" opacity=".28"><rect x="20" y="40" width="8" height="8"/><rect x="92" y="52" width="8" height="8"/><rect x="28" y="96" width="8" height="8"/><rect x="84" y="30" width="8" height="8"/></g>`;
       case 'accretion-ring':
         return `<g opacity=".9"><ellipse cx="60" cy="64" rx="48" ry="14" fill="none" stroke="${p.light}" stroke-width="3.2" opacity=".8" transform="rotate(-17 60 64)"/><ellipse cx="60" cy="64" rx="41" ry="10" fill="none" stroke="${p.accent}" stroke-width="1.8" transform="rotate(-17 60 64)"/><circle cx="15" cy="53" r="2.4" fill="${p.accent}"/><circle cx="103" cy="76" r="1.9" fill="${p.light}"/><circle cx="26" cy="22" r="1.3" fill="#fff" opacity=".8"/><circle cx="94" cy="30" r="1.1" fill="#fff" opacity=".7"/></g>`;
+      case 'wing-eyespots':
+        return `<g fill="${p.deep}" opacity=".6"><ellipse cx="20" cy="52" rx="7" ry="9"/><ellipse cx="22" cy="76" rx="5" ry="7"/><ellipse cx="100" cy="52" rx="7" ry="9"/><ellipse cx="98" cy="76" rx="5" ry="7"/></g><g fill="#FFFFFF" opacity=".75"><circle cx="18" cy="50" r="2.6"/><circle cx="20" cy="74" r="2"/><circle cx="102" cy="50" r="2.6"/><circle cx="100" cy="74" r="2"/></g>`;
       case 'swamp-cap':
         return `<g stroke="${p.deep}" stroke-width="1.1" stroke-linejoin="round">
           <ellipse cx="60" cy="32" rx="31" ry="12" fill="#6F9B35"/>
@@ -322,6 +328,35 @@
         return `<g fill="${p.deep}" stroke="${p.light}" stroke-width="1"><path d="M36 88c-3 7-2 12 3 13 5 1 7-4 4-10ZM60 92c-3 8-1 13 4 13s7-5 4-12ZM82 88c-3 7-2 11 3 12s7-4 4-10Z"/></g><g fill="#fff" opacity=".8"><circle cx="38" cy="98" r="1.2"/><circle cx="63" cy="101" r="1"/><circle cx="84" cy="97" r="1.1"/></g>`;
       case 'void-stars':
         return `<g fill="#fff" opacity=".85"><circle cx="28" cy="40" r="1.2"/><circle cx="93" cy="48" r="1.4"/><circle cx="86" cy="88" r="1"/><circle cx="32" cy="76" r=".9"/></g><path d="M72 30l1.6 4.4 4.4 1.6-4.4 1.6L72 42l-1.6-4.4L66 36l4.4-1.6Z" fill="${p.accent}" opacity=".8"/>`;
+      case 'vortex-swirl':
+        return `<g fill="none" opacity=".9"><path d="M60 22c-26 4-38 22-34 40 4 17 24 28 40 22 16-6 22-24 13-35-8-10-24-9-29 2-4 9 3 18 12 18 8 0 12-7 9-13" stroke="${p.light}" stroke-width="2.6" stroke-linecap="round"/><path d="M60 30c-18 3-28 18-25 32 3 13 18 21 31 16" stroke="${p.accent}" stroke-width="1.4" stroke-linecap="round"/></g>`;
+      case 'star-spray':
+        return `<g fill="#FFFFFF"><path d="M22 38l1.8 5.2 5.2 1.8-5.2 1.8L22 50l-1.8-5.2L15 38l5.2-1.8Z"/><path d="M101 60l1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4 4-1.4Z"/><path d="M34 96l1.2 3.4 3.4 1.2-3.4 1.2L34 105l-1.2-3.4L29.4 100l3.4-1.2Z"/><circle cx="94" cy="30" r="1.6"/><circle cx="14" cy="74" r="1.2"/><circle cx="108" cy="92" r="1.3"/></g><g fill="${p.accent}" opacity=".55"><circle cx="40" cy="24" r="1.1"/><circle cx="84" cy="104" r="1"/><circle cx="68" cy="16" r=".9"/></g>`;
+      case 'glow-wings':
+        return `<g opacity=".95"><path d="M40 50C20 24 0 30 2 52c-1 15 16 22 34 12Z" fill="${p.light}" stroke="${p.accent}" stroke-width="1.6"/><path d="M40 66C18 58 2 68 8 84c6 14 24 12 34 0Z" fill="${p.accent}" stroke="${p.light}" stroke-width="1.6"/><path d="M80 50c20-26 40-20 38 2 1 15-16 22-34 12Z" fill="${p.light}" stroke="${p.accent}" stroke-width="1.6"/><path d="M80 66c22-8 38 2 32 18-6 14-24 12-34 0Z" fill="${p.accent}" stroke="${p.light}" stroke-width="1.6"/><g fill="none" stroke="${p.accent}" stroke-width="1" opacity=".7"><path d="M16 46c9 3 16 9 21 18M16 76c9-3 16-2 22 1M104 46c-9 3-16 9-21 18M104 76c-9-3-16-2-22 1"/></g><g fill="#FFFFFF" opacity=".9"><circle cx="18" cy="48" r="1.6"/><circle cx="102" cy="52" r="1.4"/><circle cx="24" cy="80" r="1.2"/><circle cx="96" cy="82" r="1.5"/></g></g>`;
+      case 'dust-trail':
+        return `<g fill="${p.accent}" opacity=".3"><circle cx="16" cy="104" r="5"/><circle cx="34" cy="112" r="3.6"/><circle cx="102" cy="106" r="4.4"/></g><g fill="#FFFFFF" opacity=".85"><circle cx="16" cy="104" r="2"/><circle cx="34" cy="112" r="1.4"/><circle cx="102" cy="106" r="1.8"/></g>`;
+      case 'photon-ring':
+        return `<g opacity=".95"><ellipse cx="60" cy="70" rx="52" ry="12" fill="none" stroke="${p.light}" stroke-width="2.6" transform="rotate(-24 60 70)"/><ellipse cx="60" cy="70" rx="44" ry="7" fill="none" stroke="${p.accent}" stroke-width="1.3" transform="rotate(-24 60 70)"/><circle cx="9" cy="62" r="2.2" fill="${p.light}"/><circle cx="112" cy="78" r="1.8" fill="${p.accent}"/></g>`;
+      case 'lotus-crown':
+        return `<g transform="translate(60 ${head + 2})" stroke="${p.deep}" stroke-width="1" stroke-linejoin="round">
+          <path d="M0 8C-7-4-4-13 2-16 6-8 6 0 3 8Z" fill="#FFE6F2"/>
+          <path d="M0 8C7-4 4-13-2-16-6-8-6 0-3 8Z" fill="#FFF6FB"/>
+          <path d="M-9 8C-15-1-13-9-6-11-3-4-1 2-3 8Z" fill="#F7A8C4"/>
+          <path d="M9 8C15-1 13-9 6-11 3-4 1 2 3 8Z" fill="#F7A8C4"/>
+          <path d="M-16 10C-22 4-21-4-14-6-10 0-8 5-9 10Z" fill="#C9A6FF"/>
+          <path d="M16 10C22 4 21-4 14-6 10 0 8 5 9 10Z" fill="#C9A6FF"/>
+          <ellipse cx="0" cy="7" rx="11" ry="4" fill="#8FE3C2"/>
+          <circle cx="0" cy="4" r="3" fill="#FFF0B8"/>
+        </g>`;
+      case 'petal-mane':
+        return `<g stroke="${p.deep}" stroke-width=".9" opacity=".95">${[-1, 1].map((side) => [0, 1, 2, 3].map((index) => {
+          const x = 60 + side * (30 + index * 2);
+          const y = 50 + index * 14;
+          return `<ellipse cx="${x}" cy="${y}" rx="7" ry="9" fill="${index % 2 ? p.light : p.accent}" transform="rotate(${side * (20 + index * 10)} ${x} ${y})"/>`;
+        }).join('')).join('')}</g>`;
+      case 'firefly-lights':
+        return `<g fill="${p.accent}" opacity=".3"><circle cx="30" cy="46" r="6"/><circle cx="92" cy="58" r="5"/><circle cx="24" cy="78" r="4.4"/><circle cx="96" cy="86" r="5.6"/></g><g fill="${p.accent}"><circle cx="30" cy="46" r="2.6"/><circle cx="92" cy="58" r="2.2"/><circle cx="24" cy="78" r="1.8"/><circle cx="96" cy="86" r="2.4"/></g>`;
       case 'moss-drips':
         return `<g fill="none" stroke="${p.light}" stroke-width="2" stroke-linecap="round" opacity=".75"><path d="M34 54c-3 9-2 15 2 19M48 52c2 7 2 13-1 17M82 54c3 8 3 14-1 18M94 58c2 6 2 10-1 14"/></g><g fill="#C9EFA8" opacity=".65"><circle cx="35" cy="74" r="1.6"/><circle cx="47" cy="70" r="1.4"/><circle cx="81" cy="73" r="1.6"/><circle cx="93" cy="73" r="1.3"/></g>`;
       case 'lotus-bloom':

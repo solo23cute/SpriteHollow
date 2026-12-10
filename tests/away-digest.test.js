@@ -126,13 +126,21 @@ async function runAwayDigestTest() {
 
     const hungerBefore = w.eval('state.sprites.find(s => s.id === "away-active").needs.hunger');
     const coinsBefore = w.eval('state.coins');
+    const spentBefore = w.eval('(state.stats && state.stats.foodSpent) || 0');
     if (repair) repair.click();
     await awaySleep(200);
     const hungerAfter = w.eval('state.sprites.find(s => s.id === "away-active").needs.hunger');
+    const coinsAfter = w.eval('state.coins');
+    const spentAfter = w.eval('(state.stats && state.stats.foodSpent) || 0');
     check('repairing feeds the worst sprite', hungerAfter > hungerBefore,
       `${Math.round(hungerBefore)} -> ${Math.round(hungerAfter)}`);
-    check('the repair is paid for from the purse', w.eval('state.coins') < coinsBefore,
-      `${coinsBefore} -> ${w.eval('state.coins')}`);
+    /* The meal is billed at the shelf price. The wallet alone cannot prove it:
+       the same tick pays care rewards back (12 coins a level-up), so the repair
+       is read off the food ledger, and the wallet only against the most a
+       purchase can take out of it. */
+    const charged = spentAfter - spentBefore;
+    check('the repair is paid for from the purse', charged > 0 && coinsAfter >= coinsBefore - charged,
+      `coins ${coinsBefore} -> ${coinsAfter}, charged ${charged}`);
     check('the digest closes after a repair', !doc.querySelector('.away-digest'));
 
     /* A quick reload is not a homecoming: two minutes of gap must stay quiet. */

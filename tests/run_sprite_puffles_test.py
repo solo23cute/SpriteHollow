@@ -2,7 +2,7 @@
 """Sprite Puffles collection regression.
 
 Boots the real game and lazy-loads the three Sprite Puffles modules the way the
-Collection button does, then checks the 1,035-row catalogue, 45 species, 23
+Collection button does, then checks the 1,311-row catalogue, 57 species, 26
 families, 14 textures, 21 customisation groups, seven evolutions, daily rifts,
 care, secret combinations, both views, all tracks, sound and persistence.
 No server needs to be running first.
