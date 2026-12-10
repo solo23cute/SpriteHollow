@@ -90,7 +90,7 @@ function homeDock() {
   const items = [
     ['build', '🏗️', 'Build'], ['decor', '🎨', 'Decor'], ['pets', '🐾', 'Pets'],
     ['storage', '📦', 'Storage'], ['effects', '✨', 'Effects'], ['more', '⚙️', 'More'],
-    ['hollowdex', '📖', 'Hollowdex'], ['vault', '🗝️', 'Vault'],
+    ['hollowdex', '📖', 'Hollowdex'], ['puffledex', '🎙️', 'Dex'], ['vault', '🗝️', 'Vault'],
   ];
   return `<div class="hv-dock">${items.map(([id, icon, label]) => `<button class="hv-dock-btn" type="button" data-hv="${id}"><span aria-hidden="true">${icon}</span><b>${label}</b></button>`).join('')}</div>`;
 }
@@ -137,7 +137,7 @@ function homeViewBody() {
    keeps the player in the Hollow while they browse and closes back to the room;
    loading the page directly would replace the app and strand the WebView. */
 function openHollowReference(title, href, sub) {
-  const safeHref = href === 'codex.html' ? 'codex.html' : 'hollowdex.html';
+  const safeHref = href === 'codex.html' ? 'codex.html' : href === 'puffledex.html' ? 'puffledex.html' : 'hollowdex.html';
   return openSheet({
     title,
     sub,
@@ -298,6 +298,7 @@ function homeScreen(root) {
       if (id === 'effects') { openEffects(); return; }
       if (id === 'more') { App.go('senthome'); return; }
       if (id === 'hollowdex') { openHollowReference('📖 The Hollowdex', 'hollowdex.html', 'Every family, stage, rarity, element and class in the Hollowdex — browse it without leaving the Hollow.'); return; }
+      if (id === 'puffledex') { openHollowReference('🎙️ The Puffle Dex', 'puffledex.html', 'Every Sprite Puffle and Puffle Book family, with a voice that reads the entry — browse it without leaving the Hollow.'); return; }
       if (id === 'vault') { openHollowReference('🗝️ The Everything Vault', 'codex.html', 'Secret vault puffles, base and variant puffles, worlds, eggs and every tier — the full vault, inside the app.'); return; }
     }
     if (event.target.closest('[data-hv-done]')) { homeDecorMode = false; homePickedPiece = null; Sfx.click(); repaint(); return; }

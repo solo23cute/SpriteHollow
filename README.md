@@ -59,6 +59,15 @@ Written art direction lives in `assets/lumi/art/`, one brief per subject, beside
 
 **Physical-device smoke test (wireless debugging)** — `android/device-test.sh` runs the same checks on real hardware. On the phone open Settings → Developer options → Wireless debugging → *Pair device with pairing code*, then `bash android/device-test.sh --pair <ip>:<pair-port> <code> <ip>:<port>`. After the first pairing, `bash android/device-test.sh <ip>:<port>` is enough; the port changes whenever wireless debugging restarts, so re-pair if `adb connect` starts refusing the address. The script exports `ANDROID_SERIAL`, connects, waits for the device, then runs the 411×866 and 1366×768 passes and stores `android/device-phone*.png` and `android/device-wide*.png`.
 
+## 4.9.97 The Puffle Dex with spoken entries, both catalogues and an in-app dock tile
+
+- A new **Puffle Dex** page holds both puffle catalogues: all **57 Sprite Puffle species** with their 23 forms and all **26 Puffle Book families** with their 12 named tiers, for **1,623 entries**.
+- Every entry has a **Read entry** button. It speaks the ability, skills, likes, dislikes, favourite foods and toys, rarity, shiny, special or secret form, habitat and family. **Read on select**, **Stop** and **Random** are beside it.
+- The entry shows the puffle art, species and form rarity, habitat, family, collection, texture, body, voice and lore. Search and the family chips filter each catalogue; a form link opens directly, such as `puffledex.html#pb_classic_secret`.
+- The **Home dock** gains a **Dex** tile, so the page opens inside the app without leaving the room. The dock sheet loads the shipped page in the same WebView.
+
+- **Release build**: `versionName 4.9.97` / `versionCode 225`; the release APK is 101,888,744 bytes with SHA-256 `5abb88a9a94bc3372dfd613d45e808e0368deea06b7d20e2a044659799994327`.
+
 ## 4.9.96 Six Out of Time families, new rainbow kin and a recorded away repair
 
 - The three **Out of Time** families each gain three more colourways, so every family now offers four coats: **Rose Event Horizon**, **Tidal Singularity** and **Dawn Singularity** for the black holes, **Golden Mire**, **Blue Bog** and **Lilac Mire** for the swamp, and **Golden Paruparo**, **Rose Mariposa** and **Jade Anahaw** for the butterflies. Each colourway keeps its family silhouette and brings its own **power, three skills, foods, toys and five-step affection track**.

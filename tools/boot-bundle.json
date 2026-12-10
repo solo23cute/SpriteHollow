@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-10T08:11:15.602518+00:00",
+  "generated_at": "2026-12-10T13:38:14.840664+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1340,9 +1340,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6401897,
-      "sha256": "9e2ba4ff9a89db200d0c75f8f3828a218884870a9040042bff75847c17106555",
-      "version": "9e2ba4ff9a"
+      "bytes": 6402183,
+      "sha256": "a1c8c83315c96b7f2322d4bd0bed3d30c739cd524053d23efebcb2b492405931",
+      "version": "a1c8c83315"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1371,7 +1371,7 @@
   },
   "sources": {
     "src/boot-budget.js?v=1": "aad7cd981addabffbeff4a79fedb07aa9514255740610590aa48f3c0e078b446",
-    "src/util.js?v=4.9.91": "f159a66df4d404adf3a8d064801a69e1f87d71dbea31904520867129dc1410c4",
+    "src/util.js?v=4.9.91": "437cd3dcdff80ad5ff11e0466f4fccd903be5ae04c4e46e70c0d3892da6fef0f",
     "src/diagnostics.js?v=1": "6ac1bd4764eab25337ffc41f68365aee302eac858511df0737b5bb01d538c6ee",
     "src/layout-debug.js?v=3": "f2b5c966921fb4f050e587fc19cc2ee210d5541dd49b093b0c07e0f81af12ab1",
     "src/data-rarity-colors.js?v=7": "a659be71053bf276818ac0b4ccc462ab9a215bf0b88b2003e2c83a4ec7aa4eea",
@@ -1642,7 +1642,7 @@
     "src/screens/bedroom.js": "b235cccc4fc6f45f7bcc0b3b7eee10082c3f4c560f56c7c3039f390c2161e6ee",
     "src/screens/homes.js?v=4.10.5": "75d0cdba38e879b572eac690caa786b838347d5a18070d5bde9a1b582399a2a6",
     "src/screens/senthome.js?v=4.11.8": "1c13534f78805b1cd19837a028f4fa07d83fca00dbf94d8595e990481fc5195e",
-    "src/screens/home.js?v=2026.11.19": "6d099cdd028f9adcd7ca49335ce262eaff8a98c975cbb8c44a1d2e76dedbc044",
+    "src/screens/home.js?v=2026.11.19": "0368af1687807f4465d95317b43d129ba4a536b467c93fd78bae6371e10d3ae9",
     "src/screens/furniture.js?v=1.2.1": "f39c0db209e681b6ce3a405e064ad53b76c8719818d6e5b32579d8d092fd6580",
     "src/screens/market.js?v=1": "ffa9c3846dc802a4ae749e1309e7371aa5924e83183ef5f10320740871db933c",
     "src/screens/quests.js?v=2026.11.14": "9691d3a7595a60e9b6c975e8a10a386a7cabf5b84a201c5f5f47d85db4bbdc4b",

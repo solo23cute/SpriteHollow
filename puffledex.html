@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sprite Hollow — The Puffle Dex</title>
+<meta name="description" content="The Puffle Dex: every Sprite Puffle and Puffle Book family in the game, with spoken entries for abilities, likes, dislikes, favourite foods and toys, rarities, shiny, special and secret forms, habitat and family.">
+<link rel="stylesheet" href="styles-sprite-puffles.css?v=1-b33498a95a">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #080d18;
+    --panel: #101a2e;
+    --panel-2: #16233c;
+    --line: #27405f;
+    --ink: #f2f7ff;
+    --muted: #9fb2cf;
+    --teal: #7fe9db;
+    --pink: #ff8fc0;
+    --gold: #ffd166;
+    --violet: #b9a2ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      radial-gradient(58rem 34rem at 8% -10%, rgba(75, 227, 208, .16), transparent 60%),
+      radial-gradient(52rem 30rem at 96% 2%, rgba(185, 162, 255, .18), transparent 62%),
+      radial-gradient(46rem 30rem at 50% 110%, rgba(255, 143, 192, .1), transparent 65%),
+      linear-gradient(180deg, var(--bg), #0a1120 60%, #070b14);
+    color: var(--ink);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 16px 14px 64px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  a { color: var(--teal); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .brandline { display: flex; align-items: center; gap: 8px; font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  .brandline .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 12px var(--teal); }
+  h1 { font-size: clamp(30px, 6vw, 48px); line-height: 1.03; letter-spacing: -.03em; margin: 10px 0 8px; }
+  h1 em { color: var(--teal); font-style: normal; }
+  .lede { color: var(--muted); max-width: 72ch; margin: 0 0 12px; font-size: 14.5px; }
+  .counts { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 12px; }
+  .counts li { border: 1px solid var(--line); background: var(--panel); padding: 6px 11px; border-radius: 999px; font-size: 12px; color: var(--muted); }
+  .counts b { color: var(--teal); }
+  nav { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 18px; }
+  nav a { border: 1px solid var(--line); padding: 6px 11px; border-radius: 999px; font-size: 12.5px; color: var(--ink); background: var(--panel); }
+  nav a[aria-current="page"] { border-color: var(--teal); color: var(--teal); }
+
+  .dex { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 880px) { .dex { grid-template-columns: 1fr; } }
+
+  .browser { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 9px; }
+  .tab { flex: 1; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); border-radius: 10px; padding: 7px 8px; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+  .tab b { display: block; margin-top: 1px; font-size: 10px; color: var(--muted); font-weight: 600; }
+  .tab[aria-pressed="true"] { border-color: var(--teal); background: rgba(127, 233, 219, .12); color: var(--teal); }
+  .tab[aria-pressed="true"] b { color: var(--teal); }
+  .search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: #0a1322; border-radius: 999px; padding: 9px 12px; }
+  .search span { opacity: .7; }
+  .search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 6px; }
+  .chip { border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); border-radius: 999px; padding: 4px 9px; font: inherit; font-size: 11.5px; cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); background: rgba(127, 233, 219, .1); }
+  .list-count { font-size: 11.5px; color: var(--muted); margin: 4px 0 8px; }
+  .species-list { display: flex; flex-direction: column; gap: 5px; max-height: 620px; overflow: auto; padding-right: 2px; }
+  @media (max-width: 880px) { .species-list { max-height: 310px; } }
+  .species { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; border: 1px solid transparent; background: transparent; color: var(--ink); border-radius: 11px; padding: 7px 8px; font: inherit; cursor: pointer; }
+  .species:hover { background: rgba(127, 233, 219, .07); }
+  .species[aria-selected="true"] { border-color: var(--teal); background: rgba(127, 233, 219, .12); }
+  .species .icon { font-size: 19px; line-height: 1; text-align: center; }
+  .species .name { display: block; font-size: 12.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .species .family { display: block; font-size: 10.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .species .num { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); font-size: 12.5px; padding: 10px 4px; }
+
+  .entry { background: linear-gradient(180deg, #13203a, #0d1628 55%, #0a1220); border: 1px solid var(--line); border-radius: 22px; padding: 16px; min-width: 0; }
+  .entry-top { display: grid; grid-template-columns: minmax(200px, 310px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 640px) { .entry-top { grid-template-columns: 1fr; } }
+  .dex-art { display: grid; place-items: center; min-height: 260px; border-radius: 16px; background: radial-gradient(circle at 50% 42%, rgba(127, 233, 219, .13), transparent 66%), rgba(6, 12, 22, .45); border: 1px solid rgba(127, 233, 219, .16); }
+  .dex-art svg { width: 100%; max-width: 272px; height: auto; overflow: visible; }
+  .entry-head { min-width: 0; }
+  .dex-number { font-size: 11px; letter-spacing: .16em; color: var(--teal); font-weight: 800; }
+  .entry-head h2 { margin: 3px 0 4px; font-size: clamp(22px, 3.4vw, 31px); line-height: 1.08; letter-spacing: -.02em; }
+  .familyline { margin: 0 0 8px; color: var(--muted); font-size: 12.5px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .badge { border: 1px solid currentColor; border-radius: 999px; padding: 2px 9px; font-size: 10.5px; font-weight: 700; }
+  .badge.rarity { color: var(--gold); }
+  .badge.shiny { color: var(--gold); background: rgba(255, 209, 102, .12); }
+  .badge.special { color: var(--violet); background: rgba(185, 162, 255, .12); }
+  .badge.standard { color: var(--muted); }
+  .personality { margin: 0 0 10px; color: #cfe0f7; font-size: 12.5px; }
+  .entry-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  button { font: inherit; }
+  .btn { border: 1px solid var(--teal); background: linear-gradient(180deg, #147f7a, #0d5b58); color: #fff; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; border-color: var(--line); color: var(--ink); font-weight: 600; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .auto { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 9px; cursor: pointer; }
+  .auto input { accent-color: var(--teal); }
+
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 14px 0 0; }
+  .fact { border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; background: rgba(255, 255, 255, .025); min-width: 0; }
+  .fact dt { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .fact dd { margin: 2px 0 0; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+
+  section.card { margin: 14px 0 0; border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; background: rgba(255, 255, 255, .022); }
+  section.card h3 { margin: 0 0 7px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+  .ability { display: flex; gap: 10px; align-items: flex-start; }
+  .ability .glyph { font-size: 25px; line-height: 1; }
+  .ability b { display: block; font-size: 14px; }
+  .ability p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .skill { display: flex; gap: 8px; margin: 5px 0 0; }
+  .skill span { font-size: 16px; line-height: 1.2; }
+  .skill b { font-size: 12.5px; }
+  .skill small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .pillrow { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 11.5px; color: #d9e7fb; background: rgba(127, 233, 219, .06); }
+  .pill.like { border-color: rgba(127, 233, 219, .4); }
+  .pill.dislike { border-color: rgba(255, 143, 192, .38); background: rgba(255, 143, 192, .07); }
+  .pill.food { border-color: rgba(255, 209, 102, .38); background: rgba(255, 209, 102, .06); }
+  .pill.toy { border-color: rgba(185, 162, 255, .38); background: rgba(185, 162, 255, .06); }
+  .subhead { display: block; margin: 8px 0 4px; font-size: 11px; color: var(--muted); }
+  .subhead:first-child { margin-top: 0; }
+
+  .forms { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 6px; }
+  .form { flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); border-radius: 10px; padding: 6px 8px; font: inherit; font-size: 11px; cursor: pointer; text-align: center; min-width: 76px; }
+  .form .ico { display: block; font-size: 15px; line-height: 1.2; }
+  .form small { display: block; font-size: 9.5px; color: var(--muted); margin-top: 1px; }
+  .form[aria-pressed="true"] { border-color: var(--teal); background: rgba(127, 233, 219, .14); }
+  .form.is-shiny { box-shadow: inset 0 0 0 1px rgba(255, 209, 102, .45); }
+  .form.is-secret { box-shadow: inset 0 0 0 1px rgba(255, 209, 102, .55); }
+  .lore { margin: 0; color: #cfe0f7; font-size: 12.5px; line-height: 1.6; }
+  .voice-line { min-height: 1.4em; margin: 12px 0 0; padding: 9px 11px; border-left: 3px solid var(--pink); background: rgba(255, 143, 192, .06); border-radius: 0 10px 10px 0; color: #ffd9e9; font-size: 12px; line-height: 1.55; }
+  .voice-line:empty { display: none; }
+  .hint { color: var(--muted); font-size: 11.5px; margin: 6px 0 0; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brandline"><span class="dot" aria-hidden="true"></span> Sprite Hollow · designed by the Vault</div>
+  <h1>The Puffle <em>Dex</em></h1>
+  <p class="lede">Every Sprite Puffle and every Puffle Book family in the game, with a voice. Pick a puffle, pick a form, and press <b>Read entry</b> to hear its ability, likes, dislikes, favourite foods and toys, rarity, habitat and family.</p>
+  <ul class="counts">
+    <li><b id="count-species">83</b> puffles</li>
+    <li><b id="count-families">52</b> families</li>
+    <li><b id="count-forms">23 + 12</b> forms</li>
+    <li><b id="count-entries">1,623</b> dex entries</li>
+  </ul>
+  <nav aria-label="Sprite Hollow pages">
+    <a href="index.html">Play</a>
+    <a href="puffles.html">Puffle families</a>
+    <a href="puffledex.html" aria-current="page">Puffle Dex</a>
+    <a href="hollowdex.html">Hollowdex</a>
+    <a href="wiki.html">Wiki</a>
+    <a href="guides.html">Guides</a>
+  </nav>
+</header>
+
+<main class="dex" aria-label="Puffle Dex">
+  <aside class="browser" aria-label="Choose a puffle">
+    <div class="tabs" role="group" aria-label="Catalogue">
+      <button class="tab" id="tab-sprite" type="button" data-kind="sprite" aria-pressed="true">Sprite Puffles <b id="tab-sprite-count">57 species</b></button>
+      <button class="tab" id="tab-book" type="button" data-kind="book" aria-pressed="false">Puffle Book <b id="tab-book-count">26 families</b></button>
+    </div>
+    <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search puffles, families, abilities" aria-label="Search the Puffle Dex"></label>
+    <div class="chips" id="family-chips" role="group" aria-label="Filter this catalogue"></div>
+    <div class="list-count" id="list-count">57 of 57 puffles</div>
+    <div class="species-list" id="species-list" role="listbox" aria-label="Puffles in this catalogue"></div>
+  </aside>
+
+  <article class="entry" id="entry" aria-live="off">
+    <div class="entry-top">
+      <div class="dex-art" id="dex-art"></div>
+      <div class="entry-head">
+        <div class="dex-number" id="dex-number">SP #001</div>
+        <h2 id="dex-name">Loading…</h2>
+        <p class="familyline" id="dex-family">—</p>
+        <div class="badges" id="dex-badges"></div>
+        <p class="personality" id="dex-personality">—</p>
+        <div class="entry-actions">
+          <button class="btn" id="talk" type="button">🔊 Read entry</button>
+          <button class="btn ghost" id="stop" type="button" hidden>⏹ Stop</button>
+          <label class="auto"><input id="auto-read" type="checkbox" checked> Read on select</label>
+          <button class="btn ghost" id="random" type="button">🎲 Random</button>
+        </div>
+        <p class="hint" id="voice-hint"></p>
+      </div>
+    </div>
+
+    <dl class="facts" id="dex-facts"></dl>
+
+    <section class="card" aria-label="Ability">
+      <h3>Ability</h3>
+      <div class="ability" id="dex-ability"></div>
+    </section>
+
+    <section class="card" id="skills-card" aria-label="Skills" hidden>
+      <h3>Skills</h3>
+      <div id="dex-skills"></div>
+    </section>
+
+    <section class="card" aria-label="Likes and dislikes">
+      <h3>Likes and dislikes</h3>
+      <div class="pair">
+        <div><span class="subhead">💚 Likes</span><div class="pillrow" id="dex-likes"></div></div>
+        <div><span class="subhead">💢 Dislikes</span><div class="pillrow" id="dex-dislikes"></div></div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Favourites">
+      <h3>Favourites</h3>
+      <span class="subhead">🍡 Favourite foods</span>
+      <div class="pillrow" id="dex-foods"></div>
+      <span class="subhead">🎾 Favourite toys</span>
+      <div class="pillrow" id="dex-toys"></div>
+    </section>
+
+    <section class="card" aria-label="Forms">
+      <h3>Forms <span class="hint" id="forms-hint"></span></h3>
+      <div class="forms" id="dex-forms" role="group" aria-label="Every form of this puffle"></div>
+      <p class="hint" id="forms-note">Every Sprite Puffle species has all 23 forms. Shiny and every other variant count as a special form with its own rarity.</p>
+    </section>
+
+    <section class="card" aria-label="Dex entry">
+      <h3>Dex entry</h3>
+      <p class="lore" id="dex-lore">—</p>
+    </section>
+
+    <p class="voice-line" id="dex-voice-line"></p>
+  </article>
+</main>
+</div>
+
+<script>window.BRAND = window.BRAND || { accent: '#7c5cff', accent2: '#5ce1e6', gold: '#ffd166' };</script>
+<script src="src/sprite-puffles-data.js?v=2-d43f7b8c16"></script>
+<script src="src/sprite-puffles-art.js?v=2-ca798d6a02"></script>
+<script src="src/puffle-book-data.js?v=2-bf2f3a68f6"></script>
+<script src="src/puffle-book-art.js?v=2-3a2c6f243a"></script>
+<script>
+(function () {
+  'use strict';
+
+  const sprites = window.SPRITE_PUFFLES;
+  const puffleBook = window.PUFFLE_BOOK;
+  if (!sprites && !puffleBook) {
+    document.getElementById('dex-name').textContent = 'The puffle catalogues did not load.';
+    return;
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (value) => String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const hash32 = (text) => {
+    let h = 2166136261;
+    const value = String(text || '');
+    for (let i = 0; i < value.length; i += 1) {
+      h ^= value.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  };
+  const listLine = (rows) => {
+    const list = (rows || []).filter(Boolean);
+    if (!list.length) return '';
+    if (list.length === 1) return list[0];
+    return list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+  };
+
+  /* The pantry names below are real foods from the game's food table, so a
+     favourite in the dex is a food a keeper can actually buy. */
+  const BIOME_CARE = {
+    tide: {
+      likes: ['Warm shallows', 'River stones', 'Rain on the roof', 'Bubble baths', 'Sea glass', 'Fish friends'],
+      dislikes: ['Dry sand', 'Loud horns', 'Empty pools'],
+      foods: ['Tide Sushi', 'River Shrimp', 'Moon Blueberries'],
+      toys: ['Bubble wand', 'Smooth river stone', 'Tide pool bucket'],
+    },
+    stone: {
+      likes: ['Warm rocks', 'Fresh moss', 'Underground rivers', 'Gem hunting', 'Long naps', 'Sturdy shelves'],
+      dislikes: ['Soft ground', 'Sudden noise', 'Being moved'],
+      foods: ['Butter Potato', 'Moon Mushroom', 'Ember Steak'],
+      toys: ['Rune blocks', 'Pebble stack', 'Mini pickaxe'],
+    },
+    ember: {
+      likes: ['Campfires', 'Toasted snacks', 'Sunny ledges', 'Warm blankets', 'Spark showers', 'Smoked treats'],
+      dislikes: ['Cold baths', 'Rainy days', 'Wet socks'],
+      foods: ['Ember Steak', 'Fire Pepper', 'Camp Sausage'],
+      toys: ['Cinder ball', 'Toasty stone', 'Spark spinner'],
+    },
+    gale: {
+      likes: ['Open windows', 'Kite weather', 'Tall trees', 'Cloud watching', 'Fast runs', 'Fresh air'],
+      dislikes: ['Closed windows', 'Heavy bags', 'Still air'],
+      foods: ['Sun Banana', 'Aurora Cooler', 'Star Float'],
+      toys: ['Moon kite', 'Paper glider', 'Wind chime'],
+    },
+    dream: {
+      likes: ['Soft pillows', 'Bedtime stories', 'Lavender', 'Slow songs', 'Naps', 'Star projectors'],
+      dislikes: ['Alarm clocks', 'Bright lights', 'Sleepless nights'],
+      foods: ['Cloud Cupcake', 'Shaved Moon Ice', 'Star Candy'],
+      toys: ['Dream spinner', 'Night-light jar', 'Plush star'],
+    },
+    spirit: {
+      likes: ['Quiet rooms', 'Lantern light', 'Old stories', 'Foggy mornings', 'Gentle haunts', 'Cool cushions'],
+      dislikes: ['Vacuum cleaners', 'Sudden lights', 'Being called empty'],
+      foods: ['Moon Mushroom', 'Spiced Chai', 'Moon Popcorn'],
+      toys: ['Ghost lantern', 'Spirit bell', 'Glow-in-the-dark yo-yo'],
+    },
+    cosmos: {
+      likes: ['Star charts', 'Night walks', 'Meteor showers', 'Tiny telescopes', 'Purple sunsets', 'Slow spins'],
+      dislikes: ['Loud noise', 'Cloudy nights', 'Being hurried'],
+      foods: ['Galaxy Donut', 'Starfruit Gummy', 'Comet Cola'],
+      toys: ['Pocket telescope', 'Orbit puzzle', 'Nebula spinner'],
+    },
+  };
+  const GROUP_LABEL = { core: 'Core', advanced: 'Advanced', seasonal: 'Seasonal', chapter: 'Chapter' };
+  const BOOK_BIOME = {
+    classic: 'dream', squishy: 'dream', fluffy: 'gale', crystal: 'stone', shadow: 'spirit',
+    elemental: 'ember', galaxy: 'cosmos', magical: 'dream', hybrid: 'stone', monster: 'ember',
+    cyber: 'gale', angel: 'dream', demon: 'ember', plushie: 'dream', jelly: 'tide',
+    baby: 'dream', mythic: 'cosmos', seasonal: 'gale', toon: 'gale', pixel: 'cosmos',
+    blackhole: 'cosmos', swampy: 'tide', butterfly: 'gale', nebula: 'cosmos', lotus: 'tide', glowmoth: 'gale',
+  };
+  const BOOK_FORM_ICON = {
+    common: '⚪', uncommon: '🟢', rare: '🔵', superrare: '🩵', epic: '🟣', legendary: '🟡',
+    mythical: '🌸', celestial: '🌟', divine: '😇', secret: '❓', ultimate: '🟠', transcendent: '💠',
+  };
+
+  const spriteCreatures = sprites ? sprites.creatures : [];
+  const spriteFormsBySpecies = new Map();
+  spriteCreatures.forEach((row) => {
+    if (!spriteFormsBySpecies.has(row.species)) spriteFormsBySpecies.set(row.species, []);
+    spriteFormsBySpecies.get(row.species).push(row);
+  });
+  const biomeName = (key) => {
+    const row = sprites ? (sprites.biomes || []).find((biome) => biome.key === key) : null;
+    return row ? row.name : String(key || 'Unknown');
+  };
+
+  /* Family, collection, habitat and the resolved rarity live on the Sprite
+     form rows, not on the base species row. Merge the normal form in. */
+  const spriteEntries = sprites ? sprites.species.map((row, index) => {
+    const rows = spriteFormsBySpecies.get(row.key) || [];
+    const base = rows.find((form) => form.variant === 'normal') || rows[0] || {};
+    const info = {
+      ...row,
+      family: base.family, familyName: base.familyName, familyIcon: base.familyIcon,
+      collection: base.collection, collectionName: base.collectionName, collectionIcon: base.collectionIcon,
+      kingdomName: base.kingdomName, kingdomIcon: base.kingdomIcon, biome: base.biome,
+      rarityName: base.rarityName, textureName: base.textureName,
+      skills: row.skills || base.skills, likes: row.likes || base.likes,
+      dislikes: row.dislikes || base.dislikes, foods: row.foods || base.foods, toys: row.toys || base.toys,
+    };
+    const forms = rows.map((form) => ({
+      key: form.variant,
+      name: form.variantName,
+      icon: form.variantIcon,
+      rarityName: form.rarityName,
+      stars: form.stars,
+      badge: form.variant === 'shiny' ? '✨ Shiny form' : form.variant === 'normal' ? 'Standard form' : '✶ Special form',
+      special: form.variant !== 'normal',
+      row: form,
+    }));
+    return {
+      key: 'sp:' + row.key,
+      kind: 'sprite',
+      dex: index + 1,
+      name: row.name,
+      icon: row.icon,
+      filterKey: 'sp:' + info.family,
+      familyName: info.familyName,
+      familyIcon: info.familyIcon,
+      collectionName: info.collectionName,
+      collectionIcon: info.collectionIcon,
+      habitat: `${info.kingdomName} · ${biomeName(info.biome)}`,
+      habitatSpeech: `${info.kingdomName}, ${biomeName(info.biome)} biome`,
+      groupLabel: GROUP_LABEL[info.group] || info.group,
+      rarityLabel: 'Species rarity',
+      rarityValue: info.rarityName,
+      textureName: info.textureName,
+      body: info.build,
+      voice: info.voice,
+      info,
+      forms,
+      seed: index + 1,
+      searchText: [row.name, info.familyName, info.collectionName, info.rarityName, info.personality,
+        info.ability && info.ability.name, info.kingdomName, biomeName(info.biome), ...forms.map((form) => form.name)]
+        .join(' ').toLowerCase(),
+    };
+  }) : [];
+
+  const bookCreatures = puffleBook ? puffleBook.creatures : [];
+  const bookTextures = new Map(puffleBook ? (puffleBook.textures || []).map((row) => [row.key, row.name]) : []);
+  const bookEntries = puffleBook ? puffleBook.families.map((family, index) => {
+    const rows = bookCreatures.filter((creature) => creature.family === family.key);
+    const forms = rows.map((row) => ({
+      key: row.tier,
+      name: row.name,
+      icon: BOOK_FORM_ICON[row.tier] || '✨',
+      rarityName: row.tierName,
+      stars: row.stars,
+      badge: row.tier === 'secret' ? '❓ Secret form' : 'Standard form',
+      special: row.tier === 'secret',
+      row,
+    }));
+    return {
+      key: 'pb:' + family.key,
+      kind: 'book',
+      dex: index + 1,
+      name: family.name,
+      icon: family.icon,
+      filterKey: 'pb:' + (rows[0] ? rows[0].collection : 'freebuff'),
+      familyName: family.name,
+      familyIcon: family.icon,
+      collectionName: rows[0] ? rows[0].collectionName : 'Puffle Book',
+      collectionIcon: rows[0] ? rows[0].collectionIcon : '📖',
+      habitat: `Puffle Book · ${family.type}`,
+      habitatSpeech: `the Puffle Book, ${family.type} family`,
+      groupLabel: 'Puffle Book',
+      rarityLabel: 'Book tiers',
+      rarityValue: `${rows.length} tiers`,
+      careBiome: BOOK_BIOME[family.key] || 'dream',
+      textureName: bookTextures.get(family.texture) || family.texture,
+      body: family.silhouette,
+      voice: 'Puffle Book',
+      info: family,
+      forms,
+      seed: index + 1,
+      searchText: [family.name, family.type, 'Puffle Book', family.personality,
+        family.ability && family.ability.name, ...forms.map((form) => form.name)]
+        .join(' ').toLowerCase(),
+    };
+  }) : [];
+
+  const allEntries = [...spriteEntries, ...bookEntries];
+  const byKey = new Map(allEntries.map((entry) => [entry.key, entry]));
+  const formsById = new Map();
+  allEntries.forEach((entry) => entry.forms.forEach((form) => formsById.set(form.row.id, { entry, form })));
+
+  const careFor = (entry, row) => {
+    const source = entry.kind === 'book'
+      ? (BIOME_CARE[entry.careBiome] || BIOME_CARE.dream)
+      : (BIOME_CARE[row.biome] || BIOME_CARE.tide);
+    const offset = entry.seed % 3;
+    const rotate = (list) => [0, 1, 2].map((step) => list[(offset + step) % list.length]);
+    const pick = (own, list) => (own && own.length ? own : rotate(list));
+    return {
+      likes: pick(row.likes || entry.info.likes, source.likes),
+      dislikes: pick(row.dislikes || entry.info.dislikes, source.dislikes),
+      foods: pick(row.foods || entry.info.foods, source.foods),
+      toys: pick(row.toys || entry.info.toys, source.toys),
+    };
+  };
+
+  const firstKind = spriteEntries.length ? 'sprite' : 'book';
+  const state = {
+    kind: firstKind,
+    filter: 'all',
+    query: '',
+    entryKey: (firstKind === 'sprite' ? spriteEntries[0] : bookEntries[0]).key,
+    formKey: null,
+    autoRead: true,
+  };
+  try {
+    state.autoRead = localStorage.getItem('spritehollow.puffledex.auto') !== '0';
+  } catch { /* storage can be blocked; keep the default */ }
+
+  const activeEntries = () => allEntries.filter((entry) => entry.kind === state.kind);
+  const currentEntry = () => byKey.get(state.entryKey) || activeEntries()[0];
+  const currentForm = (entry) => {
+    const list = (entry || currentEntry()).forms;
+    return list.find((form) => form.key === state.formKey) || list[0];
+  };
+  const badgeClass = (form) => (form.badge.includes('Shiny') ? 'shiny' : form.special ? 'special' : 'standard');
+  const formLine = (entry, form) => {
+    if (entry.kind === 'book') {
+      return form.row.tier === 'secret'
+        ? 'This is the Secret form, a special hidden form.'
+        : `This is the ${form.row.tierName} form.`;
+    }
+    if (form.row.variant === 'shiny') return 'This is the Shiny form, a shiny variant.';
+    if (form.row.variant === 'normal') return 'This is the standard form.';
+    return `This is the ${form.row.variantName} form, a special variant.`;
+  };
+
+  const voiceSupported = () => {
+    if (window.Voice && typeof window.Voice.speak === 'function') return true;
+    return typeof window !== 'undefined' && 'speechSynthesis' in window
+      && typeof window.SpeechSynthesisUtterance === 'function';
+  };
+  const stopVoice = () => {
+    try {
+      if (window.Voice && typeof window.Voice.stop === 'function') window.Voice.stop();
+      else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    } catch { /* nothing to stop */ }
+  };
+  const speak = (text) => {
+    const line = $('dex-voice-line');
+    line.textContent = text;
+    if (window.Voice && typeof window.Voice.speak === 'function') {
+      try { window.Voice.speak(text); return true; } catch { /* fall through */ }
+    }
+    if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
+      line.textContent = text + ' (This device has no speech voice.)';
+      return false;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.98;
+      utterance.pitch = 0.98 + (hash32(state.entryKey) % 36) / 100;
+      window.speechSynthesis.speak(utterance);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const entryText = (entry, form) => {
+    const info = entry.kind === 'book' ? form.row : entry.info;
+    const care = careFor(entry, info);
+    const skills = (info.skills || []).map((skill) => skill.name).filter(Boolean);
+    const ability = info.ability || { name: 'Unknown', desc: '' };
+    const heading = entry.kind === 'book' ? form.row.name : entry.name;
+    const pieces = [
+      `Number ${entry.dex}. ${heading}.`,
+      entry.kind === 'book'
+        ? `Family: ${entry.familyName}. Source: Puffle Book.`
+        : `Family: ${entry.familyName}. Collection: ${entry.collectionName}.`,
+      `Rarity: ${form.rarityName}, ${form.stars} stars.`,
+      `Habitat: ${entry.habitatSpeech}.`,
+      `Ability: ${ability.name}. ${ability.desc}`,
+      skills.length ? `Skills: ${listLine(skills)}.` : '',
+      `It likes ${listLine(care.likes)}.`,
+      `It dislikes ${listLine(care.dislikes)}.`,
+      `Favourite foods: ${listLine(care.foods)}.`,
+      `Favourite toys: ${listLine(care.toys)}.`,
+      formLine(entry, form),
+      info.personality ? `${info.personality}.` : '',
+      info.lore || '',
+    ];
+    return pieces.filter(Boolean).join(' ');
+  };
+
+  const familyOptions = () => {
+    const map = new Map();
+    activeEntries().forEach((entry) => {
+      if (!map.has(entry.filterKey)) {
+        map.set(entry.filterKey, {
+          key: entry.filterKey,
+          name: entry.kind === 'book' ? entry.collectionName : entry.familyName,
+          icon: entry.kind === 'book' ? entry.collectionIcon : entry.familyIcon,
+          count: 0,
+        });
+      }
+      map.get(entry.filterKey).count += 1;
+    });
+    return [...map.values()];
+  };
+
+  const entryMatches = (entry) => {
+    if (state.filter !== 'all' && entry.filterKey !== state.filter) return false;
+    const query = state.query.trim().toLowerCase();
+    return !query || entry.searchText.includes(query);
+  };
+
+  const renderTabs = () => {
+    $('tab-sprite').setAttribute('aria-pressed', String(state.kind === 'sprite'));
+    $('tab-book').setAttribute('aria-pressed', String(state.kind === 'book'));
+    $('tab-sprite-count').textContent = `${spriteEntries.length} species`;
+    $('tab-book-count').textContent = `${bookEntries.length} families`;
+  };
+
+  const renderFamilies = () => {
+    const options = familyOptions();
+    const noun = state.kind === 'book' ? 'families' : 'species';
+    $('family-chips').innerHTML = [`<button class="chip" type="button" data-filter="all" aria-pressed="${state.filter === 'all'}">All ${activeEntries().length} ${noun}</button>`]
+      .concat(options.map((row) => `<button class="chip" type="button" data-filter="${esc(row.key)}" aria-pressed="${state.filter === row.key}">${esc(row.icon)} ${esc(row.name.replace(/ Puffies$/, ''))} ${row.count}</button>`))
+      .join('');
+  };
+
+  const renderList = () => {
+    const rows = activeEntries().filter(entryMatches);
+    $('list-count').textContent = `${rows.length} of ${activeEntries().length} puffles`;
+    $('species-list').innerHTML = rows.length
+      ? rows.map((entry) => `<button class="species" type="button" role="option" data-entry="${esc(entry.key)}" aria-selected="${entry.key === state.entryKey}">
+          <span class="icon" aria-hidden="true">${esc(entry.icon)}</span>
+          <span><span class="name">${esc(entry.name)}</span><span class="family">${esc(entry.kind === 'book' ? `Puffle Book · ${entry.info.type}` : entry.familyName)}</span></span>
+          <span class="num">${entry.kind === 'book' ? 'PB' : 'SP'} #${String(entry.dex).padStart(3, '0')}</span>
+        </button>`).join('')
+      : '<p class="empty">No puffle matches that search.</p>';
+  };
+
+  const renderForms = (entry, form) => {
+    $('forms-hint').textContent = `${entry.forms.length} forms`;
+    $('dex-forms').innerHTML = entry.forms.map((row) => `<button class="form${row.badge.includes('Shiny') ? ' is-shiny' : ''}${row.special && !row.badge.includes('Shiny') ? ' is-secret' : ''}" type="button" data-form="${esc(row.key)}" aria-pressed="${row.key === form.key}" title="${esc(row.name)} · ${esc(row.rarityName)}">
+        <span class="ico" aria-hidden="true">${esc(row.icon)}</span>${esc(row.name)}
+        <small>${esc(row.rarityName)}</small>
+      </button>`).join('');
+    $('forms-note').textContent = entry.kind === 'book'
+      ? 'Every Puffle Book family has 12 tiers. The Secret tier is a hidden form with its own name.'
+      : 'Every Sprite Puffle species has all 23 forms. Shiny and every other variant count as a special form with its own rarity.';
+  };
+
+  const renderEntry = () => {
+    const entry = currentEntry();
+    if (!entry) return;
+    const form = currentForm(entry);
+    const row = form.row;
+    const info = entry.kind === 'book' ? row : entry.info;
+    const care = careFor(entry, info);
+    const art = entry.kind === 'book'
+      ? (window.PuffleBookArt ? window.PuffleBookArt.svg(row, { stage: 3, animation: 'idle', still: false }) : '')
+      : (window.SpritePufflesArt ? window.SpritePufflesArt.svg(row, { variant: row.variant, stage: 3, animation: 'idle', still: false }) : '');
+    const heading = entry.kind === 'book' ? row.name : entry.name;
+
+    $('dex-number').textContent = `${entry.kind === 'book' ? 'PB' : 'SP'} #${String(entry.dex).padStart(3, '0')}`;
+    $('dex-name').textContent = heading;
+    $('dex-family').textContent = entry.kind === 'book'
+      ? `${entry.familyIcon} ${entry.familyName} · Puffle Book · ${row.tierName}`
+      : `${entry.familyIcon} ${entry.familyName} · ${entry.collectionName} · ${entry.groupLabel}`;
+    $('dex-badges').innerHTML = `<span class="badge rarity">${esc(form.rarityName)} · ${form.stars}★</span><span class="badge ${badgeClass(form)}">${esc(form.badge)}</span><span class="badge standard">${esc(form.name)}</span>`;
+    $('dex-personality').textContent = info.personality || '';
+    $('dex-art').innerHTML = art;
+    $('dex-art').setAttribute('aria-label', `${heading} art`);
+
+    const facts = [
+      ['Habitat', entry.habitat],
+      ['Family', entry.familyName],
+      ['Collection', entry.collectionName],
+      [entry.rarityLabel, entry.rarityValue],
+      ['Form rarity', `${form.rarityName} · ${form.stars}★`],
+      ['Texture', entry.textureName],
+      ['Body', entry.body],
+      ['Voice', entry.voice],
+      ['Forms', `${entry.forms.length}`],
+    ];
+    $('dex-facts').innerHTML = facts.map(([name, value]) => `<div class="fact"><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('');
+
+    const ability = info.ability || { name: 'Unknown', desc: 'No ability recorded.' };
+    $('dex-ability').innerHTML = `<span class="glyph" aria-hidden="true">${esc(ability.icon || '✨')}</span><div><b>${esc(ability.name)}</b><p>${esc(ability.desc || '')}</p></div>`;
+
+    const skills = info.skills || [];
+    $('skills-card').hidden = !skills.length;
+    $('dex-skills').innerHTML = skills.map((skill) => `<div class="skill"><span aria-hidden="true">${esc(skill.icon || '✨')}</span><div><b>${esc(skill.name)}</b><small>${esc(skill.desc || '')}</small></div></div>`).join('');
+
+    $('dex-likes').innerHTML = care.likes.map((item) => `<span class="pill like">${esc(item)}</span>`).join('');
+    $('dex-dislikes').innerHTML = care.dislikes.map((item) => `<span class="pill dislike">${esc(item)}</span>`).join('');
+    $('dex-foods').innerHTML = care.foods.map((item) => `<span class="pill food">${esc(item)}</span>`).join('');
+    $('dex-toys').innerHTML = care.toys.map((item) => `<span class="pill toy">${esc(item)}</span>`).join('');
+    $('dex-lore').textContent = info.lore || 'No entry written yet.';
+
+    renderTabs();
+    renderForms(entry, form);
+    renderList();
+    $('entry').setAttribute('data-entry', entryText(entry, form));
+    try { history.replaceState(null, '', '#' + row.id); } catch { /* file pages can refuse */ }
+  };
+
+  const selectEntry = (key, formKey, talk) => {
+    const entry = byKey.get(key);
+    if (!entry) return;
+    state.kind = entry.kind;
+    state.entryKey = key;
+    state.formKey = entry.forms.some((form) => form.key === formKey) ? formKey : entry.forms[0].key;
+    renderFamilies();
+    renderEntry();
+    if (talk) speak(entryText(entry, currentForm(entry)));
+  };
+
+  const selectForm = (formKey, talk) => {
+    const entry = currentEntry();
+    if (!entry.forms.some((form) => form.key === formKey)) return;
+    state.formKey = formKey;
+    renderEntry();
+    if (talk) speak(entryText(entry, currentForm(entry)));
+  };
+
+  const selectKind = (kind) => {
+    if (kind === state.kind || !allEntries.some((entry) => entry.kind === kind)) return;
+    state.kind = kind;
+    state.filter = 'all';
+    state.query = '';
+    $('search').value = '';
+    const first = activeEntries()[0];
+    state.entryKey = first.key;
+    state.formKey = first.forms[0].key;
+    renderFamilies();
+    renderEntry();
+  };
+
+  $('tab-sprite').addEventListener('click', () => selectKind('sprite'));
+  $('tab-book').addEventListener('click', () => selectKind('book'));
+  $('family-chips').addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-filter]');
+    if (!chip) return;
+    state.filter = chip.getAttribute('data-filter');
+    renderFamilies();
+    renderList();
+  });
+  $('search').addEventListener('input', (event) => {
+    state.query = event.target.value;
+    renderList();
+  });
+  $('species-list').addEventListener('click', (event) => {
+    const pick = event.target.closest('[data-entry]');
+    if (!pick) return;
+    const entry = byKey.get(pick.getAttribute('data-entry'));
+    if (entry) selectEntry(entry.key, entry.forms[0].key, state.autoRead);
+  });
+  $('dex-forms').addEventListener('click', (event) => {
+    const pick = event.target.closest('[data-form]');
+    if (!pick) return;
+    selectForm(pick.getAttribute('data-form'), state.autoRead);
+  });
+  $('talk').addEventListener('click', () => speak(entryText(currentEntry(), currentForm(currentEntry()))));
+  $('stop').addEventListener('click', stopVoice);
+  $('random').addEventListener('click', () => {
+    const rows = activeEntries();
+    const entry = rows[Math.floor(Math.random() * rows.length)];
+    const form = entry.forms[Math.floor(Math.random() * entry.forms.length)];
+    selectEntry(entry.key, form.key, state.autoRead);
+  });
+  $('auto-read').checked = state.autoRead;
+  $('auto-read').addEventListener('change', (event) => {
+    state.autoRead = event.target.checked;
+    try { localStorage.setItem('spritehollow.puffledex.auto', state.autoRead ? '1' : '0'); } catch { /* ignore */ }
+  });
+
+  const familiesTotal = new Set(allEntries.map((entry) => (entry.kind === 'book' ? entry.key : entry.filterKey))).size;
+  $('count-species').textContent = allEntries.length;
+  $('count-families').textContent = familiesTotal;
+  $('count-forms').textContent = `${sprites ? (sprites.variants || []).length : 0} + ${puffleBook ? (puffleBook.tiers || []).length : 0}`;
+  $('count-entries').textContent = (spriteCreatures.length + bookCreatures.length).toLocaleString('en-US');
+
+  const supported = voiceSupported();
+  $('stop').hidden = !supported;
+  if (!supported) {
+    $('talk').disabled = true;
+    $('talk').textContent = '🔇 No voice here';
+    $('voice-hint').textContent = 'This browser has no speech voice. Every entry is still printed below the art.';
+  } else {
+    $('voice-hint').textContent = 'Read on select is on. Turn it off to browse quietly.';
+  }
+
+  renderFamilies();
+
+  const fromHash = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+  const direct = fromHash ? formsById.get(fromHash) : null;
+  if (direct) selectEntry(direct.entry.key, direct.form.key, false);
+  else selectEntry(state.entryKey, activeEntries()[0].forms[0].key, false);
+})();
+</script>
+</body>
+</html>

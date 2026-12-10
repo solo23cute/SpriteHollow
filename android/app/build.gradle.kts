@@ -43,6 +43,7 @@ val webAssetRootFiles = listOf(
     "cosmos.html",
     "codex.html",
     "hollowdex.html",
+    "puffledex.html",
     "styles.css",
     "styles-arcade.css",
     "styles-hollow-home.css",
@@ -141,6 +142,9 @@ val syncWebAssets by tasks.registering(Sync::class) {
     from(repoRoot.resolve("src/sprite-puffles-data.js")) { into("src") }
     from(repoRoot.resolve("src/sprite-puffles-art.js")) { into("src") }
     from(repoRoot.resolve("src/screens/sprite-puffles.js")) { into("src/screens") }
+    /* The Puffle Dex page loads the Puffle Book catalogue and its art directly. */
+    from(repoRoot.resolve("src/puffle-book-data.js")) { into("src") }
+    from(repoRoot.resolve("src/puffle-book-art.js")) { into("src") }
     /* The Hollowdex and Everything Vault pages load the game's sprite renderer
        from this generated bundle. */
     from(repoRoot.resolve("src/native-portrait.min.js")) { into("src") }
@@ -373,8 +377,8 @@ android {
         applicationId = "com.spritehollow.game"
         minSdk = 26
         targetSdk = 36
-        versionCode = 224
-        versionName = "4.9.96"
+        versionCode = 225
+        versionName = "4.9.97"
     }
 
     compileOptions {
