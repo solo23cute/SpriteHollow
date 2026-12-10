@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Save upgrade survival</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; padding: 24px; background: #f7f4ff; color: #241540; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    pre { background: #fff; border: 1px solid #ded4f7; border-radius: 12px; padding: 16px; white-space: pre-wrap; }
+    .pass { color: #1f7a4d; font-weight: 700; }
+    .fail { color: #b23a48; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Save upgrade survival</h1>
+  <p>Boots the game on a v2 save from 4.9.95 and checks every puffle and field survives normalization into 4.9.96.</p>
+  <pre id="out">running…</pre>
+
+  <script src="tests/save-upgrade.test.js"></script>
+  <script>
+    (async function () {
+      var out = document.getElementById('out');
+      var finish = function (result) {
+        var lines = (result.checks || []).map(function (check) {
+          return (check.ok ? 'PASS ' : 'FAIL ') + check.name + (check.detail ? ' - ' + check.detail : '');
+        });
+        out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
+        out.className = result.pass ? 'pass' : 'fail';
+        out.setAttribute('data-result-b64', btoa(unescape(encodeURIComponent(JSON.stringify(result)))));
+        document.title = (result.pass ? 'PASS' : 'FAIL') + ' save upgrade';
+      };
+      try {
+        finish(await runSaveUpgradeTest());
+      } catch (err) {
+        finish({
+          pass: false,
+          checks: [{ name: 'save upgrade harness ran', ok: false, detail: err && err.message ? err.message : String(err) }],
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
