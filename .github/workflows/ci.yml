@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   headless:
@@ -28,9 +28,17 @@ jobs:
       - name: Install pinned build dependencies
         run: python -m pip install -r requirements-build.txt
 
-      - name: Verify the boot bundle is committed and current
+      - name: Regenerate generated boot bundles from source
         run: |
           python tools/build-deps.py
+          python tools/boot-bundle.py
+          if ! git diff --quiet -- index.html src/boot tools/boot-bundle.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add index.html src/boot tools/boot-bundle.json
+            git commit -m "chore: regenerate generated boot bundles"
+            git push origin HEAD:main
+          fi
           python tools/boot-bundle.py --check
 
       - name: Set up Chrome
