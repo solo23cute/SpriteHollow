@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-18T16:26:48.820026+00:00",
+  "generated_at": "2026-12-18T16:28:24.162022+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1340,9 +1340,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6402183,
-      "sha256": "a1c8c83315c96b7f2322d4bd0bed3d30c739cd524053d23efebcb2b492405931",
-      "version": "a1c8c83315"
+      "bytes": 6402312,
+      "sha256": "31ff796e1229fc39f42aa22e24a4aeb3e538cfccc3b3f09fafd9afd96dbd30d7",
+      "version": "31ff796e12"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1551,7 +1551,7 @@
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
     "src/vault-records.js?v=1": "223b0e942c93caad39abe86f7d999d6292030fa319d905d660ff533a11305b45",
     "src/monarch-record.js?v=1": "9ef945e4e365d002a793d2df0bd2b6073b0d32a33d5b3f64e7046b8ed85b607e",
-    "src/state.js?v=4.11.39": "a7facc7cba2922940334a0cb4b286defd63af262e2874bb6b238f620397a957d",
+    "src/state.js?v=4.11.39": "f7ef332ef934f066801cd9893aeb0f55e661ba243f88885e7c15d9983442b344",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
     "src/companion-codex.js?v=1": "4570669fcc07da984efefb5c152a511f69331146a246334c7b5e40f9598d78cd",
