@@ -448,6 +448,7 @@ function openCookieRunGame() {
   const runner = board.querySelector('.cookie-runner');
 
   let score = 0;
+  let scoreRemainder = 0;
   let running = true;
   let isJumping = false;
   let isSliding = false;
@@ -456,6 +457,7 @@ function openCookieRunGame() {
   let startedAt = performance.now();
   let lastSpawn = 0;
   let raf = null;
+  let lastFrame = 0;
   const DURATION = 24000;
 
   function doJump() {
@@ -518,15 +520,21 @@ function openCookieRunGame() {
     shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
     shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
 
-    score += 1;
-    shell.scoreEl.textContent = `${score}`;
+    const dt = lastFrame ? Math.min(0.05, Math.max(0, (now - lastFrame) / 1000)) : 1 / 60;
+    lastFrame = now;
+    // Award distance at a fixed 60 points/second, independent of display FPS.
+    scoreRemainder += dt * 60;
+    const earned = Math.floor(scoreRemainder);
+    if (earned > 0) {
+      score += earned;
+      scoreRemainder -= earned;
+    }
+    shell.scoreEl.textContent = `${Math.floor(score)}`;
 
     if (now - lastSpawn > 550) {
       spawnObjects();
       lastSpawn = now;
     }
-
-    const dt = 0.016;
 
     // Move jellies
     items.forEach(it => {
@@ -587,7 +595,7 @@ function openCookieRunGame() {
     raf = requestAnimationFrame(loop);
   }
 
-  raf = requestAnimationFrame((t) => { startedAt = t; lastSpawn = t; loop(t); });
+  raf = requestAnimationFrame((t) => { startedAt = t; lastSpawn = t; lastFrame = t; loop(t); });
   shell.addCleanup(() => {
     running = false;
     cancelAnimationFrame(raf);
@@ -826,6 +834,7 @@ function openSausageRunGame() {
   const bendBtn = board.querySelector('[data-bend-btn]');
 
   let score = 0;
+  let scoreRemainder = 0;
   let isBending = false;
   let running = true;
   let obstacles = [];
@@ -833,6 +842,7 @@ function openSausageRunGame() {
   let startedAt = performance.now();
   let lastSpawn = 0;
   let raf = null;
+  let lastFrame = 0;
   const DURATION = 24000;
 
   function setBend(val) {
@@ -881,15 +891,21 @@ function openSausageRunGame() {
     shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
     shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
 
-    score += 1;
-    shell.scoreEl.textContent = `${score}`;
+    const dt = lastFrame ? Math.min(0.05, Math.max(0, (now - lastFrame) / 1000)) : 1 / 60;
+    lastFrame = now;
+    // Award distance at a fixed 60 points/second, independent of display FPS.
+    scoreRemainder += dt * 60;
+    const earned = Math.floor(scoreRemainder);
+    if (earned > 0) {
+      score += earned;
+      scoreRemainder -= earned;
+    }
+    shell.scoreEl.textContent = `${Math.floor(score)}`;
 
     if (now - lastSpawn > 550) {
       spawnObjects();
       lastSpawn = now;
     }
-
-    const dt = 0.016;
 
     // Move condiments
     condiments.forEach(c => {
@@ -949,7 +965,7 @@ function openSausageRunGame() {
     raf = requestAnimationFrame(loop);
   }
 
-  raf = requestAnimationFrame((t) => { startedAt = t; lastSpawn = t; loop(t); });
+  raf = requestAnimationFrame((t) => { startedAt = t; lastSpawn = t; lastFrame = t; loop(t); });
   shell.addCleanup(() => {
     running = false;
     cancelAnimationFrame(raf);
