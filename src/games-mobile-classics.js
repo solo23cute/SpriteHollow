@@ -198,64 +198,155 @@ function openSlingshotGame() {
 function openSnakeSlitherGame() {
   const shell = gameOverlayShell('snakeslither');
   const { board } = shell;
-  board.innerHTML = `<div class="snake-arena" style="position:relative;height:100%;background:#0f172a;border-radius:12px;overflow:hidden">
-      <div class="snake-head" style="position:absolute;left:50%;top:50%;font-size:32px;transform:translate(-50%,-50%)">🐍</div>
-    </div>${gameMiniSprite()}`;
-
-  const arena = board.querySelector('.snake-arena');
-  const head = board.querySelector('.snake-head');
+  const COLS = 20;
+  const ROWS = 14;
+  const STEP_MS = 145;
+  const DURATION = 30000;
+  board.innerHTML = `<div class="snake-game" style="height:100%;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;padding:8px;box-sizing:border-box">
+      <div style="width:min(100%,360px);display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#c4b5fd"><span data-snake-length>Length 3</span><span data-snake-status>Collect the orbs!</span></div>
+      <div class="snake-arena" data-snake-arena style="width:min(100%,360px);aspect-ratio:20/14;display:grid;grid-template-columns:repeat(20,minmax(0,1fr));grid-template-rows:repeat(14,minmax(0,1fr));gap:2px;padding:5px;border-radius:14px;background:linear-gradient(145deg,#111827,#0b1220);border:1px solid rgba(167,139,250,.35);box-shadow:inset 0 0 28px rgba(0,0,0,.45);touch-action:none"></div>
+      <div class="snake-pad" style="display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,38px);gap:5px">
+        <span></span><button class="btn btn-soft btn-sm" data-snake-dir="up" aria-label="Up">⬆️</button><span></span>
+        <button class="btn btn-soft btn-sm" data-snake-dir="left" aria-label="Left">⬅️</button><button class="btn btn-soft btn-sm" data-snake-dir="down" aria-label="Down">⬇️</button><button class="btn btn-soft btn-sm" data-snake-dir="right" aria-label="Right">➡️</button>
+      </div>
+      <p class="tiny muted" style="text-align:center;margin:0">Steer with the arrows or swipe. Eat glowing orbs, grow longer, and don't hit the walls or your tail.</p>
+    </div>`;
+  const arena = board.querySelector('[data-snake-arena]');
+  const lengthEl = board.querySelector('[data-snake-length]');
+  const statusEl = board.querySelector('[data-snake-status]');
+  const cells = Array.from({ length: COLS * ROWS }, () => {
+    const cell = document.createElement('div');
+    cell.style.cssText = 'min-width:0;min-height:0;border-radius:3px;background:rgba(148,163,184,.055);';
+    arena.appendChild(cell);
+    return cell;
+  });
+  let snake = [{ x: 9, y: 7 }, { x: 8, y: 7 }, { x: 7, y: 7 }];
+  let direction = { x: 1, y: 0 };
+  let queuedDirection = { x: 1, y: 0 };
+  let food = { x: 14, y: 7 };
   let score = 0;
   let running = true;
-  let orbs = [];
-  let startedAt = performance.now();
-  const DURATION = 20000;
+  let elapsed = 0;
+  let lastTick = performance.now();
+  let tickTimer = null;
+  let clockTimer = null;
+  let touchStart = null;
 
-  function spawnOrb() {
-    const el = document.createElement('div');
-    el.style.cssText = `position:absolute;left:${rand(10, 90)}%;top:${rand(10, 90)}%;font-size:20px;cursor:pointer`;
-    el.textContent = pick(['🔮', '✨', '🟡', '🟣']);
-    el.addEventListener('pointerdown', (ev) => {
-      ev.stopPropagation();
-      if (!running) return;
-      score += 1;
-      Sfx.coin();
-      burstOn(el, ['✨', '🔮'], 4);
-      el.remove();
-      shell.scoreEl.textContent = score;
-    });
-    arena.appendChild(el);
-    orbs.push(el);
+  function placeFood() {
+    const free = [];
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      if (!snake.some((part) => part.x === x && part.y === y)) free.push({ x, y });
+    }
+    if (!free.length) return null;
+    return free[randInt(0, free.length - 1)];
   }
 
-  for (let i = 0; i < 6; i++) spawnOrb();
+  function paint() {
+    cells.forEach((cell) => {
+      cell.style.background = 'rgba(148,163,184,.055)';
+      cell.style.boxShadow = 'none';
+      cell.textContent = '';
+    });
+    cells[food.y * COLS + food.x].style.background = '#fbbf24';
+    cells[food.y * COLS + food.x].style.boxShadow = '0 0 12px rgba(251,191,36,.85)';
+    snake.forEach((part, index) => {
+      const cell = cells[part.y * COLS + part.x];
+      cell.style.background = index === 0 ? '#a78bfa' : '#6d5bd0';
+      cell.style.boxShadow = index === 0 ? '0 0 12px rgba(167,139,250,.8)' : 'none';
+      if (index === 0) cell.textContent = '◆';
+    });
+    lengthEl.textContent = `Length ${snake.length}`;
+    shell.scoreEl.textContent = score;
+  }
 
-  let raf = 0;
-  let lastSpawn = 0;
-  function loop(now) {
+  function setDirection(x, y) {
+    if (!running || (x === -direction.x && y === -direction.y)) return;
+    queuedDirection = { x, y };
+  }
+  board.querySelectorAll('[data-snake-dir]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+      const [x, y] = dirs[button.dataset.snakeDir];
+      setDirection(x, y);
+    });
+  });
+  const onKey = (event) => {
+    const dirs = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0] };
+    const dir = dirs[event.key];
+    if (dir) { event.preventDefault(); setDirection(dir[0], dir[1]); }
+  };
+  window.addEventListener('keydown', onKey);
+  arena.addEventListener('pointerdown', (event) => { touchStart = { x: event.clientX, y: event.clientY }; });
+  arena.addEventListener('pointerup', (event) => {
+    if (!touchStart) return;
+    const dx = event.clientX - touchStart.x;
+    const dy = event.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) return;
+    if (Math.abs(dx) > Math.abs(dy)) setDirection(dx > 0 ? 1 : -1, 0);
+    else setDirection(0, dy > 0 ? 1 : -1);
+  });
+
+  function finish(blurb) {
     if (!running) return;
-    if (now - lastSpawn > 800) {
-      spawnOrb();
-      lastSpawn = now;
-    }
-    const left = Math.max(0, DURATION - (now - startedAt));
-    shell.timerEl.textContent = `${(left / 1000).toFixed(1)}s`;
-    shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
+    running = false;
+    clearInterval(tickTimer);
+    clearInterval(clockTimer);
+    statusEl.textContent = 'Run complete';
+    showGameResult(shell, {
+      kind: 'snakeslither', score,
+      coins: Math.min(100, 12 + score * 3),
+      xp: 20 + score * 2,
+      blurb,
+    });
+  }
 
-    if (left <= 0) {
-      running = false;
-      showGameResult(shell, {
-        kind: 'snakeslither', score, coins: Math.min(85, 12 + score * 3), xp: 20 + score * 2,
-        blurb: score >= 15 ? 'Giant Slither Serpent!' : 'Great orb collection!',
-      });
+  function tick() {
+    if (!running) return;
+    direction = queuedDirection;
+    const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
+    const ate = head.x === food.x && head.y === food.y;
+    const bodyToCheck = ate ? snake : snake.slice(0, -1);
+    if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS
+      || bodyToCheck.some((part) => part.x === head.x && part.y === head.y)) {
+      Sfx.error();
+      finish('The serpent bumped into its own trail. Try a longer run!');
       return;
     }
-    raf = requestAnimationFrame(loop);
+    snake.unshift(head);
+    if (ate) {
+      score += 10;
+      Sfx.coin();
+      burstOn(cells[head.y * COLS + head.x], ['✨', '🔮'], 5);
+      food = placeFood();
+      if (!food) { finish('The whole arena is yours!'); return; }
+    } else {
+      snake.pop();
+    }
+    paint();
   }
-  raf = requestAnimationFrame((t) => { startedAt = t; loop(t); });
-  shell.addCleanup(() => { running = false; cancelAnimationFrame(raf); orbs.forEach((o) => o.remove()); });
+
+  function updateClock() {
+    if (!running) return;
+    elapsed = Math.min(DURATION, elapsed + 1000);
+    const left = Math.max(0, DURATION - elapsed);
+    shell.timerEl.textContent = `${Math.ceil(left / 1000)}s`;
+    shell.timerBar.style.width = `${(left / DURATION) * 100}%`;
+    if (left <= 0) finish('The Hollow serpent completed its run!');
+  }
+
+  paint();
+  shell.timerEl.textContent = `${DURATION / 1000}s`;
+  tickTimer = setInterval(tick, STEP_MS);
+  clockTimer = setInterval(updateClock, 1000);
+  shell.addCleanup(() => {
+    running = false;
+    clearInterval(tickTimer);
+    clearInterval(clockTimer);
+    window.removeEventListener('keydown', onKey);
+  });
 }
 
-/* ---------------- 5. PLANT DEFENSE (PvZ style) ---------------- */
 function openPlantDefenseGame() {
   const shell = gameOverlayShell('plantdefense');
   const { board } = shell;
