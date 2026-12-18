@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-18T16:39:46.076611+00:00",
+  "generated_at": "2026-12-18T17:38:32.817542+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1340,9 +1340,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6402312,
-      "sha256": "31ff796e1229fc39f42aa22e24a4aeb3e538cfccc3b3f09fafd9afd96dbd30d7",
-      "version": "31ff796e12"
+      "bytes": 6403647,
+      "sha256": "74b032e6f57eaf62ceb64649b368bafa56cdac4f1ef1c3ae6f89ad35b3811452",
+      "version": "74b032e6f5"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1583,7 +1583,7 @@
     "src/games-arcade.js?v=2026.11.12": "7a976723ae1bf61231d0dbae4f4625ac5040223b2fcb10e98c25761054131e0b",
     "src/games-arcade-extra.js?v=69": "8cd1b93181b4b3fe0be54bbfa74f51d4ff14a80a95fcaa0c78e1fc9d5f958961",
     "src/games-race-pet.js?v=1": "9a774a7c2f9953590d3563f85a899b01e8674d9d583278b6546fdfd467027de9",
-    "src/games-arcade-hits.js?v=1": "57dce42cc93e9489c783b03f6a9d50870d537d7ac6a086d8181cc041e8014c50",
+    "src/games-arcade-hits.js?v=1": "28c298aea48805ad46f84805d4051481b1043f8623afc4e1512d822b3f8a4916",
     "src/games-walk.js?v=70": "370fc08b55b2d6bf22ec414029f76296db983a5f5b504f57cc45aacbba442bcc",
     "src/games-sports.js?v=71": "ee6d09473a59b50434a135ac63c78e3d3e7b46db65429e290c38f3e4697743e2",
     "src/games-slam-dunk.js?v=1": "5218cdecd7d82e0dd14a1295ca3240eede03146e5a161fa4f8660516f6f58699",
