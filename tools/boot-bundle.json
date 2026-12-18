@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-18T17:38:32.817542+00:00",
+  "generated_at": "2026-12-18T17:39:07.757443+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1340,9 +1340,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6403647,
-      "sha256": "74b032e6f57eaf62ceb64649b368bafa56cdac4f1ef1c3ae6f89ad35b3811452",
-      "version": "74b032e6f5"
+      "bytes": 6407502,
+      "sha256": "69bacac4f25cbffc9eeb6f522fe6cbfe2d7c530cd86b4ecb0bfcf0c432373f78",
+      "version": "69bacac4f2"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1603,7 +1603,7 @@
     "src/games-wave.js?v=1": "599e28ec54210dcb9e10a44edc09d7fb0907cb392f7bca099a221c7dc5b345c5",
     "src/games-wave2.js?v=1": "9413729559672aeaeb410c2ae2253cc05b8b1eed2b6dd58ab3341518cb59db86",
     "src/wave-rewards.js?v=5": "e2d4e8444a9e2e6d8191385ffcde0242934b44df2e3edf8dc077d8af2f3af135",
-    "src/games-mobile-classics.js?v=80": "2a7e695fe4b8a5cd1533a22607290cf7c18f3a6e08f9d9ca72b1e5765c5fa7f8",
+    "src/games-mobile-classics.js?v=80": "6cbb12c6728c79d7b37dec5fc189448726dceea7f9a229add465f26bd7b1b2dd",
     "src/games-sim-music.js?v=81": "b06846b2e94807d0cebd43ad73804812d24b555df28ed85237d8f17b1690d0d4",
     "src/screens/world-evolution.js?v=84": "b48ba64ae5f377e4eb95605b89cbb788b4a236b03ea492d49758c996a3ebe1f1",
     "src/screens/bonds.js?v=75": "2fc44ecae59ef857dadb22cc9cf18ceee817441df809c4d0a0a92e158658bb5a",
