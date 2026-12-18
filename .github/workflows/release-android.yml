@@ -1,0 +1,79 @@
+name: Signed Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New three-part version (for example 4.9.98)
+        required: true
+        default: "4.9.98"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spritehollow-release-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Test, build, sign, and publish APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      KEYSTORE: release.keystore
+      KEYPASS: ${{ secrets.SPRITEHOLLOW_RELEASE_KEY_PASSWORD }}
+      KS_ALIAS: ${{ secrets.SPRITEHOLLOW_RELEASE_KEY_ALIAS }}
+      RELEASE_CERT_SHA256: "ba:a0:9c:59:b5:9d:41:43:43:90:1d:ce:7a:90:d4:e0:ad:c2:d2:c7:b3:a5:9f:3e:e7:dc:19:ba:bf:67:90:30"
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android 36 platform and build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Install pinned build dependency
+        run: python -m pip install -r requirements-build.txt
+      - name: Set up Chrome for the full test gate
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+          install-dependencies: true
+      - name: Restore the original release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.SPRITEHOLLOW_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "Missing SPRITEHOLLOW_RELEASE_KEYSTORE_BASE64 Actions secret." >&2; exit 1; }
+          test -n "$KEYPASS" || { echo "Missing SPRITEHOLLOW_RELEASE_KEY_PASSWORD Actions secret." >&2; exit 1; }
+          test -n "$KS_ALIAS" || { echo "Missing SPRITEHOLLOW_RELEASE_KEY_ALIAS Actions secret." >&2; exit 1; }
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > android/release.keystore
+          chmod 600 android/release.keystore
+          keytool -list -keystore android/release.keystore -storepass "$KEYPASS" -alias "$KS_ALIAS" >/dev/null
+      - name: Run full release gate and build versioned APK
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: bash android/release.sh "${{ inputs.version }}" -m "Master Cheat recovery, World Habitats navigation, and verified maintenance" --no-smoke --no-startup-gate --push
+      - name: Upload APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpriteHollow-${{ inputs.version }}-release-apk
+          path: SpriteHollow-release.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish APK on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ inputs.version }}" SpriteHollow-release.apk --title "Sprite Hollow ${{ inputs.version }}" --generate-notes

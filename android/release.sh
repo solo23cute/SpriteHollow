@@ -511,11 +511,11 @@ git tag -a "$TAG" -m "$TAG_NOTE"
 
 if [ "$PUSH" = 1 ]; then
   echo "==> Pushing main and $TAG"
-  git push origin master:main
+  git push origin HEAD:main
   git push origin "$TAG"
 else
   echo "Committed and tagged locally. To publish:"
-  echo "    git push origin master:main && git push origin $TAG"
+  echo "    git push origin HEAD:main && git push origin $TAG"
 fi
 
 echo

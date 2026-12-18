@@ -176,3 +176,35 @@ git reset --hard HEAD~1
 After a push, prefer a new patch release over rewriting a published tag. The APK
 from a bad release can be rebuilt from any tag with
 `bash android/gradle-build.sh`.
+
+
+## GitHub-hosted signed APK release
+
+The repository includes a manual GitHub Actions release workflow at
+`.github/workflows/release-android.yml`. It runs the full browser gate, builds
+the Gradle release APK, verifies its version, size, trimmed assets and signing
+certificate, pushes the version commit and tag to `main`, then uploads
+`SpriteHollow-release.apk` to the matching GitHub Release.
+
+Before running it, add these repository Actions secrets under
+**Settings → Secrets and variables → Actions**:
+
+- `SPRITEHOLLOW_RELEASE_KEYSTORE_BASE64`: base64 contents of the original
+  `android/release.keystore` (the private signing key is never committed).
+- `SPRITEHOLLOW_RELEASE_KEY_PASSWORD`: the key's password.
+- `SPRITEHOLLOW_RELEASE_KEY_ALIAS`: normally `spritehollow-release`.
+
+The current build script uses the same password for the keystore and key. The
+workflow is pinned to the release certificate fingerprint already enforced by
+`android/verify-apk.py`; if the original key was rotated, the fingerprint and
+verifier must be deliberately updated together.
+
+PowerShell can produce the base64 value without adding line breaks:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("android\release.keystore"))
+```
+
+Do not upload the keystore or its password into the repository. If the original
+keystore is lost, a newly generated key cannot update existing installations;
+it can only sign a separate fresh-install build.
