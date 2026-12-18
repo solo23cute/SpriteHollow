@@ -139,36 +139,76 @@ function openPaperIoGame() {
   window.addEventListener('keydown', onKey);
 
   function stepPlayer() {
-    const nextR = Math.max(0, Math.min(ROWS - 1, playerR + dirR));
-    const nextC = Math.max(0, Math.min(COLS - 1, playerC + dirC));
+    const nextR = playerR + dirR;
+    const nextC = playerC + dirC;
+    if (nextR < 0 || nextR >= ROWS || nextC < 0 || nextC >= COLS) {
+      finishRun('You reached the edge of the map. Bring your trail home next time!');
+      return;
+    }
     playerR = nextR;
     playerC = nextC;
-
     const currentVal = grid[playerR][playerC];
+
+    if (currentVal === 2) {
+      finishRun('Your trail crossed itself! The territory run is over.');
+      return;
+    }
     if (currentVal === 3) {
-      // Bonus gem
       score += 150;
       burstOn(cells[playerR * COLS + playerC], ['💎', '✨'], 3);
       if (typeof Sfx !== 'undefined') Sfx.pop();
     }
 
     if (currentVal === 1) {
-      // Returned home! Claim all trail!
       if (trail.length > 0) {
-        let claimedCount = trail.length;
-        trail.forEach(([tr, tc]) => {
-          grid[tr][tc] = 1;
-        });
-        // Bonus points for claiming
-        score += claimedCount * 80;
+        trail.forEach(([tr, tc]) => { grid[tr][tc] = 1; });
         trail = [];
+        const seen = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        const queue = [];
+        const addEdge = (r, c) => {
+          if (!seen[r][c] && grid[r][c] !== 1) {
+            seen[r][c] = true;
+            queue.push([r, c]);
+          }
+        };
+        for (let r = 0; r < ROWS; r++) { addEdge(r, 0); addEdge(r, COLS - 1); }
+        for (let c = 0; c < COLS; c++) { addEdge(0, c); addEdge(ROWS - 1, c); }
+        for (let head = 0; head < queue.length; head++) {
+          const [r, c] = queue[head];
+          [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(([nr, nc]) => {
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS
+              && !seen[nr][nc] && grid[nr][nc] !== 1) {
+              seen[nr][nc] = true;
+              queue.push([nr, nc]);
+            }
+          });
+        }
+        let claimedCount = 0;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (!seen[r][c] && grid[r][c] !== 1) {
+              grid[r][c] = 1;
+              claimedCount += 1;
+            }
+          }
+        }
+        score += claimedCount * 80;
         if (typeof Sfx !== 'undefined') Sfx.chime ? Sfx.chime() : Sfx.tone(600, 0.2, 'sine', 0.15);
       }
     } else {
-      // Stepping in wild: leave trail
       grid[playerR][playerC] = 2;
       trail.push([playerR, playerC]);
     }
+  }
+
+  function finishRun(blurb) {
+    if (!running) return;
+    running = false;
+    showGameResult(shell, {
+      kind: 'paperio', score,
+      coins: Math.min(200, Math.round(score * 1.3)),
+      xp: 130, blurb,
+    });
   }
 
   function loop(now) {
@@ -185,14 +225,7 @@ function openPaperIoGame() {
     }
 
     if (left <= 0) {
-      running = false;
-      showGameResult(shell, {
-        kind: 'paperio',
-        score,
-        coins: Math.round(score * 1.3),
-        xp: 130,
-        blurb: score >= 1200 ? 'Territory Master of Paper Hollow!' : 'Grand Paper Expedition!',
-      });
+      finishRun(score >= 1200 ? 'Territory Master of Paper Hollow!' : 'Grand Paper Expedition!');
       return;
     }
     raf = requestAnimationFrame(loop);
