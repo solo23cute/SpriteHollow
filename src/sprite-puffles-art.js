@@ -108,6 +108,46 @@
     return CENTERS[build] || CENTERS.orb;
   }
 
+  /* A soft fur fringe gives every Sprite Puffle the plush, hand-painted edge
+     of the original mascot instead of a hard plastic circle. It is drawn
+     behind the body, so each body shape keeps its own silhouette. */
+  function furRimMarkup(p) {
+    return `<g class="sp-fur-rim" fill="${p.body}" stroke="${p.deep}" stroke-width="1.05" stroke-linejoin="round" opacity=".96">
+      <circle cx="39" cy="38" r="7"/><circle cx="29" cy="51" r="6.2"/>
+      <circle cx="27" cy="68" r="6.4"/><circle cx="34" cy="85" r="6.5"/>
+      <circle cx="45" cy="96" r="6"/><circle cx="60" cy="99" r="5.8"/>
+      <circle cx="75" cy="96" r="6"/><circle cx="87" cy="85" r="6.5"/>
+      <circle cx="93" cy="68" r="6.4"/><circle cx="91" cy="51" r="6.2"/>
+      <circle cx="81" cy="38" r="7"/><circle cx="60" cy="30" r="5.8"/>
+      <path d="M31 55l-5-3m6 31-5 3m61-31 5-3m-6 31 5 3" fill="none" stroke="${p.light}" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+    </g>`;
+  }
+
+  /* Each species receives a stable coat signature. The markings are subtle
+     enough to preserve the soft Puffle look, but make neighbouring colourways
+     read as different creatures rather than simple palette swaps. */
+  function coatDetailMarkup(creature, p) {
+    const identity = String(creature.species || creature.id || creature.name || 'sprite-puffle');
+    let seed = 2166136261;
+    for (let i = 0; i < identity.length; i += 1) {
+      seed ^= identity.charCodeAt(i);
+      seed = Math.imul(seed, 16777619);
+    }
+    const motifs = ['freckles', 'petals', 'chevrons', 'stardust', 'runes', 'waves'];
+    const motif = motifs[(seed >>> 0) % motifs.length];
+    const marks = {
+      freckles: `<g fill="${p.accent}" opacity=".62"><circle cx="39" cy="53" r="2.1"/><circle cx="44" cy="58" r="1.3"/><circle cx="35" cy="61" r="1.2"/><circle cx="80" cy="53" r="2.1"/><circle cx="75" cy="58" r="1.3"/><circle cx="85" cy="61" r="1.2"/></g>`,
+      petals: `<g fill="${p.light}" stroke="${p.accent}" stroke-width=".7" opacity=".7"><path d="M40 51q-5-7 1-9 6 3-1 9Zm40 0q5-7-1-9-6 3 1 9ZM36 72q-5-6 1-8 5 3-1 8Zm48 0q5-6-1-8-5 3 1 8Z"/></g>`,
+      chevrons: `<g fill="none" stroke="${p.accent}" stroke-width="2" stroke-linecap="round" opacity=".38"><path d="M34 54l7 5 7-5m17 0 7 5 7-5M37 83l7 5 7-5m12 0 7 5 7-5"/></g>`,
+      stardust: `<g fill="${p.light}" opacity=".82"><path d="M39 48l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5Z"/><path d="M81 69l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2Z"/><circle cx="48" cy="83" r="1.4"/><circle cx="73" cy="45" r="1.2"/></g>`,
+      runes: `<g fill="none" stroke="${p.accent}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".58"><path d="M38 53l4-5 4 5-4 5Zm34 0 4-5 4 5-4 5ZM49 85l4-5 4 5-4 5Zm18-1 4-4 4 4-4 4Z"/></g>`,
+      waves: `<g fill="none" stroke="${p.light}" stroke-width="2" stroke-linecap="round" opacity=".58"><path d="M32 52q5-5 10 0t10 0m16 0q5-5 10 0t10 0M36 80q5-5 10 0t10 0m8 0q5-5 10 0t10 0"/></g>`,
+    }[motif];
+    return `<g class="sp-coat-detail sp-coat-${motif}" pointer-events="none">${marks}
+      <path d="M39 39c8-7 19-9 29-5M34 69c2 9 6 15 13 19M86 69c-2 9-6 15-13 19" fill="none" stroke="${p.light}" stroke-width="1.6" stroke-linecap="round" opacity=".34"/>
+    </g>`;
+  }
+
   /* ---- species traits ---------------------------------------------------- */
 
   function traitBack(key, p, head) {
@@ -701,12 +741,14 @@
       <g transform="translate(60 66) scale(${scale.toFixed(3)}) rotate(${tilt}) translate(-60 -66)">
         <g class="sp-creature">
           ${back}
+          ${furRimMarkup(p)}
           ${stageIndex >= 3 && !(creature.traits || []).includes('dragon-wings') && variant !== 'divine' ? stageWings(p) : ''}
           ${bodyShape(bodyKey, `fill="url(#${uid}-v)" stroke="${p.deep}" stroke-width="2.1"`)}
           ${variant === 'neon' ? bodyShape(bodyKey, 'fill="none" stroke="#39FF88" stroke-width="2.8" opacity=".95"') : ''}
           <g clip-path="url(#${uid}-clip)">
             <ellipse cx="51" cy="80" rx="26" ry="20" fill="url(#${uid}-belly)"/>
             ${variantOverlay(variant, p, uid)}
+            ${coatDetailMarkup(creature, p)}
             ${custom.skin && typeof window.puffleSkinMarkup === 'function' ? window.puffleSkinMarkup(custom.skin, `${uid}-clip`) : ''}
             ${patternMarkup(custom.pattern, p, uid)}
             ${variant === 'crystal' || variant === 'gem' || variant === 'diamond' ? `<g fill="#fff" opacity=".7"><circle cx="44" cy="42" r="2"/><circle cx="80" cy="50" r="1.4"/></g>` : ''}
