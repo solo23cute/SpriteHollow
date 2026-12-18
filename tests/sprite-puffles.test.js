@@ -94,6 +94,16 @@ async function runSpritePufflesTest() {
       new Set(book.species.map((row) => row.build)).size >= 14
       && new Set(book.species.map((row) => row.traits.join('|'))).size === 57,
       `${new Set(book.species.map((row) => row.build)).size} builds, ${new Set(book.species.map((row) => row.traits.join('|'))).size} trait sets`);
+    const artSamples = book.species.slice(0, 18).map((species) =>
+      book.creatures.find((row) => row.species === species.key)).filter(Boolean)
+      .map((creature) => SpritePufflesArt.svg(creature, { still: true }));
+    const coatMotifs = new Set(artSamples.map((markup) =>
+      (markup.match(/sp-coat-([a-z]+)/) || [])[1]).filter(Boolean));
+    spCheck('Sprite Puffles render with the new soft plush fur fringe',
+      artSamples.length >= 12 && artSamples.every((markup) => /class="sp-fur-rim"/.test(markup)),
+      `${artSamples.filter((markup) => /class="sp-fur-rim"/.test(markup)).length}/${artSamples.length} samples`);
+    spCheck('different species receive distinct stable coat markings',
+      coatMotifs.size >= 4, `${coatMotifs.size} coat motifs`);
     spCheck('variant rates rise to the Nexus floor', book.byId.sp_water_normal.rarityIndex === 1
       && book.byId.sp_water_nexus.rarityIndex === 11,
       `${book.byId.sp_water_normal.rarity} → ${book.byId.sp_water_nexus.rarity}`);
