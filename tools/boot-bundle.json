@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-10T13:38:14.840664+00:00",
+  "generated_at": "2026-12-18T16:26:48.820026+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1663,7 +1663,7 @@
     "src/screens/roster.js?v=73": "5f9928f48aa7e29a4ea216361596fa94b26c4f02ec2de89f381c8358f4920b44",
     "src/wiki-catalog.js": "a5775f5b3fb8947f118ec8c5e0026beaf7311c920ebf229535f45a423a139b93",
     "src/wiki-extras.js?v=2026.11.16": "1583068626cf4e35757ab95fb82dc63488c1730d10a7df2608a2bb1bebae44ed",
-    "src/wiki-expansion2.js": "8ccce3e60773911df59d71da5fd6a9cf798d53a96b883fbe578cc7e5ce9cacdf",
+    "src/wiki-expansion2.js": "6d16de01fbbf650ee861ef3f70c8b54c7a9a2725686d370d161475a3eec56878",
     "src/wiki-rebirth.js?v=2": "bc816e6a1f77d38ac136f86c54dd6a2a7c88c10e57a2ad74274e7b6f5e6bffae",
     "src/wiki-medical.js?v=1": "55956d4fe4a37d69355f000d5492b773dea492e6cc380310334c373b7b9b2746",
     "src/wiki-multiverse.js": "d48df9f30b55d8e31f2e26486430984be673405039678111b78be356fda43536",
