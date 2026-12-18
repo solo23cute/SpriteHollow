@@ -28,7 +28,7 @@ openWikiGuide = function (id) {
       title: `${scene.emoji} ${scene.name}`,
       sub: `${scene.habitat} · +${Math.round(scene.bonus * 100)}% XP`,
       body: `<div class="wiki-article"><p class="wiki-lede">${esc(scene.blurb)}</p><div class="breeding-facts"><div><span>Habitat</span><b>${esc(scene.habitat)}</b></div><div><span>Residents</span><b>${scene.species.length} species</b></div><div><span>Status</span><b>Unlocked world habitat</b></div><div><span>XP bonus</span><b>+${Math.round(scene.bonus * 100)}%</b></div></div><p class="tiny muted">Choose this habitat in Studio to change the Hollow background. It does not add or replace a biome guardian.</p><button class="btn btn-primary btn-block" data-world-scene-studio style="margin-top:12px">Choose it in Studio</button></div>`,
-      onMount: (sheet, close) => sheet.querySelector('[data-world-scene-studio]').addEventListener('click', () => { close(); App.go('studio'); }),
+      onMount: (sheet, close) => sheet.querySelector('[data-world-scene-studio]').addEventListener('click', () => { close(); App.openStudio(); }),
     }), 30);
   }));
   return result;

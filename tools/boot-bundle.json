@@ -1347,8 +1347,8 @@
     "codex": {
       "path": "src/boot/route-codex.min.js",
       "bytes": 278188,
-      "sha256": "172be19ae6a3024dd5b60336b003dacb05e833898f8ae57fa22f9c46bfc9efb9",
-      "version": "172be19ae6"
+      "sha256": "c699abb17281ceb6ff4416b142343438998c38d408c3c70cbfed8f7a94a63484",
+      "version": "c699abb172"
     },
     "studio": {
       "path": "src/boot/route-studio.min.js",
