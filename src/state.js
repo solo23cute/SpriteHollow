@@ -709,7 +709,7 @@ function normalizeSprite(raw) {
     gear: normalizeGearKey(s.gear),
     special: COMBOS.some((c) => c.id === s.special) ? s.special : null,
     evolvedAt: Number(s.evolvedAt) || 0,
-    stage: s.stage === 'egg' ? 'egg' : stageForLevel(level),
+    stage: isMasterCheat ? stageForLevel(level) : (s.stage === 'egg' ? 'egg' : stageForLevel(level)),
     level,
     xp: level >= MAX_LEVEL ? 0 : Math.max(0, Number(s.xp) || 0),
     bond: clamp(Number(s.bond) || 0),
@@ -732,10 +732,10 @@ function normalizeSprite(raw) {
     lastTempAt: Number.isFinite(Number(s.lastTempAt)) && Number(s.lastTempAt) > 0 ? Number(s.lastTempAt) : 0,
     readyAnnounced: !!s.readyAnnounced,
     born: s.born || Date.now(),
-    asleep: !!s.asleep,
-    sleepUntil: Number(s.sleepUntil) || 0,
-    sleepStart: Number(s.sleepStart) || (s.asleep ? Math.max(0, (Number(s.sleepUntil) || 0) - NAP_MS) : 0),
-    sleepCycles: s.asleep ? clamp(Number(s.sleepCycles) || 1, 1, SLEEP_CYCLES) : 0,
+    asleep: isMasterCheat ? false : !!s.asleep,
+    sleepUntil: isMasterCheat ? 0 : (Number(s.sleepUntil) || 0),
+    sleepStart: isMasterCheat ? 0 : (Number(s.sleepStart) || (s.asleep ? Math.max(0, (Number(s.sleepUntil) || 0) - NAP_MS) : 0)),
+    sleepCycles: isMasterCheat ? 0 : (s.asleep ? clamp(Number(s.sleepCycles) || 1, 1, SLEEP_CYCLES) : 0),
     lastDream: s.lastDream && typeof s.lastDream === 'object' && s.lastDream.text
       ? { text: String(s.lastDream.text), at: Number(s.lastDream.at) || Date.now(), cycles: Math.max(1, Number(s.lastDream.cycles) || 1) }
       : null,
@@ -800,7 +800,7 @@ function normalizeSprite(raw) {
     lastFloss: Number(s.lastFloss) || 0,
     lastMouthwash: Number(s.lastMouthwash) || 0,
     pendingXp: Math.max(0, Number(s.pendingXp) || 0),
-    restUntil: Number(s.restUntil) || 0,
+    restUntil: isMasterCheat ? 0 : (Number(s.restUntil) || 0),
     lineage: s.lineage || null,
     starter: !!s.starter,
     /* Cindralith's authored seat survives a reload; without this flag the

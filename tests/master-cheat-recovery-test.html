@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><base href="../"><title>Master Cheat recovery</title></head>
+<body><script src="/tests/game-harness.js"></script><script>
+runGamePage({
+  label: 'Master Cheat legacy-save recovery',
+  ready: 'typeof App !== "undefined" && typeof Actions !== "undefined" && state.started',
+  seed: {
+    v: 2, started: true, createdAt: Date.now(), coins: 500,
+    theme: { scene: 'grove' }, seen: { intro: true, tour: true },
+    secretUnlocks: ['cheatmaster'], lastTick: Date.now(), activeId: 'master-legacy',
+    sprites: [{
+      id: 'master-legacy', name: 'Master Cheat', element: 'cheatmaster',
+      stage: 'egg', breed: 'puff', level: 30, xp: 99,
+      retired: true, retiredAt: Date.now(), asleep: true,
+      sleepUntil: Date.now() + 86400000, sleepStart: Date.now(),
+      sleepCycles: 3, restUntil: Date.now() + 86400000, hatch: 0,
+      needs: { hunger: 1, energy: 1, joy: 1, clean: 1 }
+    }]
+  },
+  script: 'master-cheat-recovery.test.js',
+  run: 'runMasterCheatRecoveryTest'
+});
+</script></body></html>

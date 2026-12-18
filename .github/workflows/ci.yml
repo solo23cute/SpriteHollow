@@ -98,7 +98,8 @@ jobs:
             tests/run_weekly_treat_event_test.py
 
             # Build checks
-            tests/run_boot_bundle_test.py
+            tests/run_master_cheat_recovery_test.py
+                        tests/run_boot_bundle_test.py
 
             # Legwear tier checks
             tests/run_legwear_tier_measurement_test.py
