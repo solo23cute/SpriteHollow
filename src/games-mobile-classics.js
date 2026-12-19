@@ -176,11 +176,15 @@ function openEightBallGame() {
   const cueBall = board.querySelector('.pool-cueball');
   const targetBall = board.querySelector('[data-target-ball]');
   let score = 0;
-
+  let completed = false;
+  const timers = [];
   cueBall.addEventListener('click', () => {
+    if (completed) return;
+    completed = true;
+    cueBall.style.pointerEvents = 'none';
     cueBall.style.left = '65%';
     Sfx.pop();
-    setTimeout(() => {
+    timers.push(setTimeout(() => {
       targetBall.style.left = '90%';
       targetBall.style.top = '15%';
       Sfx.coin();
@@ -188,14 +192,15 @@ function openEightBallGame() {
       shell.scoreEl.textContent = score;
       burstOn(targetBall, ['🎱', '✨'], 8);
 
-      setTimeout(() => {
+      timers.push(setTimeout(() => {
         showGameResult(shell, {
           kind: 'eightballpool', score, coins: 75, xp: 40,
           blurb: 'Sunk the 8-Ball in the corner pocket!',
         });
-      }, 700);
-    }, 200);
+      }, 700));
+    }, 200));
   });
+  shell.addCleanup(() => timers.forEach(clearTimeout));
 }
 
 /* ---------------- 3. SLINGSHOT FLING (Angry Birds style) ---------------- */
@@ -210,12 +215,16 @@ function openSlingshotGame() {
   const bird = board.querySelector('.sling-bird');
   const pig = board.querySelector('[data-pig]');
   let score = 0;
-
+  let completed = false;
+  const timers = [];
   bird.addEventListener('click', () => {
+    if (completed) return;
+    completed = true;
+    bird.style.pointerEvents = 'none';
     bird.style.left = '80%';
     bird.style.bottom = '30%';
     Sfx.pop();
-    setTimeout(() => {
+    timers.push(setTimeout(() => {
       Sfx.win();
       score += 25;
       shell.scoreEl.textContent = score;
@@ -223,14 +232,15 @@ function openSlingshotGame() {
       pig.style.transform = 'scale(1.4) rotate(45deg)';
       pig.style.opacity = '0';
 
-      setTimeout(() => {
+      timers.push(setTimeout(() => {
         showGameResult(shell, {
           kind: 'slingshot', score, coins: 80, xp: 45,
           blurb: 'Direct Hit! Pig Fortress Tumbled!',
         });
-      }, 700);
-    }, 250);
+      }, 700));
+    }, 250));
   });
+  shell.addCleanup(() => timers.forEach(clearTimeout));
 }
 
 /* ---------------- 4. SNAKE SLITHER (Snake.io style) ---------------- */
