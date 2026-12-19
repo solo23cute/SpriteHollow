@@ -75,6 +75,7 @@ jobs:
             tests/run_friday_crate_quiz_test.py
             tests/run_card_duel_game_test.py
             tests/run_elemental_temple_game_test.py
+            tests/run_temple_escape_test.py
             tests/run_slam_dunk_game_test.py
             tests/run_new_phone_handoff_test.py
             tests/run_nest_queue_test.py
