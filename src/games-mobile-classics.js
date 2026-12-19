@@ -202,9 +202,9 @@ function openSnakeSlitherGame() {
   const ROWS = 14;
   const STEP_MS = 145;
   const DURATION = 30000;
-  board.innerHTML = `<div class="snake-game" style="height:100%;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;padding:8px;box-sizing:border-box">
-      <div style="width:min(100%,360px);display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#c4b5fd"><span data-snake-length>Length 3</span><span data-snake-status>Collect the orbs!</span></div>
-      <div class="snake-arena" data-snake-arena style="width:min(100%,360px);aspect-ratio:20/14;display:grid;grid-template-columns:repeat(20,minmax(0,1fr));grid-template-rows:repeat(14,minmax(0,1fr));gap:2px;padding:5px;border-radius:14px;background:linear-gradient(145deg,#111827,#0b1220);border:1px solid rgba(167,139,250,.35);box-shadow:inset 0 0 28px rgba(0,0,0,.45);touch-action:none"></div>
+  board.innerHTML = `<div class="snake-game" style="width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;padding:clamp(8px,2vw,16px);box-sizing:border-box">
+      <div style="width:100%;display:flex;justify-content:space-between;font-size:clamp(13px,2.2vw,17px);font-weight:800;color:#c4b5fd"><span data-snake-length>Length 3</span><span data-snake-status>Collect the orbs!</span></div>
+      <div class="snake-arena" data-snake-arena style="width:100%;max-width:none;flex:1;min-height:220px;aspect-ratio:auto;display:grid;grid-template-columns:repeat(20,minmax(0,1fr));grid-template-rows:repeat(14,minmax(0,1fr));gap:clamp(2px,.5vw,4px);padding:clamp(5px,1vw,9px);border-radius:14px;background:linear-gradient(145deg,#111827,#0b1220);border:1px solid rgba(167,139,250,.35);box-shadow:inset 0 0 28px rgba(0,0,0,.45);touch-action:none"></div>
       <div class="snake-pad" style="display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,38px);gap:5px">
         <span></span><button class="btn btn-soft btn-sm" data-snake-dir="up" aria-label="Up">⬆️</button><span></span>
         <button class="btn btn-soft btn-sm" data-snake-dir="left" aria-label="Left">⬅️</button><button class="btn btn-soft btn-sm" data-snake-dir="down" aria-label="Down">⬇️</button><button class="btn btn-soft btn-sm" data-snake-dir="right" aria-label="Right">➡️</button>
@@ -216,7 +216,7 @@ function openSnakeSlitherGame() {
   const statusEl = board.querySelector('[data-snake-status]');
   const cells = Array.from({ length: COLS * ROWS }, () => {
     const cell = document.createElement('div');
-    cell.style.cssText = 'min-width:0;min-height:0;border-radius:3px;background:rgba(148,163,184,.055);';
+    cell.style.cssText = 'min-width:0;min-height:0;border-radius:clamp(3px,.8vw,7px);background:rgba(148,163,184,.055);font-size:clamp(12px,2.4vw,20px);display:grid;place-items:center;';
     arena.appendChild(cell);
     return cell;
   });
