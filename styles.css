@@ -1900,7 +1900,7 @@ html[data-frame-motion="still"] .dock-group::after { animation: none; opacity: c
 .gstat b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .gstat span { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); display: block; }
 .game-board {
-  position: relative; flex: 1; min-height: 200px; min-width: 0; max-height: calc(100vh - 150px); margin: 8px 0; border-radius: 18px; overflow: hidden;
+  position: relative; flex: 1 1 auto; min-height: clamp(300px, 56dvh, 620px); min-width: 0; max-height: calc(100dvh - 150px); margin: 8px 0; border-radius: 18px; overflow: hidden;
   background: rgba(255, 255, 255, 0.035);
   border: 1px solid var(--line);
   touch-action: manipulation;
