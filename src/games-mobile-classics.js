@@ -13,6 +13,20 @@ const MOBILE_CLASSIC_GAMES_INFO = {
   plantdefense: { title: 'Plant Defense', icon: '🌱', tag: 'Lawn Guard', desc: 'Tap lawn lanes to shoot peas at advancing zombies!', g1: '#22c55e', g2: '#84cc16' },
 };
 
+
+function shMobileGameArt(kind) {
+ const shapes={
+ adventurer:'<path d="m50 5 25 18-7 17H32l-7-17Z" fill="#d6a64d" stroke="#56351e" stroke-width="4"/><path d="M31 38q19-11 38 0l10 42H21Z" fill="#256d55" stroke="#163d32" stroke-width="5"/><circle cx="50" cy="39" r="15" fill="#b9784a"/><path d="M34 38q16-18 32 0" fill="#4b2e20"/><circle cx="44" cy="41" r="3"/><circle cx="57" cy="41" r="3"/><path d="m45 50 5 3 5-3" fill="none" stroke="#5b241b" stroke-width="3"/>',
+ stump:'<path d="M13 76 21 37q29-17 58 0l8 39Z" fill="#9a5b2e" stroke="#4b2a18" stroke-width="5"/><ellipse cx="50" cy="37" rx="30" ry="13" fill="#d6a56d" stroke="#4b2a18" stroke-width="5"/><path d="M50 28q-10 8 0 16 10-8 0-16Z" fill="none" stroke="#8b5a2b" stroke-width="3"/>',
+ orb:'<circle cx="50" cy="50" r="31" fill="#a78bfa" stroke="#4c1d95" stroke-width="5"/><circle cx="39" cy="39" r="8" fill="#fff" opacity=".8"/><path d="M29 65q21 14 42 0" fill="none" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/>',
+ snake:'<path d="M16 74q-7-23 15-26t27-4q19-2 21-21" fill="none" stroke="#166534" stroke-width="22" stroke-linecap="round"/><path d="M16 74q-7-23 15-26t27-4q19-2 21-21" fill="none" stroke="#4ade80" stroke-width="14" stroke-linecap="round"/><ellipse cx="79" cy="19" rx="16" ry="14" fill="#22c55e" stroke="#14532d" stroke-width="4"/><circle cx="74" cy="15" r="3" fill="#fff"/><circle cx="84" cy="15" r="3" fill="#fff"/><circle cx="75" cy="15" r="1.6"/><circle cx="85" cy="15" r="1.6"/>',
+ bird:'<path d="M15 56Q17 22 51 18q28-3 38 24l-10 34q-22 19-49 0Z" fill="#f97316" stroke="#7c2d12" stroke-width="5"/><path d="M24 56q20-20 44 0-19 22-44 0Z" fill="#fdba74"/><circle cx="58" cy="43" r="7" fill="#fff"/><circle cx="60" cy="43" r="3"/><path d="m78 54 19 7-19 8" fill="#facc15" stroke="#92400e" stroke-width="3"/>',
+ pig:'<circle cx="50" cy="52" r="32" fill="#f9a8d4" stroke="#9d174d" stroke-width="5"/><path d="m28 29-8-19 25 12m27 7 8-19-25 12" fill="#f472b6" stroke="#9d174d" stroke-width="4"/><ellipse cx="50" cy="61" rx="16" ry="11" fill="#fce7f3" stroke="#be185d" stroke-width="3"/><circle cx="45" cy="61" r="3"/><circle cx="56" cy="61" r="3"/><circle cx="39" cy="43" r="4"/><circle cx="62" cy="43" r="4"/>',
+ plant:'<path d="M50 85V48" stroke="#166534" stroke-width="9" stroke-linecap="round"/><path d="M48 61Q8 61 15 30q29-2 33 31Zm5-10Q57 14 88 17q5 31-35 34Z" fill="#4ade80" stroke="#166534" stroke-width="4"/><circle cx="50" cy="73" r="17" fill="#facc15" stroke="#854d0e" stroke-width="4"/><circle cx="44" cy="70" r="3"/><circle cx="57" cy="70" r="3"/>'
+ };
+ return '<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+(shapes[kind]||shapes.orb)+'</svg>';
+}
+
 if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, MOBILE_CLASSIC_GAMES_INFO);
 
 /* ---------------- 1. TEMPLE ESCAPE (Temple Run style) ---------------- */
@@ -20,7 +34,7 @@ function openTempleEscapeGame() {
   const shell = gameOverlayShell('templeescape');
   const { board } = shell;
   board.innerHTML = `<div class="temple-track" style="position:relative;height:100%;background:linear-gradient(180deg,#3a2e1e,#1a130b);border-radius:12px;overflow:hidden">
-      <div class="temple-runner" style="position:absolute;left:20%;bottom:20%;font-size:36px;transition:bottom .12s">🏃</div>
+      <div class="temple-runner" style="position:absolute;left:20%;bottom:20%;width:62px;height:62px;transition:bottom .12s">${shMobileGameArt("adventurer")}</div>
       <div class="tiny muted" style="position:absolute;top:8px;left:12px">Demon monkeys are chasing you!</div>
       <div class="row" style="position:absolute;bottom:8px;right:12px;gap:6px">
         <button class="btn btn-gold btn-sm" data-act="jump">⬆️ Jump</button>
@@ -54,8 +68,8 @@ function openTempleEscapeGame() {
   function spawnObstacle() {
     const isHigh = chance(0.5);
     const el = document.createElement('div');
-    el.style.cssText = `position:absolute;right:-15%;${isHigh ? 'bottom:50%' : 'bottom:20%'};font-size:32px`;
-    el.textContent = isHigh ? '🪵' : '🪨';
+    el.style.cssText = `position:absolute;right:-15%;${isHigh ? 'bottom:50%' : 'bottom:20%'};width:54px;height:54px`;
+    el.innerHTML = shMobileGameArt(isHigh ? 'stump' : 'orb');
     track.appendChild(el);
     obstacles.push({ el, x: 115, isHigh, dead: false });
   }
@@ -164,8 +178,8 @@ function openSlingshotGame() {
   const shell = gameOverlayShell('slingshot');
   const { board } = shell;
   board.innerHTML = `<div class="sling-stage" style="position:relative;height:100%;background:linear-gradient(180deg,#7ec850,#3b8216);border-radius:12px;overflow:hidden">
-      <div class="sling-bird" style="position:absolute;left:15%;bottom:30%;font-size:36px;cursor:pointer">🐦</div>
-      <div class="sling-pig" style="position:absolute;right:15%;bottom:30%;font-size:42px" data-pig>🐷</div>
+      <div class="sling-bird" style="position:absolute;left:15%;bottom:30%;width:60px;height:60px;cursor:pointer">${shMobileGameArt('bird')}</div>
+      <div class="sling-pig" style="position:absolute;right:15%;bottom:30%;width:64px;height:64px" data-pig>${shMobileGameArt('pig')}</div>
     </div>${gameMiniSprite()}`;
 
   const bird = board.querySelector('.sling-bird');
@@ -253,7 +267,7 @@ function openSnakeSlitherGame() {
       const cell = cells[part.y * COLS + part.x];
       cell.style.background = index === 0 ? '#a78bfa' : '#6d5bd0';
       cell.style.boxShadow = index === 0 ? '0 0 12px rgba(167,139,250,.8)' : 'none';
-      if (index === 0) cell.textContent = '◆';
+      if (index === 0) { cell.innerHTML = shMobileGameArt('snake'); cell.style.padding = '0'; }
     });
     lengthEl.textContent = `Length ${snake.length}`;
     shell.scoreEl.textContent = score;
@@ -351,7 +365,7 @@ function openPlantDefenseGame() {
   const shell = gameOverlayShell('plantdefense');
   const { board } = shell;
   board.innerHTML = `<div class="pvz-lawn" style="position:relative;height:100%;background:linear-gradient(180deg,#15803d,#166534);border-radius:12px;overflow:hidden">
-      <div style="position:absolute;left:10%;top:50%;transform:translateY(-50%);font-size:42px">🌱</div>
+      <div style="position:absolute;left:10%;top:50%;transform:translateY(-50%);width:64px;height:64px">${shMobileGameArt("plant")}</div>
     </div>${gameMiniSprite()}`;
 
   const lawn = board.querySelector('.pvz-lawn');
