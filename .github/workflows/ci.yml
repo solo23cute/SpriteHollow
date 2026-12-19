@@ -80,6 +80,7 @@ jobs:
             tests/run_new_phone_handoff_test.py
             tests/run_nest_queue_test.py
             tests/run_puffle_photo_sync_test.py
+            tests/run_sprite_puffles_test.py
             tests/run_rarity_ladder_views_test.py
             tests/run_rarity_tier_coverage_test.py
             tests/run_resident_home_test.py
