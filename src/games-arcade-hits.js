@@ -29,7 +29,7 @@ function shArcadeArt(kind) {
     stump: '<path d="M13 76 21 37q29-17 58 0l8 39Z" fill="#9a5b2e" stroke="#4b2a18" stroke-width="5"/><ellipse cx="50" cy="37" rx="30" ry="13" fill="#d6a56d" stroke="#4b2a18" stroke-width="5"/><path d="M50 28q-10 8 0 16 10-8 0-16Z" fill="none" stroke="#8b5a2b" stroke-width="3"/><path d="M29 52v17m42-17v17" stroke="#f2bd7e" stroke-width="4" stroke-linecap="round"/>',
     orb: '<circle cx="50" cy="50" r="31" fill="#fde047" stroke="#b45309" stroke-width="5"/><circle cx="39" cy="39" r="8" fill="#fff" opacity=".8"/><path d="M29 65q21 14 42 0" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>'
   };
-  return '<svg class="sh-arcade-art sh-art-' + kind + '" viewBox="0 0 100 100" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">' + (art[kind] || art.orb) + '</svg>';
+  return '<svg class="sh-arcade-art sh-art-' + kind + '" viewBox="0 0 100 100" style="width:1em;height:1em;display:block" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">' + (art[kind] || art.orb) + '</svg>';
 }
 
 if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, ARCADE_HITS_GAMES_INFO);
@@ -270,7 +270,7 @@ function openGalaxiaGame() {
       <div style="position:absolute;top:8px;right:10px;font-size:12px;color:#facc15;font-weight:700" data-gal-kills>Kills: 0</div>
 
       <!-- Player Ship -->
-      <div class="gal-ship" style="position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-size:26px;pointer-events:none;transition:left .08s ease-out">
+      <div class="gal-ship" style="position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-size:64px;pointer-events:none;transition:left .08s ease-out">
         ${shArcadeArt('ship')}
       </div>
 
@@ -334,7 +334,7 @@ function openGalaxiaGame() {
     const icon = isBoss ? 'alien' : (Math.random() < 0.5 ? 'alien' : 'orb');
     const el = document.createElement('div');
     const startX = 15 + Math.random() * 70;
-    el.style.cssText = `position:absolute;top:-30px;left:${startX}%;width:${isBoss ? '42px' : '34px'};height:${isBoss ? '42px' : '34px'};pointer-events:none;transform:translateX(-50%)`;
+    el.style.cssText = `position:absolute;top:-30px;left:${startX}%;width:${isBoss ? '42px' : '34px'};height:${isBoss ? '42px' : '34px'};font-size:${isBoss ? '42px' : '34px'};pointer-events:none;transform:translateX(-50%)`;
     el.innerHTML = shArcadeArt(icon);
     field.appendChild(el);
     enemies.push({ el, x: startX, y: -30, isBoss, speed: isBoss ? 65 : 85, dead: false });
