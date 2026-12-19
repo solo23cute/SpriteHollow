@@ -33,12 +33,19 @@ if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, MOBILE_CLASSIC_GA
 function openTempleEscapeGame() {
   const shell = gameOverlayShell('templeescape');
   const { board } = shell;
-  board.innerHTML = `<div class="temple-track" style="position:relative;height:100%;background:linear-gradient(180deg,#3a2e1e,#1a130b);border-radius:12px;overflow:hidden">
-      <div class="temple-runner" style="position:absolute;left:20%;bottom:20%;width:62px;height:62px;transition:bottom .12s">${shMobileGameArt("adventurer")}</div>
-      <div class="tiny muted" style="position:absolute;top:8px;left:12px">Demon monkeys are chasing you!</div>
-      <div class="row" style="position:absolute;bottom:8px;right:12px;gap:6px">
-        <button class="btn btn-gold btn-sm" data-act="jump">⬆️ Jump</button>
-        <button class="btn btn-soft btn-sm" data-act="slide">⬇️ Slide</button>
+  board.innerHTML = `<div class="temple-track" style="position:relative;height:100%;min-height:300px;background:linear-gradient(180deg,#171b36 0%,#47351f 58%,#25170f 100%);border:2px solid #9a7441;border-radius:14px;overflow:hidden;isolation:isolate">
+      <div aria-hidden="true" style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 15%,rgba(255,190,92,.25),transparent 48%),linear-gradient(90deg,rgba(0,0,0,.42),transparent 18%,transparent 82%,rgba(0,0,0,.42));pointer-events:none"></div>
+      <div aria-hidden="true" style="position:absolute;left:4%;top:12%;width:13%;height:64%;border:7px ridge #8a6944;border-bottom:0;border-radius:28px 28px 0 0;background:linear-gradient(90deg,#493321,#b18a54 45%,#60452c);box-shadow:8px 0 18px #09090988"></div>
+      <div aria-hidden="true" style="position:absolute;right:4%;top:12%;width:13%;height:64%;border:7px ridge #8a6944;border-bottom:0;border-radius:28px 28px 0 0;background:linear-gradient(90deg,#493321,#b18a54 45%,#60452c);box-shadow:-8px 0 18px #09090988"></div>
+      <div aria-hidden="true" style="position:absolute;left:18%;right:18%;top:10%;height:8px;background:linear-gradient(90deg,#76502b,#d5a85e,#76502b);box-shadow:0 6px 16px #0009"></div>
+      <div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:18%;background:repeating-linear-gradient(90deg,#5a3925 0 46px,#8a6139 47px 50px),linear-gradient(#4c3324,#1b120d);border-top:5px solid #bd9253;box-shadow:0 -8px 24px #0009"></div>
+      <div aria-hidden="true" style="position:absolute;left:15%;top:27%;width:18px;height:42px;border-radius:50% 50% 35% 35%;background:radial-gradient(ellipse,#fff4b0 0 12%,#ff9e35 35%,#b83b16 68%,transparent 72%);filter:drop-shadow(0 0 12px #ff9b36)"></div>
+      <div aria-hidden="true" style="position:absolute;right:15%;top:27%;width:18px;height:42px;border-radius:50% 50% 35% 35%;background:radial-gradient(ellipse,#fff4b0 0 12%,#ff9e35 35%,#b83b16 68%,transparent 72%);filter:drop-shadow(0 0 12px #ff9b36)"></div>
+      <div class="temple-runner" style="position:absolute;left:20%;bottom:20%;width:clamp(58px,12vw,76px);height:clamp(58px,12vw,76px);transition:bottom .12s;filter:drop-shadow(0 7px 5px #000b);z-index:2">${shMobileGameArt("adventurer")}</div>
+      <div class="tiny muted" style="position:absolute;top:8px;left:12px;z-index:3;color:#ffe5b2;text-shadow:0 2px 4px #000">Demon monkeys are chasing you!</div>
+      <div class="row" style="position:absolute;bottom:8px;right:12px;gap:6px;z-index:4">
+        <button class="btn btn-gold btn-sm" data-act="jump" aria-label="Jump over a ground obstacle">⬆️ Jump</button>
+        <button class="btn btn-soft btn-sm" data-act="slide" aria-label="Slide under a high obstacle">⬇️ Slide</button>
       </div>
     </div>${gameMiniSprite()}`;
 
@@ -51,19 +58,26 @@ function openTempleEscapeGame() {
   let startedAt = performance.now();
   const DURATION = 22000;
 
-  board.querySelector('[data-act="jump"]').addEventListener('click', () => {
+  let actionResetTimer = 0;
+  function setRunnerPose(bottom) {
     if (!running) return;
-    runner.style.bottom = '55%';
+    clearTimeout(actionResetTimer);
+    runner.style.bottom = bottom;
     Sfx.tick();
-    setTimeout(() => runner.style.bottom = '20%', 350);
-  });
-
-  board.querySelector('[data-act="slide"]').addEventListener('click', () => {
-    if (!running) return;
-    runner.style.bottom = '5%';
-    Sfx.tick();
-    setTimeout(() => runner.style.bottom = '20%', 350);
-  });
+    actionResetTimer = setTimeout(() => { if (running) runner.style.bottom = '20%'; }, 420);
+  }
+  board.querySelector('[data-act="jump"]').addEventListener('click', () => setRunnerPose('55%'));
+  board.querySelector('[data-act="slide"]').addEventListener('click', () => setRunnerPose('5%'));
+  const onTempleKey = (event) => {
+    if (event.key === 'ArrowUp' || event.key === ' ') {
+      event.preventDefault();
+      setRunnerPose('55%');
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setRunnerPose('5%');
+    }
+  };
+  window.addEventListener('keydown', onTempleKey);
 
   function spawnObstacle() {
     const isHigh = chance(0.5);
@@ -95,14 +109,18 @@ function openTempleEscapeGame() {
         const curBottom = parseInt(runner.style.bottom || '20', 10);
         if (obs.isHigh && curBottom !== 5) {
           obs.dead = true;
+          obs.el.remove();
           Sfx.error();
           score = Math.max(0, score - 2);
         } else if (!obs.isHigh && curBottom !== 55) {
           obs.dead = true;
+          obs.el.remove();
           Sfx.error();
           score = Math.max(0, score - 2);
         } else if (!obs.passed) {
           obs.passed = true;
+          obs.dead = true;
+          obs.el.remove();
           score += 3;
           Sfx.coin();
         }
@@ -132,7 +150,14 @@ function openTempleEscapeGame() {
     raf = requestAnimationFrame(loop);
   }
   raf = requestAnimationFrame((t) => { startedAt = t; last = t; loop(t); });
-  shell.addCleanup(() => { running = false; cancelAnimationFrame(raf); obstacles.forEach((o) => o.el.remove()); });
+  shell.addCleanup(() => {
+    running = false;
+    clearTimeout(actionResetTimer);
+    window.removeEventListener('keydown', onTempleKey);
+    cancelAnimationFrame(raf);
+    obstacles.forEach((o) => o.el.remove());
+    obstacles = [];
+  });
 }
 
 /* ---------------- 2. 8-BALL BILLIARDS ---------------- */
