@@ -10577,3 +10577,143 @@ body.sh-zoom-ready .portal {
   .monarch-rift::before { animation: none; }
   .monarch-rift { transition: none; }
 }
+
+
+/* ---------- SpriteHollow Arcade Art Pass: December 2026 ---------- */
+/* Richer stage lighting, depth, and mascot presentation without changing
+   the existing game rules or save data. */
+.game-board { isolation: isolate; }
+.game-board .paper-grid {
+  width: min(100%, 66vh) !important;
+  max-width: 560px !important;
+  aspect-ratio: 1;
+  padding: clamp(7px, 1.5vw, 12px) !important;
+  gap: clamp(3px, .65vw, 6px) !important;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(circle at 18% 15%, rgba(93,230,255,.16), transparent 38%),
+    linear-gradient(145deg, rgba(17,34,66,.96), rgba(7,13,31,.98)) !important;
+  border: 1px solid rgba(93,230,255,.42) !important;
+  box-shadow: inset 0 0 32px rgba(28,160,220,.12), 0 16px 40px rgba(0,0,0,.3);
+}
+.game-board .paper-grid [data-cell] {
+  border-radius: clamp(4px, .7vw, 8px) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+  transition: background .12s ease, transform .12s ease;
+}
+.game-board .galaxia-field {
+  min-height: 330px;
+  background:
+    radial-gradient(ellipse at 50% 105%, rgba(27,94,190,.35), transparent 42%),
+    radial-gradient(circle at 18% 22%, rgba(89,91,255,.22), transparent 28%),
+    radial-gradient(circle at 82% 36%, rgba(31,190,255,.13), transparent 26%),
+    radial-gradient(ellipse at center, #111d49 0%, #070d25 58%, #02040e 100%) !important;
+  border: 1px solid rgba(111,177,255,.48) !important;
+  box-shadow: inset 0 0 48px rgba(45,105,255,.18), 0 14px 36px rgba(0,0,0,.28);
+}
+.game-board .galaxia-field::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .72;
+  background-image:
+    radial-gradient(2px 2px at 12% 18%, #fff 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 28% 42%, #a8e7ff 60%, transparent 100%),
+    radial-gradient(2px 2px at 72% 16%, #fff 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 88% 58%, #a8e7ff 60%, transparent 100%),
+    radial-gradient(1px 1px at 56% 72%, #fff 60%, transparent 100%);
+  background-size: 190px 170px;
+}
+.game-board .gal-ship {
+  z-index: 2;
+  font-size: clamp(42px, 8vw, 64px) !important;
+  filter: drop-shadow(0 0 9px rgba(65,195,255,.9)) drop-shadow(0 8px 10px rgba(0,0,0,.55));
+  animation: shShipHover 1.8s ease-in-out infinite;
+}
+.game-board .cookie-track {
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(255,151,47,.26), transparent 54%),
+    linear-gradient(180deg, #6e321b 0%, #3d170e 48%, #1a0806 100%) !important;
+  border: 1px solid rgba(255,184,91,.52) !important;
+  box-shadow: inset 0 0 38px rgba(255,107,34,.13), 0 14px 34px rgba(0,0,0,.3);
+}
+.game-board .cookie-track::before,
+.game-board .sausage-track::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 52px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 18% 76%, rgba(255,197,90,.15), transparent 23%),
+    radial-gradient(ellipse at 76% 30%, rgba(255,117,47,.16), transparent 28%),
+    repeating-linear-gradient(115deg, transparent 0 48px, rgba(255,255,255,.025) 49px 51px, transparent 52px 90px);
+}
+.game-board .cookie-runner,
+.game-board .sausage-runner {
+  z-index: 3;
+  filter: drop-shadow(0 5px 0 rgba(0,0,0,.26)) drop-shadow(0 0 12px rgba(255,194,93,.24));
+  transform-origin: center bottom;
+}
+.game-board .cookie-runner { animation: shRunnerBounce .72s ease-in-out infinite; }
+.game-board .sausage-track {
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(255,122,36,.24), transparent 54%),
+    linear-gradient(180deg, #542015 0%, #32120c 52%, #170806 100%) !important;
+  border: 1px solid rgba(255,145,69,.5) !important;
+  box-shadow: inset 0 0 38px rgba(255,105,30,.12), 0 14px 34px rgba(0,0,0,.3);
+}
+.game-board .dr-road {
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(255,74,178,.22), transparent 52%),
+    linear-gradient(180deg, #21113e 0%, #120a29 55%, #080613 100%) !important;
+  border: 1px solid rgba(255,111,205,.46) !important;
+  box-shadow: inset 0 0 42px rgba(190,83,255,.14), 0 14px 34px rgba(0,0,0,.3);
+}
+.game-board .dr-ball {
+  box-shadow: inset -7px -8px 0 rgba(0,0,0,.22), inset 5px 5px 0 rgba(255,255,255,.48), 0 0 22px currentColor, 0 8px 16px rgba(0,0,0,.4) !important;
+}
+.game-board .snake-arena {
+  border: 1px solid rgba(167,139,250,.48) !important;
+  border-radius: 18px !important;
+  padding: 8px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(109,80,190,.13), transparent 65%),
+    linear-gradient(145deg, rgba(19,16,44,.98), rgba(6,10,25,.98)) !important;
+  box-shadow: inset 0 0 30px rgba(139,92,246,.12), 0 12px 30px rgba(0,0,0,.25);
+}
+.game-board .snake-arena > div {
+  border-radius: 5px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+}
+.game-board .temple-track,
+.game-board .sling-stage,
+.game-board .pvz-lawn {
+  box-shadow: inset 0 0 36px rgba(0,0,0,.18), 0 14px 32px rgba(0,0,0,.25);
+  border: 1px solid rgba(255,255,255,.2);
+}
+.game-board .pool-table {
+  box-shadow: inset 0 0 24px rgba(0,0,0,.28), 0 14px 32px rgba(0,0,0,.25);
+}
+.game-board .temple-runner,
+.game-board .sling-bird,
+.game-board .sling-pig,
+.game-board .pvz-lawn > div {
+  filter: drop-shadow(0 5px 5px rgba(0,0,0,.3));
+}
+@keyframes shShipHover {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-5px); }
+}
+@keyframes shRunnerBounce {
+  0%, 100% { margin-bottom: 0; }
+  50% { margin-bottom: 2px; }
+}
+@media (max-width: 540px) {
+  .game-board .paper-grid { width: min(100%, 56vh) !important; }
+  .game-board .galaxia-field { min-height: 290px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-board .gal-ship,
+  .game-board .cookie-runner { animation: none !important; }
+}
