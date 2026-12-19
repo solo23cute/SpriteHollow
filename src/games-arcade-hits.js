@@ -422,14 +422,14 @@ function openCookieRunGame() {
   const { board } = shell;
 
   board.innerHTML = `
-    <div class="cookie-track" style="position:relative;height:calc(100% - 24px);background:linear-gradient(180deg,#78350f,#291004);border-radius:12px;overflow:hidden;border:1px solid rgba(217,119,6,0.3);user-select:none">
+    <div class="cookie-track" style="position:relative;height:100%;min-height:380px;background:linear-gradient(180deg,#78350f,#291004);border-radius:12px;overflow:hidden;border:1px solid rgba(217,119,6,0.3);user-select:none">
       <div style="position:absolute;top:8px;left:10px;font-size:12px;color:#fde047;font-weight:700">Witch’s Fiery Oven Escape</div>
 
       <!-- Floor -->
-      <div style="position:absolute;bottom:0;width:100%;height:35px;background:#451a03;border-top:2px solid #d97706"></div>
+      <div style="position:absolute;bottom:0;width:100%;height:52px;background:#451a03;border-top:2px solid #d97706"></div>
 
       <!-- GingerBrave -->
-      <div class="cookie-runner" style="position:absolute;bottom:35px;left:18%;font-size:32px;transition:bottom .12s, transform .1s;pointer-events:none">
+      <div class="cookie-runner" style="position:absolute;bottom:52px;left:18%;font-size:clamp(48px,10vw,72px);line-height:1;transition:bottom .12s, transform .1s;pointer-events:none">
         🍪
       </div>
 
@@ -463,10 +463,10 @@ function openCookieRunGame() {
   function doJump() {
     if (!running || isJumping) return;
     isJumping = true;
-    runner.style.bottom = '115px';
+    runner.style.bottom = '150px';
     if (typeof Sfx !== 'undefined') Sfx.tone(550, 0.2, 'sine', 0.15, 0, 100);
     setTimeout(() => {
-      runner.style.bottom = '35px';
+      runner.style.bottom = '52px';
       setTimeout(() => { isJumping = false; }, 180);
     }, 400);
   }
@@ -498,7 +498,7 @@ function openCookieRunGame() {
       // Jelly bean item
       const jType = Math.random() < 0.3 ? 'bear' : 'jelly';
       const el = document.createElement('div');
-      el.style.cssText = `position:absolute;bottom:${jType === 'bear' ? '90px' : '45px'};right:-10%;font-size:22px;pointer-events:none`;
+      el.style.cssText = `position:absolute;bottom:${jType === 'bear' ? '120px' : '68px'};right:-10%;font-size:clamp(34px,7vw,48px);line-height:1;pointer-events:none`;
       el.textContent = jType === 'bear' ? '🐻' : '🍬';
       track.appendChild(el);
       items.push({ el, x: 110, pts: jType === 'bear' ? 140 : 60, dead: false });
@@ -506,7 +506,7 @@ function openCookieRunGame() {
       // Obstacle: high (spatula, slide under) or low (fire, jump over)
       const isHigh = Math.random() < 0.5;
       const el = document.createElement('div');
-      el.style.cssText = `position:absolute;bottom:${isHigh ? '95px' : '35px'};right:-10%;font-size:26px;pointer-events:none`;
+      el.style.cssText = `position:absolute;bottom:${isHigh ? '135px' : '52px'};right:-10%;font-size:clamp(46px,9vw,64px);line-height:1;pointer-events:none`;
       el.textContent = isHigh ? '🍴' : '🔥';
       track.appendChild(el);
       obstacles.push({ el, x: 110, isHigh, dead: false });
@@ -561,7 +561,7 @@ function openCookieRunGame() {
       ob.x -= 70 * dt;
       ob.el.style.right = `${100 - ob.x}%`;
       // Check collision
-      if (ob.x >= 15 && ob.x <= 22) {
+      if (ob.x >= 12 && ob.x <= 27) {
         let hit = false;
         if (ob.isHigh && !isSliding) hit = true;
         if (!ob.isHigh && !isJumping) hit = true;
@@ -806,14 +806,14 @@ function openSausageRunGame() {
   const { board } = shell;
 
   board.innerHTML = `
-    <div class="sausage-track" style="position:relative;height:calc(100% - 24px);background:linear-gradient(180deg,#451a03,#1a0902);border-radius:12px;overflow:hidden;border:1px solid rgba(234,88,12,0.3);user-select:none">
+    <div class="sausage-track" style="position:relative;height:100%;min-height:380px;background:linear-gradient(180deg,#451a03,#1a0902);border-radius:12px;overflow:hidden;border:1px solid rgba(234,88,12,0.3);user-select:none">
       <div style="position:absolute;top:8px;left:10px;font-size:12px;color:#f97316;font-weight:700">Kitchen Gauntlet · Run for Your Life!</div>
 
       <!-- Countertop Floor -->
-      <div style="position:absolute;bottom:0;width:100%;height:35px;background:#78350f;border-top:2px solid #ea580c"></div>
+      <div style="position:absolute;bottom:0;width:100%;height:52px;background:#78350f;border-top:2px solid #ea580c"></div>
 
       <!-- Hotdog Runner -->
-      <div class="sausage-runner" style="position:absolute;bottom:35px;left:20%;font-size:34px;transition:transform .1s;transform-origin:bottom center;pointer-events:none">
+      <div class="sausage-runner" style="position:absolute;bottom:52px;left:20%;font-size:clamp(50px,10vw,74px);line-height:1;transition:transform .1s;transform-origin:bottom center;pointer-events:none">
         🌭
       </div>
 
@@ -869,7 +869,7 @@ function openSausageRunGame() {
     if (Math.random() < 0.45) {
       // Mustard condiment drop
       const el = document.createElement('div');
-      el.style.cssText = `position:absolute;bottom:42px;right:-10%;font-size:22px;pointer-events:none`;
+      el.style.cssText = `position:absolute;bottom:72px;right:-10%;font-size:clamp(36px,7vw,50px);line-height:1;pointer-events:none`;
       el.textContent = '⭐';
       track.appendChild(el);
       condiments.push({ el, x: 110, dead: false });
@@ -877,7 +877,7 @@ function openSausageRunGame() {
       // Hazard: swinging cleaver (high) or floor grill (low)
       const isHigh = Math.random() < 0.6;
       const el = document.createElement('div');
-      el.style.cssText = `position:absolute;${isHigh ? 'bottom:85px' : 'bottom:35px'};right:-10%;font-size:28px;pointer-events:none`;
+      el.style.cssText = `position:absolute;${isHigh ? 'bottom:130px' : 'bottom:52px'};right:-10%;font-size:clamp(48px,9vw,66px);line-height:1;pointer-events:none`;
       el.textContent = isHigh ? '🔪' : '🔥';
       track.appendChild(el);
       obstacles.push({ el, x: 110, isHigh, dead: false });
@@ -930,7 +930,7 @@ function openSausageRunGame() {
       if (ob.dead) return;
       ob.x -= 70 * dt;
       ob.el.style.right = `${100 - ob.x}%`;
-      if (ob.x >= 16 && ob.x <= 23) {
+      if (ob.x >= 12 && ob.x <= 28) {
         let hit = false;
         // Cleavers hit if upright (not bending!)
         if (ob.isHigh && !isBending) hit = true;
