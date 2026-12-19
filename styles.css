@@ -1907,6 +1907,39 @@ html[data-frame-motion="still"] .dock-group::after { animation: none; opacity: c
   cursor: pointer;
   box-sizing: border-box;
 }
+/* Arcade playfields should use the available screen, not a tiny fixed preview.
+   These stages grow with the phone viewport while keeping controls inside the arena. */
+.game-board > .cookie-track,
+.game-board > .sausage-track {
+  width: 100%;
+  height: 100% !important;
+  min-height: 380px;
+  box-sizing: border-box;
+}
+.game-board > .snake-game {
+  width: 100%;
+  height: 100% !important;
+  min-height: 0;
+  box-sizing: border-box;
+}
+.game-board .snake-arena {
+  width: 100% !important;
+  max-width: none !important;
+  flex: 1 1 auto;
+  min-height: 220px;
+  aspect-ratio: auto !important;
+}
+.game-board .cookie-runner,
+.game-board .sausage-runner {
+  z-index: 2;
+  line-height: 1;
+  filter: drop-shadow(0 5px 5px rgba(0,0,0,.35));
+}
+@media (max-height: 650px) {
+  .game-board > .cookie-track,
+  .game-board > .sausage-track { min-height: 300px; }
+  .game-board .snake-arena { min-height: 180px; }
+}
 .game-foot { padding-top: 10px; flex: none; }
 .game-timer { height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .game-timer i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.25s linear; }
