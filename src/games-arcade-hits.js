@@ -13,6 +13,25 @@ const ARCADE_HITS_GAMES_INFO = {
   sausagerun: { title: 'Run Sausage Run!', icon: '🌭', tag: 'Kitchen Gauntlet', desc: 'Tap & hold to BEND backwards and duck under swinging meat cleavers & saws!', g1: '#ea580c', g2: '#eab308' },
 };
 
+
+/* Original SpriteHollow arcade character art. Inline SVG keeps the artwork
+   crisp at every phone size and avoids external image dependencies. */
+function shArcadeArt(kind) {
+  const art = {
+    ship: '<path d="M50 5 67 38 85 72 50 63 15 72 33 38Z" fill="#7dd3fc" stroke="#e0f2fe" stroke-width="4"/><path d="M50 15 57 48 50 57 43 48Z" fill="#2563eb"/><circle cx="50" cy="39" r="9" fill="#fef3c7" stroke="#fff" stroke-width="3"/><path d="m25 69-8 18 26-11m32-7 8 18-26-11" fill="#fb923c"/><path d="M39 72 50 95 61 72" fill="#f97316"/>',
+    alien: '<path d="M50 13C25 13 12 33 17 58c3 17 16 27 33 27s30-10 33-27C88 33 75 13 50 13Z" fill="#a3e635" stroke="#ecfccb" stroke-width="4"/><path d="M20 40 6 25l5 29m69-14 14-15-5 29" fill="#65a30d" stroke="#d9f99d" stroke-width="4"/><ellipse cx="37" cy="49" rx="8" ry="12" fill="#172554"/><ellipse cx="63" cy="49" rx="8" ry="12" fill="#172554"/><circle cx="39" cy="46" r="3" fill="white"/><circle cx="65" cy="46" r="3" fill="white"/><path d="M39 68q11 10 22 0" fill="none" stroke="#365314" stroke-width="4" stroke-linecap="round"/>',
+    cookie: '<path d="M50 10c8 0 11 8 18 8 11 0 17 10 14 20 11 9 6 24-2 29 1 13-10 22-22 19-9 8-22 4-26-5-13 0-20-11-15-23-9-11-4-25 7-29 2-11 12-18 26-19Z" fill="#d99045" stroke="#7c3f1d" stroke-width="5"/><path d="M28 28q9-9 16 0m14-5q9-5 14 4" fill="none" stroke="#f6c77b" stroke-width="5" stroke-linecap="round"/><circle cx="38" cy="48" r="5" fill="#30201b"/><circle cx="63" cy="48" r="5" fill="#30201b"/><path d="M42 65q9 8 18 0" fill="none" stroke="#6b2f20" stroke-width="4" stroke-linecap="round"/><circle cx="25" cy="57" r="4" fill="#63351f"/><circle cx="72" cy="29" r="4" fill="#63351f"/><circle cx="67" cy="75" r="4" fill="#63351f"/><path d="M40 13q10-13 20 0" fill="#fef3c7" stroke="#7c3f1d" stroke-width="3"/>',
+    sausage: '<path d="M28 18q-17 6-13 25l20 40q9 16 25 7l25-13q13-8 5-23L69 19q-8-14-23-7Z" fill="#e87945" stroke="#7c2d12" stroke-width="5"/><path d="M26 28q-8 6-3 16l22 39q5 8 13 3" fill="none" stroke="#fdba74" stroke-width="6" stroke-linecap="round"/><ellipse cx="43" cy="43" rx="5" ry="7" fill="#24150f"/><ellipse cx="65" cy="37" rx="5" ry="7" fill="#24150f"/><path d="M45 60q10 9 20-2" fill="none" stroke="#7f1d1d" stroke-width="4" stroke-linecap="round"/><path d="m28 16-7-8m51 8 8-9" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>',
+    adventurer: '<path d="m50 8 23 15-5 16H32l-5-16Z" fill="#d6a64d" stroke="#56351e" stroke-width="4"/><path d="M31 37q19-11 38 0l10 42H21Z" fill="#256d55" stroke="#163d32" stroke-width="5"/><circle cx="50" cy="39" r="15" fill="#b9784a"/><path d="M34 38q16-18 32 0" fill="#4b2e20"/><circle cx="44" cy="41" r="3" fill="#20150f"/><circle cx="57" cy="41" r="3" fill="#20150f"/><path d="m45 50 5 3 5-3" fill="none" stroke="#5b241b" stroke-width="3"/><path d="m28 79-8 14m52-14 8 14" stroke="#e7c18b" stroke-width="8" stroke-linecap="round"/>',
+    snake: '<path d="M16 74q-7-23 15-26t27-4q19-2 21-21" fill="none" stroke="#166534" stroke-width="22" stroke-linecap="round"/><path d="M16 74q-7-23 15-26t27-4q19-2 21-21" fill="none" stroke="#4ade80" stroke-width="14" stroke-linecap="round"/><ellipse cx="79" cy="19" rx="16" ry="14" fill="#22c55e" stroke="#14532d" stroke-width="4"/><circle cx="74" cy="15" r="3" fill="#fff"/><circle cx="84" cy="15" r="3" fill="#fff"/><circle cx="75" cy="15" r="1.6" fill="#111827"/><circle cx="85" cy="15" r="1.6" fill="#111827"/><path d="M80 27q8 5 13-1" fill="none" stroke="#be123c" stroke-width="3" stroke-linecap="round"/>',
+    plant: '<path d="M50 85V48" stroke="#166534" stroke-width="9" stroke-linecap="round"/><path d="M48 61Q8 61 15 30q29-2 33 31Zm5-10Q57 14 88 17q5 31-35 34Z" fill="#4ade80" stroke="#166534" stroke-width="4"/><circle cx="50" cy="73" r="17" fill="#facc15" stroke="#854d0e" stroke-width="4"/><circle cx="44" cy="70" r="3" fill="#1f2937"/><circle cx="57" cy="70" r="3" fill="#1f2937"/><path d="M44 80q6 5 12 0" fill="none" stroke="#713f12" stroke-width="3" stroke-linecap="round"/>',
+    bird: '<path d="M15 56Q17 22 51 18q28-3 38 24l-10 34q-22 19-49 0Z" fill="#f97316" stroke="#7c2d12" stroke-width="5"/><path d="M24 56q20-20 44 0-19 22-44 0Z" fill="#fdba74"/><circle cx="58" cy="43" r="7" fill="#fff"/><circle cx="60" cy="43" r="3" fill="#111827"/><path d="m78 54 19 7-19 8" fill="#facc15" stroke="#92400e" stroke-width="3"/><path d="M39 77q14 9 26 0" fill="none" stroke="#7c2d12" stroke-width="4"/>',
+    stump: '<path d="M13 76 21 37q29-17 58 0l8 39Z" fill="#9a5b2e" stroke="#4b2a18" stroke-width="5"/><ellipse cx="50" cy="37" rx="30" ry="13" fill="#d6a56d" stroke="#4b2a18" stroke-width="5"/><path d="M50 28q-10 8 0 16 10-8 0-16Z" fill="none" stroke="#8b5a2b" stroke-width="3"/><path d="M29 52v17m42-17v17" stroke="#f2bd7e" stroke-width="4" stroke-linecap="round"/>',
+    orb: '<circle cx="50" cy="50" r="31" fill="#fde047" stroke="#b45309" stroke-width="5"/><circle cx="39" cy="39" r="8" fill="#fff" opacity=".8"/><path d="M29 65q21 14 42 0" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>'
+  };
+  return '<svg class="sh-arcade-art sh-art-' + kind + '" viewBox="0 0 100 100" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">' + (art[kind] || art.orb) + '</svg>';
+}
+
 if (typeof GAME_INFO !== 'undefined') Object.assign(GAME_INFO, ARCADE_HITS_GAMES_INFO);
 
 /* ---------------- 1. PAPER.IO TERRITORY (paperio) ---------------- */
@@ -252,7 +271,7 @@ function openGalaxiaGame() {
 
       <!-- Player Ship -->
       <div class="gal-ship" style="position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-size:26px;pointer-events:none;transition:left .08s ease-out">
-        🚀
+        ${shArcadeArt('ship')}
       </div>
 
       <!-- Touch Controls -->
@@ -312,12 +331,11 @@ function openGalaxiaGame() {
 
   function spawnEnemy() {
     const isBoss = Math.random() < 0.25;
-    const icons = isBoss ? ['🛸', '👾'] : ['🐝', '🪲', '🦟'];
-    const icon = icons[Math.floor(Math.random() * icons.length)];
+    const icon = isBoss ? 'alien' : (Math.random() < 0.5 ? 'alien' : 'orb');
     const el = document.createElement('div');
     const startX = 15 + Math.random() * 70;
-    el.style.cssText = `position:absolute;top:-30px;left:${startX}%;font-size:${isBoss ? '26px' : '20px'};pointer-events:none;transform:translateX(-50%)`;
-    el.textContent = icon;
+    el.style.cssText = `position:absolute;top:-30px;left:${startX}%;width:${isBoss ? '42px' : '34px'};height:${isBoss ? '42px' : '34px'};pointer-events:none;transform:translateX(-50%)`;
+    el.innerHTML = shArcadeArt(icon);
     field.appendChild(el);
     enemies.push({ el, x: startX, y: -30, isBoss, speed: isBoss ? 65 : 85, dead: false });
   }
@@ -430,7 +448,7 @@ function openCookieRunGame() {
 
       <!-- GingerBrave -->
       <div class="cookie-runner" style="position:absolute;bottom:52px;left:18%;font-size:clamp(48px,10vw,72px);line-height:1;transition:bottom .12s, transform .1s;pointer-events:none">
-        🍪
+        ${shArcadeArt('cookie')}
       </div>
 
       <!-- Jump & Slide Controls -->
@@ -814,7 +832,7 @@ function openSausageRunGame() {
 
       <!-- Hotdog Runner -->
       <div class="sausage-runner" style="position:absolute;bottom:52px;left:20%;font-size:clamp(50px,10vw,74px);line-height:1;transition:transform .1s;transform-origin:bottom center;pointer-events:none">
-        🌭
+        ${shArcadeArt('sausage')}
       </div>
 
       <!-- Bend & Duck Hold Button -->
