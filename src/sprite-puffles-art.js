@@ -143,7 +143,7 @@
       runes: `<g fill="none" stroke="${p.accent}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".58"><path d="M38 53l4-5 4 5-4 5Zm34 0 4-5 4 5-4 5ZM49 85l4-5 4 5-4 5Zm18-1 4-4 4 4-4 4Z"/></g>`,
       waves: `<g fill="none" stroke="${p.light}" stroke-width="2" stroke-linecap="round" opacity=".58"><path d="M32 52q5-5 10 0t10 0m16 0q5-5 10 0t10 0M36 80q5-5 10 0t10 0m8 0q5-5 10 0t10 0"/></g>`,
     }[motif];
-    return `<g class="sp-coat-detail sp-coat-${motif}" pointer-events="none">${marks}
+    return `<g class="sp-coat-${motif} sp-coat-detail" pointer-events="none">${marks}
       <path d="M39 39c8-7 19-9 29-5M34 69c2 9 6 15 13 19M86 69c-2 9-6 15-13 19" fill="none" stroke="${p.light}" stroke-width="1.6" stroke-linecap="round" opacity=".34"/>
     </g>`;
   }
