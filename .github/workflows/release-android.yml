@@ -64,6 +64,16 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > android/release.keystore
           chmod 600 android/release.keystore
           keytool -list -keystore android/release.keystore -storepass "$KEYPASS" -alias "$KS_ALIAS" >/dev/null
+      - name: Refresh and commit generated boot bundles
+        run: |
+          python tools/build-deps.py
+          python tools/boot-bundle.py
+          python tools/boot-bundle.py --check
+          git add -u
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "build: refresh generated boot bundles for release"
+            git push origin HEAD:main
+          fi
       - name: Run full release gate and build versioned APK
         env:
           CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
