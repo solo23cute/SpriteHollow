@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-18T17:40:58.344222+00:00",
+  "generated_at": "2026-12-23T19:42:18.727854+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1340,9 +1340,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6407502,
-      "sha256": "69bacac4f25cbffc9eeb6f522fe6cbfe2d7c530cd86b4ecb0bfcf0c432373f78",
-      "version": "69bacac4f2"
+      "bytes": 6418758,
+      "sha256": "2e8c9eb4652b727d665e5cf95af89946557239cbcfc88e4f0d2770763c516f1b",
+      "version": "2e8c9eb465"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1583,7 +1583,7 @@
     "src/games-arcade.js?v=2026.11.12": "7a976723ae1bf61231d0dbae4f4625ac5040223b2fcb10e98c25761054131e0b",
     "src/games-arcade-extra.js?v=69": "8cd1b93181b4b3fe0be54bbfa74f51d4ff14a80a95fcaa0c78e1fc9d5f958961",
     "src/games-race-pet.js?v=1": "9a774a7c2f9953590d3563f85a899b01e8674d9d583278b6546fdfd467027de9",
-    "src/games-arcade-hits.js?v=1": "28c298aea48805ad46f84805d4051481b1043f8623afc4e1512d822b3f8a4916",
+    "src/games-arcade-hits.js?v=1": "7f4fa131adb607b1409bd3e55dcaca6015e77b3995cd35fabac107df1b0e7535",
     "src/games-walk.js?v=70": "370fc08b55b2d6bf22ec414029f76296db983a5f5b504f57cc45aacbba442bcc",
     "src/games-sports.js?v=71": "ee6d09473a59b50434a135ac63c78e3d3e7b46db65429e290c38f3e4697743e2",
     "src/games-slam-dunk.js?v=1": "5218cdecd7d82e0dd14a1295ca3240eede03146e5a161fa4f8660516f6f58699",
@@ -1603,7 +1603,7 @@
     "src/games-wave.js?v=1": "599e28ec54210dcb9e10a44edc09d7fb0907cb392f7bca099a221c7dc5b345c5",
     "src/games-wave2.js?v=1": "9413729559672aeaeb410c2ae2253cc05b8b1eed2b6dd58ab3341518cb59db86",
     "src/wave-rewards.js?v=5": "e2d4e8444a9e2e6d8191385ffcde0242934b44df2e3edf8dc077d8af2f3af135",
-    "src/games-mobile-classics.js?v=80": "6cbb12c6728c79d7b37dec5fc189448726dceea7f9a229add465f26bd7b1b2dd",
+    "src/games-mobile-classics.js?v=80": "f1c739ba70a965f6b4f0facb57607021c30a7bfea8aa14076bc5cc5cb5d7ba83",
     "src/games-sim-music.js?v=81": "b06846b2e94807d0cebd43ad73804812d24b555df28ed85237d8f17b1690d0d4",
     "src/screens/world-evolution.js?v=84": "b48ba64ae5f377e4eb95605b89cbb788b4a236b03ea492d49758c996a3ebe1f1",
     "src/screens/bonds.js?v=75": "2fc44ecae59ef857dadb22cc9cf18ceee817441df809c4d0a0a92e158658bb5a",
