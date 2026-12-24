@@ -466,11 +466,48 @@ const PUFFLE_BOOK_FAMILIES = [
     names: ['Rainbow', 'Gold', 'Gemstone', 'Silver', 'Diamond', 'Robot', 'Pirate', 'Superhero', 'Wizard', 'Ninja', 'Dragon', 'Angel', 'Imp'],
     ability: { name: 'Special Sparkle', icon: '✨', desc: 'Rare finds that light up the whole book.' },
   },
+  {
+    key: 'mythic3d', name: 'Mythic 3D Pets', icon: '🐲', type: '3D Mythic', collection: 'dimensional', typesOnly: true,
+    silhouette: 'tall', ears: 'horns', tail: 'flame', texture: 'crystal',
+    body: '#E86A3A', light: '#FFE0CC', deep: '#7A2A10', accent: '#FFD36E', eye: '#5A1B00',
+    personality: 'Majestic · Dimensional · Pops right off the page',
+    lore: 'Storybook legends modelled in plump 3D: dragons, unicorns, phoenixes and other wonders with real depth to their shine.',
+    names: ['Emberwyrm', 'Moonmane', 'Pyrelume', 'Bloomtail', 'Prismgolem', 'Tidehorse', 'Grifflet', 'Duskwing'],
+    ability: { name: 'Dimensional Shine', icon: '🧊', desc: 'A rounded 3D model with layered light, shadow and sparkle.' },
+  },
+  {
+    key: 'wild3d', name: 'Wild 3D Pets', icon: '🐾', type: '3D Wild', collection: 'dimensional', typesOnly: true,
+    silhouette: 'squat', ears: 'round', tail: 'puff', texture: 'plush',
+    body: '#8FC96A', light: '#EAF7D6', deep: '#33511F', accent: '#FFB35C', eye: '#243812',
+    personality: 'Wild · Round · Impossible not to squeeze',
+    lore: 'Real-world favourites rebuilt as squishy 3D companions, from gill-frilled axolotls to a very calm capybara.',
+    names: ['Axolume', 'Mellowcap', 'Russetpaw', 'Tumbletux', 'Hootensia', 'Mosshell', 'Pondpop', 'Slowglow'],
+    ability: { name: 'Dimensional Shine', icon: '🧊', desc: 'A rounded 3D model with layered light, shadow and sparkle.' },
+  },
+  {
+    key: 'wonder3d', name: 'Wonder 3D Pets', icon: '🛸', type: '3D Wonder', collection: 'dimensional', typesOnly: true,
+    silhouette: 'orb', ears: 'antenna', tail: 'sparkle', texture: 'jelly',
+    body: '#7AC7E8', light: '#E2F6FF', deep: '#24506B', accent: '#FF9ADC', eye: '#17384D',
+    personality: 'Curious · Glossy · From somewhere stranger',
+    lore: 'Jellyfish, robots, aliens and mushroom sprites: the Hollow\'s oddest neighbours, modelled in glossy 3D.',
+    names: ['Jelluna', 'Boltbuddy', 'Zorblin', 'Trikelet', 'Sporella', 'Honeyhop', 'Fluttergem', 'Inklet'],
+    ability: { name: 'Dimensional Shine', icon: '🧊', desc: 'A rounded 3D model with layered light, shadow and sparkle.' },
+  },
+  {
+    key: 'cozy3d', name: 'Cozy 3D Pets', icon: '🧸', type: '3D Cozy', collection: 'dimensional', typesOnly: true,
+    silhouette: 'pear', ears: 'round', tail: 'curl', texture: 'plush',
+    body: '#F2B880', light: '#FFF0DC', deep: '#7A4A24', accent: '#FF8FA8', eye: '#4A2E14',
+    personality: 'Cozy · Cuddly · Warm from every angle',
+    lore: 'Cats, dogs, bunnies and bears with plush 3D cheeks, soft shadows and bellies made for naps.',
+    names: ['Purrmallow', 'Biscuit', 'Cloverhop', 'Bramble', 'Mochipanda', 'Gumnut', 'Nibblet', 'Splash'],
+    ability: { name: 'Dimensional Shine', icon: '🧊', desc: 'A rounded 3D model with layered light, shadow and sparkle.' },
+  },
 ];
 
 const PUFFLE_BOOK_COLLECTIONS = [
   { key: 'freebuff', name: 'Freebuff Collection', icon: '🌀', blurb: 'The original twenty puffle families.' },
   { key: 'outoftime', name: 'Out of Time', icon: '⏳', blurb: 'Black Hole Hollow, Smug Swampy and Thrifty Butterflies: three families that fell out of the calendar.' },
+  { key: 'dimensional', name: '3D Dimensional Pets', icon: '🧊', blurb: 'Thirty-two original 3D-style pets — dragons, axolotls, robots, bunnies and more — modelled with layered light and shadow.' },
   { key: 'festival', name: 'Colour, Holiday & Special', icon: '🎄', blurb: 'Classic colour, holiday and special type puffles — the same pets as Puffle Rush and Candy Rush, hatching here too.' },
 ];
 
@@ -615,6 +652,77 @@ PUFFLE_BOOK_TYPE_PUFFLES.forEach((row, typeIndex) => {
   });
 });
 
+
+/* ---- 3D Dimensional Pets --------------------------------------------------
+   Thirty-two original pets, each with its own modelled design (see
+   pet3dSVG in src/puffle-book-art.js): distinct bodies, ears, wings, tails
+   and accessories under layered 3D shading, highlights and ground shadows.
+   They hatch from scouted eggs like the type puffles, with a scout boost so
+   the new collection actually shows up, and they use the same care,
+   evolution, favourite and personaliser records as every book puffle — the
+   save shape is unchanged. Rows:
+   [key, name, family, tier, design, body, light, deep, accent, eye,
+    personality, lore, ability, icon, texture, silhouette, ears, tail] */
+const PUFFLE_BOOK_PETS_3D = [
+  ["emberwyrm", "Emberwyrm", "mythic3d", "legendary", "dragon", "#e86a3a", "#ffd9c2", "#8c2f12", "#ffd36e", "#5a1b00", "Brave · Warm · Roars in lowercase", "A pocket dragon whose belly plates glow like a banked campfire. It toasts marshmallows by sitting near them.", "Ember Breath", "🐲", "glow", "tall", "horns", "flame"],
+  ["moonmane", "Moonmane", "mythic3d", "mythical", "unicorn", "#f4eaff", "#ffffff", "#7a5aa8", "#ffb8e6", "#5c3a8c", "Gentle · Dreamy · Leaves glitter hoofprints", "A moonlit unicorn with a rainbow mane and a horn that hums near wishes.", "Wishlight", "🦄", "holographic", "pear", "point", "ribbon"],
+  ["pyrelume", "Pyrelume", "mythic3d", "epic", "phoenix", "#ff8c42", "#ffe3b8", "#8c3410", "#ffe27a", "#5a1b00", "Radiant · Dramatic · Reborn every Monday", "A phoenix chick with layered flame feathers. Every molt leaves one perfect golden plume behind.", "Rekindle", "🔥", "glow", "teardrop", "tuft", "flame"],
+  ["bloomtail", "Bloomtail", "mythic3d", "epic", "kitsune", "#fff0e6", "#ffffff", "#b23a5c", "#ff9ec4", "#7a2a44", "Clever · Graceful · Three tails, all opinions", "A blossom fox spirit with three ribbon tails. Petals fall wherever it decides to nap.", "Petal Veil", "🌸", "plush", "pear", "point", "puff"],
+  ["prismgolem", "Prismgolem", "mythic3d", "epic", "golem", "#8fe3ff", "#eaffff", "#2e5c8c", "#b7afff", "#1e3a5c", "Sturdy · Bright · Chimes when it thinks", "A crystal golem with faceted shoulders and a heart-gem that splits sunlight into rainbows.", "Prism Guard", "💎", "crystal", "block", "none", "sparkle"],
+  ["tidehorse", "Tidehorse", "mythic3d", "rare", "seahorse", "#3ec6b8", "#d8fff4", "#14665e", "#ffd6ec", "#0c3f3a", "Calm · Curly · Carries a shell for luck", "A seahorse sprite with a coral crest and a tail curled around a lucky shell.", "Tide Curl", "🐚", "jelly", "teardrop", "fin", "curl"],
+  ["grifflet", "Grifflet", "mythic3d", "rare", "griffin", "#f2d8a8", "#fff6e0", "#8c6a2a", "#ffffff", "#5a4310", "Proud · Fluffy · Guards the snack shelf", "Half eagle, half lion, entirely convinced it is in charge of the pantry.", "Sky Pounce", "🦅", "cotton", "pear", "tuft", "puff"],
+  ["duskwing", "Duskwing", "mythic3d", "superrare", "wyvern", "#8a6ae8", "#e2d8ff", "#3a2a7a", "#8fe3ff", "#241452", "Sleek · Nocturnal · Glides home at dusk", "A violet wyvern whose wing-arms fold like a cloak. It naps upside down, obviously.", "Dusk Glide", "🦇", "gelatin", "bean", "point", "flame"],
+  ["axolume", "Axolume", "wild3d", "uncommon", "axolotl", "#ffb7d5", "#ffe6f2", "#b23a72", "#ff8fb8", "#7a2a55", "Smiley · Frilly · Regrows its own confetti", "A pink axolotl with feathery gills and a permanent grin. It waves with all four feet.", "Gill Glow", "🫧", "jelly", "squat", "fin", "ribbon"],
+  ["mellowcap", "Mellowcap", "wild3d", "common", "capybara", "#b08954", "#ecd8b8", "#5f4526", "#ff9a3c", "#3a2a16", "Chill · Round · Friends with everyone", "A capybara so calm that birds, frogs and one small orange all ride on its head.", "Calm Aura", "🍊", "plush", "loaf", "round", "stub"],
+  ["russetpaw", "Russetpaw", "wild3d", "uncommon", "redpanda", "#d96a3a", "#ffe0cc", "#7a3418", "#fff0dc", "#4a2010", "Shy · Striped · Stands up to look taller", "A red panda with a ringed tail and white cheek marks. It raises both paws when surprised.", "Leaf Nap", "🍂", "plush", "pear", "point", "curl"],
+  ["tumbletux", "Tumbletux", "wild3d", "common", "penguin", "#3a4a6b", "#ffffff", "#1b2438", "#ffb35c", "#141c2c", "Formal · Waddly · Always overdressed", "A penguin in a permanent tuxedo with a bow tie it refuses to explain.", "Belly Slide", "🐧", "silicone", "tall", "none", "stub"],
+  ["hootensia", "Hootensia", "wild3d", "uncommon", "owl", "#a87a52", "#f4e4cc", "#5a3d24", "#ffd36e", "#3a2612", "Wise · Wide-eyed · Judges gently", "A round owl with ear tufts and enormous eye discs. It hoots in complete sentences.", "Night Watch", "🦉", "cotton", "orb", "tuft", "stub"],
+  ["mosshell", "Mosshell", "wild3d", "common", "turtle", "#6ab86a", "#d8f4c8", "#2f5c2a", "#a87a52", "#1e3a1a", "Patient · Mossy · Home is on its back", "A turtle with a patterned shell garden. A tiny sprout grows where it naps longest.", "Shell Garden", "🐢", "plush", "squat", "none", "stub"],
+  ["pondpop", "Pondpop", "wild3d", "common", "frog", "#7ed957", "#eaffd8", "#2f7a1e", "#ffd6ec", "#1e4a12", "Bouncy · Croaky · Pops out of ponds", "A frog with eye bumps and a smile wider than its head. Rain makes it sing.", "Pond Pop", "🐸", "jelly", "squat", "none", "stub"],
+  ["slowglow", "Slowglow", "wild3d", "rare", "sloth", "#b89a78", "#f0e2cc", "#5f4a30", "#8fce6a", "#3a2c1a", "Slow · Sweet · Arrives eventually, glowing", "A sloth with a masked face and leaf-green highlights. It hugs in slow motion.", "Slow Hug", "🌿", "cotton", "loaf", "flop", "stub"],
+  ["jelluna", "Jelluna", "wonder3d", "rare", "jellyfish", "#c9a6ff", "#f2eaff", "#6a3aa8", "#8fe3ff", "#44246b", "Floaty · Glowy · Drifts through moonlight", "A jellyfish with a translucent dome and ribbon tentacles full of tiny lights.", "Moon Drift", "🪼", "gelatin", "teardrop", "none", "ribbon"],
+  ["boltbuddy", "Boltbuddy", "wonder3d", "epic", "robot", "#a8c0cc", "#e8f4fa", "#3a5a6b", "#05ffa1", "#12303f", "Helpful · Beepy · Upgrades its own hugs", "A round robot with ear discs, a chest light panel and an antenna that picks up feelings.", "Hug Upgrade", "🤖", "metal", "block", "antenna", "stub"],
+  ["zorblin", "Zorblin", "wonder3d", "epic", "alien", "#8fe388", "#eaffea", "#2f7a3a", "#c9a6ff", "#1e4a24", "Curious · Three-eyed · Collects Earth snacks", "A big-headed visitor with three eyes and a star antenna. It came in peace and stayed for cake.", "Star Signal", "🛸", "jelly", "tall", "antenna", "sparkle"],
+  ["trikelet", "Trikelet", "wonder3d", "rare", "dinosaur", "#8fd8b8", "#eafff2", "#2f7a5c", "#ffd6a8", "#1e4a38", "Stompy · Sweet · Frill full of flowers", "A baby triceratops with a scalloped frill and three very serious horns.", "Tiny Stomp", "🦕", "silicone", "squat", "none", "stub"],
+  ["sporella", "Sporella", "wonder3d", "uncommon", "mushroom", "#fff2e0", "#ffffff", "#a86a4a", "#ff6a6a", "#6b3a24", "Spore-y · Cheerful · Glows after rain", "A mushroom sprite with a spotted cap and a stem body. It leaves a trail of friendly spores.", "Spore Sparkle", "🍄", "mochi", "pear", "none", "stub"],
+  ["honeyhop", "Honeyhop", "wonder3d", "uncommon", "bee", "#ffd34a", "#fff3c2", "#8a6208", "#8fe3ff", "#5a4310", "Buzzy · Busy · Shares the honey", "A round bee with glassy wings and stripes like a tiny sunset. Its sting is just for show.", "Honey Hop", "🐝", "jelly", "orb", "antenna", "stub"],
+  ["fluttergem", "Fluttergem", "wonder3d", "rare", "butterfly", "#b89cff", "#efe4ff", "#5c3aa8", "#ff9adc", "#3a246b", "Graceful · Gem-winged · Dances on breezes", "A butterfly with jewel-patterned wings that fold like a book at bedtime.", "Gem Flutter", "🦋", "holographic", "teardrop", "antenna", "ribbon"],
+  ["inklet", "Inklet", "wonder3d", "uncommon", "octopus", "#c97ae8", "#f4e0ff", "#6b2a8c", "#8fe3ff", "#44165c", "Wiggly · Eight-armed · High-fives in bulk", "A purple octopus with sucker-dotted tentacles and a bow it tied with two arms to spare.", "Octo Hug", "🐙", "gelatin", "orb", "none", "curl"],
+  ["purrmallow", "Purrmallow", "cozy3d", "common", "cat", "#f2a65c", "#ffe8cc", "#8c5220", "#ff8fa8", "#5a3410", "Purry · Striped · Sits on every book", "An orange tabby with whiskers, a curled tail and a purr you can hear through walls.", "Purr Engine", "🐱", "plush", "pear", "point", "curl"],
+  ["biscuit", "Biscuit", "cozy3d", "common", "dog", "#e8c39a", "#fff2e0", "#8a5f38", "#ff8fa8", "#5a3d20", "Loyal · Waggy · Tongue first, questions later", "A biscuit-coloured dog with flop ears, an eye patch spot and a tail that never stops.", "Happy Wag", "🐶", "plush", "pear", "flop", "puff"],
+  ["cloverhop", "Cloverhop", "cozy3d", "common", "bunny", "#f7f0ff", "#ffffff", "#9a86b8", "#ffb7d5", "#5c4a78", "Hoppy · Lucky · Ears for days", "A bunny with long ribbon ears, a buck tooth and a clover it carries for luck.", "Clover Hop", "🐰", "cotton", "pear", "flop", "puff"],
+  ["bramble", "Bramble", "cozy3d", "uncommon", "bear", "#a8764a", "#ecd4b0", "#5a3a20", "#ffd36e", "#38220f", "Huggy · Honeyed · Winter is for naps", "A round-eared bear with a cream muzzle and a honey pot it shares, eventually.", "Bear Hug", "🐻", "plush", "orb", "round", "stub"],
+  ["mochipanda", "Mochipanda", "cozy3d", "rare", "panda", "#ffffff", "#ffffff", "#2a2a38", "#8fce6a", "#1a1a24", "Mochi-soft · Bamboo-powered · Rolls everywhere", "A panda with black ear puffs and eye patches, always holding one perfect bamboo stalk.", "Bamboo Roll", "🐼", "mochi", "orb", "round", "stub"],
+  ["gumnut", "Gumnut", "cozy3d", "uncommon", "koala", "#b8c4cc", "#eef4f8", "#5a6a74", "#ffb7d5", "#36424a", "Sleepy · Fluffy-eared · Smells of eucalyptus", "A koala with huge fluffy ears and a big oval nose. It naps twenty hours and dreams in green.", "Gumleaf Nap", "🐨", "cotton", "orb", "round", "stub"],
+  ["nibblet", "Nibblet", "cozy3d", "common", "hamster", "#ffd9a8", "#fff4e0", "#a87a44", "#ff9ec4", "#6b4a24", "Cheeky · Stuffed · Seed vault with feet", "A hamster whose cheek pouches hold snacks, seeds and at least one secret.", "Cheek Vault", "🐹", "plush", "squat", "round", "stub"],
+  ["splash", "Splash", "cozy3d", "common", "duck", "#ffe27a", "#fffbe0", "#c99a1a", "#ff9a3c", "#7a5c08", "Splashy · Sunny · Puddles fear it", "A duckling with a wide orange bill and wing tufts. Every puddle is an invitation.", "Puddle Splash", "🦆", "cotton", "pear", "tuft", "puff"],
+];
+
+PUFFLE_BOOK_PETS_3D.forEach((row) => {
+  const [key, name, familyKey, tierKey, design, body, light, deep, accent, eye, personality, lore, abilityName, icon, texture, silhouette, ears, tail] = row;
+  const family = PUFFLE_BOOK_FAMILIES.find((f) => f.key === familyKey);
+  const tierIndex = PUFFLE_BOOK_TIERS.findIndex((t) => t.key === tierKey);
+  const tier = PUFFLE_BOOK_TIERS[tierIndex];
+  const id = `pb_3d_${key}`;
+  PUFFLE_BOOK_CREATURES.push({
+    id, family: familyKey, familyName: family.name, familyIcon: icon,
+    collection: 'dimensional', collectionName: '3D Dimensional Pets', collectionIcon: '🧊',
+    tier: tierKey, tierName: tier.name, tierIndex, stars: tier.stars,
+    type: family.type, name,
+    silhouette, ears, tail, texture, familyWings: 0, familyWingKind: 'auto',
+    body, light, deep, accent, eye,
+    personality, personalities: null, skills: null, likes: null, dislikes: null,
+    foods: null, toys: null, affection: null,
+    rainbow: design === 'unicorn' ? ['#FF9ADC', '#FFC94D', '#8FE3FF', '#B89CFF'] : null,
+    lore,
+    ability: { name: abilityName, icon, desc: lore },
+    variant: puffleBookVariant(id),
+    discoverable: true, seasonBoost: 1,
+    pet3d: true, design, scoutBoost: 2.5,
+    index: PUFFLE_BOOK_CREATURES.length,
+  });
+});
+
 const PUFFLE_BOOK_BY_ID = PUFFLE_BOOK_CREATURES.reduce((map, creature) => {
   map[creature.id] = creature;
   return map;
@@ -711,5 +819,6 @@ window.PUFFLE_BOOK = {
   sizeScale: PUFFLE_BOOK_SIZE_SCALE,
   hash: puffleBookHash,
   variantOf: puffleBookVariant,
+  pets3d: PUFFLE_BOOK_CREATURES.filter((row) => row.pet3d),
   total: PUFFLE_BOOK_CREATURES.length,
 };

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-24T15:47:12.780763+00:00",
+  "generated_at": "2026-12-24T18:02:59.483143+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -1340,9 +1340,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6418835,
-      "sha256": "55d3bc3434b3753e0ccded97ae87f16ecf459f262f2f39f216a0bfab5d8fcdb1",
-      "version": "55d3bc3434"
+      "bytes": 6472870,
+      "sha256": "522bb6619e9ab78d624c9095da5dd40fc3a5b3e86ffead63bd736a5cec23382a",
+      "version": "522bb6619e"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1464,8 +1464,8 @@
     "src/data-puffle-new-wave.js?v=4": "9289787862648f0b004e48e30b0a23ede14b0d6af5480df78f053fc47c66d0cf",
     "src/data-vault-wave.js?v=3": "1fa522d7a292a3ff9a528dbab88624afc31720088f9e1e37e59ffeccdf5a402a",
     "src/puffle-style-art.js?v=4": "f272131a25e8f7f32134ba73715c8bc8dadf3b802ab464a17325824075eb5250",
-    "src/puffle-book-data.js": "bf2f3a68f6cee840215be6f8ee396aa49f39de29d9e3a9d2af61a7638ab2ab5e",
-    "src/puffle-book-art.js": "3a2c6f243adc7f24a2918883d0c3fa32367a4413c7a4cd12e87c6440d598525e",
+    "src/puffle-book-data.js": "4430e8ad9726e291eff267e1b44be56075f6143c1d0a5821aef51f152a5cd1df",
+    "src/puffle-book-art.js": "7004d109ac6ec4d94a9a6f9e0ae42c81cc05d93a5fa15c288649550ed474dbeb",
     "src/data-evolution-lines.js?v=15": "ab2fc25e2e54f3a96f1124978b4b103195f604d29d3894eb83a5e51ad2159ab6",
     "src/data-rarity.js?v=8": "8ab77c8e0ab42772e5ac08a5bad11d6c7ddd0e8407bc91608af302906f884b22",
     "src/data-puffle-archive.js?v=12": "edbb47e61ce70ac441f084290e1405d09c1da04e5d55c654983c9e16403877c6",
@@ -1616,7 +1616,7 @@
     "src/data-personality.js?v=5": "83797190ffb72ba0e0907c44494410b88f3ed596fe4d7cbb3f648c82fb33489c",
     "src/collection-goals.js?v=1": "21b81e90e684396229c3577d0e030acffe050593cd28b76df8b00abccabf7fea",
     "src/screens/collection.js?v=137": "e48839b71734ecef23d798f7c48d1799a87890cdab63d243a2f4a5ef663d83ea",
-    "src/screens/puffle-book.js": "7868748320e95dcb74b170211166c96171fc5303010cd57ccb429e07d554f860",
+    "src/screens/puffle-book.js": "34766d7f42e164c109a492c8760e21ac4ef4f19cd34587a6556df226f8d46acc",
     "src/screens/forge.js?v=1": "cb2117a144144eee2da25987e7e4c05431ded9fbca0278fc9957b5a7116d2726",
     "src/screens/ascension.js?v=1": "533c2bedb582df6ba6fa449670c402d6e25b16d21455b773135b7ed81cfdea71",
     "src/screens/tiers.js?v=1": "f4f73562e7d922b65d9fc1b71b34b1b288d8099cd1614aa270d27533b6b567a2",
