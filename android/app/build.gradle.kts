@@ -375,7 +375,11 @@ android {
 
     defaultConfig {
         applicationId = "com.spritehollow.game"
-        minSdk = 26
+        // minSdk 24 (Android 7) for lower-end/older devices; Android 9 is API 28,
+        // 15 is API 35 and 16 is API 36 (targetSdk). Notification channels are
+        // guarded to API 26+ in NotifyBridge, and a legacy launcher icon ships
+        // in mipmap-anydpi for pre-adaptive-icon devices.
+        minSdk = 24
         targetSdk = 36
         versionCode = 225
         versionName = "4.9.97"
