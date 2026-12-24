@@ -42,12 +42,12 @@ async function runPuffleBookTest() {
     if (typeof SpriteBookRewards !== 'undefined') SpriteBookRewards.data = null;
 
     const book = window.PUFFLE_BOOK;
-    pbCheck('the catalogue holds 26 families and 12 tiers', book.families.length === 26 && book.tiers.length === 12,
+    pbCheck('the catalogue holds 29 families and 12 tiers', book.families.length === 29 && book.tiers.length === 12,
       `${book.families.length} families, ${book.tiers.length} tiers`);
-    pbCheck('the catalogue holds 312 distinct creatures', book.creatures.length === 312
-      && new Set(book.creatures.map((row) => row.id)).size === 312, `${book.creatures.length} rows`);
+    pbCheck('the catalogue holds 348 distinct creatures', book.creatures.length === 348
+      && new Set(book.creatures.map((row) => row.id)).size === 348, `${book.creatures.length} rows`);
     pbCheck('the Out of Time collection holds six families and 72 rows',
-      book.collections.length === 2 && book.families.filter((row) => row.collection === 'outoftime').length === 6
+      book.collections.length === 3 && book.families.filter((row) => row.collection === 'outoftime').length === 6
       && book.creatures.filter((row) => row.collection === 'outoftime').length === 72,
       `${book.creatures.filter((row) => row.collection === 'outoftime').length} rows`);
     pbCheck('every Out of Time family carries care details and a family rainbow',
@@ -59,13 +59,24 @@ async function runPuffleBookTest() {
       `${new Set(book.creatures.map((row) => row.silhouette)).size} builds`);
     pbCheck('fourteen squishy textures are registered', book.textures.length === 14, `${book.textures.length}`);
     pbCheck('seven evolution stages run Baby to Legendary', book.stages.length === 7, book.stages.map((row) => row.short).join(' → '));
+    pbCheck('36 classic colour, holiday and special type puffles are collectible',
+      book.creatures.filter((row) => row.typePuffle).length === 36
+      && ['pb_type_crimsonpuff', 'pb_type_christmaspuff', 'pb_type_halloweenpuff', 'pb_type_easterpuff',
+        'pb_type_valentinepuff', 'pb_type_cloverpuff', 'pb_type_newyearpuff', 'pb_type_rainbowpuff',
+        'pb_type_goldpuff', 'pb_type_diamondpuff', 'pb_type_robotpuff', 'pb_type_dragonpuff']
+        .every((id) => book.byId[id] && book.byId[id].discoverable && !book.byId[id].secret));
+    pbCheck('holiday type puffles carry their holiday month for the hatch boost',
+      book.byId.pb_type_christmaspuff.holidayMonth === 12 && book.byId.pb_type_halloweenpuff.holidayMonth === 10
+      && book.byId.pb_type_valentinepuff.holidayMonth === 2);
+    pbCheck('type puffles each wear their own palette',
+      new Set(book.creatures.filter((row) => row.typePuffle).map((row) => row.body)).size >= 30);
 
     openPuffleBook();
     await pbWaitFor(() => document.querySelector('.pb-sheet'), 'the puffle book sheet');
     pbCheck('the book opens as a full sheet', !!document.querySelector('.pb-sheet') && !!document.querySelector('.pb-grid'));
-    pbCheck('the family bar lists every family plus All', document.querySelectorAll('[data-pb-family]').length === 27,
+    pbCheck('the family bar lists every family plus All', document.querySelectorAll('[data-pb-family]').length === 30,
       String(document.querySelectorAll('[data-pb-family]').length));
-    pbCheck('the collection bar lists All and Out of Time', document.querySelectorAll('[data-pb-collection]').length === 3,
+    pbCheck('the collection bar lists All, Out of Time and Festival', document.querySelectorAll('[data-pb-collection]').length === 4,
       String(document.querySelectorAll('[data-pb-collection]').length));
     document.querySelector('[data-pb-collection="outoftime"]').click();
     await pbSleep(30);
