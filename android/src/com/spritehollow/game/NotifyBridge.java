@@ -41,6 +41,8 @@ public class NotifyBridge {
     }
 
     static void ensureChannel(Context ctx) {
+        // Notification channels arrived in API 26; older devices post directly.
+        if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         if (nm == null || nm.getNotificationChannel(CHANNEL) != null) return;
         NotificationChannel channel = new NotificationChannel(
@@ -65,7 +67,9 @@ public class NotifyBridge {
         Intent open = new Intent(ctx, MainActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(ctx, id, open, pendingFlags());
-        Notification.Builder builder = new Notification.Builder(ctx, CHANNEL)
+        Notification.Builder builder = (Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(ctx, CHANNEL)
+                : new Notification.Builder(ctx))
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(body)

@@ -132,7 +132,7 @@ echo "==> Linking APK shell"
   --manifest "$HERE/AndroidManifest.xml" \
   -A "$HERE/assets" \
   --java "$HERE/build/gen" \
-  --min-sdk-version 26 \
+  --min-sdk-version 24 \
   --target-sdk-version 36 \
   --version-code 225 \
   --version-name 4.9.97 \
@@ -158,7 +158,7 @@ echo "==> Dexing"
 (
   cd "$HERE"
   "$JAVA_BIN/java.exe" -cp "$D8_JAR" com.android.tools.r8.D8 \
-    --lib "$AJ" --release --min-api 26 --output build/dex \
+    --lib "$AJ" --release --min-api 24 --output build/dex \
     $(find build/classes -name '*.class')
 )
 

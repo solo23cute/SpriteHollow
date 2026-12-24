@@ -194,8 +194,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHECKER = ROOT / 'tools' / 'check-launcher-icon.py'
 MASTER_ART = ROOT / 'assets' / 'brand' / 'puffle.png'
 RELEASE_LEDGER = ROOT / 'assets' / 'brand' / 'release.json'
-# The layers that are actually packaged. mipmap/ic_launcher is the adaptive XML
-# here (minSdk 26), not the legacy PNG beside it, so there is no bitmap to check.
+# The layers that are actually packaged. mipmap/ic_launcher resolves to the
+# adaptive XML on API 26+ and the legacy PNG on API 24-25 (minSdk 24).
 ICON_RESOURCES = {'drawable/ic_launcher_monochrome', 'drawable/ic_launcher_foreground'}
 
 
