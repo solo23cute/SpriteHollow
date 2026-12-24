@@ -3719,7 +3719,11 @@ function tierEggBandPool(tierKey) {
   /* Vault keepers are secret by identity, not unhatchable by design: leaving
      them out made 60 species reachable only from a checklist. They roll from
      their own rank band like every other species, at the band's odds. */
+  /* The Master Cheat is unlisted and normalizeSprite always loads it fully
+     grown, so it can never be an egg: leaving it in the master band turned a
+     bought Crown Shell egg into a celestial adult on reload. */
   return [...new Set(roster)].filter((key) => ELEMENTS[key]
+    && key !== (typeof MASTER_CHEAT_SPECIES !== 'undefined' ? MASTER_CHEAT_SPECIES : null)
     && typeEggRarity(key) === tierKey);
 }
 /* A band of thousands cannot price a named species at one egg: 1,425 coins
