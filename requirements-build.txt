@@ -1,2 +1,3 @@
 # Build-time dependencies. Keep in sync with tools/build-deps.py and CI.
 rjsmin==1.3.0
+Pillow>=10
