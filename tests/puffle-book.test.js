@@ -75,8 +75,21 @@ async function runPuffleBookTest() {
     pbCheck('32 original 3D Dimensional Pets are collectible in four families',
       pets3d.length === 32 && book.pets3d.length === 32
       && ['mythic3d', 'wild3d', 'wonder3d', 'cozy3d'].every((key) => pets3d.filter((row) => row.family === key).length === 8)
-      && pets3d.every((row) => row.collection === 'dimensional' && row.discoverable && !row.secret && row.scoutBoost > 1),
+      && pets3d.every((row) => row.collection === 'dimensional' && row.scoutBoost > 1),
       `${pets3d.length} pets`);
+    pbCheck('3D pets spread across all twelve tiers, Common through Transcendent',
+      book.tiers.every((tier) => pets3d.some((row) => row.tier === tier.key))
+      && pets3d.filter((row) => row.tier === 'transcendent').length === 2
+      && pets3d.filter((row) => row.tier === 'ultimate').length === 1
+      && pets3d.filter((row) => row.tier === 'celestial').length === 2
+      && pets3d.filter((row) => row.tier === 'divine').length === 2,
+      book.tiers.map((tier) => `${tier.key}:${pets3d.filter((row) => row.tier === tier.key).length}`).join(' '));
+    pbCheck('the Secret 3D pet is combination-only and every other 3D pet hatches from scouted eggs',
+      book.byId.pb_3d_duskwing.tier === 'secret' && book.byId.pb_3d_duskwing.secret
+      && !book.byId.pb_3d_duskwing.discoverable
+      && book.secrets.some((row) => row.result === 'pb_3d_duskwing'
+        && row.parents.length === 2 && row.parents.every((id) => book.byId[id] && id !== row.result))
+      && pets3d.filter((row) => row.tier !== 'secret').every((row) => row.discoverable && !row.secret));
     pbCheck('every 3D pet has its own design, name and palette',
       new Set(pets3d.map((row) => row.design)).size === 32
       && new Set(pets3d.map((row) => row.name)).size === 32
