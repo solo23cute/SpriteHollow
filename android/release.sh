@@ -491,6 +491,12 @@ print('    %s' % bullet)
 PY
 
 git add -A
+# CI runners have no git identity, and the release commit/tag below need one.
+# Only fill in a missing identity; a configured local identity is left alone.
+if ! git config user.email >/dev/null 2>&1; then
+  git config user.name "github-actions[bot]"
+  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+fi
 BODY="Includes SpriteHollow-release.apk (versionCode $NEXT_CODE) and refreshed web assets."
 if [ -n "$SUMMARY" ]; then
   git commit -q -m "Release $VERSION" -m "$SUMMARY" -m "$BODY"
