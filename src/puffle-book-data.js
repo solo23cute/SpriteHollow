@@ -439,11 +439,39 @@ const PUFFLE_BOOK_FAMILIES = [
     ],
     rainbow: ['#FFD9EC', '#9FE7F5', '#FFFFFF', '#FFC85C', '#B8FFE3', '#C9A6FF'],
   },
+  {
+    key: 'classiccolour', name: 'Classic Colour Puffies', icon: '🎨', type: 'Classic Colour', collection: 'festival', typesOnly: true,
+    silhouette: 'orb', ears: 'round', tail: 'puff', texture: 'plush',
+    body: '#E84A30', light: '#FFE8E0', deep: '#7A1A10', accent: '#FFD36E', eye: '#7A1A10',
+    personality: 'Bold · Bouncy · Every colour of the rainbow',
+    lore: 'The classic colour puffles, one for every mood.',
+    names: ['Crimson', 'Azure', 'Emerald', 'Sunny', 'Rosy', 'Violet', 'Midnight', 'Snow', 'Tangerine', 'Cocoa'],
+    ability: { name: 'Colour Cheer', icon: '🎨', desc: 'A different colour for every day of the week.' },
+  },
+  {
+    key: 'holidaytype', name: 'Holiday Puffies', icon: '🎄', type: 'Holiday', collection: 'festival', typesOnly: true,
+    silhouette: 'puff', ears: 'tuft', tail: 'ribbon', texture: 'glitter-slime',
+    body: '#2A9A4A', light: '#FFF6EC', deep: '#14532D', accent: '#C92A2A', eye: '#1A6A3A',
+    personality: 'Festive · Jolly · Always early for the party',
+    lore: 'Holiday puffles that hatch easiest in their own month.',
+    names: ['Christmas', 'Pumpkin', 'Ghost', 'Easter Egg', 'Valentine', 'Clover', 'Firework', 'Harvest', 'Birthday Cake', 'Beach', 'Snowman', 'Blossom', 'Maple'],
+    ability: { name: 'Holiday Cheer', icon: '🎉', desc: 'Easier to hatch in its holiday month.' },
+  },
+  {
+    key: 'specialtype', name: 'Special Puffies', icon: '✨', type: 'Special', collection: 'festival', typesOnly: true,
+    silhouette: 'teardrop', ears: 'fin', tail: 'sparkle', texture: 'crystal',
+    body: '#FFD34A', light: '#FFFBE0', deep: '#8A6208', accent: '#FF9ADC', eye: '#8A6208',
+    personality: 'Rare · Sparkly · Worth the hunt',
+    lore: 'Special puffles: rainbow, gold, diamond and friends.',
+    names: ['Rainbow', 'Gold', 'Gemstone', 'Silver', 'Diamond', 'Robot', 'Pirate', 'Superhero', 'Wizard', 'Ninja', 'Dragon', 'Angel', 'Imp'],
+    ability: { name: 'Special Sparkle', icon: '✨', desc: 'Rare finds that light up the whole book.' },
+  },
 ];
 
 const PUFFLE_BOOK_COLLECTIONS = [
   { key: 'freebuff', name: 'Freebuff Collection', icon: '🌀', blurb: 'The original twenty puffle families.' },
   { key: 'outoftime', name: 'Out of Time', icon: '⏳', blurb: 'Black Hole Hollow, Smug Swampy and Thrifty Butterflies: three families that fell out of the calendar.' },
+  { key: 'festival', name: 'Colour, Holiday & Special', icon: '🎄', blurb: 'Classic colour, holiday and special type puffles — the same pets as Puffle Rush and Candy Rush, hatching here too.' },
 ];
 
 function puffleBookHash(text) {
@@ -477,6 +505,7 @@ function puffleBookVariant(id) {
 
 const PUFFLE_BOOK_CREATURES = [];
 PUFFLE_BOOK_FAMILIES.forEach((family, familyIndex) => {
+  if (family.typesOnly) return;
   PUFFLE_BOOK_TIERS.forEach((tier, tierIndex) => {
     const id = `pb_${family.key}_${tier.key}`;
     const variant = puffleBookVariant(id);
@@ -506,6 +535,83 @@ PUFFLE_BOOK_FAMILIES.forEach((family, familyIndex) => {
       seasonBoost: family.key === 'seasonal' ? 3 : 1,
       index: familyIndex * PUFFLE_BOOK_TIERS.length + tierIndex,
     });
+  });
+});
+
+/* ---- Classic colour, holiday & special type puffles -----------------------
+   The same original type puffles Solo added to Puffle Rush and Candy Rush,
+   now collectible pets here too: each hatches from a scouted egg in the
+   Puffle Book, holiday types are boosted in their month, and every one
+   wears its own palette in the book's pom-pom art. Rows:
+   [key, name, family, tier, holiday, month, body, light, deep, accent, eye,
+    personality, lore, ability, icon] */
+const PUFFLE_BOOK_TYPE_PUFFLES = [
+  ["crimsonpuff", "Crimson Puffle", "classiccolour", "common", "classic", 0, "#e84a30", "#ffb0a0", "#c92a1a", "#ffd36e", "#7a1a10", "brave", "Bold, bouncy, first through every gate.", "Magma Dash", "🎨"],
+  ["azurepuff", "Azure Puffle", "classiccolour", "common", "classic", 0, "#4a9ae8", "#b0e0ff", "#2a6ac9", "#8ff0ff", "#1a4a7a", "calm", "Cool as a tide pool, loyal as a lighthouse.", "Tidal Float", "🎨"],
+  ["emeraldpuff", "Emerald Puffle", "classiccolour", "common", "classic", 0, "#4ac85a", "#c0f0b0", "#2a9a3a", "#a8ff8a", "#1a6a2a", "cheerful", "Gardens wherever it naps.", "Coin Burst", "🎨"],
+  ["sunnypuff", "Sunny Puffle", "classiccolour", "common", "classic", 0, "#ffd34a", "#fff0a0", "#e8a81a", "#fff07a", "#8a5f10", "sunny", "Wakes up smiling. Wakes everyone else up too.", "Coin Burst", "🎨"],
+  ["rosypuff", "Rosy Puffle", "classiccolour", "uncommon", "classic", 0, "#ff8fbf", "#ffd6e8", "#e85a9a", "#ffb3d9", "#8a2a5a", "sweet", "Smells like strawberries and good decisions.", "Sweet Attraction", "🎨"],
+  ["violetpuff", "Violet Puffle", "classiccolour", "uncommon", "classic", 0, "#a86ae8", "#e0ccff", "#7a3ac9", "#c69aff", "#4a1a8a", "dreamy", "Daydreams in purple.", "Star Storm", "🎨"],
+  ["midnightpuff", "Midnight Puffle", "classiccolour", "uncommon", "classic", 0, "#3a2f52", "#6a5a8a", "#1a1428", "#8a6ac8", "#d8c0ff", "mysterious", "Appears exactly where the snacks are.", "Speed Dash", "🎨"],
+  ["snowpuff", "Snow Puffle", "classiccolour", "uncommon", "classic", 0, "#eef6ff", "#ffffff", "#c6d8e8", "#dff4ff", "#5a7a9a", "gentle", "Soft as fresh snow, twice as huggable.", "Frost Shield", "🎨"],
+  ["tangerinepuff", "Tangerine Puffle", "classiccolour", "uncommon", "classic", 0, "#ff9a3c", "#ffd6a0", "#e87a1a", "#ffcf6a", "#8a4a10", "playful", "A rolling orange with big plans.", "Rainbow Bounce", "🎨"],
+  ["cocoapuff", "Cocoa Puffle", "classiccolour", "uncommon", "classic", 0, "#a06a42", "#e8c8a8", "#7a4a2a", "#e8bf8a", "#4a2a16", "cozy", "Warm, round, and always near the marshmallows.", "Hollow Shield", "🎨"],
+  ["christmaspuff", "Christmas Puffle", "holidaytype", "rare", "christmas", 12, "#2a9a4a", "#ffe8e8", "#c92a2a", "#ffd36e", "#1a6a3a", "jolly", "Jingle bells in its fluff. Gives presents, keeps cookies.", "Coin Burst", "🎄"],
+  ["halloweenpuff", "Pumpkin Puffle", "holidaytype", "rare", "halloween", 10, "#f08a2a", "#ffd6a0", "#d96a1a", "#ffb05a", "#3a1a5a", "spooky-cute", "A jack-o'-lantern grin and a candy stash.", "Toxic Nova", "🎃"],
+  ["ghostpuff", "Ghost Puffle", "holidaytype", "rare", "halloween", 10, "#eef4ff", "#ffffff", "#d8e4f4", "#dff4ff", "#5a6a9a", "shy", "Boo. Sorry. Boo again, but friendlier.", "Speed Dash", "🎃"],
+  ["easterpuff", "Easter Egg Puffle", "holidaytype", "rare", "easter", 4, "#ffd6ec", "#ffe6f2", "#a86ae8", "#a8f0d0", "#6a3a9a", "bouncy", "Painted like an egg, hops like a bunny.", "Double Jump", "🥚"],
+  ["valentinepuff", "Valentine Puffle", "holidaytype", "rare", "valentine", 2, "#ff6fa8", "#ffd6e8", "#d92a6a", "#ffb3d9", "#7a1a3f", "loving", "All heart, literally. Shares every chocolate.", "Sweet Attraction", "💝"],
+  ["cloverpuff", "Clover Puffle", "holidaytype", "rare", "st-patricks", 3, "#3ac85a", "#d0f4c0", "#1a8a3a", "#8affa8", "#0f5a24", "lucky", "Four-leaf luck in a fluffy green package.", "Magnet Aura", "☘️"],
+  ["newyearpuff", "Firework Puffle", "holidaytype", "rare", "new-year", 1, "#4a4ac9", "#ffe6b0", "#2a2a8a", "#fff07a", "#ffd36e", "festive", "Pops, sparkles, and counts down from ten. Loudly.", "Star Storm", "🎆"],
+  ["harvestpuff", "Harvest Puffle", "holidaytype", "rare", "thanksgiving", 11, "#e88a3c", "#ffe0b8", "#b85a1a", "#ffcf6a", "#6a3410", "grateful", "Thankful for pie. And seconds of pie.", "Coin Burst", "🦃"],
+  ["birthdaypuff", "Birthday Cake Puffle", "holidaytype", "rare", "birthday", 0, "#ffd6ec", "#fff0f6", "#ff8fbf", "#ffe27a", "#8a2a5a", "celebratory", "Blows out candles, then asks for more cake.", "Rainbow Bounce", "🎂"],
+  ["beachpuff", "Beach Puffle", "holidaytype", "rare", "summer", 7, "#5ad8e8", "#ffe8b8", "#2ab8c9", "#8ff0ff", "#1a6a7a", "chill", "Sandy toes, salty fluff, zero worries.", "Tidal Float", "🏖️"],
+  ["snowmanpuff", "Snowman Puffle", "holidaytype", "rare", "winter", 12, "#e8f4ff", "#ffffff", "#b8d4ec", "#dff4ff", "#3a5a7a", "cheerful", "Carrot nose energy, marshmallow heart.", "Frost Shield", "⛄"],
+  ["blossompuff", "Blossom Puffle", "holidaytype", "rare", "spring", 4, "#ffc6de", "#ffe6f0", "#f08fbf", "#ffd6ec", "#8a3a5f", "graceful", "Petals follow it like a tiny parade.", "Air Glide", "🌸"],
+  ["maplepuff", "Maple Puffle", "holidaytype", "rare", "autumn", 10, "#e87a2a", "#ffd6a8", "#c95a1a", "#ffb05a", "#6a2f10", "cozy", "Crunchy leaves are its favorite music.", "Speed Dash", "🍁"],
+  ["rainbowpuff", "Rainbow Puffle", "specialtype", "epic", "special", 0, "#ffd6ec", "#ffe6f2", "#a86ae8", "#fff0a8", "#5a3a9a", "joyful", "Every colour at once, all of them happy.", "Rainbow Bounce", "✨"],
+  ["goldpuff", "Gold Puffle", "specialtype", "mythical", "special", 0, "#ffd34a", "#fff0b8", "#d9a81a", "#ffe27a", "#8a6208", "proud", "Shines like treasure, shares like a friend.", "Magnet Aura", "✨"],
+  ["gemstonepuff", "Gemstone Puffle", "specialtype", "legendary", "special", 0, "#a8dcf8", "#d8f4ff", "#5aa8e8", "#bfe8ff", "#2a5a9a", "sparkly", "Cut like a jewel, soft like a pillow.", "Crystal Vision", "✨"],
+  ["silverpuff", "Silver Puffle", "specialtype", "epic", "special", 0, "#d8e0ea", "#f4f6fa", "#9aa8b8", "#eef4ff", "#4a5a6a", "elegant", "Moonlight with a polished shine.", "Crystal Vision", "✨"],
+  ["diamondpuff", "Diamond Puffle", "specialtype", "mythical", "special", 0, "#e8f8ff", "#ffffff", "#b8e4f4", "#dff8ff", "#3a7ab8", "brilliant", "Hard to find, impossible to forget.", "Crystal Vision", "✨"],
+  ["robotpuff", "Robot Puffle", "specialtype", "epic", "special", 0, "#a8c0cc", "#d8e4ec", "#5a7a8a", "#8ff0ff", "#1a4a5a", "curious", "Beeps happily. Upgrades its own hugs.", "Lightning Warp", "✨"],
+  ["piratepuff", "Pirate Puffle", "specialtype", "epic", "special", 0, "#c94a3a", "#f4e0c0", "#8a2a2a", "#ffd36e", "#3a1a10", "adventurous", "Yarr. Buried treasure is mostly snacks.", "Coin Burst", "✨"],
+  ["heropuff", "Superhero Puffle", "specialtype", "epic", "special", 0, "#4a7ae8", "#d8e8ff", "#2a4ac9", "#ffd36e", "#1a2f7a", "heroic", "Cape flutters even with no wind. Dramatic.", "Celestial Flight", "✨"],
+  ["wizardpuff", "Wizard Puffle", "specialtype", "epic", "special", 0, "#7a5ac9", "#d8ccff", "#4a2a8a", "#ffe27a", "#2a1a5a", "wise", "Knows a spell for every locked door and snack jar.", "Galaxy Warp", "✨"],
+  ["ninjapuff", "Ninja Puffle", "specialtype", "epic", "special", 0, "#3a3a4a", "#8a8a9a", "#1f1f2a", "#c6c6d6", "#ffd6d6", "sneaky", "You will not see it coming. It brings cookies.", "Speed Dash", "✨"],
+  ["dragonpuff", "Dragon Puffle", "specialtype", "legendary", "special", 0, "#e86a3a", "#ffd6c0", "#c93a1a", "#ffd36e", "#6a1a08", "fierce-cute", "Tiny dragon, big roar, bigger heart.", "Magma Dash", "✨"],
+  ["angelpuff", "Angel Puffle", "specialtype", "legendary", "special", 0, "#fff2c6", "#fffbe8", "#f0d88a", "#ffffff", "#a87a1a", "kind", "Halo slightly crooked, kindness perfectly straight.", "Celestial Flight", "✨"],
+  ["devilpuff", "Imp Puffle", "specialtype", "legendary", "special", 0, "#c92a2a", "#ffb0a0", "#8a1a1a", "#ffb05a", "#3a0808", "mischievous", "Up to something. It is always up to something cute.", "Magma Dash", "✨"],
+];
+
+PUFFLE_BOOK_TYPE_PUFFLES.forEach((row, typeIndex) => {
+  const [key, name, familyKey, tierKey, holiday, month, body, light, deep, accent, eye, personality, lore, abilityName, icon] = row;
+  const family = PUFFLE_BOOK_FAMILIES.find((f) => f.key === familyKey);
+  const tierIndex = PUFFLE_BOOK_TIERS.findIndex((t) => t.key === tierKey);
+  const tier = PUFFLE_BOOK_TIERS[tierIndex];
+  const id = `pb_type_${key}`;
+  const silhouettes = ['orb', 'puff', 'pear', 'bean', 'squat', 'teardrop'];
+  const earsList = ['round', 'tuft', 'flop', 'point', 'fin', 'antenna'];
+  const tails = ['puff', 'curl', 'ribbon', 'sparkle', 'stub', 'flame'];
+  PUFFLE_BOOK_CREATURES.push({
+    id, family: familyKey, familyName: family.name, familyIcon: icon,
+    collection: 'festival', collectionName: 'Colour, Holiday & Special', collectionIcon: '🎄',
+    tier: tierKey, tierName: tier.name, tierIndex, stars: tier.stars,
+    type: family.type, name,
+    silhouette: silhouettes[typeIndex % silhouettes.length],
+    ears: earsList[typeIndex % earsList.length],
+    tail: tails[typeIndex % tails.length],
+    texture: family.texture, familyWings: 0, familyWingKind: 'auto',
+    body, light, deep, accent, eye,
+    personality, personalities: null, skills: null, likes: null, dislikes: null,
+    foods: null, toys: null, affection: null,
+    rainbow: key === 'rainbowpuff' ? ['#FF6FA8', '#FFC94D', '#7FE0A8', '#8FE3FF', '#B89CFF'] : null,
+    lore,
+    ability: { name: abilityName, icon, desc: lore },
+    variant: puffleBookVariant(id),
+    discoverable: true, seasonBoost: month ? 4 : 1,
+    typePuffle: true, holiday, holidayMonth: month,
+    index: PUFFLE_BOOK_CREATURES.length,
   });
 });
 

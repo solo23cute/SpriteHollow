@@ -588,13 +588,13 @@ function puffleBookBodyHTML() {
   const collection = pbState.collection !== 'all' ? window.PUFFLE_BOOK.collectionByKey[pbState.collection] : null;
   const heading = collection ? `${collection.icon} ${collection.name}` : 'Every puffle in the book';
   const kicker = collection ? '⏳ Out of Time collection' : '📖 The collection';
-  return `<div class="pb-section-head"><div><div class="pb-kicker">${kicker}</div><h3>${esc(heading)}</h3>${collection ? `<p class="pb-collection-blurb">${esc(collection.blurb)}</p>` : ''}</div><span class="pb-count">${window.PUFFLE_BOOK.families.length} families × ${window.PUFFLE_BOOK.tiers.length} tiers</span></div>${puffleBookGridHTML(pbState)}${puffleBookSecretHTML()}`;
+  return `<div class="pb-section-head"><div><div class="pb-kicker">${kicker}</div><h3>${esc(heading)}</h3>${collection ? `<p class="pb-collection-blurb">${esc(collection.blurb)}</p>` : ''}</div><span class="pb-count">${window.PUFFLE_BOOK.total} puffles · ${window.PUFFLE_BOOK.families.length} families</span></div>${puffleBookGridHTML(pbState)}${puffleBookSecretHTML()}`;
 }
 
 function puffleBookReveal(creature, source) {
   const art = window.PuffleBookArt.svg(creature, { stage: 0, animation: 'excited', still: false });
   openModal({
-    title: source === 'secret' ? '🔐 A secret puffle!' : '✨ A new puffle!',
+    title: source === 'secret' ? '🔐 A secret puffle!' : (creature.typePuffle ? '🥚 It hatched!' : '✨ A new puffle!'),
     sub: `${esc(creature.familyName)} · ${esc(creature.tierName)} · ${esc(creature.type)}`,
     body: `<div class="pb-reveal">
       <div class="pb-reveal-art">${art}</div>
@@ -631,7 +631,8 @@ function puffleBookScout() {
   const season = puffleBookSeason();
   const weights = pool.map((creature) => {
     const tier = window.PUFFLE_BOOK.tierByKey[creature.tier];
-    const familyBoost = creature.family === 'seasonal' && season.boost ? 3 : 1;
+    const familyBoost = (creature.family === 'seasonal' && season.boost ? 3 : 1)
+      * (creature.holidayMonth && creature.holidayMonth === new Date().getMonth() + 1 ? 4 : 1);
     return Math.max(0.05, Number(tier && tier.chance) || 0.1) * familyBoost;
   });
   const total = weights.reduce((sum, value) => sum + value, 0);
@@ -682,7 +683,7 @@ function openPuffleBook() {
       <div>
         <div class="pb-kicker">🫧 Sprite Hollow</div>
         <h2>Puffle &amp; Squishy Puffle Collection</h2>
-        <p class="pb-lede">Twenty-three Puffle Book families, twelve rarity tiers and the whole 1,035-row Sprite Puffles collection in one book — including Out of Time. Every puffle wears the same round pom-pom art as the puffles in game.</p>
+        <p class="pb-lede">${window.PUFFLE_BOOK.families.length} Puffle Book families, twelve rarity tiers, classic colour, holiday and special type puffles, and the whole Sprite Puffles collection in one book — including Out of Time. Every puffle wears the same round pom-pom art as the puffles in game.</p>
       </div>
       <button class="icon-btn" data-close aria-label="Close">${icon('close')}</button>
     </div>
