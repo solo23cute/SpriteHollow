@@ -656,6 +656,384 @@
     </svg>`;
   }
 
+  /* ---- 3D Dimensional Pets renderer --------------------------------------
+     Original modelled pets: each design has its own body build and feature
+     set (wings, horns, gills, tentacles, caps, bills...) drawn as layered
+     SVG with a radial key light, side shading, rim light, specular gloss,
+     belly volume and a soft ground shadow, so every pet reads as a plump
+     3D model rather than a flat recolour. The personaliser (colours, hat,
+     glasses, clothing, bow, jewellery, effect, particles, size, face) and
+     evolution stages apply exactly as they do for the rest of the book. */
+  const PET3D_BODIES = {
+    orb: 'M60 27c20 0 36 16 36 37S80 103 60 103 24 85 24 64s16-37 36-37Z',
+    pear: 'M60 25c-13 0-21 9-21 19 0 8 4 12 3 20-2 13 7 24 18 24s20-11 18-24c-1-8 3-12 3-20 0-10-8-19-21-19Z',
+    loaf: 'M60 36c23 0 39 12 39 28 0 17-16 28-39 28S21 81 21 64c0-16 16-28 39-28Z',
+    tall: 'M60 22c17 0 29 14 29 34 0 17-6 30-14 40-4 5-9 7-15 7s-11-2-15-7c-8-10-14-23-14-40 0-20 12-34 29-34Z',
+    dome: 'M60 26c21 0 36 15 36 34 0 12-5 20-13 25-6 4-14 6-23 6s-17-2-23-6c-8-5-13-13-13-25 0-19 15-34 36-34Z',
+    block: 'M40 30h40c6 0 10 5 10 12v42c0 7-5 12-12 12H42c-7 0-12-5-12-12V42c0-7 4-12 10-12Z',
+    squat: 'M60 38c23 0 39 12 39 27 0 16-16 27-39 27S21 81 21 65c0-15 16-27 39-27Z',
+    slim: 'M60 30c13 0 22 13 22 32 0 20-9 34-22 34S38 82 38 62c0-19 9-32 22-32Z',
+  };
+  const PET3D_SHAPE = {
+    dragon: 'pear', unicorn: 'pear', phoenix: 'pear', kitsune: 'pear', golem: 'block',
+    seahorse: 'slim', griffin: 'pear', wyvern: 'pear', axolotl: 'squat', capybara: 'loaf',
+    redpanda: 'pear', penguin: 'tall', owl: 'orb', turtle: 'dome', frog: 'squat',
+    sloth: 'loaf', jellyfish: 'dome', robot: 'block', alien: 'tall', dinosaur: 'squat',
+    mushroom: 'pear', bee: 'orb', butterfly: 'slim', octopus: 'dome', cat: 'pear',
+    dog: 'pear', bunny: 'pear', bear: 'orb', panda: 'orb', koala: 'orb',
+    hamster: 'squat', duck: 'pear',
+  };
+  const PET3D_HOVER = { jellyfish: 1, seahorse: 1, bee: 1, butterfly: 1, octopus: 1, phoenix: 1 };
+  const PET3D_NO_MOUTH = { penguin: 1, griffin: 1, duck: 1, frog: 1, robot: 1, alien: 1 };
+
+  function pet3dParts(design, p, uid) {
+    const D = p.deep; const B = p.body; const L = p.light; const A = p.accent;
+    const g = `url(#${uid}-accent)`; const bg = `url(#${uid}-body)`;
+    const stroke = `stroke="${D}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"`;
+    const mirror = (inner) => `${inner}<g transform="translate(120 0) scale(-1 1)">${inner}</g>`;
+    switch (design) {
+      case 'dragon': return {
+        behind: mirror(`<path d="M38 54C24 38 8 36 6 50c6 0 8 4 8 9 5-3 9-1 11 4 3-6 8-8 13-9Z" fill="${g}" ${stroke}/><path d="M34 56c-7-7-15-10-22-8M32 62c-6 0-11 2-14 6" fill="none" stroke="${D}" stroke-width="1.1" opacity=".45"/>`)
+          + `<path d="M88 82c12 2 18 9 15 16-2 5-9 6-13 2l-4-8Z" fill="${bg}" ${stroke}/><path d="M100 88l8-4-2 9Z" fill="${A}" ${stroke}/>`,
+        front: mirror(`<path d="M44 34c-8-3-13-10-12-19 6 2 11 7 14 13Z" fill="${L}" ${stroke}/>`)
+          + `<g fill="${A}" ${stroke}><path d="M52 28l4-9 4 9Z"/><path d="M62 27l4-9 4 9Z"/></g>`
+          + `<ellipse cx="60" cy="86" rx="15" ry="14" fill="${L}" opacity=".92"/><path d="M47 80c8 4 18 4 26 0M46 88c9 4 19 4 28 0M49 95c7 3 15 3 22 0" fill="none" stroke="${D}" stroke-width="1.3" opacity=".5"/>`
+          + `<ellipse cx="60" cy="72" rx="7" ry="4.6" fill="${L}" opacity=".8"/><circle cx="57" cy="71" r="1.3" fill="${D}"/><circle cx="63" cy="71" r="1.3" fill="${D}"/>`,
+      };
+      case 'unicorn': return {
+        behind: mirror(`<path d="M40 58C28 44 12 44 12 58c0 10 10 16 20 20 2-8 5-14 8-20Z" fill="${L}" ${stroke} opacity=".95"/><path d="M36 60c-6-6-14-9-20-7M34 68c-5 1-9 4-11 8" fill="none" stroke="${D}" stroke-width="1" opacity=".4"/>`)
+          + `<path d="M86 60c12 4 16 18 10 30-2-10-6-16-12-20Z" fill="${g}" ${stroke}/>`,
+        front: `<path d="M60 4l7 24-7 9-7-9Z" fill="${g}" ${stroke}/><path d="M55 16c3 2.4 7 2.4 10 0M56 23c2.4 2 5.6 2 8 0" fill="none" stroke="${D}" stroke-width="1.4"/>`
+          + `<path d="M42 34c-4 14 0 26 6 34-8-2-14-12-13-24 0-6 3-10 7-10Z" fill="#ff9adc" ${stroke}/><path d="M78 34c4 14 0 26-6 34 8-2 14-12 13-24 0-6-3-10-7-10Z" fill="#8fe3ff" ${stroke}/>`
+          + mirror(`<path d="M40 40L34 20l16 9Z" fill="${bg}" ${stroke}/><path d="M40 34l-2-7 7 4Z" fill="${A}"/>`)
+          + `<ellipse cx="60" cy="88" rx="14" ry="12" fill="${L}" opacity=".85"/>`,
+      };
+      case 'phoenix': return {
+        behind: mirror(`<path d="M40 56C24 36 6 34 6 52c8-1 12 3 13 9 5-4 10-3 14 2 2-4 4-6 7-7Z" fill="${g}" ${stroke}/><path d="M38 58c-9-9-20-13-28-11M36 66c-7 0-13 3-17 8" fill="none" stroke="${D}" stroke-width="1.1" opacity=".45"/>`)
+          + `<g ${stroke}><path d="M84 78c12 6 16 18 12 28-6-8-12-12-18-14Z" fill="#ff6a3a"/><path d="M76 84c8 8 9 18 5 26-4-8-8-13-13-16Z" fill="${A}"/></g>`,
+        front: `<g ${stroke}><path d="M48 32c-6-10-4-20 2-26 3 8 3 16 0 24Z" fill="#ff6a3a"/><path d="M60 30c-2-12 2-22 8-27 2 9 0 18-4 25Z" fill="${A}"/><path d="M72 32c2-10 8-17 14-19 0 9-4 16-10 21Z" fill="#ff8c42"/></g>`
+          + `<ellipse cx="60" cy="87" rx="14" ry="13" fill="${L}" opacity=".9"/><path d="M48 82c7 5 17 5 24 0M50 90c6 4 14 4 20 0" fill="none" stroke="${D}" stroke-width="1.2" opacity=".45"/>`
+          + `<path d="M54 72h12l-6 7Z" fill="${A}" ${stroke}/>`,
+      };
+      case 'kitsune': return {
+        behind: `<g ${stroke}><path d="M88 66c16-6 26 4 22 18-3 11-16 15-25 8Z" fill="${bg}"/><path d="M92 52c14-10 27-3 27 11 0 11-11 18-21 13Z" fill="${L}"/><path d="M84 82c13 0 20 10 15 20-4 8-15 9-21 3Z" fill="${A}"/></g>`,
+        front: mirror(`<path d="M38 42L29 12l22 13Z" fill="${bg}" ${stroke}/><path d="M38 34l-4-13 11 7Z" fill="${A}"/>`)
+          + `<ellipse cx="60" cy="88" rx="14" ry="12" fill="#fff" opacity=".92"/>`
+          + `<path d="M34 70l8 3-8 3M86 70l-8 3 8 3" fill="none" stroke="${A}" stroke-width="2.2" stroke-linecap="round"/>`
+          + `<circle cx="60" cy="36" r="4" fill="${A}" ${stroke}/>`,
+      };
+      case 'golem': return {
+        behind: mirror(`<path d="M34 52L16 34l-4 26 18 10Z" fill="${g}" ${stroke}/><path d="M30 54L18 42M28 64l-12-2" stroke="#fff" stroke-width="1.4" opacity=".7"/>`),
+        front: `<g ${stroke}><path d="M44 32l6-18 8 12-6 10Z" fill="${L}"/><path d="M64 30l10-14 6 16-10 6Z" fill="${A}"/><path d="M54 28l6-12 6 12-6 6Z" fill="#fff"/></g>`
+          + `<g fill="#fff" opacity=".28"><path d="M36 48l20-8 4 24-22 4Z"/><path d="M68 52l18-6 2 22-20 4Z"/></g>`
+          + `<path d="M60 78l9 10-9 12-9-12Z" fill="${A}" ${stroke}/><path d="M51 88h18M60 78v22" stroke="#fff" stroke-width="1.3" opacity=".8"/>`
+          + `<path d="M34 70h52" stroke="${D}" stroke-width="1.4" opacity=".4"/>`,
+      };
+      case 'seahorse': return {
+        behind: `<path d="M82 84c14 2 18 14 11 21-6 6-16 3-17-5-1-6 5-10 10-7" fill="none" stroke="${B}" stroke-width="9" stroke-linecap="round"/><path d="M82 84c14 2 18 14 11 21" fill="none" stroke="${L}" stroke-width="3" stroke-linecap="round" opacity=".8"/>`
+          + mirror(`<path d="M40 62c-12-8-22-4-20 6 2 8 12 11 20 6Z" fill="${A}" ${stroke} opacity=".9"/>`),
+        front: `<g fill="${A}" ${stroke}><circle cx="46" cy="30" r="6"/><circle cx="60" cy="24" r="7"/><circle cx="74" cy="30" r="6"/></g>`
+          + `<path d="M44 84c10 5 22 5 32 0M46 92c9 4 19 4 28 0" fill="none" stroke="${D}" stroke-width="1.4" opacity=".45"/>`
+          + `<ellipse cx="60" cy="73" rx="6" ry="4" fill="${L}"/><circle cx="60" cy="73" r="1.6" fill="${D}"/>`
+          + `<path d="M88 96c6-4 12 0 12 6-4 3-10 3-13-1Z" fill="#ffd6ec" ${stroke}/>`,
+      };
+      case 'griffin': return {
+        behind: mirror(`<path d="M40 56C26 38 8 38 8 54c7 0 11 4 12 10 5-4 10-3 14 1 1-4 3-7 6-9Z" fill="#fff" ${stroke}/><path d="M36 58c-7-7-16-10-24-8M34 66c-6 0-11 3-14 7" fill="none" stroke="${D}" stroke-width="1" opacity=".4"/>`)
+          + `<path d="M88 80c11 1 16 9 13 16-2 5-9 6-13 2Z" fill="${bg}" ${stroke}/><circle cx="101" cy="94" r="6" fill="${D}"/>`,
+        front: mirror(`<path d="M42 36c-6-6-7-14-3-20 5 4 8 10 8 17Z" fill="#fff" ${stroke}/>`)
+          + `<ellipse cx="60" cy="88" rx="15" ry="13" fill="#fff" opacity=".92"/>`
+          + `<path d="M50 70c3-3 17-3 20 0l-10 10Z" fill="${A}" ${stroke}/><path d="M50 70h20" stroke="${D}" stroke-width="1.2"/>`,
+      };
+      case 'wyvern': return {
+        behind: mirror(`<path d="M40 50C28 30 10 26 4 40c7 1 10 6 10 12 5-3 10-1 13 4 4-5 8-6 13-6Z" fill="${g}" ${stroke}/><path d="M38 52c-9-10-20-15-29-13M34 60c-7-1-13 2-17 7" fill="none" stroke="${D}" stroke-width="1.1" opacity=".45"/>`)
+          + `<path d="M88 84c12 0 19 8 16 15-2 6-11 7-15 2Z" fill="${bg}" ${stroke}/><path d="M100 90l9-5-1 10Z" fill="${A}" ${stroke}/>`,
+        front: mirror(`<path d="M42 36c-9-2-15-9-15-18 7 2 12 7 15 14Z" fill="${L}" ${stroke}/>`)
+          + `<ellipse cx="60" cy="87" rx="14" ry="13" fill="${L}" opacity=".9"/><path d="M48 82c7 4 17 4 24 0M49 90c7 3 15 3 22 0" fill="none" stroke="${D}" stroke-width="1.2" opacity=".45"/>`
+          + `<path d="M54 74l3 5 3-5 3 5 3-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>`,
+      };
+      case 'axolotl': return {
+        behind: mirror(`<g fill="${A}" ${stroke}><ellipse cx="26" cy="50" rx="7" ry="13" transform="rotate(-24 26 50)"/><ellipse cx="22" cy="66" rx="6" ry="11" transform="rotate(-38 22 66)"/><ellipse cx="30" cy="38" rx="6" ry="11" transform="rotate(-8 30 38)"/></g>`)
+          + `<path d="M92 78c12 4 15 14 9 20-8-3-13-10-13-18Z" fill="${A}" ${stroke}/>`,
+        front: `<ellipse cx="60" cy="88" rx="17" ry="12" fill="#fff" opacity=".75"/>`
+          + `<ellipse cx="36" cy="72" rx="6" ry="3.6" fill="#ff8fb8" opacity=".65"/><ellipse cx="84" cy="72" rx="6" ry="3.6" fill="#ff8fb8" opacity=".65"/>`,
+      };
+      case 'capybara': return {
+        behind: '',
+        front: mirror(`<circle cx="38" cy="40" r="9" fill="${bg}" ${stroke}/><circle cx="38" cy="40" r="4.4" fill="${L}"/>`)
+          + `<ellipse cx="60" cy="74" rx="16" ry="11" fill="${L}"/><ellipse cx="60" cy="70" rx="7" ry="4.4" fill="${D}" opacity=".75"/>`
+          + `<circle cx="60" cy="30" r="9" fill="${A}" ${stroke}/><path d="M60 21c1-5 6-7 10-5-1 5-6 7-10 5Z" fill="#5aa84a" ${stroke}/><ellipse cx="56" cy="26" rx="3" ry="2" fill="#fff" opacity=".55"/>`,
+      };
+      case 'redpanda': return {
+        behind: `<path d="M86 74c16-2 24 10 18 20-5 8-17 8-23 0Z" fill="${bg}" ${stroke}/><path d="M94 76c4 6 4 12 0 18M104 80c3 5 2 10-1 14" fill="none" stroke="${L}" stroke-width="4" opacity=".85"/>`,
+        front: mirror(`<path d="M38 42L30 16l20 11Z" fill="${bg}" ${stroke}/><path d="M38 34l-3-10 9 5Z" fill="#fff"/>`)
+          + `<ellipse cx="60" cy="66" rx="24" ry="20" fill="#fff" opacity=".88"/>`
+          + `<path d="M42 48c5-4 12-5 18-2M60 46c6-3 13-2 18 2" fill="none" stroke="${B}" stroke-width="3" stroke-linecap="round"/>`
+          + `<ellipse cx="60" cy="74" rx="7" ry="4.6" fill="${L}"/><circle cx="60" cy="72" r="2" fill="${D}"/>`,
+      };
+      case 'penguin': return {
+        behind: mirror(`<ellipse cx="26" cy="70" rx="9" ry="18" transform="rotate(-16 26 70)" fill="${bg}" ${stroke}/>`),
+        front: `<ellipse cx="60" cy="76" rx="21" ry="26" fill="#fff"/><ellipse cx="60" cy="80" rx="15" ry="19" fill="${L}" opacity=".55"/>`
+          + `<path d="M52 70h16l-8 8Z" fill="${A}" ${stroke}/>`
+          + `<g transform="translate(60 86)" ${stroke} fill="#e84a6a"><path d="M-2 0l-9-5 1 10-1 4 9-5Z"/><path d="M2 0l9-5-1 10 1 4-9-5Z"/></g><circle cx="60" cy="86" r="2.8" fill="#ffb8cc"/>`
+          + `<ellipse cx="44" cy="104" rx="9" ry="4" fill="${A}" ${stroke}/><ellipse cx="76" cy="104" rx="9" ry="4" fill="${A}" ${stroke}/>`,
+        feet: false,
+      };
+      case 'owl': return {
+        behind: mirror(`<ellipse cx="27" cy="72" rx="10" ry="19" transform="rotate(-14 27 72)" fill="${bg}" ${stroke}/><path d="M24 60c4 8 4 16 0 24" fill="none" stroke="${L}" stroke-width="2" opacity=".7"/>`),
+        front: mirror(`<path d="M40 36c-7-7-8-16-4-23 6 4 10 11 10 19Z" fill="${bg}" ${stroke}/>`)
+          + `<circle cx="47" cy="62" r="13" fill="#fff" opacity=".92"/><circle cx="73" cy="62" r="13" fill="#fff" opacity=".92"/>`
+          + `<path d="M55 72h10l-5 7Z" fill="${A}" ${stroke}/>`
+          + `<ellipse cx="60" cy="90" rx="15" ry="11" fill="${L}"/><path d="M48 86c4 3 8 3 12 0M60 86c4 3 8 3 12 0M52 93c5 3 11 3 16 0" fill="none" stroke="${D}" stroke-width="1.2" opacity=".5"/>`,
+      };
+      case 'turtle': return {
+        behind: mirror(`<ellipse cx="24" cy="86" rx="11" ry="7" transform="rotate(-24 24 86)" fill="${bg}" ${stroke}/>`),
+        front: `<path d="M28 66c4-20 18-30 32-30s28 10 32 30c-10 6-21 9-32 9s-22-3-32-9Z" fill="#4a9a52" ${stroke}/>`
+          + `<g fill="none" stroke="${D}" stroke-width="1.4" opacity=".55"><path d="M44 44l16-6 16 6-4 16H48Z"/><path d="M48 60l-8 12M72 60l8 12M60 38v22"/></g>`
+          + `<path d="M60 36c0-7 5-11 11-11 0 7-5 11-11 11Z" fill="#8fce6a" ${stroke}/>`
+          + `<ellipse cx="60" cy="90" rx="16" ry="10" fill="${L}"/>`,
+      };
+      case 'frog': return {
+        behind: mirror(`<ellipse cx="24" cy="88" rx="12" ry="8" transform="rotate(-20 24 88)" fill="${bg}" ${stroke}/>`),
+        front: mirror(`<circle cx="42" cy="40" r="11" fill="${bg}" ${stroke}/><circle cx="42" cy="40" r="6.4" fill="#fff"/>`)
+          + `<ellipse cx="60" cy="90" rx="18" ry="11" fill="${L}"/>`
+          + `<path d="M40 72c8 9 32 9 40 0" fill="none" stroke="${D}" stroke-width="2.6" stroke-linecap="round"/>`
+          + `<ellipse cx="34" cy="76" rx="6" ry="3.4" fill="#ffb7d5" opacity=".7"/><ellipse cx="86" cy="76" rx="6" ry="3.4" fill="#ffb7d5" opacity=".7"/>`,
+        eyeY: 40, eyeX: 42,
+      };
+      case 'sloth': return {
+        behind: mirror(`<path d="M30 58c-12 8-14 24-6 34 6-10 12-16 18-20Z" fill="${bg}" ${stroke}/><path d="M22 92l-4 8M28 94l-1 8" stroke="${L}" stroke-width="3" stroke-linecap="round"/>`),
+        front: `<ellipse cx="60" cy="64" rx="25" ry="21" fill="${L}"/>`
+          + `<path d="M38 54c6-6 16-6 22 0-4 8-18 8-22 0ZM60 54c6-6 16-6 22 0-4 8-18 8-22 0Z" fill="${D}" opacity=".72"/>`
+          + `<ellipse cx="60" cy="74" rx="8" ry="5" fill="#fff" opacity=".8"/><circle cx="60" cy="72" r="2.2" fill="${D}"/>`
+          + `<path d="M84 34c6-6 14-6 18-1-5 5-13 6-18 1Z" fill="${A}" ${stroke}/>`,
+      };
+      case 'jellyfish': return {
+        behind: `<g fill="none" stroke-linecap="round"><path d="M38 84c-4 10 4 14 0 24" stroke="${A}" stroke-width="6" opacity=".85"/><path d="M52 88c-3 9 4 13 1 22" stroke="${L}" stroke-width="6"/><path d="M68 88c3 9-4 13-1 22" stroke="${A}" stroke-width="6" opacity=".85"/><path d="M82 84c4 10-4 14 0 24" stroke="${L}" stroke-width="6"/></g>`,
+        front: `<path d="M27 70c7 6 15-3 22 2 7 5 15 5 22 0 7-5 15 4 22-2l-2 13c-13 6-49 6-62 0Z" fill="${A}" opacity=".55"/>`
+          + `<g fill="#fff"><circle cx="44" cy="50" r="3" opacity=".8"/><circle cx="72" cy="44" r="2.4" opacity=".7"/><circle cx="62" cy="84" r="2.6" opacity=".75"/><circle cx="84" cy="64" r="2" opacity=".65"/></g>`
+          + `<ellipse cx="60" cy="58" rx="12" ry="9" fill="${A}" opacity=".35"/>`,
+      };
+      case 'robot': return {
+        behind: mirror(`<circle cx="27" cy="60" r="10" fill="${g}" ${stroke}/><circle cx="27" cy="60" r="4.4" fill="${A}"/>`),
+        front: `<path d="M60 30V16" stroke="${D}" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="12" r="6" fill="${A}" ${stroke}/><circle cx="58" cy="10" r="2" fill="#fff"/>`
+          + `<rect x="38" y="50" width="44" height="24" rx="10" fill="#12303f"/><circle cx="50" cy="62" r="5" fill="${A}"/><circle cx="70" cy="62" r="5" fill="${A}"/><circle cx="48.4" cy="60.4" r="1.6" fill="#fff"/><circle cx="68.4" cy="60.4" r="1.6" fill="#fff"/>`
+          + `<rect x="44" y="82" width="32" height="14" rx="4" fill="${L}" ${stroke}/><circle cx="52" cy="89" r="3" fill="#ff6a6a"/><circle cx="62" cy="89" r="3" fill="${A}"/><rect x="69" y="86" width="5" height="6" rx="1.4" fill="#ffd36e"/>`
+          + `<path d="M36 40h48" stroke="#fff" stroke-width="2" opacity=".5"/>`,
+        face: false,
+      };
+      case 'alien': return {
+        behind: '',
+        front: `<path d="M60 24c-2-9 2-16 8-19" fill="none" stroke="${D}" stroke-width="2.6" stroke-linecap="round"/><path d="M68 2l2 5 5 .6-3.8 3.4 1.2 5-4.4-2.8L63.6 16l1.2-5L61 7.6l5-.6Z" fill="${A}" ${stroke}/>`
+          + `<ellipse cx="60" cy="46" rx="7" ry="10" fill="${D}"/><circle cx="62.4" cy="42" r="2.2" fill="#fff"/>`
+          + `<g fill="${A}" opacity=".65"><circle cx="40" cy="82" r="3.4"/><circle cx="80" cy="78" r="2.8"/><circle cx="70" cy="92" r="2.2"/></g>`
+          + `<ellipse cx="60" cy="88" rx="14" ry="12" fill="${L}" opacity=".85"/>`
+          + `<path d="M54 74c3 2.4 9 2.4 12 0" fill="none" stroke="${D}" stroke-width="2.2" stroke-linecap="round"/>`,
+      };
+      case 'dinosaur': return {
+        behind: `<path d="M90 80c12 0 18 7 16 14-7 2-14-1-17-7Z" fill="${bg}" ${stroke}/>`,
+        front: `<path d="M34 52c-6-16 6-30 26-30s32 14 26 30c-8 5-17 7-26 7s-18-2-26-7Z" fill="${A}" ${stroke}/>`
+          + `<g fill="${L}" ${stroke}><circle cx="38" cy="38" r="5"/><circle cx="60" cy="30" r="5.6"/><circle cx="82" cy="38" r="5"/></g>`
+          + `<path d="M60 44l5 13H55Z" fill="#fff" ${stroke}/>`
+          + mirror(`<path d="M40 62l-9-4 3 11Z" fill="#fff" ${stroke}/>`)
+          + `<ellipse cx="60" cy="90" rx="16" ry="11" fill="${L}"/>`,
+      };
+      case 'mushroom': return {
+        behind: mirror(`<ellipse cx="32" cy="82" rx="8" ry="12" transform="rotate(18 32 82)" fill="${bg}" ${stroke}/>`),
+        front: `<path d="M22 52c4-22 20-34 38-34s34 12 38 34c-12 7-25 10-38 10s-26-3-38-10Z" fill="${A}" ${stroke}/>`
+          + `<g fill="#fff"><ellipse cx="44" cy="38" rx="8" ry="6"/><ellipse cx="72" cy="32" rx="6" ry="4.6"/><ellipse cx="82" cy="48" rx="5" ry="4"/><ellipse cx="34" cy="50" rx="4.4" ry="3.6"/></g>`
+          + `<ellipse cx="60" cy="90" rx="14" ry="11" fill="#fff" opacity=".8"/>`
+          + `<g fill="${A}" opacity=".8"><circle cx="30" cy="96" r="2"/><circle cx="90" cy="92" r="2.4"/><circle cx="84" cy="104" r="1.8"/></g>`,
+      };
+      case 'bee': return {
+        behind: mirror(`<ellipse cx="34" cy="44" rx="17" ry="10" transform="rotate(-28 34 44)" fill="#dff6ff" opacity=".78" ${stroke}/>`)
+          + `<path d="M92 74l14 6-14 6Z" fill="${D}" ${stroke}/>`,
+        front: `<g clip-path="url(#${uid}-clip)"><path d="M38 24c6 24 6 56 0 82H24V24Z" fill="${D}" opacity=".82"/><path d="M62 22c6 26 6 58 0 84H48V22Z" fill="${D}" opacity=".82"/><path d="M88 28c5 22 5 50 0 74H76V28Z" fill="${D}" opacity=".82"/></g>`
+          + `<path d="M48 30c-4-9-1-16 5-19M72 30c4-9 1-16-5-19" fill="none" stroke="${D}" stroke-width="2.4" stroke-linecap="round"/><circle cx="54" cy="10" r="4.4" fill="${D}"/><circle cx="66" cy="10" r="4.4" fill="${D}"/>`
+          + `<ellipse cx="60" cy="66" rx="19" ry="17" fill="#fff3c2" opacity=".94"/>`,
+      };
+      case 'butterfly': return {
+        behind: mirror(`<path d="M44 52C30 30 8 26 6 44c-1 13 14 20 30 16Z" fill="${g}" ${stroke}/><path d="M44 68C32 62 14 66 16 80c2 12 20 12 30-2Z" fill="${A}" ${stroke} opacity=".92"/><circle cx="24" cy="46" r="6" fill="#fff" opacity=".75"/><circle cx="30" cy="76" r="4.4" fill="#fff" opacity=".7"/><circle cx="38" cy="56" r="3" fill="${D}" opacity=".55"/>`),
+        front: `<path d="M52 32c-6-10-14-14-20-12M68 32c6-10 14-14 20-12" fill="none" stroke="${D}" stroke-width="2.4" stroke-linecap="round"/><circle cx="31" cy="20" r="4" fill="${A}" ${stroke}/><circle cx="89" cy="20" r="4" fill="${A}" ${stroke}/>`
+          + `<path d="M48 84c8 4 16 4 24 0M50 92c7 3 13 3 20 0" fill="none" stroke="${D}" stroke-width="1.4" opacity=".45"/>`,
+      };
+      case 'octopus': return {
+        behind: `<g fill="${bg}" ${stroke}><path d="M34 84c-8 8-6 18 2 20 7 2 12-6 9-14Z"/><path d="M52 90c-5 9 0 18 8 17 7-1 9-10 4-17Z"/><path d="M70 90c-4 9 2 17 9 15 7-2 8-11 2-17Z"/><path d="M86 84c-3 9 3 17 10 15 6-2 6-12-1-17Z"/></g>`
+          + `<g fill="${L}"><circle cx="38" cy="98" r="2.6"/><circle cx="58" cy="101" r="2.6"/><circle cx="78" cy="99" r="2.6"/><circle cx="93" cy="94" r="2.2"/></g>`,
+        front: `<g fill="#fff" opacity=".5"><circle cx="42" cy="44" r="3.4"/><circle cx="78" cy="40" r="2.6"/><circle cx="86" cy="58" r="2.2"/></g>`
+          + `<g transform="translate(82 34)" ${stroke} fill="${A}"><path d="M-2 0l-10-6 1 11-1 5 10-5Z"/><path d="M2 0l10-6-1 11 1 5-10-5Z"/></g><circle cx="82" cy="34" r="3.2" fill="#fff"/>`,
+        feet: false,
+      };
+      case 'cat': return {
+        behind: `<path d="M88 84c14 0 20-12 13-20-6-6-15-2-15 6" fill="none" stroke="${B}" stroke-width="8" stroke-linecap="round"/><path d="M99 68c3 3 3 7 1 10" fill="none" stroke="${D}" stroke-width="3" opacity=".55"/>`,
+        front: mirror(`<path d="M38 42L30 14l21 12Z" fill="${bg}" ${stroke}/><path d="M38 34l-3-11 10 6Z" fill="${A}"/>`)
+          + `<g stroke="${D}" stroke-width="3" stroke-linecap="round" opacity=".5"><path d="M50 34v8M60 32v9M70 34v8"/></g>`
+          + `<ellipse cx="60" cy="74" rx="11" ry="7" fill="#fff" opacity=".92"/><path d="M56 70h8l-4 4Z" fill="${A}"/>`
+          + `<g stroke="${D}" stroke-width="1.6" stroke-linecap="round" opacity=".75"><path d="M38 72l-12-3M38 77l-12 2M82 72l12-3M82 77l12 2"/></g>`
+          + `<ellipse cx="60" cy="92" rx="13" ry="10" fill="#fff" opacity=".8"/>`,
+      };
+      case 'dog': return {
+        behind: `<path d="M88 82c12-4 16-16 10-24" fill="none" stroke="${B}" stroke-width="8" stroke-linecap="round"/><circle cx="98" cy="56" r="5" fill="${L}"/>`,
+        front: mirror(`<ellipse cx="30" cy="54" rx="11" ry="20" transform="rotate(-14 30 54)" fill="${D}" ${stroke} opacity=".92"/>`)
+          + `<ellipse cx="73" cy="60" rx="14" ry="13" fill="${D}" opacity=".8"/>`
+          + `<ellipse cx="60" cy="76" rx="15" ry="10" fill="#fff"/><ellipse cx="60" cy="71" rx="6.4" ry="4.4" fill="${D}"/>`
+          + `<path d="M56 80c0 7 8 7 8 0Z" fill="#ff8fa8" ${stroke}/>`
+          + `<path d="M42 88c10 6 26 6 36 0l-2 8c-10 5-22 5-32 0Z" fill="#e84a6a" ${stroke}/><circle cx="60" cy="94" r="3.4" fill="#ffd36e" ${stroke}/>`,
+      };
+      case 'bunny': return {
+        behind: `<circle cx="94" cy="86" r="12" fill="#fff" ${stroke}/><circle cx="90" cy="82" r="5" fill="#fff"/>`,
+        front: mirror(`<ellipse cx="44" cy="20" rx="10" ry="24" transform="rotate(-10 44 20)" fill="${bg}" ${stroke}/><ellipse cx="44" cy="22" rx="5" ry="16" transform="rotate(-10 44 22)" fill="${A}"/>`)
+          + `<ellipse cx="60" cy="76" rx="12" ry="8" fill="#fff"/><path d="M57 72h6l-3 4Z" fill="${A}"/><rect x="56.4" y="79" width="7.2" height="7" rx="1.6" fill="#fff" ${stroke}/><path d="M60 79v7" stroke="${D}" stroke-width="1"/>`
+          + `<path d="M88 44c4-6 11-8 16-5-3 6-10 8-16 5Z" fill="#5aa84a" ${stroke}/><path d="M86 50l10 14-8 3Z" fill="#ff9a3c" ${stroke}/>`,
+      };
+      case 'bear': return {
+        behind: '',
+        front: mirror(`<circle cx="36" cy="38" r="14" fill="${bg}" ${stroke}/><circle cx="36" cy="38" r="7" fill="${L}"/>`)
+          + `<ellipse cx="60" cy="74" rx="16" ry="11" fill="${L}"/><ellipse cx="60" cy="70" rx="7" ry="4.8" fill="${D}"/>`
+          + `<ellipse cx="60" cy="92" rx="16" ry="11" fill="${L}" opacity=".92"/>`
+          + `<path d="M84 84h16l-2 16H86Z" fill="${A}" ${stroke}/><path d="M84 84c4 5 12 5 16 0" fill="none" stroke="#fff" stroke-width="3"/>`,
+      };
+      case 'panda': return {
+        behind: mirror(`<ellipse cx="26" cy="74" rx="10" ry="17" transform="rotate(-16 26 74)" fill="#2a2a38" ${stroke}/>`),
+        front: mirror(`<circle cx="36" cy="38" r="14" fill="#2a2a38" ${stroke}/><circle cx="36" cy="38" r="6.4" fill="#45455a"/>`)
+          + `<ellipse cx="47" cy="62" rx="10" ry="13" transform="rotate(-18 47 62)" fill="#2a2a38"/><ellipse cx="73" cy="62" rx="10" ry="13" transform="rotate(18 73 62)" fill="#2a2a38"/>`
+          + `<ellipse cx="60" cy="76" rx="11" ry="7.4" fill="#fff"/><ellipse cx="60" cy="72" rx="5" ry="3.6" fill="#2a2a38"/>`
+          + `<path d="M88 62v40" stroke="${A}" stroke-width="5" stroke-linecap="round"/><path d="M88 72c7-7 15-8 20-4-5 6-13 8-20 4ZM88 86c-7-6-14-6-18-2 5 5 12 6 18 2Z" fill="${A}" ${stroke}/>`,
+        eyeWhite: true,
+      };
+      case 'koala': return {
+        behind: '',
+        front: mirror(`<circle cx="30" cy="48" r="17" fill="${bg}" ${stroke}/><circle cx="30" cy="48" r="10" fill="#fff"/><circle cx="30" cy="48" r="5.4" fill="${A}" opacity=".65"/>`)
+          + `<ellipse cx="60" cy="64" rx="10" ry="14" fill="${D}"/><ellipse cx="56" cy="56" rx="3.4" ry="6" fill="#fff" opacity=".35"/>`
+          + `<ellipse cx="60" cy="92" rx="15" ry="11" fill="#fff" opacity=".9"/>`,
+        eyeY: 56,
+      };
+      case 'hamster': return {
+        behind: '',
+        front: mirror(`<circle cx="38" cy="42" r="10" fill="${bg}" ${stroke}/><circle cx="38" cy="42" r="5" fill="${A}"/>`)
+          + `<ellipse cx="36" cy="74" rx="13" ry="11" fill="${L}"/><ellipse cx="84" cy="74" rx="13" ry="11" fill="${L}"/>`
+          + `<ellipse cx="60" cy="76" rx="10" ry="7" fill="#fff"/><path d="M57 72h6l-3 4Z" fill="${A}"/><rect x="57" y="79" width="6" height="6" rx="1.4" fill="#fff" ${stroke}/>`
+          + `<ellipse cx="60" cy="94" rx="7" ry="9" fill="${D}"/><path d="M56 88c3 4 5 8 4 13M64 88c-3 4-5 8-4 13" fill="none" stroke="${L}" stroke-width="1.4"/>`,
+      };
+      case 'duck': return {
+        behind: mirror(`<ellipse cx="28" cy="74" rx="10" ry="16" transform="rotate(-18 28 74)" fill="${bg}" ${stroke}/><path d="M24 62c5 7 5 15 1 22" fill="none" stroke="${L}" stroke-width="2.2"/>`)
+          + `<path d="M88 66c9-6 17-3 19 4-7 5-15 4-19-4Z" fill="${bg}" ${stroke}/>`,
+        front: `<path d="M50 34c-2-9 3-15 9-17 1 7-2 13-7 16M62 32c2-8 8-12 14-12-1 7-6 12-12 13Z" fill="${bg}" ${stroke}/>`
+          + `<ellipse cx="60" cy="73" rx="17" ry="9" fill="${A}" ${stroke}/><path d="M44 73h32" stroke="${D}" stroke-width="1.4" opacity=".55"/><ellipse cx="52" cy="69" rx="6" ry="2.6" fill="#fff" opacity=".5"/>`
+          + `<ellipse cx="60" cy="92" rx="15" ry="10" fill="#fff" opacity=".72"/>`
+          + `<path d="M38 104h16l-4 6H40ZM66 104h16l-2 6H70Z" fill="${A}" ${stroke}/>`,
+        feet: false,
+      };
+      default: return { behind: '', front: '' };
+    }
+  }
+
+  function pet3dSVG(creature, options) {
+    const opts = options || {};
+    if (!creature || !creature.pet3d) return null;
+    const book = window.PUFFLE_BOOK;
+    const tier = (book.tierByKey && book.tierByKey[creature.tier]) || {};
+    const stageIndex = Math.max(0, Math.min(6, Number(opts.stage) || 0));
+    const stage = (book.stages && book.stages[stageIndex]) || { scale: 1 };
+    const custom = opts.custom || {};
+    const uid = `pb3d${++seq}`;
+    const palette = {
+      body: creature.body, light: creature.light, deep: creature.deep,
+      accent: creature.accent, eye: creature.eye, rainbow: creature.rainbow || null,
+    };
+    if (custom.bodyColor) {
+      palette.body = custom.bodyColor;
+      palette.light = mix(custom.bodyColor, '#ffffff', 0.58);
+      palette.deep = mix(custom.bodyColor, '#120a1e', 0.52);
+      palette.eye = mix(custom.bodyColor, '#120a1e', 0.7);
+    }
+    if (custom.accentColor) palette.accent = custom.accentColor;
+    const design = creature.design || 'cat';
+    const shape = PET3D_BODIES[PET3D_SHAPE[design]] || PET3D_BODIES.orb;
+    const parts = pet3dParts(design, palette, uid);
+    const sizeKey = custom.size || 'auto';
+    const size = (book.sizeScale && book.sizeScale[sizeKey]) || 1;
+    const boxed = Number(opts.size) > 4 ? Number(opts.size) / 120 : 1;
+    const scale = (stage.scale || 1) * size * boxed;
+    const animation = opts.animation || 'idle';
+    const expression = custom.expression && custom.expression !== 'auto' ? custom.expression : null;
+    const eyeStyle = custom.eyes && custom.eyes !== 'auto' ? custom.eyes : 'sparkle';
+    const browStyle = custom.brows && custom.brows !== 'auto' ? custom.brows : 'soft';
+    const mouthStyle = custom.mouth && custom.mouth !== 'auto' ? custom.mouth : (design === 'cat' ? 'cat' : 'smile');
+    const eyeY = parts.eyeY || 62;
+    const eyeX = parts.eyeX || 47;
+    const eyes = parts.face === false ? '' : `<g style="color:${palette.eye}">${
+      (EYE_STYLES[expression === 'sleepy' ? 'sleepy' : expression === 'excited' ? 'star' : expression === 'shy' ? 'closed' : expression === 'surprised' ? 'wide' : eyeStyle] || EYE_STYLES.round)(eyeX, eyeY, { deep: parts.eyeWhite ? '#ffffff' : palette.eye, accent: palette.accent })
+    }${
+      (EYE_STYLES[expression === 'sleepy' ? 'sleepy' : expression === 'excited' ? 'star' : expression === 'shy' ? 'closed' : expression === 'surprised' ? 'wide' : eyeStyle] || EYE_STYLES.round)(120 - eyeX, eyeY, { deep: parts.eyeWhite ? '#ffffff' : palette.eye, accent: palette.accent })
+    }</g>`;
+    const face = parts.face === false ? '' : `<g class="pb-face pb-3d-face">
+      <ellipse cx="36" cy="73" rx="6.4" ry="3.6" fill="#ff8fa8" opacity=".38"/><ellipse cx="84" cy="73" rx="6.4" ry="3.6" fill="#ff8fa8" opacity=".38"/>
+      ${browsMarkup(browStyle, expression, palette)}${eyes}
+      ${PET3D_NO_MOUTH[design] ? '' : mouthMarkup(mouthStyle, expression, palette)}
+    </g>`;
+    const hover = !!PET3D_HOVER[design];
+    const feet = (parts.feet === false || hover) ? '' : `<g stroke="${palette.deep}" stroke-width="1.3">
+      <ellipse cx="44" cy="103" rx="11" ry="5.4" fill="url(#${uid}-accent)"/><ellipse cx="76" cy="103" rx="11" ry="5.4" fill="url(#${uid}-accent)"/>
+      <ellipse cx="41" cy="101" rx="4" ry="1.8" fill="#fff" opacity=".55" stroke="none"/><ellipse cx="73" cy="101" rx="4" ry="1.8" fill="#fff" opacity=".55" stroke="none"/></g>`;
+    const customWings = custom.wings && custom.wings !== 'auto' && custom.wings !== 'none'
+      ? wingsMarkup(custom.wings === 'energy' ? 4 : 2, custom.wings, palette) : '';
+    const customHorns = custom.horns && custom.horns !== 'auto' && custom.horns !== 'none'
+      ? hornMarkup(custom.horns, palette) : '';
+    const pattern = custom.pattern && custom.pattern !== 'auto' ? patternMarkup(custom.pattern, palette, `${uid}-clip`) : '';
+    return `<svg viewBox="0 0 120 120" class="pb-svg pb-3d pb-3d-${esc(design)}${opts.still ? ' pb-still' : ''}" role="img" aria-label="${esc(creature.name)}" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="${uid}-body" cx=".34" cy=".24" r=".98">
+          <stop offset="0" stop-color="${mix(palette.light, '#ffffff', 0.55)}"/>
+          <stop offset=".38" stop-color="${palette.light}"/>
+          <stop offset=".68" stop-color="${palette.body}"/>
+          <stop offset="1" stop-color="${mix(palette.body, palette.deep, 0.55)}"/>
+        </radialGradient>
+        <linearGradient id="${uid}-accent" x1="0" y1="0" x2=".7" y2="1">
+          <stop offset="0" stop-color="${mix(palette.accent, '#ffffff', 0.5)}"/>
+          <stop offset=".55" stop-color="${palette.accent}"/>
+          <stop offset="1" stop-color="${mix(palette.accent, palette.deep, 0.45)}"/>
+        </linearGradient>
+        <radialGradient id="${uid}-shade" cx=".5" cy=".5" r=".5">
+          <stop offset=".55" stop-color="${palette.deep}" stop-opacity="0"/>
+          <stop offset="1" stop-color="${palette.deep}" stop-opacity=".34"/>
+        </radialGradient>
+        <filter id="${uid}-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="${uid}-soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>
+        <clipPath id="${uid}-clip"><path d="${shape}"/></clipPath>
+      </defs>
+      <g transform="translate(60 66) scale(${scale.toFixed(3)}) translate(-60 -66)">
+      <g class="pb-creature pb-anim-${esc(animation)}">
+        ${auraMarkup(tier, stageIndex, palette, uid)}
+        <ellipse class="pb-3d-shadow" cx="60" cy="${hover ? 112 : 107}" rx="${hover ? 24 : 31}" ry="5.6" fill="#120a24" opacity="${hover ? '.2' : '.3'}" filter="url(#${uid}-soft)"/>
+        ${customWings}
+        ${parts.behind || ''}
+        <path d="${shape}" fill="url(#${uid}-body)" stroke="${palette.deep}" stroke-width="2"/>
+        <g clip-path="url(#${uid}-clip)">
+          <ellipse cx="60" cy="66" rx="42" ry="42" fill="url(#${uid}-shade)"/>
+          <ellipse cx="88" cy="82" rx="26" ry="30" fill="${palette.deep}" opacity=".16"/>
+          <ellipse cx="44" cy="42" rx="16" ry="9" fill="#ffffff" opacity=".42" transform="rotate(-24 44 42)"/>
+          <ellipse cx="40" cy="38" rx="6" ry="3.2" fill="#ffffff" opacity=".65" transform="rotate(-24 40 38)"/>
+          <path d="M28 52c2-14 12-24 26-27" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+          ${custom.skin ? skinMarkup(custom.skin, `${uid}-clip`) : ''}
+          ${pattern}
+        </g>
+        ${parts.front || ''}
+        ${face}
+        ${neckMarkup(custom.clothing || 'none', custom.bow || 'none', custom.jewelry || 'none', palette)}
+        ${customHorns}
+        ${feet}
+        ${stageIndex >= 5 ? haloMarkup(palette, uid, 26) : ''}
+        ${stageIndex >= 6 ? crownMarkup(palette, true, 26) : ''}
+        ${custom.hat && custom.hat !== 'none' ? hatMarkup(custom.hat, palette, uid, 28) : ''}
+        ${custom.glasses && custom.glasses !== 'none' ? glassesMarkup(custom.glasses, palette) : ''}
+        ${effectMarkup(custom.effect || 'auto', palette, uid)}
+        ${particlesMarkup(tier, palette, uid, custom.particles || 'auto')}
+        ${expression === 'sleepy' ? `<g fill="${palette.light}" opacity=".8"><text x="86" y="40" font-size="9" font-family="system-ui">z</text><text x="94" y="30" font-size="7" font-family="system-ui">z</text></g>` : ''}
+      </g>
+      </g>
+    </svg>`;
+  }
+
   /* ---- in-game pom-pom renderer -----------------------------------------
      The book now wears the same round, fur-edged body as the live puffles.
      Every tier keeps its palette, pattern and crown/wing language, while the
@@ -731,6 +1109,7 @@
   }
 
   function svg(creature, options) {
+    if (creature && creature.pet3d) return pet3dSVG(creature, options) || legacySVG(creature, options);
     return pomPomSVG(creature, options) || legacySVG(creature, options);
   }
 
@@ -749,5 +1128,5 @@
     return svg(creature, { ...(options || {}), still: false });
   }
 
-  window.PuffleBookArt = { svg, legacySVG, pomPomSVG, lockedSVG, portrait, textures: BODIES, skins: SKINS, skinFor, skinMarkup, esc };
+  window.PuffleBookArt = { svg, legacySVG, pomPomSVG, pet3dSVG, lockedSVG, portrait, textures: BODIES, skins: SKINS, skinFor, skinMarkup, esc };
 })();

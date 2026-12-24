@@ -42,12 +42,12 @@ async function runPuffleBookTest() {
     if (typeof SpriteBookRewards !== 'undefined') SpriteBookRewards.data = null;
 
     const book = window.PUFFLE_BOOK;
-    pbCheck('the catalogue holds 29 families and 12 tiers', book.families.length === 29 && book.tiers.length === 12,
+    pbCheck('the catalogue holds 33 families and 12 tiers', book.families.length === 33 && book.tiers.length === 12,
       `${book.families.length} families, ${book.tiers.length} tiers`);
-    pbCheck('the catalogue holds 348 distinct creatures', book.creatures.length === 348
-      && new Set(book.creatures.map((row) => row.id)).size === 348, `${book.creatures.length} rows`);
+    pbCheck('the catalogue holds 380 distinct creatures', book.creatures.length === 380
+      && new Set(book.creatures.map((row) => row.id)).size === 380, `${book.creatures.length} rows`);
     pbCheck('the Out of Time collection holds six families and 72 rows',
-      book.collections.length === 3 && book.families.filter((row) => row.collection === 'outoftime').length === 6
+      book.collections.length === 4 && book.families.filter((row) => row.collection === 'outoftime').length === 6
       && book.creatures.filter((row) => row.collection === 'outoftime').length === 72,
       `${book.creatures.filter((row) => row.collection === 'outoftime').length} rows`);
     pbCheck('every Out of Time family carries care details and a family rainbow',
@@ -71,12 +71,34 @@ async function runPuffleBookTest() {
     pbCheck('type puffles each wear their own palette',
       new Set(book.creatures.filter((row) => row.typePuffle).map((row) => row.body)).size >= 30);
 
+    const pets3d = book.creatures.filter((row) => row.pet3d);
+    pbCheck('32 original 3D Dimensional Pets are collectible in four families',
+      pets3d.length === 32 && book.pets3d.length === 32
+      && ['mythic3d', 'wild3d', 'wonder3d', 'cozy3d'].every((key) => pets3d.filter((row) => row.family === key).length === 8)
+      && pets3d.every((row) => row.collection === 'dimensional' && row.discoverable && !row.secret && row.scoutBoost > 1),
+      `${pets3d.length} pets`);
+    pbCheck('every 3D pet has its own design, name and palette',
+      new Set(pets3d.map((row) => row.design)).size === 32
+      && new Set(pets3d.map((row) => row.name)).size === 32
+      && new Set(pets3d.map((row) => row.body)).size >= 28
+      && ['pb_3d_emberwyrm', 'pb_3d_moonmane', 'pb_3d_axolume', 'pb_3d_boltbuddy', 'pb_3d_cloverhop']
+        .every((id) => !!book.byId[id]));
+    pbCheck('3D pets render as distinct dimensional models, not pom-poms',
+      pets3d.every((row) => {
+        const art = window.PuffleBookArt.svg(row, { still: true });
+        return art.includes('pb-3d') && art.includes('pb-3d-shadow') && art.includes('radialGradient')
+          && !art.includes('pb-pom') && !art.includes('undefined') && !art.includes('NaN');
+      })
+      && new Set(pets3d.map((row) => window.PuffleBookArt.svg(row, { still: true }).replace(/pb3d\d+/g, 'U'))).size === 32);
+    pbCheck('3D pet personaliser colours and accessories repaint the model',
+      window.PuffleBookArt.svg(book.byId.pb_3d_emberwyrm, { custom: { bodyColor: '#33cc99', hat: 'wizard' } }).includes('#33cc99'));
+
     openPuffleBook();
     await pbWaitFor(() => document.querySelector('.pb-sheet'), 'the puffle book sheet');
     pbCheck('the book opens as a full sheet', !!document.querySelector('.pb-sheet') && !!document.querySelector('.pb-grid'));
-    pbCheck('the family bar lists every family plus All', document.querySelectorAll('[data-pb-family]').length === 30,
+    pbCheck('the family bar lists every family plus All', document.querySelectorAll('[data-pb-family]').length === 34,
       String(document.querySelectorAll('[data-pb-family]').length));
-    pbCheck('the collection bar lists All, Out of Time and Festival', document.querySelectorAll('[data-pb-collection]').length === 4,
+    pbCheck('the collection bar lists All, Out of Time, 3D Dimensional and Festival', document.querySelectorAll('[data-pb-collection]').length === 5,
       String(document.querySelectorAll('[data-pb-collection]').length));
     document.querySelector('[data-pb-collection="outoftime"]').click();
     await pbSleep(30);
@@ -149,7 +171,7 @@ async function runPuffleBookTest() {
       await pbSleep(30);
     }
     /* The scout is random, so an owned puffle can sit on any catalogue page. */
-    for (let page = 0; page < 6 && !document.querySelector('.pb-card.is-owned'); page += 1) {
+    for (let page = 0; page < 9 && !document.querySelector('.pb-card.is-owned'); page += 1) {
       const more = document.querySelector('[data-pb-more]');
       if (!more) break;
       more.click();
@@ -234,6 +256,43 @@ async function runPuffleBookTest() {
       `${hats} hats`);
 
     document.querySelector('.pb-detail-sheet [data-close]').click();
+    await pbSleep(30);
+
+    /* A 3D pet through the same care loop, plus an old-shape save reload. */
+    PuffleBookStore.discover('pb_3d_axolume');
+    PuffleBookStore.save();
+    openPuffleDetail('pb_3d_axolume');
+    await pbWaitFor(() => document.querySelector('.pb-detail-art .pb-3d'), 'the 3D pet detail art');
+    pbCheck('a 3D pet detail shows its dimensional model and model fact',
+      !!document.querySelector('.pb-detail-art .pb-3d-axolotl')
+      && /3D Dimensional/.test(document.querySelector('.pb-detail-facts').textContent));
+    pbClick('[data-pb-feed]');
+    await pbSleep(20);
+    pbClick('[data-pb-fav]');
+    await pbSleep(20);
+    const pet3dRow = PuffleBookStore.record('pb_3d_axolume');
+    pbCheck('feeding and favouriting a 3D pet save like any book puffle',
+      pet3dRow.fed === 1 && pet3dRow.favorite === true && pet3dRow.bond === 1,
+      `fed ${pet3dRow.fed}, bond ${pet3dRow.bond}`);
+    document.querySelector('.pb-detail-sheet [data-close]').click();
+    await pbSleep(30);
+    const savedRaw = localStorage.getItem('sprite-hollow.puffle-book.v1');
+    const savedShape = JSON.parse(savedRaw);
+    pbCheck('the book save shape is unchanged by the 3D pets',
+      savedShape.v === 1 && !!savedShape.owned.pb_3d_axolume && Array.isArray(savedShape.combos));
+    localStorage.setItem('sprite-hollow.puffle-book.v1', JSON.stringify({
+      v: 1, day: PuffleBookStore.today(), scouts: 2,
+      owned: { pb_type_crimsonpuff: { at: '2026-12-24', stage: 2, bond: 9, fed: 3, played: 3, favorite: true, custom: {}, nickname: 'Oldsave' } },
+      combos: [],
+    }));
+    PuffleBookStore.data = null;
+    const reloaded = PuffleBookStore.load();
+    pbCheck('an old save from before the 3D pets still loads untouched',
+      reloaded.owned.pb_type_crimsonpuff.nickname === 'Oldsave' && reloaded.scouts === 2);
+    localStorage.setItem('sprite-hollow.puffle-book.v1', savedRaw);
+    PuffleBookStore.data = null;
+    PuffleBookStore.load();
+    puffleBookRefreshHead();
     await pbSleep(30);
 
     const secret = window.PUFFLE_BOOK.secrets[0];
