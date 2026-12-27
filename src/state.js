@@ -809,6 +809,11 @@ function normalizeSprite(raw) {
     cindralithAt: Number(s.cindralithAt) || 0,
     retired: isMasterCheat ? false : !!s.retired,
     retiredAt: isMasterCheat ? 0 : Number(s.retiredAt) || 0,
+    /* One younger sprite may be assigned to one retired elder. The reference
+       is an ID, so renames and save reloads do not break the relationship. */
+    mentorId: typeof s.mentorId === 'string' && s.mentorId.length <= 80 && s.mentorId !== s.id
+      ? s.mentorId
+      : null,
     eggLabel: s.eggLabel || null,
     hollowdex: normalizeHollowdexStats(s.hollowdex),
     bloodline: normalizeBloodline(s.bloodline),
@@ -4114,6 +4119,35 @@ const Actions = {
     state.activeId = id;
     commit('adopt', { spriteId: id });
     return { ok: true, sprite: s };
+  },
+
+  setMentor(id, mentorId = null) {
+    const sprite = findSprite(id);
+    if (!sprite || sprite.stage === 'egg' || sprite.retired) return { ok: false, reason: 'mentee' };
+
+    const requestedId = typeof mentorId === 'string' ? mentorId.trim() : '';
+    if (!requestedId) {
+      sprite.mentorId = null;
+      commit('mentor', { spriteId: sprite.id, mentorId: null });
+      toast(`${displayName(sprite)} no longer has a retired mentor.`, '🎓');
+      return { ok: true, mentor: null };
+    }
+
+    const mentor = findSprite(requestedId);
+    if (!mentor || mentor.id === sprite.id || !mentor.retired || mentor.stage === 'egg'
+      || mentor.level < STAGE_LEVEL.elder || mentor.level <= sprite.level) {
+      return { ok: false, reason: 'mentor' };
+    }
+    const occupied = state.sprites.find((other) =>
+      other.id !== sprite.id && other.mentorId === mentor.id
+      && other.stage !== 'egg' && !other.retired
+    );
+    if (occupied) return { ok: false, reason: 'occupied', mentee: occupied };
+
+    sprite.mentorId = mentor.id;
+    commit('mentor', { spriteId: sprite.id, mentorId: mentor.id });
+    toast(`${displayName(mentor)} is now mentoring ${displayName(sprite)}. +10% XP while retired.`, '🎓');
+    return { ok: true, mentor };
   },
 
   retire(id) {

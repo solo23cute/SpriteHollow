@@ -654,6 +654,10 @@ function careEffectsFor(s = null) {
   merge(CARE_STATE_EFFECTS[careStateFor(s).key]);
   const bond = careMeter(s.bond, 0);
   CARE_COMPANION_SKILLS.forEach((skill) => { if (bond >= skill.bond) merge(skill.effect); });
+  /* A retired elder remains useful: its one assigned younger sprite earns
+     +10% XP while the mentor stays retired. The save stores only mentorId. */
+  const mentor = s.mentorId && typeof findSprite === 'function' ? findSprite(s.mentorId) : null;
+  if (mentor && mentor.id !== s.id && mentor.retired && mentor.stage !== 'egg') bag.xp *= 1.1;
   return bag;
 }
 

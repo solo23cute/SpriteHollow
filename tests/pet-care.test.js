@@ -84,6 +84,58 @@ async function runPetCareTest() {
     check('a reload keeps the kept wish',
       kept.wishDay === s.wishDay && kept.wishDone === s.wishDone,
       `${kept.wishDay} · ${kept.wishDone}`);
+
+    /* 6. A retired elder can mentor one younger sprite for +10% XP. */
+    const mentor = a;
+    mentor.level = Math.max(STAGE_LEVEL.elder, s.level + 10);
+    mentor.stage = 'elder';
+    mentor.retired = true;
+    mentor.retiredAt = Date.now();
+    s.level = 1;
+    s.stage = stageForLevel(s.level);
+    s.retired = false;
+    s.mentorId = null;
+    b.level = 1;
+    b.stage = stageForLevel(b.level);
+    b.retired = false;
+    b.mentorId = null;
+    const baseMentorXp = careEffectsFor(s).xp || 1;
+    const assigned = Actions.setMentor(s.id, mentor.id);
+    const mentoredXp = careEffectsFor(s).xp || 1;
+    check('a younger sprite can be assigned a retired elder mentor',
+      assigned.ok && s.mentorId === mentor.id, assigned.reason || s.mentorId);
+    check('a retired mentor grants exactly ten percent more XP',
+      Math.abs(mentoredXp / baseMentorXp - 1.1) < 0.001,
+      `${baseMentorXp.toFixed(3)} -> ${mentoredXp.toFixed(3)}`);
+    check('mentor assignment survives save normalization',
+      normalizeSprite({ ...s }).mentorId === mentor.id, normalizeSprite({ ...s }).mentorId);
+    check('the mentee care card shows its retired mentor and XP bonus',
+      careMentorSectionHTML(s).includes(displayName(mentor))
+        && careMentorSectionHTML(s).includes('+10% XP active'),
+      careMentorSectionHTML(s).replace(/<[^>]+>/g, ' ').slice(0, 180));
+    check('the mentor care card shows its assigned mentee',
+      careMentorSectionHTML(mentor).includes(displayName(s))
+        && careMentorSectionHTML(mentor).includes('Mentoring'),
+      careMentorSectionHTML(mentor).replace(/<[^>]+>/g, ' ').slice(0, 180));
+    const occupied = Actions.setMentor(b.id, mentor.id);
+    check('one retired elder cannot mentor two sprites',
+      !occupied.ok && occupied.reason === 'occupied', occupied.reason);
+    mentor.retired = false;
+    const pausedXp = careEffectsFor(s).xp || 1;
+    check('the bonus pauses when the mentor is unretired',
+      Math.abs(pausedXp / baseMentorXp - 1) < 0.001,
+      `${baseMentorXp.toFixed(3)} -> ${pausedXp.toFixed(3)}`);
+    mentor.retired = true;
+    const restoredXp = careEffectsFor(s).xp || 1;
+    check('the bonus resumes when the mentor retires again',
+      Math.abs(restoredXp / baseMentorXp - 1.1) < 0.001,
+      `${baseMentorXp.toFixed(3)} -> ${restoredXp.toFixed(3)}`);
+    const unassigned = Actions.setMentor(s.id, null);
+    check('a keeper can remove a mentor assignment',
+      unassigned.ok && s.mentorId === null, String(s.mentorId));
+    check('removing the mentor removes the XP bonus',
+      Math.abs((careEffectsFor(s).xp || 1) / baseMentorXp - 1) < 0.001,
+      String(careEffectsFor(s).xp || 1));
   } catch (err) {
     check('pet care regression completed', false, err && err.message ? err.message : String(err));
   }

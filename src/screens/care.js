@@ -178,6 +178,48 @@ function careEvolutionPathHTML(s = null) {
   </div>`;
 }
 
+function careMentorSectionHTML(s = null) {
+  if (!s || s.stage === 'egg') return '';
+  const sprites = Array.isArray(state.sprites) ? state.sprites : [];
+  const mentee = sprites.find((other) =>
+    other && other.id !== s.id && other.mentorId === s.id
+    && other.stage !== 'egg' && !other.retired
+  );
+  if (s.retired) {
+    return `<div class="card" data-care-mentor-card style="padding:11px;margin-top:10px">
+      <div class="between"><b>🎓 Retired elder mentor</b><span class="chip">LEGACY ROLE</span></div>
+      <p class="tiny muted" style="margin:5px 0">${mentee
+        ? `Mentoring ${esc(displayName(mentee))} · they earn +10% XP while you remain retired.`
+        : 'No younger sprite is assigned yet. Open a younger sprite’s Care Codex to choose this elder as its mentor.'}</p>
+      ${mentee ? `<div class="tiny" data-care-mentor-mentee="${esc(mentee.id)}">Mentee: ${esc(displayName(mentee))}</div>` : ''}
+    </div>`;
+  }
+
+  const currentMentor = s.mentorId ? findSprite(s.mentorId) : null;
+  const eligible = sprites.filter((mentor) =>
+    mentor && mentor.id !== s.id && mentor.stage !== 'egg'
+    && mentor.level >= STAGE_LEVEL.elder && mentor.level > s.level
+    && (mentor.retired || (currentMentor && mentor.id === currentMentor.id))
+  );
+  if (currentMentor && !eligible.some((mentor) => mentor.id === currentMentor.id)) eligible.unshift(currentMentor);
+  const options = [
+    `<option value="">No mentor</option>`,
+    ...eligible.map((mentor) => `<option value="${esc(mentor.id)}" ${mentor.id === s.mentorId ? 'selected' : ''}>${esc(displayName(mentor))}${mentor.retired ? ' · retired' : ' · paused'}</option>`),
+  ].join('');
+  const status = currentMentor
+    ? currentMentor.retired
+      ? `Mentor: ${esc(displayName(currentMentor))} · +10% XP active`
+      : `Mentor: ${esc(displayName(currentMentor))} · bonus paused until retired`
+    : 'Choose one retired elder. Only one younger sprite can be assigned to each mentor.';
+  return `<div class="card" data-care-mentor-card style="padding:11px;margin-top:10px">
+    <div class="between"><b>🎓 Retired mentor</b><span class="chip">${currentMentor && currentMentor.retired ? '+10% XP' : 'OPTIONAL'}</span></div>
+    <p class="tiny muted" style="margin:5px 0" data-care-mentor-status>${status}</p>
+    <label class="tiny muted" for="care-mentor-select">Mentor</label>
+    <select id="care-mentor-select" data-care-mentor style="width:100%;margin-top:5px">${options}</select>
+    <button class="btn btn-soft btn-block" data-care-mentor-save style="margin-top:8px">Save mentor</button>
+  </div>`;
+}
+
 function openCareCodex(opts = {}) {
   const sprite = findSprite(opts.spriteId) || activeSprite();
   const profile = careProfileFor(sprite);
@@ -227,6 +269,7 @@ function openCareCodex(opts = {}) {
       <span class="chip">🔥 ${streak.days} day streak${Math.max(Number(sprite?.careStreakBest) || 0, streak.days) > streak.days ? ` · best ${Math.max(Number(sprite?.careStreakBest) || 0, streak.days)}` : ''}</span>
     </div>
     ${friendshipDashboardHTML(sprite)}
+    ${careMentorSectionHTML(sprite)}
     ${careEvolutionPathHTML(sprite)}
     <h3>The eighteen care stats</h3>
     <p class="tiny muted">Every stat is read from meters the sprite already has, so an old save lands on the same ladder with no migration.</p>
@@ -277,6 +320,20 @@ function openCareCodex(opts = {}) {
       sheet.querySelector('[data-care-living]')?.addEventListener('click', () => {
         close();
         setTimeout(() => openLivingWorld({ spriteId: sprite?.id }), 160);
+      });
+      sheet.querySelector('[data-care-mentor-save]')?.addEventListener('click', () => {
+        if (!sprite) return;
+        const select = sheet.querySelector('[data-care-mentor]');
+        const result = Actions.setMentor(sprite.id, select ? select.value : null);
+        if (!result.ok) {
+          const message = result.reason === 'occupied'
+            ? `${displayName(result.mentee)} already has that mentor. Each retired elder can mentor one sprite.`
+            : 'Choose a retired elder who is older than this sprite.';
+          toast(message, '🎓');
+          return;
+        }
+        close();
+        setTimeout(() => openCareCodex({ spriteId: sprite.id }), 160);
       });
       sheet.querySelector('[data-care-bonds]')?.addEventListener('click', () => {
         close();

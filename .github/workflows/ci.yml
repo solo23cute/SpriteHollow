@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   headless:
@@ -109,6 +109,7 @@ jobs:
             # Care checks
             tests/run_sickness_contract_test.py
             tests/run_sickness_flow_test.py
+            tests/run_pet_care_test.py
 
             # Feature checks
             tests/run_feature_contract_test.py
