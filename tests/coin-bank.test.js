@@ -70,12 +70,12 @@ async function coinBankBoot(frame) {
 
 /* Actions.reset writes the fresh save and reloads the frame. Wait for the old
    document to disappear, then for the new one to finish booting. */
-async function coinBankBootAfterReset(frame, previousDocument) {
+async function coinBankBootAfterReset(frame, previousTimeOrigin) {
   const until = Date.now() + 45000;
   while (Date.now() < until) {
     try {
-      const currentDocument = frame.contentDocument;
-      if (currentDocument && currentDocument !== previousDocument
+      const currentTimeOrigin = frame.contentWindow.performance.timeOrigin;
+      if (Number.isFinite(currentTimeOrigin) && currentTimeOrigin > previousTimeOrigin
         && await coinBankBoot(frame)) return true;
     } catch (err) { /* the frame is navigating */ }
     await coinBankSleep(100);
@@ -153,9 +153,9 @@ async function runCoinBankTest() {
       check('the Start over Hollow loads its save',
         w3.eval('state.coins') === COIN_BANK_SEEDED && w3.eval('state.sprites.length') === 1,
         w3.eval('JSON.stringify({ coins: state.coins, sprites: state.sprites.length })'));
-      const previousDocument = third.contentDocument;
+      const previousTimeOrigin = third.contentWindow.performance.timeOrigin;
       try { w3.eval('Actions.reset()'); } catch (err) { /* the reload tears down the context */ }
-      const resetBooted = await coinBankBootAfterReset(third, previousDocument);
+      const resetBooted = await coinBankBootAfterReset(third, previousTimeOrigin);
       check('Start over boots a new Hollow', resetBooted);
       if (resetBooted) {
         const w4 = third.contentWindow;
