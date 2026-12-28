@@ -28,7 +28,9 @@
       out.textContent = 'OVERALL: ' + (result.pass ? 'PASS' : 'FAIL') + '\n' + lines.join('\n');
       out.className = result.pass ? 'pass' : 'fail';
       document.title = result.pass ? 'PASS constellations' : 'FAIL constellations';
-      document.documentElement.setAttribute('data-result', JSON.stringify(result));
+      var payload = btoa(unescape(encodeURIComponent(JSON.stringify(result))));
+      out.setAttribute('data-result-b64', payload);
+      document.documentElement.setAttribute('data-result-b64', payload);
       fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(function () {});
     });
   </script>

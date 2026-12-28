@@ -31,7 +31,12 @@
       var out = document.getElementById('out');
 
       function fail(err) {
-        out.innerHTML = '<span class="fail">OVERALL: FAIL</span>\n' + (err && err.message ? err.message : String(err));
+        var detail = err && err.message ? err.message : String(err);
+        var result = { pass: false, checks: [{ name: 'sprite loader page completed', ok: false, detail: detail }] };
+        out.textContent = 'OVERALL: FAIL\\n' + detail;
+        var payload = btoa(unescape(encodeURIComponent(JSON.stringify(result))));
+        out.setAttribute('data-result-b64', payload);
+        document.documentElement.setAttribute('data-result-b64', payload);
       }
 
       function run() {
@@ -42,8 +47,9 @@
           out.innerHTML =
             '<span class="' + (result.pass ? 'pass' : 'fail') + '">OVERALL: ' +
             (result.pass ? 'PASS' : 'FAIL') + '</span>\n' + lines.join('\n');
-          /* The runner serves this page and records the result here. */
-          fetch('/__report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(result) }).catch(function () {});
+          var payload = btoa(unescape(encodeURIComponent(JSON.stringify(result))));
+          out.setAttribute('data-result-b64', payload);
+          document.documentElement.setAttribute('data-result-b64', payload);
         }).catch(fail);
       }
 
