@@ -388,6 +388,7 @@ function collectionScreen(root) {
       <div><div class="eyebrow">Your collection</div><h1>Sprites</h1><p data-count></p></div>
       <div class="row" style="gap:6px;flex-wrap:wrap">
         <button class="btn btn-sm btn-gold" data-open-puffle-book>🫧 Puffle book</button>
+        <button class="btn btn-sm btn-soft" data-open-companions>🐾 Companions</button>
         <button class="btn btn-sm btn-soft" data-open-sprite-puffles>🌀 Sprite puffles</button>
         <button class="btn btn-sm btn-soft" data-open-kingdom>🌌 Kingdom</button>
         <button class="btn btn-sm btn-soft" data-goto-roster>🧭 Roster</button>
@@ -454,6 +455,13 @@ function collectionScreen(root) {
   if (puffleBookButton) {
     puffleBookButton.onclick = () => {
       if (typeof openPuffleBook === 'function') openPuffleBook();
+      else toast('The puffle book is not available in this build.', '⚠️');
+    };
+  }
+  const companionsButton = root.querySelector('[data-open-companions]');
+  if (companionsButton) {
+    companionsButton.onclick = () => {
+      if (typeof openPuffleBook === 'function') openPuffleBook('companions');
       else toast('The puffle book is not available in this build.', '⚠️');
     };
   }

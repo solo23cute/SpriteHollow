@@ -330,6 +330,7 @@ function puffleBookModeTabsHTML() {
   return `<div class="pb-mode-bar" role="tablist" aria-label="Puffle book catalogues">
     <button class="pb-mode${pbState.mode === 'book' ? ' is-on' : ''}" type="button" role="tab" aria-selected="${pbState.mode === 'book'}" data-pb-mode="book">📖 Puffle Book<small>${window.PUFFLE_BOOK.total}</small></button>
     <button class="pb-mode${pbState.mode === 'sprite' ? ' is-on' : ''}" type="button" role="tab" aria-selected="${pbState.mode === 'sprite'}" data-pb-mode="sprite">🌀 Sprite Puffles<small>${spriteTotal.toLocaleString()}</small></button>
+    <button class="pb-mode${pbState.mode === 'companions' ? ' is-on' : ''}" type="button" role="tab" aria-selected="${pbState.mode === 'companions'}" data-pb-mode="companions">🐾 Companion Puffles<small>${window.CompanionPuffles ? window.CompanionPuffles.KEYS.length : 160}</small></button>
   </div>`;
 }
 
@@ -359,6 +360,7 @@ function puffleBookFamilyBarHTML(view) {
 }
 
 function puffleBookHeadHTML() {
+  if (pbState.mode === 'companions') return `${puffleBookModeTabsHTML()}${CompanionChapter.headHTML()}`;
   if (pbState.mode === 'sprite') return `${puffleBookModeTabsHTML()}${puffleBookSpriteHeadHTML()}`;
   const counts = PuffleBookStore.counts();
   const season = puffleBookSeason();
@@ -584,6 +586,7 @@ function puffleBookSpriteBodyHTML() {
 }
 
 function puffleBookBodyHTML() {
+  if (pbState.mode === 'companions') return CompanionChapter.bodyHTML();
   if (pbState.mode === 'sprite') return puffleBookSpriteBodyHTML();
   const collection = pbState.collection !== 'all' ? window.PUFFLE_BOOK.collectionByKey[pbState.collection] : null;
   const heading = collection ? `${collection.icon} ${collection.name}` : 'Every puffle in the book';
@@ -668,16 +671,22 @@ function puffleBookDiscoverCombo(secretId) {
   puffleBookRefreshHead();
 }
 
+function puffleBookFamilyWrapHTML() {
+  if (pbState.mode === 'companions') return CompanionChapter.familyBarHTML();
+  return pbState.mode === 'sprite' ? puffleBookSpriteFamilyBarHTML() : puffleBookFamilyBarHTML(pbState);
+}
+
 function puffleBookRefreshHead() {
   const head = document.querySelector('[data-pb-head]');
   if (head) head.innerHTML = puffleBookHeadHTML();
   const familyWrap = document.querySelector('[data-pb-family-wrap]');
-  if (familyWrap) familyWrap.innerHTML = pbState.mode === 'sprite' ? puffleBookSpriteFamilyBarHTML() : puffleBookFamilyBarHTML(pbState);
+  if (familyWrap) familyWrap.innerHTML = puffleBookFamilyWrapHTML();
   const body = document.querySelector('[data-pb-body]');
   if (body) body.innerHTML = puffleBookBodyHTML();
 }
 
-function openPuffleBook() {
+function openPuffleBook(mode) {
+  if (mode === 'companions' || mode === 'sprite' || mode === 'book') pbState.mode = mode;
   PuffleBookStore.load();
   const markup = `<div class="sheet pb-sheet" onclick="event.stopPropagation()">
     <div class="pb-top">
@@ -689,7 +698,7 @@ function openPuffleBook() {
       <button class="icon-btn" data-close aria-label="Close">${icon('close')}</button>
     </div>
     <div data-pb-head>${puffleBookHeadHTML()}</div>
-    <div data-pb-family-wrap>${puffleBookFamilyBarHTML(pbState)}</div>
+    <div data-pb-family-wrap>${puffleBookFamilyWrapHTML()}</div>
     <div class="pb-scroll" data-pb-body>${puffleBookBodyHTML()}</div>
   </div>`;
   const { overlay, close } = buildOverlay(markup, { dismissible: true, key: 'puffle-book' });
@@ -703,11 +712,13 @@ function openPuffleBook() {
     if (!target) return;
     const mode = target.closest('[data-pb-mode]');
     if (mode) {
-      pbState.mode = mode.dataset.pbMode === 'sprite' ? 'sprite' : 'book';
+      const nextMode = mode.dataset.pbMode;
+      pbState.mode = nextMode === 'sprite' || nextMode === 'companions' ? nextMode : 'book';
       if (pbState.mode === 'sprite') puffleBookEnsureSpritePuffles();
       puffleBookRefreshHead();
       return;
     }
+    if (typeof CompanionChapter !== 'undefined' && CompanionChapter.handleAction(target)) return;
     const spriteOpen = target.closest('[data-pb-sprite-open]');
     if (spriteOpen) {
       const row = window.SPRITE_PUFFLES && window.SPRITE_PUFFLES.byId[spriteOpen.dataset.pbSpriteOpen];
