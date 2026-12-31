@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-24T19:56:50.082794+00:00",
+  "generated_at": "2026-12-29T03:05:34.468115+00:00",
   "stub": "src/boot-routes.js",
   "routes": {
     "codex": [
@@ -415,6 +415,10 @@
     {
       "src": "src/puffle-book-art.js",
       "tag": "<script src=\"src/puffle-book-art.js\"></script>"
+    },
+    {
+      "src": "src/data-companion-puffles.js",
+      "tag": "<script src=\"src/data-companion-puffles.js\"></script>"
     },
     {
       "src": "src/data-evolution-lines.js?v=15",
@@ -1021,6 +1025,10 @@
       "tag": "<script src=\"src/screens/puffle-book.js\"></script>"
     },
     {
+      "src": "src/screens/companion-puffles.js",
+      "tag": "<script src=\"src/screens/companion-puffles.js\"></script>"
+    },
+    {
       "src": "src/screens/forge.js?v=1",
       "tag": "<script src=\"src/screens/forge.js?v=1\"></script>"
     },
@@ -1340,9 +1348,9 @@
   "bundles": {
     "core": {
       "path": "src/boot/core.min.js",
-      "bytes": 6473096,
-      "sha256": "808192296581368d00dfef56f25a2daa5a64018fb0b67318b469742b00137d59",
-      "version": "8081922965"
+      "bytes": 6502944,
+      "sha256": "228561a363e6063342fe865e64fdd3e209c210cef2d980ab711ce29ed4081157",
+      "version": "228561a363"
     },
     "codex": {
       "path": "src/boot/route-codex.min.js",
@@ -1378,7 +1386,7 @@
     "src/data.js?v=4.9.94": "4eadd61b4219a2d90e9228b377fcda2be6cfac5dd94ad58d8e92d23e35d5c9ef",
     "src/data-progression.js?v=1": "ef20c2f45a328a598be69618add4643c8755a18cb8064c2985175c9a39bce8b9",
     "src/data-long-game.js?v=1": "4c9c44d980ba68fa6c1d480c12cf169304810a794178721cddf61559a8295d71",
-    "src/data-care-system.js?v=1": "89e13be0079ed79512e07731793fce9ca9de790ad6aef26b4a534dd19dfd1631",
+    "src/data-care-system.js?v=1": "d786e4d2d87f51ff8328da3c87c1f500c6f03a760971a5d7f5e8cf7bee566bac",
     "src/data-care-paths.js?v=1": "f7c03c0904c8caa5f064beaa249487ab22845acac83a92bc17d43bae1897aff5",
     "src/data-markets.js?v=1": "0b729c69ef21495ea3c26a558adecf6ddaba51d2aca2790f1432d44e0426202d",
     "src/data-friendship.js?v=1": "377eded06677dc6044eaeca0be26f6091b6bd24d7a9504dbeca63e260025332a",
@@ -1466,6 +1474,7 @@
     "src/puffle-style-art.js?v=4": "f272131a25e8f7f32134ba73715c8bc8dadf3b802ab464a17325824075eb5250",
     "src/puffle-book-data.js": "11e17e23038f860f4cec7b94fcaaffdde6bed3fd661a6e8fdb5831869a5a19e1",
     "src/puffle-book-art.js": "7004d109ac6ec4d94a9a6f9e0ae42c81cc05d93a5fa15c288649550ed474dbeb",
+    "src/data-companion-puffles.js": "53edf6278ff128bbc4fb6a35675352d6e2a5bfec81f381cd92df5ac45f99cff3",
     "src/data-evolution-lines.js?v=15": "ab2fc25e2e54f3a96f1124978b4b103195f604d29d3894eb83a5e51ad2159ab6",
     "src/data-rarity.js?v=8": "8ab77c8e0ab42772e5ac08a5bad11d6c7ddd0e8407bc91608af302906f884b22",
     "src/data-puffle-archive.js?v=12": "edbb47e61ce70ac441f084290e1405d09c1da04e5d55c654983c9e16403877c6",
@@ -1551,7 +1560,7 @@
     "src/lore-engine.js?v=1": "842b02995333d9910ba28530f683a5d80e657e91d059ddf28038cfee3aaf9825",
     "src/vault-records.js?v=1": "223b0e942c93caad39abe86f7d999d6292030fa319d905d660ff533a11305b45",
     "src/monarch-record.js?v=1": "9ef945e4e365d002a793d2df0bd2b6073b0d32a33d5b3f64e7046b8ed85b607e",
-    "src/state.js?v=4.11.39": "f7ef332ef934f066801cd9893aeb0f55e661ba243f88885e7c15d9983442b344",
+    "src/state.js?v=4.11.39": "f4749fa40978ceb67318b47318171a890416beba0c42cfde673a334fb2c24065",
     "src/band-table.js?v=1": "0025a6aac0b532e17a87c3fe25e401cf23516acc50c56cff78d587b487433b45",
     "src/ascension.js?v=1": "8ea64af4b51773e6ac81c9ff39ef35e1c38f49806f29f6c741747bdcf08465ec",
     "src/companion-codex.js?v=1": "4570669fcc07da984efefb5c152a511f69331146a246334c7b5e40f9598d78cd",
@@ -1607,7 +1616,7 @@
     "src/games-sim-music.js?v=81": "b06846b2e94807d0cebd43ad73804812d24b555df28ed85237d8f17b1690d0d4",
     "src/screens/world-evolution.js?v=84": "b48ba64ae5f377e4eb95605b89cbb788b4a236b03ea492d49758c996a3ebe1f1",
     "src/screens/bonds.js?v=75": "2fc44ecae59ef857dadb22cc9cf18ceee817441df809c4d0a0a92e158658bb5a",
-    "src/screens/care.js?v=1": "74d0e34190c1d3a9d29aa9f14ffb2f1a244548b07f0a43d1237ae81ab92bfe76",
+    "src/screens/care.js?v=1": "a8905255afdad75299919ef8cb3d3b75054bdbeb818259d5829259d1cd4f9053",
     "src/screens/hatch-codex.js?v=1": "27bde81f68c26a604b59cf5baef72491af22a2d99d5dc2b0f7b019f19945deb2",
     "src/screens/hollow.js?v=4.9.60": "f2d92576aa1e6707a2e89f7e53f13879f9aaf33e2ee7472a98691dcc00afa634",
     "src/screens/sickbay.js?v=1": "4a77fc1bab57fa6104ca5664852b4e4267bda7cdc00c69ff012c2da34c36590f",
@@ -1615,8 +1624,9 @@
     "src/duel-effects.js?v=3": "c09f73783fb44b375e1d810834da9d942f43fa08c99091ddbfc5132b2b41959e",
     "src/data-personality.js?v=5": "83797190ffb72ba0e0907c44494410b88f3ed596fe4d7cbb3f648c82fb33489c",
     "src/collection-goals.js?v=1": "21b81e90e684396229c3577d0e030acffe050593cd28b76df8b00abccabf7fea",
-    "src/screens/collection.js?v=137": "e48839b71734ecef23d798f7c48d1799a87890cdab63d243a2f4a5ef663d83ea",
-    "src/screens/puffle-book.js": "34766d7f42e164c109a492c8760e21ac4ef4f19cd34587a6556df226f8d46acc",
+    "src/screens/collection.js?v=137": "f9f8a5887828935c806417c0ebbb0649cf00f4123968ba0d9e0fbefd08eed767",
+    "src/screens/puffle-book.js": "e84e8b8bcda583605bf144fda3a96dbaa98800fddb8861baadebd8fcf4ac6e7f",
+    "src/screens/companion-puffles.js": "505a92be4c6bf45df863492357e2a005b4c7b96d08305e33572dfd2710a15d0d",
     "src/screens/forge.js?v=1": "cb2117a144144eee2da25987e7e4c05431ded9fbca0278fc9957b5a7116d2726",
     "src/screens/ascension.js?v=1": "533c2bedb582df6ba6fa449670c402d6e25b16d21455b773135b7ed81cfdea71",
     "src/screens/tiers.js?v=1": "f4f73562e7d922b65d9fc1b71b34b1b288d8099cd1614aa270d27533b6b567a2",

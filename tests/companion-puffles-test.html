@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../">
+  <title>Companion Puffles regression</title>
+</head>
+<body>
+  <script src="/tests/game-harness.js"></script>
+  <script>
+    runGamePage({
+      label: 'Companion Puffles regression',
+      viewport: { width: 390, height: 844 },
+      ready: 'typeof App !== "undefined" && typeof CompanionPuffles !== "undefined" && typeof CompanionChapter !== "undefined" && typeof CompanionPuffleStore !== "undefined" && typeof state !== "undefined" && state.started',
+      seed: {
+        v: 2,
+        started: true,
+        createdAt: Date.now(),
+        savedAt: Date.now(),
+        coins: 500,
+        hollowName: 'Moss & Pip',
+        theme: { scene: 'grove' },
+        seen: { intro: true, tour: true },
+        lastTick: Date.now(),
+        stats: { hatches: 1, merges: 0, games: 0 },
+        activeId: 'bond-moss',
+        sprites: [
+          {
+            id: 'bond-moss',
+            name: 'Moss',
+            element: 'bloom',
+            breed: 'puff',
+            stage: 'baby',
+            level: 3,
+            xp: 0,
+            bond: 40,
+            needs: { hunger: 80, energy: 80, joy: 80, clean: 80 },
+            hatch: 100,
+            born: Date.now() - 86400000,
+            atHome: true,
+            homeSince: Date.now() - 3600000,
+          },
+        ],
+        houses: {},
+        homeUpgrades: {},
+        homes: {},
+      },
+      script: 'companion-puffles.test.js',
+      run: 'runCompanionPufflesTest',
+    });
+  </script>
+</body>
+</html>
